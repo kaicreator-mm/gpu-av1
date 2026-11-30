@@ -1,0 +1,20 @@
+intra c1d963d0a0a257582c467d94edba3d57128d83595c907ceca901662ebb38413b 9199863a9d093b9e03a9897b1248592a9da2309517c05274a4fff2cb1a26ec2f
+NATIVE_DUAL_DECODE_PASS frames=12 bytes=1036800 expected=matched aom=v3.12.1 dav1d=1.5.1
+inter 9083a0ee97c007df25307f8c0ee64008912751f13d43fea472ac23ee35e4d0c2 7522df8255425718e2fc8dc46d159d5d3ed8da708bf7bc4bd0c41f5ca948ca91
+NATIVE_DUAL_DECODE_PASS frames=12 bytes=1036800 expected=matched aom=v3.12.1 dav1d=1.5.1
+restricted 60dc5e4ac4d0456b9f840156ad3bbd13fe05102a3fb734759e6de7741ac2f0d3 a9163e0c51572205bfe5daaf496f1d2bdfae5c6db62110f57873e643bd37fd9c
+NATIVE_DUAL_DECODE_PASS frames=4 bytes=345600 expected=matched aom=v3.12.1 dav1d=1.5.1
+color 3523f9b2d9e82a97ba07885a47deee650ebc7df19f72fa3e79d5408cf185a8c9 a9163e0c51572205bfe5daaf496f1d2bdfae5c6db62110f57873e643bd37fd9c
+NATIVE_DUAL_DECODE_PASS frames=4 bytes=345600 expected=matched aom=v3.12.1 dav1d=1.5.1
+tile a3f897a20bc86dd902a7c6832b8c6be0589ebbaf1e4c386968be1f3cd9b4c948 575b99655c468b49af25a4fabe47ede13dfb6b483e3629f5d3e586ff6dfe22d0
+NATIVE_DUAL_DECODE_PASS frames=4 bytes=393216 expected=matched aom=v3.12.1 dav1d=1.5.1
+EXPECTED_REJECT IVF header
+EXPECTED_REJECT IVF header
+EXPECTED_REJECT IVF packet size/count
+EXPECTED_REJECT IVF count
+EXPECTED_REJECT IVF profile cap
+EXPECTED_REJECT IVF packet size/count
+EXPECTED_REJECT expected frame mismatch
+EXPECTED_REJECT expected size
+EXPECTED_REJECT expected trailing bytes
+NATIVE_DEVELOPER_PASS streams=5 reject=9
