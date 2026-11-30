@@ -18,7 +18,7 @@ def graph_wave(dev,jobs):
     fn=dev.function('payload');dev.guard_scratch(sum(dev.scratch_bound(fn,1,256) for j in jobs))
     create(C.byref(g),0)
     # Retain parameter storage through graph launch/completion.
-    keep=[]
+    keep=[];primary=None;submitted=False;completed=False
     try:
         for j in jobs:
             args=[j['p'],j['o'],U(j['generation']),U(j['id']),U(j['epoch'])]
@@ -27,16 +27,27 @@ def graph_wave(dev,jobs):
             add(C.byref(node),g,None,0,C.byref(params));keep.append((args,ptrs,params,node))
         instantiate(C.byref(ex),g,0)
         stream=dev.stream()
-        launch(ex,stream)
+        submitted=True;launch(ex,stream)
         dev.launches+=1;dev.graph_launches+=1;dev.node_executions+=len(jobs)
         # Count actual graph launch separately from node executions.
-        e=dev.event();dev.record(e,stream);dev.event_sync(e)
+        e=dev.event();dev.record(e,stream);dev.event_sync(e);completed=True
         for j in jobs:j['event']=e
+    except BaseException as exc:
+        primary=exc
+        raise
     finally:
-        # On graph errors outer Device.close still attempts context destruction.
-        try:
-            if ex.value:release(ex)
-        finally:destroy(g)
+        # Do not release graph handles while submitted work may still be live.
+        # The outer context teardown handles quarantined resources.
+        errors=[]
+        if not submitted or completed:
+            for handle,action in ((ex,release),(g,destroy)):
+                if handle.value:
+                    try:action(handle)
+                    except Exception as exc:errors.append(str(exc))
+        if errors:
+            print("GRAPH_CLEANUP_ERRORS "+repr(errors),file=sys.stderr)
+            if primary is not None:primary.add_note("graph cleanup: "+repr(errors))
+            else:raise RuntimeError("graph cleanup failed: "+repr(errors))
 
 def session(dev,plan,words,mode='streams',fault='none',delivery='ascending'):
     require(mode in ('serial','streams','graph'))
