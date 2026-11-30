@@ -1,0 +1,10 @@
+# D02 profile-specific synthetic pilot
+2026-11-30. V100 host CPU, existing SVT-AV1 2.3.0 (actual version observed in GOP preflight job job_01M8NVEA0F00NR0010ZDJ21N42), FFmpeg 8.0.1. Actual profile matrix job job_01M8NVHPWT00A32TQH08BN45TS succeeded. Source and full raw JSON lines in profile-matrix.py/log. 3 synthetic sources (motion testsrc2, screen-like deterministic glyph patterns, dark independent noise and moving patch), 320x180 48 frames at 30 fps YUV420, two profiles, preset10, CRF25/32/39/46, one warmup + 3 timed runs per setting. 24 points, 72 timed runs +24 warmups. All 24 settings: repeat IVF hashes equal; independent libdav1d and libaom decoded byte lengths and hashes agree; ffprobe verifies 48 I/key frames for all-intra -g 1, or one I/key plus 47 P frames for -g 64 pred-struct=1. Low delay does not prove a single-reference restriction. Per-plane PSNR and SSIM measured vs input, infinity strings retained for perfect chroma if any. All artifacts temporary on V100 host; scripts/logs durable in GitHub. No GPU compute used.
+
+Diagnostic interpolation at the midpoint of each content's overlapping PSNR-average interval: interpolate log IVF bytes and log median FPS vs PSNR, no extrapolation. Ratios low-delay/all-intra; same duration. Not BD-rate, not AV1 encoder comparison, not representative of real video.
+|source|overlap dB|target dB|size ratio|speed ratio|
+|---|---|---|---|---|
+|motion|43.239–47.129|45.184|0.9229|1.6451|
+|screen|43.393–52.670|48.031|0.0851|2.7918|
+|dark_noise|31.237–39.311|35.274|1.0731|0.7926|
+S1 must be compared separately against actual all-intra; S2 must be compared against legal low-delay matched profile and against a practical optimized CPU baseline. Content affects compression benefit; cannot use a fast all-intra throughput to claim production inter-frame speedup. No full D02 acceptance: synthetic only, no external corpus, VMAF, calibrated CPU affinity, dynamic library digest, or matched GPU measurement. No candidate or accepted contract modifications.
