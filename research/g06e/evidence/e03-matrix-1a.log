@@ -1,0 +1,9 @@
+JOB=job_01M8PMCXT900NDBQB6M9D6C4VK
+STATUS=succeeded
+EXIT=0
+START_MATRIX_1_8_16
+	Maximum resident set size (kbytes): 116892
+10 matrix-final/p-1-8-16.log
+E03_MATRIX_PASS
+2bb635c67250f3aebb711069bc30afecc18a21acc6cb122f5707270a5d4d2d06  matrix-final/p-1-8-16.log
+02eee895ce7ee50242d529d8ba5b26b1dd6ffa6ab0827d6c6725aade4a8e7685  matrix-final/p-1-8-16.time
