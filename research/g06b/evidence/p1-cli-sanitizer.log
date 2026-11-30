@@ -1,0 +1,43 @@
+CLI_DATA_PASS B01-serial
+CLI_DATA_PASS B01-cta
+CLI_DATA_PASS B02
+CLI_REAL_FAILURE_PASS serial
+CLI_EVENT_CAP_FAILURE_RECEIPT_PASS serial {"primary": "adapter event cap", "final": "FAILED_DRAINED", "initial": 2, "recovery": 1}
+CLI_REAL_FAILURE_PASS streams
+CLI_EVENT_CAP_FAILURE_RECEIPT_PASS streams {"primary": "adapter event cap", "final": "FAILED_DRAINED", "initial": 2, "recovery": 1}
+CLI_REAL_FAILURE_PASS graph
+CLI_EVENT_CAP_FAILURE_RECEIPT_PASS graph {"primary": "adapter event cap", "final": "FAILED_DRAINED", "initial": 2, "recovery": 1}
+P1_CLI_PASS 9/9
+SANITIZER_POSITIVE_PASS 5424 47400 15 sessions=6
+========= LEAK SUMMARY: 0 bytes leaked in 0 allocations
+========= ERROR SUMMARY: 0 errors
+SANITIZER_EXIT=memcheck:0
+SANITIZER_POSITIVE_PASS 5424 47400 15 sessions=6
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+SANITIZER_EXIT=racecheck:0
+SANITIZER_POSITIVE_PASS 5424 47400 15 sessions=6
+========= ERROR SUMMARY: 0 errors
+SANITIZER_EXIT=initcheck:0
+SANITIZER_POSITIVE_PASS 5424 47400 15 sessions=6
+========= ERROR SUMMARY: 0 errors
+SANITIZER_EXIT=synccheck:0
+ca89364867caecc23deeb07b806dddfd819c94e204e8c07d48f50115948b8ae3  ../p1-events.log
+92771cc76a6e5b0dba9f08bcf8a01d51c22eab2e4a5d83d1860eb49b59e523d9  ../p1-regression.log
+8827690c6149a1e4e8c4f7087a18b51efb396e5e1a560f38a398476830c1328e  ../p1-san-initcheck.log
+aeea1e43940cc60b7c9d4c203e695751daab1526ae5103ae01a1f5693256ab08  ../p1-san-memcheck.log
+74189e7b5bf5cd0756ec9ab37e5d21443c141d1634c62a8a18c02fd856ca4e80  ../p1-san-racecheck.log
+e0edcf0c99dd888f5ab86259a3301fea091d8b33a42c2c77e7949050b68f54b3  ../p1-san-synccheck.log
+d5248d4f9772332c6f8ecc14cee6aca3d725fd86f5cc2451f8801437c7c4d5be  bench_event.py
+2bd97f2de9dfb7919ae27ad17fb76f015029f2d11e994229aadbdd865af892da  bench_metric.py
+2cc557e87f15f8645e6c0a13aa93756b211d1739908c25f0bd228d32904fbeae  candidate.py
+ba48252183cfcee29ef19bdbf12bb2dd62d3008ac67c15580147b68a9674223e  driver.py
+86dcc70ba8f81da8d93a7c764125a079c3745751de439e349a5f1de1fca7fd25  event_adapter.py
+01e87598a651f91323d6e0877aad240fa3654db5be6963649c786a2de7498bb5  semantic.py
+d972cd20a771bb1663640ee80925e6ed8b5e325b4951c02153b2ebd16d69c519  test_device.py
+022ac079900f57a2b42ec18cf725334abffb0b24f80134c6a164103be1b38f4c  test_event_adapter.py
+739b9fc53a38e061b5a9bb3c6f58767f0b1269ed9ecf3c79eeadc7c5a0e6ac2b  test_failure_receipts.py
+3f55f68f0bb370dbe5aaec6ecfcc6d9046a1a7c364b19f192799334d6b8afb2b  test_open_regression.py
+3c91c6b7e348d76918e90835578343c79bd92027a3875f4b7d98071409aa8122  test_sanitizer.py
+a1e89735f7c68b7208717931a30b64089e1b91663d3bfe0cdc9006bb41d9b37d  kernels.cu
+f318f9e6c73efb8cf616435f9e23c0dca50a6755599bd19882bce2c2a5170c65  cpu_metric.cpp
+0 MiB, 8 %
