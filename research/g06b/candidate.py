@@ -27,7 +27,8 @@ class LazyDevice:
 
 def b03(q,device):
     try:
-        fields(q,('plan','words','mode','fault'))
+        fields(q,('plan','words','mode','fault'),('delivery',))
+        require(q.get('delivery','ascending') in ('ascending','reverse'))
         require(q['mode'] in ('serial','streams','graph') and q['fault'] in ('none','stale','cancel','suppressed','api_error'))
         p=q['plan'];require(type(p) is dict and p.get('events')==[] and 'recovery' not in p)
         s=Scheduler(p)
@@ -36,7 +37,7 @@ def b03(q,device):
     except Invalid:return dict(admission='INVALID_REQUEST')
     except GraphError:return dict(admission='INVALID_GRAPH')
     except CapacityError:return dict(admission='CAPACITY')
-    return dict(admission='ACCEPTED',**session(device(),p,q['words'],q['mode'],q['fault']))
+    return dict(admission='ACCEPTED',**session(device(),p,q['words'],q['mode'],q['fault'],q.get('delivery','ascending')))
 
 def main():
     if len(sys.argv)!=2 or sys.argv[1] not in ('B01-serial','B01-cta','B02','B03'):return 2
