@@ -1,0 +1,39 @@
+JOB=job_01M8PHKPHQ00NJ5D1Z5FBS88X6
+STATUS=succeeded
+EXIT=0
+WORKDIR=/tmp/g06e-cpu.hNqt6S
+E01_CLI_PASS 15 actual CLI cases; device=False; 9 mock cases
+SCALAR_TRACE 4 5 5
+SCALAR_TRACE 8 14 5
+SCALAR_TRACE 16 38 5
+SCALAR_TRACE 32 98 5
+SCALAR_TRACE 64 242 5
+CPU_SCALAR_DC_FULL 32 2047
+CPU_SCALAR_DC_FULL 64 2047
+/tmp/g06e-cpu.hNqt6S/cudart.tar.xz: OK
+E03_MOCK_CLEANUP_PASS 2 compounded cases; no physical GPU faults
+3a5613bac8ccb0d057c6347199ff3e2ab58a0bdb1e93b10f503f9e6cc1355521  scalar-stage-trace.json
+75d9a1c1809ae8de5dc4b33870f386a32afc34b9225f21a5cb2919f9b5df4134  test_pipeline_cleanup.cpp
+/usr/local/bin/ffmpeg
+/usr/local/bin/ffprobe
+{"n": 2, "gray": true, "ivf_bytes": 427, "sse": 0, "psnr": null, "symbols": 96, "max_q": 0, "ivf_sha": "c745929d8dc8fdc179e5e9cfcea7e1a7a3f2343eca261e4e4d62c7efaa7335e3", "recon_sha": "9a4fe3115b082f62e669785a652b8947553475ad4876e6672c2cf34c365b5ff0"}
+{"n": 2, "gray": false, "ivf_bytes": 493, "sse": 67014793, "psnr": 21.5557212915383, "symbols": 472, "max_q": 467, "ivf_sha": "0474694479aeffe2301ed6ae1410ac14c51046db1539278af53620a16605044c", "recon_sha": "de146703258897e88061219bf1d44406121eb535904932fd7cb29bcf88038c08"}
+{"n": 3, "gray": true, "ivf_bytes": 613, "sse": 0, "psnr": null, "symbols": 144, "max_q": 0, "ivf_sha": "1a9fe617bcef51e4082ce99f0a2fe13b6c634ae0dd1357271a4e1153e1be9fcb", "recon_sha": "3c33e87b66f0449184a13cdf9d18c8758e9c957b3c410ff366289faee0634644"}
+{"n": 3, "gray": false, "ivf_bytes": 720, "sse": 404173743, "psnr": 15.512659723457904, "symbols": 723, "max_q": 467, "ivf_sha": "fc2ebc74a3d509042561511c1f80fc363936354dcd18839f41c2664fafcf198a", "recon_sha": "5cd083d17fe978e7853462762556ff815e728541d353ddb80d6680b2fb78f62f"}
+{"n": 4, "gray": true, "ivf_bytes": 799, "sse": 0, "psnr": null, "symbols": 192, "max_q": 0, "ivf_sha": "bb9467f816c087e9de41e5b1ef45aae363690d28c555cdfbeaead82a4c2b30b7", "recon_sha": "26fcf42810449dbe09257a3f80aa1964799f24e5c7b5f4cbca30d7bd01dbd88a"}
+{"n": 4, "gray": false, "ivf_bytes": 973, "sse": 569941908, "psnr": 15.269422133150732, "symbols": 1150, "max_q": 712, "ivf_sha": "1f0ed6621367ce78347d167a2e6a6f9efa6ee6d6dc4864f6dbec5742351cd24e", "recon_sha": "adedc979d3aa0e1f6290216b89f2e865b6a623daa4781803678b4a95e520f147"}
+E02_DEV_PASS 6 streams 18 frames 12 dual decoder runs 15 forced entropy controls 6 invalid
+{"forced_coefficients": 72, "distinct_signed_levels": 57, "symbols": 837, "ivf_bytes": 557, "ivf_sha256": "37bdac05d2165c8345615a414c2550c42a9d8d6655e5714a0743a1dddc74fd79", "recon_sha256": "b088b55e5f166769146952ba0da232f75510b84caec2f40cafca94300adef64f"}
+E02_FORCED_DUAL_DECODE_PASS
+05667c8602ce9ef8d6573397327c6c34fb17b58030f54ca0a099b335a890e7d3  bench_inverse.py
+ebfc72902190b26559b355cd86122972d8d6147fee04245710c6204d1b29eaee  dc_wire.py
+c8c54db8c53c1f8573ab1db8b197f35a897f27b2e32bd908f60a800c146d79b9  inverse_cli.py
+9b0650df3af4cb8fe8047e48990bff81a50bc0d748ae54af14c7bacfefae5963  inverse_scalar.py
+01cc703ee319af66408873763a6387dbfab2c686ee75152cc1d5256699aecbc7  test_dc_wire.py
+c77b64e25146b12d5e58e93acdc86653a1ffaac12b29a72c07ba81e304580bd4  test_forced_dc.py
+a53085c7637592a9f296e26dfc407dfa28a3ee5d73901ec428ec2dc8f1b392f8  test_inverse_cli.py
+469f2de412d5e2e7e3056dfd679b03b56775c618265e8eed7851e4f70557c430  test_inverse.py
+504f25b1a4640a46f9908844b61e787e976942befce7e9e8db13933adc9e26d1  inverse.cu
+46ab4b84c2b0173fc841847c0af2ea9e0698d5c6a60624c9bb6dc53e88309123  pipeline.cpp
+75d9a1c1809ae8de5dc4b33870f386a32afc34b9225f21a5cb2919f9b5df4134  test_pipeline_cleanup.cpp
+CPU_PREPARATION_PASS
