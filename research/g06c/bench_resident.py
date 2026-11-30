@@ -1,7 +1,8 @@
 """Matched direct gather/packed GPU benchmark with four batches per immutable frame set."""
 import ctypes as C,base64,json,random,time,statistics,hashlib,sys
 from pathlib import Path
-from resident import Device,compile_kernel,Resident,validate,descriptors,pack,unpack,U,V,F,Z,I,sha
+from resident import Device,compile_kernel,Resident,validate,descriptors,pack,unpack,U,F,sha
+from driver import V,Z,I
 from test_resident import plane
 rng=random.Random(618)
 def stats(v):return dict(median=statistics.median(v),min=min(v),max=max(v),samples=v)
@@ -28,11 +29,13 @@ def main():
                         x=rng.randrange(0,1920-size);y=rng.randrange(0,1080-size)
                         if i%8==0:x=-size//2
                         keys=set()
-                        while len(keys)<128:
+                        for _ in range(4096):
+                            if len(keys)==128:break
                             ref=rng.randrange(2);w,h=refs[ref]['width'],refs[ref]['height']
                             rx=rng.randrange(0,w-size);ry=rng.randrange(0,h-size)
                             if len(keys)%8==0:rx=-size//2
                             keys.add((ref,ry,rx))
+                        assert len(keys)==128
                         reqs.append(dict(x=x,y=y,width=size,height=size,metric='SSD' if i%2 else 'SAD',candidates=[list(k) for k in sorted(keys)],K=8,attempt_limit=128))
                     q=dict(source=source,references=refs,requests=reqs)
                     t=time.perf_counter_ns();v=validate(q);desc,mp=descriptors(v,'order');validation.append((time.perf_counter_ns()-t)/1e6)
