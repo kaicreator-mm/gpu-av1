@@ -1,0 +1,37 @@
+WORKDIR=/home/cc/gpu-av1-g06d.mACUzZ
+7e78e36eba115b24b7ff636e45e0117c7724f1c77a581ea08350aff04cb09f03  wire.py
+427 c745929d8dc8fdc179e5e9cfcea7e1a7a3f2343eca261e4e4d62c7efaa7335e3 7
+{
+    "frames": [
+        {
+            "key_frame": 1,
+            "pict_type": "I"
+        },
+        {
+            "key_frame": 1,
+            "pict_type": "I"
+        }
+    ],
+    "programs": [
+
+    ],
+    "stream_groups": [
+
+    ],
+    "streams": [
+        {
+            "profile": "Main",
+            "width": 192,
+            "height": 256,
+            "pix_fmt": "yuv420p",
+            "level": 0,
+            "r_frame_rate": "30/1"
+        }
+    ]
+}
+c745929d8dc8fdc179e5e9cfcea7e1a7a3f2343eca261e4e4d62c7efaa7335e3  test.ivf
+9a4fe3115b082f62e669785a652b8947553475ad4876e6672c2cf34c365b5ff0  libaom-av1.yuv
+9a4fe3115b082f62e669785a652b8947553475ad4876e6672c2cf34c365b5ff0  libdav1d.yuv
+9a4fe3115b082f62e669785a652b8947553475ad4876e6672c2cf34c365b5ff0  pred.yuv
+9d88fc0e625b2740998cb7a9e492cebf52f46b3c7f42b112838b1e95da8da05a  trace.log
+WIRE_SMOKE_PASS
