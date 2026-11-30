@@ -65,7 +65,7 @@ def payload_test(dev):
     for width in (1,2,4,8):
         jobs=[]
         for frame in range(width):
-            x=[rng.getrandbits(32) for _ in range(256)];p,o=dev.reserve([1024,1036]);dev.upload(p,pack('I',x));dev.memset(o,255,1036)
+            x=[rng.getrandbits(32) for _ in range(256)];p,o=dev.reserve([1024,1036]);dev.upload(p,pack('I',x));dev.memset(o,255,1036);dev.sync()
             s=dev.stream();e=dev.event();g=17;epoch=frame+1
             dev.invoke(dev.function('payload'),1,256,[p,o,U(g),U(frame),U(epoch)],s);dev.record(e,s)
             jobs.append((p,o,s,e,[(v^((g<<16)|epoch))+frame+i & 0xffffffff for i,v in enumerate(x)]+[g,frame,epoch]))
