@@ -72,11 +72,16 @@ def session(dev,plan,words,mode='streams',fault='none',delivery='ascending'):
             event('START',i)
             p,o=dev.reserve([1024,1036]);dev.upload(p,struct.pack('<256I',*words[i]));dev.memset(o,255,1036)
             j=dict(id=i,epoch=i+1,generation=s.g,p=p,o=o);jobs[i]=j;wave.append(j)
-            if mode!='graph':
-                stream=dev.stream();e=dev.event()
-                dev.invoke(dev.function('payload'),1,256,[p,o,U(s.g),U(i),U(i+1)],stream)
+        # Synchronous Driver API host copies/memset can enqueue default-stream work.
+        # Nonblocking streams do not inherit legacy default-stream dependencies.
+        # Finish all input writes before any independent stream or graph starts.
+        dev.sync()
+        if mode!='graph':
+            for j in wave:
+                i=j['id'];stream=dev.stream();e=dev.event()
+                dev.invoke(dev.function('payload'),1,256,[j['p'],j['o'],U(s.g),U(i),U(i+1)],stream)
                 dev.record(e,stream);j['event']=e
-        if mode=='graph':graph_wave(dev,wave);graph_launches+=1
+        else:graph_wave(dev,wave);graph_launches+=1
         if fault=='api_error':
             # Real benign CUDA error after submission; never fabricate completion or reuse the context.
             try:dev.getdev(C.byref(I()),-1)
