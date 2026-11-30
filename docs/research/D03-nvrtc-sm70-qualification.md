@@ -1,0 +1,11 @@
+# D03 isolated NVRTC SM70 qualification — 2026-11-30
+Actual V100 host, no system install. Parent frozen #9 unchanged. Scope compiler/device diagnostics only, not CUDA algorithm admission.
+ 
+Container manifest query job job_01M8NVA4NP007VPAEF9WQP5T2S returned nvidia/cuda:12.4.1-devel-ubuntu22.04 amd64 descriptor sha256:5645fec64549cc35930eee9d85aafd2b0006c0c3f22632be5a1d85e2604e9749. Follow-up layer manifest job job_01M8NVC6XN00FT9R5ACWG4PPJF failed on Docker Hub TLS timeout; no pull or container execution. Spec release shallow clone timed out; no PDF hash or complete source clone claimed.
+ 
+Alternative isolated apt download/extraction succeeded in /home/cc/gpu-av1-nvrtc.zCo0PJ, job job_01M8NVDC7P00M891J22KG9E7G1. Ubuntu resolute packages:
+- libnvrtc12=12.4.127~12.4.1-8, 18536748 bytes, SHA256 a387e7d4be5bfcc195e6db247a92a95eb949309e1ca0d327bca4f42579ca24c9.
+- libnvrtc-builtins12.4=12.4.127~12.4.1-8, 284982 bytes, SHA256 3f74f0c420c1c8b57a61007657d158c0ee71e0f2d9f1998496d217511c35c6f8.
+Both actual download hashes matched apt-cache metadata. Extracted with dpkg-deb -x into local root; libnvrtc and builtins are local files. Retained packages and extracted files for future experiments; no system package install, driver changes, or global linker config. Disk footprint approximately 85 MB (archive and main libraries, not exact filesystem measurement).
+ 
+Actual probe job job_01M8NVFTRN00KTKJNA6HSJSSMG succeeded. Source and stdout retained research/d03/nvrtc-sm70.py/log. Run with LD_LIBRARY_PATH pointing to local root/usr/lib/x86_64-linux-gnu. Checks no reported GPU compute processes before run. NVRTC version 12.4, C++17; sm_70 CUBIN and compute_70 PTX compiled (hashes in raw log), loaded separately via driver, 257 blocks of 32 threads each using __shfl_down_sync and __syncwarp; expected warp sum 528 + block index, 257/257 exact each. Invalid source and unsupported __reduce_add_sync rejected by compiler on SM70. Context/module/device allocations freed. This confirms source-to-device path and concrete unsupported intrinsic, not full host C++ toolchain, all CUDA kernel correctness, AV1 conformance, or GPU algorithm performance. Need nvcc/CMake/compiler version pairing, compute-sanitizer, and independent algorithm admission before production. No LLM calls.
