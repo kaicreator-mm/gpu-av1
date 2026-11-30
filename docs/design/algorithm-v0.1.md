@@ -5,6 +5,8 @@ State: candidate design, not yet reviewed or benchmarked. Research-first gate #3
 First vertical slice: AV1 Main, 8-bit YUV420, 64x64 superblocks, fixed quantizer, key frames and single-reference low-delay inter, initially one tile. Explicitly signal restricted tools and valid frame headers; implement supported syntax fully, reject unsupported input. Extend to VBR, compound references, 10-bit and random access only after correctness. No NVENC. A decoder must reproduce encoder reconstruction exactly before display-only effects. Do not equate normative conformity with comparable compression quality.
 Reference: https://aomediacodec.github.io/av1-spec/ ; SVT baseline https://github.com/AOMediaCodec/SVT-AV1/blob/main/Docs/svt-av1-encoder-design.md ; open-loop ME and mode decision appendices in same repo; CUDA Volta https://docs.nvidia.com/cuda/archive/12.3.1/volta-tuning-guide/index.html . Pin revisions and license provenance before implementation. No third-party code copied here.
 
+Optional runtime LLM advisor is a separately gated extension (#4), default OFF. See [policy and validation contract](optional-llm-transcoding-v0.1.md). Standard encoder must work fully offline without model/API; optional advisor cannot change normative state, bypass local validation or become a G07/D12 prerequisite. L01 can proceed in parallel; L02+ follows G07 and supported control interface admission.
+
 ## 2. Dependency graph
 Upload source -> multiscale analysis -> speculative candidate generation -> ready-region exact search and commit -> tile entropy serialization -> OBU assembly.
 Commit -> reconstructed pixels and mode/MV state for dependent blocks.
