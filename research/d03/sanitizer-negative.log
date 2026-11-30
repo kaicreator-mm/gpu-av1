@@ -1,0 +1,192 @@
+c7df356688b4c210dab292dad55254ceccf5965844f25c0a3582c684edba9fb6  /tmp/gpu-av1-negative.js4cFl/negative.py
+========= COMPUTE-SANITIZER
+========= Invalid __global__ read of size 4 bytes
+=========     at probe+0x40 in /home/cc/gpu-av1-nvrtc.zCo0PJ/negative.cu:1
+=========     by thread (0,0,0) in block (0,0,0)
+=========     Address 0x7516afc00004 is out of bounds
+=========     and is 1 bytes after the nearest allocation at 0x7516afc00000 of size 4 bytes
+=========     Saved host backtrace up to driver entry point at kernel launch time
+=========     Host Frame:cuLaunchKernel [0x39fc14]
+=========                in /usr/lib/x86_64-linux-gnu/libcuda.so.1
+=========     Host Frame: [0xa055]
+=========                in /usr/lib/x86_64-linux-gnu/libffi.so.8
+=========     Host Frame: [0x5d15]
+=========                in /usr/lib/x86_64-linux-gnu/libffi.so.8
+=========     Host Frame:ffi_call [0x87ad]
+=========                in /usr/lib/x86_64-linux-gnu/libffi.so.8
+=========     Host Frame: [0x1682a]
+=========                in /usr/lib/python3.14/lib-dynload/_ctypes.cpython-314-x86_64-linux-gnu.so
+=========     Host Frame: [0x17284]
+=========                in /usr/lib/python3.14/lib-dynload/_ctypes.cpython-314-x86_64-linux-gnu.so
+=========     Host Frame: [0x1a5882]
+=========                in /usr/bin/python3
+=========     Host Frame:_PyEval_EvalFrameDefault [0x1515bb]
+=========                in /usr/bin/python3
+=========     Host Frame:PyEval_EvalCode [0x147ee5]
+=========                in /usr/bin/python3
+=========     Host Frame: [0x2cab00]
+=========                in /usr/bin/python3
+=========     Host Frame: [0x2c76c0]
+=========                in /usr/bin/python3
+=========     Host Frame: [0x2c6d6a]
+=========                in /usr/bin/python3
+=========     Host Frame: [0x2c6838]
+=========                in /usr/bin/python3
+=========     Host Frame:Py_RunMain [0x2c44e8]
+=========                in /usr/bin/python3
+=========     Host Frame:Py_BytesMain [0x273873]
+=========                in /usr/bin/python3
+=========     Host Frame: [0x2a600]
+=========                in /usr/lib/x86_64-linux-gnu/libc.so.6
+=========     Host Frame:__libc_start_main [0x2a717]
+=========                in /usr/lib/x86_64-linux-gnu/libc.so.6
+=========     Host Frame:_start [0x272c44]
+=========                in /usr/bin/python3
+========= 
+========= Program hit CUDA_ERROR_LAUNCH_FAILED (error 719) due to "unspecified launch failure" on CUDA API call to cuCtxSynchronize.
+=========     Saved host backtrace up to driver entry point at error
+=========     Host Frame:cuCtxSynchronize [0x3293ef]
+=========                in /usr/lib/x86_64-linux-gnu/libcuda.so.1
+=========     Host Frame: [0xa055]
+=========                in /usr/lib/x86_64-linux-gnu/libffi.so.8
+=========     Host Frame: [0x5d15]
+=========                in /usr/lib/x86_64-linux-gnu/libffi.so.8
+=========     Host Frame:ffi_call [0x87ad]
+=========                in /usr/lib/x86_64-linux-gnu/libffi.so.8
+=========     Host Frame: [0x1682a]
+=========                in /usr/lib/python3.14/lib-dynload/_ctypes.cpython-314-x86_64-linux-gnu.so
+=========     Host Frame: [0x17284]
+=========                in /usr/lib/python3.14/lib-dynload/_ctypes.cpython-314-x86_64-linux-gnu.so
+=========     Host Frame: [0x1a5882]
+=========                in /usr/bin/python3
+=========     Host Frame:_PyEval_EvalFrameDefault [0x1515bb]
+=========                in /usr/bin/python3
+=========     Host Frame:PyEval_EvalCode [0x147ee5]
+=========                in /usr/bin/python3
+=========     Host Frame: [0x2cab00]
+=========                in /usr/bin/python3
+=========     Host Frame: [0x2c76c0]
+=========                in /usr/bin/python3
+=========     Host Frame: [0x2c6d6a]
+=========                in /usr/bin/python3
+=========     Host Frame: [0x2c6838]
+=========                in /usr/bin/python3
+=========     Host Frame:Py_RunMain [0x2c44e8]
+=========                in /usr/bin/python3
+=========     Host Frame:Py_BytesMain [0x273873]
+=========                in /usr/bin/python3
+=========     Host Frame: [0x2a600]
+=========                in /usr/lib/x86_64-linux-gnu/libc.so.6
+=========     Host Frame:__libc_start_main [0x2a717]
+=========                in /usr/lib/x86_64-linux-gnu/libc.so.6
+=========     Host Frame:_start [0x272c44]
+=========                in /usr/bin/python3
+========= 
+========= Program hit CUDA_ERROR_LAUNCH_FAILED (error 719) due to "unspecified launch failure" on CUDA API call to cuMemFree_v2.
+=========     Saved host backtrace up to driver entry point at error
+=========     Host Frame:cuMemFree_v2 [0x32bb1f]
+=========                in /usr/lib/x86_64-linux-gnu/libcuda.so.1
+=========     Host Frame: [0xa055]
+=========                in /usr/lib/x86_64-linux-gnu/libffi.so.8
+=========     Host Frame: [0x5d15]
+=========                in /usr/lib/x86_64-linux-gnu/libffi.so.8
+=========     Host Frame:ffi_call [0x87ad]
+=========                in /usr/lib/x86_64-linux-gnu/libffi.so.8
+=========     Host Frame: [0x1682a]
+=========                in /usr/lib/python3.14/lib-dynload/_ctypes.cpython-314-x86_64-linux-gnu.so
+=========     Host Frame: [0x17284]
+=========                in /usr/lib/python3.14/lib-dynload/_ctypes.cpython-314-x86_64-linux-gnu.so
+=========     Host Frame: [0x1a5882]
+=========                in /usr/bin/python3
+=========     Host Frame:_PyEval_EvalFrameDefault [0x1515bb]
+=========                in /usr/bin/python3
+=========     Host Frame:PyEval_EvalCode [0x147ee5]
+=========                in /usr/bin/python3
+=========     Host Frame: [0x2cab00]
+=========                in /usr/bin/python3
+=========     Host Frame: [0x2c76c0]
+=========                in /usr/bin/python3
+=========     Host Frame: [0x2c6d6a]
+=========                in /usr/bin/python3
+=========     Host Frame: [0x2c6838]
+=========                in /usr/bin/python3
+=========     Host Frame:Py_RunMain [0x2c44e8]
+=========                in /usr/bin/python3
+=========     Host Frame:Py_BytesMain [0x273873]
+=========                in /usr/bin/python3
+=========     Host Frame: [0x2a600]
+=========                in /usr/lib/x86_64-linux-gnu/libc.so.6
+=========     Host Frame:__libc_start_main [0x2a717]
+=========                in /usr/lib/x86_64-linux-gnu/libc.so.6
+=========     Host Frame:_start [0x272c44]
+=========                in /usr/bin/python3
+========= 
+Traceback (most recent call last):
+  File "/tmp/gpu-av1-negative.js4cFl/negative.py", line 27, in <module>
+    call(d,"cuCtxSynchronize",[])
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/gpu-av1-negative.js4cFl/negative.py", line 7, in call
+    if rc:raise RuntimeError(f"{n}={rc}")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: cuCtxSynchronize=719
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/tmp/gpu-av1-negative.js4cFl/negative.py", line 30, in <module>
+    if x.value:call(d,"cuMemFree_v2",[D],x)
+               ~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/gpu-av1-negative.js4cFl/negative.py", line 7, in call
+    if rc:raise RuntimeError(f"{n}={rc}")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: cuMemFree_v2=719
+========= Target application returned an error
+========= ERROR SUMMARY: 3 errors
+NEGATIVE_EXIT=memcheck:99
+========= COMPUTE-SANITIZER
+========= Uninitialized __global__ memory read of size 4 bytes
+=========     at probe+0x40 in /home/cc/gpu-av1-nvrtc.zCo0PJ/negative.cu:1
+=========     by thread (0,0,0) in block (0,0,0)
+=========     Address 0x7f8de4a00000
+=========     Saved host backtrace up to driver entry point at kernel launch time
+=========     Host Frame:cuLaunchKernel [0x39fc14]
+=========                in /usr/lib/x86_64-linux-gnu/libcuda.so.1
+=========     Host Frame: [0xa055]
+=========                in /usr/lib/x86_64-linux-gnu/libffi.so.8
+=========     Host Frame: [0x5d15]
+=========                in /usr/lib/x86_64-linux-gnu/libffi.so.8
+=========     Host Frame:ffi_call [0x87ad]
+=========                in /usr/lib/x86_64-linux-gnu/libffi.so.8
+=========     Host Frame: [0x1682a]
+=========                in /usr/lib/python3.14/lib-dynload/_ctypes.cpython-314-x86_64-linux-gnu.so
+=========     Host Frame: [0x17284]
+=========                in /usr/lib/python3.14/lib-dynload/_ctypes.cpython-314-x86_64-linux-gnu.so
+=========     Host Frame: [0x1a5882]
+=========                in /usr/bin/python3
+=========     Host Frame:_PyEval_EvalFrameDefault [0x1515bb]
+=========                in /usr/bin/python3
+=========     Host Frame:PyEval_EvalCode [0x147ee5]
+=========                in /usr/bin/python3
+=========     Host Frame: [0x2cab00]
+=========                in /usr/bin/python3
+=========     Host Frame: [0x2c76c0]
+=========                in /usr/bin/python3
+=========     Host Frame: [0x2c6d6a]
+=========                in /usr/bin/python3
+=========     Host Frame: [0x2c6838]
+=========                in /usr/bin/python3
+=========     Host Frame:Py_RunMain [0x2c44e8]
+=========                in /usr/bin/python3
+=========     Host Frame:Py_BytesMain [0x273873]
+=========                in /usr/bin/python3
+=========     Host Frame: [0x2a600]
+=========                in /usr/lib/x86_64-linux-gnu/libc.so.6
+=========     Host Frame:__libc_start_main [0x2a717]
+=========                in /usr/lib/x86_64-linux-gnu/libc.so.6
+=========     Host Frame:_start [0x272c44]
+=========                in /usr/bin/python3
+========= 
+NEGATIVE_CONTROL_RETURNED
+========= ERROR SUMMARY: 1 error
+NEGATIVE_EXIT=initcheck:99
+0 MiB, 14 %
