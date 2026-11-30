@@ -64,7 +64,7 @@ def main():
             if failure is None:failure=e;receipt=dict(phase='cleanup',primary=str(e),primary_type=type(e).__name__,cleanup_errors=cleanup[:])
     if failure is not None or cleanup:
         if receipt is None:receipt=dict(phase='cleanup',primary=cleanup[0],primary_type='CleanupError',cleanup_errors=cleanup[:])
-        receipt['final_cleanup_errors']=cleanup;print(json.dumps(dict(process_failure=receipt['primary'],failure_receipt=receipt,quarantined=d is not None and not d.context_destroyed)),file=sys.stderr);return 1
+        receipt['final_cleanup_errors']=cleanup;print(json.dumps(dict(process_failure=receipt['primary'],failure_receipt=receipt,quarantined=bool(receipt.get('quarantined',False) or (d is not None and not d.context_destroyed)))),file=sys.stderr);return 1
     print(json.dumps(dict(launches=d.launches,context_destroyed=d.context_destroyed,cleanup_errors=cleanup,explicit_peak=d.peak,scratch_peak_bound=d.scratch_peak_bound,pinned_bytes=0,stats=diag)),file=sys.stderr)
     print(json.dumps(dict(admission='ACCEPTED',blocks=out),separators=(',',':')));return 0
 if __name__=='__main__':raise SystemExit(main())
