@@ -15,6 +15,7 @@ def graph_wave(dev,jobs):
     add=bind(lib,'cuGraphAddKernelNode',[P(V),V,P(V),Z,P(KernelParams)])
     instantiate=bind(lib,'cuGraphInstantiateWithFlags',[P(V),V,C.c_ulonglong])
     launch=bind(lib,'cuGraphLaunch',[V,V]);release=bind(lib,'cuGraphExecDestroy',[V])
+    fn=dev.function('payload');dev.guard_scratch(sum(dev.scratch_bound(fn,1,256) for j in jobs))
     create(C.byref(g),0)
     # Retain parameter storage through graph launch/completion.
     keep=[]
@@ -22,12 +23,12 @@ def graph_wave(dev,jobs):
         for j in jobs:
             args=[j['p'],j['o'],U(j['generation']),U(j['id']),U(j['epoch'])]
             ptrs=(V*len(args))(*(C.cast(C.byref(x),V) for x in args))
-            params=KernelParams(dev.function('payload'),1,1,1,256,1,1,0,ptrs,None);node=V()
+            params=KernelParams(fn,1,1,1,256,1,1,0,ptrs,None);node=V()
             add(C.byref(node),g,None,0,C.byref(params));keep.append((args,ptrs,params,node))
         instantiate(C.byref(ex),g,0)
         stream=dev.stream()
         launch(ex,stream)
-        dev.launches+=len(jobs)
+        dev.launches+=1;dev.graph_launches+=1;dev.node_executions+=len(jobs)
         # Count actual graph launch separately from node executions.
         e=dev.event();dev.record(e,stream);dev.event_sync(e)
         for j in jobs:j['event']=e
@@ -39,7 +40,7 @@ def graph_wave(dev,jobs):
 
 def session(dev,plan,words,mode='streams',fault='none'):
     require(mode in ('serial','streams','graph'))
-    require(fault in ('none','stale','cancel','suppressed'))
+    require(fault in ('none','stale','cancel','suppressed','api_error'))
     require(plan['events']==[] and 'recovery' not in plan)
     s=Scheduler(plan)
     array(words,s.n,s.n)
@@ -64,6 +65,8 @@ def session(dev,plan,words,mode='streams',fault='none'):
         if mode=='serial':ready=ready[:1]
         if not ready:raise RuntimeError('empty ready wave')
         wave=[]
+        # Bound all simultaneously live allocations and logical local/shared scratch for this wave.
+        dev.guard_scratch(len(ready)*dev.scratch_bound(dev.function('payload'),1,256),len(ready)*2060)
         for i in ready:
             event('START',i)
             p,o=dev.reserve([1024,1036]);dev.upload(p,struct.pack('<256I',*words[i]));dev.memset(o,255,1036)
@@ -73,6 +76,16 @@ def session(dev,plan,words,mode='streams',fault='none'):
                 dev.invoke(dev.function('payload'),1,256,[p,o,U(s.g),U(i),U(i+1)],stream)
                 dev.record(e,stream);j['event']=e
         if mode=='graph':graph_wave(dev,wave);graph_launches+=1
+        if fault=='api_error':
+            # Real benign CUDA error after submission; never fabricate completion or reuse the context.
+            try:dev.getdev(C.byref(I()),-1)
+            except ApiError as exc:
+                primary=str(exc);event('FAIL',ready[0]);cleanup=dev.close()
+                if dev.context_destroyed:event('SESSION_DESTROYED')
+                else:
+                    for _ in range(s.q['drain_tick_limit']):event('TICK')
+                return dict(trace=trace,final=s.snapshot(),payloads=[],graph_launches=graph_launches,device_failure=primary,cleanup_errors=cleanup,context_destroyed=dev.context_destroyed)
+            raise RuntimeError('expected benign CUDA error absent')
         if fault=='cancel':
             event('CANCEL',ready[0])
         elif fault=='suppressed':
@@ -101,4 +114,4 @@ def session(dev,plan,words,mode='streams',fault='none'):
     # Conservative physical allocation lifetime: until terminal session and verified completion.
     assert s.mode in ('SUCCESS','FAILED_DRAINED')
     for j in jobs.values():dev.release(j['o']);dev.release(j['p'])
-    return dict(trace=trace,final=s.snapshot(),payloads=payloads,graph_launches=graph_launches)
+    return dict(trace=trace,final=s.snapshot(),payloads=payloads,graph_launches=graph_launches,device_failure=None,cleanup_errors=[],context_destroyed=False)
