@@ -1,0 +1,11 @@
+JOB=job_01M8PH38CD00KD8NAYB2EXCP9E
+STATUS=succeeded
+EXIT=0
+461b4281f7716e205ed3a692494d4a08c4dd6b25635ec3187110db4163eb8e86  pipeline.cpp
+0df9c04bfc6db7ce440a141ea0a6cb9d0862d90995371fbb5bd7365efeb70d6f  ../g06c/gather.cu
+COMPILE_LOG 
+{"nvrtc": "12.4", "source_sha256": "0df9c04bfc6db7ce440a141ea0a6cb9d0862d90995371fbb5bd7365efeb70d6f", "cubin_sha256": "7faacc3af093fdafb34efe927104f99da09e0883af74caeac41a7648fedab259", "cubin_bytes": 33696}
+d34ec963eb864bab3c92de95ed7eccf1d890c3c2195edbbef2c1b44607e83050  pipeline
+7faacc3af093fdafb34efe927104f99da09e0883af74caeac41a7648fedab259  gather.cubin
+{"contexts":2,"requests":8,"block":16,"mode":2,"repeat":2,"wall_ms":172.261,"setup_ms":99.5102,"prep_ms":0.070366,"consume_ms":0.573615,"wait_ms":2.79084,"cleanup_ms":69.2347,"p95_ms":1.05896,"h2d_ms_sum":0.627584,"kernel_ms_sum":0.346112,"d2h_ms_sum":0.677696,"launches":4,"batches":8,"candidates":8192,"bytes":655360,"checksum":11600191582,"idle_waits":4,"explicit_device":8760320,"pinned":327680,"scratch":65536,"timeline":[[1.5401,1.73834,1.9968,2.15552,2.27738,2.40765],[2.69802,2.8376,2.84774,2.86106,2.86528,3.16259],[3.40006,3.42406,3.50208,3.66182,3.8232,4.0584],[4.30685,4.57261,4.57728,4.59162,4.60352,4.61843]],"publication":[[0,0,1,0,1,"111468742764173722"],[1,0,1,0,1,"7041052222874314251"],[0,1,1,0,2,"2288613052523189438"],[1,1,1,0,2,"6493094234726946227"],[0,2,1,0,3,"15383667698500674337"],[1,2,1,0,3,"6444712575994307870"],[0,3,1,0,4,"15420235194861844720"],[1,3,1,0,4,"1182686174132559785"]]}
+E03_MATRIX_PASS
