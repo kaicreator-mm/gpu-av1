@@ -1,0 +1,28 @@
+JOB=job_01M8PH8EYH00VC3RV08HZYC3FZ
+STATUS=succeeded
+EXIT=0
+504f25b1a4640a46f9908844b61e787e976942befce7e9e8db13933adc9e26d1  inverse.cu
+46ab4b84c2b0173fc841847c0af2ea9e0698d5c6a60624c9bb6dc53e88309123  pipeline.cpp
+0aa3fc6e24fa122061cff6633d480d25e3c360591757332668e5d663471981d7  pipeline
+e07dcba2b9d8414cf67c6bd85202a605075ff6c7c15052a6e373542a528f5dcd  libinverse.so
+7faacc3af093fdafb34efe927104f99da09e0883af74caeac41a7648fedab259  gather.cubin
+STATE_TEST_PASS 7
+FAIL first=injected_cuMemAlloc_zero:1 context_destroyed=1 quarantined=0 cleanup_errors=0 first_type=St13runtime_error outstanding_leases=1 published=0 drain_verified=1 cleanup_attempts=32
+TERMINAL run failure
+FAIL first=cancelled_with_inflight_lease context_destroyed=1 quarantined=0 cleanup_errors=0 first_type=St13runtime_error outstanding_leases=1 published=0 drain_verified=1 cleanup_attempts=32
+TERMINAL run failure
+FAIL first=publication context_destroyed=1 quarantined=0 cleanup_errors=0 first_type=St13runtime_error outstanding_leases=2 published=0 drain_verified=1 cleanup_attempts=32
+TERMINAL run failure
+NATIVE_VERIFY_EXACT 8192 512 [8, 8, 4]
+DELAY_CONTROL_PASS 8
+{"nvrtc": "12.4", "source_sha256": "504f25b1a4640a46f9908844b61e787e976942befce7e9e8db13933adc9e26d1", "cubin_sha256": "b5b20ba8737b5b2848e57f6b8131bae3963d28e291c7724732c74121733a9af5", "cubin_bytes": 1080424}
+{"scalar_exact": 155, "accepted": 145, "arithmetic_rejected": 10}
+IMPULSE_NATIVE_GPU_EXACT 2384
+DC_FULL_GPU_EXACT 32 2047
+DC_FULL_GPU_EXACT 64 2047
+{"launches": 134, "peak": 7342592, "scratch": 11570176}
+E01_DEV_PASS
+{"size": 64, "blocks": 128, "cpu_raw": {"1": {"median": 12.437747, "samples": [12.437747, 12.244687, 13.005636]}, "2": {"median": 6.351017, "samples": [6.587777, 6.351017, 6.168459]}, "4": {"median": 3.305771, "samples": [3.346864, 3.305771, 3.232553]}, "8": {"median": 1.857128, "samples": [1.879808, 1.857128, 1.820554]}, "16": {"median": 1.906217, "samples": [1.968123, 1.906217, 1.832405]}}, "cpu_full": {"1": {"median": 60.7061, "samples": [60.88565, 60.7061, 60.606554]}, "2": {"median": 55.4662, "samples": [55.4662, 56.280639, 54.617786]}, "4": {"median": 51.633125, "samples": [51.633125, 51.788471, 51.59654]}, "8": {"median": 50.266139, "samples": [50.29521, 50.266139, 50.242513]}, "16": {"median": 50.320693, "samples": [50.434524, 50.320693, 50.275389]}}, "gpu_resident_events": [0.3092480003833771, 0.3102720081806183, 0.447488009929657], "gpu_full": {"median": 52.877749, "samples": [52.877749, 52.491383, 53.342137]}, "device_peak": 7342592, "scratch": 11570176}
+E01_MATCHED_SINGLE_LAUNCH_PASS
+a25e5767db32c5630972aa1d5c72cff668ed3a5f98e1772c1a359512eb8887d2  inverse-final.log
+b4f854fa0ac0a3729c7fd43412f847b043cd6f6e006fd4f54f8aa2c82bbc2aa6  inverse-matched-final.log
