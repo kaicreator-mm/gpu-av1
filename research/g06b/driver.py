@@ -112,32 +112,41 @@ class Device:
         self.cleanup_errors=errors[:]
         return errors
     def reserve(self,sizes):
+        if self.closed:raise RuntimeError('closed device cannot be reused')
         if any(type(n) is not int or n<=0 for n in sizes) or sum(sizes)+self.bytes>CAP:raise ValueError('device cap')
         result=[]
         for n in sizes:
             p=D();self.alloc(C.byref(p),n);self.buffers.append((p,n));self.bytes+=n;self.peak=max(self.peak,self.bytes);result.append(p)
         return result
     def release(self,p):
+        if self.closed:raise RuntimeError('closed device cannot be reused')
         n=next(n for q,n in self.buffers if q is p)
         self.free(p);self.buffers=[x for x in self.buffers if x[0] is not p];self.bytes-=n
     def upload(self,p,data):
+        if self.closed:raise RuntimeError('closed device cannot be reused')
         buf=C.create_string_buffer(data);self.h2d(p,buf,len(data))
     def download(self,p,n):
+        if self.closed:raise RuntimeError('closed device cannot be reused')
         buf=C.create_string_buffer(n);self.d2h(buf,p,n);return buf.raw
     def function(self,name):
+        if self.closed:raise RuntimeError('closed device cannot be reused')
         f=V();self.getfn(C.byref(f),self.mod,name.encode());return f
     def stream(self):
+        if self.closed:raise RuntimeError('closed device cannot be reused')
         s=V();self.stream_create(C.byref(s),1);self.streams.append(s);return s
     def event(self):
+        if self.closed:raise RuntimeError('closed device cannot be reused')
         e=V();self.event_create(C.byref(e),0);self.events.append(e);return e
     def scratch_bound(self,f,grid,block):
         local=I();shared=I();self.func_attr(C.byref(local),3,f);self.func_attr(C.byref(shared),1,f)
         if local.value<0 or shared.value<0:raise RuntimeError('negative kernel resource attribute')
         return grid*(block*local.value+shared.value)
     def guard_scratch(self,bound,extra=0):
+        if self.closed:raise RuntimeError('closed device cannot be reused')
         if bound<0 or extra<0 or self.bytes+extra+bound>CAP:raise ValueError('aggregate device scratch cap')
         self.scratch_peak_bound=max(self.scratch_peak_bound,self.bytes+extra+bound)
     def invoke(self,f,grid,block,args,stream=None):
+        if self.closed:raise RuntimeError('closed device cannot be reused')
         self.guard_scratch(self.scratch_bound(f,grid,block))
         a=(V*len(args))(*(C.cast(C.byref(x),V) for x in args))
         self.launch(f,grid,1,1,block,1,1,0,stream,a,None);self.launches+=1;self.node_executions+=1
