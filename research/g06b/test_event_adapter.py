@@ -9,9 +9,9 @@ rng=random.Random(703)
 def plan(n,width,chain=False):
     return dict(generation=17,plans=[dict(generation=17,reads=[0] if chain and i else [],refresh_mask=1 if chain else 0,extra_deps=[]) for i in range(n)],events=[],frame_pool=n,max_reader_leases=32,max_output_leases=n,max_active_work=width,max_completed_pending=n,event_limit=128,tick_limit=2,drain_tick_limit=2)
 
-def check(dev,p,mode,fault='none'):
+def check(dev,p,mode,fault='none',delivery='ascending'):
     words=[[rng.getrandbits(32) for _ in range(256)] for _ in p['plans']]
-    r=session(dev,p,words,mode,fault)
+    r=session(dev,p,words,mode,fault,delivery)
     tape=[e['event'] for e in r['trace']]
     replay=x07({**p,'events':tape})
     assert replay['final']==r['final']
@@ -27,7 +27,7 @@ def check(dev,p,mode,fault='none'):
             assert row['words']==expected and row['sha256']==hashlib.sha256(struct.pack('<256I',*expected)).hexdigest()
         assert len(r['payloads'])==len(words)
         if fault=='stale':assert sum(e['status']=='STALE_ID' for e in r['trace'])==1
-    print(json.dumps(dict(mode=mode,fault=fault,frames=len(words),width=p['max_active_work'],chain=bool(p['plans'][-1]['reads']),events=len(tape),actual_payloads=len(r['payloads']),graph_launches=r['graph_launches'],terminal=r['final']['mode'],trace_sha256=hashlib.sha256(json.dumps(r,sort_keys=True,separators=(',',':')).encode()).hexdigest())),flush=True)
+    print(json.dumps(dict(mode=mode,fault=fault,delivery=delivery,frames=len(words),width=p['max_active_work'],chain=bool(p['plans'][-1]['reads']),events=len(tape),actual_payloads=len(r['payloads']),graph_launches=r['graph_launches'],terminal=r['final']['mode'],trace_sha256=hashlib.sha256(json.dumps(r,sort_keys=True,separators=(',',':')).encode()).hexdigest())),flush=True)
 
 def main():
     cubin=compile_kernel(Path(__file__).with_name('kernels.cu').read_bytes())
@@ -37,6 +37,7 @@ def main():
             for width in (1,2,4,8):check(dev,plan(width,width),mode);n+=1
             check(dev,plan(4,4,True),mode);n+=1
             for fault in ('stale','cancel','suppressed'):check(dev,plan(4,4),mode,fault);n+=1
+        check(dev,plan(4,4),'streams',delivery='reverse');n+=1
         # Safe invalid device ordinal; no corrupting kernel, no reset.
         try:dev.getdev(C.byref(I()),-1)
         except ApiError as e:print('EXPECTED_BENIGN_API_FAILURE',str(e))
