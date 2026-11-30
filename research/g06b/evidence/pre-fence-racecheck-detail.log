@@ -1,0 +1,45 @@
+{"lane": "B02", "batch": 32, "overlay": 0, "limit": 14, "exact_trials": 256, "kernel_ms": [0.6307839751243591, 0.8273919820785522, 0.6256639957427979], "median_ms": 0.6307839751243591, "wall_ms_including_launches": 2.950267, "measured_repeats": 3, "bytes_in": 66560, "bytes_out": 19456}
+{"lane": "B02", "batch": 32, "overlay": 1, "limit": 0, "exact_trials": 256, "kernel_ms": [0.42291200160980225, 0.7393280267715454, 0.5591040253639221], "median_ms": 0.5591040253639221, "wall_ms_including_launches": 2.699611, "measured_repeats": 3, "bytes_in": 66560, "bytes_out": 19456}
+{"lane": "B02", "batch": 32, "overlay": 1, "limit": 1, "exact_trials": 256, "kernel_ms": [0.5273280143737793, 0.7680000066757202, 0.8458240032196045], "median_ms": 0.7680000066757202, "wall_ms_including_launches": 2.956418, "measured_repeats": 3, "bytes_in": 66560, "bytes_out": 19456}
+{"lane": "B02", "batch": 32, "overlay": 1, "limit": 4, "exact_trials": 256, "kernel_ms": [0.5703679919242859, 0.45772799849510193, 0.7127040028572083], "median_ms": 0.5703679919242859, "wall_ms_including_launches": 2.461911, "measured_repeats": 3, "bytes_in": 66560, "bytes_out": 19456}
+{"lane": "B02", "batch": 32, "overlay": 1, "limit": 14, "exact_trials": 256, "kernel_ms": [0.6133760213851929, 0.6082559823989868, 0.6727679967880249], "median_ms": 0.6133760213851929, "wall_ms_including_launches": 2.991034, "measured_repeats": 3, "bytes_in": 66560, "bytes_out": 19456}
+{"lane": "B02", "batch": 128, "overlay": 0, "limit": 14, "exact_trials": 1024, "kernel_ms": [0.8806399703025818, 0.9728000164031982, 0.7403519749641418], "median_ms": 0.8806399703025818, "wall_ms_including_launches": 4.026159, "measured_repeats": 3, "bytes_in": 266240, "bytes_out": 77824}
+{"lane": "B02", "batch": 128, "overlay": 1, "limit": 0, "exact_trials": 1024, "kernel_ms": [0.8806399703025818, 0.9594879746437073, 0.7147520184516907], "median_ms": 0.8806399703025818, "wall_ms_including_launches": 3.745338, "measured_repeats": 3, "bytes_in": 266240, "bytes_out": 77824}
+{"lane": "B02", "batch": 128, "overlay": 1, "limit": 1, "exact_trials": 1024, "kernel_ms": [0.6553599834442139, 0.9031680226325989, 0.7823359966278076], "median_ms": 0.7823359966278076, "wall_ms_including_launches": 3.321603, "measured_repeats": 3, "bytes_in": 266240, "bytes_out": 77824}
+{"lane": "B02", "batch": 128, "overlay": 1, "limit": 4, "exact_trials": 1024, "kernel_ms": [0.9666560292243958, 1.0414079427719116, 1.230847954750061], "median_ms": 1.0414079427719116, "wall_ms_including_launches": 4.513083, "measured_repeats": 3, "bytes_in": 266240, "bytes_out": 77824}
+{"lane": "B02", "batch": 128, "overlay": 1, "limit": 14, "exact_trials": 1024, "kernel_ms": [0.8253440260887146, 0.7065600156784058, 0.8366079926490784], "median_ms": 0.8253440260887146, "wall_ms_including_launches": 3.566277, "measured_repeats": 3, "bytes_in": 266240, "bytes_out": 77824}
+{"lane": "B02", "batch": 1024, "overlay": 0, "limit": 14, "exact_trials": 8192, "kernel_ms": [1.760256052017212, 1.2113920450210571, 1.605631947517395], "median_ms": 1.605631947517395, "wall_ms_including_launches": 8.49786, "measured_repeats": 3, "bytes_in": 2129920, "bytes_out": 622592}
+{"lane": "B02", "batch": 1024, "overlay": 1, "limit": 0, "exact_trials": 8192, "kernel_ms": [1.2851200103759766, 1.0393600463867188, 1.5298559665679932], "median_ms": 1.2851200103759766, "wall_ms_including_launches": 6.008589, "measured_repeats": 3, "bytes_in": 2129920, "bytes_out": 622592}
+{"lane": "B02", "batch": 1024, "overlay": 1, "limit": 1, "exact_trials": 8192, "kernel_ms": [1.8565119504928589, 1.738752007484436, 1.5155199766159058], "median_ms": 1.738752007484436, "wall_ms_including_launches": 7.583475, "measured_repeats": 3, "bytes_in": 2129920, "bytes_out": 622592}
+{"lane": "B02", "batch": 1024, "overlay": 1, "limit": 4, "exact_trials": 8192, "kernel_ms": [1.1110399961471558, 1.146880030632019, 1.0168319940567017], "median_ms": 1.1110399961471558, "wall_ms_including_launches": 6.034253, "measured_repeats": 3, "bytes_in": 2129920, "bytes_out": 622592}
+{"lane": "B02", "batch": 1024, "overlay": 1, "limit": 14, "exact_trials": 8192, "kernel_ms": [1.5800319910049438, 1.8472959995269775, 1.7838079929351807], "median_ms": 1.7838079929351807, "wall_ms_including_launches": 8.37019, "measured_repeats": 3, "bytes_in": 2129920, "bytes_out": 622592}
+{"lane": "B03-device", "width": 1, "frame": 0, "words": 256, "sha256": "14b43ae2d8939f1ad03bfabce805e88819a69c34d4f3f3fe9f8625c06ac8a834", "actual_event_complete": true}
+{"lane": "B03-device", "width": 2, "frame": 1, "words": 256, "sha256": "cb027bdeb572c51903cba951dcba6e79f71172bc436f2a8ca0ebc29d2f28b268", "actual_event_complete": true}
+{"lane": "B03-device", "width": 2, "frame": 0, "words": 256, "sha256": "96ebce9619fcf9540a54c4a9219b36276192cce86c96afacf7e55b71054b3d32", "actual_event_complete": true}
+{"lane": "B03-device", "width": 4, "frame": 3, "words": 256, "sha256": "81db32e8dc759be8a7ff8bf21e8b504ad6918a594ceeda4cee2e6fb0d2bff492", "actual_event_complete": true}
+{"lane": "B03-device", "width": 4, "frame": 2, "words": 256, "sha256": "57d95043965ce831ae68774fe78808d2c81d0f7971cf0c5051412f4d92c0841e", "actual_event_complete": true}
+{"lane": "B03-device", "width": 4, "frame": 1, "words": 256, "sha256": "489071bbe7b9f709a5beb48b843de13c7ce97bff13ba1da2efcea7983d96316e", "actual_event_complete": true}
+{"lane": "B03-device", "width": 4, "frame": 0, "words": 256, "sha256": "f8aeea4f4c61ddd8cb7f9807f7512974f641e09746fe83f4a987224fb110e621", "actual_event_complete": true}
+{"lane": "B03-device", "width": 8, "frame": 7, "words": 256, "sha256": "a9ec760042e3c5b70452f77b8e9c52c309f8302377d2bfbf8d318174afb4987a", "actual_event_complete": true}
+{"lane": "B03-device", "width": 8, "frame": 6, "words": 256, "sha256": "4724867569b6c2a9adba628657a690d86c054ee503e5c6d66d005eed04a5084a", "actual_event_complete": true}
+{"lane": "B03-device", "width": 8, "frame": 5, "words": 256, "sha256": "2c7cb62deffbcd202d474e702e31860ab5a605badd7feae6ede4bd5bd6526bc5", "actual_event_complete": true}
+{"lane": "B03-device", "width": 8, "frame": 4, "words": 256, "sha256": "63e45ef83b15afa0be119da13d469bfb80c76e4f2bdc2764c43b8504f06afaca", "actual_event_complete": true}
+{"lane": "B03-device", "width": 8, "frame": 3, "words": 256, "sha256": "acf0331ac2a492d5c1b9be3fe67d4d253973a20abca3ef4171e9080f4bdf7d76", "actual_event_complete": true}
+{"lane": "B03-device", "width": 8, "frame": 2, "words": 256, "sha256": "6f8afa63fc28417ffbbd83a6f725e0eaf6ce46693d8b55c268f8483cb391173a", "actual_event_complete": true}
+{"lane": "B03-device", "width": 8, "frame": 1, "words": 256, "sha256": "4ec3599a567773fea0007e21df87c2dae6933a6755a8163f72f9bba8677ea6ae", "actual_event_complete": true}
+{"lane": "B03-device", "width": 8, "frame": 0, "words": 256, "sha256": "bab3db68ffc4897b34c80fc32e50b40a768d4684a7741adf0440604562b00303", "actual_event_complete": true}
+{"mode": "serial", "fault": "none", "delivery": "ascending", "frames": 8, "width": 8, "chain": false, "events": 73, "actual_payloads": 8, "graph_launches": 0, "terminal": "SUCCESS", "trace_sha256": "c12dd6bd9242cbf2ba78f5603652f1de0f0bd627d16e83b9f0200d9052d7695d"}
+{"mode": "serial", "fault": "none", "delivery": "ascending", "frames": 4, "width": 4, "chain": true, "events": 37, "actual_payloads": 4, "graph_launches": 0, "terminal": "SUCCESS", "trace_sha256": "ac6b29f7d78dbba6e9d436671a9986f90da5694332e73f9384edd2f9cb64833d"}
+Traceback (most recent call last):
+  File "/home/cc/gpu-av1-g06b.9jVvjF/g06b/test_sanitizer.py", line 16, in <module>
+    if __name__=='__main__':main()
+                            ~~~~^^
+  File "/home/cc/gpu-av1-g06b.9jVvjF/g06b/test_sanitizer.py", line 13, in main
+    check(d,plan(8,8),mode)
+    ~~~~~^^^^^^^^^^^^^^^^^^
+  File "/home/cc/gpu-av1-g06b.9jVvjF/g06b/test_event_adapter.py", line 27, in check
+    assert row['words']==expected and row['sha256']==hashlib.sha256(struct.pack('<256I',*expected)).hexdigest()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+========= Target application returned an error
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
