@@ -1,0 +1,12 @@
+[trace_headers @ 0x5f9dcb059900] 105         initial_display_delay_present_flag                          1 = 1
+[trace_headers @ 0x5f9dcb059900] 123         seq_level_idx[0]                                        00000 = 0
+[trace_headers @ 0x5f9dcb059900] 128         initial_display_delay_present_for_this_op[0]                1 = 1
+[trace_headers @ 0x5f9dcb059900] 129         initial_display_delay_minus_1[0]                         0000 = 0
+[trace_headers @ 0x5f9dcb059900] 105         initial_display_delay_present_flag                          1 = 1
+[trace_headers @ 0x5f9dcb059900] 123         seq_level_idx[0]                                        00000 = 0
+[trace_headers @ 0x5f9dcb059900] 128         initial_display_delay_present_for_this_op[0]                1 = 1
+[trace_headers @ 0x5f9dcb059900] 129         initial_display_delay_minus_1[0]                         0000 = 0
+[trace_headers @ 0x5f9dcb059900] 64          tx_mode                                                     0 = 1
+[trace_headers @ 0x5f9dcb059900] 65          reduced_tx_set                                              1 = 1
+[trace_headers @ 0x5f9dcb059900] 64          tx_mode                                                     0 = 1
+[trace_headers @ 0x5f9dcb059900] 65          reduced_tx_set                                              1 = 1
