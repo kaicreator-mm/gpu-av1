@@ -60,7 +60,7 @@ struct Engine{
  void init(const std::vector<char>&cubin,int c,int p,int mode){
  contexts=c;per=p;slots_n=mode==0?1:2;capacity=mode==2?c*p:p;
  require(c>=1&&c<=8&&p>=128&&p<=16384,"bounds");
- CU(CUresult(cuInit(0)));CUdevice dev;int major,minor;
+ CU(cuInit(0));CUdevice dev;int major,minor;
  CU(cuDeviceGet(&dev,0));CU(cuDeviceGetAttribute(&major,CU_DEVICE_ATTRIBUTE_COMPUTE_CAPABILITY_MAJOR,dev));CU(cuDeviceGetAttribute(&minor,CU_DEVICE_ATTRIBUTE_COMPUTE_CAPABILITY_MINOR,dev));
  require(major==7&&minor==0,"SM70");CU(cuCtxCreate(&ctx,0,dev));CU(cuModuleLoadData(&mod,cubin.data()));CU(cuModuleGetFunction(&fn,mod,"gather_cta"));
  int local,shared;CU(cuFuncGetAttribute(&local,CU_FUNC_ATTRIBUTE_LOCAL_SIZE_BYTES,fn));CU(cuFuncGetAttribute(&shared,CU_FUNC_ATTRIBUTE_SHARED_SIZE_BYTES,fn));
@@ -97,16 +97,21 @@ struct Engine{
  if(drained){
  for(auto&s:slots){for(auto&e:s.ev)if(e)clean(cuEventDestroy(e),"event_destroy");
  for(auto v:{s.up,s.compute,s.down})if(v)clean(cuStreamDestroy(v),"stream_destroy");
- if(s.di)clean(cuMemFree(s.di),"desc_free");if(s.doo)clean(cuMemFree(s.doo),"output_free");
- if(s.desc)clean(cuMemFreeHost(s.desc),"pinned_desc_free");if(s.out)clean(cuMemFreeHost(s.out),"pinned_output_free");}
- if(anchor)clean(cuEventDestroy(anchor),"anchor_destroy");if(anchor_stream)clean(cuStreamDestroy(anchor_stream),"anchor_stream_destroy");
- if(planes)clean(cuMemFree(planes),"plane_free");if(mod)clean(cuModuleUnload(mod),"module_unload");
+ if(s.di)clean(cuMemFree(s.di),"desc_free");
+ if(s.doo)clean(cuMemFree(s.doo),"output_free");
+ if(s.desc)clean(cuMemFreeHost(s.desc),"pinned_desc_free");
+ if(s.out)clean(cuMemFreeHost(s.out),"pinned_output_free");}
+ if(anchor)clean(cuEventDestroy(anchor),"anchor_destroy");
+ if(anchor_stream)clean(cuStreamDestroy(anchor_stream),"anchor_stream_destroy");
+ if(planes)clean(cuMemFree(planes),"plane_free");
+ if(mod)clean(cuModuleUnload(mod),"module_unload");
  }
  destroyed=clean(cuCtxDestroy(ctx),"context_destroy");
  }
  }
 };
-struct Result{double wall=0,setup=0,prep=0,consume=0,wait=0,cleanup=0,p95=0,h2d=0,kernel=0,d2h=0;int launches=0,batches=0,idle_waits=0;U count=0,bytes=0,checksum=0,device=0,pinned=0,scratch=0;std::vector<std::array<float,6>> timeline;};
+struct Publication{int ctx,batch,generation,slot;U ticket,digest;};
+struct Result{std::vector<Publication> publication;double wall=0,setup=0,prep=0,consume=0,wait=0,cleanup=0,p95=0,h2d=0,kernel=0,d2h=0;int launches=0,batches=0,idle_waits=0;U count=0,bytes=0,checksum=0,device=0,pinned=0,scratch=0;std::vector<std::array<float,6>> timeline;};
 Result run(const std::vector<char>&cubin,int c,int req,int size,int mode,const std::vector<U>&exp,bool fault=false){
  auto start=Clock::now();Engine e;Result r;std::string primary;bool failed=false;
  try{
@@ -114,7 +119,7 @@ Result run(const std::vector<char>&cubin,int c,int req,int size,int mode,const s
  if(fault){CUdeviceptr z=0;auto status=cuMemAlloc(&z,0);if(status==CUDA_SUCCESS){if(z)CU(cuMemFree(z));throw std::runtime_error("zero allocation unexpectedly succeeded");}ok(status,"injected_cuMemAlloc_zero");}
  std::array<State,8> st{};for(int i=0;i<c;i++)st[i].ready=Clock::now();
  std::vector<double> latency;latency.reserve(32);U ticket=0;int cursor=0;
- r.timeline.reserve(32);
+ r.timeline.reserve(32);r.publication.reserve(32);
  while(r.batches<c*4){
   Slot* free=nullptr;for(int i=0;i<e.slots_n;i++)if(e.slots[i].phase==Slot::FREE){free=&e.slots[i];break;}
   std::vector<int> ready;for(int i=0;i<c;i++){int k=(i+cursor)%c;if(!st[k].pending&&st[k].next<4&&!st[k].cancelled){ready.push_back(k);if(mode!=2)break;}}
@@ -133,7 +138,8 @@ Result run(const std::vector<char>&cubin,int c,int req,int size,int mode,const s
   r.timeline.push_back(tl);r.h2d+=tl[1]-tl[0];r.kernel+=tl[3]-tl[2];r.d2h+=tl[5]-tl[4];
   for(const auto&j:s.jobs){
    auto&state=st[j.ctx];require(state.pending&&state.next==j.batch&&state.generation==1,"publication");
-   for(int k=0;k<per;k++){std::size_t idx=j.offset+k;U v=s.out[2*idx+1];require(s.out[2*idx]==idx&&v==exp[(j.ctx*4+j.batch)*per+k],"device result mismatch");r.checksum+=v;}
+   U digest=14695981039346656037ULL;
+   for(int k=0;k<per;k++){std::size_t idx=j.offset+k;U v=s.out[2*idx+1];require(s.out[2*idx]==idx&&v==exp[(j.ctx*4+j.batch)*per+k],"device result mismatch");r.checksum+=v;for(int i=0;i<8;i++){digest^=(v>>(8*i))&255;digest*=1099511628211ULL;}}
    // Real consumer: stable top 8 by exact cost and ref/y/x, then candidate ordinal.
    for(int q=0;q<req;q++){
     std::array<int,128> ids{};std::iota(ids.begin(),ids.end(),0);
@@ -142,7 +148,7 @@ Result run(const std::vector<char>&cubin,int c,int req,int size,int mode,const s
     std::partial_sort(ids.begin(),ids.begin()+8,ids.end(),[&](int a,int b){return key(a)<key(b);});
     for(int i=0;i<8;i++)r.checksum+=s.out[2*(off+ids[i])+1]+U(ids[i]);
    }
-   latency.push_back(ms(state.ready));state.publish(j.batch,1);++r.batches;
+   latency.push_back(ms(state.ready));state.publish(j.batch,1);r.publication.push_back({j.ctx,j.batch,1,int(&s-e.slots.data()),s.ticket,digest});++r.batches;
   }
   r.consume+=ms(t);s.phase=Slot::FREE;
  }
@@ -161,6 +167,8 @@ Result run(const std::vector<char>&cubin,int c,int req,int size,int mode,const s
 void print(int c,int req,int n,int mode,int rep,const Result&r){
  std::cout<<"{\"contexts\":"<<c<<",\"requests\":"<<req<<",\"block\":"<<n<<",\"mode\":"<<mode<<",\"repeat\":"<<rep<<",\"wall_ms\":"<<r.wall<<",\"setup_ms\":"<<r.setup<<",\"prep_ms\":"<<r.prep<<",\"consume_ms\":"<<r.consume<<",\"wait_ms\":"<<r.wait<<",\"cleanup_ms\":"<<r.cleanup<<",\"p95_ms\":"<<r.p95<<",\"h2d_ms_sum\":"<<r.h2d<<",\"kernel_ms_sum\":"<<r.kernel<<",\"d2h_ms_sum\":"<<r.d2h<<",\"launches\":"<<r.launches<<",\"batches\":"<<r.batches<<",\"candidates\":"<<r.count<<",\"bytes\":"<<r.bytes<<",\"checksum\":"<<r.checksum<<",\"idle_waits\":"<<r.idle_waits<<",\"explicit_device\":"<<r.device<<",\"pinned\":"<<r.pinned<<",\"scratch\":"<<r.scratch<<",\"timeline\":[";
  for(std::size_t i=0;i<r.timeline.size();i++){if(i)std::cout<<',';std::cout<<'[';for(int j=0;j<6;j++){if(j)std::cout<<',';std::cout<<r.timeline[i][j];}std::cout<<']';}
+ std::cout<<"],\"publication\":[";
+ for(std::size_t i=0;i<r.publication.size();i++){const auto&p=r.publication[i];if(i)std::cout<<',';std::cout<<'['<<p.ctx<<','<<p.batch<<','<<p.generation<<','<<p.slot<<','<<p.ticket<<",\""<<p.digest<<"\"]";}
  std::cout<<"]}\n"<<std::flush;
 }
 int main(int argc,char**argv){
