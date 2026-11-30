@@ -13,6 +13,8 @@
 #include <stdexcept>
 #include <string>
 #include <tuple>
+#include <thread>
+#include <typeinfo>
 #include <vector>
 using Clock=std::chrono::steady_clock;using U=std::uint64_t;using D=std::array<int,16>;
 constexpr int W=1920,H=1080,P=1952,PL=P*H,MAX=128*1024*1024;
@@ -40,7 +42,7 @@ U expected(int c,const D&d){
  }
  return sum*d[13];
 }
-struct Job{int ctx,batch;std::size_t offset;};
+struct Job{int ctx,batch,generation;std::size_t offset;};
 struct State{
  int next=0,generation=1;bool pending=false,cancelled=false;
  Clock::time_point ready;
@@ -57,7 +59,7 @@ struct Engine{
  CUcontext ctx=nullptr;CUmodule mod=nullptr;CUfunction fn=nullptr;CUdeviceptr planes=0;
  CUevent anchor=nullptr;CUstream anchor_stream=nullptr;std::array<Slot,2> slots{};
  int slots_n=1,capacity=0,contexts=0,per=0;U device_bytes=0,pinned_bytes=0,scratch=0;
- bool destroyed=false,closed=false;std::vector<std::string> errors;
+ bool destroyed=false,closed=false,drained=false;int cleanup_attempts=0;std::vector<std::string> errors;
  void init(const std::vector<char>&cubin,int c,int p,int mode){
  contexts=c;per=p;slots_n=mode==0?1:2;capacity=mode==2?c*p:p;
  require(c>=1&&c<=8&&p>=128&&p<=16384,"bounds");
@@ -92,9 +94,9 @@ struct Engine{
  void close(){
  if(closed)return;
  closed=true;
- auto clean=[&](CUresult r,const char*n){if(r!=CUDA_SUCCESS)errors.push_back(std::string(n)+":"+std::to_string(int(r)));return r==CUDA_SUCCESS;};
+ auto clean=[&](CUresult r,const char*n){++cleanup_attempts;if(r!=CUDA_SUCCESS)errors.push_back(std::string(n)+":"+std::to_string(int(r)));return r==CUDA_SUCCESS;};
  if(ctx){
- bool drained=clean(cuCtxSynchronize(),"ctx_sync");
+ drained=clean(cuCtxSynchronize(),"ctx_sync");
  if(drained){
  for(auto&s:slots){for(auto&e:s.ev)if(e)clean(cuEventDestroy(e),"event_destroy");
  for(auto v:{s.up,s.compute,s.down})if(v)clean(cuStreamDestroy(v),"stream_destroy");
@@ -113,11 +115,10 @@ struct Engine{
 };
 struct Publication{int ctx,batch,generation,slot;U ticket,digest;};
 struct Result{std::vector<Publication> publication;std::vector<U> exact_costs;std::vector<int> exact_top;double wall=0,setup=0,prep=0,consume=0,wait=0,cleanup=0,p95=0,h2d=0,kernel=0,d2h=0;int launches=0,batches=0,idle_waits=0;U count=0,bytes=0,checksum=0,device=0,pinned=0,scratch=0;std::vector<std::array<float,6>> timeline;};
-Result run(const std::vector<char>&cubin,int c,int req,int size,int mode,const std::vector<U>&exp,bool fault=false,bool dump=false){
- auto start=Clock::now();Engine e;Result r;std::string primary;bool failed=false;
+Result run(const std::vector<char>&cubin,int c,int req,int size,int mode,const std::vector<U>&exp,int fault=0,bool dump=false){
+ auto start=Clock::now();Engine e;Result r;std::string primary,primary_type;bool failed=false;int outstanding=0;
  try{
  int per=req*128;e.init(cubin,c,per,mode);r.setup=ms(start);
- if(fault){CUdeviceptr z=0;auto status=cuMemAlloc(&z,0);if(status==CUDA_SUCCESS){if(z)CU(cuMemFree(z));throw std::runtime_error("zero allocation unexpectedly succeeded");}ok(status,"injected_cuMemAlloc_zero");}
  std::array<State,8> st{};for(int i=0;i<c;i++)st[i].ready=Clock::now();
  std::vector<double> latency;latency.reserve(32);U ticket=0;int cursor=0;
  r.timeline.reserve(32);r.publication.reserve(32);
@@ -126,20 +127,24 @@ Result run(const std::vector<char>&cubin,int c,int req,int size,int mode,const s
   Slot* free=nullptr;for(int i=0;i<e.slots_n;i++)if(e.slots[i].phase==Slot::FREE){free=&e.slots[i];break;}
   std::vector<int> ready;for(int i=0;i<c;i++){int k=(i+cursor)%c;if(!st[k].pending&&st[k].next<4&&!st[k].cancelled){ready.push_back(k);if(mode!=2)break;}}
   if(free&&!ready.empty()){
-   auto t=Clock::now();auto&s=*free;s.phase=Slot::PREPARING;s.jobs.clear();s.count=0;s.ticket=++ticket;
-   for(int k:ready){int b=st[k].next;st[k].issue(b);s.jobs.push_back({k,b,std::size_t(s.count)});
+   auto t=Clock::now();if(fault==4)std::this_thread::sleep_for(std::chrono::milliseconds(1));auto&s=*free;s.phase=Slot::PREPARING;s.jobs.clear();s.count=0;s.ticket=++ticket;
+   for(int k:ready){int b=st[k].next;st[k].issue(b);s.jobs.push_back({k,b,st[k].generation,std::size_t(s.count)});
     for(int j=0;j<per;j++){s.desc[s.count]=make_desc(k,b,j,size,s.count);++s.count;}
    }
-   cursor=(ready.back()+1)%c;r.prep+=ms(t);e.launch(s);++r.launches;r.count+=s.count;r.bytes+=U(s.count)*80;continue;
+   cursor=(ready.back()+1)%c;r.prep+=ms(t);e.launch(s);++r.launches;r.count+=s.count;r.bytes+=U(s.count)*80;
+   if(fault==1){CUdeviceptr z=0;auto status=cuMemAlloc(&z,0);if(status==CUDA_SUCCESS){if(z)CU(cuMemFree(z));throw std::runtime_error("zero allocation unexpectedly succeeded");}ok(status,"injected_cuMemAlloc_zero");}
+   if(fault==2){for(const auto&j:s.jobs)st[j.ctx].cancelled=true;throw std::runtime_error("cancelled_with_inflight_lease");}
+   if(fault==3){++st[s.jobs.front().ctx].generation;}
+   continue;
   }
   Slot* pending=nullptr;for(int i=0;i<e.slots_n;i++){auto&s=e.slots[i];if(s.phase==Slot::INFLIGHT&&(!pending||s.ticket<pending->ticket))pending=&s;}
   require(pending!=nullptr,"deadlock/no runnable task");
   if(ready.empty())++r.idle_waits;
-  auto t=Clock::now();e.complete(*pending);r.wait+=ms(t);t=Clock::now();
+  auto t=Clock::now();e.complete(*pending);r.wait+=ms(t);t=Clock::now();if(fault==4)std::this_thread::sleep_for(std::chrono::milliseconds(1));
   auto&s=*pending;std::array<float,6> tl{};for(int i=0;i<6;i++)CU(cuEventElapsedTime(&tl[i],e.anchor,s.ev[i]));
   r.timeline.push_back(tl);r.h2d+=tl[1]-tl[0];r.kernel+=tl[3]-tl[2];r.d2h+=tl[5]-tl[4];
   for(const auto&j:s.jobs){
-   auto&state=st[j.ctx];require(state.pending&&state.next==j.batch&&state.generation==1,"publication");
+   auto&state=st[j.ctx];require(state.pending&&state.next==j.batch&&state.generation==j.generation&&!state.cancelled,"publication");
    U digest=14695981039346656037ULL;
    for(int k=0;k<per;k++){std::size_t idx=j.offset+k;U v=s.out[2*idx+1];require(s.out[2*idx]==idx&&v==exp[(j.ctx*4+j.batch)*per+k],"device result mismatch");r.checksum+=v;if(dump)r.exact_costs[(j.ctx*4+j.batch)*per+k]=v;for(int i=0;i<8;i++){digest^=(v>>(8*i))&255;digest*=1099511628211ULL;}}
    // Real consumer: stable top 8 by exact cost and ref/y/x, then candidate ordinal.
@@ -150,17 +155,17 @@ Result run(const std::vector<char>&cubin,int c,int req,int size,int mode,const s
     std::partial_sort(ids.begin(),ids.begin()+8,ids.end(),[&](int a,int b){return key(a)<key(b);});
     for(int i=0;i<8;i++){r.checksum+=s.out[2*(off+ids[i])+1]+U(ids[i]);if(dump)r.exact_top[((j.ctx*4+j.batch)*req+q)*8+i]=ids[i];}
    }
-   latency.push_back(ms(state.ready));state.publish(j.batch,1);r.publication.push_back({j.ctx,j.batch,1,int(&s-e.slots.data()),s.ticket,digest});++r.batches;
+   latency.push_back(ms(state.ready));state.publish(j.batch,j.generation);r.publication.push_back({j.ctx,j.batch,j.generation,int(&s-e.slots.data()),s.ticket,digest});++r.batches;
   }
   r.consume+=ms(t);s.phase=Slot::FREE;
  }
  require(r.count==U(c)*4*per&&r.batches==c*4,"work count");
  for(int i=0;i<c;i++)require(st[i].next==4&&!st[i].pending,"unfinished context");
  std::sort(latency.begin(),latency.end());r.p95=latency[(latency.size()*95+99)/100-1];r.device=e.device_bytes;r.pinned=e.pinned_bytes;r.scratch=e.scratch;
- }catch(const std::exception&x){failed=true;primary=x.what();}
+ }catch(const std::exception&x){failed=true;primary=x.what();primary_type=typeid(x).name();for(const auto&s:e.slots)if(s.phase==Slot::INFLIGHT||s.phase==Slot::COMPLETE)outstanding+=int(s.jobs.size());}
  auto t=Clock::now();e.close();r.cleanup=ms(t);r.wall=ms(start);
  if(failed||!e.errors.empty()){
- std::cerr<<"FAIL first="<<(failed?primary:e.errors.front())<<" context_destroyed="<<e.destroyed<<" quarantined="<<!e.destroyed<<" cleanup_errors="<<e.errors.size()<<'\n';
+ std::cerr<<"FAIL first="<<(failed?primary:e.errors.front())<<" context_destroyed="<<e.destroyed<<" quarantined="<<!e.destroyed<<" cleanup_errors="<<e.errors.size()<<" first_type="<<(failed?primary_type:"cleanup")<<" outstanding_leases="<<outstanding<<" published="<<r.batches<<" drain_verified="<<e.drained<<" cleanup_attempts="<<e.cleanup_attempts<<'\n';
  for(const auto&x:e.errors)std::cerr<<"cleanup "<<x<<'\n';
  throw std::runtime_error("run failure");
  }
@@ -187,13 +192,14 @@ int main(int argc,char**argv){
  s.publish(0,1);rejected([&]{s.publish(0,1);});s.issue(1);s.cancelled=true;rejected([&]{s.publish(1,1);});rejected([&]{s.issue(2);});
  std::cout<<"STATE_TEST_PASS "<<cases<<'\n';return 0;}
  require(argc==5||argc==6||argc==8,"usage: pipeline cubin contexts requests block [fault|verify mode seed]");
- int c=std::stoi(argv[2]),req=std::stoi(argv[3]),n=std::stoi(argv[4]);require((c==1||c==2||c==4||c==8)&&(req==8||req==32||req==128)&&(n==16||n==64),"matrix");
+ auto number=[](const char*x){std::string s=x;std::size_t p=0;int v=std::stoi(s,&p);require(p==s.size()&&!s.empty()&&std::all_of(s.begin(),s.end(),[](char ch){return ch>='0'&&ch<='9';}),"integer argument");return v;};
+ int c=number(argv[2]),req=number(argv[3]),n=number(argv[4]);require((c==1||c==2||c==4||c==8)&&(req==8||req==32||req==128)&&(n==16||n==64),"matrix");
  std::ifstream in(argv[1],std::ios::binary|std::ios::ate);auto sz=in.tellg();require(sz>0&&sz<=4*1024*1024,"cubin size");std::vector<char> cubin(static_cast<std::size_t>(sz));in.seekg(0);in.read(cubin.data(),sz);require(bool(in),"cubin read");
- if(argc==8){require(std::string(argv[5])=="verify","verify option");seed=std::stoi(argv[7]);require(seed>=0&&seed<=100000,"seed cap");}
+ if(argc==8){require(std::string(argv[5])=="verify","verify option");seed=number(argv[7]);require(seed>=0&&seed<=100000,"seed cap");}
  int per=req*128;std::vector<U> exp(U(c)*4*per);
  for(int k=0;k<c;k++)for(int b=0;b<4;b++)for(int j=0;j<per;j++)exp[(k*4+b)*per+j]=expected(k,make_desc(k,b,j,n,j));
- if(argc==6){require(std::string(argv[5])=="fault","fault option");run(cubin,c,req,n,1,exp,true);return 1;}
- if(argc==8){int mode=std::stoi(argv[6]);require(mode>=0&&mode<=2,"mode");auto r=run(cubin,c,req,n,mode,exp,false,true);print(c,req,n,mode,0,r);return 0;}
+ if(argc==6){std::string opt=argv[5];int k=opt=="fault"?1:opt=="cancel"?2:opt=="stale"?3:opt=="delay"?4:0;require(k!=0,"fault option");auto r=run(cubin,c,req,n,1,exp,k,k==4);if(k==4){print(c,req,n,1,0,r);return 0;}return 1;}
+ if(argc==8){int mode=number(argv[6]);require(mode>=0&&mode<=2,"mode");auto r=run(cubin,c,req,n,mode,exp,false,true);print(c,req,n,mode,0,r);return 0;}
  U check=0;for(int mode=0;mode<3;mode++){for(int rep=-1;rep<3;rep++){auto r=run(cubin,c,req,n,mode,exp);if(mode==0&&rep==-1)check=r.checksum;require(r.checksum==check,"cross-mode checksum");if(rep>=0)print(c,req,n,mode,rep,r);}}
  std::cout<<"E03_MATRIX_PASS\n";return 0;
  }catch(const std::exception&e){std::cerr<<"TERMINAL "<<e.what()<<'\n';return 1;}
