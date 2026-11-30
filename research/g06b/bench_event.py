@@ -44,6 +44,7 @@ def main():
                 args=[p,o,U(17),U(i),U(i+1)];s=d.stream();e=d.event()
                 exp=struct.pack('<259I',*[((v^((17<<16)|(i+1)))+i+j)&0xffffffff for j,v in enumerate(values)],17,i,i+1)
                 jobs.append((p,o,args,s,e,exp))
+            d.sync() # All input writes complete before nonblocking-stream launches.
             t=time.perf_counter_ns();create(C.byref(g),0)
             try:
                 for _,_,args,_,_,_ in jobs:
