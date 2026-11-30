@@ -47,8 +47,9 @@ def operations(n):
         (30,[b(55-i,40+i,32,1) for i in range(8)] if n==6 else []),
         (31,[h(i,63-i,0) for i in range(32)] if n==6 else [])]
 OPS={n:operations(n) for n in range(2,7)}
-def transform(v):
+def transform(v,trace=None):
     n=len(v).bit_length()-1;t=[v[rev(n,i)] for i in range(len(v))]
+    if trace is not None:trace.append(dict(stage=1,operation=0,values=t[:]))
     for stage,ops in OPS[n]:
         for i,(a,b,angle,flip) in enumerate(ops):
             if angle is None:
@@ -60,6 +61,7 @@ def transform(v):
                 for k,val in enumerate(z):
                     if not -32768<=val<=32767:raise InvalidArithmetic(stage,i,k)
                 t[a],t[b]=z[flip],z[1-flip]
+            if trace is not None:trace.append(dict(stage=stage,operation=i,values=t[:]))
     return t
 def inverse(block):
     n,q,coeff,pred=block['size'],block['qindex'],block['coeff'],block['prediction'];tw=min(n,32)
