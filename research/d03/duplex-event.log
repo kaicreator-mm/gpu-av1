@@ -1,0 +1,7 @@
+ASYNC_ENGINE_COUNT 2
+{"bytes_per_direction": 65536, "operations_per_direction": 128, "repeats": 5, "single_us": {"median": 2328.248, "min": 2278.101, "max": 2375.723}, "duplex_us": {"median": 1139.627, "min": 1134.998, "max": 1173.596}, "single_aggregate_GBps": 7.206, "duplex_aggregate_GBps": 14.722, "ratio": 2.043}
+{"bytes_per_direction": 1048576, "operations_per_direction": 64, "repeats": 5, "single_us": {"median": 11732.393, "min": 11646.671, "max": 11821.035}, "duplex_us": {"median": 6478.702, "min": 6454.953, "max": 6523.989}, "single_aggregate_GBps": 11.44, "duplex_aggregate_GBps": 20.717, "ratio": 1.811}
+{"bytes_per_direction": 8388608, "operations_per_direction": 16, "repeats": 5, "single_us": {"median": 21757.278, "min": 21699.36, "max": 21808.493}, "duplex_us": {"median": 12514.804, "min": 12489.471, "max": 12578.295}, "single_aggregate_GBps": 12.338, "duplex_aggregate_GBps": 21.449, "ratio": 1.739}
+{"bytes_per_direction": 33554432, "operations_per_direction": 4, "repeats": 5, "single_us": {"median": 21537.288, "min": 21509.319, "max": 21593.281}, "duplex_us": {"median": 12502.502, "min": 12465.537, "max": 12578.434}, "single_aggregate_GBps": 12.464, "duplex_aggregate_GBps": 21.471, "ratio": 1.723}
+CROSS_STREAM_EVENT_DEPENDENCY_PASS 32/32
+D03_DUPLEX_DIAGNOSTIC_COMPLETE
