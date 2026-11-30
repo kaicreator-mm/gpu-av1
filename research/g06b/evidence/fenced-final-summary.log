@@ -1,0 +1,56 @@
+COMPILE_LOG 
+{"summary": [["open", "X01-A", "metric_cta", "pass", 50], ["open", "X01-A", "metric_serial", "pass", 50], ["open", "X03-A", "trial", "pass", 59], ["open", "X07-A", "not_applicable_physical_adapter", 16], ["public", "X01-A", "metric_cta", "pass", 23], ["public", "X01-A", "metric_serial", "pass", 23], ["public", "X03-A", "trial", "pass", 22], ["public", "X07-A", "not_applicable_physical_adapter", 25]], "failures": 0, "launches": 269, "peak_device_bytes": 8216}
+OPEN_REGRESSION_PASS
+COMPILE_LOG 
+EXPECTED_BENIGN_API_FAILURE cuDeviceGet=101
+{"sessions": 25, "device_node_executions": 71, "peak_device_bytes": 16480}
+{"mode": "serial", "real_api_failure": "cuDeviceGet=101", "context_destroyed": true, "terminal": "FAILED_DRAINED"}
+{"mode": "streams", "real_api_failure": "cuDeviceGet=101", "context_destroyed": true, "terminal": "FAILED_DRAINED"}
+{"mode": "graph", "real_api_failure": "cuDeviceGet=101", "context_destroyed": true, "terminal": "FAILED_DRAINED"}
+B03_DEVELOPER_PASS
+COMPILE_LOG 
+{"width": 8, "mode": "graph", "full_session_us": {"min": 4659.631, "median": 4709.887, "max": 5566.057, "samples": [4659.631, 4709.887, 5566.057]}, "includes": "allocation,transfer,dispatch,CPU trace,cleanup; excludes context/compile"}
+{"launches": 6698, "node_executions": 8865, "graph_launches": 788, "peak_explicit_bytes": 32960, "scratch_bound": 32960}
+B03_MATCHED_WAVE_PASS
+SANITIZER_MODE=memcheck
+SANITIZER_POSITIVE_PASS 5424 47400 15 sessions=6
+========= LEAK SUMMARY: 0 bytes leaked in 0 allocations
+========= ERROR SUMMARY: 0 errors
+SANITIZER_EXIT=memcheck:0
+SANITIZER_MODE=racecheck
+SANITIZER_POSITIVE_PASS 5424 47400 15 sessions=6
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+SANITIZER_EXIT=racecheck:0
+SANITIZER_MODE=racecheck-repeat
+SANITIZER_POSITIVE_PASS 5424 47400 15 sessions=6
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+SANITIZER_EXIT=racecheck-repeat:0
+SANITIZER_MODE=initcheck
+SANITIZER_POSITIVE_PASS 5424 47400 15 sessions=6
+========= ERROR SUMMARY: 0 errors
+SANITIZER_EXIT=initcheck:0
+SANITIZER_MODE=synccheck
+SANITIZER_POSITIVE_PASS 5424 47400 15 sessions=6
+========= ERROR SUMMARY: 0 errors
+SANITIZER_EXIT=synccheck:0
+8e9f7392d4e9c104f2408a7a3c5e5726bca14ec4f35bca994db9380b85fb25c3  ../fenced-bench-event.log
+ca89364867caecc23deeb07b806dddfd819c94e204e8c07d48f50115948b8ae3  ../fenced-events.log
+92771cc76a6e5b0dba9f08bcf8a01d51c22eab2e4a5d83d1860eb49b59e523d9  ../fenced-regression.log
+3922890eee6bfc9eee82490014461c748346c92f94dd09760f8ef7c5e8c3b833  ../fenced-san-initcheck.log
+f29f447fd5646190a8171b23910bc93294be396667d331d7bfa6d95395dc2119  ../fenced-san-memcheck.log
+a23ec1dcb4acc2f8316012cc3318d139d57565af4ba914b123f03f34ffea8148  ../fenced-san-racecheck.log
+0fee0bb2cbb021eda9e8e509490d562ce1410d9a2bb4792d51734f7ef1fca22e  ../fenced-san-racecheck-repeat.log
+19cb7a71e79af1f761932b87970f9a5e72a4adec58e97d2983da2603b0b3f50b  ../fenced-san-synccheck.log
+d5248d4f9772332c6f8ecc14cee6aca3d725fd86f5cc2451f8801437c7c4d5be  bench_event.py
+2bd97f2de9dfb7919ae27ad17fb76f015029f2d11e994229aadbdd865af892da  bench_metric.py
+dbd26183e38153f29ae3ed5ed40bca31791803824f56ba3ffdcd33153b19d3a0  candidate.py
+b0896df2fc7463755ca487fe42cb944d6d642e23643d20665aa91ef569607056  driver.py
+443cbfdbd4a9046b5923ce260d0ec330c22d34720cd9870df9b4199397feeef2  event_adapter.py
+01e87598a651f91323d6e0877aad240fa3654db5be6963649c786a2de7498bb5  semantic.py
+d972cd20a771bb1663640ee80925e6ed8b5e325b4951c02153b2ebd16d69c519  test_device.py
+022ac079900f57a2b42ec18cf725334abffb0b24f80134c6a164103be1b38f4c  test_event_adapter.py
+3f55f68f0bb370dbe5aaec6ecfcc6d9046a1a7c364b19f192799334d6b8afb2b  test_open_regression.py
+3c91c6b7e348d76918e90835578343c79bd92027a3875f4b7d98071409aa8122  test_sanitizer.py
+a1e89735f7c68b7208717931a30b64089e1b91663d3bfe0cdc9006bb41d9b37d  kernels.cu
+f318f9e6c73efb8cf616435f9e23c0dca50a6755599bd19882bce2c2a5170c65  cpu_metric.cpp
+0 MiB, 7 %
