@@ -1,0 +1,11 @@
+# Developer execution receipt (not independent acceptance)
+
+2026-11-30, aliyun-sg Ubuntu 24.04.4 LTS x86_64. CPython 3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0], /usr/bin/python3.12 SHA256 e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f. Git 2.43.0. No pip packages or compiled executable; script and source bundle are the executable candidate. No GPU work. Network namespace verified. User's approved public-only development protocol #8/7272698243; no hidden input or expectations acquired.
+
+Public ZIP SHA256 90cc590038605f4bb8005c12a5d384a142dc984969afe2624badedd831134f7f. Actual transferred bytes and ZIP integrity verified. Public semantic JSON and manifest checked by inherited packager. Packaged input manifest SHA256 354fe82749f096f15f08907aa9245e7ac7a9081161cde52730981b388054d213. Comparator selftest 70 positive, six structural mutants and four malformed inputs rejected. Gateway job job_01M8NS0Q090034WN8WCKMP08ZT.
+
+Initial actual candidate 70/70 MATCHED (job_01M8NS1TVM005K91VZN3YSRQH5). After narrowing exception handling to avoid masking unexpected runtime errors, Python syntax compilation, four developer test methods (200 rank-permutation groups, 240 transaction groups compared at 4 overlay caps, 160 scheduler traces, 18 malformed parser inputs) and final public suite ran successfully (job_01M8NS3Z1B00J0GRNCSZ7WZPDG). Final actual 70/70 MATCHED. Both output files identical SHA256 26c289481a324cca7faa1ec2cfdcf78b648072a553b787c3665a64c63a46268a, 252783 bytes. Final actual output is evidence/public-results.json, not an expected fixture. No candidate failure observed in these two public runs. These test results are limited developer evidence, not independent acceptance or proof of normative AV1 correctness.
+
+Runtime and source digest inspection job_01M8NS5S1M009JPZKXH7C7V65Y. Source hashes in source-sha256.txt. No external library imports except Python standard library. No source modifications to accepted design or public expected controls. Independent evaluation of actual adapter and fresh hidden tests remains mandatory.
+
+Final whitespace normalization (git diff --check rejected extra EOF blank lines before commit); syntax, developer and all 70 public tests rerun, exact output unchanged. Final source hash manifest below is authoritative.
