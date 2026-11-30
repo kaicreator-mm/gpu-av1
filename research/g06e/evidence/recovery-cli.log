@@ -1,0 +1,7 @@
+JOB=job_01M8PM8EXG00RPMJR1DZ9SHF9H
+STATUS=succeeded
+EXIT=0
+START_CLI
+E01_CLI_PASS 16 actual CLI cases; device=True; 9 mock cases
+E01_RECOVERY_CLI_PASS
+0 MiB, 0 %
