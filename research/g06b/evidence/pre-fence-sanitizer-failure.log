@@ -1,0 +1,38 @@
+DRIVER_IMPORT /home/cc/gpu-av1-g06b.9jVvjF/g06b/driver.py
+CLEANUP_FAULT_INJECTION_PASS 2/2
+SANITIZER_MODE=memcheck
+SANITIZER_POSITIVE_PASS 5424 47400 15 sessions=6
+========= LEAK SUMMARY: 0 bytes leaked in 0 allocations
+========= ERROR SUMMARY: 0 errors
+SANITIZER_EXIT=memcheck:0
+SANITIZER_MODE=racecheck
+Traceback (most recent call last):
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+SANITIZER_EXIT=racecheck:1
+SANITIZER_MODE=initcheck
+SANITIZER_POSITIVE_PASS 5424 47400 15 sessions=6
+========= ERROR SUMMARY: 0 errors
+SANITIZER_EXIT=initcheck:0
+SANITIZER_MODE=synccheck
+SANITIZER_POSITIVE_PASS 5424 47400 15 sessions=6
+========= ERROR SUMMARY: 0 errors
+SANITIZER_EXIT=synccheck:0
+29c7e2b61eeb1afdafd52700939a33d3888c4a6c1c2a0ba4b8909e65e4e6b768  ../qualified-events.log
+c1e4de289411fc5ccc8ee9fae8449d1ab8a07fa51951c068862f7af9f38bb11d  ../qualified-regression.log
+0dbdb687ab6cc34e0bbfde3302b7d6537eb4fc83a21537ee90327ca8b10e1fe0  ../qualified-san-initcheck.log
+77d27cd8568e21601fda66b0cee9aed34ce4428ff3c96544b4e595683cfcce49  ../qualified-san-memcheck.log
+65dac64757c892671c9d2c56e5d0ef4ccf4e9a7fb0a0b347351eeab67c67bf6d  ../qualified-san-racecheck.log
+e78b8832a10f7b4fd41df316b916a824d0d0ff908349107c2cb1aa4f7c475512  ../qualified-san-synccheck.log
+226d80e5a59ab99a841ea99ee6d0bee9a6ab4c286e49fca396b6f32b64d72c66  bench_event.py
+2bd97f2de9dfb7919ae27ad17fb76f015029f2d11e994229aadbdd865af892da  bench_metric.py
+dbd26183e38153f29ae3ed5ed40bca31791803824f56ba3ffdcd33153b19d3a0  candidate.py
+b0896df2fc7463755ca487fe42cb944d6d642e23643d20665aa91ef569607056  driver.py
+6aa3ab3b91b444381a3d763d01ca3ebe61b536defebd3efd3c6486ce26757e7b  event_adapter.py
+01e87598a651f91323d6e0877aad240fa3654db5be6963649c786a2de7498bb5  semantic.py
+8513ba59cad60c36e58782bb7516d01a465b2a127405af764f0adff0b2cc6143  test_device.py
+022ac079900f57a2b42ec18cf725334abffb0b24f80134c6a164103be1b38f4c  test_event_adapter.py
+3f55f68f0bb370dbe5aaec6ecfcc6d9046a1a7c364b19f192799334d6b8afb2b  test_open_regression.py
+3c91c6b7e348d76918e90835578343c79bd92027a3875f4b7d98071409aa8122  test_sanitizer.py
+a1e89735f7c68b7208717931a30b64089e1b91663d3bfe0cdc9006bb41d9b37d  kernels.cu
+f318f9e6c73efb8cf616435f9e23c0dca50a6755599bd19882bce2c2a5170c65  cpu_metric.cpp
+0 MiB, 3 %
