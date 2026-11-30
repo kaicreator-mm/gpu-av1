@@ -1,0 +1,27 @@
+COMPILE_LOG 
+EXPECTED_BENIGN_API_FAILURE cuDeviceGet=101
+{"sessions": 25, "device_node_executions": 71, "peak_device_bytes": 16480}
+{"mode": "serial", "real_api_failure": "cuDeviceGet=101", "context_destroyed": true, "terminal": "FAILED_DRAINED"}
+{"mode": "streams", "real_api_failure": "cuDeviceGet=101", "context_destroyed": true, "terminal": "FAILED_DRAINED"}
+{"mode": "graph", "real_api_failure": "cuDeviceGet=101", "context_destroyed": true, "terminal": "FAILED_DRAINED"}
+B03_DEVELOPER_PASS
+SANITIZER_POSITIVE_PASS 5424 47400 15 sessions=6
+========= LEAK SUMMARY: 0 bytes leaked in 0 allocations
+========= ERROR SUMMARY: 0 errors
+SANITIZER_EXIT=memcheck:0
+SANITIZER_POSITIVE_PASS 5424 47400 15 sessions=6
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+SANITIZER_EXIT=racecheck:0
+SANITIZER_POSITIVE_PASS 5424 47400 15 sessions=6
+========= ERROR SUMMARY: 0 errors
+SANITIZER_EXIT=initcheck:0
+SANITIZER_POSITIVE_PASS 5424 47400 15 sessions=6
+========= ERROR SUMMARY: 0 errors
+SANITIZER_EXIT=synccheck:0
+ca89364867caecc23deeb07b806dddfd819c94e204e8c07d48f50115948b8ae3  ../freeze-events.log
+4f51bfa6368e3eca14ec763eb25aa8816790f64c181c3aab5a541c101ecebcea  ../freeze-san-initcheck.log
+952f6fb5bf508cb4ab184f477bddec3d1026fade1bd01de2dd59ee9d5a15bb47  ../freeze-san-memcheck.log
+d85b206a331243614343cd7a8dc284f76169e0b26d838d768d6ff52243fcf796  ../freeze-san-racecheck.log
+1974d3dfc829b3b5bab1f9b79678a8d9cbbf64445b79dbb69452a39fd2cd4bac  ../freeze-san-synccheck.log
+3276a418e831b8461eee8a6972aa39c7d86beff67831a1b1a33dee2af242e651  event_adapter.py
+0 MiB, 8 %
