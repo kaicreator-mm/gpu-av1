@@ -1,0 +1,18 @@
+NVRTC_VERSION 12 4
+{"architecture": "sm_70", "artifact": "CUBIN", "bytes": 2856, "sha256": "827d2eb6cf423fad34950057234f49558849ab228625f0600068d0edf994461b", "log": ""}
+{"architecture": "compute_70", "artifact": "PTX", "bytes": 1233, "sha256": "181b9d62a04d582bf1f73171f277bf43c1ac516f8beb0b92456c430d39cfdef4", "log": ""}
+EXPECTED_COMPILE_REJECTION 6 probe.cu(1): error: identifier "this_is_not_a_symbol" is undefined
+  extern "C" __global__ void bad(){ this_is_not_a_symbol(); }
+                                    ^
+
+1 error detected in the compilation of "probe.cu".
+
+EXPECTED_COMPILE_REJECTION 6 probe.cu(1): error: identifier "__reduce_add_sync" is undefined
+  extern "C" __global__ void bad(unsigned* p){p[0]=__reduce_add_sync(0xffffffffu,1u);}
+                                                   ^
+
+1 error detected in the compilation of "probe.cu".
+
+CUBIN DEVICE_PASS 257 values 528 784
+PTX DEVICE_PASS 257 values 528 784
+NVRTC_SM70_DIAGNOSTIC_COMPLETE
