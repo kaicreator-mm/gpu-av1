@@ -88,8 +88,10 @@ def reconstruct():
                 for j in range(bs):out[(y+j)*w+x:(y+j)*w+x+bs]=bytes([dc])*bs
         planes.append(bytes(out))
     return b''.join(planes)
-def timing(packets):
+def timing(packets,related_bytes):
     need(2<=len(packets)<=4,'frame count')
+    compressed=related_bytes-128;unc=W*H*15//8
+    need(compressed>0 and Q(unc,compressed)>=Q(5,2),'compression ratio')
     rate=1500000;size=0;rows=[];fullness=sum(len(x)*8 for x in packets);peak=fullness
     need(peak<=rate,'buffer capacity')
     for i,p in enumerate(packets):
@@ -98,14 +100,15 @@ def timing(packets):
         fullness-=len(p)*8
         rows.append(dict(index=i,dfg_bytes=len(p),cumulative_bits=size,last_arrival=str(arrival),removal=str(rem),decode_end=str(end),presentation=str(show),fullness_after=fullness,decoder_refs=[i]*8,player_buffers=list(range(i+1))))
     need(fullness==0 and [len(p) for p in packets]==[197]+[174]*(len(packets)-1),'DFG shape')
-    return dict(level='2.0',compressed_size=44,uncompressed_size=92160,compression_ratio='23040/11',minimum_ratio='5/2',display_rate=1474560,decode_rate=5529600,peak_buffer_bits=peak,buffer_capacity_bits=rate,frames=rows)
+    return dict(level='2.0',compressed_size=compressed,uncompressed_size=unc,compression_ratio=str(Q(unc,compressed)),minimum_ratio='5/2',display_rate=1474560,decode_rate=5529600,peak_buffer_bits=peak,buffer_capacity_bits=rate,frames=rows)
+class InvalidInput(ValueError):pass
 def encode(raw):
-    need(type(raw) is bytes and len(raw)%FRAME==0 and 2<=len(raw)//FRAME<=4,'unsupported input length')
-    need(raw.count(128)==len(raw),'unsupported input samples')
+    if type(raw) is not bytes or len(raw)%FRAME or not 2<=len(raw)//FRAME<=4:raise InvalidInput('unsupported input length')
+    if raw.count(128)!=len(raw):raise InvalidInput('unsupported input samples')
     count=len(raw)//FRAME;s,sl=seq();h,hl=header();t,tl=tile();recon=reconstruct()
     need(recon==raw[:FRAME],'prediction mismatch')
     packets=[obu(2,b'')+(s if i==0 else b'')+h+t for i in range(count)]
-    ledger=timing(packets)
+    ledger=timing(packets,len(h)+len(t))
     ivf=struct.pack('<4sHH4sHHIIII',b'DKIF',0,32,b'AV01',W,H,30,1,count,0)
     for i,p in enumerate(packets):ivf+=struct.pack('<IQ',len(p),i)+p
     return ivf,recon*count,dict(sequence=sl,frame=hl,tile=tl,level=ledger,ivf_sha256=hashlib.sha256(ivf).hexdigest(),recon_sha256=hashlib.sha256(recon*count).hexdigest())
@@ -116,7 +119,7 @@ def main():
         # A single atomic JSON projection; never emit partial video on rejection.
         result=dict(admission='ACCEPTED',ivf=base64.b64encode(ivf).decode(),recon=base64.b64encode(recon).decode(),ledger=ledger)
         out=json.dumps(result,separators=(',',':'),allow_nan=False)
-    except ValueError as e:
+    except InvalidInput as e:
         print(json.dumps(dict(admission='INVALID_REQUEST',reason=str(e))),file=sys.stderr);return 2
     except Exception as e:
         print(json.dumps(dict(process_failure=str(e),primary_type=type(e).__name__)),file=sys.stderr);return 1
