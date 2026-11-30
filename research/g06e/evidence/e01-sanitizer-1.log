@@ -1,0 +1,16 @@
+JOB=job_01M8PM978Z005D7FDZ5Z7N4J31
+STATUS=succeeded
+EXIT=0
+START_E01_memcheck
+{"scalar_exact": 155, "accepted": 145, "arithmetic_rejected": 10}
+E01_DEV_PASS
+========= LEAK SUMMARY: 0 bytes leaked in 0 allocations
+========= ERROR SUMMARY: 0 errors
+E01_SAN_EXIT=memcheck:0
+START_E01_racecheck
+{"scalar_exact": 155, "accepted": 145, "arithmetic_rejected": 10}
+E01_DEV_PASS
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+E01_SAN_EXIT=racecheck:0
+942ee2e023fe351929a677b6be2d83c6249a22ac685eba4556389c0d8fb5e071  e01-san-memcheck.log
+681cb0e74cfb85a602194ce8a15252740d47fa5b280c8582ff678b89119d36b9  e01-san-racecheck.log
