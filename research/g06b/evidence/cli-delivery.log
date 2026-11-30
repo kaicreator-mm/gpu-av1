@@ -1,0 +1,21 @@
+COMPILE_LOG 
+EXPECTED_BENIGN_API_FAILURE cuDeviceGet=101
+{"sessions": 25, "device_node_executions": 71, "peak_device_bytes": 16480}
+{"mode": "serial", "real_api_failure": "cuDeviceGet=101", "context_destroyed": true, "terminal": "FAILED_DRAINED"}
+{"mode": "streams", "real_api_failure": "cuDeviceGet=101", "context_destroyed": true, "terminal": "FAILED_DRAINED"}
+{"mode": "graph", "real_api_failure": "cuDeviceGet=101", "context_destroyed": true, "terminal": "FAILED_DRAINED"}
+B03_DEVELOPER_PASS
+CLI_PASS B01-serial
+CLI_PASS B01-cta
+CLI_PASS B02
+CLI_RAW_REJECTION_PASS B01-serial
+CLI_RAW_REJECTION_PASS B01-cta
+CLI_RAW_REJECTION_PASS B02
+CLI_RAW_REJECTION_PASS B03
+CLI_PASS B03 none
+CLI_PASS B03 api_error
+CLI_SMOKE_PASS
+dbd26183e38153f29ae3ed5ed40bca31791803824f56ba3ffdcd33153b19d3a0  g06b/candidate.py
+6aa3ab3b91b444381a3d763d01ca3ebe61b536defebd3efd3c6486ce26757e7b  g06b/event_adapter.py
+022ac079900f57a2b42ec18cf725334abffb0b24f80134c6a164103be1b38f4c  g06b/test_event_adapter.py
+29c7e2b61eeb1afdafd52700939a33d3888c4a6c1c2a0ba4b8909e65e4e6b768  delivery-events.log
