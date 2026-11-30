@@ -1,0 +1,91 @@
+c480789ba522fd800bf309b86bdd02dd28150b5bdd147508adbeb0e60de6b908  /tmp/gpu-av1-sanitizer.bPgbpw/probe.py
+SANITIZER_MODE=memcheck
+========= COMPUTE-SANITIZER
+NVRTC_VERSION 12 4
+{"architecture": "sm_70", "artifact": "CUBIN", "bytes": 2856, "sha256": "827d2eb6cf423fad34950057234f49558849ab228625f0600068d0edf994461b", "log": ""}
+{"architecture": "compute_70", "artifact": "PTX", "bytes": 1233, "sha256": "181b9d62a04d582bf1f73171f277bf43c1ac516f8beb0b92456c430d39cfdef4", "log": ""}
+EXPECTED_COMPILE_REJECTION 6 probe.cu(1): error: identifier "this_is_not_a_symbol" is undefined
+  extern "C" __global__ void bad(){ this_is_not_a_symbol(); }
+                                    ^
+
+1 error detected in the compilation of "probe.cu".
+
+EXPECTED_COMPILE_REJECTION 6 probe.cu(1): error: identifier "__reduce_add_sync" is undefined
+  extern "C" __global__ void bad(unsigned* p){p[0]=__reduce_add_sync(0xffffffffu,1u);}
+                                                   ^
+
+1 error detected in the compilation of "probe.cu".
+
+CUBIN DEVICE_PASS 257 values 528 784
+PTX DEVICE_PASS 257 values 528 784
+NVRTC_SM70_DIAGNOSTIC_COMPLETE
+========= LEAK SUMMARY: 0 bytes leaked in 0 allocations
+========= ERROR SUMMARY: 0 errors
+SANITIZER_EXIT=memcheck:0
+SANITIZER_MODE=racecheck
+========= COMPUTE-SANITIZER
+NVRTC_VERSION 12 4
+{"architecture": "sm_70", "artifact": "CUBIN", "bytes": 2856, "sha256": "827d2eb6cf423fad34950057234f49558849ab228625f0600068d0edf994461b", "log": ""}
+{"architecture": "compute_70", "artifact": "PTX", "bytes": 1233, "sha256": "181b9d62a04d582bf1f73171f277bf43c1ac516f8beb0b92456c430d39cfdef4", "log": ""}
+EXPECTED_COMPILE_REJECTION 6 probe.cu(1): error: identifier "this_is_not_a_symbol" is undefined
+  extern "C" __global__ void bad(){ this_is_not_a_symbol(); }
+                                    ^
+
+1 error detected in the compilation of "probe.cu".
+
+EXPECTED_COMPILE_REJECTION 6 probe.cu(1): error: identifier "__reduce_add_sync" is undefined
+  extern "C" __global__ void bad(unsigned* p){p[0]=__reduce_add_sync(0xffffffffu,1u);}
+                                                   ^
+
+1 error detected in the compilation of "probe.cu".
+
+CUBIN DEVICE_PASS 257 values 528 784
+PTX DEVICE_PASS 257 values 528 784
+NVRTC_SM70_DIAGNOSTIC_COMPLETE
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+SANITIZER_EXIT=racecheck:0
+SANITIZER_MODE=initcheck
+========= COMPUTE-SANITIZER
+NVRTC_VERSION 12 4
+{"architecture": "sm_70", "artifact": "CUBIN", "bytes": 2856, "sha256": "827d2eb6cf423fad34950057234f49558849ab228625f0600068d0edf994461b", "log": ""}
+{"architecture": "compute_70", "artifact": "PTX", "bytes": 1233, "sha256": "181b9d62a04d582bf1f73171f277bf43c1ac516f8beb0b92456c430d39cfdef4", "log": ""}
+EXPECTED_COMPILE_REJECTION 6 probe.cu(1): error: identifier "this_is_not_a_symbol" is undefined
+  extern "C" __global__ void bad(){ this_is_not_a_symbol(); }
+                                    ^
+
+1 error detected in the compilation of "probe.cu".
+
+EXPECTED_COMPILE_REJECTION 6 probe.cu(1): error: identifier "__reduce_add_sync" is undefined
+  extern "C" __global__ void bad(unsigned* p){p[0]=__reduce_add_sync(0xffffffffu,1u);}
+                                                   ^
+
+1 error detected in the compilation of "probe.cu".
+
+CUBIN DEVICE_PASS 257 values 528 784
+PTX DEVICE_PASS 257 values 528 784
+NVRTC_SM70_DIAGNOSTIC_COMPLETE
+========= ERROR SUMMARY: 0 errors
+SANITIZER_EXIT=initcheck:0
+SANITIZER_MODE=synccheck
+========= COMPUTE-SANITIZER
+NVRTC_VERSION 12 4
+{"architecture": "sm_70", "artifact": "CUBIN", "bytes": 2856, "sha256": "827d2eb6cf423fad34950057234f49558849ab228625f0600068d0edf994461b", "log": ""}
+{"architecture": "compute_70", "artifact": "PTX", "bytes": 1233, "sha256": "181b9d62a04d582bf1f73171f277bf43c1ac516f8beb0b92456c430d39cfdef4", "log": ""}
+EXPECTED_COMPILE_REJECTION 6 probe.cu(1): error: identifier "this_is_not_a_symbol" is undefined
+  extern "C" __global__ void bad(){ this_is_not_a_symbol(); }
+                                    ^
+
+1 error detected in the compilation of "probe.cu".
+
+EXPECTED_COMPILE_REJECTION 6 probe.cu(1): error: identifier "__reduce_add_sync" is undefined
+  extern "C" __global__ void bad(unsigned* p){p[0]=__reduce_add_sync(0xffffffffu,1u);}
+                                                   ^
+
+1 error detected in the compilation of "probe.cu".
+
+CUBIN DEVICE_PASS 257 values 528 784
+PTX DEVICE_PASS 257 values 528 784
+NVRTC_SM70_DIAGNOSTIC_COMPLETE
+========= ERROR SUMMARY: 0 errors
+SANITIZER_EXIT=synccheck:0
+0 MiB, 12 %
