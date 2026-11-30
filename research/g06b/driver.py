@@ -65,11 +65,14 @@ class Device:
             try:f(*a);return True
             except Exception as e:errors.append(str(e));return False
         if self.ctx.value:
-            attempt(self.sync)
-            for e in reversed(self.events):attempt(self.event_destroy,e)
-            for s in reversed(self.streams):attempt(self.stream_destroy,s)
-            for p,n in reversed(self.buffers):attempt(self.free,p)
-            if self.mod.value:attempt(self.unload,self.mod)
+            drained=attempt(self.sync)
+            # If completion is unknown, retain allocations and handles until context teardown.
+            # A failed synchronization is never evidence of a safe individual release.
+            if drained:
+                for e in reversed(self.events):attempt(self.event_destroy,e)
+                for s in reversed(self.streams):attempt(self.stream_destroy,s)
+                for p,n in reversed(self.buffers):attempt(self.free,p)
+                if self.mod.value:attempt(self.unload,self.mod)
             self.context_destroyed=attempt(self.ctx_destroy,self.ctx)
         self.cleanup_errors=errors[:]
         return errors
