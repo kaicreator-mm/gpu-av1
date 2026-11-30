@@ -1,5 +1,5 @@
 # GPU-First AV1 — Algorithm design v0.1
-State: candidate design, not yet reviewed or benchmarked.
+State: candidate design, not yet reviewed or benchmarked. Research-first gate #3 is mandatory before architecture freeze and production implementation. See [wave 1 evidence and candidate alternatives](../research/G00-G03-wave1.md).
 
 ## 1. Scope and invariants
 First vertical slice: AV1 Main, 8-bit YUV420, 64x64 superblocks, fixed quantizer, key frames and single-reference low-delay inter, initially one tile. Explicitly signal restricted tools and valid frame headers; implement supported syntax fully, reject unsupported input. Extend to VBR, compound references, 10-bit and random access only after correctness. No NVENC. A decoder must reproduce encoder reconstruction exactly before display-only effects. Do not equate normative conformity with comparable compression quality.
@@ -45,6 +45,7 @@ A4 speculative search ablation: exhaustive small-region oracle vs G-HME / G-PART
 A5 end-to-end performance and quality gates; test memory bounds, cancellation/cleanup, resource faults and long runs. No GPU use or benchmark run in this design-only round.
 
 ## 9. Task dependencies
+G00 systematic discovery -> G01 normative/algorithm knowledge and G02 prior art (parallel) -> G03 transfer feasibility -> G04 alternative design -> G05 independent review/oracle -> G06 bounded research prototypes -> G07 independent architecture selection -> G08 production implementation. D01–D03 offline preparation may overlap G00–G07; frozen contracts consume G05/G07 outcomes. D04 and subsequent production admission require G07. Research prototypes are isolated and do not count as production acceptance. Until G07, CPU exact-commit reference path and GPU-local exact-commit alternative both remain candidates; incremental ME-only offload is a comparison baseline. No architecture is frozen.
 D01 spec capability matrix + legal syntax dependencies; D02 baseline and dataset protocol; D03 host/CUDA toolchain and microbench contract (parallel).
 D04 independent oracle contracts after D01/D02; D05 scalar reference + state machine after D04.
 D06 G-HME prototype after D03/D04; D07 transform/prediction primitives after D03/D04; D08 G-PART/G-RDO small oracle after D05/D07; D06/D07 may run independently.
