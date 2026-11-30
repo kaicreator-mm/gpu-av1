@@ -1,0 +1,7 @@
+3f55f68f0bb370dbe5aaec6ecfcc6d9046a1a7c364b19f192799334d6b8afb2b  g06b/test_open_regression.py
+COMPILE_LOG 
+{"nvrtc": "12.4", "source_sha256": "a1e89735f7c68b7208717931a30b64089e1b91663d3bfe0cdc9006bb41d9b37d", "cubin_sha256": "3f5590cd943eb057fd9ea9d4a2c1580a6eb22d0974b76367439b83ffea2e9307", "cubin_bytes": 45152}
+{"summary": [["open", "X01-A", "metric_cta", "pass", 50], ["open", "X01-A", "metric_serial", "pass", 50], ["open", "X03-A", "trial", "pass", 59], ["open", "X07-A", "not_applicable_physical_adapter", 16], ["public", "X01-A", "metric_cta", "pass", 23], ["public", "X01-A", "metric_serial", "pass", 23], ["public", "X03-A", "trial", "pass", 22], ["public", "X07-A", "not_applicable_physical_adapter", 25]], "failures": 0, "launches": 1076, "peak_device_bytes": 8216}
+OPEN_REGRESSION_PASS
+f7abec5af9f3db0a12220462a0ce0474aab6776e1af0bddef23ffc5d15ac88fe  open-regression.log
+REGRESSION_EXIT=0
