@@ -16,13 +16,13 @@ def cleanup_test():
             calls.append(name)
             if fail:raise ApiError(name+'=719')
         return run
-    d.sync=f('sync',True);d.event_destroy=f('event_destroy');d.stream_destroy=f('stream_destroy');d.free=f('free',True);d.unload=f('unload',True);d.ctx_destroy=f('ctx_destroy')
-    assert d.close()==['sync=719','free=719','unload=719'] and d.context_destroyed
+    d.sync=f('sync');d.event_destroy=f('event_destroy');d.stream_destroy=f('stream_destroy');d.free=f('free',True);d.unload=f('unload',True);d.ctx_destroy=f('ctx_destroy')
+    assert d.close()==['free=719','unload=719'] and d.context_destroyed
     assert calls==['sync','event_destroy','stream_destroy','free','unload','ctx_destroy']
-    assert len(d.close())==3 and len(calls)==6
-    d2=Device.__new__(Device);d2.closed=False;d2.cleanup_errors=[];d2.context_destroyed=False;d2.ctx=V(1);d2.mod=V();d2.events=[];d2.streams=[];d2.buffers=[]
+    assert len(d.close())==2 and len(calls)==6
+    d2=Device.__new__(Device);d2.closed=False;d2.cleanup_errors=[];d2.context_destroyed=False;d2.ctx=V(1);d2.mod=V();d2.events=[];d2.streams=[];d2.buffers=[(V(9),4)];d2.free=f('must_not_free')
     d2.sync=f('sync2',True);d2.ctx_destroy=f('destroy2',True)
-    assert d2.close()==['sync2=719','destroy2=719'] and not d2.context_destroyed
+    assert d2.close()==['sync2=719','destroy2=719'] and not d2.context_destroyed and 'must_not_free' not in calls
     print('CLEANUP_FAULT_INJECTION_PASS 2/2',flush=True)
 
 def stats(v):return dict(min=min(v),median=statistics.median(v),max=max(v),samples=v)
