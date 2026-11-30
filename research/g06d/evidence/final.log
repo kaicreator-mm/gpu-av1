@@ -1,0 +1,11 @@
+905afa85f68bafd29875b4e8e9227f1a5334229942c121a91e8dc1306222a9dd  test_wire.py
+1ff4bcda61d06318564a0cf1f27fe43a010f992ca2916db4bb4fbdfe10c24c44  wire.py
+{"frames": 2, "ivf_bytes": 427, "dfg": [197, 174], "ivf_sha256": "c745929d8dc8fdc179e5e9cfcea7e1a7a3f2343eca261e4e4d62c7efaa7335e3", "recon_bytes": 147456, "recon_sha256": "9a4fe3115b082f62e669785a652b8947553475ad4876e6672c2cf34c365b5ff0", "decoder_hashes": {"libaom-av1": "9a4fe3115b082f62e669785a652b8947553475ad4876e6672c2cf34c365b5ff0", "libdav1d": "9a4fe3115b082f62e669785a652b8947553475ad4876e6672c2cf34c365b5ff0"}, "trace_sha256": "c2966d592d982865664f6082dd410e6dce3827ce2a5396bd76fa817cda94b2b8", "buffer_peak": 2968}
+{"frames": 3, "ivf_bytes": 613, "dfg": [197, 174, 174], "ivf_sha256": "1a9fe617bcef51e4082ce99f0a2fe13b6c634ae0dd1357271a4e1153e1be9fcb", "recon_bytes": 221184, "recon_sha256": "3c33e87b66f0449184a13cdf9d18c8758e9c957b3c410ff366289faee0634644", "decoder_hashes": {"libaom-av1": "3c33e87b66f0449184a13cdf9d18c8758e9c957b3c410ff366289faee0634644", "libdav1d": "3c33e87b66f0449184a13cdf9d18c8758e9c957b3c410ff366289faee0634644"}, "trace_sha256": "c640e3a3a8bb4520ede7d9a5e79e8f73a81189871f92f9e5b91b753add52bee3", "buffer_peak": 4360}
+{"frames": 4, "ivf_bytes": 799, "dfg": [197, 174, 174, 174], "ivf_sha256": "bb9467f816c087e9de41e5b1ef45aae363690d28c555cdfbeaead82a4c2b30b7", "recon_bytes": 294912, "recon_sha256": "26fcf42810449dbe09257a3f80aa1964799f24e5c7b5f4cbca30d7bd01dbd88a", "decoder_hashes": {"libaom-av1": "26fcf42810449dbe09257a3f80aa1964799f24e5c7b5f4cbca30d7bd01dbd88a", "libdav1d": "26fcf42810449dbe09257a3f80aa1964799f24e5c7b5f4cbca30d7bd01dbd88a"}, "trace_sha256": "fd9116291e3136edeae8e07ec18b514fc492c93b2f435576c2c4a75a4a4b1a3a", "buffer_peak": 5752}
+C02_WIRE_PASS 3 streams 9 visible frames 6 rejected inputs
+a527e85f50c93fdbc4ccd54f3c5921cc08df2a3ede92cf5bd05356a209e8eb62  run_resident.py
+7605998ccbaeb91120c2f15c210b7a8adb73466359384c9b46152146d0ef987f  test_empty_exception.py
+C01_EMPTY_EXCEPTION_PASS 12
+C01_CLI_PASS 9 actual cases; 2 mock failure receipts
+0 MiB, 0 %
