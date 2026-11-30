@@ -1,0 +1,26 @@
+{"nvrtc": "12.4", "source_sha256": "0df9c04bfc6db7ce440a141ea0a6cb9d0862d90995371fbb5bd7365efeb70d6f", "cubin_sha256": "70c50086dcc9d2efe0a8de11832e1af1a9656514454c5f026f069a2028643a14", "cubin_bytes": 33696}
+{"requests": 168, "exact_vector_entries": 778, "explicit_peak": 34205, "scratch_peak": 40733, "launches": 7}
+C01_DEVELOPER_PASS 14 invalid schema cases
+========= LEAK SUMMARY: 0 bytes leaked in 0 allocations
+========= ERROR SUMMARY: 0 errors
+SANITIZER_EXIT=memcheck:0
+{"nvrtc": "12.4", "source_sha256": "0df9c04bfc6db7ce440a141ea0a6cb9d0862d90995371fbb5bd7365efeb70d6f", "cubin_sha256": "70c50086dcc9d2efe0a8de11832e1af1a9656514454c5f026f069a2028643a14", "cubin_bytes": 33696}
+{"requests": 168, "exact_vector_entries": 778, "explicit_peak": 34205, "scratch_peak": 40733, "launches": 7}
+C01_DEVELOPER_PASS 14 invalid schema cases
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+SANITIZER_EXIT=racecheck:0
+{"nvrtc": "12.4", "source_sha256": "0df9c04bfc6db7ce440a141ea0a6cb9d0862d90995371fbb5bd7365efeb70d6f", "cubin_sha256": "70c50086dcc9d2efe0a8de11832e1af1a9656514454c5f026f069a2028643a14", "cubin_bytes": 33696}
+{"requests": 168, "exact_vector_entries": 778, "explicit_peak": 34205, "scratch_peak": 40733, "launches": 7}
+C01_DEVELOPER_PASS 14 invalid schema cases
+========= ERROR SUMMARY: 0 errors
+SANITIZER_EXIT=initcheck:0
+{"nvrtc": "12.4", "source_sha256": "0df9c04bfc6db7ce440a141ea0a6cb9d0862d90995371fbb5bd7365efeb70d6f", "cubin_sha256": "70c50086dcc9d2efe0a8de11832e1af1a9656514454c5f026f069a2028643a14", "cubin_bytes": 33696}
+{"requests": 168, "exact_vector_entries": 778, "explicit_peak": 34205, "scratch_peak": 40733, "launches": 7}
+C01_DEVELOPER_PASS 14 invalid schema cases
+========= ERROR SUMMARY: 0 errors
+SANITIZER_EXIT=synccheck:0
+9c2b0f5a7f7aa744440212c8033236915245a442f9dee3020059e215f17bf76e  ../san-initcheck.log
+89132a530d5b97e813f0b431d20dcad3752d91f10ef88422f293db60eab68c42  ../san-memcheck.log
+2bf7d0b7a319c39348824440fe4ebb91396f1a95d529e2b2a49211719588466c  ../san-racecheck.log
+9c2b0f5a7f7aa744440212c8033236915245a442f9dee3020059e215f17bf76e  ../san-synccheck.log
+0 MiB, 6 %
