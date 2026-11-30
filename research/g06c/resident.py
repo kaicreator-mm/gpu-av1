@@ -3,8 +3,9 @@ import base64,binascii,collections,hashlib,json,struct,sys,time,statistics
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'g06b'))
 from driver import Device,compile_kernel,U,F,C,CAP
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'g06a'))
 from candidate import parse
-from semantic import Invalid,fields,array,integer,require
+from primitives import Invalid,fields,array,integer,require
 MAX_INPUT=64*1024*1024
 def sha(b):return hashlib.sha256(b).hexdigest()
 def pack(fmt,v):return struct.pack('<'+str(len(v))+fmt,*v)
