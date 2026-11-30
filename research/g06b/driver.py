@@ -1,0 +1,112 @@
+"""NVRTC/Driver API bounded research harness. No CPU fallback."""
+import ctypes as C
+import hashlib, json, time, statistics, sys
+from pathlib import Path
+I=C.c_int; U=C.c_uint; V=C.c_void_p; P=C.POINTER; Z=C.c_size_t; D=C.c_uint64; S=C.c_char_p; F=C.c_float
+CAP=128*1024*1024
+
+class ApiError(RuntimeError):pass
+def bind(lib,name,types):
+    f=getattr(lib,name);f.argtypes=types;f.restype=I
+    def call(*a):
+        rc=f(*a)
+        if rc:raise ApiError(f"{name}={rc}")
+    return call
+
+def compile_kernel(source):
+    n=C.CDLL('libnvrtc.so.12');p=V()
+    def call(name,types,*a):bind(n,name,types)(*a)
+    major=I();minor=I();call('nvrtcVersion',[P(I),P(I)],C.byref(major),C.byref(minor))
+    if (major.value,minor.value)!=(12,4):raise RuntimeError('unexpected NVRTC version')
+    call('nvrtcCreateProgram',[P(V),S,S,I,P(S),P(S)],C.byref(p),source,b'kernels.cu',0,None,None)
+    try:
+        flags=(S*3)(b'--gpu-architecture=sm_70',b'--std=c++17',b'--generate-line-info')
+        try:call('nvrtcCompileProgram',[V,I,P(S)],p,3,flags)
+        finally:
+            size=Z();call('nvrtcGetProgramLogSize',[V,P(Z)],p,C.byref(size));log=C.create_string_buffer(size.value)
+            call('nvrtcGetProgramLog',[V,V],p,log)
+            print('COMPILE_LOG',log.value.decode(errors='replace'),file=sys.stderr)
+        size=Z();call('nvrtcGetCUBINSize',[V,P(Z)],p,C.byref(size));buf=C.create_string_buffer(size.value);call('nvrtcGetCUBIN',[V,V],p,buf)
+        data=buf.raw
+        print(json.dumps(dict(nvrtc='12.4',source_sha256=hashlib.sha256(source).hexdigest(),cubin_sha256=hashlib.sha256(data).hexdigest(),cubin_bytes=len(data))),flush=True)
+        return data
+    finally:call('nvrtcDestroyProgram',[P(V)],C.byref(p))
+
+class Device:
+    def __init__(self,cubin):
+        lib=C.CDLL('libcuda.so.1')
+        specs={
+            'init':('cuInit',[U]),'getdev':('cuDeviceGet',[P(I),I]),'attr':('cuDeviceGetAttribute',[P(I),I,I]),
+            'ctx_create':('cuCtxCreate_v2',[P(V),U,I]),'ctx_destroy':('cuCtxDestroy_v2',[V]),
+            'load':('cuModuleLoadData',[P(V),V]),'unload':('cuModuleUnload',[V]),'getfn':('cuModuleGetFunction',[P(V),V,S]),
+            'alloc':('cuMemAlloc_v2',[P(D),Z]),'free':('cuMemFree_v2',[D]),'h2d':('cuMemcpyHtoD_v2',[D,V,Z]),'d2h':('cuMemcpyDtoH_v2',[V,D,Z]),
+            'memset':('cuMemsetD8_v2',[D,C.c_ubyte,Z]),'launch':('cuLaunchKernel',[V,U,U,U,U,U,U,U,V,P(V),P(V)]),
+            'sync':('cuCtxSynchronize',[]),'stream_create':('cuStreamCreate',[P(V),U]),'stream_destroy':('cuStreamDestroy_v2',[V]),
+            'event_create':('cuEventCreate',[P(V),U]),'event_destroy':('cuEventDestroy_v2',[V]),'record':('cuEventRecord',[V,V]),
+            'event_sync':('cuEventSynchronize',[V]),'elapsed':('cuEventElapsedTime',[P(F),V,V])}
+        for k,(n,t) in specs.items():setattr(self,k,bind(lib,n,t))
+        self.ctx=V();self.mod=V();self.buffers=[];self.streams=[];self.events=[];self.bytes=0;self.peak=0;self.launches=0;self.closed=False
+        self.init(0);dev=I();self.getdev(C.byref(dev),0);a=I();b=I();self.attr(C.byref(a),75,dev);self.attr(C.byref(b),76,dev)
+        if (a.value,b.value)!=(7,0):raise RuntimeError('expected sm70')
+        try:
+            self.ctx_create(C.byref(self.ctx),0,dev);buf=C.create_string_buffer(cubin);self.load(C.byref(self.mod),buf)
+        except BaseException:
+            self.close();raise
+    def __enter__(self):return self
+    def __exit__(self,t,v,tb):
+        errors=self.close()
+        if errors:
+            print(json.dumps(dict(cleanup_errors=errors)),file=sys.stderr)
+            if t is None:raise RuntimeError('cleanup failure')
+    def close(self):
+        if self.closed:return []
+        self.closed=True;errors=[]
+        def attempt(f,*a):
+            try:f(*a)
+            except Exception as e:errors.append(str(e))
+        if self.ctx.value:
+            attempt(self.sync)
+            for e in reversed(self.events):attempt(self.event_destroy,e)
+            for s in reversed(self.streams):attempt(self.stream_destroy,s)
+            for p,n in reversed(self.buffers):attempt(self.free,p)
+            if self.mod.value:attempt(self.unload,self.mod)
+            attempt(self.ctx_destroy,self.ctx)
+        return errors
+    def reserve(self,sizes):
+        if any(type(n) is not int or n<=0 for n in sizes) or sum(sizes)+self.bytes>CAP:raise ValueError('device cap')
+        result=[]
+        for n in sizes:
+            p=D();self.alloc(C.byref(p),n);self.buffers.append((p,n));self.bytes+=n;self.peak=max(self.peak,self.bytes);result.append(p)
+        return result
+    def release(self,p):
+        n=next(n for q,n in self.buffers if q is p)
+        self.free(p);self.buffers=[x for x in self.buffers if x[0] is not p];self.bytes-=n
+    def upload(self,p,data):
+        buf=C.create_string_buffer(data);self.h2d(p,buf,len(data))
+    def download(self,p,n):
+        buf=C.create_string_buffer(n);self.d2h(buf,p,n);return buf.raw
+    def function(self,name):
+        f=V();self.getfn(C.byref(f),self.mod,name.encode());return f
+    def stream(self):
+        s=V();self.stream_create(C.byref(s),1);self.streams.append(s);return s
+    def event(self):
+        e=V();self.event_create(C.byref(e),0);self.events.append(e);return e
+    def invoke(self,f,grid,block,args,stream=None):
+        a=(V*len(args))(*(C.cast(C.byref(x),V) for x in args))
+        self.launch(f,grid,1,1,block,1,1,0,stream,a,None);self.launches+=1
+    def compute(self,name,inputs,outsize,count,block,grid,extra=()):
+        if count<=0:raise ValueError('zero work')
+        ps=self.reserve([len(x) for x in inputs]+[outsize]);out=ps[-1]
+        t=time.perf_counter_ns()
+        for p,x in zip(ps,inputs):self.upload(p,x)
+        self.memset(out,0xff,outsize)
+        f=self.function(name);a,b=self.event(),self.event()
+        args=[*ps,U(count),*extra]
+        def execute():
+            self.record(a,None);self.invoke(f,grid,block,args);self.record(b,None);self.event_sync(b)
+            ms=F();self.elapsed(C.byref(ms),a,b);return ms.value
+        execute();samples=[execute() for _ in range(3)]
+        result=self.download(out,outsize);wall=(time.perf_counter_ns()-t)/1e6
+        for p in reversed(ps):self.release(p)
+        for e in (a,b):self.event_destroy(e);self.events=[x for x in self.events if x is not e]
+        return result,dict(kernel_ms=samples,median_ms=statistics.median(samples),wall_ms_including_four_launches=wall,bytes_in=sum(map(len,inputs)),bytes_out=outsize)
