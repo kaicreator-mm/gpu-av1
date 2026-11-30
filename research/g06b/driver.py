@@ -38,14 +38,14 @@ class Device:
         specs={
             'init':('cuInit',[U]),'getdev':('cuDeviceGet',[P(I),I]),'attr':('cuDeviceGetAttribute',[P(I),I,I]),
             'ctx_create':('cuCtxCreate_v2',[P(V),U,I]),'ctx_destroy':('cuCtxDestroy_v2',[V]),
-            'load':('cuModuleLoadData',[P(V),V]),'unload':('cuModuleUnload',[V]),'getfn':('cuModuleGetFunction',[P(V),V,S]),
+            'load':('cuModuleLoadData',[P(V),V]),'unload':('cuModuleUnload',[V]),'getfn':('cuModuleGetFunction',[P(V),V,S]),'func_attr':('cuFuncGetAttribute',[P(I),I,V]),
             'alloc':('cuMemAlloc_v2',[P(D),Z]),'free':('cuMemFree_v2',[D]),'h2d':('cuMemcpyHtoD_v2',[D,V,Z]),'d2h':('cuMemcpyDtoH_v2',[V,D,Z]),
             'memset':('cuMemsetD8_v2',[D,C.c_ubyte,Z]),'launch':('cuLaunchKernel',[V,U,U,U,U,U,U,U,V,P(V),P(V)]),
             'sync':('cuCtxSynchronize',[]),'stream_create':('cuStreamCreate',[P(V),U]),'stream_destroy':('cuStreamDestroy_v2',[V]),
             'event_create':('cuEventCreate',[P(V),U]),'event_destroy':('cuEventDestroy_v2',[V]),'record':('cuEventRecord',[V,V]),
             'event_sync':('cuEventSynchronize',[V]),'elapsed':('cuEventElapsedTime',[P(F),V,V])}
         for k,(n,t) in specs.items():setattr(self,k,bind(lib,n,t))
-        self.ctx=V();self.mod=V();self.buffers=[];self.streams=[];self.events=[];self.bytes=0;self.peak=0;self.launches=0;self.closed=False
+        self.ctx=V();self.mod=V();self.buffers=[];self.streams=[];self.events=[];self.bytes=0;self.peak=0;self.launches=0;self.closed=False;self.context_destroyed=False;self.cleanup_errors=[];self.node_executions=0;self.graph_launches=0;self.scratch_peak_bound=0
         self.init(0);dev=I();self.getdev(C.byref(dev),0);a=I();b=I();self.attr(C.byref(a),75,dev);self.attr(C.byref(b),76,dev)
         if (a.value,b.value)!=(7,0):raise RuntimeError('expected sm70')
         try:
@@ -59,18 +59,19 @@ class Device:
             print(json.dumps(dict(cleanup_errors=errors)),file=sys.stderr)
             if t is None:raise RuntimeError('cleanup failure')
     def close(self):
-        if self.closed:return []
+        if self.closed:return self.cleanup_errors[:]
         self.closed=True;errors=[]
         def attempt(f,*a):
-            try:f(*a)
-            except Exception as e:errors.append(str(e))
+            try:f(*a);return True
+            except Exception as e:errors.append(str(e));return False
         if self.ctx.value:
             attempt(self.sync)
             for e in reversed(self.events):attempt(self.event_destroy,e)
             for s in reversed(self.streams):attempt(self.stream_destroy,s)
             for p,n in reversed(self.buffers):attempt(self.free,p)
             if self.mod.value:attempt(self.unload,self.mod)
-            attempt(self.ctx_destroy,self.ctx)
+            self.context_destroyed=attempt(self.ctx_destroy,self.ctx)
+        self.cleanup_errors=errors[:]
         return errors
     def reserve(self,sizes):
         if any(type(n) is not int or n<=0 for n in sizes) or sum(sizes)+self.bytes>CAP:raise ValueError('device cap')
@@ -91,22 +92,33 @@ class Device:
         s=V();self.stream_create(C.byref(s),1);self.streams.append(s);return s
     def event(self):
         e=V();self.event_create(C.byref(e),0);self.events.append(e);return e
+    def scratch_bound(self,f,grid,block):
+        local=I();shared=I();self.func_attr(C.byref(local),3,f);self.func_attr(C.byref(shared),1,f)
+        if local.value<0 or shared.value<0:raise RuntimeError('negative kernel resource attribute')
+        return grid*(block*local.value+shared.value)
+    def guard_scratch(self,bound,extra=0):
+        if bound<0 or extra<0 or self.bytes+extra+bound>CAP:raise ValueError('aggregate device scratch cap')
+        self.scratch_peak_bound=max(self.scratch_peak_bound,self.bytes+extra+bound)
     def invoke(self,f,grid,block,args,stream=None):
+        self.guard_scratch(self.scratch_bound(f,grid,block))
         a=(V*len(args))(*(C.cast(C.byref(x),V) for x in args))
-        self.launch(f,grid,1,1,block,1,1,0,stream,a,None);self.launches+=1
-    def compute(self,name,inputs,outsize,count,block,grid,extra=()):
-        if count<=0:raise ValueError('zero work')
+        self.launch(f,grid,1,1,block,1,1,0,stream,a,None);self.launches+=1;self.node_executions+=1
+    def compute(self,name,inputs,outsize,count,block,grid,extra=(),repeats=3):
+        if count<=0 or repeats not in (0,3):raise ValueError('work/repeat bound')
+        f=self.function(name);self.guard_scratch(self.scratch_bound(f,grid,block),sum(map(len,inputs))+outsize)
         ps=self.reserve([len(x) for x in inputs]+[outsize]);out=ps[-1]
         t=time.perf_counter_ns()
         for p,x in zip(ps,inputs):self.upload(p,x)
         self.memset(out,0xff,outsize)
-        f=self.function(name);a,b=self.event(),self.event()
+        a,b=self.event(),self.event()
         args=[*ps,U(count),*extra]
         def execute():
             self.record(a,None);self.invoke(f,grid,block,args);self.record(b,None);self.event_sync(b)
             ms=F();self.elapsed(C.byref(ms),a,b);return ms.value
-        execute();samples=[execute() for _ in range(3)]
+        if repeats:
+            execute();samples=[execute() for _ in range(repeats)]
+        else:samples=[execute()]
         result=self.download(out,outsize);wall=(time.perf_counter_ns()-t)/1e6
         for p in reversed(ps):self.release(p)
         for e in (a,b):self.event_destroy(e);self.events=[x for x in self.events if x is not e]
-        return result,dict(kernel_ms=samples,median_ms=statistics.median(samples),wall_ms_including_four_launches=wall,bytes_in=sum(map(len,inputs)),bytes_out=outsize)
+        return result,dict(kernel_ms=samples,median_ms=statistics.median(samples),wall_ms_including_launches=wall,measured_repeats=len(samples),bytes_in=sum(map(len,inputs)),bytes_out=outsize)
