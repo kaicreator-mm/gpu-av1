@@ -1,0 +1,9 @@
+WORKDIR=/home/cc/gpu-av1-g06c.8iPsbm
+0df9c04bfc6db7ce440a141ea0a6cb9d0862d90995371fbb5bd7365efeb70d6f  g06c/gather.cu
+e0ba9034be148c10a9175c9538fcf793c7d70121fd0bb15e84bcd15430e660c8  g06c/resident.py
+30ae94e8df2cdd1c48a20fcb0a2fa5932cd26860fa49c2cbc2c6027098fbf8ff  g06c/run_resident.py
+1aaf4fdef6533635fc7ab8c54be7f76bcba681c1e2698dea1935514e73a14ab5  g06c/test_resident.py
+COMPILE_LOG 
+{"nvrtc": "12.4", "source_sha256": "0df9c04bfc6db7ce440a141ea0a6cb9d0862d90995371fbb5bd7365efeb70d6f", "cubin_sha256": "70c50086dcc9d2efe0a8de11832e1af1a9656514454c5f026f069a2028643a14", "cubin_bytes": 33696}
+{"requests": 168, "exact_vector_entries": 778, "explicit_peak": 34205, "scratch_peak": 40733, "launches": 7}
+C01_DEVELOPER_PASS 14 invalid schema cases
