@@ -56,16 +56,29 @@ def main():
                     cpu[str(threads)]=measure(wave)
                 resident=Resident(d,v)
                 res=[];full_rank=[]
-                for k,(_,desc,mp) in enumerate(batches):
-                    costs,diag=resident.run(desc,repeat=3);assert pack('Q',costs)==expected[k]
-                    res.append(diag)
-                    # Full semantic request includes separate attempted and universe scans, and host ranking.
-                    t=time.perf_counter_ns()
+                for k,(vv,desc,mp) in enumerate(batches):
+                    assert vv['plane_ids']==v['plane_ids'] and vv['data']==v['data']
+                    def one():
+                        costs,diag=resident.run(desc,repeat=0)
+                        assert pack('Q',costs)==expected[k]
+                        return diag
+                    one();samples=[one() for _ in range(3)]
+                    res.append(dict(kernel_ms=stats([x['kernel_ms'][0] for x in samples]),
+                        single_batch_wall_ms=stats([x['wall_ms'] for x in samples]),
+                        descriptor_bytes=samples[0]['descriptor_bytes'],output_bytes=samples[0]['output_bytes']))
+                    # Full semantics uses independent uncharged comparator and exact host ranking.
                     from resident import evaluate
-                    result,dd=evaluate(batches[k][0],resident.run)
-                    assert all(len(r['ranking'])==8 for r in result['results'])
-                    full_rank.append((time.perf_counter_ns()-t)/1e6)
-                setup=resident.setup_ms;resident.close()
+                    ec=unpack('Q',expected[k])
+                    expvec=[[] for _ in vv['requests']]
+                    for (i,key),cost in zip(mp,ec):expvec[i].append(dict(key=list(key),cost=cost))
+                    def full():
+                        result,_=evaluate(vv,resident.run)
+                        for i,rr in enumerate(result['results']):
+                            assert rr['admitted_vector']==rr['universe_vector']==expvec[i]
+                            ranked=sorted(expvec[i],key=lambda x:(x['cost'],x['key']))[:8]
+                            assert rr['ranking']==[dict(x,metric=vv['requests'][i]['metric']) for x in ranked]
+                    full_rank.append(measure(full))
+                setup=resident.setup_ms;assert resident.upload_count==1;resident.close()
                 cap=nr*129*size*size;packed=C.create_string_buffer(cap);pd=C.create_string_buffer(n*16)
                 packing=[];packed_events=[];packed_wall=[]
                 for k in range(4):
