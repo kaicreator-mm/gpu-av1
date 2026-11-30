@@ -1,0 +1,28 @@
+JOB=job_01M8PMKNT600P7QFDMM2KWD99M
+STATUS=succeeded
+EXIT=0
+test_forced_dc.py: OK
+{"forced_coefficients": 72, "distinct_signed_levels": 57, "symbols": 837, "ivf_bytes": 557, "ivf_sha256": "37bdac05d2165c8345615a414c2550c42a9d8d6655e5714a0743a1dddc74fd79", "recon_sha256": "b088b55e5f166769146952ba0da232f75510b84caec2f40cafca94300adef64f"}
+E02_FORCED_DUAL_DECODE_PASS
+  7779 inverse-final.log
+ 19568 inverse-matched-final.log
+  7779 inverse-full.log
+ 19597 inverse-matched.log
+  9414 pipeline-smoke.log
+ 58378 verify-0.json
+ 58382 verify-1.json
+ 58184 verify-2.json
+ 58119 delay.json
+   212 cancel.stderr
+   209 fault.stderr
+   194 stale.stderr
+297815 total
+a25e5767db32c5630972aa1d5c72cff668ed3a5f98e1772c1a359512eb8887d2  inverse-final.log
+b4f854fa0ac0a3729c7fd43412f847b043cd6f6e006fd4f54f8aa2c82bbc2aa6  inverse-matched-final.log
+RETAINED_E02 2 gray c745929d8dc8fdc179e5e9cfcea7e1a7a3f2343eca261e4e4d62c7efaa7335e3
+RETAINED_E02 2 color 0474694479aeffe2301ed6ae1410ac14c51046db1539278af53620a16605044c
+RETAINED_E02 3 gray 1a9fe617bcef51e4082ce99f0a2fe13b6c634ae0dd1357271a4e1153e1be9fcb
+RETAINED_E02 3 color fc2ebc74a3d509042561511c1f80fc363936354dcd18839f41c2664fafcf198a
+RETAINED_E02 4 gray bb9467f816c087e9de41e5b1ef45aae363690d28c555cdfbeaead82a4c2b30b7
+RETAINED_E02 4 color 1f0ed6621367ce78347d167a2e6a6f9efa6ee6d6dc4864f6dbec5742351cd24e
+RETAINED_E02_HASHES_PASS
