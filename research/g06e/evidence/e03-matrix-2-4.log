@@ -1,0 +1,39 @@
+JOB=job_01M8PMEK8J001NYP7NR8BPN5KP
+STATUS=succeeded
+EXIT=0
+START_2-8-16
+	Maximum resident set size (kbytes): 124900
+COMPLETE_2-8-16
+START_2-8-64
+	Maximum resident set size (kbytes): 124728
+COMPLETE_2-8-64
+START_2-32-16
+	Maximum resident set size (kbytes): 125224
+COMPLETE_2-32-16
+START_2-32-64
+	Maximum resident set size (kbytes): 125184
+COMPLETE_2-32-64
+START_2-128-16
+	Maximum resident set size (kbytes): 127724
+COMPLETE_2-128-16
+START_2-128-64
+	Maximum resident set size (kbytes): 125860
+COMPLETE_2-128-64
+START_4-8-16
+	Maximum resident set size (kbytes): 141436
+COMPLETE_4-8-16
+START_4-8-64
+	Maximum resident set size (kbytes): 141316
+COMPLETE_4-8-64
+START_4-32-16
+	Maximum resident set size (kbytes): 141952
+COMPLETE_4-32-16
+START_4-32-64
+	Maximum resident set size (kbytes): 141696
+COMPLETE_4-32-64
+START_4-128-16
+	Maximum resident set size (kbytes): 143276
+COMPLETE_4-128-16
+START_4-128-64
+	Maximum resident set size (kbytes): 143528
+COMPLETE_4-128-64
