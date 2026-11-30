@@ -1,0 +1,10 @@
+JOB=job_01M8PMHKG100MNEBXQKM98QEH2
+STATUS=succeeded
+EXIT=0
+636d23d04900ddbd899981ecf12eacdd2b2c1905045ea6ebbf67ecfe036fd610  audit_matrix.py
+{"matrices": 24, "max_copy_kernel_ms_by_mode": {"0": 0, "1": 0.9874899999999984, "2": 0}, "max_device_scratch": 58896384, "max_pinned": 20971520, "max_rss_kib": 165420, "measured_batches": 3240, "measured_candidates": 23224320, "measured_launches": 2448, "measured_rows": 216, "positive_copy_kernel_overlap_by_mode": {"0": 0, "1": 27, "2": 0}}
+LARGEST {"block": 64, "candidates": 524288, "contexts": 8, "max_device_scratch": 58896384, "max_pinned": 20971520, "max_rss_kib": 164864, "mode": {"0": {"active_ms": 28.073199999999996, "copy_kernel_ms": 0, "kernel_union_ms": 11.898710000000008, "launches": 32, "p95_ms": 7.04724, "span_ms": 27.71386, "wall_ms": 105.967}, "1": {"active_ms": 15.384499999999996, "copy_kernel_ms": 0.8111400000000022, "kernel_union_ms": 12.036169999999997, "launches": 32, "p95_ms": 3.80695, "span_ms": 15.01417, "wall_ms": 96.0181}, "2": {"active_ms": 26.939499999999995, "copy_kernel_ms": 0, "kernel_union_ms": 11.617359999999998, "launches": 4, "p95_ms": 6.79008, "span_ms": 24.14864, "wall_ms": 114.654}}, "requests": 128}
+E03_FULL_MATRIX_AUDIT_PASS
+03fd22b7636d45caf6cad0ac80e8caf8fb3a6077e5cdf85db2be99fde44033ea  matrix-final/summary.json
+2fece1703f984e5f92f0f654f650a4b3e96429e1e3b0de93003710ed55292921  matrix-final/raw-sha256.txt
+0 MiB, 0 %
