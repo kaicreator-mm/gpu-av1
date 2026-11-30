@@ -40,7 +40,7 @@ def metric_gpu(q,device,variant='metric_cta'):
             for ident,values in reps:
                 desc.extend([0,len(data),n,int(metric=='SSD')]);data.extend(values)
             grid=len(reps) if variant=='metric_cta' else (len(reps)+127)//128
-            raw,_=device().compute(variant,[bytes(data),pack('I',desc)],8*len(reps),len(reps),128,grid)
+            raw,_=device().compute(variant,[bytes(data),pack('I',desc)],8*len(reps),len(reps),128,grid,repeats=0)
             costs=unpack('Q',raw);ceiling=n*(65025 if metric=='SSD' else 255)
             if len(costs)!=len(reps) or any(v>ceiling for v in costs):raise RuntimeError('invalid device cost')
             scores=sorted((v,r[0]) for v,r in zip(costs,reps))
@@ -77,7 +77,7 @@ def transaction_gpu(q,device):
         inp+=list(base)+[len(steps),int(rep=='OVERLAY'),dirty]+[x for s in steps for x in s]+[0]*(48-6*len(steps))
     rows=[]
     if selected:
-        raw,_=device().compute('trial',[pack('i',inp)],76*len(selected),len(selected),128,(len(selected)+127)//128)
+        raw,_=device().compute('trial',[pack('i',inp)],76*len(selected),len(selected),128,(len(selected)+127)//128,repeats=0)
         flat=unpack('I',raw);rows=[flat[i:i+19] for i in range(0,len(flat),19)]
         if len(rows)!=len(selected):raise RuntimeError('trial count')
     winner=None;records=[];fs='NOT_REQUESTED' if fb is None else 'MISSING' if fb not in paths else 'CAP'
