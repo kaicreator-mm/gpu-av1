@@ -1,0 +1,23 @@
+2bd97f2de9dfb7919ae27ad17fb76f015029f2d11e994229aadbdd865af892da  g06b/bench_metric.py
+a03f73d2f7f9f6d01abacb70b7d73f4b5ba57cc9cf404d5e9d5329f10c098c88  g06b/driver.py
+b4ca395a84caa55a9c281e3230c77f45f4bcd21dfea321ac6f9f0f66a3b72f03  g06b/event_adapter.py
+01e87598a651f91323d6e0877aad240fa3654db5be6963649c786a2de7498bb5  g06b/semantic.py
+8513ba59cad60c36e58782bb7516d01a465b2a127405af764f0adff0b2cc6143  g06b/test_device.py
+eddb5006ba1c2bb4f5f44d70c212f8d1a5f4afad53dd5f6bf8c8233b3ae92dd0  g06b/test_event_adapter.py
+3f55f68f0bb370dbe5aaec6ecfcc6d9046a1a7c364b19f192799334d6b8afb2b  g06b/test_open_regression.py
+COMPILE_LOG 
+{"summary": [["open", "X01-A", "metric_cta", "pass", 50], ["open", "X01-A", "metric_serial", "pass", 50], ["open", "X03-A", "trial", "pass", 59], ["open", "X07-A", "not_applicable_physical_adapter", 16], ["public", "X01-A", "metric_cta", "pass", 23], ["public", "X01-A", "metric_serial", "pass", 23], ["public", "X03-A", "trial", "pass", 22], ["public", "X07-A", "not_applicable_physical_adapter", 25]], "failures": 0, "launches": 269, "peak_device_bytes": 8216}
+OPEN_REGRESSION_PASS
+COMPILE_LOG 
+EXPECTED_BENIGN_API_FAILURE cuDeviceGet=101
+{"sessions": 24, "device_node_executions": 67, "peak_device_bytes": 16480}
+{"mode": "serial", "real_api_failure": "cuDeviceGet=101", "context_destroyed": true, "terminal": "FAILED_DRAINED"}
+{"mode": "streams", "real_api_failure": "cuDeviceGet=101", "context_destroyed": true, "terminal": "FAILED_DRAINED"}
+{"mode": "graph", "real_api_failure": "cuDeviceGet=101", "context_destroyed": true, "terminal": "FAILED_DRAINED"}
+B03_DEVELOPER_PASS
+COMPILE_LOG 
+{"metric_values": 5424, "trial_records": 47400, "tagged_payloads": 15, "launches": 127, "peak_device_bytes": 2752512, "pinned_bytes": 0}
+DEVICE_CORE_DEVELOPER_PASS
+c1e4de289411fc5ccc8ee9fae8449d1ab8a07fa51951c068862f7af9f38bb11d  final-regression.log
+50ccdf6582bff00eeef299c3bdacadfbf67c9184a930d0dfee4a37273e8e7c2a  final-events.log
+f409329ccc842cfc58b62190b8a527d837b224b586c273f376e422b2fb00e5a8  final-device.log
