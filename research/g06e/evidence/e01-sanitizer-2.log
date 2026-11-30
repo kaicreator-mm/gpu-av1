@@ -1,0 +1,15 @@
+JOB=job_01M8PMA8PF00YQTGM31NEF72KP
+STATUS=succeeded
+EXIT=0
+START_E01_initcheck
+{"scalar_exact": 155, "accepted": 145, "arithmetic_rejected": 10}
+E01_DEV_PASS
+========= ERROR SUMMARY: 0 errors
+E01_SAN_EXIT=initcheck:0
+START_E01_synccheck
+{"scalar_exact": 155, "accepted": 145, "arithmetic_rejected": 10}
+E01_DEV_PASS
+========= ERROR SUMMARY: 0 errors
+E01_SAN_EXIT=synccheck:0
+37604ec2d3900dd2407799a3a9ce40bc4003cd6b0d3459679d9058ac701e05b1  e01-san-initcheck.log
+37604ec2d3900dd2407799a3a9ce40bc4003cd6b0d3459679d9058ac701e05b1  e01-san-synccheck.log
