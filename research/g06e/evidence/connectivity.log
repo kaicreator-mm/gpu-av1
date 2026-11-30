@@ -1,0 +1,10 @@
+JOB=job_01M8PHHN4Q008BC6EVRK35X7ZB
+STATUS=succeeded
+EXIT=0
+REVERSE
+ssh: connect to host localhost port 22022: Connection refused
+DIRECT_ZEROTIER
+ssh: connect to host 172.26.4.157 port 22: No route to host
+ALTERNATE_22024
+ssh: connect to host localhost port 22024: Connection refused
+END_PROBES
