@@ -90,9 +90,14 @@ extern "C" __global__ void inverse_blocks(const int*in,int*out,unsigned count){
 }
 #else
 #include <omp.h>
+#include <sched.h>
 extern "C" int inverse_native(const int*in,int*out,unsigned count,int threads){
  if(!count||count>128||threads<1||threads>16)return 1;
- #pragma omp parallel for num_threads(threads) schedule(static)
+ int bad=0;omp_set_dynamic(0);
+ #pragma omp parallel num_threads(threads) reduction(|:bad)
+ {
+ if(omp_get_num_threads()!=threads||sched_getcpu()!=omp_get_thread_num())bad|=1;
+ #pragma omp for schedule(static)
  for(unsigned b=0;b<count;b++){
  const int*a=in+b*IN;int*o=out+b*OUT;int size=a[0],qi=a[1],n=lg(size),tw=size<32?size:32;
  int m[4096],v[64];o[0]=a[2];o[1]=0;
@@ -101,6 +106,7 @@ extern "C" int inverse_native(const int*in,int*out,unsigned count,int threads){
  if(o[1])continue;
  for(int j=0;j<size;j++){for(int i=0;i<size;i++)v[i]=m[i*size+j];int e=transform(v,n);if(e){o[1]=1+64*4096+j*4096+e;break;}for(int i=0;i<size;i++){int z=round2(v[i],4),p=i*size+j;o[1026+p]=z;o[5122+p]=pixel(a[1027+p],z);}}
  }
- return 0;
+ }
+ return bad;
 }
 #endif
