@@ -1,3 +1,7 @@
+# Final developer status (2026-12-01): all three scoped lanes ready for independent acceptance
+
+V100 restored and expanded; all actual-device obligations listed at the historical checkpoint below have been completed. See [final recovery and completion receipt](FINAL-RECOVERY.md) for superseding evidence, exact matrix/CLI/sanitizer outcomes, resource limits and remaining independent-review scope. No candidate algorithms modified after checkpoint; audit_matrix.py added as diagnostic only. Prior outage text below is historical, not a current blocker.
+
 # G06-E developer checkpoint — three admitted lanes, V100 connectivity blocked
 2026-11-30. #17/7282717458 admitted E01/E02/E03; previous #16 accepted. No production or independent final acceptance. New source exclusively research/g06e. Exact source manifest matches CPU fallback job. No HAR or external LLM.
 
