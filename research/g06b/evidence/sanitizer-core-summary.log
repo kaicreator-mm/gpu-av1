@@ -1,0 +1,30 @@
+SANITIZER_MODE=memcheck
+{"nvrtc": "12.4", "source_sha256": "a1e89735f7c68b7208717931a30b64089e1b91663d3bfe0cdc9006bb41d9b37d", "cubin_sha256": "3f5590cd943eb057fd9ea9d4a2c1580a6eb22d0974b76367439b83ffea2e9307", "cubin_bytes": 45152}
+{"metric_values": 5424, "trial_records": 47400, "tagged_payloads": 15, "launches": 127, "peak_device_bytes": 2752512, "pinned_bytes": 0}
+DEVICE_CORE_DEVELOPER_PASS
+========= LEAK SUMMARY: 0 bytes leaked in 0 allocations
+========= ERROR SUMMARY: 0 errors
+336a8d0b70a11da7c921951e816e0049fd8a0e5d76b086a3cff40370d0abb4a8  san-memcheck.log
+SANITIZER_EXIT=memcheck:0
+SANITIZER_MODE=racecheck
+{"nvrtc": "12.4", "source_sha256": "a1e89735f7c68b7208717931a30b64089e1b91663d3bfe0cdc9006bb41d9b37d", "cubin_sha256": "3f5590cd943eb057fd9ea9d4a2c1580a6eb22d0974b76367439b83ffea2e9307", "cubin_bytes": 45152}
+{"metric_values": 5424, "trial_records": 47400, "tagged_payloads": 15, "launches": 127, "peak_device_bytes": 2752512, "pinned_bytes": 0}
+DEVICE_CORE_DEVELOPER_PASS
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+3c1b35943708280e11222287aadb6b2804b9a485975c683736d54223995d107b  san-racecheck.log
+SANITIZER_EXIT=racecheck:0
+SANITIZER_MODE=initcheck
+{"nvrtc": "12.4", "source_sha256": "a1e89735f7c68b7208717931a30b64089e1b91663d3bfe0cdc9006bb41d9b37d", "cubin_sha256": "3f5590cd943eb057fd9ea9d4a2c1580a6eb22d0974b76367439b83ffea2e9307", "cubin_bytes": 45152}
+{"metric_values": 5424, "trial_records": 47400, "tagged_payloads": 15, "launches": 127, "peak_device_bytes": 2752512, "pinned_bytes": 0}
+DEVICE_CORE_DEVELOPER_PASS
+========= ERROR SUMMARY: 0 errors
+2e477dec1e9f64b4abfa53d4d9ec432186de7806f4e1c8a5d40195d920504559  san-initcheck.log
+SANITIZER_EXIT=initcheck:0
+SANITIZER_MODE=synccheck
+{"nvrtc": "12.4", "source_sha256": "a1e89735f7c68b7208717931a30b64089e1b91663d3bfe0cdc9006bb41d9b37d", "cubin_sha256": "3f5590cd943eb057fd9ea9d4a2c1580a6eb22d0974b76367439b83ffea2e9307", "cubin_bytes": 45152}
+{"metric_values": 5424, "trial_records": 47400, "tagged_payloads": 15, "launches": 127, "peak_device_bytes": 2752512, "pinned_bytes": 0}
+DEVICE_CORE_DEVELOPER_PASS
+========= ERROR SUMMARY: 0 errors
+11260cd32421414dee02b1fb25c7177a1ef110a0222e00f96ea0f10591e9bf00  san-synccheck.log
+SANITIZER_EXIT=synccheck:0
+0 MiB, 2 %
