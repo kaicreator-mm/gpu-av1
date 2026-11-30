@@ -42,5 +42,15 @@ def main():
         except ApiError as e:print('EXPECTED_BENIGN_API_FAILURE',str(e))
         else:raise AssertionError('invalid device ordinal accepted')
         print(json.dumps(dict(sessions=n,device_node_executions=dev.launches,peak_device_bytes=dev.peak)),flush=True)
+    for mode in ('serial','streams','graph'):
+        with Device(cubin) as dev:
+            p=plan(4,4)
+            words=[[rng.getrandbits(32) for _ in range(256)] for _ in p['plans']]
+            result=session(dev,p,words,mode,'api_error')
+            assert result['device_failure']=='cuDeviceGet=101' and result['context_destroyed']
+            assert result['final']['mode']=='FAILED_DRAINED' and result['final']['ordered_output']==[]
+            assert result['trace'][-1]['event']['kind']=='SESSION_DESTROYED'
+            assert not result['cleanup_errors']
+            print(json.dumps(dict(mode=mode,real_api_failure=result['device_failure'],context_destroyed=result['context_destroyed'],terminal=result['final']['mode'])),flush=True)
     print('B03_DEVELOPER_PASS')
 if __name__=='__main__':main()
