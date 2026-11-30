@@ -1,0 +1,17 @@
+WORKDIR=/home/cc/gpu-av1-native-driver.xwXamm
+cudart.tar.xz: OK
+dbd3ae3677ecf076f6b2a0971d42b2dd5b9d5f1ccdf34e74774a16fc2df7cac1  /home/cc/gpu-av1-native-driver.xwXamm/cuda_cudart-linux-x86_64-12.4.127-archive/include/cuda.h
+2421f8f428de985fe9121cb9205c82f3a7849aaf815e8068cd917537226c8dd3  probe.cpp
+a0d7e051fa0f63db1a31230cfd48d9d1fd157ba8a3a03ab6c08bf053b5e5b2a7  probe
+SM=70 CUDA_HEADER_VERSION=12040 EXACT_BYTES=1048576
+cleanup ctx_sync=0
+cleanup event1=0
+cleanup event2=0
+cleanup stream1=0
+cleanup stream2=0
+cleanup device=0
+cleanup host1=0
+cleanup host2=0
+cleanup context=0
+NATIVE_DRIVER_PREFLIGHT_PASS
+0 MiB, 22 %
