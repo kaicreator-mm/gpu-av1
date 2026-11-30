@@ -10,8 +10,10 @@ def main():
     a=[block(4,1,0,1),block(64,128,1,1023),block(32,255,2,coeff=[1023]*1024)]
     raw=json.dumps(dict(blocks=a)).encode()
     def run(b):return subprocess.run([sys.executable,'-B',str(Path(m.__file__))],input=b,capture_output=True,timeout=20)
-    p=run(raw);assert p.returncode==0,p.stderr[-1000:];assert json.loads(p.stdout)['blocks']==[s.inverse(x) for x in a]
-    d=[json.loads(x) for x in p.stderr.decode().splitlines() if x.startswith('{')][-1];assert d['launches']==1 and d['context_destroyed'] and not d['cleanup_errors']
+    device='--cpu-only' not in sys.argv
+    if device:
+        p=run(raw);assert p.returncode==0,p.stderr[-1000:];assert json.loads(p.stdout)['blocks']==[s.inverse(x) for x in a]
+        d=[json.loads(x) for x in p.stderr.decode().splitlines() if x.startswith('{')][-1];assert d['launches']==1 and d['context_destroyed'] and not d['cleanup_errors']
     bad=[b'{}',b'{"blocks":[]}',b'{"blocks":1,"blocks":2}',b'{"blocks":NaN}',b'\xff',b'['*17+b'1'+b']'*17]
     for k,v in [('size',True),('size',3),('qindex',0),('ordinal',-1),('coeff',[0]*15),('prediction',[0]*17),('coeff',[1024]*16),('prediction',[256]*16)]:
         x=copy.deepcopy(a[0]);x[k]=v;bad.append(json.dumps(dict(blocks=[x])).encode())
@@ -37,5 +39,5 @@ def main():
             assert x['quarantined']==(phase!='compile')
             if phase=='execution':assert r['final_cleanup_errors']==['destroy=719','unload=999']
             cases+=1
-    print('E01_CLI_PASS',len(bad)+1,'actual cases;',cases,'mock cases')
+    print('E01_CLI_PASS',len(bad)+int(device),'actual CLI cases; device='+str(device)+';',cases,'mock cases')
 if __name__=='__main__':main()
