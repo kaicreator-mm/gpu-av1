@@ -1,0 +1,19 @@
+ba48252183cfcee29ef19bdbf12bb2dd62d3008ac67c15580147b68a9674223e  driver.py
+86dcc70ba8f81da8d93a7c764125a079c3745751de439e349a5f1de1fca7fd25  event_adapter.py
+2cc557e87f15f8645e6c0a13aa93756b211d1739908c25f0bd228d32904fbeae  candidate.py
+739b9fc53a38e061b5a9bb3c6f58767f0b1269ed9ecf3c79eeadc7c5a0e6ac2b  test_failure_receipts.py
+COMPILE_LOG 
+CLEANUP_FAULT_INJECTION_PASS 2/2
+P1_DEVELOPER_FAULT_PASS 33
+COMPILE_LOG 
+{"summary": [["open", "X01-A", "metric_cta", "pass", 50], ["open", "X01-A", "metric_serial", "pass", 50], ["open", "X03-A", "trial", "pass", 59], ["open", "X07-A", "not_applicable_physical_adapter", 16], ["public", "X01-A", "metric_cta", "pass", 23], ["public", "X01-A", "metric_serial", "pass", 23], ["public", "X03-A", "trial", "pass", 22], ["public", "X07-A", "not_applicable_physical_adapter", 25]], "failures": 0, "launches": 269, "peak_device_bytes": 8216}
+OPEN_REGRESSION_PASS
+COMPILE_LOG 
+EXPECTED_BENIGN_API_FAILURE cuDeviceGet=101
+{"sessions": 25, "device_node_executions": 71, "peak_device_bytes": 16480}
+{"mode": "serial", "real_api_failure": "cuDeviceGet=101", "context_destroyed": true, "terminal": "FAILED_DRAINED"}
+{"mode": "streams", "real_api_failure": "cuDeviceGet=101", "context_destroyed": true, "terminal": "FAILED_DRAINED"}
+{"mode": "graph", "real_api_failure": "cuDeviceGet=101", "context_destroyed": true, "terminal": "FAILED_DRAINED"}
+B03_DEVELOPER_PASS
+ca89364867caecc23deeb07b806dddfd819c94e204e8c07d48f50115948b8ae3  ../p1-events.log
+92771cc76a6e5b0dba9f08bcf8a01d51c22eab2e4a5d83d1860eb49b59e523d9  ../p1-regression.log
