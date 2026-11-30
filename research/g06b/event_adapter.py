@@ -38,8 +38,9 @@ def graph_wave(dev,jobs):
             if ex.value:release(ex)
         finally:destroy(g)
 
-def session(dev,plan,words,mode='streams',fault='none'):
+def session(dev,plan,words,mode='streams',fault='none',delivery='ascending'):
     require(mode in ('serial','streams','graph'))
+    require(delivery in ('ascending','reverse'))
     require(fault in ('none','stale','cancel','suppressed','api_error'))
     require(plan['events']==[] and 'recovery' not in plan)
     s=Scheduler(plan)
@@ -103,7 +104,7 @@ def session(dev,plan,words,mode='streams',fault='none'):
             event('PIXELS',ready[0],g=1 if s.g!=1 else 2,expect='STALE_ID')
             fault='none'
         # Ascending delivery for normal test, explicit reverse delivery in streams.
-        for j in reversed(wave) if mode=='streams' else wave:
+        for j in reversed(wave) if delivery=='reverse' else wave:
             raw=receive(j);i=j['id']
             payloads.append(dict(frame=i,generation=s.g,epoch=j['epoch'],sha256=hashlib.sha256(raw).hexdigest(),words=list(struct.unpack('<256I',raw))))
             for k in ('PIXELS','METADATA','PAYLOAD','WORK_DONE'):event(k,i)
