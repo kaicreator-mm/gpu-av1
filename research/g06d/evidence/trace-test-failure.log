@@ -1,0 +1,11 @@
+bc833d7b943735d6d4cfd5bc144fe0848ed009f999231d32030a578450568a85  test_wire.py
+1ff4bcda61d06318564a0cf1f27fe43a010f992ca2916db4bb4fbdfe10c24c44  wire.py
+ffmpeg version 8.0.1-3ubuntu2 Copyright (c) 2000-2025 the FFmpeg developers
+Traceback (most recent call last):
+  File "/home/cc/gpu-av1-g06d.mACUzZ/test_wire.py", line 63, in <module>
+    if __name__=='__main__':main()
+                            ~~~~^^
+  File "/home/cc/gpu-av1-g06d.mACUzZ/test_wire.py", line 56, in main
+    matches=re.findall(r'\b'+name+r'\s+[01]+\s*=\s*(\d+)',text);assert matches and all(int(x)==value for x in matches),(name,matches)
+                                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ('tx_mode_select', [])
