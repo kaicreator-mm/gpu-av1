@@ -1,0 +1,8 @@
+{"bytes_per_copy": 4096, "roundtrips": 64, "serial_batch_us": {"median": 964.2872, "min": 962.9293, "max": 977.0108}, "async_batch_us": {"median": 541.005, "min": 539.4132, "max": 548.302}, "ratio": 1.782}
+{"bytes_per_copy": 65536, "roundtrips": 64, "serial_batch_us": {"median": 1541.1495, "min": 1535.4298, "max": 1553.727}, "async_batch_us": {"median": 1124.7725, "min": 1124.1247, "max": 1128.76}, "ratio": 1.37}
+{"bytes_per_copy": 1048576, "roundtrips": 64, "serial_batch_us": {"median": 11296.065, "min": 11280.6413, "max": 11301.9285}, "async_batch_us": {"median": 11103.4243, "min": 11068.49, "max": 11120.7458}, "ratio": 1.017}
+{"graph_nodes": 1, "instantiate_us": 354.024, "host_batch_us": {"median": 7.2794, "min": 7.2574, "max": 7.4197}, "graph_batch_us": {"median": 5.7503, "min": 5.7379, "max": 5.8402}, "speedup": 1.266, "repeats": 3, "batches_per_repeat": 100}
+{"graph_nodes": 16, "instantiate_us": 27.73, "host_batch_us": {"median": 53.352, "min": 53.3127, "max": 53.4929}, "graph_batch_us": {"median": 22.0978, "min": 22.0887, "max": 22.1109}, "speedup": 2.414, "repeats": 3, "batches_per_repeat": 100}
+{"graph_nodes": 64, "instantiate_us": 82.824, "host_batch_us": {"median": 193.9184, "min": 193.2777, "max": 194.016}, "graph_batch_us": {"median": 74.3236, "min": 74.2705, "max": 74.4753}, "speedup": 2.609, "repeats": 3, "batches_per_repeat": 100}
+{"graph_nodes": 256, "instantiate_us": 270.133, "host_batch_us": {"median": 765.256, "min": 762.7813, "max": 771.7972}, "graph_batch_us": {"median": 284.3434, "min": 284.267, "max": 286.14}, "speedup": 2.691, "repeats": 3, "batches_per_repeat": 30}
+D03_GRAPH_DIAGNOSTIC_COMPLETE
