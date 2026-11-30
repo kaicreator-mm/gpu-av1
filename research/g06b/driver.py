@@ -11,26 +11,50 @@ def bind(lib,name,types):
     def call(*a):
         rc=f(*a)
         if rc:raise ApiError(f"{name}={rc}")
+    call.__name__=name
     return call
 
+def failure_receipt(exc,phase,errors=(),**details):
+    # Keep the first exception object, type and message; structured diagnostics travel with it.
+    exc.failure_receipt=dict(phase=phase,primary=str(exc),primary_type=type(exc).__name__,
+                             cleanup_errors=list(errors),**details)
+    return exc
+
 def compile_kernel(source):
-    n=C.CDLL('libnvrtc.so.12');p=V()
+    n=C.CDLL('libnvrtc.so.12');p=V();primary=None;errors=[];data=None;phase='nvrtc_version'
     def call(name,types,*a):bind(n,name,types)(*a)
-    major=I();minor=I();call('nvrtcVersion',[P(I),P(I)],C.byref(major),C.byref(minor))
-    if (major.value,minor.value)!=(12,4):raise RuntimeError('unexpected NVRTC version')
-    call('nvrtcCreateProgram',[P(V),S,S,I,P(S),P(S)],C.byref(p),source,b'kernels.cu',0,None,None)
     try:
+        major=I();minor=I();call('nvrtcVersion',[P(I),P(I)],C.byref(major),C.byref(minor))
+        if (major.value,minor.value)!=(12,4):raise RuntimeError('unexpected NVRTC version')
+        phase='nvrtc_create';call('nvrtcCreateProgram',[P(V),S,S,I,P(S),P(S)],C.byref(p),source,b'kernels.cu',0,None,None)
         flags=(S*3)(b'--gpu-architecture=sm_70',b'--std=c++17',b'--generate-line-info')
+        phase='nvrtc_compile'
         try:call('nvrtcCompileProgram',[V,I,P(S)],p,3,flags)
-        finally:
+        except Exception as exc:primary=exc
+        try:
             size=Z();call('nvrtcGetProgramLogSize',[V,P(Z)],p,C.byref(size));log=C.create_string_buffer(size.value)
             call('nvrtcGetProgramLog',[V,V],p,log)
             print('COMPILE_LOG',log.value.decode(errors='replace'),file=sys.stderr)
-        size=Z();call('nvrtcGetCUBINSize',[V,P(Z)],p,C.byref(size));buf=C.create_string_buffer(size.value);call('nvrtcGetCUBIN',[V,V],p,buf)
-        data=buf.raw
-        print(json.dumps(dict(nvrtc='12.4',source_sha256=hashlib.sha256(source).hexdigest(),cubin_sha256=hashlib.sha256(data).hexdigest(),cubin_bytes=len(data))),flush=True)
-        return data
-    finally:call('nvrtcDestroyProgram',[P(V)],C.byref(p))
+        except Exception as exc:
+            if primary is None:primary=exc;phase='nvrtc_log'
+            else:errors.append(str(exc))
+        if primary is None:
+            phase='nvrtc_cubin'
+            size=Z();call('nvrtcGetCUBINSize',[V,P(Z)],p,C.byref(size));buf=C.create_string_buffer(size.value);call('nvrtcGetCUBIN',[V,V],p,buf);data=buf.raw
+    except Exception as exc:
+        if primary is None:primary=exc
+        else:errors.append(str(exc))
+    created=bool(p.value);destroyed=False
+    if created:
+        try:call('nvrtcDestroyProgram',[P(V)],C.byref(p));destroyed=True
+        except Exception as exc:
+            if primary is None:primary=exc;phase='nvrtc_destroy'
+            else:errors.append(str(exc))
+    if primary is not None:
+        raise failure_receipt(primary,phase,errors,program_handle_observed=created,
+                              program_destroyed=destroyed,quarantined=created and not destroyed)
+    print(json.dumps(dict(nvrtc='12.4',source_sha256=hashlib.sha256(source).hexdigest(),cubin_sha256=hashlib.sha256(data).hexdigest(),cubin_bytes=len(data))),flush=True)
+    return data
 
 class Device:
     def __init__(self,cubin):
@@ -46,12 +70,21 @@ class Device:
             'event_sync':('cuEventSynchronize',[V]),'elapsed':('cuEventElapsedTime',[P(F),V,V])}
         for k,(n,t) in specs.items():setattr(self,k,bind(lib,n,t))
         self.ctx=V();self.mod=V();self.buffers=[];self.streams=[];self.events=[];self.bytes=0;self.peak=0;self.launches=0;self.closed=False;self.context_destroyed=False;self.cleanup_errors=[];self.node_executions=0;self.graph_launches=0;self.scratch_peak_bound=0
-        self.init(0);dev=I();self.getdev(C.byref(dev),0);a=I();b=I();self.attr(C.byref(a),75,dev);self.attr(C.byref(b),76,dev)
-        if (a.value,b.value)!=(7,0):raise RuntimeError('expected sm70')
+        self.context_create_attempted=False;self.context_created=False;self.cleanup_attempts=[]
+        phase='device_preflight'
         try:
-            self.ctx_create(C.byref(self.ctx),0,dev);buf=C.create_string_buffer(cubin);self.load(C.byref(self.mod),buf)
-        except BaseException:
-            self.close();raise
+            self.init(0);dev=I();self.getdev(C.byref(dev),0);a=I();b=I();self.attr(C.byref(a),75,dev);self.attr(C.byref(b),76,dev)
+            if (a.value,b.value)!=(7,0):raise RuntimeError('expected sm70')
+            phase='context_create';self.context_create_attempted=True
+            self.ctx_create(C.byref(self.ctx),0,dev);self.context_created=True
+            phase='module_load';buf=C.create_string_buffer(cubin);self.load(C.byref(self.mod),buf)
+        except Exception as exc:
+            observed=bool(self.ctx.value)
+            errors=self.close()
+            raise failure_receipt(exc,phase,errors,context_create_attempted=self.context_create_attempted,
+                context_created=self.context_created,context_handle_observed=observed,
+                context_destroyed=self.context_destroyed,cleanup_attempts=self.cleanup_attempts[:],
+                quarantined=self.context_create_attempted and not self.context_destroyed)
     def __enter__(self):return self
     def __exit__(self,t,v,tb):
         errors=self.close()
@@ -60,10 +93,12 @@ class Device:
             if t is None:raise RuntimeError('cleanup failure')
     def close(self):
         if self.closed:return self.cleanup_errors[:]
-        self.closed=True;errors=[]
+        self.closed=True;errors=[];self.cleanup_attempts=[]
         def attempt(f,*a):
-            try:f(*a);return True
-            except Exception as e:errors.append(str(e));return False
+            name=getattr(f,'__name__','api')
+            try:f(*a);self.cleanup_attempts.append(dict(api=name,ok=True));return True
+            except Exception as e:
+                errors.append(str(e));self.cleanup_attempts.append(dict(api=name,ok=False,error=str(e)));return False
         if self.ctx.value:
             drained=attempt(self.sync)
             # If completion is unknown, retain allocations and handles until context teardown.
