@@ -25,3 +25,6 @@ Propose early intra-only milestone before low-delay inter: keyframe raw OBU/IVF,
  
 ## Scoped source and spec gaps
 Exact source references available for new comparator, but full code audit, license/patent decision, pinned corpus and real GPU remain open. Prior G00 corpus size goal is nonbinding; move forward with a narrowly scoped abstract research gate in parallel with normative and evidence gap closure. No full G05 acceptance based on source count.
+
+## G05-A review correction P2-01
+Pinned E21 LICENSE.md at fffa4f80d4d83b395d85b9492fde254fa112153e, blob aff96d15ed2018f3867a87ff8f1120c2ab93fe41: Clear BSD-3-Clause text. This is the actual pinned license file, not the experimental fork README-GPU-ME's BSD-2 statement. Upstream README.md at the same commit blob e55cd749cad3e0c92e0a1065b84dcf1fce0fc8fe identifies post-v0.9 Clear BSD and AOM patent license. Patch authorship/provenance, any per-file differing license, PATENTS obligations and compatibility with project distribution remain open. No code reuse authorized. Independent review #5 comment 7268479425 confirmed this distinction. E59 pinned README identity also independently confirmed: 00985f45dc511beffd02c2414188342923235de7 blob beefde4ac6daa899a77c900b62e27d7c4f3e202a, no replication. This corrects metadata only; no new registry count or new performance result.
