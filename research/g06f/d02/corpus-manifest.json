@@ -1,0 +1,39 @@
+{
+  "schema": "gpu-av1-g06f-d02-corpus-manifest-v1",
+  "ctc_methodology": {
+    "standard": "AV1 AOM CTC v7.0",
+    "document": "https://groups.aomedia.org/g/wg-codec/files/InputDocuments/E2024/CWG-E083/CWG-E083_AOM_CTC_v7.pdf"
+  },
+  "external_media": [],
+  "admission_policy": {
+    "required_fields": [
+      "source_url",
+      "ctc_class",
+      "ctc_version",
+      "per_file_license",
+      "license_notice_url",
+      "width",
+      "height",
+      "bit_depth",
+      "chroma_subsampling",
+      "frame_rate",
+      "frame_range",
+      "sha256"
+    ],
+    "unknown_or_ambiguous_license": "exclude",
+    "download_policy": "small stratified sample only after per-file rights are verified",
+    "full_corpus_download": false
+  },
+  "synthetic_functional_inputs": {
+    "generator": "research/g06f/d02/generate_synthetic.py",
+    "classes": [
+      "natural-motion-like",
+      "screen-animation-like",
+      "texture-noise-low-light-like",
+      "scene-change-like"
+    ],
+    "status": "generator committed; per-run hashes are emitted in the generated manifest",
+    "quality_claim": "functional-only; not a substitute for licensed real-world CTC clips"
+  },
+  "status": "external CTC media not yet admitted; no unverified clip is included"
+}
