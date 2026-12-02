@@ -201,7 +201,7 @@ def main():
         },
     }
 
-    # Pin the q-context/transform-context selection against accepted E02 CDF rows.
+    # Pin q-context and transform-context selection against accepted E02 CDF rows.
     assert result["txb_skip"]["y_ctx0"] == [31539, 32768]
     assert [result["txb_skip"][f"uv_ctx{i}"][0] for i in (7, 8, 9)] == [4656, 16074, 24704]
     assert result["eob_pt_1024"]["0"] == [
