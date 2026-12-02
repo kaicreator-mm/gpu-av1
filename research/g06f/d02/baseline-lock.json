@@ -1,0 +1,57 @@
+{
+  "schema": "gpu-av1-g06f-d02-baseline-lock-v1",
+  "av1_ctc": {
+    "version": "AOM CTC v7.0",
+    "method_reference": "https://groups.aomedia.org/g/wg-codec/files/InputDocuments/E2024/CWG-E083/CWG-E083_AOM_CTC_v7.pdf",
+    "note": "AV1 CTC v7.0 is used; AV2 CTC v8/v9 are not substitutes."
+  },
+  "encoders": [
+    {
+      "name": "SVT-AV1",
+      "tag": "v4.3.1",
+      "commit": "462771f87694e959cc1d3f9addde23d7015662e3",
+      "url": "https://github.com/AOMediaCodec/SVT-AV1.git",
+      "role": "production CPU encoder comparator",
+      "release_date": "2026-11-18"
+    },
+    {
+      "name": "libaom",
+      "tag": "v3.15.3",
+      "commit": "b141d9c45db236335351c8a4b2a14b3ade27c937",
+      "url": "https://gitlab.com/webmproject/libaom.git",
+      "role": "independent encoder and decoder cross-check",
+      "release_date": "2026-10-20",
+      "abi_compatible_with_v3_15_0": true
+    }
+  ],
+  "decoders": [
+    {
+      "name": "dav1d",
+      "tag": "1.5.5",
+      "commit": "6c7bee685677fd997a431302be4fea8ea4017606",
+      "url": "https://github.com/videolan/dav1d.git",
+      "role": "independent decoder cross-check"
+    },
+    {
+      "name": "libaom",
+      "tag": "v3.15.3",
+      "commit": "b141d9c45db236335351c8a4b2a14b3ade27c937",
+      "url": "https://gitlab.com/webmproject/libaom.git",
+      "role": "independent decoder cross-check"
+    }
+  ],
+  "profile": {
+    "bit_depth": 8,
+    "chroma": "4:2:0",
+    "separate_tracks": ["all-intra", "low-delay"],
+    "quality_points_minimum": 4,
+    "metrics": ["PSNR-Y", "PSNR-U", "PSNR-V", "SSIM"],
+    "vmaf": "secondary; exact binary and model hashes required"
+  },
+  "build_tools": {
+    "cmake": "3.31.6",
+    "meson": "1.6.1",
+    "ninja": "1.11.1",
+    "scope": "private per-user virtual environment; no system package replacement"
+  }
+}
