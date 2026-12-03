@@ -23,14 +23,17 @@ def leb(n):
     while n>=128:o.append(128|(n&127));n>>=7
     return bytes(o+[n])
 def obu(kind,payload):return bytes([(kind<<3)|2])+leb(len(payload))+payload
-def seq():
+def seq(geometry=(192,256)):
+    need(geometry in ((192,256),(640,384)),'sequence geometry')
+    w,h=geometry;large=geometry==(640,384)
+    wb,hb=(10,9) if large else (8,8)
     b=Bits()
     for k,n,v in [('seq_profile',3,0),('still_picture',1,0),('reduced_still_picture_header',1,0),('timing_info_present_flag',1,1),('num_units_in_display_tick',32,1),('time_scale',32,9000),('equal_picture_interval',1,1)]:b.put(k,n,v)
     b.uvlc('num_ticks_per_picture_minus_1',299)
-    for k,n,v in [('decoder_model_info_present_flag',1,0),('initial_display_delay_present_flag',1,1),('operating_points_cnt_minus_1',5,0),('operating_point_idc',12,0),('seq_level_idx',5,0),('initial_display_delay_present_for_this_op',1,1),('initial_display_delay_minus_1',4,0),('frame_width_bits_minus_1',4,7),('frame_height_bits_minus_1',4,7),('max_frame_width_minus_1',8,W-1),('max_frame_height_minus_1',8,H-1)]:b.put(k,n,v)
+    for k,n,v in [('decoder_model_info_present_flag',1,0),('initial_display_delay_present_flag',1,1),('operating_points_cnt_minus_1',5,0),('operating_point_idc',12,0),('seq_level_idx',5,int(large)),('initial_display_delay_present_for_this_op',1,1),('initial_display_delay_minus_1',4,0),('frame_width_bits_minus_1',4,wb-1),('frame_height_bits_minus_1',4,hb-1),('max_frame_width_minus_1',wb,w-1),('max_frame_height_minus_1',hb,h-1)]:b.put(k,n,v)
     for k in ('frame_id_numbers_present_flag','use_128x128_superblock','enable_filter_intra','enable_intra_edge_filter','enable_interintra_compound','enable_masked_compound','enable_warped_motion','enable_dual_filter','enable_order_hint','seq_choose_screen_content_tools','seq_force_screen_content_tools','enable_superres','enable_cdef','enable_restoration','high_bitdepth','mono_chrome','color_description_present_flag','color_range'):b.put(k,1,0)
     b.put('chroma_sample_position',2,0);b.put('separate_uv_delta_q',1,0);b.put('film_grain_params_present',1,0)
-    need(len(b.bits)==163,'sequence field count')
+    need(len(b.bits)==163+wb+hb-16,'sequence field count')
     return obu(1,b.finish()),b.ledger
 def header():
     b=Bits()
