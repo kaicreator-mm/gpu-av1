@@ -14,7 +14,10 @@ def require(ok,message):
     if not ok:raise RuntimeError(message)
 
 class NativeCPU:
-    def __init__(self,library):
+    def __init__(self,library,geometry=(192,256)):
+        require(geometry in ((192,256),(640,384)),"native geometry")
+        self.geometry=geometry
+        self.blocks_per_frame=geometry[0]//64*(geometry[1]//64)*3
         # Existing E01 OpenMP affinity contract; bounded research invocation only.
         require(os.sched_getaffinity(0)=={0},"native research CPU affinity must be CPU0")
         self.lib=C.CDLL(str(Path(library).resolve()))
@@ -41,7 +44,7 @@ class NativeCPU:
         require(type(b) is dict and set(b)=={"size","qindex","ordinal","coeff","prediction"},"descriptor fields")
         n=b["size"];o=b["ordinal"]
         require(type(n) is int and n in (32,64) and type(b["qindex"]) is int and b["qindex"]==128
-            and type(o) is int and 0<=o<144,"descriptor profile")
+            and type(o) is int and 0<=o<4*self.blocks_per_frame,"descriptor profile")
         require(type(b["coeff"]) is list,"coefficient list");ac.validate_coeff(b["coeff"])
         require(type(b["prediction"]) is list and len(b["prediction"])==n*n
             and all(type(x) is int and 0<=x<=255 for x in b["prediction"]),"prediction domain")
@@ -74,10 +77,10 @@ class NativeCPU:
         require(all(x is not None for x in out),"missing result")
         return out
     def inverse_batch(self,index,descriptors):
-        require(type(index) is int and 1<=index<=3 and len(descriptors)==36,"inter batch")
+        require(type(index) is int and 1<=index<=3 and len(descriptors)==self.blocks_per_frame,"inter batch")
         for i,b in enumerate(descriptors):
             self._descriptor(b)
-            require(b["ordinal"]==index*36+i and b["size"]==(64 if i%3==0 else 32)
+            require(b["ordinal"]==index*self.blocks_per_frame+i and b["size"]==(64 if i%3==0 else 32)
                 and not any(b["coeff"][1:]),"DC inter identity/profile")
         return [self._dc(b) for b in descriptors]
     def select_dc(self,n,samples,pred):
