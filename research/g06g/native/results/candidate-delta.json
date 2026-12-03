@@ -1,0 +1,20 @@
+{
+  "all_mixed_rejection_fallback": [
+    {
+      "dc": -40,
+      "rejected_mixed": 2,
+      "size": 32
+    },
+    {
+      "dc": -76,
+      "rejected_mixed": 2,
+      "size": 64
+    }
+  ],
+  "invalid_ticket_rejected": true,
+  "library_sha256": "2de2d79dae197ebce5925219c54641c6771243717032bcdca0e3f88a32cd78aa",
+  "one_candidate_rejection_location": true,
+  "projection_sse_checks": 16,
+  "schema": "gpu-av1-g06g-candidate-delta-v1",
+  "scope": "actual native math plus injected transport arithmetic status/identity, not physical GPU fault or naturally occurring arithmetic rejection"
+}
