@@ -1,0 +1,146 @@
+{
+  "source_head": "78915b6dc3698ea78b5e2b7567661ed669447dc6",
+  "source_tree": "12db771bda1594bf00c5f7a89f24779be89c559b",
+  "raw_receipt_sha256": "099f8d9e42c1a8f13d4fb1ff9b4c95fccc96de2363c1eabc2add2e2e56518444",
+  "decoder_sha256": {
+    "aomdec": "5244d38ac0611801c27ed972fffecfeb5fe1fde48636cc5df5035a10258c5e01",
+    "dav1d": "f71f507db513c1e84ef78a287b6e6b08152cd03961a37e405b95ebe5eec08ce3"
+  },
+  "domain_rejections": 8,
+  "extreme_controls": [
+    {
+      "dc_dequant": -32768,
+      "payload_bytes": 53,
+      "sign": -1,
+      "size": 64,
+      "status": "OK",
+      "symbols": 285
+    },
+    {
+      "dc_dequant": 32767,
+      "payload_bytes": 53,
+      "sign": 1,
+      "size": 64,
+      "status": "OK",
+      "symbols": 285
+    },
+    {
+      "dc_dequant": -32768,
+      "payload_bytes": 63,
+      "sign": -1,
+      "size": 32,
+      "status": "OK",
+      "symbols": 285
+    },
+    {
+      "dc_dequant": 32767,
+      "payload_bytes": 63,
+      "sign": 1,
+      "size": 32,
+      "status": "OK",
+      "symbols": 285
+    }
+  ],
+  "injected_fallback_cases": 2,
+  "lambda_sse_per_bit": 128,
+  "limitation": "developer synthetic holdout, not independent Oracle; no automatic route; no arbitrary-driver or normative Annex E proof",
+  "rows": [
+    {
+      "ac": {
+        "bytes": 795,
+        "cost": 2362278,
+        "ivf_sha256": "b3974821ee805341f177dce155336ee4a58fd41642556edb48669f137c198465",
+        "recon_sha256": "68cabcda4f85280ab8a6c491a13208dd3cd7a0125c951e050ebf76ec82dc7f8e",
+        "sse": 1548198
+      },
+      "ac_blocks": 72,
+      "case": "dark-stripes",
+      "dc": {
+        "bytes": 528,
+        "cost": 9155988,
+        "ivf_sha256": "96205a0f9fb48c751e2bfef10d9d9d062bd0293475f18876cc74ea25662f33f0",
+        "recon_sha256": "46a254e4049915b127b9b072979b692532c8b60e50ac7b981d82a0c477718705",
+        "sse": 8615316
+      },
+      "dual_decode_exact": true,
+      "input_sha256": "39a80debb2edbd83c66639a0015967372dd695bccec71c6b1a52ad71f1fb3386",
+      "max_dc": 376,
+      "peak_frame_bitrate_bps": 90960,
+      "rejected_mixed": 0,
+      "selected_diagnostic_route": "F01"
+    },
+    {
+      "ac": {
+        "bytes": 751,
+        "cost": 2608704,
+        "ivf_sha256": "8e107ef96f4b3caecf2017732e9036aca18e5cb8070b2871dad6ef43eee26036",
+        "recon_sha256": "f113877be74974983b19520db556d5af327473bb0bd88fe05fcf1b3512076df7",
+        "sse": 1839680
+      },
+      "ac_blocks": 32,
+      "case": "bright-fields",
+      "dc": {
+        "bytes": 541,
+        "cost": 13136848,
+        "ivf_sha256": "5b364420a325f3615f8d2287760634f3b67cd003cc177fff5502c2fe51706889",
+        "recon_sha256": "bb6bb15ab8580c19d5f9dd82b24309799e58bd0b305afa0bedfc9a748e880cb4",
+        "sse": 12582864
+      },
+      "dual_decode_exact": true,
+      "input_sha256": "e4ef589c34c2be9c974fa7315ed7e9b35bbdbbec5b0e8ae570611cde758055d6",
+      "max_dc": 423,
+      "peak_frame_bitrate_bps": 86160,
+      "rejected_mixed": 0,
+      "selected_diagnostic_route": "F01"
+    },
+    {
+      "ac": {
+        "bytes": 938,
+        "cost": 1075584,
+        "ivf_sha256": "f79c1077ed49f0d50977bf43702af36742a5a97893a512f6fab277ea57c7fbe6",
+        "recon_sha256": "efa417ea184bc1a4b8e9558c685e9f8c3e601efafe59f09a54b592def13a4be1",
+        "sse": 115072
+      },
+      "ac_blocks": 72,
+      "case": "colored-ramp",
+      "dc": {
+        "bytes": 611,
+        "cost": 50293504,
+        "ivf_sha256": "b21fc3d54ed31a7e6a004d6d2ed871c6a67ca0d83678270339f8872c50a80523",
+        "recon_sha256": "ed066a742a36bed0b77c7b26b155c61b276ea6afe1476fc86a19a1b71ac58b3e",
+        "sse": 49667840
+      },
+      "dual_decode_exact": true,
+      "input_sha256": "87ea85c33c7215d9a3866ff760c8dd0a552548eaf8873303bb47c4aa209a9700",
+      "max_dc": 273,
+      "peak_frame_bitrate_bps": 108720,
+      "rejected_mixed": 0,
+      "selected_diagnostic_route": "F01"
+    },
+    {
+      "ac": {
+        "bytes": 963,
+        "cost": 201363858,
+        "ivf_sha256": "d15d22d9fa40ee950bd29c89a380aba6a0a70c740e690c69c231d48b92b10f7f",
+        "recon_sha256": "b341e125d852eeb3f519587a0cc2b19264b0118bdff17af5b109b7d9114a9dff",
+        "sse": 200377746
+      },
+      "ac_blocks": 54,
+      "case": "detail",
+      "dc": {
+        "bytes": 475,
+        "cost": 202009856,
+        "ivf_sha256": "c6ec3e614a4fa91307ad4f44d90c30918c29550bef3056a4987b4996160964a2",
+        "recon_sha256": "6dae38dfa831032bea8771e56ced41a9356f82df14e68fa289c75c517cd8aeb3",
+        "sse": 201523456
+      },
+      "dual_decode_exact": true,
+      "input_sha256": "37400836a189013689aa9053d1008311b0dd2266fc65f92d502f49447bdcce2f",
+      "max_dc": 25,
+      "peak_frame_bitrate_bps": 120000,
+      "rejected_mixed": 0,
+      "selected_diagnostic_route": "F01"
+    }
+  ],
+  "schema": "gpu-av1-f01-dc-delta-v1"
+}
