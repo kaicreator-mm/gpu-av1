@@ -546,8 +546,6 @@ std::vector<std::string> run_contract_controls(
     {
         CodecSession abandoned(cubin, 1, 0, 9);
         FrameMetrics abandoned_metrics{};
-        abandoned.submit(0, 9, valid_input.data(), valid_input.size(),
-                         abandoned_metrics);
         // Closing an abandoned in-flight frame must drain actual GPU work
         // before releasing pinned/device buffers; no result is published.
         const FrameTicket abandoned_ticket = abandoned.submit(
