@@ -18,23 +18,28 @@ def legal(mv,x,y,w,h):
         all(type(v) is int and -128<=v<=128 and v%16==0 for v in mv) and
         0<=64*x+mv[1]//8<=w-64 and 0<=64*y+mv[0]//8<=h-64)
 
-def stack(committed,x,y,geometry=(192,256)):
+def stack(committed,x,y,geometry=(192,256),ordered_local=False):
     """Exact specialization of find_mv_stack, sections 7.10.2.2–14.
     Explicit complete raster prefix required, no missing or speculative state.
     """
-    need(geometry in ((192,256),(640,384)),"geometry")
+    need(geometry in ((192,256),(640,384),(1920,1088)),"geometry")
     w,h=geometry;cols,rows=w//64,h//64
     need(type(x) is int and type(y) is int and 0<=x<cols and 0<=y<rows,"block")
-    expected={(i%cols,i//cols) for i in range(y*cols+x)}
-    need(set(committed)==expected,"complete ordered raster prefix")
-    for (cx,cy),(mode,mv) in committed.items():
+    def valid_neighbor(cx,cy,mode,mv):
         need(mode in ("GLOBALMV","NEWMV") and legal(mv,cx,cy,w,h) and
             ((mode=="GLOBALMV" and mv==ZERO) or (mode=="NEWMV" and mv!=ZERO)),"neighbor domain")
+    if ordered_local:
+        need(len(committed)==y*cols+x and (x,y) not in committed,"ordered local prefix")
+    else:
+        expected={(i%cols,i//cols) for i in range(y*cols+x)}
+        need(set(committed)==expected,"complete ordered raster prefix")
+        for (cx,cy),(mode,mv) in committed.items():valid_neighbor(cx,cy,mode,mv)
     weights={};nearest=[];scans=[];new_count=0
     def add(name,cx,cy,weight,close):
         nonlocal new_count
         if (cx,cy) not in committed:return
         mode,mv=committed[cx,cy]
+        valid_neighbor(cx,cy,mode,mv)
         if close:
             new_count+=int(mode=="NEWMV")
         if mv not in weights:

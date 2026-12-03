@@ -65,13 +65,13 @@ def obu(p):
         ck(i+size<=len(p),'OBU size');out.append((h>>3,p[i:i+size],i+size-st));i+=size
     return out
 def seq(b,geometry=(192,256)):
-    large=geometry==(640,384);w,h=geometry;wb,hb=(10,9) if large else (8,8)
+    large=geometry==(640,384);hd=geometry==(1920,1088);w,h=geometry;wb,hb=(11,11) if hd else (10,9) if large else (8,8)
     r=Bits(b)
     for n,v in [(3,0),(1,0),(1,0),(1,1),(32,1),(32,9000),(1,1)]:r.expect(n,v)
     z=0
     while r.read(1)==0:z+=1;ck(z<32,'uvlc')
     ck((1<<z)+r.read(z)-1==299,'fps')
-    for n,v in [(1,0),(1,1),(5,0),(12,0),(5,int(large)),(1,1),(4,0),(4,wb-1),(4,hb-1),(wb,w-1),(hb,h-1)]:r.expect(n,v)
+    for n,v in [(1,0),(1,1),(5,0),(12,0),(5,8 if hd else int(large)),*([(1,0)] if hd else []),(1,1),(4,0),(4,wb-1),(4,hb-1),(wb,w-1),(hb,h-1)]:r.expect(n,v)
     for i in range(18):r.expect(1,0)
     r.expect(2,0);r.expect(1,0);r.expect(1,0);r.tail()
 def hdr(b):
@@ -155,7 +155,7 @@ def parse_tile(b,typ,dc_only,ref,index,inverse,geometry=(192,256),motion=False):
                 e.expect((806,32768),1)
                 for i in (0,2,3):e.expect((R[rc][i],32768),0)
                 if motion:
-                    info=mv.stack(committed,bx,by,geometry)
+                    info=mv.stack(committed,bx,by,geometry,ordered_local=True)
                     if e.read((NEW[info["new_ctx"]],32768)):
                         e.expect((2175,32768),0);vector=(0,0);mode="GLOBALMV"
                     else:
@@ -202,17 +202,19 @@ def parse_tile(b,typ,dc_only,ref,index,inverse,geometry=(192,256),motion=False):
                 vec.append(q)
     e.end();stats['symbols']=e.count
     if motion and typ:stats['motion']=motion_rows
-    ck(e.count<=((52680 if typ and motion else 51780) if geometry==(640,384) else 1020+48 if typ and dc_only else 10536 if typ and motion else 10356 if typ else 12000),'symbol cap')
+    ck(e.count<=(510*(878 if typ and motion else 863) if geometry==(1920,1088) else (52680 if typ and motion else 51780) if geometry==(640,384) else 1020+48 if typ and dc_only else 10536 if typ and motion else 10356 if typ else 12000),'symbol cap')
     return bytes(out),vec,stats
-def parse(v,mode,inverse,geometry=(192,256)):
-    ck(geometry in ((192,256),(640,384)),'geometry')
-    large=geometry==(640,384);W,H=geometry
-    ck(not large or mode in ('inter-ac','motion'),'large profile mode')
-    T=F(128,5445) if large else F(80,9000);bitrate=3000000 if large else 1500000
-    unc=W*H*15//8;groupcap=400000 if large else 66840
+def parse(v,mode,inverse,geometry=(192,256),max_frames=4):
+    ck(geometry in ((192,256),(640,384),(1920,1088)),'geometry')
+    large=geometry==(640,384);hd=geometry==(1920,1088);W,H=geometry
+    ck(not (large or hd) or mode in ('inter-ac','motion'),'large profile mode')
+    ck(max_frames in (4,8) and (max_frames==4 or large),'frame bound')
+    decode_rate=77856768 if hd else 10454400 if large else 5529600
+    T=F(W*H,decode_rate);bitrate=12000000 if hd else 3000000 if large else 1500000
+    unc=W*H*15//8;groupcap=1600000 if hd else 100000*max_frames if large else 66840
     magic,ver,hs,fourcc,w,h,rate,scale,num,unused=struct.unpack_from('<4sHH4sHHIIII',v)
     ck((magic,ver,hs,fourcc,w,h,rate,scale,unused)==(b'DKIF',0,32,b'AV01',W,H,30,1,0),'IVF')
-    ck(2<=num<=4,'frame count')
+    ck(2<=num<=max_frames,'frame count')
     i=32;decoded=[];frames=[];slots=[None]*8;last=F(0);bits=0;peak=0;pool=0;gen=0
     for t in range(num):
         size,stamp=struct.unpack_from('<IQ',v,i);i+=12
@@ -225,10 +227,10 @@ def parse(v,mode,inverse,geometry=(192,256)):
         if typ:ck(all(s is not None for s in slots[:7]) and slots[0]==t-1,'reference slot')
         ref=decoded[slots[0]] if typ else None
         rec,vec,stats=parse_tile(obs[-1][1],typ,mode not in ('f01','mixed','inter-ac','motion') or (mode=='mixed' and typ==1),ref,t,inverse,geometry,motion=mode=='motion')
-        ck(len(obs[-1][1])<=((85607 if typ and mode=='motion' else 84145) if large else 2048 if typ and mode not in ('inter-ac','motion') else 65536),'tile bytes')
+        ck(len(obs[-1][1])<=((15+13*510*(878 if typ and mode=='motion' else 863)+7)//8 if hd else (85607 if typ and mode=='motion' else 84145) if large else 2048 if typ and mode not in ('inter-ac','motion') else 65536),'tile bytes')
         # Annex A: 49152 luma, display rate 1474560; resource availability decode rate 5529600.
         related=sum(o[2] for o in obs if o[0] in (3,4,5,6));compressed=related-128
-        ck(compressed>0 and F(unc,compressed)>=F(5,2),'compression ratio')
+        ck(compressed>0 and F(unc,compressed)>=(F(22,5) if hd else F(5,2)),'compression ratio')
         # Annex E: first removal 70000/90000, decode time 80/9000, display interval 1/30.
         removal=F(70000,90000)+t*T;decode_end=removal+T;presentation=F(70000,90000)+T+t*F(1,30)
         arrival=max(last,removal-1)+F(size*8,bitrate);last=arrival;bits+=size*8;peak=bits
@@ -238,10 +240,10 @@ def parse(v,mode,inverse,geometry=(192,256)):
         active=set(s for s in slots if s is not None)
         for f in frames:
             if F(f['presentation'])>=removal:active.add(f['index'])
-        pool=max(pool,len(active)+1);ck(pool<=(4 if large else 10),'buffer pool')
+        pool=max(pool,len(active)+1);ck(pool<=(4 if large and max_frames==4 else 10),'buffer pool')
         if typ:slots[0]=t
         else:gen+=1;slots=[t]*8
         decoded.append(rec);frames.append(dict(index=t,type=typ,slots=slots[:],generation=gen,reference_sha256=sha(ref) if typ else None,recon_sha256=sha(rec),stats=stats,packet_bytes=size,ratio=float(F(unc,compressed)),arrival=str(arrival),removal=str(removal),presentation=str(presentation),coeffs=vec))
     ck(i==len(v) and peak<=groupcap and peak<=bitrate,'group/CPB')
-    return b''.join(decoded),frames,dict(peak_buffer_bits=peak,peak_pool=pool,max_decode_rate=10454400 if large else 5529600,display_rate=W*H*30)
+    return b''.join(decoded),frames,dict(peak_buffer_bits=peak,peak_pool=pool,max_decode_rate=decode_rate,display_rate=W*H*30)
 

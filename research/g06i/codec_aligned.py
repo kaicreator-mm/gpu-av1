@@ -1,0 +1,60 @@
+"""Bounded aligned-HD and extended sequence codec. No crop/1080 claim."""
+import struct,sys
+from fractions import Fraction as Q
+from pathlib import Path
+HERE=Path(__file__).resolve().parent
+sys.path[:0]=[str(HERE.parent/"g06h"/"h04"),str(HERE.parent/"g06h"/"h03")]
+import codec640 as base
+from motion_wire import MotionEncoder
+from backend import NativeCPU
+codec=base.codec
+
+PROFILES={(640,384):(10454400,3000000,Q(5,2),8),(1920,1088):(77856768,12000000,Q(22,5),4)}
+def need(x,m):
+    if not x:raise ValueError(m)
+def timing(geometry,packets,related,keys):
+    w,h=geometry;decode,bitrate,ratio,max_frames=PROFILES[geometry]
+    T=Q(w*h,decode);packet_cap=bitrate//240
+    need(1<=len(packets)<=max_frames and len(packets)==len(related)==len(keys),"group")
+    bits=sum(len(p)*8 for p in packets)
+    need(bits<=max_frames*packet_cap*8 and bits<=bitrate,"group/CPB conservative cap")
+    arrival=Q(0);rows=[];slots=[None]*8;pool=0
+    for i,(p,rel,key) in enumerate(zip(packets,related,keys)):
+        need(len(p)<=packet_cap,"packet cap")
+        need(rel>128 and Q(w*h*15//8,rel-128)>=ratio,"compression ratio")
+        removal=Q(7,9)+i*T;end=removal+T;presentation=Q(7,9)+T+Q(i,30)
+        arrival=max(arrival,removal-1)+Q(len(p)*8,bitrate)
+        need(arrival<=removal and end<=presentation,"decode timing")
+        active={x for x in slots if x is not None}
+        active.update(r["index"] for r in rows if Q(r["presentation"])>=removal)
+        pool=max(pool,len(active)+1);need(pool<=10,"decoder pool")
+        if key:slots=[i]*8
+        else:slots[0]=i
+        rows.append(dict(index=i,packet_bytes=len(p),arrival=str(arrival),removal=str(removal),
+                         presentation=str(presentation),slots=slots[:]))
+    return dict(peak_pool=pool,peak_buffer_bits=bits,max_decode_rate=decode,display_rate=w*h*30,frames=rows)
+def encode(raw,keys,native,motion):
+    geometry=native.geometry;need(geometry in PROFILES,"geometry")
+    w,h=geometry;frame=w*h*3//2;max_frames=PROFILES[geometry][3]
+    need(type(raw) is bytes and len(raw)%frame==0 and 2<=len(raw)//frame<=max_frames,"frame count")
+    n=len(raw)//frame
+    need(type(keys) is tuple and keys and keys[0]==0 and all(type(k) is int and 0<=k<n for k in keys)
+        and list(keys)==sorted(set(keys)) and n<=native.max_frames,"key schedule/native frame bound")
+    seq,_=codec.prior.seq(geometry);kh,_=codec.prior.header();ih,_=codec.inter.inter_header()
+    chain=codec.inter.ReferenceChain(geometry)
+    packets=[];related=[];key_flags=[];recon=[];frames=[]
+    for i in range(n):
+        src=raw[i*frame:(i+1)*frame];key=i in keys
+        if key:tile,y,l=codec.ac.encode_frame(src,i,native,geometry);header=kh
+        else:tile,y,l=motion.frame(src,chain.get(i,chain.generation),i,native);header=ih
+        packet=codec.prior.obu(2,b"")+(seq if i==0 else b"")+header+tile
+        timing(geometry,packets+[packet],related+[len(header)+len(tile)],key_flags+[key])
+        slots=chain.publish(i,key,y)
+        # Full candidate rows were validated by the existing entropy replay; retain
+        # actual selected blocks and compact entropy metadata, not every symbol.
+        l["tile"].pop("symbols")
+        frames.append(dict(l,index=i,key=key,slots=slots,generation=chain.generation,recon_sha256=codec.inter.sha(y)))
+        packets.append(packet);related.append(len(header)+len(tile));key_flags.append(key);recon.append(y)
+    ivf=struct.pack("<4sHH4sHHIIII",b"DKIF",0,32,b"AV01",w,h,30,1,n,0)
+    for i,p in enumerate(packets):ivf+=struct.pack("<IQ",len(p),i)+p
+    return ivf,b"".join(recon),dict(frames=frames,level=timing(geometry,packets,related,key_flags))

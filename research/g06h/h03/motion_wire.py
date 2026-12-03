@@ -25,7 +25,7 @@ class MotionEncoder:
 
     def candidates(self,raw,ref,geometry=(192,256)):
         w,h=geometry;cols,rows=w//64,h//64;count_blocks=cols*rows
-        ac.need(geometry in ((192,256),(640,384)),"motion geometry")
+        ac.need(geometry in ((192,256),(640,384),(1920,1088)),"motion geometry")
         ac.need(type(raw) is bytes and type(ref) is bytes and len(raw)==len(ref)==w*h*3//2,"motion input")
         t=time.perf_counter()
         if self.search_provider is None:
@@ -83,14 +83,14 @@ class MotionEncoder:
 
     def frame(self,raw,reference,index,native):
         geometry=native.geometry;width,height=geometry;cols,rows_count=width//64,height//64
-        ac.need(geometry in ((192,256),(640,384)),"motion profile")
+        ac.need(geometry in ((192,256),(640,384),(1920,1088)),"motion profile")
         candidates=self.candidates(raw,reference,geometry)
         rows=[];blocks=[];out=bytearray(width*height*3//2);committed={}
         above=[[0]*cols for _ in range(3)];ad=[[0]*cols for _ in range(3)];askip=[0]*cols
         for by in range(rows_count):
             left=[0]*3;ld=[0]*3;lskip=0
             for bx in range(cols):
-                info=mv.stack(committed,bx,by,geometry);sc=askip[bx]+lskip
+                info=mv.stack(committed,bx,by,geometry,ordered_local=True);sc=askip[bx]+lskip
                 best=None
                 for vector in candidates[by*cols+bx]:
                     mode_rows=mv.mode_symbols(info,vector)

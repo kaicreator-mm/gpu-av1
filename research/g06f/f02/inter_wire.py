@@ -44,7 +44,7 @@ def inter_header():
 class ReferenceChain:
     """Publish only complete reconstructed immutable frames, with generation/order."""
     def __init__(self,geometry=(192,256)):
-        need(geometry in ((192,256),(640,384)),"reference geometry")
+        need(geometry in ((192,256),(640,384),(1920,1088)),"reference geometry")
         self.frame_bytes=geometry[0]*geometry[1]*3//2
         self.generation=0
         self.next_index=0

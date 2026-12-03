@@ -19,6 +19,7 @@ import wire as prior
 
 W, H, FRAME = prior.W, prior.H, prior.FRAME
 SCAN = [0, 1, 32, 64, 33, 2, 3, 34, 65, 96, 128, 97, 66, 35, 4, 5]
+SCAN_SET = frozenset(SCAN)
 QINDEX = 128
 DC_ABS_MAX = 1023
 AC_ABS_MAX = 63
@@ -67,7 +68,7 @@ def validate_coeff(coeff):
     need(len(coeff) == 1024 and all(type(v) is int for v in coeff), "coefficient shape/type")
     need(abs(coeff[0]) <= DC_ABS_MAX, "DC magnitude cap")
     need(all(abs(coeff[p]) <= AC_ABS_MAX for p in SCAN[1:]), "AC magnitude cap")
-    need(all(v == 0 for p,v in enumerate(coeff) if p not in SCAN), "outside scan prefix")
+    need(all(v == 0 for p,v in enumerate(coeff) if p not in SCAN_SET), "outside scan prefix")
 
 
 def try_inverse(size, coeff, prediction, ordinal):
@@ -448,8 +449,10 @@ def estimate_txb_bits(coeff, plane, bx, by, frame, above_level, left_level, abov
 
 
 def entropy(rows,geometry=(192,256),motion=False):
-    need(geometry in ((192,256),(640,384)), "entropy geometry")
+    need(geometry in ((192,256),(640,384),(1920,1088)), "entropy geometry")
     symbol_cap,tile_cap=((52680,85607) if motion else (51780,84145)) if geometry==(640,384) else (MAX_SYMBOLS_PER_FRAME,MAX_TILE_BYTES)
+    if geometry==(1920,1088):
+        symbol_cap=510*(878 if motion else 863);tile_cap=(15+13*symbol_cap+7)//8
     need(len(rows) <= symbol_cap, "symbol cap")
     lo, rng, loaded = 0, 32768, 15
     for row, cdf in rows:
@@ -503,7 +506,7 @@ def entropy(rows,geometry=(192,256),motion=False):
 
 
 def encode_frame(raw, frame_index, native=None, geometry=(192,256)):
-    need(geometry in ((192,256),(640,384)), "key geometry")
+    need(geometry in ((192,256),(640,384),(1920,1088)), "key geometry")
     w,h=geometry;cols,rows_count=w//64,h//64
     need(type(raw) is bytes and len(raw)==w*h*3//2, "key frame size")
     y_size = w * h

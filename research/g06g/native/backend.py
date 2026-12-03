@@ -14,8 +14,10 @@ def require(ok,message):
     if not ok:raise RuntimeError(message)
 
 class NativeCPU:
-    def __init__(self,library,geometry=(192,256)):
-        require(geometry in ((192,256),(640,384)),"native geometry")
+    def __init__(self,library,geometry=(192,256),max_frames=4):
+        require(type(max_frames) is int and max_frames in (4,8),"native frame bound")
+        self.max_frames=max_frames
+        require(geometry in ((192,256),(640,384),(1920,1088)),"native geometry")
         self.geometry=geometry
         self.blocks_per_frame=geometry[0]//64*(geometry[1]//64)*3
         # Existing E01 OpenMP affinity contract; bounded research invocation only.
@@ -44,7 +46,7 @@ class NativeCPU:
         require(type(b) is dict and set(b)=={"size","qindex","ordinal","coeff","prediction"},"descriptor fields")
         n=b["size"];o=b["ordinal"]
         require(type(n) is int and n in (32,64) and type(b["qindex"]) is int and b["qindex"]==128
-            and type(o) is int and 0<=o<4*self.blocks_per_frame,"descriptor profile")
+            and type(o) is int and 0<=o<self.max_frames*self.blocks_per_frame,"descriptor profile")
         require(type(b["coeff"]) is list,"coefficient list");ac.validate_coeff(b["coeff"])
         require(type(b["prediction"]) is list and len(b["prediction"])==n*n
             and all(type(x) is int and 0<=x<=255 for x in b["prediction"]),"prediction domain")
