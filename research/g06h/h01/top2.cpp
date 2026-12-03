@@ -6,7 +6,7 @@
 #include <limits>
 using I=std::int64_t;
 extern "C" int search_top2(const unsigned char* src,const unsigned char* ref,int w,int h,int radius,I* out){
-    if(!src||!ref||!out||!((w==192&&h==256)||(w==1280&&h==768)||(w==1920&&h==1088))||radius<0||radius>16||radius%2)return 1;
+    if(!src||!ref||!out||!((w==192&&h==256)||(w==640&&h==384)||(w==1280&&h==768)||(w==1920&&h==1088))||radius<0||radius>16||radius%2)return 1;
     for(int by=0;by<h/64;++by)for(int bx=0;bx<w/64;++bx){
         const int x=bx*64,y=by*64;
         std::tuple<I,int,int,int> best{std::numeric_limits<I>::max(),0,0,0};
