@@ -5,6 +5,7 @@ import json
 import base64
 import struct
 import hashlib
+import math
 from functools import lru_cache
 from pathlib import Path
 
@@ -19,6 +20,7 @@ import wire as prior
 W, H, FRAME = prior.W, prior.H, prior.FRAME
 SCAN = [0, 1, 32, 64, 33, 2, 3, 34, 65, 96, 128, 97, 66, 35, 4, 5]
 QINDEX = 128
+RD_LAMBDA = 128.0  # diagnostic SSE units per estimated coded bit; fixed before holdout
 UNIFORM = [16384, 32768]
 MAX_RAW = 16 * 1024 * 1024
 MAX_OUTPUT = 16 * 1024 * 1024
@@ -110,7 +112,7 @@ def select_dc(src, dst, width, x, y, size):
     return best[1], prediction, samples
 
 
-def encode_block(src, dst, width, x, y, size, ordinal):
+def encode_block(src, dst, width, x, y, size, ordinal, rate_context):
     dc_q, prediction_value, samples = select_dc(src, dst, width, x, y, size)
     prediction = [prediction_value] * (size * size)
     coeff = [0] * 1024
@@ -135,14 +137,30 @@ def encode_block(src, dst, width, x, y, size, ordinal):
             for i, value in enumerate(basis):
                 residual[i] -= round_ratio(q * value, 32)
 
-    candidate = inverse_block(size, coeff, prediction, ordinal)
-    candidate_sse = sum((samples[i] - candidate["recon"][i]) ** 2 for i in range(len(samples)))
+    # Compare DC, a truncated prefix and the full proposal. Estimate TXB
+    # rate from the same static CDF rows and the actual preceding contexts,
+    # using private copies so rejected candidates cannot mutate state.
+    dc_coeff = [0] * 1024
+    dc_coeff[0] = dc_q
+    short_coeff = [0] * 1024
+    for position in SCAN[:5]:
+        short_coeff[position] = coeff[position]
+    candidates = []
+    seen = set()
+    for vector in (dc_coeff, short_coeff, coeff):
+        key = tuple(vector)
+        if key in seen:
+            continue
+        seen.add(key)
+        result = dc_result if vector == dc_coeff else inverse_block(size, vector, prediction, ordinal)
+        sse = sum((a-b)**2 for a,b in zip(samples, result["recon"]))
+        if sse > dc_sse:
+            continue
+        bits = estimate_txb_bits(vector, *rate_context)
+        candidates.append((sse + RD_LAMBDA * bits, bits, sse, key, result))
+    _, estimated_bits, candidate_sse, vector, candidate = min(candidates, key=lambda v: v[:4])
+    coeff = list(vector)
     ac_improved = candidate_sse < dc_sse
-    if not ac_improved:
-        coeff = [0] * 1024
-        coeff[0] = dc_q
-        candidate = dc_result
-        candidate_sse = dc_sse
 
     need(all(abs(value) <= 63 for value in coeff), "coefficient magnitude cap")
     need(all(coeff[position] == 0 for position in range(1024) if position not in SCAN), "outside scan prefix")
@@ -162,6 +180,7 @@ def encode_block(src, dst, width, x, y, size, ordinal):
         "nonzero": nonzero,
         "eob": eob,
         "sse_dc": dc_sse,
+        "estimated_txb_bits": estimated_bits,
         "sse": candidate_sse,
         "ac_improved": ac_improved and eob > 1,
         "recon": recon,
@@ -367,6 +386,18 @@ def encode_txb(coeff, plane, x, y, frame, above_level, left_level, above_dc, lef
     }
 
 
+def estimate_txb_bits(coeff, plane, bx, by, frame, above_level, left_level, above_dc, left_dc):
+    rows = []
+    encode_txb(coeff, plane, bx, by, frame,
+               [r[:] for r in above_level], left_level[:],
+               [r[:] for r in above_dc], left_dc[:], rows)
+    # Static CDF estimate, not actual arithmetic-coded bytes; excludes
+    # shared block headers/skip. Whole-stream evaluation uses actual bytes.
+    return sum(-math.log2((cdf[row["symbol"]] -
+                 (cdf[row["symbol"]-1] if row["symbol"] else 0))/32768.0)
+               for row,cdf in rows)
+
+
 def entropy(rows):
     need(len(rows) <= MAX_SYMBOLS_PER_FRAME, "symbol cap")
     lo, rng, loaded = 0, 32768, 15
@@ -445,7 +476,8 @@ def encode_frame(raw, frame_index):
                 y = by * size
                 ordinal = frame_index * 36 + (by * 3 + bx) * 3 + plane
                 plane_blocks.append(encode_block(src[plane], out[plane], width,
-                                                  x, y, size, ordinal))
+                                                  x, y, size, ordinal,
+                                                  (plane,bx,by,frame_index,above_level,left_level,above_dc,left_dc)))
 
             block_skip = int(not any(any(block["coeff"]) for block in plane_blocks))
             skip_context = above_skip[bx] + left_skip
@@ -487,6 +519,7 @@ def encode_frame(raw, frame_index):
                         "eob": block["eob"],
                         "sse_dc": block["sse_dc"],
                         "sse": block["sse"],
+                        "estimated_txb_bits": block["estimated_txb_bits"],
                         "ac_improved": block["ac_improved"],
                     }
                     for plane, block in enumerate(plane_blocks)
