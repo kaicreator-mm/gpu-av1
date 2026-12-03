@@ -25,7 +25,7 @@ On the CPU host, run:
 
     ./research/g06f/d02/build-baselines.sh
 
-Set D02_WORK_ROOT to a durable temporary build location if needed. The script uses only CPU compilation and records exact source/build evidence. Do not run the script on the V100 concurrently with a timed F03 GPU benchmark; CPU compilation can perturb GPU-host scheduling and measurements.
+Set D02_WORK_ROOT to a durable build location if needed. If the V100 cannot reach GitHub/PyPI, stage the three archives named in source-manifest.tsv plus the pinned tool wheels, then set D02_SOURCE_ARCHIVE_DIR, D02_WHEEL_DIR and D02_OFFLINE=1. The script verifies each archive SHA256, Git commit and tree against the committed manifest before extracting. It uses CPU-only compilation and records exact source/build evidence. Do not run the script on the V100 concurrently with a timed F03 GPU benchmark; CPU compilation can perturb GPU-host scheduling and measurements.
 
 Generate the functional-only inputs with:
 
