@@ -39,7 +39,7 @@ def timing(packets,related,frames):
     return dict(level="2.1",peak_buffer_bits=bits,peak_pool=pool,display_rate=7372800,
         max_decode_rate=10454400,header_rate=str(1/T),frames=rows)
 
-def encode(raw,keys,native):
+def encode(raw,keys,native,inter_encoder=None):
     need(type(raw) is bytes and len(raw)%FRAME==0 and 2<=len(raw)//FRAME<=4,"input geometry/count")
     n=len(raw)//FRAME
     need(type(keys) in (list,tuple) and keys and keys[0]==0 and all(type(i) is int and 0<=i<n for i in keys) and list(keys)==sorted(set(keys)),"key schedule")
@@ -50,7 +50,10 @@ def encode(raw,keys,native):
     for i in range(n):
         src=raw[i*FRAME:(i+1)*FRAME];key=i in keys
         if key:tile,y,l=codec.ac.encode_frame(src,i,native,GEOMETRY);header=kh
-        else:tile,y,l=inter_ac.frame(src,state.get(i,state.generation),i,native,GEOMETRY);header=ih
+        else:
+            ref=state.get(i,state.generation)
+            tile,y,l=(inter_ac.frame(src,ref,i,native,GEOMETRY) if inter_encoder is None else inter_encoder(src,ref,i,native))
+            header=ih
         packet=prior.obu(2,b"")+(seq if i==0 else b"")+header+tile
         # Bound actual packet/group and resource schedule before reference publication.
         need(len(packet)<=MAX_PACKET,"packet cap")
