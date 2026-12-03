@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Matched real codec comparison on the accepted F03 bounded service envelope."""
 import argparse,hashlib,json,os,pathlib,signal,subprocess,sys,time
-import codec
 from smoke import rawframe,sha
+import codec
 from resident import ResidentInverse
 
 HERE=pathlib.Path(__file__).resolve().parent
