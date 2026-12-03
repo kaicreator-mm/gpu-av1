@@ -1,0 +1,269 @@
+{
+  "after": {
+    "compute_apps": [],
+    "memory_used_mib": 3,
+    "name": "Tesla V100-SXM2-16GB",
+    "utilization_percent": 0
+  },
+  "batch": true,
+  "before": {
+    "compute_apps": [],
+    "memory_used_mib": 0,
+    "name": "Tesla V100-SXM2-16GB",
+    "utilization_percent": 0
+  },
+  "bytes": 15346,
+  "case": "hd",
+  "cpu": {
+    "device": null,
+    "search": [
+      {
+        "output_sha256": "732ed5c66c44b582a3939c401382cd627aa273f03f58b0b1f4a176874ee4f82b",
+        "reference_sha256": "0485f5665f24ae28ce3db1fd66e5a88e4762bdc0547148be53dd8ca733a21ed6",
+        "source_sha256": "d6c21d51faba35632252d99f90a88ff789b73f9724449f1eb718d28dee24dc8b",
+        "wall_ms": 163.42778399848612
+      }
+    ],
+    "wall_ms": 8224.960503001057
+  },
+  "cubin_sha256": "ae52a5327d51303567a42ccc617500c269066e6e564be4d90d14de72c61ddb34",
+  "exact": true,
+  "frames": 2,
+  "fused_anchor_checks": 24,
+  "geometry": [
+    1920,
+    1088
+  ],
+  "gpu": {
+    "device": {
+      "batches": [
+        {
+          "compute_wait_ms": 11.22855200082995,
+          "download_ms": 0.05969400081085041,
+          "reduce_ms": 0.07884799689054489,
+          "score_ms": 11.104255676269531,
+          "upload_ms": 1.8571720065665431,
+          "wall_ms": 13.169489000574686
+        }
+      ],
+      "cleanup_errors": [],
+      "close_ms": 24.088103004032746,
+      "context_destroyed": true,
+      "device_bytes": 10211448,
+      "device_plus_scratch": 85675128,
+      "launches": 34,
+      "open_ms": 53.93205300060799,
+      "pinned_bytes": 0,
+      "residual": [
+        {
+          "chunks": [
+            {
+              "bytes": 2400768,
+              "download_ms": 1.0921290013357066,
+              "first": 0,
+              "inverse_ms": 0.20787200331687927,
+              "lanes": 192,
+              "propose_ms": 0.24268800020217896
+            },
+            {
+              "bytes": 2400768,
+              "download_ms": 1.4618100030929781,
+              "first": 32,
+              "inverse_ms": 0.18432000279426575,
+              "lanes": 192,
+              "propose_ms": 0.22323200106620789
+            },
+            {
+              "bytes": 2400768,
+              "download_ms": 1.4433629985433072,
+              "first": 64,
+              "inverse_ms": 0.2088959962129593,
+              "lanes": 192,
+              "propose_ms": 0.2170879989862442
+            },
+            {
+              "bytes": 2400768,
+              "download_ms": 1.4601649963879026,
+              "first": 96,
+              "inverse_ms": 0.21196800470352173,
+              "lanes": 192,
+              "propose_ms": 0.22015999257564545
+            },
+            {
+              "bytes": 2400768,
+              "download_ms": 1.4457289944402874,
+              "first": 128,
+              "inverse_ms": 0.19148799777030945,
+              "lanes": 192,
+              "propose_ms": 0.21401600539684296
+            },
+            {
+              "bytes": 2400768,
+              "download_ms": 1.4289030004874803,
+              "first": 160,
+              "inverse_ms": 0.19660800695419312,
+              "lanes": 192,
+              "propose_ms": 0.21401600539684296
+            },
+            {
+              "bytes": 2400768,
+              "download_ms": 1.451338997867424,
+              "first": 192,
+              "inverse_ms": 0.21299199759960175,
+              "lanes": 192,
+              "propose_ms": 0.21606400609016418
+            },
+            {
+              "bytes": 2400768,
+              "download_ms": 1.4535649970639497,
+              "first": 224,
+              "inverse_ms": 0.20377600193023682,
+              "lanes": 192,
+              "propose_ms": 0.22118400037288666
+            },
+            {
+              "bytes": 2400768,
+              "download_ms": 1.4577260008081794,
+              "first": 256,
+              "inverse_ms": 0.2099200040102005,
+              "lanes": 192,
+              "propose_ms": 0.2181120067834854
+            },
+            {
+              "bytes": 2400768,
+              "download_ms": 1.4742220009793527,
+              "first": 288,
+              "inverse_ms": 0.19660800695419312,
+              "lanes": 192,
+              "propose_ms": 0.2242559939622879
+            },
+            {
+              "bytes": 2400768,
+              "download_ms": 1.5191069978754967,
+              "first": 320,
+              "inverse_ms": 0.1955839991569519,
+              "lanes": 192,
+              "propose_ms": 0.21196800470352173
+            },
+            {
+              "bytes": 2400768,
+              "download_ms": 1.5513010002905503,
+              "first": 352,
+              "inverse_ms": 0.1884160041809082,
+              "lanes": 192,
+              "propose_ms": 0.21503999829292297
+            },
+            {
+              "bytes": 2400768,
+              "download_ms": 1.4418659993680194,
+              "first": 384,
+              "inverse_ms": 0.20377600193023682,
+              "lanes": 192,
+              "propose_ms": 0.2181120067834854
+            },
+            {
+              "bytes": 2400768,
+              "download_ms": 1.6299440030707046,
+              "first": 416,
+              "inverse_ms": 0.19251200556755066,
+              "lanes": 192,
+              "propose_ms": 0.2170879989862442
+            },
+            {
+              "bytes": 2400768,
+              "download_ms": 1.435819998732768,
+              "first": 448,
+              "inverse_ms": 0.2017280012369156,
+              "lanes": 192,
+              "propose_ms": 0.21503999829292297
+            },
+            {
+              "bytes": 2250720,
+              "download_ms": 1.450987001589965,
+              "first": 480,
+              "inverse_ms": 0.1802240014076233,
+              "lanes": 180,
+              "propose_ms": 0.22323200106620789
+            }
+          ],
+          "wall_ms": 45.776587998261675
+        }
+      ],
+      "scratch_bytes": 75463680
+    },
+    "search": [
+      {
+        "output_sha256": "732ed5c66c44b582a3939c401382cd627aa273f03f58b0b1f4a176874ee4f82b",
+        "reference_sha256": "0485f5665f24ae28ce3db1fd66e5a88e4762bdc0547148be53dd8ca733a21ed6",
+        "source_sha256": "d6c21d51faba35632252d99f90a88ff789b73f9724449f1eb718d28dee24dc8b",
+        "wall_ms": 13.192807993618771
+      }
+    ],
+    "wall_ms": 7266.248296000413
+  },
+  "initial": {
+    "compute_apps": [],
+    "memory_used_mib": 0,
+    "name": "Tesla V100-SXM2-16GB",
+    "utilization_percent": 0
+  },
+  "input_sha256": "bcc1fab109f1555b95b218a6be45414dd6f4f0551507eb12daea350afe5b2fb8",
+  "ivf_sha256": "031b82cd7bf20bf4366f2ff662ce4dd72247ef67b28c2d56afdc660be5e6a302",
+  "keys": [
+    0
+  ],
+  "level": {
+    "display_rate": 62668800,
+    "frames": [
+      {
+        "arrival": "963/125000",
+        "index": 0,
+        "packet_bytes": 11556,
+        "presentation": "2549/3168",
+        "removal": "7/9",
+        "slots": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "arrival": "1529/150000",
+        "index": 1,
+        "packet_bytes": 3734,
+        "presentation": "13273/15840",
+        "removal": "2549/3168",
+        "slots": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "max_decode_rate": 77856768,
+    "peak_buffer_bits": 122320,
+    "peak_pool": 2
+  },
+  "motion_sha256": "4a929ff0a0582f390768fec5be5d655bd8922b17f68814d9030c8f9110e616fe",
+  "native_sha256": "f41b0c76482c46da9e4a485a66b711bb9f160cf6b8095ed193af8ed0bba88bf9",
+  "recon_sha256": "78e44c1dcb6f2d52c8ae095a0b8fd126b3d603c2f77bc6d038ed18c0e7677607",
+  "resource_scope": {
+    "cgroup": "/user.slice/user-1000.slice/user@1000.service/app.slice/run-p207184-i231555.service",
+    "memory_max": 2147483648,
+    "memory_swap_max": 0
+  },
+  "schema": "gpu-av1-hd-resident-v1",
+  "scope": "same host single-core CPU vs resident GPU search, one pair per case, explicit fused anchor, exact archived dual-decoded wire; not production throughput",
+  "source_head": "cf193eac14e336dc93a3f93db4a4f98210a0fb64",
+  "source_tree": "ec19cb5545e7580576eea0e160b181019a3f2b94"
+}
