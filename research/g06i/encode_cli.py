@@ -17,20 +17,26 @@ def bounded_gpu():
     signal.signal(signal.SIGALRM,guard.alarm_expired)
     signal.setitimer(signal.ITIMER_REAL,115)
     return scope
-def build(d,gpu=False):
+def build(d,gpu=False,batch=False):
     r=HERE.parent;d.mkdir(parents=True,exist_ok=False)
     native=d/"native.so";motion=d/"motion.so"
     guard.run(["g++","-x","c++","-std=c++17","-O3","-fPIC","-shared","-fopenmp",str(r/"g06e/inverse.cu"),str(r/"g06g/native/analysis.cpp"),"-o",str(native)],timeout=35)
     guard.run(["g++","-std=c++17","-O3","-Wall","-Wextra","-Werror","-fPIC","-shared",str(r/"g06h/h01/top2.cpp"),"-o",str(motion)],timeout=25)
-    cubin=guard.compile_kernel((r/"g06h/h01/search.cu").read_bytes()) if gpu else None
+    source=(r/"g06h/h01/search.cu").read_bytes()
+    if batch:source=(r/"g06e/inverse.cu").read_bytes()+b"\n"+source+b"\n"+(HERE/"batch/residual.cu").read_bytes()
+    cubin=guard.compile_kernel(source) if gpu else None
     if cubin is not None:(d/"search.cubin").write_bytes(cubin)
     return native,motion,cubin
-def execute(raw,keys,native,motion_lib,cubin=None,fast=True,compact=True):
+def execute(raw,keys,native,motion_lib,cubin=None,fast=True,compact=True,batch=False):
     t=time.perf_counter();session=None
     try:
         if cubin is not None:
             count=len(raw)//(native.geometry[0]*native.geometry[1]*3//2)-len(keys)
-            if count:session=ResidentMotion(cubin,native.geometry,max_batches=count)
+            if count:
+                if batch:
+                    from batch_provider import BatchMotion
+                    session=BatchMotion(cubin,native.geometry,native,count)
+                else:session=ResidentMotion(cubin,native.geometry,max_batches=count)
         m=MotionEncoder(search_provider=session,fast_anchor=fast,compact=compact and fast) if session else MotionEncoder(motion_lib,fast_anchor=fast,compact=compact and fast)
         v,y,l=encode(raw,keys,native,m)
     except BaseException as primary:
@@ -43,19 +49,20 @@ def main():
     p.add_argument("--input",required=True,type=Path);p.add_argument("--out-dir",required=True,type=Path)
     p.add_argument("--geometry",choices=("640x384","1920x1088"),required=True)
     p.add_argument("--keys",default="0");p.add_argument("--gpu",action="store_true")
-    p.add_argument("--legacy-anchor",action="store_true")
+    p.add_argument("--legacy-anchor",action="store_true");p.add_argument("--gpu-residual",action="store_true")
     a=p.parse_args();geom=tuple(map(int,a.geometry.split("x")));nmax=PROFILES[geom][3]
     frame=geom[0]*geom[1]*3//2;size=a.input.stat().st_size
     need(size%frame==0 and 2<=size//frame<=nmax,"input bounded raw YUV420 size")
     keys=tuple(map(int,a.keys.split(",")))
     need(keys and keys[0]==0 and list(keys)==sorted(set(keys)) and all(0<=i<size//frame for i in keys),"key schedule")
     need(os.sched_getaffinity(0)=={0},"pin CPU0")
+    need(not a.gpu_residual or (a.gpu and not a.legacy_anchor),"GPU residual requires GPU fast path")
     scope=bounded_gpu() if a.gpu else None
     before=guard.gpu_snapshot() if a.gpu else None
     d=a.out_dir.resolve();d.mkdir(parents=True,exist_ok=False)
-    native,motion,cubin=build(d/"build",a.gpu)
+    native,motion,cubin=build(d/"build",a.gpu,a.gpu_residual)
     raw=a.input.read_bytes();need(len(raw)==size,"input changed")
-    v,y,l,metrics=execute(raw,keys,NativeCPU(native,geom,max_frames=nmax),motion,cubin,not a.legacy_anchor)
+    v,y,l,metrics=execute(raw,keys,NativeCPU(native,geom,max_frames=nmax),motion,cubin,not a.legacy_anchor,batch=a.gpu_residual)
     after=guard.gpu_snapshot(require_idle=False) if a.gpu else None
     report=dict(geometry=geom,keys=keys,frames=size//frame,input_sha256=sha(raw),ivf_sha256=sha(v),recon_sha256=sha(y),
                 bytes=len(v),level=l["level"],metrics=metrics,before=before,after=after,scope=scope)

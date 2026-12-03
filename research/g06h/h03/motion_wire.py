@@ -90,6 +90,7 @@ class MotionEncoder:
         geometry=native.geometry;width,height=geometry;cols,rows_count=width//64,height//64
         ac.need(geometry in ((192,256),(640,384),(1920,1088)),"motion profile")
         candidates=self.candidates(raw,reference,geometry)
+        batch=self.search_provider.prepare(candidates) if hasattr(self.search_provider,"prepare") else None
         rows=[];blocks=[];out=bytearray(width*height*3//2);committed={}
         above=[[0]*cols for _ in range(3)];ad=[[0]*cols for _ in range(3)];askip=[0]*cols
         for by in range(rows_count):
@@ -97,7 +98,7 @@ class MotionEncoder:
             for bx in range(cols):
                 info=mv.stack(committed,bx,by,geometry,ordered_local=True);sc=askip[bx]+lskip
                 best=None
-                for vector in candidates[by*cols+bx]:
+                for mode_index,vector in enumerate(candidates[by*cols+bx]):
                     mode_rows=mv.mode_symbols(info,vector)
                     mode_bits=sum(rate(r["cdf"],r["value"]) for r in mode_rows)
                     planes=[];offsets_all=[]
@@ -106,9 +107,22 @@ class MotionEncoder:
                         scale=1 if p==0 else 2
                         dx,dy=vector[1]//(8*scale),vector[0]//(8*scale)
                         offsets=[off+(by*n+j)*w+bx*n for j in range(n)]
-                        src=[v for i in offsets for v in raw[i:i+n]]
-                        pred=[v for i in offsets for v in reference[i+dy*w+dx:i+dy*w+dx+n]]
-                        planes.append(self.plane_candidates(native,src,pred,n,p,bx,by,index,above,left,ad,ld,geometry))
+                        if batch is None:
+                            src=[v for i in offsets for v in raw[i:i+n]]
+                            pred=[v for i in offsets for v in reference[i+dy*w+dx:i+dy*w+dx+n]]
+                            planes.append(self.plane_candidates(native,src,pred,n,p,bx,by,index,above,left,ad,ld,geometry))
+                        else:
+                            pred=b"".join(reference[i+dy*w+dx:i+dy*w+dx+n] for i in offsets)
+                            records=self.search_provider.plane(batch,by*cols+bx,mode_index,p,n)
+                            err=records[0][1];q=records[0][0][0];choices=[]
+                            for v,s,recon in records:
+                                if s is None or s>err:continue
+                                bits=ac.estimate_txb_bits(v,p,bx,by,index,above,left,ad,ld)
+                                choices.append(dict(coeff=v,nonzero=any(v[pos] for pos in ac.SCAN),
+                                    coeff_key=tuple(v[pos] for pos in sorted(ac.SCAN)),sse=s,bits=bits,recon=recon,
+                                    size=n,plane=p,dc_q=q,sse_dc=err,prediction_sha256=inter.sha(pred)))
+                            ac.need(choices,"no batch residual")
+                            planes.append(choices)
                         offsets_all.append(offsets)
                     # Evaluate the full block skip and mode cost; coefficient contexts
                     # are separate by plane and depend only on previously committed blocks.
