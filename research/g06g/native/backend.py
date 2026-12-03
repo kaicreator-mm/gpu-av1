@@ -26,6 +26,8 @@ class NativeCPU:
         self.project.argtypes=[I,P,P,P,C.POINTER(L),P];self.project.restype=C.c_int
         self.error=self.lib.block_sse
         self.error.argtypes=[I,P,P,C.POINTER(L)];self.error.restype=C.c_int
+        self.inter_choose=self.lib.choose_inter
+        self.inter_choose.argtypes=[I,P,P,P,I,P,C.POINTER(L)];self.inter_choose.restype=C.c_int
         self.levels={n:(I*2047)(*[r for q,r in dc.LEVELS[n]]) for n in (32,64)}
         self.basis={}
         for n in (32,64):
@@ -96,3 +98,16 @@ class NativeCPU:
         out=L()
         require(self.error(n,(I*len(samples))(*samples),(I*len(recon))(*recon),C.byref(out))==0,"SSE failed")
         return out.value
+
+    def inter_score(self,n,src,pred,candidates):
+        require(n in (32,64) and len(src)==len(pred)==n*n,"inter score shape")
+        pairs=sorted(candidates)
+        require(1<=len(pairs)<=6 and all(type(q) is int and -1023<=q<=1023
+            and type(r) is int and r==dc.dc(q,n) for r,q in pairs),"inter candidate domain")
+        choice=I(-1);error=L()
+        require(self.inter_choose(n,(I*len(src))(*src),(I*len(pred))(*pred),
+            (I*(2*len(pairs)))(*(v for pair in pairs for v in pair)),len(pairs),
+            C.byref(choice),C.byref(error))==0,"inter score failure")
+        require(0<=choice.value<len(pairs),"inter score result identity")
+        r,q=pairs[choice.value]
+        return (error.value,abs(q),q,r)
