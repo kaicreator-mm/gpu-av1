@@ -325,6 +325,41 @@ def main():
                     "gpu_after": after,
                     "exact_cpu_match": True,
                 })
+    control_prepare_start = time.monotonic()
+    _, control_input_blob, control_expected_blob = make_descriptors(2, 1)
+    control_prepare_ms = (time.monotonic() - control_prepare_start) * 1000
+    control_input_path = work / "input-controls.bin"
+    control_expected_path = work / "expected-controls.bin"
+    control_output_path = work / "output-controls.bin"
+    control_input_path.write_bytes(control_input_blob)
+    control_expected_path.write_bytes(control_expected_blob)
+    time.sleep(2)
+    control_gpu_before = gpu_snapshot(require_idle=True)
+    control_started = time.monotonic()
+    control_process = run([
+        str(cpp_binary), str(cubin_path), str(control_input_path),
+        str(control_output_path), "2", "1", "controls",
+    ], timeout=args.max_group_seconds)
+    control_wall_ms = (time.monotonic() - control_started) * 1000
+    control_report = json.loads(control_process.stdout.strip().splitlines()[-1])
+    if control_report.get("status") != "OK" or control_report.get("mode") != "controls":
+        raise RuntimeError("F03 lifecycle controls failed: " + json.dumps(control_report))
+    control_output = control_output_path.read_bytes()
+    if control_output != control_expected_blob[:OUT * 4]:
+        raise RuntimeError("F03 lifecycle-control CUDA output differs from E01 scalar reference")
+    control_gpu_after = gpu_snapshot(require_idle=False)
+    contract_controls = {
+        **control_report,
+        "wall_ms": control_wall_ms,
+        "host_descriptor_and_reference_ms": control_prepare_ms,
+        "input_sha256": digest(control_input_blob),
+        "expected_sha256": digest(control_expected_blob[:OUT * 4]),
+        "output_sha256": digest(control_output),
+        "exact_cpu_match": True,
+        "gpu_before": control_gpu_before,
+        "gpu_after": control_gpu_after,
+    }
+
     group_wall_ms = (time.monotonic() - group_start) * 1000
     if group_wall_ms > args.max_group_seconds * 1000:
         raise RuntimeError("complete F03 comparison group exceeded 120s")
@@ -346,6 +381,7 @@ def main():
         "stream_count": 1,
         "event_order": ["h2d", "zero", "kernel", "d2h"],
         "backpressure": "reject submit while the previous frame remains in flight",
+        "contract_controls": contract_controls,
         "mode_summary": {
             "oneshot": summarize_mode(reports, "oneshot"),
             "persistent": summarize_mode(reports, "persistent"),
