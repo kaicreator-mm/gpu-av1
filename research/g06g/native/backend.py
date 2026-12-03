@@ -116,3 +116,23 @@ class NativeCPU:
         require(0<=choice.value<len(pairs),"inter score result identity")
         r,q=pairs[choice.value]
         return (error.value,abs(q),q,r)
+
+    def inter_anchor(self,n,src,pred,candidates):
+        require(n in (32,64) and len(src)==len(pred)==n*n,"inter anchor shape")
+        pairs=sorted(candidates)
+        require(1<=len(pairs)<=6 and all(type(q) is int and -1023<=q<=1023
+            and type(r) is int and r==dc.dc(q,n) for r,q in pairs),"inter anchor candidate domain")
+        fn=getattr(self,"_inter_anchor",None)
+        if fn is None:
+            fn=self.lib.inter_anchor
+            fn.argtypes=[I,C.c_void_p,C.c_void_p,P,I,P,C.POINTER(L),P,C.POINTER(L),C.c_void_p,P]
+            fn.restype=C.c_int;self._inter_anchor=fn
+        a=bytes(src);b=bytes(pred);rec=C.create_string_buffer(n*n)
+        choice=I(-1);error=L();out=(I*15)();basis,norm=self.basis[n]
+        require(fn(n,a,b,(I*(2*len(pairs)))(*(v for pair in pairs for v in pair)),len(pairs),
+            basis,norm,C.byref(choice),C.byref(error),rec,out)==0,"inter anchor failure")
+        require(0<=choice.value<len(pairs),"inter anchor result identity")
+        q=pairs[choice.value][1];coeff=[0]*1024;coeff[0]=q
+        for pos,value in zip(ac.SCAN[1:],out):coeff[pos]=value
+        ac.validate_coeff(coeff)
+        return error.value,q,list(rec.raw),coeff

@@ -14,9 +14,9 @@ def rate(cdf,s):
     return -math.log2((cdf[s]-(cdf[s-1] if s else 0))/32768.0)
 
 class MotionEncoder:
-    def __init__(self,library=None,search_provider=None):
+    def __init__(self,library=None,search_provider=None,fast_anchor=False):
         ac.need((library is None)!=(search_provider is None),"choose exactly one motion backend")
-        self.search_provider=search_provider;self.search_metrics=[]
+        self.search_provider=search_provider;self.search_metrics=[];self.fast_anchor=fast_anchor
         if search_provider is not None:return
         self.lib=C.CDLL(str(library))
         self.search=self.lib.search_top2
@@ -41,7 +41,7 @@ class MotionEncoder:
         for i in range(count_blocks):
             z,valid,dx,dy,e,count=out[i*6:i*6+6]
             x,y=i%cols,i//cols
-            expected=sum(mv.legal((8*v,8*u),x,y,w,h) for u in range(-16,17,2) for v in range(-16,17,2))
+            expected=(1+min(16,64*x)//2+min(16,w-64*(x+1))//2)*(1+min(16,64*y)//2+min(16,h-64*(y+1))//2)
             ac.need(0<=z<=399513600 and valid==int(expected>1) and count==expected,"motion count/zero")
             m=(8*dy,8*dx)
             if valid:ac.need(m!=mv.ZERO and mv.legal(m,x,y,w,h) and 0<=e<=399513600,"motion nonzero")
@@ -49,19 +49,24 @@ class MotionEncoder:
             result.append((mv.ZERO,m) if valid else (mv.ZERO,))
         return result
 
-    @staticmethod
-    def plane_candidates(native,src,pred,n,p,bx,by,index,above,left,ad,ld,geometry):
+    def plane_candidates(self,native,src,pred,n,p,bx,by,index,above,left,ad,ld,geometry):
         cols,rows=geometry[0]//64,geometry[1]//64
         avg=sum(a-b for a,b in zip(src,pred))/len(src)
         levels=inter.LEVELS[n];j=bisect_left(levels,(avg,-10000))
         pairs=set(levels[max(0,j-2):min(len(levels),j+3)]+[(0,0)])
-        err,_,q,r=native.inter_score(n,src,pred,pairs)
-        anchor=[q]+[0]*1023;ordinal=index*(cols*rows*3)+(by*cols+bx)*3+p
+        ordinal=index*(cols*rows*3)+(by*cols+bx)*3+p
         def desc(v):return dict(size=n,qindex=128,ordinal=ordinal,coeff=v,prediction=pred)
-        base=native.candidates([desc(anchor)])[0]
-        ac.need(base["status"]=="OK" and base["ordinal"]==ordinal,"DC result")
-        ac.need(base["recon"]==[dc.clip(a+r,0,255) for a in pred] and native.sse(n,src,base["recon"])==err,"DC parity")
-        full=native.project_coeff(n,src,base["recon"],q)
+        if self.fast_anchor:
+            err,q,rec,full=native.inter_anchor(n,src,pred,pairs)
+            anchor=[q]+[0]*1023
+            base=dict(status="OK",ordinal=ordinal,recon=rec)
+        else:
+            err,_,q,r=native.inter_score(n,src,pred,pairs)
+            anchor=[q]+[0]*1023
+            base=native.candidates([desc(anchor)])[0]
+            ac.need(base["status"]=="OK" and base["ordinal"]==ordinal,"DC result")
+            ac.need(base["recon"]==[dc.clip(a+r,0,255) for a in pred] and native.sse(n,src,base["recon"])==err,"DC parity")
+            full=native.project_coeff(n,src,base["recon"],q)
         short=[0]*1024
         for pos in ac.SCAN[:5]:short[pos]=full[pos]
         vectors=[]
@@ -73,7 +78,7 @@ class MotionEncoder:
         for v,o in zip([anchor]+vectors,[base]+results):
             ac.need(o["ordinal"]==ordinal and o["status"] in ("OK","NONCONFORMING_ARITHMETIC"),"candidate result")
             if o["status"]!="OK":continue
-            s=native.sse(n,src,o["recon"])
+            s=err if self.fast_anchor and v==anchor else native.sse(n,src,o["recon"])
             if s>err:continue
             bits=ac.estimate_txb_bits(v,p,bx,by,index,above,left,ad,ld)
             choices.append(dict(coeff=v,sse=s,bits=bits,recon=o["recon"],size=n,plane=p,

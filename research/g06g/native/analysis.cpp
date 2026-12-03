@@ -65,3 +65,21 @@ extern "C" int choose_inter(int n,const int* src,const int* pred,const int* pair
     }
     *sse=std::get<0>(best);return 0;
 }
+
+// Fused exact inter DC score, reconstruction and sequential AC proposal.
+extern "C" int inter_anchor(int n,const unsigned char* src,const unsigned char* pred,
+    const int* pairs,int count,const int* basis,const I* norms,int* selected,I* error,
+    unsigned char* rec,int* ac){
+    if(!size_ok(n)||!src||!pred||!pairs||!basis||!norms||!selected||!error||!rec||!ac
+       ||count<1||count>6)return 1;
+    int a[4096],b[4096],recon[4096],choice=-1;
+    for(int i=0;i<n*n;++i){a[i]=src[i];b[i]=pred[i];}
+    if(choose_inter(n,a,b,pairs,count,&choice,error)||choice<0||choice>=count)return 2;
+    int r=pairs[choice*2];I check=0;
+    for(int i=0;i<n*n;++i){
+        recon[i]=std::clamp(b[i]+r,0,255);rec[i]=static_cast<unsigned char>(recon[i]);
+        I d=I(a[i])-recon[i];check+=d*d;
+    }
+    if(check!=*error||project_ac(n,a,recon,basis,norms,ac))return 3;
+    *selected=choice;return 0;
+}

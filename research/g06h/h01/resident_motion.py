@@ -7,8 +7,10 @@ import time
 from driver import Device,I,F,failure_receipt
 
 class ResidentMotion:
-    def __init__(self,cubin,geometry):
-        if geometry not in ((192,256),(640,384)):raise ValueError("unsupported codec geometry")
+    def __init__(self,cubin,geometry,max_batches=3):
+        if geometry not in ((192,256),(640,384),(1920,1088)):raise ValueError("unsupported codec geometry")
+        if type(max_batches) is not int or not 1<=max_batches<=(7 if geometry==(640,384) else 3):raise ValueError("batch bound")
+        self.max_batches=max_batches
         self.geometry=geometry;self.w,self.h=geometry
         self.sb=self.w//64*(self.h//64);self.grid=self.sb*289
         self.frame_bytes=self.w*self.h*3//2
@@ -29,7 +31,7 @@ class ResidentMotion:
     def __call__(self,raw,ref,geometry):
         if self.closed or self.failed:raise RuntimeError("motion session unavailable")
         try:
-            if geometry!=self.geometry or type(raw) is not bytes or type(ref) is not bytes or len(raw)!=self.frame_bytes or len(ref)!=self.frame_bytes or len(self.metrics)>=3:
+            if geometry!=self.geometry or type(raw) is not bytes or type(ref) is not bytes or len(raw)!=self.frame_bytes or len(ref)!=self.frame_bytes or len(self.metrics)>=self.max_batches:
                 raise ValueError("motion session input or batch bound")
             d=self.d;ps=self.ps;e=self.events;t=time.perf_counter()
             d.upload(ps[0],raw);d.upload(ps[1],ref)
