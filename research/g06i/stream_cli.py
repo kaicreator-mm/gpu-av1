@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+"""File-streamed bounded-GOP YUV420 encoder. Not an unbounded live GOP.
+All state across groups is bounded, IVF timestamps and decoder model global.
+"""
+import argparse,hashlib,json,os,struct,tempfile,shutil,time,signal
+from collections import deque
+from fractions import Fraction as Q
+from pathlib import Path
+from encode_cli import build,execute,NativeCPU,PROFILES,need,sha,guard,bounded_gpu
+import check_wire
+
+class Timing:
+    def __init__(self,geometry):
+        w,h=geometry;decode,self.bitrate,self.ratio,_=PROFILES[geometry]
+        self.T=Q(w*h,decode);self.unc=w*h*15//8
+        self.removal=Q(7,9)-self.T;self.arrival=Q(0)
+        self.index=0;self.slots=[None]*8;self.player={};self.pending=deque();self.pending_bits=0
+        self.peak_pool=0;self.peak_buffer_upper=0;self.waits=0
+    def packet(self,size,related,key):
+        i=self.index
+        need(size<=self.bitrate//240 and related>128 and Q(self.unc,related-128)>=self.ratio,"global packet/CR")
+        removal=self.removal+self.T
+        refs={s for s in self.slots if s is not None}
+        def expire(t):
+            for f in list(self.player):
+                if self.player[f]<=t:del self.player[f]
+        expire(removal)
+        while len(refs|set(self.player))>=10:
+            future=[p for f,p in self.player.items() if f not in refs]
+            need(future,"no future free buffer")
+            removal=min(future);expire(removal);self.waits+=1
+        pool=len(refs|set(self.player))+1;self.peak_pool=max(self.peak_pool,pool)
+        presentation=Q(7,9)+self.T+Q(i,30)
+        first=max(self.arrival,removal-1);last=first+Q(size*8,self.bitrate)
+        need(last<=removal and removal+self.T<=presentation,"global arrival/display")
+        while self.pending and self.pending[0][0]<=first:
+            _,b=self.pending.popleft();self.pending_bits-=b
+        # Conservative upper bound: count full DFGs pending at first arrival
+        # plus the entire new packet, even if some are removed during arrival.
+        upper=self.pending_bits+size*8
+        need(upper<=self.bitrate,"global smoothing buffer upper bound")
+        self.peak_buffer_upper=max(self.peak_buffer_upper,upper)
+        self.pending.append((removal,size*8));self.pending_bits+=size*8
+        if key:self.slots=[i]*8
+        else:
+            need(i>0 and self.slots[0]==i-1,"global LAST")
+            self.slots[0]=i
+        self.player[i]=presentation;self.index+=1;self.removal=removal;self.arrival=last
+    def receipt(self):
+        return dict(frames=self.index,peak_pool=self.peak_pool,buffer_waits=self.waits,
+                    peak_buffer_bits_upper=self.peak_buffer_upper,last_removal=str(self.removal))
+
+def groups(n,gop):
+    need(type(n) is int and n>=2 and type(gop) is int and gop>=3,"group shape")
+    while n:
+        k=min(gop,n)
+        if n-k==1:k-=1
+        need(2<=k<=gop,"short group")
+        yield k;n-=k
+
+def stream(input_path,out_dir,geometry,gop,native,motion,cubin=None,batch=False):
+    frame=geometry[0]*geometry[1]*3//2;size=input_path.stat().st_size
+    count=size//frame
+    need(size%frame==0 and 2<=count<=0xffffffff,"raw frame count")
+    need(3<=gop<=PROFILES[geometry][3],"GOP cap")
+    need(not out_dir.exists(),"fresh output directory")
+    out_dir.parent.mkdir(parents=True,exist_ok=True)
+    temp=Path(tempfile.mkdtemp(prefix=".gpu-av1-stream-",dir=out_dir.parent))
+    state=Timing(geometry);ih=hashlib.sha256();vh=hashlib.sha256();rh=hashlib.sha256();start=time.perf_counter();number=0
+    try:
+        with input_path.open("rb") as src,(temp/"output.ivf").open("wb") as out,(temp/"recon.yuv").open("wb") as recon,(temp/"groups.jsonl").open("w") as log:
+            header=struct.pack("<4sHH4sHHIIII",b"DKIF",0,32,b"AV01",*geometry,30,1,count,0)
+            out.write(header);vh.update(header)
+            for k in groups(count,gop):
+                raw=src.read(k*frame);need(len(raw)==k*frame,"input truncated")
+                ih.update(raw)
+                if cubin is not None:
+                    if number:time.sleep(2)
+                    guard.gpu_snapshot()
+                v,y,l,m=execute(raw,(0,),native,motion,cubin,batch=batch,visible_geometry=geometry)
+                need(len(y)==k*frame,"GOP reconstruction")
+                pos=32
+                for i in range(k):
+                    n,pts=struct.unpack_from("<IQ",v,pos);pos+=12
+                    need(pts==i and pos+n<=len(v),"GOP packet");packet=v[pos:pos+n];pos+=n
+                    obs=check_wire.obu(packet)
+                    need([o[0] for o in obs]==([2,1,3,4] if i==0 else [2,3,4]),"GOP actual OBU")
+                    if i==0:check_wire.seq(obs[1][1],geometry)
+                    key=check_wire.hdr(obs[-2][1])==0
+                    need(key==(i==0),"closed GOP")
+                    stamp=state.index;state.packet(n,sum(o[2] for o in obs if o[0] in (3,4,5,6)),key)
+                    data=struct.pack("<IQ",n,stamp)+packet;out.write(data);vh.update(data)
+                need(pos==len(v),"trailing GOP bytes")
+                recon.write(y);rh.update(y)
+                log.write(json.dumps(dict(group=number,frames=k,first=state.index-k,metrics=m,
+                    ivf_sha256=sha(v),recon_sha256=sha(y),timing=state.receipt()))+"\n");log.flush()
+                number+=1
+                print("GOP",number,"frames",state.index,"/",count,flush=True)
+            need(src.read(1)==b"" and state.index==count,"input changed")
+        report=dict(schema="gpu-av1-file-stream-v1",geometry=geometry,frames=count,groups=number,gop=gop,
+            input_sha256=ih.hexdigest(),ivf_sha256=vh.hexdigest(),recon_sha256=rh.hexdigest(),
+            wall_ms=(time.perf_counter()-start)*1000,level=state.receipt(),
+            scope="bounded closed GOP file stream, repeated sequence header, global 30fps IVF timestamps and conservative resource-availability model; not open-GOP/live")
+        (temp/"report.json").write_text(json.dumps(report,sort_keys=True,indent=2)+"\n")
+        os.rename(temp,out_dir)
+        return report
+    except BaseException:
+        shutil.rmtree(temp,ignore_errors=True);raise
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--input",type=Path,required=True);p.add_argument("--out-dir",type=Path,required=True)
+    p.add_argument("--geometry",choices=("640x384","1920x1080","1920x1088"),required=True)
+    p.add_argument("--gop",type=int,default=4);p.add_argument("--gpu",action="store_true");p.add_argument("--gpu-residual",action="store_true")
+    a=p.parse_args();geometry=tuple(map(int,a.geometry.split("x")))
+    need(os.sched_getaffinity(0)=={0},"CPU0")
+    need(not a.gpu_residual or a.gpu,"GPU residual requires GPU")
+    if a.gpu:bounded_gpu();guard.gpu_snapshot()
+    with tempfile.TemporaryDirectory(prefix="gpu-av1-stream-build-") as b:
+        lib,motion,cubin=build(Path(b)/"build",a.gpu,a.gpu_residual)
+        internal=(1920,1088) if geometry==(1920,1080) else geometry
+        native=NativeCPU(lib,internal,max_frames=PROFILES[geometry][3])
+        print(json.dumps(stream(a.input,a.out_dir,geometry,a.gop,native,motion,cubin,a.gpu_residual)),flush=True)
+    signal.setitimer(signal.ITIMER_REAL,0)
+if __name__=="__main__":main()
