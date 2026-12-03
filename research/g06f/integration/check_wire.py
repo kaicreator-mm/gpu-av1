@@ -202,12 +202,12 @@ def parse_tile(b,typ,dc_only,ref,index,inverse,geometry=(192,256),motion=False):
                 vec.append(q)
     e.end();stats['symbols']=e.count
     if motion and typ:stats['motion']=motion_rows
-    ck(e.count<=(51780 if geometry==(640,384) else 1020+48 if typ and dc_only else 10536 if typ and motion else 10356 if typ else 12000),'symbol cap')
+    ck(e.count<=((52680 if typ and motion else 51780) if geometry==(640,384) else 1020+48 if typ and dc_only else 10536 if typ and motion else 10356 if typ else 12000),'symbol cap')
     return bytes(out),vec,stats
 def parse(v,mode,inverse,geometry=(192,256)):
     ck(geometry in ((192,256),(640,384)),'geometry')
     large=geometry==(640,384);W,H=geometry
-    ck(not large or mode=='inter-ac','large profile mode')
+    ck(not large or mode in ('inter-ac','motion'),'large profile mode')
     T=F(128,5445) if large else F(80,9000);bitrate=3000000 if large else 1500000
     unc=W*H*15//8;groupcap=400000 if large else 66840
     magic,ver,hs,fourcc,w,h,rate,scale,num,unused=struct.unpack_from('<4sHH4sHHIIII',v)
@@ -225,7 +225,7 @@ def parse(v,mode,inverse,geometry=(192,256)):
         if typ:ck(all(s is not None for s in slots[:7]) and slots[0]==t-1,'reference slot')
         ref=decoded[slots[0]] if typ else None
         rec,vec,stats=parse_tile(obs[-1][1],typ,mode not in ('f01','mixed','inter-ac','motion') or (mode=='mixed' and typ==1),ref,t,inverse,geometry,motion=mode=='motion')
-        ck(len(obs[-1][1])<=(84145 if large else 2048 if typ and mode not in ('inter-ac','motion') else 65536),'tile bytes')
+        ck(len(obs[-1][1])<=((85607 if typ and mode=='motion' else 84145) if large else 2048 if typ and mode not in ('inter-ac','motion') else 65536),'tile bytes')
         # Annex A: 49152 luma, display rate 1474560; resource availability decode rate 5529600.
         related=sum(o[2] for o in obs if o[0] in (3,4,5,6));compressed=related-128
         ck(compressed>0 and F(unc,compressed)>=F(5,2),'compression ratio')
