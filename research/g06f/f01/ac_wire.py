@@ -447,8 +447,10 @@ def estimate_txb_bits(coeff, plane, bx, by, frame, above_level, left_level, abov
                for row,cdf in rows)
 
 
-def entropy(rows):
-    need(len(rows) <= MAX_SYMBOLS_PER_FRAME, "symbol cap")
+def entropy(rows,geometry=(192,256)):
+    need(geometry in ((192,256),(640,384)), "entropy geometry")
+    symbol_cap,tile_cap=(51780,84145) if geometry==(640,384) else (MAX_SYMBOLS_PER_FRAME,MAX_TILE_BYTES)
+    need(len(rows) <= symbol_cap, "symbol cap")
     lo, rng, loaded = 0, 32768, 15
     for row, cdf in rows:
         symbol = row["symbol"]
@@ -464,7 +466,7 @@ def entropy(rows):
     need(representative < lo + rng and representative < (1 << loaded), "representative")
     raw = ((1 << loaded) - 1) ^ representative
     data = (raw << ((-loaded) % 8)).to_bytes((loaded + 7) // 8, "big")
-    need(2 <= len(data) <= MAX_TILE_BYTES, "tile payload cap")
+    need(2 <= len(data) <= tile_cap, "tile payload cap")
 
     stream = int.from_bytes(data, "big")
     total = len(data) * 8
@@ -500,30 +502,33 @@ def entropy(rows):
     }
 
 
-def encode_frame(raw, frame_index, native=None):
-    y_size = W * H
+def encode_frame(raw, frame_index, native=None, geometry=(192,256)):
+    need(geometry in ((192,256),(640,384)), "key geometry")
+    w,h=geometry;cols,rows_count=w//64,h//64
+    need(type(raw) is bytes and len(raw)==w*h*3//2, "key frame size")
+    y_size = w * h
     c_size = y_size // 4
     src = [raw[:y_size], raw[y_size:y_size + c_size], raw[y_size + c_size:]]
     out = [bytearray(len(plane)) for plane in src]
-    above_level = [[0] * 3 for _ in range(3)]
-    above_dc = [[0] * 3 for _ in range(3)]
-    above_skip = [0] * 3
+    above_level = [[0] * cols for _ in range(3)]
+    above_dc = [[0] * cols for _ in range(3)]
+    above_skip = [0] * cols
     rows = []
     blocks = []
 
-    for by in range(4):
+    for by in range(rows_count):
         # Left contexts are row-local; above contexts survive to the next SB row.
         left_level = [0] * 3
         left_dc = [0] * 3
         left_skip = 0
-        for bx in range(3):
+        for bx in range(cols):
             plane_blocks = []
             for plane in range(3):
                 size = 64 if plane == 0 else 32
-                width = W if plane == 0 else W // 2
+                width = w if plane == 0 else w // 2
                 x = bx * size
                 y = by * size
-                ordinal = frame_index * 36 + (by * 3 + bx) * 3 + plane
+                ordinal = frame_index * (cols*rows_count*3) + (by * cols + bx) * 3 + plane
                 plane_blocks.append(encode_block(src[plane], out[plane], width,
                                                   x, y, size, ordinal,
                                                   (plane,bx,by,frame_index,above_level,left_level,above_dc,left_dc),native))
@@ -577,7 +582,7 @@ def encode_frame(raw, frame_index, native=None):
                 "txb": txb_reports,
             })
 
-    tile, tile_ledger = entropy(rows)
+    tile, tile_ledger = entropy(rows,geometry)
     reconstructed = b"".join(out)
     total_sse = sum(
         plane["sse"]
