@@ -11,6 +11,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace {
@@ -456,6 +457,99 @@ void print_frame(const FrameMetrics& m) {
               << ",\"d2h_ms\":" << m.d2h_ms << "}";
 }
 
+template <typename Fn>
+void expect_rejection(const std::string& name,
+                      const std::string& expected_message,
+                      Fn&& operation,
+                      std::vector<std::string>& passed) {
+    std::string actual_message;
+    try {
+        operation();
+    } catch (const std::exception& error) {
+        actual_message = error.what();
+    }
+    if (actual_message.empty())
+        throw std::runtime_error("control did not reject: " + name);
+    if (!expected_message.empty() &&
+        actual_message.find(expected_message) == std::string::npos)
+        throw std::runtime_error("control rejected for wrong reason: " + name +
+                                 ": " + actual_message);
+    passed.push_back(name);
+}
+
+std::vector<std::string> run_contract_controls(
+    const std::vector<unsigned char>& cubin,
+    const std::int32_t* input,
+    std::size_t input_ints,
+    std::vector<std::int32_t>& output) {
+    std::vector<std::string> passed;
+    std::vector<std::int32_t> valid_input(input, input + kInputInts);
+    FrameMetrics metrics{};
+
+    expect_rejection("zero_block_bound", "block count outside 1..128",
+                     [&] { CodecSession invalid(cubin, 0, 0, 1); }, passed);
+    expect_rejection("upper_block_bound", "block count outside 1..128",
+                     [&] { CodecSession invalid(cubin, 129, 0, 1); }, passed);
+    expect_rejection("partial_init_invalid_cubin", "cuModuleLoadData",
+                     [&] {
+                         const std::vector<unsigned char> invalid_cubin{0, 1, 2, 3};
+                         CodecSession partial(invalid_cubin, 1, 0, 1);
+                     }, passed);
+
+    {
+        CodecSession session(cubin, 1, 0, 7);
+        expect_rejection("stale_submit_generation", "stale session generation",
+                         [&] { session.submit(0, 8, valid_input.data(),
+                                              valid_input.size(), metrics); }, passed);
+        expect_rejection("out_of_order_submit", "out-of-order or duplicate",
+                         [&] { session.submit(1, 7, valid_input.data(),
+                                              valid_input.size(), metrics); }, passed);
+        expect_rejection("empty_input_descriptor", "frame descriptor length mismatch",
+                         [&] { session.submit(0, 7, valid_input.data(), 0, metrics); }, passed);
+        expect_rejection("truncated_input_descriptor", "frame descriptor length mismatch",
+                         [&] { session.submit(0, 7, valid_input.data(),
+                                              valid_input.size() - 1, metrics); }, passed);
+
+        const FrameTicket ticket = session.submit(0, 7, valid_input.data(),
+                                                   valid_input.size(), metrics);
+        expect_rejection("inflight_backpressure", "one in-flight frame",
+                         [&] { session.submit(0, 7, valid_input.data(),
+                                              valid_input.size(), metrics); }, passed);
+        expect_rejection("stale_wait_generation", "stale completion generation",
+                         [&] { session.wait(ticket, 8, output.data(),
+                                            output.size(), metrics); }, passed);
+        expect_rejection("empty_output_descriptor", "output descriptor length mismatch",
+                         [&] { session.wait(ticket, 7, output.data(), 0, metrics); }, passed);
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        session.wait(ticket, 7, output.data(), output.size(), metrics);
+        passed.push_back("delayed_completion_consumed");
+        expect_rejection("duplicate_after_completion", "out-of-order or duplicate",
+                         [&] { session.submit(0, 7, valid_input.data(),
+                                              valid_input.size(), metrics); }, passed);
+        const SessionStats first_close = session.close();
+        const SessionStats second_close = session.close();
+        if (first_close.cleanup_errors != 0 || first_close.quarantined ||
+            second_close.cleanup_errors != 0 || second_close.quarantined)
+            throw std::runtime_error("idempotent close cleanup failed");
+        passed.push_back("idempotent_close");
+    }
+
+    {
+        CodecSession abandoned(cubin, 1, 0, 9);
+        FrameMetrics abandoned_metrics{};
+        abandoned.submit(0, 9, valid_input.data(), valid_input.size(),
+                         abandoned_metrics);
+        // Closing an abandoned in-flight frame must drain actual GPU work
+        // before releasing pinned/device buffers; no result is published.
+        const SessionStats drained = abandoned.close();
+        if (drained.cleanup_errors != 0 || drained.quarantined)
+            throw std::runtime_error("close did not safely drain abandoned frame");
+        passed.push_back("abandoned_inflight_close_drains");
+    }
+    (void)input_ints;
+    return passed;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -472,13 +566,34 @@ int main(int argc, char** argv) {
         const std::string mode = argv[6];
         if (frames < 2 || frames > 4 || blocks == 0 || blocks > kMaxBlocks)
             throw std::invalid_argument("frame/block count outside admitted bound");
-        if (mode != "oneshot" && mode != "persistent")
+        if (mode != "oneshot" && mode != "persistent" && mode != "controls")
             throw std::invalid_argument("unknown execution mode");
         const std::size_t input_per_frame = static_cast<std::size_t>(blocks) * kInputInts;
         const std::size_t output_per_frame = static_cast<std::size_t>(blocks) * kOutputInts;
         if (input.size() != static_cast<std::size_t>(frames) * input_per_frame)
             throw std::invalid_argument("input frame count/size mismatch");
         std::vector<std::int32_t> output(static_cast<std::size_t>(frames) * output_per_frame, 0);
+        if (mode == "controls") {
+            if (blocks != 1 || frames != 2)
+                throw std::invalid_argument("controls mode requires exactly 2 frames and 1 block");
+            std::vector<std::int32_t> control_output(kOutputInts, 0);
+            const auto controls = run_contract_controls(
+                cubin, input.data(), input_per_frame, control_output);
+            write_ints(output_path, control_output);
+            std::cout << "{\"status\":\"OK\",\"mode\":\"controls\",\"control_count\":"
+                      << controls.size() << ",\"controls\":[";
+            for (std::size_t i = 0; i < controls.size(); ++i) {
+                if (i) std::cout << ",";
+                std::cout << "\"";
+                for (char ch : controls[i]) {
+                    if (ch == '\\' || ch == '\"') std::cout << '\\';
+                    std::cout << ch;
+                }
+                std::cout << "\"";
+            }
+            std::cout << "]}\\n";
+            return 0;
+        }
         std::vector<FrameMetrics> metrics(frames);
         SessionStats totals{};
         double open_ms_total = 0;
