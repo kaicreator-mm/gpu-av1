@@ -147,7 +147,7 @@ def main():
             str(tx): {
                 str(plane): {
                     str(ctx): cdf(extra[QCTX][tx][plane][ctx])
-                    for ctx in (0, 1)
+                    for ctx in (0, 1, 2)
                 }
                 for plane in range(2)
             }
