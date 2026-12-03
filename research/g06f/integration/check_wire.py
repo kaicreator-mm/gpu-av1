@@ -64,13 +64,14 @@ def obu(p):
         else:raise AssertionError('leb128')
         ck(i+size<=len(p),'OBU size');out.append((h>>3,p[i:i+size],i+size-st));i+=size
     return out
-def seq(b):
+def seq(b,geometry=(192,256)):
+    large=geometry==(640,384);w,h=geometry;wb,hb=(10,9) if large else (8,8)
     r=Bits(b)
     for n,v in [(3,0),(1,0),(1,0),(1,1),(32,1),(32,9000),(1,1)]:r.expect(n,v)
     z=0
     while r.read(1)==0:z+=1;ck(z<32,'uvlc')
     ck((1<<z)+r.read(z)-1==299,'fps')
-    for n,v in [(1,0),(1,1),(5,0),(12,0),(5,0),(1,1),(4,0),(4,7),(4,7),(8,191),(8,255)]:r.expect(n,v)
+    for n,v in [(1,0),(1,1),(5,0),(12,0),(5,int(large)),(1,1),(4,0),(4,wb-1),(4,hb-1),(wb,w-1),(hb,h-1)]:r.expect(n,v)
     for i in range(18):r.expect(1,0)
     r.expect(2,0);r.expect(1,0);r.expect(1,0);r.tail()
 def hdr(b):
@@ -139,11 +140,12 @@ def coeff(e,plane,a,l):
             m=14+val
         ck(m<=(1023 if i==0 else 63),'coefficient cap');total+=m;q[pos]=-m if neg else m
     return q,(min(total,63),cat)
-def parse_tile(b,typ,dc_only,ref,index,inverse):
-    e=Ent(b);above=[[(0,0)]*3 for _ in range(3)];askip=[0]*3;out=bytearray(N);vec=[];stats={'mixed':0,'high_mixed':0,'max_dc':0,'max_ac':0,'eob':0,'nonzero':0}
-    for by in range(4):
+def parse_tile(b,typ,dc_only,ref,index,inverse,geometry=(192,256)):
+    W,H=geometry;cols,rows=W//64,H//64;N=W*H*3//2
+    e=Ent(b);above=[[(0,0)]*cols for _ in range(3)];askip=[0]*cols;out=bytearray(N);vec=[];stats={'mixed':0,'high_mixed':0,'max_dc':0,'max_ac':0,'eob':0,'nonzero':0}
+    for by in range(rows):
         left=[(0,0)]*3;lskip=0
-        for bx in range(3):
+        for bx in range(cols):
             e.expect(P,0);skip=e.read(S[askip[bx]+lskip]);askip[bx]=lskip=skip
             if typ:
                 neighbors=int(bx>0)+int(by>0);rc=2 if neighbors else 1
@@ -165,16 +167,21 @@ def parse_tile(b,typ,dc_only,ref,index,inverse):
                     side=list(out[start-w:start-w+n]) if by else []
                     if bx:side.extend(out[start+j*w-1] for j in range(n))
                     pred=[(sum(side)+len(side)//2)//len(side) if side else 128]*(n*n)
-                v=inverse(dict(size=n,qindex=128,ordinal=index*36+len(vec),coeff=q,prediction=pred))
+                v=inverse(dict(size=n,qindex=128,ordinal=index*cols*rows*3+len(vec),coeff=q,prediction=pred))
                 ck(v['status']=='OK','independent inverse status')
                 for j in range(n):out[start+j*w:start+j*w+n]=bytes(v['recon'][j*n:(j+1)*n])
                 vec.append(q)
     e.end();stats['symbols']=e.count
-    ck(e.count<=(1020+48 if typ and dc_only else 10356 if typ else 12000),'symbol cap')
+    ck(e.count<=(51780 if geometry==(640,384) else 1020+48 if typ and dc_only else 10356 if typ else 12000),'symbol cap')
     return bytes(out),vec,stats
-def parse(v,mode,inverse):
+def parse(v,mode,inverse,geometry=(192,256)):
+    ck(geometry in ((192,256),(640,384)),'geometry')
+    large=geometry==(640,384);W,H=geometry
+    ck(not large or mode=='inter-ac','large profile mode')
+    T=F(128,5445) if large else F(80,9000);bitrate=3000000 if large else 1500000
+    unc=W*H*15//8;groupcap=400000 if large else 66840
     magic,ver,hs,fourcc,w,h,rate,scale,num,unused=struct.unpack_from('<4sHH4sHHIIII',v)
-    ck((magic,ver,hs,fourcc,w,h,rate,scale,unused)==(b'DKIF',0,32,b'AV01',192,256,30,1,0),'IVF')
+    ck((magic,ver,hs,fourcc,w,h,rate,scale,unused)==(b'DKIF',0,32,b'AV01',W,H,30,1,0),'IVF')
     ck(2<=num<=4,'frame count')
     i=32;decoded=[];frames=[];slots=[None]*8;last=F(0);bits=0;peak=0;pool=0;gen=0
     for t in range(num):
@@ -183,28 +190,28 @@ def parse(v,mode,inverse):
         obs=obu(v[i:i+size]);i+=size
         ck([o[0] for o in obs]==([2,1,3,4] if t==0 else [2,3,4]),'OBU ordering')
         ck(obs[0][1]==b'','temporal delimiter')
-        if t==0:seq(obs[1][1])
+        if t==0:seq(obs[1][1],geometry)
         typ=hdr(obs[-2][1]);ck(t or typ==0,'first key');ck(mode!='f01' or typ==0,'F01 all key')
         if typ:ck(all(s is not None for s in slots[:7]) and slots[0]==t-1,'reference slot')
         ref=decoded[slots[0]] if typ else None
-        rec,vec,stats=parse_tile(obs[-1][1],typ,mode not in ('f01','mixed','inter-ac') or (mode=='mixed' and typ==1),ref,t,inverse)
-        ck(len(obs[-1][1])<=(2048 if typ and mode!='inter-ac' else 65536),'tile bytes')
+        rec,vec,stats=parse_tile(obs[-1][1],typ,mode not in ('f01','mixed','inter-ac') or (mode=='mixed' and typ==1),ref,t,inverse,geometry)
+        ck(len(obs[-1][1])<=(84145 if large else 2048 if typ and mode!='inter-ac' else 65536),'tile bytes')
         # Annex A: 49152 luma, display rate 1474560; resource availability decode rate 5529600.
         related=sum(o[2] for o in obs if o[0] in (3,4,5,6));compressed=related-128
-        ck(compressed>0 and F(92160,compressed)>=F(5,2),'compression ratio')
+        ck(compressed>0 and F(unc,compressed)>=F(5,2),'compression ratio')
         # Annex E: first removal 70000/90000, decode time 80/9000, display interval 1/30.
-        removal=F(70000,90000)+t*F(80,9000);decode_end=removal+F(80,9000);presentation=F(70000,90000)+F(80,9000)+t*F(1,30)
-        arrival=max(last,removal-1)+F(size*8,1500000);last=arrival;bits+=size*8;peak=bits
+        removal=F(70000,90000)+t*T;decode_end=removal+T;presentation=F(70000,90000)+T+t*F(1,30)
+        arrival=max(last,removal-1)+F(size*8,bitrate);last=arrival;bits+=size*8;peak=bits
         ck(arrival<=removal and decode_end<=presentation,'Annex E arrival/decode')
-        ck(size*8*30<=1500000,'project peak frame rate')
+        ck(size*8*30<=bitrate,'project peak frame rate')
         # no reuse needed for <=4 frames; count union of ref frames and unpresented player frames + current allocation.
         active=set(s for s in slots if s is not None)
         for f in frames:
             if F(f['presentation'])>=removal:active.add(f['index'])
-        pool=max(pool,len(active)+1);ck(pool<=10,'buffer pool')
+        pool=max(pool,len(active)+1);ck(pool<=(4 if large else 10),'buffer pool')
         if typ:slots[0]=t
         else:gen+=1;slots=[t]*8
-        decoded.append(rec);frames.append(dict(index=t,type=typ,slots=slots[:],generation=gen,reference_sha256=sha(ref) if typ else None,recon_sha256=sha(rec),stats=stats,packet_bytes=size,ratio=float(F(92160,compressed)),arrival=str(arrival),removal=str(removal),presentation=str(presentation),coeffs=vec))
-    ck(i==len(v) and peak<=66840 and peak<=1500000,'group/CPB')
-    return b''.join(decoded),frames,dict(peak_buffer_bits=peak,peak_pool=pool,max_decode_rate=5529600,display_rate=1474560)
+        decoded.append(rec);frames.append(dict(index=t,type=typ,slots=slots[:],generation=gen,reference_sha256=sha(ref) if typ else None,recon_sha256=sha(rec),stats=stats,packet_bytes=size,ratio=float(F(unc,compressed)),arrival=str(arrival),removal=str(removal),presentation=str(presentation),coeffs=vec))
+    ck(i==len(v) and peak<=groupcap and peak<=bitrate,'group/CPB')
+    return b''.join(decoded),frames,dict(peak_buffer_bits=peak,peak_pool=pool,max_decode_rate=10454400 if large else 5529600,display_rate=W*H*30)
 
