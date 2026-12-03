@@ -1,0 +1,170 @@
+{
+  "source_head": "1bee39984ece3014d80fbbd1d8cf0cb56cd0914c",
+  "source_tree": "3809188e3ac2f57233caa01a6e0eca2f542d00ec",
+  "raw_receipt_sha256": "886f881fea110a95380aeb493ca62aaf56d8e9eb86df2075a3b9cfbf4874f1c1",
+  "decoder_hashes": {
+    "aomdec": "5244d38ac0611801c27ed972fffecfeb5fe1fde48636cc5df5035a10258c5e01",
+    "dav1d": "f71f507db513c1e84ef78a287b6e6b08152cd03961a37e405b95ebe5eec08ce3"
+  },
+  "lambda_sse_per_bit": 128,
+  "route_scope": "diagnostic complete-stream choice only; not an admitted mixed-profile codec",
+  "rows": [
+    {
+      "ac": {
+        "bytes": 1075,
+        "cost": 9659157,
+        "ivf_sha256": "08754f52e7f2ebc5930c28cc7593321cf13c9100d363916656c0acbadd14d7ee",
+        "psnr": [
+          28.758570459135534,
+          48.22133512297171,
+          47.73290703434032
+        ],
+        "recon_sha256": "d9da2e6fe08eb1e03cec6c8241418725d1b7ab3b9b57bdefa7fd9ed51130f897",
+        "sse": [
+          8507354,
+          24069,
+          26934
+        ]
+      },
+      "ac_blocks": 72,
+      "clip": "smooth-motion",
+      "dc": {
+        "bytes": 618,
+        "cost": 41912548,
+        "ivf_sha256": "e603be0e162f495e03ae566ae50d252a1f2af8d509f6e83d0e5f27d6fbf1b1cd",
+        "psnr": [
+          22.390681905477905,
+          28.55708146770674,
+          28.63246609691184
+        ],
+        "recon_sha256": "f91bdf4f4784a576616ec7bda5afd28ff7122a0b19005453b0af4f8fe7849339",
+        "sse": [
+          36862379,
+          2227837,
+          2189500
+        ]
+      },
+      "diagnostic_route": "F01",
+      "dual_decode_exact": true,
+      "input_sha256": "6ad3b496deb312ad67075aa5a495e51cb559b5421394612c059011c7f5a5747f"
+    },
+    {
+      "ac": {
+        "bytes": 2583,
+        "cost": 345003749,
+        "ivf_sha256": "8d076631fd9cce37bc4030af0d6c11933b70406ce5006ea796e4f150dcf00715",
+        "psnr": [
+          13.559547846845257,
+          17.217221129464008,
+          17.208981880613663
+        ],
+        "recon_sha256": "e548f5c7b52476b53cba57f965ea0af65a689298b690fe273ecae4c99b15483f",
+        "sse": [
+          281641576,
+          30329793,
+          30387388
+        ]
+      },
+      "ac_blocks": 72,
+      "clip": "edges",
+      "dc": {
+        "bytes": 565,
+        "cost": 803411728,
+        "ivf_sha256": "8b6c4025cf820435597c3c5d2133074cf26e4ff9a39b0aedc766912a1428d144",
+        "psnr": [
+          10.631989495215475,
+          11.063688278252046,
+          11.063688278252046
+        ],
+        "recon_sha256": "40794de0fccec27c7a3b54291cf953eae05ab88cbd98f15d5e5f26f93dcacd12",
+        "sse": [
+          552653088,
+          125090040,
+          125090040
+        ]
+      },
+      "diagnostic_route": "F01",
+      "dual_decode_exact": true,
+      "input_sha256": "28f9ecff3204732e6d95701f4eeab5d54da35e511293bc5079c460f41a1510b2"
+    },
+    {
+      "ac": {
+        "bytes": 509,
+        "cost": 106412328,
+        "ivf_sha256": "0d0ed0aa04a387737c317ec53c9c58c969db3e4794564531b439bafe72181f6d",
+        "psnr": [
+          18.198396281956924,
+          25.45643450083496,
+          25.450161370477097
+        ],
+        "recon_sha256": "655a198e84c410f74743fea0a1be179042928244e96e9743b2ac951f9a44582d",
+        "sse": [
+          96785862,
+          4549337,
+          4555913
+        ]
+      },
+      "ac_blocks": 2,
+      "clip": "dark-grain",
+      "dc": {
+        "bytes": 461,
+        "cost": 27728898,
+        "ivf_sha256": "5e5f52b01b7c73b44d16cb385b9251482e5e2bfa4afbd5829d48f185421085d2",
+        "psnr": [
+          25.467495103075702,
+          25.45643450083496,
+          25.449663800103792
+        ],
+        "recon_sha256": "ae8c0a8880ce776c637658c2040b7f7d9f9dd007564cbbb2c33dfaced7410bbb",
+        "sse": [
+          18151062,
+          4549337,
+          4556435
+        ]
+      },
+      "diagnostic_route": "E02",
+      "dual_decode_exact": true,
+      "input_sha256": "3f6560412fa3bd12a6e1ed24b8fa9a2507658fb35bdbbf1b6b4012d5ff47f32c"
+    },
+    {
+      "ac": {
+        "bytes": 462,
+        "cost": 3168256,
+        "ivf_sha256": "18019a4f89172bd49808c46fd0d3ccccce4d473246cbe2af2f6e20aac4f6870a",
+        "psnr": [
+          33.750657089655604,
+          null,
+          null
+        ],
+        "recon_sha256": "0aa5fa600bb1fa8704c3155524eea067aa8b4aa475c8491c680f5fdb3329d905",
+        "sse": [
+          2695168,
+          0,
+          0
+        ]
+      },
+      "ac_blocks": 0,
+      "clip": "flat",
+      "dc": {
+        "bytes": 447,
+        "cost": 457728,
+        "ivf_sha256": "ed8109c321794391515fc8c111ec76561c90fb18d375c337b5227350cc5da3b0",
+        "psnr": [
+          null,
+          null,
+          null
+        ],
+        "recon_sha256": "7e7edb8b1538feedab1288803d6c5542a2f7b97bba91f5ccd08ea8882b701570",
+        "sse": [
+          0,
+          0,
+          0
+        ]
+      },
+      "diagnostic_route": "E02",
+      "dual_decode_exact": true,
+      "input_sha256": "7e7edb8b1538feedab1288803d6c5542a2f7b97bba91f5ccd08ea8882b701570"
+    }
+  ],
+  "schema": "gpu-av1-f01-developer-holdout-v1"
+}
