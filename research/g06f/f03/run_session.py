@@ -44,7 +44,7 @@ def run(command, timeout=120, check=True):
     return result
 
 
-def gpu_snapshot():
+def gpu_snapshot(require_idle=True):
     query = run([
         "nvidia-smi",
         "--query-gpu=name,utilization.gpu,memory.used",
@@ -65,7 +65,7 @@ def gpu_snapshot():
         "--format=csv,noheader,nounits",
     ], check=False)
     active = [line.strip() for line in processes.stdout.splitlines() if line.strip()]
-    if utilization > 5 or memory > 512 or active:
+    if memory > 512 or active or (require_idle and utilization > 5):
         raise RuntimeError(
             f"GPU not idle; refusing to start. name={name}, util={utilization}%, "
             f"memory={memory}MiB, compute_apps={active}"
@@ -147,6 +147,47 @@ def find_cuda_include(explicit):
     raise RuntimeError("CUDA driver API header cuda.h not found")
 
 
+def percentile(values, fraction):
+    ordered = sorted(float(value) for value in values)
+    if not ordered:
+        return 0.0
+    position = (len(ordered) - 1) * fraction
+    lower = int(position)
+    upper = min(lower + 1, len(ordered) - 1)
+    weight = position - lower
+    return ordered[lower] * (1.0 - weight) + ordered[upper] * weight
+
+
+def summarize_mode(reports, mode):
+    selected = [report for report in reports if report["mode"] == mode]
+    frame_fields = (
+        "prep_ms", "submit_ms", "wait_ms", "consume_ms",
+        "h2d_ms", "zero_ms", "kernel_ms", "d2h_ms",
+    )
+    summary = {
+        "runs": len(selected),
+        "session_wall_ms": {
+            "p50": percentile([r["session_wall_ms"] for r in selected], 0.50),
+            "p95": percentile([r["session_wall_ms"] for r in selected], 0.95),
+        },
+        "run_wall_ms": {
+            "p50": percentile([r["run_wall_ms"] for r in selected], 0.50),
+            "p95": percentile([r["run_wall_ms"] for r in selected], 0.95),
+        },
+        "open_ms_total": sum(r["open_ms_total"] for r in selected),
+        "close_ms_total": sum(r["close_ms_total"] for r in selected),
+        "launches_total": sum(r["launches"] for r in selected),
+        "per_frame_ms": {},
+    }
+    for field in frame_fields:
+        values = [m[field] for report in selected for m in report["frames_metrics"]]
+        summary["per_frame_ms"][field] = {
+            "p50": percentile(values, 0.50),
+            "p95": percentile(values, 0.95),
+        }
+    return summary
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--work-dir", type=Path, default=Path.home() / "build/gpu-av1-f03")
@@ -221,7 +262,9 @@ def main():
     group_start = time.monotonic()
     reports = []
     for frames in args.frames:
+        prepare_start = time.monotonic()
         descriptors, input_blob, expected_blob = make_descriptors(frames, args.blocks_per_frame)
+        host_descriptor_and_reference_ms = (time.monotonic() - prepare_start) * 1000
         input_path = work / f"input-{frames}.bin"
         expected_path = work / f"expected-{frames}.bin"
         input_path.write_bytes(input_blob)
@@ -229,7 +272,11 @@ def main():
         for mode in ("oneshot", "persistent"):
             if time.monotonic() - group_start > args.max_group_seconds:
                 raise RuntimeError("bounded F03 comparison group exceeded its time cap")
-            before = gpu_snapshot()
+            # nvidia-smi utilization is a short moving sample. Let the previous
+            # frame's sample drain before preflight; memory and process checks
+            # remain authoritative both before and after every measured run.
+            time.sleep(2)
+            before = gpu_snapshot(require_idle=True)
             output_path = work / f"output-{frames}-{mode}.bin"
             started = time.monotonic()
             result = run([
@@ -243,7 +290,7 @@ def main():
             actual = output_path.read_bytes()
             if actual != expected_blob:
                 raise RuntimeError("CUDA output differs from the independent E01 scalar reference")
-            after = gpu_snapshot()
+            after = gpu_snapshot(require_idle=False)
             rss_kib = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
             rss_bytes = rss_kib * 1024
             if rss_bytes > MAX_RSS:
@@ -253,6 +300,8 @@ def main():
             reports.append({
                 **report,
                 "run_wall_ms": run_wall_ms,
+                "host_descriptor_and_reference_ms": host_descriptor_and_reference_ms,
+                "host_descriptor_and_reference_per_frame_ms": host_descriptor_and_reference_ms / frames,
                 "input_sha256": digest(input_blob),
                 "expected_sha256": digest(expected_blob),
                 "output_sha256": digest(actual),
@@ -276,6 +325,15 @@ def main():
         "blocks_per_frame": args.blocks_per_frame,
         "group_wall_ms": group_wall_ms,
         "max_group_seconds": args.max_group_seconds,
+        "queue_width": 1,
+        "in_flight_limit": 1,
+        "stream_count": 1,
+        "event_order": ["h2d", "zero", "kernel", "d2h"],
+        "backpressure": "reject submit while the previous frame remains in flight",
+        "mode_summary": {
+            "oneshot": summarize_mode(reports, "oneshot"),
+            "persistent": summarize_mode(reports, "persistent"),
+        },
         "reports": reports,
     }
     report_path = work / "comparison.json"
