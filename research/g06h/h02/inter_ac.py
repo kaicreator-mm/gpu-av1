@@ -4,18 +4,20 @@ import ac_wire as ac
 import inter_wire as inter
 import dc_wire as dc
 
-def frame(raw,reference,index,native):
-    inter.need(type(raw) is bytes and type(reference) is bytes and len(raw)==len(reference)==inter.FRAME,"frame domain")
+def frame(raw,reference,index,native,geometry=(192,256)):
+    inter.need(geometry in ((192,256),(640,384)),"inter geometry")
+    width,height=geometry;cols,rows_count=width//64,height//64;frame_bytes=width*height*3//2
+    inter.need(type(raw) is bytes and type(reference) is bytes and len(raw)==len(reference)==frame_bytes,"frame domain")
     inter.need(native is not None,"explicit native CPU backend required")
-    rows=[];blocks=[];out=bytearray(inter.FRAME)
-    above=[[0]*3 for _ in range(3)];ad=[[0]*3 for _ in range(3)];askip=[0]*3
-    for by in range(4):
+    rows=[];blocks=[];out=bytearray(frame_bytes)
+    above=[[0]*cols for _ in range(3)];ad=[[0]*cols for _ in range(3)];askip=[0]*cols
+    for by in range(rows_count):
         left=[0]*3;ld=[0]*3;lskip=0
-        for bx in range(3):
+        for bx in range(cols):
             chosen=[]
             for p,n in enumerate((64,32,32)):
-                w=inter.W if p==0 else inter.W//2
-                off=(0,inter.W*inter.H,inter.W*inter.H*5//4)[p]
+                w=width if p==0 else width//2
+                off=(0,width*height,width*height*5//4)[p]
                 offsets=[off+(by*n+j)*w+bx*n for j in range(n)]
                 src=[v for i in offsets for v in raw[i:i+n]]
                 pred=[v for i in offsets for v in reference[i:i+n]]
@@ -24,7 +26,7 @@ def frame(raw,reference,index,native):
                 pairs=set(levels[max(0,j-2):min(len(levels),j+3)]+[(0,0)])
                 err,_,q,r=native.inter_score(n,src,pred,pairs)
                 anchor=[q]+[0]*1023
-                ordinal=index*36+(by*3+bx)*3+p
+                ordinal=index*(cols*rows_count*3)+(by*cols+bx)*3+p
                 def desc(v):return dict(size=n,qindex=128,ordinal=ordinal,coeff=v,prediction=pred)
                 dcres=native.candidates([desc(anchor)])[0]
                 ac.need(dcres["status"]=="OK" and dcres["ordinal"]==ordinal,"DC status")
@@ -65,6 +67,6 @@ def frame(raw,reference,index,native):
                 if skip:above[p][bx]=left[p]=ad[p][bx]=ld[p]=0
                 else:txb.append(dict(plane=p,**ac.encode_txb(v,p,bx,by,index,above,left,ad,ld,rows)))
             blocks.append(dict(x=bx,y=by,skip=skip,skip_context=sc,planes=[d for _,d in chosen],txb=txb))
-    ac.need(len(rows)<=10356,"H02 conservative symbol cap")
-    tile,ledger=ac.entropy(rows)
+    ac.need(len(rows)<=cols*rows_count*(3*285+8),"H02 conservative symbol cap")
+    tile,ledger=ac.entropy(rows,geometry)
     return tile,bytes(out),dict(blocks=blocks,tile=ledger,reference_sha256=inter.sha(reference))
