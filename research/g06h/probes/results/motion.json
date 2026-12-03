@@ -1,0 +1,101 @@
+{
+  "invalid_controls": 12,
+  "library_sha256": "4b9c5a93ecf75107d90d349aabf321f7d23caf930d25352af81abda2082697f9",
+  "oracle_blocks": 12,
+  "rows": [
+    {
+      "blocks": 12,
+      "candidates": 1820,
+      "case": "accepted-motion3",
+      "eligible_truth_blocks": 0,
+      "height": 256,
+      "matched_truth_blocks": 0,
+      "median_ms": 3.939621150493622,
+      "pixel_comparisons": 11182080,
+      "radius": 16,
+      "reference_sha256": "6ec5535dabfe0373ccace707fe7039084a994efb66285ecb8573baf4979b3dc2",
+      "search_sse": 3296390,
+      "selected_sha256": "35969b2563d39f6549ab56d2e12da3edb317275fca061f0de997d0c7fc33b0f0",
+      "source_sha256": "87239d796039a0eb3b657f8da66b86799c3b7459c11188f4c5c73f3c3d9f9f63",
+      "step": 2,
+      "wall_ms": [
+        4.084902815520763,
+        3.939621150493622,
+        3.9025703445076942
+      ],
+      "width": 192,
+      "zero_sse": 6157128
+    },
+    {
+      "blocks": 12,
+      "candidates": 1820,
+      "case": "translated-192x256",
+      "eligible_truth_blocks": 6,
+      "height": 256,
+      "matched_truth_blocks": 6,
+      "median_ms": 4.037654958665371,
+      "pixel_comparisons": 11182080,
+      "radius": 16,
+      "reference_sha256": "deeb05af938ce20a9f2ae4587546acab2dbf9246a19665229f5e7789a899d67f",
+      "search_sse": 36577376,
+      "selected_sha256": "6bdaa70506ac21c3b7d7d480799e1e5ac057a4a3aa8a9b78f293bc7d3e6ac603",
+      "source_sha256": "cc734934b2da44f4da3d23f1c859c405ad782ad859f5bbe94fa8447022222b5c",
+      "step": 2,
+      "wall_ms": [
+        4.053319804370403,
+        4.037654958665371,
+        3.890092484652996
+      ],
+      "width": 192,
+      "zero_sse": 97841820
+    },
+    {
+      "blocks": 240,
+      "candidates": 60912,
+      "case": "translated-1280x768",
+      "eligible_truth_blocks": 209,
+      "height": 768,
+      "matched_truth_blocks": 209,
+      "median_ms": 144.41793970763683,
+      "pixel_comparisons": 374243328,
+      "radius": 16,
+      "reference_sha256": "f7200dd8c71d2c4c1f1f47ead17ae7801952887ea932c5f4d25cbe9e240634e9",
+      "search_sse": 185469000,
+      "selected_sha256": "b0fb92f4eef15dbcb5ec93be52ec17d6430c1fbce58e0d704edddeb826bab9ca",
+      "source_sha256": "20135774009c8f4c4f57b43e6f1179572294cd228c394fae2f718c27d3294059",
+      "step": 2,
+      "wall_ms": [
+        144.41793970763683,
+        142.59092044085264,
+        153.91815081238747
+      ],
+      "width": 1280,
+      "zero_sse": 2030805905
+    },
+    {
+      "blocks": 510,
+      "candidates": 134862,
+      "case": "translated-1920x1088",
+      "eligible_truth_blocks": 464,
+      "height": 1088,
+      "matched_truth_blocks": 464,
+      "median_ms": 375.26070792227983,
+      "pixel_comparisons": 828592128,
+      "radius": 16,
+      "reference_sha256": "4b2b844d47f75e3ce0287fbfe27eff9c1d177f14caafa11281b4a50e5ff63a58",
+      "search_sse": 281010348,
+      "selected_sha256": "b21630ed2e76e96cd8203904b20a60030ca8c3071b147368976f768822549888",
+      "source_sha256": "b3dc4afc0332dbf29f628cbe996ae53258683a4c745c6049ab53420ca48d7258",
+      "step": 2,
+      "wall_ms": [
+        376.8841912969947,
+        320.62775269150734,
+        375.26070792227983
+      ],
+      "width": 1920,
+      "zero_sse": 4311286583
+    }
+  ],
+  "schema": "gpu-av1-g06h-motion-feasibility-v1",
+  "scope": "even integer in-frame YUV420 fixed SB64 diagnostic; no MV rate, residual coding, normative MV predictor, bitstream, GPU or production throughput"
+}
