@@ -164,27 +164,37 @@ def summarize_mode(reports, mode):
         "prep_ms", "submit_ms", "wait_ms", "consume_ms",
         "h2d_ms", "zero_ms", "kernel_ms", "d2h_ms",
     )
-    summary = {
-        "runs": len(selected),
-        "session_wall_ms": {
-            "p50": percentile([r["session_wall_ms"] for r in selected], 0.50),
-            "p95": percentile([r["session_wall_ms"] for r in selected], 0.95),
-        },
-        "run_wall_ms": {
-            "p50": percentile([r["run_wall_ms"] for r in selected], 0.50),
-            "p95": percentile([r["run_wall_ms"] for r in selected], 0.95),
-        },
-        "open_ms_total": sum(r["open_ms_total"] for r in selected),
-        "close_ms_total": sum(r["close_ms_total"] for r in selected),
-        "launches_total": sum(r["launches"] for r in selected),
-        "per_frame_ms": {},
-    }
-    for field in frame_fields:
-        values = [m[field] for report in selected for m in report["frames_metrics"]]
-        summary["per_frame_ms"][field] = {
-            "p50": percentile(values, 0.50),
-            "p95": percentile(values, 0.95),
+    def summarize_group(group):
+        result = {
+            "runs": len(group),
+            "session_wall_ms": {
+                "p50": percentile([r["session_wall_ms"] for r in group], 0.50),
+                "p95": percentile([r["session_wall_ms"] for r in group], 0.95),
+            },
+            "run_wall_ms": {
+                "p50": percentile([r["run_wall_ms"] for r in group], 0.50),
+                "p95": percentile([r["run_wall_ms"] for r in group], 0.95),
+            },
+            "open_ms_total": sum(r["open_ms_total"] for r in group),
+            "close_ms_total": sum(r["close_ms_total"] for r in group),
+            "launches_total": sum(r["launches"] for r in group),
+            "per_frame_ms": {},
         }
+        for field in frame_fields:
+            values = [m[field] for report in group for m in report["frames_metrics"]]
+            result["per_frame_ms"][field] = {
+                "p50": percentile(values, 0.50),
+                "p95": percentile(values, 0.95),
+            }
+        return result
+
+    summary = summarize_group(selected)
+    summary["by_frame_count"] = {
+        str(frame_count): summarize_group([
+            report for report in selected if report["frames"] == frame_count
+        ])
+        for frame_count in sorted({report["frames"] for report in selected})
+    }
     return summary
 
 
@@ -194,6 +204,7 @@ def main():
     parser.add_argument("--cuda-include", default=None)
     parser.add_argument("--frames", nargs="+", type=int, default=[2, 3, 4])
     parser.add_argument("--blocks-per-frame", type=int, default=36)
+    parser.add_argument("--repetitions", type=int, default=3)
     parser.add_argument("--max-group-seconds", type=int, default=MAX_GROUP_SECONDS)
     parser.add_argument("--execute", action="store_true",
                         help="actually use the V100; without this flag only compile and prepare inputs")
@@ -203,6 +214,8 @@ def main():
         parser.error("frames must be selected from 2, 3, 4")
     if not 1 <= args.blocks_per_frame <= 128:
         parser.error("blocks-per-frame must be in 1..128")
+    if not 1 <= args.repetitions <= 5:
+        parser.error("repetitions must be in 1..5")
     if args.max_group_seconds < 1 or args.max_group_seconds > MAX_GROUP_SECONDS:
         parser.error("group time cap must be 1..120 seconds")
 
@@ -269,47 +282,49 @@ def main():
         expected_path = work / f"expected-{frames}.bin"
         input_path.write_bytes(input_blob)
         expected_path.write_bytes(expected_blob)
-        for mode in ("oneshot", "persistent"):
-            if time.monotonic() - group_start > args.max_group_seconds:
-                raise RuntimeError("bounded F03 comparison group exceeded its time cap")
-            # nvidia-smi utilization is a short moving sample. Let the previous
-            # frame's sample drain before preflight; memory and process checks
-            # remain authoritative both before and after every measured run.
-            time.sleep(2)
-            before = gpu_snapshot(require_idle=True)
-            output_path = work / f"output-{frames}-{mode}.bin"
-            started = time.monotonic()
-            result = run([
-                str(cpp_binary), str(cubin_path), str(input_path), str(output_path),
-                str(frames), str(args.blocks_per_frame), mode,
-            ], timeout=args.max_group_seconds)
-            run_wall_ms = (time.monotonic() - started) * 1000
-            report = json.loads(result.stdout.strip().splitlines()[-1])
-            if report.get("status") != "OK":
-                raise RuntimeError("CUDA session cleanup or execution failed: " + json.dumps(report))
-            actual = output_path.read_bytes()
-            if actual != expected_blob:
-                raise RuntimeError("CUDA output differs from the independent E01 scalar reference")
-            after = gpu_snapshot(require_idle=False)
-            rss_kib = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
-            rss_bytes = rss_kib * 1024
-            if rss_bytes > MAX_RSS:
-                raise RuntimeError(f"child process RSS cap exceeded: {rss_bytes}")
-            if run_wall_ms > args.max_group_seconds * 1000:
-                raise RuntimeError("single F03 run exceeded bounded time cap")
-            reports.append({
-                **report,
-                "run_wall_ms": run_wall_ms,
-                "host_descriptor_and_reference_ms": host_descriptor_and_reference_ms,
-                "host_descriptor_and_reference_per_frame_ms": host_descriptor_and_reference_ms / frames,
-                "input_sha256": digest(input_blob),
-                "expected_sha256": digest(expected_blob),
-                "output_sha256": digest(actual),
-                "rss_peak_bytes": rss_bytes,
-                "gpu_before": before,
-                "gpu_after": after,
-                "exact_cpu_match": True,
-            })
+        for repetition in range(args.repetitions):
+            for mode in ("oneshot", "persistent"):
+                if time.monotonic() - group_start > args.max_group_seconds:
+                    raise RuntimeError("bounded F03 comparison group exceeded its time cap")
+                # nvidia-smi utilization is a short moving sample. Let the previous
+                # frame's sample drain before preflight; memory and process checks
+                # remain authoritative both before and after every measured run.
+                time.sleep(2)
+                before = gpu_snapshot(require_idle=True)
+                output_path = work / f"output-{frames}-r{repetition}-{mode}.bin"
+                started = time.monotonic()
+                result = run([
+                    str(cpp_binary), str(cubin_path), str(input_path), str(output_path),
+                    str(frames), str(args.blocks_per_frame), mode,
+                ], timeout=args.max_group_seconds)
+                run_wall_ms = (time.monotonic() - started) * 1000
+                report = json.loads(result.stdout.strip().splitlines()[-1])
+                if report.get("status") != "OK":
+                    raise RuntimeError("CUDA session cleanup or execution failed: " + json.dumps(report))
+                actual = output_path.read_bytes()
+                if actual != expected_blob:
+                    raise RuntimeError("CUDA output differs from the independent E01 scalar reference")
+                after = gpu_snapshot(require_idle=False)
+                rss_kib = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
+                rss_bytes = rss_kib * 1024
+                if rss_bytes > MAX_RSS:
+                    raise RuntimeError(f"child process RSS cap exceeded: {rss_bytes}")
+                if run_wall_ms > args.max_group_seconds * 1000:
+                    raise RuntimeError("single F03 run exceeded bounded time cap")
+                reports.append({
+                    **report,
+                    "repetition": repetition,
+                    "run_wall_ms": run_wall_ms,
+                    "host_descriptor_and_reference_ms": host_descriptor_and_reference_ms,
+                    "host_descriptor_and_reference_per_frame_ms": host_descriptor_and_reference_ms / frames,
+                    "input_sha256": digest(input_blob),
+                    "expected_sha256": digest(expected_blob),
+                    "output_sha256": digest(actual),
+                    "rss_peak_bytes": rss_bytes,
+                    "gpu_before": before,
+                    "gpu_after": after,
+                    "exact_cpu_match": True,
+                })
     group_wall_ms = (time.monotonic() - group_start) * 1000
     if group_wall_ms > args.max_group_seconds * 1000:
         raise RuntimeError("complete F03 comparison group exceeded 120s")
@@ -323,6 +338,7 @@ def main():
         "sources": source_receipts,
         "frames": args.frames,
         "blocks_per_frame": args.blocks_per_frame,
+        "repetitions_per_frame_count": args.repetitions,
         "group_wall_ms": group_wall_ms,
         "max_group_seconds": args.max_group_seconds,
         "queue_width": 1,
