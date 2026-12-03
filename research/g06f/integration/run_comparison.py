@@ -48,8 +48,8 @@ def main():
         try:
             gv,gy,gl,gphase=codec.encode(raw,keys,backend=resident)
             device=resident.finish()
-        except BaseException:
-            resident.abort()
+        except BaseException as primary:
+            resident.abort(primary)
             raise
         gpu_wall=(time.monotonic()-t)*1000
         # No stream publication until successful close and exact CPU comparison.
