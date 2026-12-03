@@ -1,0 +1,157 @@
+date_utc=2026-12-03T07:25:32Z
+host=iZt4n3qhwbugcuea05lx6lZ
+kernel=Linux 6.8.0-63-generic
+cpu=Intel(R) Xeon(R) Platinum
+jobs=1
+offline=1
+source_archive_dir=/root/build/gpu-av1-d02-staging/archives
+wheel_dir=/root/build/gpu-av1-d02-staging/wheels
+nasm_dir=/root/build/gpu-av1-d02-run/tools/nasm/usr/bin
+NASM version 2.16.01
+gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+cmake version 3.31.6
+1.6.1
+1.11.1.git.kitware.jobserver-1
+Python 3.12.3
+=== build manifest ===
+=== source pins ===
+svt-av1 commit=462771f87694e959cc1d3f9addde23d7015662e3
+svt-av1 tree=7ca60a9303cdb479e20bc37f81adb032af1249ac
+73984b882094d4c58c10419daf863ad58960d406f8a3b1ad9f3105c3e44812e9  /root/build/gpu-av1-d02-staging/archives/svt-av1-v4.3.1-source.tar.gz
+libaom commit=b141d9c45db236335351c8a4b2a14b3ade27c937
+libaom tree=c189fab279823f60b8db54f16641bab3c8fc78c3
+9a0d2b487fbc7238751200e2b91d85aeadb6850b3b2e1119b5ee879a327adefb  /root/build/gpu-av1-d02-staging/archives/libaom-v3.15.3-source.tar.gz
+dav1d commit=6c7bee685677fd997a431302be4fea8ea4017606
+dav1d tree=162ad177bf0f393f1de291027385ac2af6f001fb
+4c13b5c9a69b4cf4f31d3c30f0d3e62b03342d17815df1e49805dab8315e6a3a  /root/build/gpu-av1-d02-staging/archives/dav1d-1.5.5-source.tar.gz
+=== binaries ===
+5244d38ac0611801c27ed972fffecfeb5fe1fde48636cc5df5035a10258c5e01  /root/build/gpu-av1-d02-run/prefix/bin/aomdec
+0d758d8792f82dacafd3e71309c47a6d0bf571ddafc9ae66949d8a939de0d530  /root/build/gpu-av1-d02-run/prefix/bin/aomenc
+f71f507db513c1e84ef78a287b6e6b08152cd03961a37e405b95ebe5eec08ce3  /root/build/gpu-av1-d02-run/prefix/bin/dav1d
+f5175e8ec9bef9b14caae6d7c324578cab034916be30e4c6315707c79981450c  /root/build/gpu-av1-d02-run/prefix/bin/SvtAv1EncApp
+=== tool help fingerprints ===
+--- SvtAv1EncApp ---
+Usage: SvtAv1EncApp <options> <-b dst_filename> -i src_filename
+
+Examples:
+Multi-pass encode (VBR):
+    SvtAv1EncApp <--stats svtav1_2pass.log> --passes 2 --rc 1 --tbr 1000 -b dst_filename -i src_filename
+Multi-pass encode (CRF):
+    SvtAv1EncApp <--stats svtav1_2pass.log> --passes 2 --rc 0 --crf 43 -b dst_filename -i src_filename
+Single-pass encode (VBR):
+    SvtAv1EncApp --passes 1 --rc 1 --tbr 1000 -b dst_filename -i src_filename
+
+Options:
+      --help                       Shows the command line options currently available
+      --color-help                 Extra help for adding AV1 metadata to the bitstream
+      --version                    Shows the version of the library that's linked to the library
+  -i, --input                      Input raw video (y4m and yuv) file path, use `stdin` or `-` to read from pipe
+      --allow-mmap-file            Allow memory mapping for regular input file. Performance is platform dependent
+  -b, --output                     Output compressed file path, use `stdout` or `-` to write to pipe. Format is auto-detected from extension (.ivf or .obu), default is IVF
+      --ivf                        Output bitstream in IVF container format (default)
+      --obu                        Output bitstream as raw OBU (Open Bitstream Units) without IVF container
+  -c, --config                     Configuration file path  
+      --errlog                     Error file path, defaults to stderr
+  -o, --recon                      Reconstructed yuv file path
+      --stat-file                  PSNR / SSIM per picture stat output file path, requires `--enable-stat-report 1`
+      --progress                   Verbosity of the output, default is 1 [0: no progress is printed, 2: detailed progress]
+      --no-progress                Do not print out progress, default is 0 [1: `--progress 0`, 0: `--progress 1`]
+--- aomenc ---
+Usage: /root/build/gpu-av1-d02-run/prefix/bin/aomenc <options> -o dst_filename src_filename
+
+Options:
+            --help                      Show usage options and exit
+  -c <arg>, --cfg=<arg>                 Config file to use
+  -D,       --debug                     Debug mode (makes output deterministic)
+  -o <arg>, --output=<arg>              Output filename
+            --codec=<arg>               Codec to use
+  -p <arg>, --passes=<arg>              Number of passes (1/2/3)
+            --pass=<arg>                Pass to execute (1/2/3)
+            --fpf=<arg>                 First pass statistics file name
+            --limit=<arg>               Stop encoding after n input frames
+            --skip=<arg>                Skip the first n input frames
+            --good                      Use Good Quality Deadline
+            --rt                        Use Realtime Quality Deadline
+            --allintra                  Use all intra mode
+  -q,       --quiet                     Do not print encode progress
+  -v,       --verbose                   Show encoder parameters
+            --psnr=<arg>                Show PSNR in status line (0: Disable PSNR status line display, 1: PSNR calculated using input bit-depth (default), 2: PSNR calculated using stream bit-depth); takes default option when arguments are not specified
+            --webm                      Output WebM (default when WebM IO is enabled)
+            --ivf                       Output IVF
+            --obu                       Output OBU
+            --q-hist=<arg>              Show quantizer histogram (n-buckets)
+            --rate-hist=<arg>           Show rate histogram (n-buckets)
+            --disable-warnings          Disable warnings about potentially incorrect encode settings
+--- aomdec ---
+Usage: /root/build/gpu-av1-d02-run/prefix/bin/aomdec <options> filename
+
+Options:
+            --help                      Show usage options and exit
+            --codec=<arg>               Codec to use
+            --yv12                      Output raw YV12 frames
+            --i420                      Output raw I420 frames
+            --flipuv                    Flip the chroma planes in the output
+            --rawvideo                  Output raw YUV frames
+            --noblit                    Don't process the decoded frames
+            --progress                  Show progress after each frame decodes
+            --limit=<arg>               Stop decoding after n frames
+            --skip=<arg>                Skip the first n input frames
+            --summary                   Show timing summary
+  -o <arg>, --output=<arg>              Output file name pattern (see below)
+  -t <arg>, --threads=<arg>             Max threads to use
+            --row-mt=<arg>              Enable row based multi-threading, default: 0
+  -v,       --verbose                   Show version string
+  -S,       --scale                     Scale output frames uniformly
+            --frame-buffers=<arg>       Number of frame buffers to use
+            --md5                       Compute the MD5 sum of the decoded frame
+            --framestats=<arg>          Output per-frame stats (.csv format)
+  -k,       --keep-going                (debug) Continue decoding after error
+            --output-bit-depth=<arg>    Output bit-depth for decoded frames
+            --annexb                    Bitstream is in Annex-B format
+--- dav1d ---
+/root/build/gpu-av1-d02-run/prefix/bin/dav1d: unrecognized option '--help'
+Usage: /root/build/gpu-av1-d02-run/prefix/bin/dav1d [options]
+
+Supported options:
+ --input/-i $file:     input file
+ --output/-o $file:    output file (%n, %w or %h will be filled in for per-frame files)
+ --demuxer $name:      force demuxer type ('ivf', 'section5' or 'annexb'; default: detect from content)
+ --muxer $name:        force muxer type ('md5', 'yuv', 'yuv4mpeg2' or 'null'; default: detect from extension)
+                       use 'frame' as prefix to write per-frame files; if filename contains %n, will default to writing per-frame files
+ --quiet/-q:           disable status messages
+ --frametimes $file:   dump frame times to file
+ --limit/-l $num:      stop decoding after $num frames
+ --skip/-s $num:       skip decoding of the first $num frames
+ --realtime [$fract]:  limit framerate, optional argument to override input framerate
+ --realtimecache $num: set the size of the cache in realtime mode (default: 0)
+ --version/-v:         print version and exit
+ --threads $num:       number of threads (default: 0)
+ --framedelay $num:    maximum frame delay, capped at $threads (default: 0);
+                       set to 1 for low-latency decoding
+ --filmgrain $num:     enable film grain application (default: 1, except if muxer is md5 or xxh3)
+ --oppoint $num:       select an operating point of a scalable AV1 bitstream (0 - 31)
+ --alllayers $num:     output all spatial layers of a scalable AV1 bitstream (default: 1)
+ --sizelimit $num:     stop decoding if the frame size exceeds the specified limit
+ --strict $num:        whether to abort decoding on standard compliance violations
+                       that don't affect bitstream decoding (default: 1)
+=== dynamic dependencies ===
+	linux-vdso.so.1 (0x00007ffe313fe000)
+	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007ec63adda000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007ec63a200000)
+	/lib64/ld-linux-x86-64.so.2 (0x00007ec63aed0000)
+	linux-vdso.so.1 (0x00007ffefddb1000)
+	libstdc++.so.6 => /lib/x86_64-linux-gnu/libstdc++.so.6 (0x000079e7f7200000)
+	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x000079e7f7ecc000)
+	libgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x000079e7f7e9e000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x000079e7f6e00000)
+	/lib64/ld-linux-x86-64.so.2 (0x000079e7f7fc2000)
+	linux-vdso.so.1 (0x00007ffee6d9a000)
+	libstdc++.so.6 => /lib/x86_64-linux-gnu/libstdc++.so.6 (0x00007ba4ace00000)
+	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007ba4ad117000)
+	libgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x00007ba4ada44000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007ba4aca00000)
+	/lib64/ld-linux-x86-64.so.2 (0x00007ba4ada7f000)
+	linux-vdso.so.1 (0x00007ffe42b75000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007045cfc00000)
+	/lib64/ld-linux-x86-64.so.2 (0x00007045cffa4000)
