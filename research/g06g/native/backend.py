@@ -1,0 +1,98 @@
+"""G01/G02 explicit research CPU backend; no silent fallback or global patch."""
+import ctypes as C
+import os
+import sys
+from pathlib import Path
+import ac_wire as ac
+import dc_wire as dc
+import inverse_cli as abi
+
+I=C.c_int32
+L=C.c_int64
+P=C.POINTER(I)
+def require(ok,message):
+    if not ok:raise RuntimeError(message)
+
+class NativeCPU:
+    def __init__(self,library):
+        # Existing E01 OpenMP affinity contract; bounded research invocation only.
+        require(os.sched_getaffinity(0)=={0},"native research CPU affinity must be CPU0")
+        self.lib=C.CDLL(str(Path(library).resolve()))
+        self.inverse=self.lib.inverse_native
+        self.inverse.argtypes=[C.c_void_p,C.c_void_p,C.c_uint,C.c_int];self.inverse.restype=C.c_int
+        self.choose=self.lib.choose_dc
+        self.choose.argtypes=[I,P,I,P,P];self.choose.restype=C.c_int
+        self.project=self.lib.project_ac
+        self.project.argtypes=[I,P,P,P,C.POINTER(L),P];self.project.restype=C.c_int
+        self.error=self.lib.block_sse
+        self.error.argtypes=[I,P,P,C.POINTER(L)];self.error.restype=C.c_int
+        self.levels={n:(I*2047)(*[r for q,r in dc.LEVELS[n]]) for n in (32,64)}
+        self.basis={}
+        for n in (32,64):
+            b=[ac.inverse_basis(n,p) for p in ac.SCAN[1:]]
+            self.basis[n]=((I*(15*n*n))(*(v for x in b for v in x)),
+                           (L*15)(*(sum(v*v for v in x) for x in b)))
+        self.input=C.create_string_buffer(2*abi.IN*4)
+        self.output=C.create_string_buffer(2*abi.OUT*4)
+        self.calls={"native_batches":0,"native_ac":0,"dc":0,"projections":0}
+    def _descriptor(self,b):
+        require(type(b) is dict and set(b)=={"size","qindex","ordinal","coeff","prediction"},"descriptor fields")
+        n=b["size"];o=b["ordinal"]
+        require(type(n) is int and n in (32,64) and type(b["qindex"]) is int and b["qindex"]==128
+            and type(o) is int and 0<=o<144,"descriptor profile")
+        require(type(b["coeff"]) is list,"coefficient list");ac.validate_coeff(b["coeff"])
+        require(type(b["prediction"]) is list and len(b["prediction"])==n*n
+            and all(type(x) is int and 0<=x<=255 for x in b["prediction"]),"prediction domain")
+    def _dc(self,b):
+        n=b["size"];q=b["coeff"][0];p=b["prediction"]
+        r=dc.dc(q,n);d=dc.clip((-1 if q<0 else 1)*((abs(q*140)&0xffffff)//(2 if n==32 else 4)),-32768,32767)
+        self.calls["dc"]+=1
+        return dict(status="OK",ordinal=b["ordinal"],dequant=[d]+[0]*1023,
+                    residual=[r]*(n*n),recon=[dc.clip(x+r,0,255) for x in p])
+    def candidates(self,descriptors):
+        require(type(descriptors) is list and 1<=len(descriptors)<=2,"candidate batch bound")
+        for b in descriptors:self._descriptor(b)
+        # Unique per-call ticket even for the two candidates of one logical TXB.
+        out=[None]*len(descriptors);native=[];mapping=[]
+        for i,b in enumerate(descriptors):
+            if not any(b["coeff"][1:]):out[i]=self._dc(b)
+            else:
+                native.append(dict(b,ordinal=i));mapping.append(i)
+        if native:
+            packed=abi.packed(native);require(len(packed)==len(native)*abi.IN*4,"input ABI")
+            C.memmove(self.input,packed,len(packed))
+            C.memset(self.output,0,C.sizeof(self.output))
+            require(self.inverse(self.input,self.output,len(native),1)==0,"native dispatch failed")
+            values=abi.project(native,self.output.raw[:len(native)*abi.OUT*4])
+            require(len(values)==len(native),"result length")
+            for ticket,v in zip(mapping,values):
+                require(v["ordinal"]==ticket and v["status"] in ("OK","NONCONFORMING_ARITHMETIC"),"result identity/status")
+                out[ticket]=dict(v,ordinal=descriptors[ticket]["ordinal"])
+            self.calls["native_batches"]+=1;self.calls["native_ac"]+=len(native)
+        require(all(x is not None for x in out),"missing result")
+        return out
+    def inverse_batch(self,index,descriptors):
+        require(type(index) is int and 1<=index<=3 and len(descriptors)==36,"inter batch")
+        for i,b in enumerate(descriptors):
+            self._descriptor(b)
+            require(b["ordinal"]==index*36+i and b["size"]==(64 if i%3==0 else 32)
+                and not any(b["coeff"][1:]),"DC inter identity/profile")
+        return [self._dc(b) for b in descriptors]
+    def select_dc(self,n,samples,pred):
+        out=I()
+        require(n in (32,64) and len(samples)==n*n and type(pred) is int and 0<=pred<=255,"DC shape")
+        require(self.choose(n,(I*len(samples))(*samples),pred,self.levels[n],C.byref(out))==0,"DC search failed")
+        return out.value
+    def project_coeff(self,n,samples,recon,dc_q):
+        require(n in (32,64) and len(samples)==len(recon)==n*n,"projection shape")
+        b,norm=self.basis[n];out=(I*15)()
+        require(self.project(n,(I*len(samples))(*samples),(I*len(recon))(*recon),b,norm,out)==0,"projection failed")
+        coeff=[0]*1024;coeff[0]=dc_q
+        for pos,q in zip(ac.SCAN[1:],out):coeff[pos]=q
+        self.calls["projections"]+=1
+        return coeff
+    def sse(self,n,samples,recon):
+        require(n in (32,64) and len(samples)==len(recon)==n*n,"SSE shape")
+        out=L()
+        require(self.error(n,(I*len(samples))(*samples),(I*len(recon))(*recon),C.byref(out))==0,"SSE failed")
+        return out.value
