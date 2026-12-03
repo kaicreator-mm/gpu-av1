@@ -12,7 +12,6 @@
       "commit": "462771f87694e959cc1d3f9addde23d7015662e3",
       "url": "https://github.com/AOMediaCodec/SVT-AV1.git",
       "role": "production CPU encoder comparator",
-      "release_date": "2026-11-18"
     },
     {
       "name": "libaom",
@@ -20,8 +19,6 @@
       "commit": "b141d9c45db236335351c8a4b2a14b3ade27c937",
       "url": "https://gitlab.com/webmproject/libaom.git",
       "role": "independent encoder and decoder cross-check",
-      "release_date": "2026-10-20",
-      "abi_compatible_with_v3_15_0": true
     }
   ],
   "decoders": [
