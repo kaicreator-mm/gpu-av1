@@ -48,7 +48,19 @@ fetch_pin() {
 
   if [[ -f "$archive" ]]; then
     [[ -n "$line" ]] || { echo "source archive has no pinned manifest row: $name $tag" >&2; exit 4; }
-    IFS=
+    manifest_name="$(printf '%s\n' "$line" | cut -f1)"
+    manifest_tag="$(printf '%s\n' "$line" | cut -f2)"
+    manifest_commit="$(printf '%s\n' "$line" | cut -f3)"
+    manifest_tree="$(printf '%s\n' "$line" | cut -f4)"
+    manifest_sha="$(printf '%s\n' "$line" | cut -f5)"
+    [[ "$manifest_name" == "$name" && "$manifest_tag" == "$tag" ]] || {
+      echo "$name source manifest identity mismatch" >&2
+      exit 4
+    }
+    [[ "$manifest_commit" == "$commit" ]] || {
+      echo "$name manifest commit mismatch: $manifest_commit != $commit" >&2
+      exit 4
+    }
     [[ "$actual" == "$manifest_sha" ]] || {
       echo "$name source archive SHA256 mismatch: $actual != $manifest_sha" >&2
       exit 4
