@@ -1,0 +1,251 @@
+{
+  "basis_warmup_ms": 272.42765499977395,
+  "build_ms": 5093.330335999781,
+  "cubin_sha256": "2799d9bd75e0fea97ae78be0470d5d0b1b0d248c6cb7e5f58af9318a2c32563c",
+  "initial_gpu": {
+    "compute_apps": [],
+    "memory_used_mib": 0,
+    "name": "Tesla V100-SXM2-16GB",
+    "utilization_percent": 0
+  },
+  "resource_scope": {
+    "cgroup": "/user.slice/user-1000.slice/user@1000.service/app.slice/run-p170124-i118335.service",
+    "memory_max": 2147483648,
+    "memory_swap_max": 0
+  },
+  "rows": [
+    {
+      "bytes": 1197,
+      "case": "motion3",
+      "cpu_inter_phases": [
+        {
+          "entropy": 0.7646129961358383,
+          "inverse": 250.27470900386106,
+          "proposal": 44.04971500480315,
+          "reconstruction": 5.584492995694745
+        },
+        {
+          "entropy": 0.7866900050430559,
+          "inverse": 250.53704399761045,
+          "proposal": 46.31315999722574,
+          "reconstruction": 5.645099001412746
+        }
+      ],
+      "cpu_phase": {
+        "encode_ms": 1578.3270070023718,
+        "inter_ms": 604.4687970061204,
+        "key_cpu_ms": 973.0976240025484,
+        "packet_reference_ms": 0.21576399740297347
+      },
+      "cpu_wall_ms": 1578.5956140025519,
+      "exact": true,
+      "frames": 3,
+      "gpu_after": {
+        "compute_apps": [],
+        "memory_used_mib": 0,
+        "name": "Tesla V100-SXM2-16GB",
+        "utilization_percent": 0
+      },
+      "gpu_before": {
+        "compute_apps": [],
+        "memory_used_mib": 0,
+        "name": "Tesla V100-SXM2-16GB",
+        "utilization_percent": 0
+      },
+      "gpu_inter_phases": [
+        {
+          "entropy": 0.8062630004133098,
+          "inverse": 15.223301001242362,
+          "proposal": 43.92916699725902,
+          "reconstruction": 5.7445030033704825
+        },
+        {
+          "entropy": 0.8568620032747276,
+          "inverse": 7.869943001423962,
+          "proposal": 46.73669100156985,
+          "reconstruction": 5.815865995828062
+        }
+      ],
+      "gpu_phase": {
+        "encode_ms": 1104.0573680002126,
+        "inter_ms": 127.60127799992915,
+        "key_cpu_ms": 975.7336659968132,
+        "packet_reference_ms": 0.22120600624475628
+      },
+      "gpu_wall_ms": 1153.3163889980642,
+      "input_sha256": "9a8f9d29522fc1080261b5dbf00e2af2e69cfe54a1a37791cbce59f7d332c6e7",
+      "inter_batches": 2,
+      "ivf_sha256": "4113ee0dfccdc15626f4cb8fb105eb5caef47faa0f49eb2a8a562384cac3b097",
+      "recon_sha256": "c68af7fb6c854999891d9884be7acb37e8925127cb3fe863d29884d3389a0de1",
+      "resident": {
+        "ipc": [
+          {
+            "frame": 1,
+            "ipc_total_ms": 14.839240000583231
+          },
+          {
+            "frame": 2,
+            "ipc_total_ms": 7.473180005035829
+          }
+        ],
+        "records": [
+          {
+            "device_bytes": 2065104,
+            "kind": "open",
+            "ms": 55.5658,
+            "pinned_bytes": 2065104,
+            "scratch_bound_bytes": 1189008
+          },
+          {
+            "d2h_ms": 0.107616,
+            "frame": 1,
+            "h2d_ms": 0.08016,
+            "kernel_ms": 0.171008,
+            "kind": "batch",
+            "submit_ms": 0.149939,
+            "wait_ms": 0.479675,
+            "zero_ms": 0.012544
+          },
+          {
+            "d2h_ms": 0.107616,
+            "frame": 2,
+            "h2d_ms": 0.078336,
+            "kernel_ms": 0.171008,
+            "kind": "batch",
+            "submit_ms": 0.13919,
+            "wait_ms": 0.468918,
+            "zero_ms": 0.00784
+          },
+          {
+            "batches": 2,
+            "cleanup_errors": 0,
+            "kind": "close",
+            "ms": 23.5965,
+            "quarantined": false
+          }
+        ],
+        "session_wall_ms": 1153.265469998587
+      },
+      "selected_inverse_blocks": 72
+    },
+    {
+      "bytes": 1851,
+      "case": "reset4",
+      "cpu_inter_phases": [
+        {
+          "entropy": 0.7385540011455305,
+          "inverse": 251.42668000626145,
+          "proposal": 44.20316599862417,
+          "reconstruction": 5.625522004265804
+        },
+        {
+          "entropy": 0.8671789983054623,
+          "inverse": 251.44175400055246,
+          "proposal": 45.4568730056053,
+          "reconstruction": 5.575804992986377
+        }
+      ],
+      "cpu_phase": {
+        "encode_ms": 2551.6064730036305,
+        "inter_ms": 605.8764029949089,
+        "key_cpu_ms": 1944.9226850047125,
+        "packet_reference_ms": 0.3067319994443096
+      },
+      "cpu_wall_ms": 2552.377706000698,
+      "exact": true,
+      "frames": 4,
+      "gpu_after": {
+        "compute_apps": [],
+        "memory_used_mib": 0,
+        "name": "Tesla V100-SXM2-16GB",
+        "utilization_percent": 0
+      },
+      "gpu_before": {
+        "compute_apps": [],
+        "memory_used_mib": 0,
+        "name": "Tesla V100-SXM2-16GB",
+        "utilization_percent": 0
+      },
+      "gpu_inter_phases": [
+        {
+          "entropy": 0.7819739985279739,
+          "inverse": 8.250088001659606,
+          "proposal": 43.98080400278559,
+          "reconstruction": 5.735339000239037
+        },
+        {
+          "entropy": 0.946111002122052,
+          "inverse": 8.233330001530703,
+          "proposal": 45.04968500259565,
+          "reconstruction": 5.743574998632539
+        }
+      ],
+      "gpu_phase": {
+        "encode_ms": 2074.859865999315,
+        "inter_ms": 119.33912899985444,
+        "key_cpu_ms": 1954.4333559970255,
+        "packet_reference_ms": 0.2950310008600354
+      },
+      "gpu_wall_ms": 2130.4979940032354,
+      "input_sha256": "7793f59f8499ac20596bf6936197cd05963b5b52ddaacf0b4401bb48595e963a",
+      "inter_batches": 2,
+      "ivf_sha256": "7adefa8358dc15bdbc861716ef8f24e07ced17be2e356064ee633bc197a51306",
+      "recon_sha256": "54ef3dda1181be266cd10a36355be8c6bddcbeff98837109671ae716f1426509",
+      "resident": {
+        "ipc": [
+          {
+            "frame": 1,
+            "ipc_total_ms": 7.874087001255248
+          },
+          {
+            "frame": 3,
+            "ipc_total_ms": 7.861881000280846
+          }
+        ],
+        "records": [
+          {
+            "device_bytes": 2065104,
+            "kind": "open",
+            "ms": 62.7126,
+            "pinned_bytes": 2065104,
+            "scratch_bound_bytes": 1189008
+          },
+          {
+            "d2h_ms": 0.106656,
+            "frame": 1,
+            "h2d_ms": 0.079712,
+            "kernel_ms": 0.171008,
+            "kind": "batch",
+            "submit_ms": 0.146153,
+            "wait_ms": 0.473072,
+            "zero_ms": 0.010912
+          },
+          {
+            "d2h_ms": 0.107648,
+            "frame": 3,
+            "h2d_ms": 0.077824,
+            "kernel_ms": 0.171008,
+            "kind": "batch",
+            "submit_ms": 0.146368,
+            "wait_ms": 0.464237,
+            "zero_ms": 0.006208
+          },
+          {
+            "batches": 2,
+            "cleanup_errors": 0,
+            "kind": "close",
+            "ms": 23.9643,
+            "quarantined": false
+          }
+        ],
+        "session_wall_ms": 2130.4448480004794
+      },
+      "selected_inverse_blocks": 72
+    }
+  ],
+  "schema": "gpu-av1-integrated-selected-inter-v1",
+  "scope": "CPU scalar reference vs selected inter GPU inverse; AC key and decisions stay CPU; one repeat per case; basis warmed equally; no production throughput claim",
+  "source_head": "ee0b870a2e90f9f1867bb5015a2754c3ef8a0bd1",
+  "source_tree": "f5119905714d388950cd795cecb1850c3c10a8dc",
+  "worker_sha256": "a7162fb8c05cd54909706a030512dadf2bf704294b905bf09dc091627b967137"
+}
