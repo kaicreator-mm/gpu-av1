@@ -32,7 +32,7 @@ def main():
     sys.path.insert(0,str(HERE.parents[1]/"g06f"/"integration"))
     from smoke import rawframe
     v,y,_,_=codec.encode(b"".join(rawframe(t,False) for t in range(3)),(0,),native_cpu=small,inter_encoder=m.frame)
-    ck(sha(v)=="72688a760077bb98e28e0101b1ecd0b0e8b99bb62934b1f8a524e78a115305df" and sha(y)=="6c829d40c92f419c7fd0fcf0d67795ecaf6812461bf30ca8a39","small motion regression")
+    ck(sha(v)=="72688a760077bb98e28e0101b1ecd0b0e8b99bb62934b1f8a524e78a115305df" and sha(y)=="6c829d40c92f419c7fd0fcf0d67795ecaf6812461bf30ca8b71d957a5dac8a39","small motion regression")
     regression=dict(ivf=sha(v),recon=sha(y))
     raw=texture(640,384);ref=codec.ac.encode_frame(raw,0,n,h.GEOMETRY)[1]
     src=raw+shift(ref,640,384,6,-4)+shift(ref,640,384,-8,6)
