@@ -178,7 +178,13 @@ cmake -S "$SRC/libaom" -B "$BUILD/libaom" -G Ninja \
   2>&1 | tee "$LOG/libaom-configure.log"
 cmake --build "$BUILD/libaom" --target aomenc aomdec --parallel "$JOBS" \
   2>&1 | tee "$LOG/libaom-build.log"
-cmake --install "$BUILD/libaom" 2>&1 | tee "$LOG/libaom-install.log"
+# With ENABLE_DOCS=OFF, this libaom source configuration does not emit
+# aom.pc, so `cmake --install` would fail after the tools have built.
+# The two statically linked CLI binaries are the only D02 consumers needed.
+mkdir -p "$PREFIX/bin"
+install -m 0755 "$BUILD/libaom/aomenc" "$PREFIX/bin/aomenc"
+install -m 0755 "$BUILD/libaom/aomdec" "$PREFIX/bin/aomdec"
+sha256sum "$PREFIX/bin/aomenc" "$PREFIX/bin/aomdec" > "$LOG/libaom-cli.sha256"
 
 meson setup "$BUILD/dav1d" "$SRC/dav1d" \
   --buildtype=release --prefix="$PREFIX" \
