@@ -4,6 +4,7 @@ Developer implementation; external decoder/independent acceptance required.
 """
 import hashlib
 import struct
+import time
 import sys
 from fractions import Fraction
 from pathlib import Path
@@ -120,9 +121,10 @@ for n in (32,64):
         if r not in d or (abs(q),q)<(abs(d[r]),d[r]):d[r]=q
     LEVELS[n]=sorted(d.items())
 
-def inter_frame(raw,reference,index):
+def inter_frame(raw,reference,index,backend=None):
+    start=time.monotonic()
     need(len(raw)==len(reference)==FRAME,"frame length")
-    sizes=(W*H,W*H//4,W*H//4);out=bytearray(FRAME);qs=[];blocks=[]
+    sizes=(W*H,W*H//4,W*H//4);out=bytearray(FRAME);qs=[];blocks=[];selected=[]
     for by in range(4):
         for bx in range(3):
             qv=[];planes=[]
@@ -139,15 +141,35 @@ def inter_frame(raw,reference,index):
                          for r,q in candidates)
                 _,_,q,r=best
                 coeff=[0]*1024;coeff[0]=q
-                v=inverse.inverse(dict(size=n,qindex=128,ordinal=index*36+(by*3+bx)*3+plane,
-                                       coeff=coeff,prediction=pred))
-                need(v.get("status")=="OK","E01 inverse rejected inter residual")
-                recon=v["recon"];need(recon==[dc.clip(b+r,0,255) for b in pred],"DC exact inverse mismatch")
-                for k,pos in enumerate(offsets):out[pos:pos+n]=bytes(recon[k*n:(k+1)*n])
+                desc=dict(size=n,qindex=128,ordinal=index*36+(by*3+bx)*3+plane,
+                          coeff=coeff,prediction=pred)
+                selected.append((desc,r,offsets))
                 qv.append(q);planes.append(dict(plane=plane,q=q,sse=best[0],prediction_sha256=sha(bytes(pred))))
             qs.append(qv);blocks.append(dict(x=bx,y=by,planes=planes))
+    proposal_ms=(time.monotonic()-start)*1000
+    t=time.monotonic()
+    descriptors=[a[0] for a in selected]
+    results=([inverse.inverse(a) for a in descriptors] if backend is None
+             else backend.inverse_batch(index,descriptors))
+    need(len(results)==36,"inverse batch count")
+    inverse_ms=(time.monotonic()-t)*1000
+    t=time.monotonic()
+    for (desc,r,offsets),v in zip(selected,results):
+        n=desc["size"];pred=desc["prediction"]
+        need(v.get("status")=="OK" and v.get("ordinal")==desc["ordinal"],"inverse status/ordinal")
+        recon=v["recon"]
+        need(recon==[dc.clip(b+r,0,255) for b in pred],"DC exact inverse mismatch")
+        need(v["residual"]==[r]*(n*n) and len(v["dequant"])==1024,"inverse residual shape/parity")
+        q=desc["coeff"][0]
+        deq=dc.clip((-1 if q<0 else 1)*((abs(q*140)&0xffffff)//(2 if n==32 else 4)),-32768,32767)
+        need(v["dequant"]==[deq]+[0]*1023,"inverse dequant parity")
+        for k,pos in enumerate(offsets):out[pos:pos+n]=bytes(recon[k*n:(k+1)*n])
+    reconstruction_ms=(time.monotonic()-t)*1000
+    t=time.monotonic()
     tile,ledger=entropy(inter_symbols(qs))
-    return tile,bytes(out),dict(blocks=blocks,tile=ledger,reference_sha256=sha(reference))
+    return tile,bytes(out),dict(blocks=blocks,tile=ledger,reference_sha256=sha(reference),
+        inverse_phase_ms=dict(proposal=proposal_ms,inverse=inverse_ms,reconstruction=reconstruction_ms,
+                              entropy=(time.monotonic()-t)*1000))
 
 def encode(raw,keyframes=(0,)):
     need(type(raw) is bytes and len(raw)%FRAME==0 and 2<=len(raw)//FRAME<=4,"unsupported frame count")
