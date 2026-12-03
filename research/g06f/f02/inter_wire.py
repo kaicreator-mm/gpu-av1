@@ -43,7 +43,9 @@ def inter_header():
 
 class ReferenceChain:
     """Publish only complete reconstructed immutable frames, with generation/order."""
-    def __init__(self):
+    def __init__(self,geometry=(192,256)):
+        need(geometry in ((192,256),(640,384)),"reference geometry")
+        self.frame_bytes=geometry[0]*geometry[1]*3//2
         self.generation=0
         self.next_index=0
         self.slots=[None]*8
@@ -53,7 +55,7 @@ class ReferenceChain:
         need(self.slots[0][0]==index-1 and self.slots[0][1]==generation,"invalid LAST generation")
         return self.slots[0][2]
     def publish(self,index,key,recon):
-        need(index==self.next_index and type(recon) is bytes and len(recon)==FRAME,"invalid reference publication")
+        need(index==self.next_index and type(recon) is bytes and len(recon)==self.frame_bytes,"invalid reference publication")
         need(key or index>0 and self.slots[0] is not None,"first frame must be key")
         if key:
             self.generation+=1
