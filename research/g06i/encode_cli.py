@@ -25,13 +25,13 @@ def build(d,gpu=False):
     cubin=guard.compile_kernel((r/"g06h/h01/search.cu").read_bytes()) if gpu else None
     if cubin is not None:(d/"search.cubin").write_bytes(cubin)
     return native,motion,cubin
-def execute(raw,keys,native,motion_lib,cubin=None,fast=True):
+def execute(raw,keys,native,motion_lib,cubin=None,fast=True,compact=True):
     t=time.perf_counter();session=None
     try:
         if cubin is not None:
             count=len(raw)//(native.geometry[0]*native.geometry[1]*3//2)-len(keys)
             if count:session=ResidentMotion(cubin,native.geometry,max_batches=count)
-        m=MotionEncoder(search_provider=session,fast_anchor=fast) if session else MotionEncoder(motion_lib,fast_anchor=fast)
+        m=MotionEncoder(search_provider=session,fast_anchor=fast,compact=compact and fast) if session else MotionEncoder(motion_lib,fast_anchor=fast,compact=compact and fast)
         v,y,l=encode(raw,keys,native,m)
     except BaseException as primary:
         if session is not None:session.close(primary)

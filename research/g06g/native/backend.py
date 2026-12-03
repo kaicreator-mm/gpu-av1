@@ -136,3 +136,32 @@ class NativeCPU:
         for pos,value in zip(ac.SCAN[1:],out):coeff[pos]=value
         ac.validate_coeff(coeff)
         return error.value,q,list(rec.raw),coeff
+
+    def sparse_recon(self,n,src,pred,vectors,ordinal):
+        require(type(n) is int and n in (32,64) and len(src)==len(pred)==n*n,"sparse shape")
+        require(type(ordinal) is int and 0<=ordinal<self.max_frames*self.blocks_per_frame,"sparse ordinal")
+        require(type(vectors) is list and 1<=len(vectors)<=2,"sparse group")
+        for v in vectors:
+            ac.validate_coeff(v)
+            require(any(v[p] for p in ac.SCAN[1:]),"sparse mixed only")
+        fn=getattr(self,"_sparse_recon",None)
+        if fn is None:
+            fn=self.lib.sparse_recon
+            fn.argtypes=[I,C.c_void_p,C.c_void_p,P,I,P,C.POINTER(L),C.c_void_p]
+            fn.restype=C.c_int;self._sparse_recon=fn
+        count=len(vectors);status=(I*count)();errors=(L*count)()
+        pixels=C.create_string_buffer(count*n*n)
+        coeff=(I*(16*count))(*(v[p] for v in vectors for p in ac.SCAN))
+        require(fn(n,bytes(src),bytes(pred),coeff,count,status,errors,pixels)==0,"sparse inverse dispatch")
+        out=[]
+        for i,e in enumerate(status):
+            if e:
+                axis,v=divmod(e-1,64*4096);vec,rem=divmod(v,4096)
+                stage,op=divmod(rem-1,128);op,comp=divmod(op,2)
+                require(e>0 and axis in (0,1) and 0<=vec<n and 2<=stage<=31 and errors[i]==-1,"sparse failure location")
+                out.append(dict(ordinal=ordinal,status="NONCONFORMING_ARITHMETIC",axis=("row","column")[axis],
+                    vector=vec,stage=stage,operation=op,component=comp))
+            else:
+                require(0<=errors[i]<=n*n*65025,"sparse SSE")
+                out.append(dict(ordinal=ordinal,status="OK",recon=list(pixels.raw[i*n*n:(i+1)*n*n]),sse=errors[i]))
+        return out

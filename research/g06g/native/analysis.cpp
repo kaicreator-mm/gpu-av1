@@ -83,3 +83,44 @@ extern "C" int inter_anchor(int n,const unsigned char* src,const unsigned char* 
     if(check!=*error||project_ac(n,a,recon,basis,norms,ac))return 3;
     *selected=choice;return 0;
 }
+
+// Narrow internal codec interface: at most two sparse AC alternatives,
+// one shared prediction and source. Reuse the normative E01 inverse,
+// preserve ticket/error location, return only consumed pixels and SSE.
+extern "C" int inverse_native(const int*,int*,unsigned,int);
+extern "C" int sparse_recon(int n,const unsigned char* src,const unsigned char* pred,
+    const int* coeff,int count,int* status,I* errors,unsigned char* recon) {
+    if(!size_ok(n)||!src||!pred||!coeff||!status||!errors||!recon||count<1||count>2)return 1;
+    constexpr int scan[16]={0,1,32,64,33,2,3,34,65,96,128,97,66,35,4,5};
+    constexpr int in_stride=5123,out_stride=9218;
+    int in[2*in_stride]={},out[2*out_stride]={};
+    for(int b=0;b<count;++b){
+        int* a=in+b*in_stride;
+        a[0]=n;a[1]=128;a[2]=b;
+        bool mixed=false;
+        for(int k=0;k<16;++k){
+            int q=coeff[b*16+k],lim=k?63:1023;
+            if(q < -lim || q > lim)return 2;
+            a[3+scan[k]]=q;if(k&&q)mixed=true;
+        }
+        if(!mixed)return 2;
+        for(int i=0;i<n*n;++i)a[1027+i]=pred[i];
+    }
+    if(inverse_native(in,out,count,1))return 3;
+    for(int b=0;b<count;++b){
+        const int* o=out+b*out_stride;
+        if(o[0]!=b||o[1]<0)return 4;
+        status[b]=o[1];errors[b]=-1;
+        if(o[1])continue;
+        I s=0;
+        for(int i=0;i<1024;++i)if(o[2+i]<-32768||o[2+i]>32767)return 5;
+        for(int i=0;i<n*n;++i){
+            int v=o[5122+i];
+            if(v<0||v>255||o[1026+i]<-16384||o[1026+i]>16383)return 5;
+            recon[b*n*n+i]=static_cast<unsigned char>(v);
+            I d=I(src[i])-v;s+=d*d;
+        }
+        errors[b]=s;
+    }
+    return 0;
+}

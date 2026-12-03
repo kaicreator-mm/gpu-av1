@@ -1,0 +1,25 @@
+{
+  "checks": 48,
+  "ivf_sha256": "de88b7a45714953b9ea517e22ec8addaf60d29ea01081514adccc233919ae626",
+  "library_sha256": "c7a08584e100737ebb83e2787213644b24424f7a73b42b023496a2d958512301",
+  "recon_sha256": "a28edc4fcd3530b2ec41519439988df74e9df2191dc617aa2c8821e2be81a6d5",
+  "rejected": 0,
+  "runs": [
+    {
+      "compact": false,
+      "wall_ms": 5113.7377405539155
+    },
+    {
+      "compact": true,
+      "wall_ms": 3176.4263650402427
+    },
+    {
+      "compact": true,
+      "wall_ms": 3508.7193939834833
+    },
+    {
+      "compact": false,
+      "wall_ms": 5503.859835676849
+    }
+  ]
+}

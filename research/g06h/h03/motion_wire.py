@@ -14,9 +14,9 @@ def rate(cdf,s):
     return -math.log2((cdf[s]-(cdf[s-1] if s else 0))/32768.0)
 
 class MotionEncoder:
-    def __init__(self,library=None,search_provider=None,fast_anchor=False):
+    def __init__(self,library=None,search_provider=None,fast_anchor=False,compact=False):
         ac.need((library is None)!=(search_provider is None),"choose exactly one motion backend")
-        self.search_provider=search_provider;self.search_metrics=[];self.fast_anchor=fast_anchor
+        self.search_provider=search_provider;self.search_metrics=[];self.fast_anchor=fast_anchor;self.compact=compact
         if search_provider is not None:return
         self.lib=C.CDLL(str(library))
         self.search=self.lib.search_top2
@@ -72,16 +72,16 @@ class MotionEncoder:
         vectors=[]
         for v in (short,full):
             if v!=anchor and v not in vectors:vectors.append(v)
-        results=native.candidates([desc(v) for v in vectors]) if vectors else []
+        results=(native.sparse_recon(n,src,pred,vectors,ordinal) if self.compact else native.candidates([desc(v) for v in vectors])) if vectors else []
         ac.need(len(results)==len(vectors),"candidate count")
         choices=[]
         for v,o in zip([anchor]+vectors,[base]+results):
             ac.need(o["ordinal"]==ordinal and o["status"] in ("OK","NONCONFORMING_ARITHMETIC"),"candidate result")
             if o["status"]!="OK":continue
-            s=err if self.fast_anchor and v==anchor else native.sse(n,src,o["recon"])
+            s=err if self.fast_anchor and v==anchor else o["sse"] if "sse" in o else native.sse(n,src,o["recon"])
             if s>err:continue
             bits=ac.estimate_txb_bits(v,p,bx,by,index,above,left,ad,ld)
-            choices.append(dict(coeff=v,sse=s,bits=bits,recon=o["recon"],size=n,plane=p,
+            choices.append(dict(coeff=v,nonzero=any(v[pos] for pos in ac.SCAN),coeff_key=tuple(v[pos] for pos in sorted(ac.SCAN)),sse=s,bits=bits,recon=o["recon"],size=n,plane=p,
                 dc_q=q,sse_dc=err,prediction_sha256=inter.sha(bytes(pred))))
         ac.need(choices,"no conforming residual")
         return choices
@@ -113,10 +113,10 @@ class MotionEncoder:
                     # Evaluate the full block skip and mode cost; coefficient contexts
                     # are separate by plane and depend only on previously committed blocks.
                     for group in itertools.product(*planes):
-                        skip=int(not any(any(c["coeff"]) for c in group))
+                        skip=int(not any(c["nonzero"] for c in group))
                         bits=mode_bits+rate(dc.SKIP[sc],skip)+(0 if skip else sum(c["bits"] for c in group))
                         sse=sum(c["sse"] for c in group)
-                        key=(sse+ac.RD_LAMBDA*bits,bits,sse,vector,tuple(tuple(c["coeff"]) for c in group))
+                        key=(sse+ac.RD_LAMBDA*bits,bits,sse,vector,tuple(c["coeff_key"] for c in group))
                         if best is None or key<best[0]:best=(key,vector,mode_rows,skip,group,offsets_all)
                 key,vector,mode_rows,skip,group,offsets_all=best
                 ac.append_symbol(rows,"partition",0,dc.PART,index,bx,by,-1,0)
