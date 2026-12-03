@@ -17,9 +17,11 @@ class ResidentInverse:
         self.last=0
         self.batches=0
         self.closed=False
+        self.failed=False
+        self.wait_confirmed=False
         self.metrics=[]
     def inverse_batch(self,index,descriptors):
-        if self.closed or not self.last<index<=3 or len(descriptors)!=BLOCKS or self.batches>=3:
+        if self.closed or self.failed or not self.last<index<=3 or len(descriptors)!=BLOCKS or self.batches>=3:
             raise ValueError("invalid resident batch")
         t=time.monotonic()
         data=[]
@@ -45,28 +47,42 @@ class ResidentInverse:
         self.metrics.append(dict(frame=index,ipc_total_ms=(time.monotonic()-t)*1000))
         return result
     def finish(self):
-        if self.closed: raise RuntimeError("already closed")
+        if self.closed or self.failed:raise RuntimeError("resident unavailable")
         try:
             self.process.stdin.write(struct.pack("<I",0xffffffff));self.process.stdin.flush()
             self.process.stdin.close()
             if self.process.stdout.read(1):raise RuntimeError("unexpected extra worker output")
-            code=self.process.wait(timeout=10)
+            code=self.process.wait(timeout=10);self.wait_confirmed=True
             if code:raise RuntimeError("resident close failure")
             self.log.seek(0);records=[json.loads(x) for x in self.log.read().decode().splitlines()]
             if [r["kind"] for r in records]!=["open"]+["batch"]*self.batches+["close"] or records[-1]["batches"]!=self.batches:
                 raise RuntimeError("worker close/metrics mismatch")
+            self.process.stdout.close();self.log.close();self.closed=True
             return dict(records=records,ipc=self.metrics,session_wall_ms=(time.monotonic()-self.start)*1000)
-        finally:
-            self.closed=True
-            self.log.close()
-            self.process.stdout.close()
-    def abort(self):
-        # Do not send more work or accept any partial result. Closing the input
-        # makes the native worker drain/close its own context on EOF.
+        except BaseException:
+            self.failed=True
+            raise
+    def abort(self,primary=None):
+        # A failed wait is not a completed close. Poison the session regardless
+        # of cleanup outcome; the bounded service is the ultimate hard stop.
+        self.failed=True;errors=[]
+        def attempt(label,fn):
+            try:return True,fn()
+            except BaseException as exc:
+                errors.append(label+": "+str(exc));return False,None
         if not self.closed:
-            try:
-                self.process.stdin.close()
-                self.process.stdout.close()
-                self.process.wait(timeout=10)
-            finally:
-                self.closed=True;self.log.close()
+            attempt("stdin close",self.process.stdin.close)
+            attempt("stdout close",self.process.stdout.close)
+            if not self.wait_confirmed:
+                ok,code=attempt("wait",lambda:self.process.wait(timeout=10))
+                self.wait_confirmed=ok
+                if ok and code:errors.append("worker exit: "+str(code))
+            attempt("log close",self.log.close)
+            self.closed=self.wait_confirmed
+        if primary is not None:
+            primary.resident_cleanup_errors=errors
+            primary.resident_wait_confirmed=self.wait_confirmed
+            if errors:primary.add_note("resident cleanup: "+"; ".join(errors))
+            raise primary
+        if errors or not self.wait_confirmed:
+            raise RuntimeError("resident abort not clean: "+repr(errors))
