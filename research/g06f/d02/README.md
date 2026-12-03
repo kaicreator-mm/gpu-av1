@@ -5,7 +5,7 @@ This lane prepares a reproducible CPU encoder/decoder baseline and a small quali
 ## Pinned sources
 
 - SVT-AV1 v4.3.1 — commit 462771f87694e959cc1d3f9addde23d7015662e3 — production CPU encoder comparator.
-- libaom v3.15.3 — commit b141d9c45db236335351c8a4b2a14b3ade27c937 — independent encoder/decoder. This ABI-compatible patch successor to v3.15.0 includes a later bug fix.
+- libaom v3.15.3 — commit b141d9c45db236335351c8a4b2a14b3ade27c937 — independent encoder/decoder. This is the selected patch successor in the v3.15 line, per the independent admission contract.
 - dav1d 1.5.5 — commit 6c7bee685677fd997a431302be4fea8ea4017606 — independent decoder.
 - AV1 methodology: AOM CTC v7.0. Do not label AV2 CTC v8/v9 as AV1 CTC.
 
