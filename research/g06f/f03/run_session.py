@@ -1,0 +1,292 @@
+#!/usr/bin/env python3
+"""Compile and compare one-shot vs persistent CUDA session reuse on an idle V100."""
+import argparse
+import hashlib
+import json
+import os
+import resource
+import shutil
+import struct
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+RESEARCH = HERE.parents[1]
+REPO = HERE.parents[2]
+sys.path.insert(0, str(RESEARCH / "g06e"))
+sys.path.insert(0, str(RESEARCH / "g06b"))
+import inverse_scalar
+from driver import compile_kernel
+
+SCAN = [0, 1, 32, 64, 33, 2, 3, 34, 65, 96, 128, 97, 66, 35, 4, 5]
+IN = 5123
+OUT = 9218
+MAX_RSS = 2 * 1024 * 1024 * 1024
+MAX_GROUP_SECONDS = 120
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def file_digest(path):
+    return digest(Path(path).read_bytes())
+
+
+def run(command, timeout=120, check=True):
+    result = subprocess.run(command, capture_output=True, text=True, timeout=timeout)
+    if check and result.returncode:
+        raise RuntimeError("command failed: " + " ".join(map(str, command)) +
+                           "\nstdout:\n" + result.stdout[-4000:] +
+                           "\nstderr:\n" + result.stderr[-4000:])
+    return result
+
+
+def gpu_snapshot():
+    query = run([
+        "nvidia-smi",
+        "--query-gpu=name,utilization.gpu,memory.used",
+        "--format=csv,noheader,nounits",
+    ])
+    lines = [line.strip() for line in query.stdout.splitlines() if line.strip()]
+    if not lines:
+        raise RuntimeError("nvidia-smi returned no GPU")
+    first = [part.strip() for part in lines[0].split(",")]
+    if len(first) != 3:
+        raise RuntimeError("unexpected nvidia-smi query output: " + lines[0])
+    name, utilization, memory = first[0], int(first[1]), int(first[2])
+    processes = run([
+        "nvidia-smi",
+        "--query-compute-apps=pid,process_name,used_memory",
+        "--format=csv,noheader,nounits",
+    ], check=False)
+    active = [line.strip() for line in processes.stdout.splitlines() if line.strip()]
+    if utilization > 5 or memory > 512 or active:
+        raise RuntimeError(
+            f"GPU not idle; refusing to start. name={name}, util={utilization}%, "
+            f"memory={memory}MiB, compute_apps={active}"
+        )
+    return {"name": name, "utilization_percent": utilization,
+            "memory_used_mib": memory, "compute_apps": active}
+
+
+def make_descriptors(frames, blocks):
+    descriptors = []
+    flat_input = []
+    expected = []
+    for frame in range(frames):
+        for block in range(blocks):
+            plane = block % 3
+            size = 64 if plane == 0 else 32
+            ordinal = frame * blocks + block
+            coeff = [0] * 1024
+            for k, position in enumerate(SCAN):
+                q = ((frame * 13 + block * 7 + k * 5) % 17) - 8
+                if k == 0:
+                    q = ((frame + block * 3) % 9) - 4
+                coeff[position] = q
+            prediction = [
+                max(0, min(255, 128 + ((frame * 11 + block * 3 + x + 2 * y) % 31) - 15))
+                for y in range(size) for x in range(size)
+            ]
+            padded_prediction = prediction + [0] * (4096 - len(prediction))
+            flat_input.extend([size, 128, ordinal])
+            flat_input.extend(coeff)
+            flat_input.extend(padded_prediction)
+
+            result = inverse_scalar.inverse({
+                "size": size,
+                "qindex": 128,
+                "ordinal": ordinal,
+                "coeff": coeff,
+                "prediction": prediction,
+            })
+            if result.get("status") != "OK":
+                raise RuntimeError("independent E01 scalar reference rejected F03 input")
+            out = [0] * OUT
+            out[0] = ordinal
+            out[1] = 0
+            out[2:1026] = result["dequant"]
+            out[1026:1026 + size * size] = result["residual"]
+            out[5122:5122 + size * size] = result["recon"]
+            expected.extend(out)
+            descriptors.append({
+                "size": size,
+                "qindex": 128,
+                "ordinal": ordinal,
+                "coeff": coeff,
+                "prediction": prediction,
+            })
+    input_blob = struct.pack("<" + "i" * len(flat_input), *flat_input)
+    expected_blob = struct.pack("<" + "i" * len(expected), *expected)
+    return descriptors, input_blob, expected_blob
+
+
+def find_cuda_include(explicit):
+    if explicit:
+        path = Path(explicit)
+        if (path / "cuda.h").exists():
+            return path
+        raise RuntimeError("CUDA include path does not contain cuda.h")
+    candidates = [
+        Path("/usr/local/cuda/include"),
+        Path("/usr/local/cuda-12.4/include"),
+        Path("/home/cc/gpu-av1-native-driver.xwXamm/cuda_cudart-linux-x86_64-12.4.127-archive/include"),
+        Path("/usr/include"),
+    ]
+    for path in candidates:
+        if (path / "cuda.h").exists():
+            return path
+    result = run(["find", "/home/cc", "-name", "cuda.h", "-print", "-quit"], timeout=30, check=False)
+    if result.stdout.strip():
+        return Path(result.stdout.strip()).parent
+    raise RuntimeError("CUDA driver API header cuda.h not found")
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--work-dir", type=Path, default=Path.home() / "build/gpu-av1-f03")
+    parser.add_argument("--cuda-include", default=None)
+    parser.add_argument("--frames", nargs="+", type=int, default=[2, 3, 4])
+    parser.add_argument("--blocks-per-frame", type=int, default=36)
+    parser.add_argument("--max-group-seconds", type=int, default=MAX_GROUP_SECONDS)
+    parser.add_argument("--execute", action="store_true",
+                        help="actually use the V100; without this flag only compile and prepare inputs")
+    args = parser.parse_args()
+
+    if any(frame not in (2, 3, 4) for frame in args.frames):
+        parser.error("frames must be selected from 2, 3, 4")
+    if not 1 <= args.blocks_per_frame <= 128:
+        parser.error("blocks-per-frame must be in 1..128")
+    if args.max_group_seconds < 1 or args.max_group_seconds > MAX_GROUP_SECONDS:
+        parser.error("group time cap must be 1..120 seconds")
+
+    work = args.work_dir.expanduser().resolve()
+    work.mkdir(parents=True, exist_ok=True)
+    cuda_include = find_cuda_include(args.cuda_include)
+    cpp = HERE / "session.cpp"
+    kernel = RESEARCH / "g06e" / "inverse.cu"
+    cpp_binary = work / "session"
+    cubin_path = work / "inverse.cubin"
+
+    compile_start = time.monotonic()
+    source = kernel.read_bytes()
+    compile_stdout = []
+    from contextlib import redirect_stdout
+    import io
+    capture = io.StringIO()
+    with redirect_stdout(capture):
+        cubin = compile_kernel(source)
+    compile_stdout = capture.getvalue().strip().splitlines()
+    cubin_path.write_bytes(cubin)
+    nvrtc_receipt = json.loads(compile_stdout[-1]) if compile_stdout else {}
+    cpp_command = [
+        "g++", "-O3", "-std=c++17", "-Wall", "-Wextra",
+        "-I", str(cuda_include), str(cpp),
+        "-Wl,-l:libcuda.so.1", "-o", str(cpp_binary),
+    ]
+    build_result = run(cpp_command, timeout=120)
+    compile_ms = (time.monotonic() - compile_start) * 1000
+
+    source_receipts = {
+        "session_cpp_sha256": file_digest(cpp),
+        "inverse_cu_sha256": file_digest(kernel),
+        "inverse_scalar_sha256": file_digest(RESEARCH / "g06e" / "inverse_scalar.py"),
+        "driver_sha256": file_digest(RESEARCH / "g06b" / "driver.py"),
+        "cubin_sha256": digest(cubin),
+        "session_binary_sha256": file_digest(cpp_binary),
+    }
+    try:
+        head = run(["git", "-C", str(REPO), "rev-parse", "HEAD"], check=False).stdout.strip()
+    except Exception:
+        head = "unknown"
+
+    if not args.execute:
+        print(json.dumps({
+            "status": "PREPARED_NOT_EXECUTED",
+            "work_dir": str(work),
+            "cuda_include": str(cuda_include),
+            "nvrtc": nvrtc_receipt,
+            "compile_ms": compile_ms,
+            "source_head": head,
+            "sources": source_receipts,
+            "next_step": "rerun with --execute only after confirming the V100 is idle",
+        }, sort_keys=True))
+        return 0
+
+    group_start = time.monotonic()
+    reports = []
+    for frames in args.frames:
+        descriptors, input_blob, expected_blob = make_descriptors(frames, args.blocks_per_frame)
+        input_path = work / f"input-{frames}.bin"
+        expected_path = work / f"expected-{frames}.bin"
+        input_path.write_bytes(input_blob)
+        expected_path.write_bytes(expected_blob)
+        for mode in ("oneshot", "persistent"):
+            if time.monotonic() - group_start > args.max_group_seconds:
+                raise RuntimeError("bounded F03 comparison group exceeded its time cap")
+            before = gpu_snapshot()
+            output_path = work / f"output-{frames}-{mode}.bin"
+            started = time.monotonic()
+            result = run([
+                str(cpp_binary), str(cubin_path), str(input_path), str(output_path),
+                str(frames), str(args.blocks_per_frame), mode,
+            ], timeout=args.max_group_seconds)
+            run_wall_ms = (time.monotonic() - started) * 1000
+            report = json.loads(result.stdout.strip().splitlines()[-1])
+            if report.get("status") != "OK":
+                raise RuntimeError("CUDA session cleanup or execution failed: " + json.dumps(report))
+            actual = output_path.read_bytes()
+            if actual != expected_blob:
+                raise RuntimeError("CUDA output differs from the independent E01 scalar reference")
+            after = gpu_snapshot()
+            rss_kib = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
+            rss_bytes = rss_kib * 1024
+            if rss_bytes > MAX_RSS:
+                raise RuntimeError(f"child process RSS cap exceeded: {rss_bytes}")
+            if run_wall_ms > args.max_group_seconds * 1000:
+                raise RuntimeError("single F03 run exceeded bounded time cap")
+            reports.append({
+                **report,
+                "run_wall_ms": run_wall_ms,
+                "input_sha256": digest(input_blob),
+                "expected_sha256": digest(expected_blob),
+                "output_sha256": digest(actual),
+                "rss_peak_bytes": rss_bytes,
+                "gpu_before": before,
+                "gpu_after": after,
+                "exact_cpu_match": True,
+            })
+    group_wall_ms = (time.monotonic() - group_start) * 1000
+    if group_wall_ms > args.max_group_seconds * 1000:
+        raise RuntimeError("complete F03 comparison group exceeded 120s")
+    result = {
+        "schema": "gpu-av1-g06f-f03-session-comparison-v1",
+        "status": "PASS_EXACT_OUTPUT",
+        "source_head": head,
+        "work_dir": str(work),
+        "compile_ms": compile_ms,
+        "nvrtc": nvrtc_receipt,
+        "sources": source_receipts,
+        "frames": args.frames,
+        "blocks_per_frame": args.blocks_per_frame,
+        "group_wall_ms": group_wall_ms,
+        "max_group_seconds": args.max_group_seconds,
+        "reports": reports,
+    }
+    report_path = work / "comparison.json"
+    report_path.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    print(json.dumps({"status": result["status"], "report": str(report_path),
+                      "group_wall_ms": group_wall_ms, "runs": len(reports),
+                      "report_sha256": file_digest(report_path)}, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except Exception as error:
+        print(json.dumps({"status": "FAIL", "error": str(error)}), file=sys.stderr)
+        raise
