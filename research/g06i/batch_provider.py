@@ -47,6 +47,7 @@ class BatchMotion(ResidentMotion):
             start=time.perf_counter()
             for first in range(0,self.sb,CHUNK):
                 lanes=6*min(CHUNK,self.sb-first);out=self.extra[3]
+                d.memset(out,0,lanes*3*RS)
                 d.record(e[0],self.stream)
                 d.invoke(self.propose,lanes,128,[self.ps[0],self.ps[1],self.ps[3],*self.extra[:3],out,I(self.w),I(self.h),I(first)],self.stream)
                 d.record(e[1],self.stream)
