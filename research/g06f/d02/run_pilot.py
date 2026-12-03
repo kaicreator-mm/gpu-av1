@@ -11,6 +11,7 @@ def main():
     p.add_argument("--out-dir",type=pathlib.Path,required=True)
     p.add_argument("--clips",nargs="+",default=["natural","screen","texture","scene"])
     p.add_argument("--tracks",nargs="+",choices=["all-intra","low-delay"],default=["all-intra","low-delay"])
+    p.add_argument("--encoders",nargs="+",choices=["svt","aom"],default=["svt","aom"])
     a=p.parse_args()
     b=a.bin_dir.resolve(); out=a.out_dir.resolve();out.mkdir(parents=True,exist_ok=True)
     rows=[]; failures=[]
@@ -24,7 +25,7 @@ def main():
         src=(a.input_dir/(clip+".yuv")).resolve()
         assert src.stat().st_size==294912
         for track in a.tracks:
-            for enc in ("svt","aom"):
+            for enc in a.encoders:
                 for qp in (20,30,40,50):
                     name=f"{clip}-{track}-{enc}-{qp}"
                     v=out/(name+".ivf"); w=out/(name+"-repeat.ivf")
@@ -35,7 +36,7 @@ def main():
                         else:
                             cmd=[b/"aomenc","--ivf","--i420","--width=192","--height=256","--fps=30/1","--limit=4","--threads=1","--lag-in-frames=0","--end-usage=q",f"--cq-level={qp}","-o",v,src]
                             if track=="all-intra": cmd+=["--usage=2","--cpu-used=8"]
-                            else: cmd+=["--usage=1","--cpu-used=8","--kf-min-dist=4","--kf-max-dist=4","--enable-auto-alt-ref=0"]
+                            else: cmd+=["--usage=1","--cpu-used=8","--kf-min-dist=4","--kf-max-dist=4","--auto-alt-ref=0"]
                         ms=run(cmd,out/(name+".encode.log"))
                         run([w if x==v else x for x in cmd],out/(name+".repeat.log"))
                         if v.read_bytes()!=w.read_bytes(): raise RuntimeError("nondeterministic repeated encode")
