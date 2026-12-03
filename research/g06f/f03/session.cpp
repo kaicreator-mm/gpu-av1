@@ -1,5 +1,6 @@
 // G06-F F03: persistent codec-owned CUDA session for the accepted E01 inverse kernel.
 #include <cuda.h>
+#include "coordinator.hpp"
 #include <algorithm>
 #include <chrono>
 #include <cstdint>
@@ -105,6 +106,7 @@ struct SessionStats {
     int cc_minor = 0;
     std::string device_name;
     unsigned cleanup_errors = 0;
+    std::string first_cleanup_error;
     bool quarantined = false;
 };
 
@@ -254,13 +256,13 @@ public:
         if (context_) {
             const CUresult current = cuCtxSetCurrent(context_);
             if (current != CUDA_SUCCESS) {
-                ++stats_.cleanup_errors;
+                record_cleanup(current, "cuCtxSetCurrent");
                 synchronized = false;
             }
             if (synchronized && work_started_) {
                 const CUresult sync = cuCtxSynchronize();
                 if (sync != CUDA_SUCCESS) {
-                    ++stats_.cleanup_errors;
+                    record_cleanup(sync, "cuCtxSynchronize");
                     synchronized = false;
                 }
             }
@@ -270,7 +272,7 @@ public:
                 release_pinned_resources();
                 const CUresult destroy = cuCtxDestroy(context_);
                 if (destroy != CUDA_SUCCESS) {
-                    ++stats_.cleanup_errors;
+                    record_cleanup(destroy, "cuCtxDestroy");
                     stats_.quarantined = true;
                 } else {
                     context_ = nullptr;
@@ -283,7 +285,7 @@ public:
                     context_ = nullptr;
                     release_pinned_resources();
                 } else {
-                    ++stats_.cleanup_errors;
+                    record_cleanup(destroy, "cuCtxDestroy");
                     stats_.quarantined = true;
                 }
             }
@@ -299,6 +301,12 @@ public:
     }
 
 private:
+    void record_cleanup(CUresult code, const char* operation) {
+        ++stats_.cleanup_errors;
+        if (stats_.first_cleanup_error.empty())
+            stats_.first_cleanup_error = cuda_error(code, operation);
+    }
+
     void open(const std::vector<unsigned char>& cubin) {
         const auto start = Clock::now();
         check(cuInit(0), "cuInit");
@@ -330,13 +338,6 @@ private:
         check(cuEventCreate(&d2h_start_, CU_EVENT_DEFAULT), "cuEventCreate(d2h_start)");
         check(cuEventCreate(&d2h_end_, CU_EVENT_DEFAULT), "cuEventCreate(d2h_end)");
 
-        check(cuMemHostAlloc(&host_input_, input_bytes_, CU_MEMHOSTALLOC_PORTABLE),
-              "cuMemHostAlloc(input)");
-        check(cuMemHostAlloc(&host_output_, output_bytes_, CU_MEMHOSTALLOC_PORTABLE),
-              "cuMemHostAlloc(output)");
-        check(cuMemAlloc(&device_input_, input_bytes_), "cuMemAlloc(input)");
-        check(cuMemAlloc(&device_output_, output_bytes_), "cuMemAlloc(output)");
-
         check(cuFuncGetAttribute(&stats_.local_bytes_per_thread,
                                  CU_FUNC_ATTRIBUTE_LOCAL_SIZE_BYTES, function_),
               "cuFuncGetAttribute(local)");
@@ -351,23 +352,30 @@ private:
         if (stats_.device_bytes + stats_.scratch_bound_bytes > kDeviceCap ||
             stats_.pinned_bytes > kPinnedCap)
             throw std::runtime_error("aggregate #17 CUDA memory cap exceeded");
+        check(cuMemHostAlloc(&host_input_, input_bytes_, CU_MEMHOSTALLOC_PORTABLE),
+              "cuMemHostAlloc(input)");
+        check(cuMemHostAlloc(&host_output_, output_bytes_, CU_MEMHOSTALLOC_PORTABLE),
+              "cuMemHostAlloc(output)");
+        check(cuMemAlloc(&device_input_, input_bytes_), "cuMemAlloc(input)");
+        check(cuMemAlloc(&device_output_, output_bytes_), "cuMemAlloc(output)");
+
         stats_.open_ms = elapsed_ms(start, Clock::now());
     }
 
     void release_device_resources() {
         if (device_output_) {
             const CUresult rc = cuMemFree(device_output_);
-            if (rc != CUDA_SUCCESS) ++stats_.cleanup_errors;
+            if (rc != CUDA_SUCCESS) record_cleanup(rc, "cuMemFree(device_output_)");
             device_output_ = 0;
         }
         if (device_input_) {
             const CUresult rc = cuMemFree(device_input_);
-            if (rc != CUDA_SUCCESS) ++stats_.cleanup_errors;
+            if (rc != CUDA_SUCCESS) record_cleanup(rc, "cuMemFree(device_input_)");
             device_input_ = 0;
         }
         if (module_) {
             const CUresult rc = cuModuleUnload(module_);
-            if (rc != CUDA_SUCCESS) ++stats_.cleanup_errors;
+            if (rc != CUDA_SUCCESS) record_cleanup(rc, "cuModuleUnload(module_)");
             module_ = nullptr;
         }
         if (h2d_start_) destroy_event(h2d_start_);
@@ -380,26 +388,26 @@ private:
         if (d2h_end_) destroy_event(d2h_end_);
         if (stream_) {
             const CUresult rc = cuStreamDestroy(stream_);
-            if (rc != CUDA_SUCCESS) ++stats_.cleanup_errors;
+            if (rc != CUDA_SUCCESS) record_cleanup(rc, "cuStreamDestroy(stream_)");
             stream_ = nullptr;
         }
     }
 
     void destroy_event(CUevent& event) {
         const CUresult rc = cuEventDestroy(event);
-        if (rc != CUDA_SUCCESS) ++stats_.cleanup_errors;
+        if (rc != CUDA_SUCCESS) record_cleanup(rc, "cuEventDestroy(event)");
         event = nullptr;
     }
 
     void release_pinned_resources() {
         if (host_output_) {
             const CUresult rc = cuMemFreeHost(host_output_);
-            if (rc != CUDA_SUCCESS) ++stats_.cleanup_errors;
+            if (rc != CUDA_SUCCESS) record_cleanup(rc, "cuMemFreeHost(host_output_)");
             host_output_ = nullptr;
         }
         if (host_input_) {
             const CUresult rc = cuMemFreeHost(host_input_);
-            if (rc != CUDA_SUCCESS) ++stats_.cleanup_errors;
+            if (rc != CUDA_SUCCESS) record_cleanup(rc, "cuMemFreeHost(host_input_)");
             host_input_ = nullptr;
         }
     }
@@ -552,6 +560,7 @@ std::vector<std::string> run_contract_controls(
         passed.push_back("idempotent_close");
     }
 
+#ifdef GPU_AV1_F03_TESTING
     {
         CodecSession uncertain(cubin, 1, 0, 11);
         uncertain.invalidate_context_for_test();
@@ -560,6 +569,7 @@ std::vector<std::string> run_contract_controls(
             throw std::runtime_error("unknown teardown was not quarantined");
         passed.push_back("unknown_teardown_quarantined");
     }
+#endif
 
     {
         CodecSession abandoned(cubin, 1, 0, 9);
@@ -633,40 +643,33 @@ int main(int argc, char** argv) {
         unsigned launches = 0;
 
         const auto session_start = Clock::now();
-        if (mode == "persistent") {
-            CodecSession session(cubin, blocks, 0, 1);
-            totals = session.stats();
-            open_ms_total += totals.open_ms;
-            for (unsigned frame = 0; frame < frames; ++frame) {
-                const auto* in = input.data() + static_cast<std::size_t>(frame) * input_per_frame;
-                auto* out = output.data() + static_cast<std::size_t>(frame) * output_per_frame;
-                auto ticket = session.submit(frame, 1, in, input_per_frame, metrics[frame]);
-                session.wait(ticket, 1, out, output_per_frame, metrics[frame]);
-                ++launches;
-            }
-            const auto closed = session.close();
-            close_ms_total += closed.close_ms;
-            cleanup_errors += closed.cleanup_errors;
-            quarantined = quarantined || closed.quarantined;
-        } else {
-            for (unsigned frame = 0; frame < frames; ++frame) {
-                CodecSession session(cubin, blocks, frame, 1);
+        const bool persistent = mode == "persistent";
+        double session_wall_ms = 0;
+        run_and_publish(persistent ? 1u : frames,
+            [&](unsigned group) {
+                const unsigned first = persistent ? 0u : group;
+                const unsigned end = persistent ? frames : group + 1;
+                CodecSession session(cubin, blocks, first, 1);
                 const auto opened = session.stats();
-                if (frame == 0) totals = opened;
+                if (group == 0) totals = opened;
                 open_ms_total += opened.open_ms;
-                const auto* in = input.data() + static_cast<std::size_t>(frame) * input_per_frame;
-                auto* out = output.data() + static_cast<std::size_t>(frame) * output_per_frame;
-                auto ticket = session.submit(frame, 1, in, input_per_frame, metrics[frame]);
-                session.wait(ticket, 1, out, output_per_frame, metrics[frame]);
-                ++launches;
+                for (unsigned frame = first; frame < end; ++frame) {
+                    const auto* in = input.data() + static_cast<std::size_t>(frame) * input_per_frame;
+                    auto* out = output.data() + static_cast<std::size_t>(frame) * output_per_frame;
+                    auto ticket = session.submit(frame, 1, in, input_per_frame, metrics[frame]);
+                    session.wait(ticket, 1, out, output_per_frame, metrics[frame]);
+                    ++launches;
+                }
                 const auto closed = session.close();
                 close_ms_total += closed.close_ms;
                 cleanup_errors += closed.cleanup_errors;
                 quarantined = quarantined || closed.quarantined;
-            }
-        }
-        const double session_wall_ms = elapsed_ms(session_start, Clock::now());
-        write_ints(output_path, output);
+                return closed;
+            },
+            [&] {
+                session_wall_ms = elapsed_ms(session_start, Clock::now());
+                write_ints(output_path, output);
+            });
 
         std::cout << std::fixed << std::setprecision(6);
         std::cout << "{\"status\":\"" << ((cleanup_errors == 0 && !quarantined) ? "OK" : "CLEANUP_FAILURE")
