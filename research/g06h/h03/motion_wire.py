@@ -1,0 +1,125 @@
+"""Actual H03 single-LAST integer-motion AC inter, CPU search first."""
+import ctypes as C
+import itertools
+import math
+from bisect import bisect_left
+import ac_wire as ac
+import inter_wire as inter
+import dc_wire as dc
+import mv_contract as mv
+
+def rate(cdf,s):
+    return -math.log2((cdf[s]-(cdf[s-1] if s else 0))/32768.0)
+
+class MotionEncoder:
+    def __init__(self,library):
+        self.lib=C.CDLL(str(library))
+        self.search=self.lib.search_top2
+        self.search.argtypes=[C.c_void_p,C.c_void_p,C.c_int,C.c_int,C.c_int,C.POINTER(C.c_int64)]
+        self.search.restype=C.c_int
+
+    def candidates(self,raw,ref):
+        ac.need(type(raw) is bytes and type(ref) is bytes and len(raw)==len(ref)==73728,"motion input")
+        a=C.create_string_buffer(raw);b=C.create_string_buffer(ref);out=(C.c_int64*72)()
+        ac.need(self.search(a,b,192,256,16,out)==0,"native motion search failed")
+        result=[]
+        for i in range(12):
+            z,valid,dx,dy,e,count=out[i*6:i*6+6]
+            x,y=i%3,i//3
+            expected=sum(mv.legal((8*v,8*u),x,y,192,256) for u in range(-16,17,2) for v in range(-16,17,2))
+            ac.need(0<=z<=399513600 and valid==int(expected>1) and count==expected,"motion count/zero")
+            m=(8*dy,8*dx)
+            if valid:ac.need(m!=mv.ZERO and mv.legal(m,x,y,192,256) and 0<=e<=399513600,"motion nonzero")
+            else:ac.need((m,e)==(mv.ZERO,-1),"motion sentinel")
+            result.append((mv.ZERO,m) if valid else (mv.ZERO,))
+        return result
+
+    @staticmethod
+    def plane_candidates(native,src,pred,n,p,bx,by,index,above,left,ad,ld):
+        avg=sum(a-b for a,b in zip(src,pred))/len(src)
+        levels=inter.LEVELS[n];j=bisect_left(levels,(avg,-10000))
+        pairs=set(levels[max(0,j-2):min(len(levels),j+3)]+[(0,0)])
+        err,_,q,r=native.inter_score(n,src,pred,pairs)
+        anchor=[q]+[0]*1023;ordinal=index*36+(by*3+bx)*3+p
+        def desc(v):return dict(size=n,qindex=128,ordinal=ordinal,coeff=v,prediction=pred)
+        base=native.candidates([desc(anchor)])[0]
+        ac.need(base["status"]=="OK" and base["ordinal"]==ordinal,"DC result")
+        ac.need(base["recon"]==[dc.clip(a+r,0,255) for a in pred] and native.sse(n,src,base["recon"])==err,"DC parity")
+        full=native.project_coeff(n,src,base["recon"],q)
+        short=[0]*1024
+        for pos in ac.SCAN[:5]:short[pos]=full[pos]
+        vectors=[]
+        for v in (short,full):
+            if v!=anchor and v not in vectors:vectors.append(v)
+        results=native.candidates([desc(v) for v in vectors]) if vectors else []
+        ac.need(len(results)==len(vectors),"candidate count")
+        choices=[]
+        for v,o in zip([anchor]+vectors,[base]+results):
+            ac.need(o["ordinal"]==ordinal and o["status"] in ("OK","NONCONFORMING_ARITHMETIC"),"candidate result")
+            if o["status"]!="OK":continue
+            s=native.sse(n,src,o["recon"])
+            if s>err:continue
+            bits=ac.estimate_txb_bits(v,p,bx,by,index,above,left,ad,ld)
+            choices.append(dict(coeff=v,sse=s,bits=bits,recon=o["recon"],size=n,plane=p,
+                dc_q=q,sse_dc=err,prediction_sha256=inter.sha(bytes(pred))))
+        ac.need(choices,"no conforming residual")
+        return choices
+
+    def frame(self,raw,reference,index,native):
+        ac.need(native.geometry==(192,256),"motion profile")
+        candidates=self.candidates(raw,reference)
+        rows=[];blocks=[];out=bytearray(73728);committed={}
+        above=[[0]*3 for _ in range(3)];ad=[[0]*3 for _ in range(3)];askip=[0]*3
+        for by in range(4):
+            left=[0]*3;ld=[0]*3;lskip=0
+            for bx in range(3):
+                info=mv.stack(committed,bx,by);sc=askip[bx]+lskip
+                best=None
+                for vector in candidates[by*3+bx]:
+                    mode_rows=mv.mode_symbols(info,vector)
+                    mode_bits=sum(rate(r["cdf"],r["value"]) for r in mode_rows)
+                    planes=[];offsets_all=[]
+                    for p,n in enumerate((64,32,32)):
+                        w=192 if p==0 else 96;off=(0,49152,61440)[p]
+                        scale=1 if p==0 else 2
+                        dx,dy=vector[1]//(8*scale),vector[0]//(8*scale)
+                        offsets=[off+(by*n+j)*w+bx*n for j in range(n)]
+                        src=[v for i in offsets for v in raw[i:i+n]]
+                        pred=[v for i in offsets for v in reference[i+dy*w+dx:i+dy*w+dx+n]]
+                        planes.append(self.plane_candidates(native,src,pred,n,p,bx,by,index,above,left,ad,ld))
+                        offsets_all.append(offsets)
+                    # Evaluate the full block skip and mode cost; coefficient contexts
+                    # are separate by plane and depend only on previously committed blocks.
+                    for group in itertools.product(*planes):
+                        skip=int(not any(any(c["coeff"]) for c in group))
+                        bits=mode_bits+rate(dc.SKIP[sc],skip)+(0 if skip else sum(c["bits"] for c in group))
+                        sse=sum(c["sse"] for c in group)
+                        key=(sse+ac.RD_LAMBDA*bits,bits,sse,vector,tuple(tuple(c["coeff"]) for c in group))
+                        if best is None or key<best[0]:best=(key,vector,mode_rows,skip,group,offsets_all)
+                key,vector,mode_rows,skip,group,offsets_all=best
+                ac.append_symbol(rows,"partition",0,dc.PART,index,bx,by,-1,0)
+                ac.append_symbol(rows,"skip",skip,dc.SKIP[sc],index,bx,by,-1,sc)
+                rc=2 if bx or by else 1
+                for field,s,c,ctx in [("is_inter",1,806,0),("single_ref_p1",0,inter.SINGLE_REF[rc][0],rc),
+                    ("single_ref_p3",0,inter.SINGLE_REF[rc][2],rc),("single_ref_p4",0,inter.SINGLE_REF[rc][3],rc)]:
+                    ac.append_symbol(rows,field,s,(c,32768),index,bx,by,-1,ctx)
+                for r in mode_rows:
+                    ctx=r["context"]
+                    ac.append_symbol(rows,r["field"],r["value"],r["cdf"],index,bx,by,-1,ctx if type(ctx) is int else ctx[1])
+                askip[bx]=lskip=skip;txb=[];reports=[]
+                for p,(c,offsets) in enumerate(zip(group,offsets_all)):
+                    n=c["size"];v=c["coeff"]
+                    ac.validate_coeff(v)
+                    for j,i in enumerate(offsets):out[i:i+n]=bytes(c["recon"][j*n:(j+1)*n])
+                    if skip:above[p][bx]=left[p]=ad[p][bx]=ld[p]=0
+                    else:txb.append(dict(plane=p,**ac.encode_txb(v,p,bx,by,index,above,left,ad,ld,rows)))
+                    reports.append(dict(plane=p,size=n,nonzero=[[pos,v[pos]] for pos in ac.SCAN if v[pos]],
+                        sse=c["sse"],prediction_sha256=c["prediction_sha256"]))
+                mode="GLOBALMV" if vector==mv.ZERO else "NEWMV"
+                committed[bx,by]=(mode,vector)
+                blocks.append(dict(x=bx,y=by,mode=mode,mv=list(vector),pred_mv=list(info["pred"]),
+                    new_ctx=info["new_ctx"],drl_ctx=info["drl"][0] if info["num"]>1 else None,
+                    skip=skip,skip_context=sc,planes=reports,txb=txb))
+        ac.need(len(rows)<=10536,"motion symbol cap")
+        tile,ledger=ac.entropy(rows)
+        return tile,bytes(out),dict(blocks=blocks,tile=ledger,reference_sha256=inter.sha(reference))
