@@ -1,0 +1,3894 @@
+{
+  "motion_sha256": "258ab631ac36b64e615847c1cfde8d56e46ee24a1e0afbe9e1abfaa3040bdecd",
+  "native_sha256": "2de2d79dae197ebce5925219c54641c6771243717032bcdca0e3f88a32cd78aa",
+  "regression": {
+    "ivf": "72688a760077bb98e28e0101b1ecd0b0e8b99bb62934b1f8a524e78a115305df",
+    "recon": "6c829d40c92f419c7fd0fcf0d67795ecaf6812461bf30ca8b71d957a5dac8a39"
+  },
+  "rows": [
+    {
+      "case": "translation3",
+      "input_sha256": "1fe83bfb83c306982abc2c4db0bfd2c5fade0eac818e46aba5c4a25cb6469140",
+      "variants": {
+        "identity": {
+          "bytes": 10558,
+          "frames": [
+            {
+              "arrival": "2123/187500",
+              "generation": 1,
+              "index": 0,
+              "packet_bytes": 4246,
+              "presentation": "4363/5445",
+              "ratio": 112.58245785487418,
+              "recon_sha256": "786d40acc09c50ed4493801bcdebd71eb545e0d1ffc191d7b4cf9d5504778d16",
+              "reference_sha256": null,
+              "removal": "7/9",
+              "slots": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "stats": {
+                "eob": 16,
+                "high_mixed": 57,
+                "max_ac": 63,
+                "max_dc": 163,
+                "mixed": 179,
+                "nonzero": 179,
+                "symbols": 17662
+              },
+              "type": 0
+            },
+            {
+              "arrival": "3499/187500",
+              "generation": 1,
+              "index": 1,
+              "packet_bytes": 2752,
+              "presentation": "9089/10890",
+              "ratio": 175.7437070938215,
+              "recon_sha256": "c149c6eb978929008a49db054745541531916a7821ffe1d39f3a44a38a34b627",
+              "reference_sha256": "786d40acc09c50ed4493801bcdebd71eb545e0d1ffc191d7b4cf9d5504778d16",
+              "removal": "4363/5445",
+              "slots": [
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "stats": {
+                "eob": 16,
+                "high_mixed": 0,
+                "max_ac": 25,
+                "max_dc": 9,
+                "mixed": 110,
+                "nonzero": 114,
+                "symbols": 8618
+              },
+              "type": 1
+            },
+            {
+              "arrival": "1049/37500",
+              "generation": 1,
+              "index": 2,
+              "packet_bytes": 3492,
+              "presentation": "4726/5445",
+              "ratio": 137.0612730517549,
+              "recon_sha256": "e9537b45a5303a41c3f172e6ada202554e0274d85e4ecf6bdee03947596b61a3",
+              "reference_sha256": "c149c6eb978929008a49db054745541531916a7821ffe1d39f3a44a38a34b627",
+              "removal": "499/605",
+              "slots": [
+                2,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "stats": {
+                "eob": 16,
+                "high_mixed": 0,
+                "max_ac": 33,
+                "max_dc": 16,
+                "mixed": 160,
+                "nonzero": 160,
+                "symbols": 11497
+              },
+              "type": 1
+            }
+          ],
+          "ivf_sha256": "1f3eb79c50b0a5347e384c6ca21c160a0c0dfed839bd0fb44e47ad4c2d600766",
+          "j": 255689891,
+          "joint0": 0,
+          "limits": {
+            "display_rate": 7372800,
+            "max_decode_rate": 10454400,
+            "peak_buffer_bits": 83920,
+            "peak_pool": 3
+          },
+          "nonzero_mv": 0,
+          "recon_sha256": "670a655728f932f557d9238ebb9feb02dbd58ef57572f3981ed718463cf0f8cf",
+          "sse": 244878499
+        },
+        "motion": {
+          "bytes": 6137,
+          "frames": [
+            {
+              "arrival": "2123/187500",
+              "generation": 1,
+              "index": 0,
+              "packet_bytes": 4246,
+              "presentation": "4363/5445",
+              "ratio": 112.58245785487418,
+              "recon_sha256": "786d40acc09c50ed4493801bcdebd71eb545e0d1ffc191d7b4cf9d5504778d16",
+              "reference_sha256": null,
+              "removal": "7/9",
+              "slots": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "stats": {
+                "eob": 16,
+                "high_mixed": 57,
+                "max_ac": 63,
+                "max_dc": 163,
+                "mixed": 179,
+                "nonzero": 179,
+                "symbols": 17662
+              },
+              "type": 0
+            },
+            {
+              "arrival": "819/62500",
+              "generation": 1,
+              "index": 1,
+              "packet_bytes": 668,
+              "presentation": "9089/10890",
+              "ratio": 856.5055762081785,
+              "recon_sha256": "0a5a33a8be423f375f893bca6d6326f25acb9d2665a67aadbfce930961aa8c5c",
+              "reference_sha256": "786d40acc09c50ed4493801bcdebd71eb545e0d1ffc191d7b4cf9d5504778d16",
+              "removal": "4363/5445",
+              "slots": [
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "stats": {
+                "eob": 16,
+                "high_mixed": 0,
+                "max_ac": 21,
+                "max_dc": 12,
+                "mixed": 26,
+                "motion": [
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      0,
+                      16
+                    ],
+                    "new_ctx": 0,
+                    "pred_mv": [
+                      0,
+                      0
+                    ],
+                    "x": 0,
+                    "y": 0
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      0,
+                      32
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      0,
+                      16
+                    ],
+                    "x": 1,
+                    "y": 0
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      0,
+                      48
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      0,
+                      32
+                    ],
+                    "x": 2,
+                    "y": 0
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      0,
+                      32
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      0,
+                      48
+                    ],
+                    "x": 3,
+                    "y": 0
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      0,
+                      32
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      0,
+                      32
+                    ],
+                    "x": 4,
+                    "y": 0
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      0,
+                      32
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      0,
+                      32
+                    ],
+                    "x": 5,
+                    "y": 0
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      0,
+                      32
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      0,
+                      32
+                    ],
+                    "x": 6,
+                    "y": 0
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      0,
+                      32
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      0,
+                      32
+                    ],
+                    "x": 7,
+                    "y": 0
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      0,
+                      32
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      0,
+                      32
+                    ],
+                    "x": 8,
+                    "y": 0
+                  },
+                  {
+                    "mode": "GLOBALMV",
+                    "mv": [
+                      0,
+                      0
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      0,
+                      32
+                    ],
+                    "x": 9,
+                    "y": 0
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      0,
+                      16
+                    ],
+                    "x": 0,
+                    "y": 1
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      0,
+                      32
+                    ],
+                    "x": 1,
+                    "y": 1
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      0,
+                      48
+                    ],
+                    "x": 2,
+                    "y": 1
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      0,
+                      32
+                    ],
+                    "x": 3,
+                    "y": 1
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      0,
+                      32
+                    ],
+                    "x": 4,
+                    "y": 1
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      0,
+                      32
+                    ],
+                    "x": 5,
+                    "y": 1
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      0,
+                      32
+                    ],
+                    "x": 6,
+                    "y": 1
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      0,
+                      32
+                    ],
+                    "x": 7,
+                    "y": 1
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      0,
+                      32
+                    ],
+                    "x": 8,
+                    "y": 1
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -16,
+                      0
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      0,
+                      0
+                    ],
+                    "x": 9,
+                    "y": 1
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 0,
+                    "y": 2
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 1,
+                    "y": 2
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 2,
+                    "y": 2
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 3,
+                    "y": 2
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 4,
+                    "y": 2
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 5,
+                    "y": 2
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 6,
+                    "y": 2
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 7,
+                    "y": 2
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 8,
+                    "y": 2
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -16,
+                      0
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 9,
+                    "y": 2
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 0,
+                    "y": 3
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 1,
+                    "y": 3
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 2,
+                    "y": 3
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 3,
+                    "y": 3
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 4,
+                    "y": 3
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 5,
+                    "y": 3
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 6,
+                    "y": 3
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 7,
+                    "y": 3
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 8,
+                    "y": 3
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -16,
+                      0
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 9,
+                    "y": 3
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 0,
+                    "y": 4
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 1,
+                    "y": 4
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 2,
+                    "y": 4
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 3,
+                    "y": 4
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 4,
+                    "y": 4
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 5,
+                    "y": 4
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 6,
+                    "y": 4
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 7,
+                    "y": 4
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 8,
+                    "y": 4
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -16,
+                      0
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 9,
+                    "y": 4
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 0,
+                    "y": 5
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 1,
+                    "y": 5
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 2,
+                    "y": 5
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 3,
+                    "y": 5
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 4,
+                    "y": 5
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 5,
+                    "y": 5
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 6,
+                    "y": 5
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 7,
+                    "y": 5
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 8,
+                    "y": 5
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -16,
+                      0
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 9,
+                    "y": 5
+                  }
+                ],
+                "nonzero": 37,
+                "symbols": 2113
+              },
+              "type": 1
+            },
+            {
+              "arrival": "2023/125000",
+              "generation": 1,
+              "index": 2,
+              "packet_bytes": 1155,
+              "presentation": "4726/5445",
+              "ratio": 449.5609756097561,
+              "recon_sha256": "d0f7a8ea032c10d06ac1c0e0e3025fde2a14f19d8fd674380934132bafbda660",
+              "reference_sha256": "0a5a33a8be423f375f893bca6d6326f25acb9d2665a67aadbfce930961aa8c5c",
+              "removal": "499/605",
+              "slots": [
+                2,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "stats": {
+                "eob": 16,
+                "high_mixed": 0,
+                "max_ac": 33,
+                "max_dc": 18,
+                "mixed": 45,
+                "motion": [
+                  {
+                    "mode": "GLOBALMV",
+                    "mv": [
+                      0,
+                      0
+                    ],
+                    "new_ctx": 0,
+                    "pred_mv": [
+                      0,
+                      0
+                    ],
+                    "x": 0,
+                    "y": 0
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      80,
+                      -112
+                    ],
+                    "new_ctx": 3,
+                    "pred_mv": [
+                      0,
+                      0
+                    ],
+                    "x": 1,
+                    "y": 0
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      80,
+                      -96
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 2,
+                    "y": 0
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      80,
+                      -112
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      80,
+                      -96
+                    ],
+                    "x": 3,
+                    "y": 0
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      80,
+                      -112
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 4,
+                    "y": 0
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      80,
+                      -112
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 5,
+                    "y": 0
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      80,
+                      -112
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 6,
+                    "y": 0
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      80,
+                      -112
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 7,
+                    "y": 0
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      80,
+                      -112
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 8,
+                    "y": 0
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      64,
+                      -96
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 9,
+                    "y": 0
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      0
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      0,
+                      0
+                    ],
+                    "x": 0,
+                    "y": 1
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      80,
+                      -112
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 1,
+                    "y": 1
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      80,
+                      -112
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 2,
+                    "y": 1
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      80,
+                      -112
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 3,
+                    "y": 1
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      80,
+                      -112
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 4,
+                    "y": 1
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      80,
+                      -112
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 5,
+                    "y": 1
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      80,
+                      -112
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 6,
+                    "y": 1
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      80,
+                      -112
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 7,
+                    "y": 1
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      80,
+                      -112
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 8,
+                    "y": 1
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      80,
+                      -112
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 9,
+                    "y": 1
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      0
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      32,
+                      0
+                    ],
+                    "x": 0,
+                    "y": 2
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      80,
+                      -112
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 1,
+                    "y": 2
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      80,
+                      -112
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 2,
+                    "y": 2
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      80,
+                      -112
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 3,
+                    "y": 2
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      80,
+                      -112
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 4,
+                    "y": 2
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      80,
+                      -112
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 5,
+                    "y": 2
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      80,
+                      -112
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 6,
+                    "y": 2
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      80,
+                      -112
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 7,
+                    "y": 2
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      80,
+                      -112
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 8,
+                    "y": 2
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      64,
+                      -96
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 9,
+                    "y": 2
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      64,
+                      0
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      32,
+                      0
+                    ],
+                    "x": 0,
+                    "y": 3
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      80,
+                      -112
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 1,
+                    "y": 3
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      80,
+                      -112
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 2,
+                    "y": 3
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      80,
+                      -112
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 3,
+                    "y": 3
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      80,
+                      -112
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 4,
+                    "y": 3
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      80,
+                      -112
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 5,
+                    "y": 3
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      80,
+                      -112
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 6,
+                    "y": 3
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      80,
+                      -112
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 7,
+                    "y": 3
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      80,
+                      -112
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 8,
+                    "y": 3
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      80,
+                      -112
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 9,
+                    "y": 3
+                  },
+                  {
+                    "mode": "GLOBALMV",
+                    "mv": [
+                      0,
+                      0
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      64,
+                      0
+                    ],
+                    "x": 0,
+                    "y": 4
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      80,
+                      -112
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 1,
+                    "y": 4
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      80,
+                      -112
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 2,
+                    "y": 4
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      80,
+                      -112
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 3,
+                    "y": 4
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      80,
+                      -112
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 4,
+                    "y": 4
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      80,
+                      -112
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 5,
+                    "y": 4
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      80,
+                      -112
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 6,
+                    "y": 4
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      80,
+                      -112
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 7,
+                    "y": 4
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      80,
+                      -112
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 8,
+                    "y": 4
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      80,
+                      -112
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 9,
+                    "y": 4
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      0,
+                      16
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      0,
+                      0
+                    ],
+                    "x": 0,
+                    "y": 5
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      0,
+                      -32
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 1,
+                    "y": 5
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -64,
+                      128
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 2,
+                    "y": 5
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      0,
+                      -16
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 3,
+                    "y": 5
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      0,
+                      -32
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 4,
+                    "y": 5
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -64,
+                      128
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 5,
+                    "y": 5
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      0,
+                      -48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 6,
+                    "y": 5
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -64,
+                      128
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 7,
+                    "y": 5
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -64,
+                      128
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 8,
+                    "y": 5
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      0,
+                      -16
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      80,
+                      -112
+                    ],
+                    "x": 9,
+                    "y": 5
+                  }
+                ],
+                "nonzero": 54,
+                "symbols": 3744
+              },
+              "type": 1
+            }
+          ],
+          "ivf_sha256": "e612f314928c9d7e49601b3068a3e491f5ead5c243aa2783da6ca837b9a6f5aa",
+          "j": 208937884,
+          "joint0": 82,
+          "limits": {
+            "display_rate": 7372800,
+            "max_decode_rate": 10454400,
+            "peak_buffer_bits": 48552,
+            "peak_pool": 3
+          },
+          "nonzero_mv": 117,
+          "recon_sha256": "4a0d592cc040098c71dd7537f635bfbfc14f6848c651d3e66a53361570ed59ec",
+          "sse": 202653596
+        }
+      }
+    },
+    {
+      "case": "reset4",
+      "input_sha256": "d03c56372fc80020a6bac6642ca98852d23920b2d40bb654368ab292684f8b7e",
+      "variants": {
+        "identity": {
+          "bytes": 14042,
+          "frames": [
+            {
+              "arrival": "2123/187500",
+              "generation": 1,
+              "index": 0,
+              "packet_bytes": 4246,
+              "presentation": "4363/5445",
+              "ratio": 112.58245785487418,
+              "recon_sha256": "786d40acc09c50ed4493801bcdebd71eb545e0d1ffc191d7b4cf9d5504778d16",
+              "reference_sha256": null,
+              "removal": "7/9",
+              "slots": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "stats": {
+                "eob": 16,
+                "high_mixed": 57,
+                "max_ac": 63,
+                "max_dc": 163,
+                "mixed": 179,
+                "nonzero": 179,
+                "symbols": 17662
+              },
+              "type": 0
+            },
+            {
+              "arrival": "3499/187500",
+              "generation": 1,
+              "index": 1,
+              "packet_bytes": 2752,
+              "presentation": "9089/10890",
+              "ratio": 175.7437070938215,
+              "recon_sha256": "c149c6eb978929008a49db054745541531916a7821ffe1d39f3a44a38a34b627",
+              "reference_sha256": "786d40acc09c50ed4493801bcdebd71eb545e0d1ffc191d7b4cf9d5504778d16",
+              "removal": "4363/5445",
+              "slots": [
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "stats": {
+                "eob": 16,
+                "high_mixed": 0,
+                "max_ac": 25,
+                "max_dc": 9,
+                "mixed": 110,
+                "nonzero": 114,
+                "symbols": 8618
+              },
+              "type": 1
+            },
+            {
+              "arrival": "11221/375000",
+              "generation": 2,
+              "index": 2,
+              "packet_bytes": 4223,
+              "presentation": "4726/5445",
+              "ratio": 112.58245785487418,
+              "recon_sha256": "786d40acc09c50ed4493801bcdebd71eb545e0d1ffc191d7b4cf9d5504778d16",
+              "reference_sha256": null,
+              "removal": "499/605",
+              "slots": [
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2
+              ],
+              "stats": {
+                "eob": 16,
+                "high_mixed": 57,
+                "max_ac": 63,
+                "max_dc": 163,
+                "mixed": 179,
+                "nonzero": 179,
+                "symbols": 17662
+              },
+              "type": 0
+            },
+            {
+              "arrival": "2327/62500",
+              "generation": 2,
+              "index": 3,
+              "packet_bytes": 2741,
+              "presentation": "1963/2178",
+              "ratio": 176.48410570662583,
+              "recon_sha256": "7df3b04798c055baf10f6453bd45f87d738460ca8c1a8e1a3abf373f76d9d64e",
+              "reference_sha256": "786d40acc09c50ed4493801bcdebd71eb545e0d1ffc191d7b4cf9d5504778d16",
+              "removal": "4619/5445",
+              "slots": [
+                3,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2
+              ],
+              "stats": {
+                "eob": 16,
+                "high_mixed": 0,
+                "max_ac": 21,
+                "max_dc": 7,
+                "mixed": 112,
+                "nonzero": 115,
+                "symbols": 8452
+              },
+              "type": 1
+            }
+          ],
+          "ivf_sha256": "c3c5d80b3fa77ce5a71107a1e6bdf3e05f09ae08596939c7148b1270bce9dc9a",
+          "j": 445303548,
+          "joint0": 0,
+          "limits": {
+            "display_rate": 7372800,
+            "max_decode_rate": 10454400,
+            "peak_buffer_bits": 111696,
+            "peak_pool": 3
+          },
+          "nonzero_mv": 0,
+          "recon_sha256": "2a44d29b9b004f96f3c49d280dfb0d5392d3008f2626186e30bfbfc5ace9a22a",
+          "sse": 430924540
+        },
+        "motion": {
+          "bytes": 9926,
+          "frames": [
+            {
+              "arrival": "2123/187500",
+              "generation": 1,
+              "index": 0,
+              "packet_bytes": 4246,
+              "presentation": "4363/5445",
+              "ratio": 112.58245785487418,
+              "recon_sha256": "786d40acc09c50ed4493801bcdebd71eb545e0d1ffc191d7b4cf9d5504778d16",
+              "reference_sha256": null,
+              "removal": "7/9",
+              "slots": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "stats": {
+                "eob": 16,
+                "high_mixed": 57,
+                "max_ac": 63,
+                "max_dc": 163,
+                "mixed": 179,
+                "nonzero": 179,
+                "symbols": 17662
+              },
+              "type": 0
+            },
+            {
+              "arrival": "819/62500",
+              "generation": 1,
+              "index": 1,
+              "packet_bytes": 668,
+              "presentation": "9089/10890",
+              "ratio": 856.5055762081785,
+              "recon_sha256": "0a5a33a8be423f375f893bca6d6326f25acb9d2665a67aadbfce930961aa8c5c",
+              "reference_sha256": "786d40acc09c50ed4493801bcdebd71eb545e0d1ffc191d7b4cf9d5504778d16",
+              "removal": "4363/5445",
+              "slots": [
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "stats": {
+                "eob": 16,
+                "high_mixed": 0,
+                "max_ac": 21,
+                "max_dc": 12,
+                "mixed": 26,
+                "motion": [
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      0,
+                      16
+                    ],
+                    "new_ctx": 0,
+                    "pred_mv": [
+                      0,
+                      0
+                    ],
+                    "x": 0,
+                    "y": 0
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      0,
+                      32
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      0,
+                      16
+                    ],
+                    "x": 1,
+                    "y": 0
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      0,
+                      48
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      0,
+                      32
+                    ],
+                    "x": 2,
+                    "y": 0
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      0,
+                      32
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      0,
+                      48
+                    ],
+                    "x": 3,
+                    "y": 0
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      0,
+                      32
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      0,
+                      32
+                    ],
+                    "x": 4,
+                    "y": 0
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      0,
+                      32
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      0,
+                      32
+                    ],
+                    "x": 5,
+                    "y": 0
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      0,
+                      32
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      0,
+                      32
+                    ],
+                    "x": 6,
+                    "y": 0
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      0,
+                      32
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      0,
+                      32
+                    ],
+                    "x": 7,
+                    "y": 0
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      0,
+                      32
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      0,
+                      32
+                    ],
+                    "x": 8,
+                    "y": 0
+                  },
+                  {
+                    "mode": "GLOBALMV",
+                    "mv": [
+                      0,
+                      0
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      0,
+                      32
+                    ],
+                    "x": 9,
+                    "y": 0
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      0,
+                      16
+                    ],
+                    "x": 0,
+                    "y": 1
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      0,
+                      32
+                    ],
+                    "x": 1,
+                    "y": 1
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      0,
+                      48
+                    ],
+                    "x": 2,
+                    "y": 1
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      0,
+                      32
+                    ],
+                    "x": 3,
+                    "y": 1
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      0,
+                      32
+                    ],
+                    "x": 4,
+                    "y": 1
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      0,
+                      32
+                    ],
+                    "x": 5,
+                    "y": 1
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      0,
+                      32
+                    ],
+                    "x": 6,
+                    "y": 1
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      0,
+                      32
+                    ],
+                    "x": 7,
+                    "y": 1
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      0,
+                      32
+                    ],
+                    "x": 8,
+                    "y": 1
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -16,
+                      0
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      0,
+                      0
+                    ],
+                    "x": 9,
+                    "y": 1
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 0,
+                    "y": 2
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 1,
+                    "y": 2
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 2,
+                    "y": 2
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 3,
+                    "y": 2
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 4,
+                    "y": 2
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 5,
+                    "y": 2
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 6,
+                    "y": 2
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 7,
+                    "y": 2
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 8,
+                    "y": 2
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -16,
+                      0
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 9,
+                    "y": 2
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 0,
+                    "y": 3
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 1,
+                    "y": 3
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 2,
+                    "y": 3
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 3,
+                    "y": 3
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 4,
+                    "y": 3
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 5,
+                    "y": 3
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 6,
+                    "y": 3
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 7,
+                    "y": 3
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 8,
+                    "y": 3
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -16,
+                      0
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 9,
+                    "y": 3
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 0,
+                    "y": 4
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 1,
+                    "y": 4
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 2,
+                    "y": 4
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 3,
+                    "y": 4
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 4,
+                    "y": 4
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 5,
+                    "y": 4
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 6,
+                    "y": 4
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 7,
+                    "y": 4
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 8,
+                    "y": 4
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -16,
+                      0
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 9,
+                    "y": 4
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 0,
+                    "y": 5
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 1,
+                    "y": 5
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 2,
+                    "y": 5
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 3,
+                    "y": 5
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 4,
+                    "y": 5
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 5,
+                    "y": 5
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 6,
+                    "y": 5
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 7,
+                    "y": 5
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -32,
+                      48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 8,
+                    "y": 5
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      -16,
+                      0
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      -32,
+                      48
+                    ],
+                    "x": 9,
+                    "y": 5
+                  }
+                ],
+                "nonzero": 37,
+                "symbols": 2113
+              },
+              "type": 1
+            },
+            {
+              "arrival": "9137/375000",
+              "generation": 2,
+              "index": 2,
+              "packet_bytes": 4223,
+              "presentation": "4726/5445",
+              "ratio": 112.58245785487418,
+              "recon_sha256": "786d40acc09c50ed4493801bcdebd71eb545e0d1ffc191d7b4cf9d5504778d16",
+              "reference_sha256": null,
+              "removal": "499/605",
+              "slots": [
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2
+              ],
+              "stats": {
+                "eob": 16,
+                "high_mixed": 57,
+                "max_ac": 63,
+                "max_dc": 163,
+                "mixed": 179,
+                "nonzero": 179,
+                "symbols": 17662
+              },
+              "type": 0
+            },
+            {
+              "arrival": "1641/62500",
+              "generation": 2,
+              "index": 3,
+              "packet_bytes": 709,
+              "presentation": "1963/2178",
+              "ratio": 795.8549222797927,
+              "recon_sha256": "43306145e4daa571e567671dc8c33b98476bb9c20ea94309fbf6ca26ac18b25b",
+              "reference_sha256": "786d40acc09c50ed4493801bcdebd71eb545e0d1ffc191d7b4cf9d5504778d16",
+              "removal": "4619/5445",
+              "slots": [
+                3,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2
+              ],
+              "stats": {
+                "eob": 16,
+                "high_mixed": 0,
+                "max_ac": 14,
+                "max_dc": 14,
+                "mixed": 33,
+                "motion": [
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      16,
+                      0
+                    ],
+                    "new_ctx": 0,
+                    "pred_mv": [
+                      0,
+                      0
+                    ],
+                    "x": 0,
+                    "y": 0
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      -48
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      16,
+                      0
+                    ],
+                    "x": 1,
+                    "y": 0
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      -48
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 2,
+                    "y": 0
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      -48
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 3,
+                    "y": 0
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      -48
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 4,
+                    "y": 0
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      -48
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 5,
+                    "y": 0
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      -48
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 6,
+                    "y": 0
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      -48
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 7,
+                    "y": 0
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      -48
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 8,
+                    "y": 0
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      -48
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 9,
+                    "y": 0
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      16,
+                      0
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      16,
+                      0
+                    ],
+                    "x": 0,
+                    "y": 1
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      -48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 1,
+                    "y": 1
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      -48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 2,
+                    "y": 1
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      -48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 3,
+                    "y": 1
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      -48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 4,
+                    "y": 1
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      -48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 5,
+                    "y": 1
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      -48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 6,
+                    "y": 1
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      -48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 7,
+                    "y": 1
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      -48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 8,
+                    "y": 1
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      -48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 9,
+                    "y": 1
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      0
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      16,
+                      0
+                    ],
+                    "x": 0,
+                    "y": 2
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      -48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 1,
+                    "y": 2
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      -48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 2,
+                    "y": 2
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      -48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 3,
+                    "y": 2
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      -48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 4,
+                    "y": 2
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      -48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 5,
+                    "y": 2
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      -48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 6,
+                    "y": 2
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      -48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 7,
+                    "y": 2
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      -48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 8,
+                    "y": 2
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      -48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 9,
+                    "y": 2
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      0
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      32,
+                      0
+                    ],
+                    "x": 0,
+                    "y": 3
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      -48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 1,
+                    "y": 3
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      -48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 2,
+                    "y": 3
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      -48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 3,
+                    "y": 3
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      -48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 4,
+                    "y": 3
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      -48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 5,
+                    "y": 3
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      -48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 6,
+                    "y": 3
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      -48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 7,
+                    "y": 3
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      -48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 8,
+                    "y": 3
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      -48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 9,
+                    "y": 3
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      16,
+                      0
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      32,
+                      0
+                    ],
+                    "x": 0,
+                    "y": 4
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      -48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 1,
+                    "y": 4
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      -48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 2,
+                    "y": 4
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      -48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 3,
+                    "y": 4
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      -48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 4,
+                    "y": 4
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      -48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 5,
+                    "y": 4
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      -48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 6,
+                    "y": 4
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      -48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 7,
+                    "y": 4
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      -48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 8,
+                    "y": 4
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      32,
+                      -48
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 9,
+                    "y": 4
+                  },
+                  {
+                    "mode": "GLOBALMV",
+                    "mv": [
+                      0,
+                      0
+                    ],
+                    "new_ctx": 2,
+                    "pred_mv": [
+                      16,
+                      0
+                    ],
+                    "x": 0,
+                    "y": 5
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      0,
+                      -32
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 1,
+                    "y": 5
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      0,
+                      -16
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 2,
+                    "y": 5
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      0,
+                      -32
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 3,
+                    "y": 5
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      0,
+                      -32
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 4,
+                    "y": 5
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      0,
+                      -32
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 5,
+                    "y": 5
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      0,
+                      -32
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 6,
+                    "y": 5
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      0,
+                      -32
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 7,
+                    "y": 5
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      0,
+                      -16
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 8,
+                    "y": 5
+                  },
+                  {
+                    "mode": "NEWMV",
+                    "mv": [
+                      0,
+                      -32
+                    ],
+                    "new_ctx": 4,
+                    "pred_mv": [
+                      32,
+                      -48
+                    ],
+                    "x": 9,
+                    "y": 5
+                  }
+                ],
+                "nonzero": 41,
+                "symbols": 2241
+              },
+              "type": 1
+            }
+          ],
+          "ivf_sha256": "613c7c6fcacbb1ab868b65f2d41ffed32c75dfbea66b4660af6185df0373ceae",
+          "j": 394576343,
+          "joint0": 87,
+          "limits": {
+            "display_rate": 7372800,
+            "max_decode_rate": 10454400,
+            "peak_buffer_bits": 78768,
+            "peak_pool": 3
+          },
+          "nonzero_mv": 118,
+          "recon_sha256": "1b6487df1cfd4fa0b80c0df91613dd4d77602e189c98b1c9c8bbd85f5d65d052",
+          "sse": 384412119
+        }
+      }
+    }
+  ],
+  "schema": "gpu-av1-motion640-v1",
+  "scope": "actual fixed640 Level2.1 CPU motion wire, developer parser and pinned dual decoder, no GPU"
+}
