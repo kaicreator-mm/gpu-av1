@@ -20,6 +20,8 @@ import wire as prior
 W, H, FRAME = prior.W, prior.H, prior.FRAME
 SCAN = [0, 1, 32, 64, 33, 2, 3, 34, 65, 96, 128, 97, 66, 35, 4, 5]
 QINDEX = 128
+DC_ABS_MAX = 1023
+AC_ABS_MAX = 63
 RD_LAMBDA = 128.0  # diagnostic SSE units per estimated coded bit; fixed before holdout
 UNIFORM = [16384, 32768]
 MAX_RAW = 16 * 1024 * 1024
@@ -61,7 +63,15 @@ def load_cdf():
 CDF, CDF_SHA256 = load_cdf()
 
 
-def inverse_block(size, coeff, prediction, ordinal):
+def validate_coeff(coeff):
+    need(len(coeff) == 1024 and all(type(v) is int for v in coeff), "coefficient shape/type")
+    need(abs(coeff[0]) <= DC_ABS_MAX, "DC magnitude cap")
+    need(all(abs(coeff[p]) <= AC_ABS_MAX for p in SCAN[1:]), "AC magnitude cap")
+    need(all(v == 0 for p,v in enumerate(coeff) if p not in SCAN), "outside scan prefix")
+
+
+def try_inverse(size, coeff, prediction, ordinal):
+    validate_coeff(coeff)
     result = inverse.inverse({
         "size": size,
         "qindex": QINDEX,
@@ -69,7 +79,15 @@ def inverse_block(size, coeff, prediction, ordinal):
         "coeff": coeff,
         "prediction": prediction,
     })
-    need(result.get("status") == "OK", "E01 inverse rejected F01 candidate")
+    if result.get("status") == "NONCONFORMING_ARITHMETIC":
+        return None
+    need(result.get("status") == "OK", "unexpected E01 inverse status")
+    return result
+
+
+def inverse_block(size, coeff, prediction, ordinal):
+    result = try_inverse(size, coeff, prediction, ordinal)
+    need(result is not None, "E01 inverse rejected F01 candidate")
     return result
 
 
@@ -101,7 +119,7 @@ def select_dc(src, dst, width, x, y, size):
     count = size * size
     best = None
     for q, residual in dc.LEVELS[size]:
-        if abs(q) > 63:
+        if abs(q) > DC_ABS_MAX:
             continue
         reconstructed = dc.clip(prediction + residual, 0, 255)
         sse = squares - 2 * reconstructed * total + count * reconstructed * reconstructed
@@ -120,6 +138,7 @@ def encode_block(src, dst, width, x, y, size, ordinal, rate_context):
 
     dc_result = inverse_block(size, coeff, prediction, ordinal)
     dc_recon = dc_result["recon"]
+    need(dc_recon == [dc.clip(prediction_value + dc.dc(dc_q,size),0,255)]*(size*size), "E02 DC parity")
     dc_sse = sum((samples[i] - dc_recon[i]) ** 2 for i in range(len(samples)))
     residual = [samples[i] - dc_recon[i] for i in range(len(samples))]
 
@@ -131,7 +150,7 @@ def encode_block(src, dst, width, x, y, size, ordinal, rate_context):
         basis = inverse_basis(size, position)
         norm = sum(value * value for value in basis)
         dot = sum(residual[i] * basis[i] for i in range(len(residual)))
-        q = dc.clip(round_ratio(32 * dot, norm), -63, 63)
+        q = dc.clip(round_ratio(32 * dot, norm), -AC_ABS_MAX, AC_ABS_MAX)
         if q:
             coeff[position] = q
             for i, value in enumerate(basis):
@@ -146,13 +165,17 @@ def encode_block(src, dst, width, x, y, size, ordinal, rate_context):
     for position in SCAN[:5]:
         short_coeff[position] = coeff[position]
     candidates = []
+    rejected_mixed = 0
     seen = set()
     for vector in (dc_coeff, short_coeff, coeff):
         key = tuple(vector)
         if key in seen:
             continue
         seen.add(key)
-        result = dc_result if vector == dc_coeff else inverse_block(size, vector, prediction, ordinal)
+        result = dc_result if vector == dc_coeff else try_inverse(size, vector, prediction, ordinal)
+        if result is None:
+            rejected_mixed += 1
+            continue
         sse = sum((a-b)**2 for a,b in zip(samples, result["recon"]))
         if sse > dc_sse:
             continue
@@ -162,8 +185,7 @@ def encode_block(src, dst, width, x, y, size, ordinal, rate_context):
     coeff = list(vector)
     ac_improved = candidate_sse < dc_sse
 
-    need(all(abs(value) <= 63 for value in coeff), "coefficient magnitude cap")
-    need(all(coeff[position] == 0 for position in range(1024) if position not in SCAN), "outside scan prefix")
+    validate_coeff(coeff)
     recon = candidate["recon"]
     for row in range(size):
         dst[(y + row) * width + x:(y + row) * width + x + size] = bytes(
@@ -181,6 +203,7 @@ def encode_block(src, dst, width, x, y, size, ordinal, rate_context):
         "eob": eob,
         "sse_dc": dc_sse,
         "estimated_txb_bits": estimated_bits,
+        "rejected_mixed": rejected_mixed,
         "sse": candidate_sse,
         "ac_improved": ac_improved and eob > 1,
         "recon": recon,
@@ -258,6 +281,7 @@ def append_symbol(rows, field, symbol, cdf, frame, x, y, plane=-1,
 
 
 def encode_txb(coeff, plane, x, y, frame, above_level, left_level, above_dc, left_dc, rows):
+    validate_coeff(coeff)
     ptype = 0 if plane == 0 else 1
     tx_size = 64 if plane == 0 else 32
     tx_context = 4 if plane == 0 else 3
@@ -520,6 +544,7 @@ def encode_frame(raw, frame_index):
                         "sse_dc": block["sse_dc"],
                         "sse": block["sse"],
                         "estimated_txb_bits": block["estimated_txb_bits"],
+                        "rejected_mixed": block["rejected_mixed"],
                         "ac_improved": block["ac_improved"],
                     }
                     for plane, block in enumerate(plane_blocks)
@@ -626,6 +651,8 @@ def encode(raw):
         frames.append(ledger)
 
     level = level_envelope(packets, tile_sizes)
+    level["e02_timing_model"] = dc.timing(packets, [len(frame_header)+len(prior.obu(4,bytes(n))) for n in tile_sizes])
+    # Reused bounded project timing assumptions; not independent Annex E proof.
     ivf = struct.pack("<4sHH4sHHIIII", b"DKIF", 0, 32, b"AV01",
                       W, H, 30, 1, frame_count, 0)
     for frame_index, packet in enumerate(packets):
@@ -643,7 +670,8 @@ def encode(raw):
             "qindex": QINDEX,
             "transform": "DCT_DCT",
             "eob_max": 16,
-            "abs_coefficient_max": 63,
+            "abs_dc_max": DC_ABS_MAX,
+            "abs_ac_max": AC_ABS_MAX,
         },
         "sequence": sequence_ledger,
         "frame_header": frame_header_ledger,
