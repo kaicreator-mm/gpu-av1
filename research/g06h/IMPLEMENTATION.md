@@ -1,0 +1,28 @@
+# G06-H H01/H02 actual implementation, cumulative evidence
+
+Admission #28/7391480028: H01/H02 actual implementation only; H03/H04 preparation-only. Accepted base #27/7391032560. Prep HEAD 949891cb0e671d50ebda31d261cbd765bd4a56a4 / 47bebb86238d14326bfc459a790469461c019508. Accepted branches unchanged; successor research branch only.
+
+## H02: actual identity LAST sparse AC inter
+
+Source 2ec5320f8afe41c544ff0aca3cfac49dd819a0b3 / a85bc43f3f7a17c03d6a4c25e6934a52a738f669. Job job_01M8YTAVRB002GY2MDDEWXQBDR succeeded. Native library SHA256 2de2d79dae197ebce5925219c54641c6771243717032bcdca0e3f88a32cd78aa matches accepted G06G binary. H02 uses unchanged F02 local DC anchor, native sequential sparse projection, distinct short/full candidate tickets, exact variable-prediction inverse, F01 private context static RD estimate/tuple tie, reject worse-than-anchor SSE, and raster coefficient contexts. Same identity GLOBALMV mode syntax and fixed sequence/header. One block skip iff all plane coefficient vectors zero; luma all_zero with nonzero chroma handled. Symbol cap10356 and existing F01 entropy writer; actual original peak packet and 66840-bit group/timing guards before reference publication. New AC inter route explicit optional callback and native CPU; old DC route unchanged. Developer parser adapted for inter AC only, NOT new independent oracle.
+
+Run after preparing pinned F01 CDF and building accepted G06G library:
+    OMP_PROC_BIND=true OMP_PLACES=cores OMP_NUM_THREADS=1 taskset -c 0 python3 research/g06h/h02/test_wire.py --library /path/lib.so --bin-dir /path/pinned-decoders --out-dir /path/fresh
+Four source cases x DC/AC =8 actual IVF streams/22 frames, parsed all vectors/slots/generations, reconstructed all pixels, pinned libaom/dav1d match exact. Continuous AC P-frame modified recon feeds next actual LAST. motion3 old IVF/recon hash retained. Fresh reset I-P-I-P, flat2 all12 inter blocks skip, chroma2 all12 luma-zero/chroma-nonzero blocks, 24 UV AC. Failed inter native candidate injection commits only key0 and returns no stream. Actual bytes/SSE:
+- motion3 DC1197/21880220, AC1608/1517568; J23105948->3164160
+- fresh-reset4 DC1797/113662577, AC2431/43923544; J115502705->46412888
+- flat2 identical432/0, J442368
+- chroma2 DC510/2101248, AC572/29952; J2623488->615680.
+J=SSE+128*8*actual IVF bytes is fixed diagnostic not matched quality or BD-rate. Report h02/results/report.json raw SHA256 f39889908f3aa9b874f7254cdd04be1c057b0eb82f3ac3c17a71d66c555d4c81; actual eight encoded IVF bytes retained as base64 in h02/results/actual-wire.json. No H03 MV or geometry expansion.
+
+## H01: actual exact GPU motion candidate search
+
+Source a11cf6cd385184f925a875dec73aaf5d53b5dfe2 / ffe0bb5847e8435a1b2c9f24bc738921292e595d. Transfer/preflight job job_01M8YTEP2Q00G2JX2GAS5G79C5; physical job job_01M8YTFM4300R1PPMT6FWG63J0 succeeded. Native C++ top2 binary SHA256 3b01251ee6a3ff86a81059628ba4670e7217a74b0128f91d0f9fa350a9010ecd; NVRTC12.4 SM70 CUBIN SHA256 9ee1b79d678d275c7baa2bace88b8d205a81132c2756e1a299b7d4f6913f3e15. Host exact lengths/geometry/radius validate before dispatch; zero plus best valid nonzero even when zero wins, deterministic key (SSE,Manhattan,dy,dx), full in-frame YUV all three planes, +/-16 step2, no subpel or ME wire. GPU 128-thread candidate score and one-thread/block lexicographic reduction, int32 within 399513600 per score, int64 output. One context/stream, ordered two launches, wait then download; preflight aggregate explicit device+scratch before allocation, max82934160B<=128MiB, pinned0; bounded systemd 2GiB/no swap/120s and Python115s alarm. Primary exception preserved with cleanup diagnostics; no result after cleanup failure. Standalone H01 scorer does not modify old resident integration, I26-P2-01 remains open nonblocking. GPU before0MiB/0%, after3MiB/0%, no compute apps; do not describe as zero memory.
+
+Run on idle V100:
+    systemd-run --user --wait --pipe --collect -p MemoryMax=2147483648 -p MemorySwapMax=0 -p RuntimeMaxSec=120s -p KillMode=control-group -p TimeoutStopSec=1s --setenv="LD_LIBRARY_PATH=$LD_LIBRARY_PATH" taskset -c 0 python3 research/g06h/h01/run_compare.py --work-dir /path/fresh
+
+Three alternating paired observations per geometry, same host/CPU0, cold per-search GPU context (build/input generation excluded equally). Compare exact all returned zero/nonzero identities/scores/count bytes. Flat tie and radius0 none control exact, 2 invalid host-domain controls. CPU/GPU complete wall medians: 192x256 2.21537/61.18907ms; 1280x768 73.21894/65.65926ms; 1920x1088 164.77431/74.45424ms. GPU 1920x1088 134862 valid candidates/828592128 pixel comparisons; score~11.055ms, reduction~0.080ms, upload~1.88ms, download~0.036ms, setup~39.4ms, close~22ms. 2.21x vs single-core comparator at this workload even including setup/close; small geometry CPU faster. No multicore comparison or actual full encode speedup. H01 report h01/results/report.json SHA256 9a9dd89ed1de322712bc1c82b63ff72e34b032e79a0438b599c5eaa6c7ccbead. Real motion candidate selection still not AV1 NEWMV signaling. Next consider resident across actual frame sequence when H03 wire and larger geometry permit; no separate microbenchmark expansion.
+
+## Remaining tasks
+H04 prospective exact level2.1 geometry contract under h04/CONTRACT.md; no implementation. H03 still preparation-only, exact spatial MV stack, DRL, differential syntax and prediction contract not complete. D02 real corpus not advanced. One cumulative independent H01/H02 actual acceptance and H04 contract delta review; H03 implementation not admitted. No G05/G07 closure or PR merge.
