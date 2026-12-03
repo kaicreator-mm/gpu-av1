@@ -18,29 +18,32 @@ class MotionEncoder:
         self.search.argtypes=[C.c_void_p,C.c_void_p,C.c_int,C.c_int,C.c_int,C.POINTER(C.c_int64)]
         self.search.restype=C.c_int
 
-    def candidates(self,raw,ref):
-        ac.need(type(raw) is bytes and type(ref) is bytes and len(raw)==len(ref)==73728,"motion input")
-        a=C.create_string_buffer(raw);b=C.create_string_buffer(ref);out=(C.c_int64*72)()
-        ac.need(self.search(a,b,192,256,16,out)==0,"native motion search failed")
+    def candidates(self,raw,ref,geometry=(192,256)):
+        w,h=geometry;cols,rows=w//64,h//64;count_blocks=cols*rows
+        ac.need(geometry in ((192,256),(640,384)),"motion geometry")
+        ac.need(type(raw) is bytes and type(ref) is bytes and len(raw)==len(ref)==w*h*3//2,"motion input")
+        a=C.create_string_buffer(raw);b=C.create_string_buffer(ref);out=(C.c_int64*(6*count_blocks))()
+        ac.need(self.search(a,b,w,h,16,out)==0,"native motion search failed")
         result=[]
-        for i in range(12):
+        for i in range(count_blocks):
             z,valid,dx,dy,e,count=out[i*6:i*6+6]
-            x,y=i%3,i//3
-            expected=sum(mv.legal((8*v,8*u),x,y,192,256) for u in range(-16,17,2) for v in range(-16,17,2))
+            x,y=i%cols,i//cols
+            expected=sum(mv.legal((8*v,8*u),x,y,w,h) for u in range(-16,17,2) for v in range(-16,17,2))
             ac.need(0<=z<=399513600 and valid==int(expected>1) and count==expected,"motion count/zero")
             m=(8*dy,8*dx)
-            if valid:ac.need(m!=mv.ZERO and mv.legal(m,x,y,192,256) and 0<=e<=399513600,"motion nonzero")
+            if valid:ac.need(m!=mv.ZERO and mv.legal(m,x,y,w,h) and 0<=e<=399513600,"motion nonzero")
             else:ac.need((m,e)==(mv.ZERO,-1),"motion sentinel")
             result.append((mv.ZERO,m) if valid else (mv.ZERO,))
         return result
 
     @staticmethod
-    def plane_candidates(native,src,pred,n,p,bx,by,index,above,left,ad,ld):
+    def plane_candidates(native,src,pred,n,p,bx,by,index,above,left,ad,ld,geometry):
+        cols,rows=geometry[0]//64,geometry[1]//64
         avg=sum(a-b for a,b in zip(src,pred))/len(src)
         levels=inter.LEVELS[n];j=bisect_left(levels,(avg,-10000))
         pairs=set(levels[max(0,j-2):min(len(levels),j+3)]+[(0,0)])
         err,_,q,r=native.inter_score(n,src,pred,pairs)
-        anchor=[q]+[0]*1023;ordinal=index*36+(by*3+bx)*3+p
+        anchor=[q]+[0]*1023;ordinal=index*(cols*rows*3)+(by*cols+bx)*3+p
         def desc(v):return dict(size=n,qindex=128,ordinal=ordinal,coeff=v,prediction=pred)
         base=native.candidates([desc(anchor)])[0]
         ac.need(base["status"]=="OK" and base["ordinal"]==ordinal,"DC result")
@@ -66,27 +69,28 @@ class MotionEncoder:
         return choices
 
     def frame(self,raw,reference,index,native):
-        ac.need(native.geometry==(192,256),"motion profile")
-        candidates=self.candidates(raw,reference)
-        rows=[];blocks=[];out=bytearray(73728);committed={}
-        above=[[0]*3 for _ in range(3)];ad=[[0]*3 for _ in range(3)];askip=[0]*3
-        for by in range(4):
+        geometry=native.geometry;width,height=geometry;cols,rows_count=width//64,height//64
+        ac.need(geometry in ((192,256),(640,384)),"motion profile")
+        candidates=self.candidates(raw,reference,geometry)
+        rows=[];blocks=[];out=bytearray(width*height*3//2);committed={}
+        above=[[0]*cols for _ in range(3)];ad=[[0]*cols for _ in range(3)];askip=[0]*cols
+        for by in range(rows_count):
             left=[0]*3;ld=[0]*3;lskip=0
-            for bx in range(3):
-                info=mv.stack(committed,bx,by);sc=askip[bx]+lskip
+            for bx in range(cols):
+                info=mv.stack(committed,bx,by,geometry);sc=askip[bx]+lskip
                 best=None
-                for vector in candidates[by*3+bx]:
+                for vector in candidates[by*cols+bx]:
                     mode_rows=mv.mode_symbols(info,vector)
                     mode_bits=sum(rate(r["cdf"],r["value"]) for r in mode_rows)
                     planes=[];offsets_all=[]
                     for p,n in enumerate((64,32,32)):
-                        w=192 if p==0 else 96;off=(0,49152,61440)[p]
+                        w=width if p==0 else width//2;off=(0,width*height,width*height*5//4)[p]
                         scale=1 if p==0 else 2
                         dx,dy=vector[1]//(8*scale),vector[0]//(8*scale)
                         offsets=[off+(by*n+j)*w+bx*n for j in range(n)]
                         src=[v for i in offsets for v in raw[i:i+n]]
                         pred=[v for i in offsets for v in reference[i+dy*w+dx:i+dy*w+dx+n]]
-                        planes.append(self.plane_candidates(native,src,pred,n,p,bx,by,index,above,left,ad,ld))
+                        planes.append(self.plane_candidates(native,src,pred,n,p,bx,by,index,above,left,ad,ld,geometry))
                         offsets_all.append(offsets)
                     # Evaluate the full block skip and mode cost; coefficient contexts
                     # are separate by plane and depend only on previously committed blocks.
@@ -120,6 +124,6 @@ class MotionEncoder:
                 blocks.append(dict(x=bx,y=by,mode=mode,mv=list(vector),pred_mv=list(info["pred"]),
                     new_ctx=info["new_ctx"],drl_ctx=info["drl"][0] if info["num"]>1 else None,
                     skip=skip,skip_context=sc,planes=reports,txb=txb))
-        ac.need(len(rows)<=10536,"motion symbol cap")
-        tile,ledger=ac.entropy(rows)
+        ac.need(len(rows)<=cols*rows_count*878,"motion symbol cap")
+        tile,ledger=ac.entropy(rows,geometry,motion=True)
         return tile,bytes(out),dict(blocks=blocks,tile=ledger,reference_sha256=inter.sha(reference))
