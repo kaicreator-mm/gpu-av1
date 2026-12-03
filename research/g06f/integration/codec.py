@@ -35,7 +35,8 @@ def encode(raw,keyframes=(0,),backend=None,native_cpu=None):
             if backend is None:
                 tile,y,l=inter.inter_frame(src,ref,i)
             else:
-                tile,y,l=inter.inter_frame(src,ref,i,backend=backend)
+                tile,y,l=inter.inter_frame(src,ref,i,backend=backend,
+                    native_score=native_cpu.inter_score if native_cpu is not None else None)
             h=ih;phase["inter_ms"]+=(time.monotonic()-t)*1000
         t=time.monotonic()
         packet=prior.obu(2,b"")+(seq if i==0 else b"")+h+tile
