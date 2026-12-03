@@ -209,14 +209,19 @@ public:
 
         const auto wait_start = Clock::now();
         check(cuEventSynchronize(d2h_end_), "cuEventSynchronize(d2h_end)");
-        check(cuEventElapsedTime(&metrics.h2d_ms, h2d_start_, h2d_end_),
+        float h2d_ms = 0, zero_ms = 0, kernel_ms = 0, d2h_ms = 0;
+        check(cuEventElapsedTime(&h2d_ms, h2d_start_, h2d_end_),
               "cuEventElapsedTime(h2d)");
-        check(cuEventElapsedTime(&metrics.zero_ms, zero_start_, zero_end_),
+        check(cuEventElapsedTime(&zero_ms, zero_start_, zero_end_),
               "cuEventElapsedTime(zero)");
-        check(cuEventElapsedTime(&metrics.kernel_ms, kernel_start_, kernel_end_),
+        check(cuEventElapsedTime(&kernel_ms, kernel_start_, kernel_end_),
               "cuEventElapsedTime(kernel)");
-        check(cuEventElapsedTime(&metrics.d2h_ms, d2h_start_, d2h_end_),
+        check(cuEventElapsedTime(&d2h_ms, d2h_start_, d2h_end_),
               "cuEventElapsedTime(d2h)");
+        metrics.h2d_ms = h2d_ms;
+        metrics.zero_ms = zero_ms;
+        metrics.kernel_ms = kernel_ms;
+        metrics.d2h_ms = d2h_ms;
         const auto consume_start = Clock::now();
         std::memcpy(output, host_output_, output_bytes_);
         metrics.consume_ms = elapsed_ms(consume_start, Clock::now());
