@@ -208,7 +208,8 @@ def main():
         6698, 8334, 11961, 15762, 20186, 23862, 27434, 29326, 31082, 32050, 32768
     ]
     assert result["coeff_base_eob"]["4"]["0"]["0"] == [12358, 24977, 32768]
-    assert result["coeff_base_eob"]["4"]["1"]["0"] == [28482, 31505, 32768]
+    assert result["coeff_base_eob"]["3"]["1"]["0"] == [28482, 31505, 32768]
+    assert result["coeff_base_eob"]["4"]["1"]["0"] == [10923, 21845, 32768]
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
     payload = json.dumps(result, sort_keys=True, separators=(",", ":")) + "\n"
