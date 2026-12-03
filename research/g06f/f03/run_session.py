@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import resource
+import signal
 import shutil
 import struct
 import subprocess
@@ -25,6 +26,36 @@ IN = 5123
 OUT = 9218
 MAX_RSS = 2 * 1024 * 1024 * 1024
 MAX_GROUP_SECONDS = 120
+DEADLINE = None
+
+
+def remaining(timeout):
+    if DEADLINE is None:
+        return timeout
+    left = DEADLINE - time.monotonic()
+    if left <= 0:
+        raise TimeoutError('F03 group deadline exceeded')
+    return min(timeout, left)
+
+
+def require_memory_scope():
+    # cgroup v2 hard memory cap covers parent and all children, not just
+    # sampled per-process RSS. Reject unbounded or swap-enabled scopes.
+    lines = Path('/proc/self/cgroup').read_text().splitlines()
+    group = next((x[3:] for x in lines if x.startswith('0::')), None)
+    if group is None:
+        raise RuntimeError('cgroup v2 required')
+    root = Path('/sys/fs/cgroup') / group.lstrip('/')
+    limit = (root / 'memory.max').read_text().strip()
+    swap = (root / 'memory.swap.max').read_text().strip()
+    if limit == 'max' or int(limit) > MAX_RSS or swap != '0':
+        raise RuntimeError('execute requires dedicated <=2GiB cgroup memory.max and zero swap; use run_bounded.sh')
+    return {'cgroup': group, 'memory_max': int(limit), 'memory_swap_max': int(swap)}
+
+
+def alarm_expired(_signum, _frame):
+    raise TimeoutError('F03 group deadline exceeded')
+
 
 
 def digest(data):
@@ -36,7 +67,7 @@ def file_digest(path):
 
 
 def run(command, timeout=120, check=True):
-    result = subprocess.run(command, capture_output=True, text=True, timeout=timeout)
+    result = subprocess.run(command, capture_output=True, text=True, timeout=remaining(timeout))
     if check and result.returncode:
         raise RuntimeError("command failed: " + " ".join(map(str, command)) +
                            "\nstdout:\n" + result.stdout[-4000:] +
@@ -51,8 +82,8 @@ def gpu_snapshot(require_idle=True):
         "--format=csv,noheader,nounits",
     ])
     lines = [line.strip() for line in query.stdout.splitlines() if line.strip()]
-    if not lines:
-        raise RuntimeError("nvidia-smi returned no GPU")
+    if len(lines) != 1:
+        raise RuntimeError('expected exactly one visible GPU from nvidia-smi')
     first = [part.strip() for part in lines[0].split(",")]
     if len(first) != 3:
         raise RuntimeError("unexpected nvidia-smi query output: " + lines[0])
@@ -63,7 +94,7 @@ def gpu_snapshot(require_idle=True):
         "nvidia-smi",
         "--query-compute-apps=pid,process_name,used_memory",
         "--format=csv,noheader,nounits",
-    ], check=False)
+    ])
     active = [line.strip() for line in processes.stdout.splitlines() if line.strip()]
     if memory > 512 or active or (require_idle and utilization > 5):
         raise RuntimeError(
@@ -219,6 +250,7 @@ def main():
     if args.max_group_seconds < 1 or args.max_group_seconds > MAX_GROUP_SECONDS:
         parser.error("group time cap must be 1..120 seconds")
 
+    scope = require_memory_scope() if args.execute else None
     work = args.work_dir.expanduser().resolve()
     work.mkdir(parents=True, exist_ok=True)
     cuda_include = find_cuda_include(args.cuda_include)
@@ -272,7 +304,11 @@ def main():
         }, sort_keys=True))
         return 0
 
+    global DEADLINE
     group_start = time.monotonic()
+    DEADLINE = group_start + args.max_group_seconds
+    signal.signal(signal.SIGALRM, alarm_expired)
+    signal.setitimer(signal.ITIMER_REAL, args.max_group_seconds)
     reports = []
     for frames in args.frames:
         prepare_start = time.monotonic()
@@ -292,6 +328,8 @@ def main():
                 time.sleep(2)
                 before = gpu_snapshot(require_idle=True)
                 output_path = work / f"output-{frames}-r{repetition}-{mode}.bin"
+                if output_path.exists():
+                    raise RuntimeError('refusing stale output; use a fresh work directory')
                 started = time.monotonic()
                 result = run([
                     str(cpp_binary), str(cubin_path), str(input_path), str(output_path),
@@ -335,6 +373,8 @@ def main():
     control_expected_path.write_bytes(control_expected_blob)
     time.sleep(2)
     control_gpu_before = gpu_snapshot(require_idle=True)
+    if control_output_path.exists():
+        raise RuntimeError('refusing stale control output')
     control_started = time.monotonic()
     control_process = run([
         str(cpp_binary), str(cubin_path), str(control_input_path),
@@ -348,6 +388,8 @@ def main():
     if control_output != control_expected_blob[:OUT * 4]:
         raise RuntimeError("F03 lifecycle-control CUDA output differs from E01 scalar reference")
     control_gpu_after = gpu_snapshot(require_idle=False)
+    if resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss * 1024 > MAX_RSS:
+        raise RuntimeError("control child RSS cap exceeded")
     contract_controls = {
         **control_report,
         "wall_ms": control_wall_ms,
@@ -376,6 +418,7 @@ def main():
         "repetitions_per_frame_count": args.repetitions,
         "group_wall_ms": group_wall_ms,
         "max_group_seconds": args.max_group_seconds,
+        "resource_scope": scope,
         "queue_width": 1,
         "in_flight_limit": 1,
         "stream_count": 1,
@@ -389,7 +432,12 @@ def main():
         "reports": reports,
     }
     report_path = work / "comparison.json"
-    report_path.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    temporary = report_path.with_suffix('.json.tmp')
+    temporary.write_text(json.dumps(result, indent=2, sort_keys=True) + '\n', encoding='utf-8')
+    remaining(args.max_group_seconds)
+    temporary.replace(report_path)
+    signal.setitimer(signal.ITIMER_REAL, 0)
+    DEADLINE = None
     print(json.dumps({"status": result["status"], "report": str(report_path),
                       "group_wall_ms": group_wall_ms, "runs": len(reports),
                       "report_sha256": file_digest(report_path)}, sort_keys=True))
