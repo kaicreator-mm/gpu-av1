@@ -51,7 +51,7 @@ std::vector<unsigned char> read_bytes(const std::string& path) {
         throw std::runtime_error("file size outside CUBIN bound");
     input.seekg(0, std::ios::beg);
     std::vector<unsigned char> data(static_cast<std::size_t>(size));
-    input.read(reinterpret_cast<char*>(data.data()), size);
+    input.read(reinterpret_cast<char*>(data.data()), static_cast<std::streamsize>(size));
     if (!input) throw std::runtime_error("short file read: " + path);
     return data;
 }
