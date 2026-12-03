@@ -447,9 +447,9 @@ def estimate_txb_bits(coeff, plane, bx, by, frame, above_level, left_level, abov
                for row,cdf in rows)
 
 
-def entropy(rows,geometry=(192,256)):
+def entropy(rows,geometry=(192,256),motion=False):
     need(geometry in ((192,256),(640,384)), "entropy geometry")
-    symbol_cap,tile_cap=(51780,84145) if geometry==(640,384) else (MAX_SYMBOLS_PER_FRAME,MAX_TILE_BYTES)
+    symbol_cap,tile_cap=((52680,85607) if motion else (51780,84145)) if geometry==(640,384) else (MAX_SYMBOLS_PER_FRAME,MAX_TILE_BYTES)
     need(len(rows) <= symbol_cap, "symbol cap")
     lo, rng, loaded = 0, 32768, 15
     for row, cdf in rows:
