@@ -121,7 +121,7 @@ for n in (32,64):
         if r not in d or (abs(q),q)<(abs(d[r]),d[r]):d[r]=q
     LEVELS[n]=sorted(d.items())
 
-def inter_frame(raw,reference,index,backend=None):
+def inter_frame(raw,reference,index,backend=None,native_score=None):
     start=time.monotonic()
     need(len(raw)==len(reference)==FRAME,"frame length")
     sizes=(W*H,W*H//4,W*H//4);out=bytearray(FRAME);qs=[];blocks=[];selected=[]
@@ -137,8 +137,8 @@ def inter_frame(raw,reference,index,backend=None):
                 levels=LEVELS[n];j=bisect_left(levels,(avg,-10000))
                 candidates=set(levels[max(0,j-2):min(len(levels),j+3)]+[(0,0)])
                 # bounded deterministic proposal, exact reconstruction of chosen candidate.
-                best=min((sum((a-dc.clip(b+r,0,255))**2 for a,b in zip(src,pred)),abs(q),q,r)
-                         for r,q in candidates)
+                best=(min((sum((a-dc.clip(b+r,0,255))**2 for a,b in zip(src,pred)),abs(q),q,r)
+                         for r,q in candidates) if native_score is None else native_score(n,src,pred,candidates))
                 _,_,q,r=best
                 coeff=[0]*1024;coeff[0]=q
                 desc=dict(size=n,qindex=128,ordinal=index*36+(by*3+bx)*3+plane,
