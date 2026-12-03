@@ -350,14 +350,13 @@ def encode_txb(coeff, plane, x, y, frame, above_level, left_level, above_dc, lef
             quant[position] = 0
 
     cul_level = min(63, cul_level)
-    width4 = 16 if plane == 0 else 8
-    height4 = 16 if plane == 0 else 8
-    for i in range(width4):
-        above_level[plane][x] = cul_level
-        above_dc[plane][x] = dc_category
-    for _ in range(height4):
-        left_level[plane] = cul_level
-        left_dc[plane] = dc_category
+    # Every admitted transform spans the full plane block, so all 4x4
+    # cells along each edge carry the same context value. Store that value
+    # once per superblock column/row.
+    above_level[plane][x] = cul_level
+    above_dc[plane][x] = dc_category
+    left_level[plane] = cul_level
+    left_dc[plane] = dc_category
     return {
         "eob": eob,
         "cul_level": cul_level,
@@ -425,14 +424,15 @@ def encode_frame(raw, frame_index):
     src = [raw[:y_size], raw[y_size:y_size + c_size], raw[y_size + c_size:]]
     out = [bytearray(len(plane)) for plane in src]
     above_level = [[0] * 3 for _ in range(3)]
-    left_level = [0] * 3
     above_dc = [[0] * 3 for _ in range(3)]
-    left_dc = [0] * 3
     above_skip = [0] * 3
     rows = []
     blocks = []
 
     for by in range(4):
+        # Left contexts are row-local; above contexts survive to the next SB row.
+        left_level = [0] * 3
+        left_dc = [0] * 3
         left_skip = 0
         for bx in range(3):
             plane_blocks = []
