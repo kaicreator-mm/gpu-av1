@@ -483,6 +483,8 @@ std::vector<std::string> run_contract_controls(
     std::size_t input_ints,
     std::vector<std::int32_t>& output) {
     std::vector<std::string> passed;
+    if (!input || input_ints < kInputInts)
+        throw std::invalid_argument("controls input descriptor is incomplete");
     std::vector<std::int32_t> valid_input(input, input + kInputInts);
     FrameMetrics metrics{};
 
