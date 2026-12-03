@@ -1,0 +1,142 @@
+{
+  "motion_library_sha256": "4b9c5a93ecf75107d90d349aabf321f7d23caf930d25352af81abda2082697f9",
+  "native_library_sha256": "2de2d79dae197ebce5925219c54641c6771243717032bcdca0e3f88a32cd78aa",
+  "rows": [
+    {
+      "frame": 1,
+      "input_sha256": "87239d796039a0eb3b657f8da66b86799c3b7459c11188f4c5c73f3c3d9f9f63",
+      "motion": {
+        "ac_sse": 413667,
+        "dc_sse": 2902892,
+        "mixed_selected": 36,
+        "prediction_sse": 3296390
+      },
+      "reference_sha256": "6ec5535dabfe0373ccace707fe7039084a994efb66285ecb8573baf4979b3dc2",
+      "vectors": [
+        [
+          6,
+          4
+        ],
+        [
+          4,
+          4
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          6,
+          4
+        ],
+        [
+          4,
+          0
+        ],
+        [
+          0,
+          6
+        ],
+        [
+          6,
+          2
+        ],
+        [
+          4,
+          4
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          4,
+          0
+        ],
+        [
+          4,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "zero": {
+        "ac_sse": 422887,
+        "dc_sse": 5167470,
+        "mixed_selected": 36,
+        "prediction_sse": 6157128
+      }
+    },
+    {
+      "frame": 2,
+      "input_sha256": "31721e01bca363a56d7765839d25be4aba599257fc355cf4e5d52f5eaba8f618",
+      "motion": {
+        "ac_sse": 694718,
+        "dc_sse": 7758927,
+        "mixed_selected": 36,
+        "prediction_sse": 8257855
+      },
+      "reference_sha256": "0228ae544cac8b83d49292eb45addd49bdb7da4cb8f401254f6d9c23b05286c1",
+      "vectors": [
+        [
+          8,
+          4
+        ],
+        [
+          8,
+          8
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          8,
+          4
+        ],
+        [
+          8,
+          -4
+        ],
+        [
+          0,
+          6
+        ],
+        [
+          8,
+          2
+        ],
+        [
+          8,
+          10
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          8,
+          0
+        ],
+        [
+          8,
+          -2
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "zero": {
+        "ac_sse": 441939,
+        "dc_sse": 16078926,
+        "mixed_selected": 36,
+        "prediction_sse": 17344490
+      }
+    }
+  ],
+  "schema": "gpu-av1-g06h-offline-residual-v1",
+  "scope": "offline residual SSE only, independent per-frame fixed accepted reconstructed reference, no closed loop for modified recon, no MV or AC syntax/bitrate/RD, no GPU"
+}
