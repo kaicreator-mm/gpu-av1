@@ -2,6 +2,8 @@
 import ctypes as C
 import itertools
 import math
+import time
+import struct
 from bisect import bisect_left
 import ac_wire as ac
 import inter_wire as inter
@@ -12,7 +14,10 @@ def rate(cdf,s):
     return -math.log2((cdf[s]-(cdf[s-1] if s else 0))/32768.0)
 
 class MotionEncoder:
-    def __init__(self,library):
+    def __init__(self,library=None,search_provider=None):
+        ac.need((library is None)!=(search_provider is None),"choose exactly one motion backend")
+        self.search_provider=search_provider;self.search_metrics=[]
+        if search_provider is not None:return
         self.lib=C.CDLL(str(library))
         self.search=self.lib.search_top2
         self.search.argtypes=[C.c_void_p,C.c_void_p,C.c_int,C.c_int,C.c_int,C.POINTER(C.c_int64)]
@@ -22,8 +27,16 @@ class MotionEncoder:
         w,h=geometry;cols,rows=w//64,h//64;count_blocks=cols*rows
         ac.need(geometry in ((192,256),(640,384)),"motion geometry")
         ac.need(type(raw) is bytes and type(ref) is bytes and len(raw)==len(ref)==w*h*3//2,"motion input")
-        a=C.create_string_buffer(raw);b=C.create_string_buffer(ref);out=(C.c_int64*(6*count_blocks))()
-        ac.need(self.search(a,b,w,h,16,out)==0,"native motion search failed")
+        t=time.perf_counter()
+        if self.search_provider is None:
+            a=C.create_string_buffer(raw);b=C.create_string_buffer(ref);out=(C.c_int64*(6*count_blocks))()
+            ac.need(self.search(a,b,w,h,16,out)==0,"native motion search failed")
+            data=bytes(out)
+        else:data=self.search_provider(raw,ref,geometry)
+        ac.need(type(data) is bytes and len(data)==48*count_blocks,"motion output length")
+        self.search_metrics.append(dict(wall_ms=(time.perf_counter()-t)*1000,
+            source_sha256=inter.sha(raw),reference_sha256=inter.sha(ref),output_sha256=inter.sha(data)))
+        out=struct.unpack("<"+"q"*(6*count_blocks),data)
         result=[]
         for i in range(count_blocks):
             z,valid,dx,dy,e,count=out[i*6:i*6+6]
