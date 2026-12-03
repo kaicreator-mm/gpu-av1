@@ -36,7 +36,8 @@ fi
 export PATH="$TOOLS/bin:$PATH"
 
 fetch_pin() {
-  local name="$1" url="$2" tag="$3" commit="$4" dest="$SRC/$name"
+  local name="$1" url="$2" tag="$3" commit="$4"
+  local dest="$SRC/$name"
   local archive="$ARCHIVE_DIR/$name-$tag-source.tar.gz"
   local line="" manifest_name="" manifest_tag="" manifest_commit="" manifest_tree="" manifest_sha=""
   local actual="" tree=""
