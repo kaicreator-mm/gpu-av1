@@ -170,7 +170,7 @@ def parse_tile(b,typ,dc_only,ref,index,inverse):
                 for j in range(n):out[start+j*w:start+j*w+n]=bytes(v['recon'][j*n:(j+1)*n])
                 vec.append(q)
     e.end();stats['symbols']=e.count
-    ck(e.count<=(1020+48 if typ else 12000),'symbol cap')
+    ck(e.count<=(1020+48 if typ and dc_only else 10356 if typ else 12000),'symbol cap')
     return bytes(out),vec,stats
 def parse(v,mode,inverse):
     magic,ver,hs,fourcc,w,h,rate,scale,num,unused=struct.unpack_from('<4sHH4sHHIIII',v)
@@ -187,8 +187,8 @@ def parse(v,mode,inverse):
         typ=hdr(obs[-2][1]);ck(t or typ==0,'first key');ck(mode!='f01' or typ==0,'F01 all key')
         if typ:ck(all(s is not None for s in slots[:7]) and slots[0]==t-1,'reference slot')
         ref=decoded[slots[0]] if typ else None
-        rec,vec,stats=parse_tile(obs[-1][1],typ,(mode!='f01' and mode!='mixed') or (mode=='mixed' and typ==1),ref,t,inverse)
-        ck(len(obs[-1][1])<=(2048 if typ else 65536),'tile bytes')
+        rec,vec,stats=parse_tile(obs[-1][1],typ,mode not in ('f01','mixed','inter-ac') or (mode=='mixed' and typ==1),ref,t,inverse)
+        ck(len(obs[-1][1])<=(2048 if typ and mode!='inter-ac' else 65536),'tile bytes')
         # Annex A: 49152 luma, display rate 1474560; resource availability decode rate 5529600.
         related=sum(o[2] for o in obs if o[0] in (3,4,5,6));compressed=related-128
         ck(compressed>0 and F(92160,compressed)>=F(5,2),'compression ratio')
