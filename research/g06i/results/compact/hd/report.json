@@ -1,0 +1,133 @@
+{
+  "after": {
+    "compute_apps": [],
+    "memory_used_mib": 3,
+    "name": "Tesla V100-SXM2-16GB",
+    "utilization_percent": 0
+  },
+  "before": {
+    "compute_apps": [],
+    "memory_used_mib": 0,
+    "name": "Tesla V100-SXM2-16GB",
+    "utilization_percent": 0
+  },
+  "bytes": 15346,
+  "case": "hd",
+  "cpu": {
+    "device": null,
+    "search": [
+      {
+        "output_sha256": "732ed5c66c44b582a3939c401382cd627aa273f03f58b0b1f4a176874ee4f82b",
+        "reference_sha256": "0485f5665f24ae28ce3db1fd66e5a88e4762bdc0547148be53dd8ca733a21ed6",
+        "source_sha256": "d6c21d51faba35632252d99f90a88ff789b73f9724449f1eb718d28dee24dc8b",
+        "wall_ms": 164.51124900049763
+      }
+    ],
+    "wall_ms": 8175.659348999034
+  },
+  "cubin_sha256": "9ee1b79d678d275c7baa2bace88b8d205a81132c2756e1a299b7d4f6913f3e15",
+  "exact": true,
+  "frames": 2,
+  "fused_anchor_checks": 24,
+  "geometry": [
+    1920,
+    1088
+  ],
+  "gpu": {
+    "device": {
+      "batches": [
+        {
+          "compute_wait_ms": 11.214231002668384,
+          "download_ms": 0.05401000089477748,
+          "reduce_ms": 0.07884799689054489,
+          "score_ms": 11.098112106323242,
+          "upload_ms": 1.882816999568604,
+          "wall_ms": 13.173922001442406
+        }
+      ],
+      "cleanup_errors": [],
+      "close_ms": 23.555841005872935,
+      "context_destroyed": true,
+      "device_bytes": 7470480,
+      "device_plus_scratch": 82934160,
+      "launches": 2,
+      "open_ms": 60.00746700010495,
+      "pinned_bytes": 0,
+      "scratch_bytes": 75463680
+    },
+    "search": [
+      {
+        "output_sha256": "732ed5c66c44b582a3939c401382cd627aa273f03f58b0b1f4a176874ee4f82b",
+        "reference_sha256": "0485f5665f24ae28ce3db1fd66e5a88e4762bdc0547148be53dd8ca733a21ed6",
+        "source_sha256": "d6c21d51faba35632252d99f90a88ff789b73f9724449f1eb718d28dee24dc8b",
+        "wall_ms": 13.190514000598341
+      }
+    ],
+    "wall_ms": 8034.242424000695
+  },
+  "initial": {
+    "compute_apps": [],
+    "memory_used_mib": 0,
+    "name": "Tesla V100-SXM2-16GB",
+    "utilization_percent": 0
+  },
+  "input_sha256": "bcc1fab109f1555b95b218a6be45414dd6f4f0551507eb12daea350afe5b2fb8",
+  "ivf_sha256": "031b82cd7bf20bf4366f2ff662ce4dd72247ef67b28c2d56afdc660be5e6a302",
+  "keys": [
+    0
+  ],
+  "level": {
+    "display_rate": 62668800,
+    "frames": [
+      {
+        "arrival": "963/125000",
+        "index": 0,
+        "packet_bytes": 11556,
+        "presentation": "2549/3168",
+        "removal": "7/9",
+        "slots": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "arrival": "1529/150000",
+        "index": 1,
+        "packet_bytes": 3734,
+        "presentation": "13273/15840",
+        "removal": "2549/3168",
+        "slots": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "max_decode_rate": 77856768,
+    "peak_buffer_bits": 122320,
+    "peak_pool": 2
+  },
+  "motion_sha256": "4a929ff0a0582f390768fec5be5d655bd8922b17f68814d9030c8f9110e616fe",
+  "native_sha256": "f41b0c76482c46da9e4a485a66b711bb9f160cf6b8095ed193af8ed0bba88bf9",
+  "recon_sha256": "78e44c1dcb6f2d52c8ae095a0b8fd126b3d603c2f77bc6d038ed18c0e7677607",
+  "resource_scope": {
+    "cgroup": "/user.slice/user-1000.slice/user@1000.service/app.slice/run-p204396-i213982.service",
+    "memory_max": 2147483648,
+    "memory_swap_max": 0
+  },
+  "schema": "gpu-av1-hd-resident-v1",
+  "scope": "same host single-core CPU vs resident GPU search, one pair per case, explicit fused anchor, exact archived dual-decoded wire; not production throughput",
+  "source_head": "b03c44ca210baed69565797b5dd1944b5425d785",
+  "source_tree": "7cc1e169381c3578e8ad814254986acfab0ec5bb"
+}
