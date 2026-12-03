@@ -9,7 +9,7 @@ This lane prepares a reproducible CPU encoder/decoder baseline and a small quali
 - dav1d 1.5.5 — commit 6c7bee685677fd997a431302be4fea8ea4017606 — independent decoder.
 - AV1 methodology: AOM CTC v7.0. Do not label AV2 CTC v8/v9 as AV1 CTC.
 
-The source commit, tree, deterministic git-archive SHA256, compiler/tool versions, build flags and installed executable hashes are recorded by the build process. All tools install into a private prefix under the selected work directory; no system FFmpeg or libraries are replaced.
+The source commit, tree, deterministic git-archive SHA256, compiler/tool versions, build flags and installed executable hashes are recorded by the build process. The x86 SVT-AV1 build requires NASM >=2.14; the build script accepts a private NASM binary directory through D02_NASM_DIR. CMake, Meson and Ninja are installed into a private virtual environment from pinned wheels. All tools install into a private prefix under the selected work directory; no system FFmpeg or libraries are replaced.
 
 ## Initial scope
 
