@@ -57,6 +57,8 @@ def gpu_snapshot():
     if len(first) != 3:
         raise RuntimeError("unexpected nvidia-smi query output: " + lines[0])
     name, utilization, memory = first[0], int(first[1]), int(first[2])
+    if "V100" not in name.upper():
+        raise RuntimeError("F03 execution is restricted to the V100 host; detected " + name)
     processes = run([
         "nvidia-smi",
         "--query-compute-apps=pid,process_name,used_memory",
