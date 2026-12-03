@@ -1,0 +1,32 @@
+{
+  "schema": "gpu-av1-f03-remediation-cpu-v1",
+  "source_head": "61a4ea80ce9480cb7b776e8ee467c78721c59407",
+  "source_tree": "cbd5a11184a25645dad40b37f7334ba113f2d803",
+  "prior_review": 7384611209,
+  "coordinator_cases": 4,
+  "resource_guard_cases": 4,
+  "actual_v100_host_cpu_cgroup": {
+    "memory_max": 2147483648,
+    "memory_swap_max": 0,
+    "runtime_max_seconds": 120,
+    "unit": "run-p147347-i141002.service",
+    "gpu_launched": false
+  },
+  "native_compile": {
+    "normal": "535d09aab632c5b2918dd8440ccf719f16242f8f6be26450625d1b046313c335",
+    "controls": "270e81c28aef03c990c17d51abccbfa84e6d3372469fa4d50665222f601f9461",
+    "flags": "-O3 -std=c++17 -Wall -Wextra -Werror [test only -DGPU_AV1_F03_TESTING], CUDA Driver API 12.4, linked libcuda.so.1"
+  },
+  "source_sha256": {
+    "session.cpp": "ff16b4afd07d1de7234da9409e8e5e969a4dab7e2c836cce717e30655dc75cb0",
+    "coordinator.hpp": "4d722f2ba2571ba147e4d68937fa4fac70005086a2d7a0eab38590b41e1b1614",
+    "run_session.py": "37400d154a4588c36fee98d1f36a82c393af84ee8776bbc2059cd6f475e80053"
+  },
+  "historical_raw_sha256": "eda7b0073a47acac80f17efd9a8248c672e8049500a6f753eea3885151ae71c6",
+  "jobs": [
+    "job_01M8YBNJF600T9HGP4JQ54P9GT",
+    "job_01M8YBPRZM0035KEXD02X2NR9S",
+    "job_01M8YBZPA20078QM7V39G3QD5Z"
+  ],
+  "scope": "CPU-only remediation checks; no new GPU execution or performance claim; prior 18 runs and 16 controls inherited"
+}

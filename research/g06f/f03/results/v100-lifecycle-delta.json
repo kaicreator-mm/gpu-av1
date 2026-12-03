@@ -1,0 +1,45 @@
+{
+  "source_head": "2bbd386ebb262a30e0208022a2a2beff54ee60cf",
+  "source_tree": "5827a17913ad08bb24c3a23d81288700482f2935",
+  "raw_receipt_sha256": "eda7b0073a47acac80f17efd9a8248c672e8049500a6f753eea3885151ae71c6",
+  "binary_sha256": "b8f62c5e9239e337e496c8a53ace8ff7a94dcddf37bf1f34b6ebb04f879a8245",
+  "cubin_sha256": "2799d9bd75e0fea97ae78be0470d5d0b1b0d248c6cb7e5f58af9318a2c32563c",
+  "receipt": {
+    "control_count": 16,
+    "controls": [
+      "zero_block_bound",
+      "upper_block_bound",
+      "partial_init_invalid_cubin",
+      "stale_submit_generation",
+      "out_of_order_submit",
+      "empty_input_descriptor",
+      "truncated_input_descriptor",
+      "inflight_backpressure",
+      "stale_wait_generation",
+      "empty_output_descriptor",
+      "delayed_completion_consumed",
+      "duplicate_after_completion",
+      "idempotent_close",
+      "unknown_teardown_quarantined",
+      "wait_after_cancel",
+      "cancel_drains_inflight_without_publish"
+    ],
+    "exact_cpu_match": true,
+    "gpu_after": {
+      "compute_apps": [],
+      "memory_used_mib": 0,
+      "name": "Tesla V100-SXM2-16GB",
+      "utilization_percent": 22
+    },
+    "gpu_before": {
+      "compute_apps": [],
+      "memory_used_mib": 0,
+      "name": "Tesla V100-SXM2-16GB",
+      "utilization_percent": 0
+    },
+    "mode": "controls",
+    "output_sha256": "d31dc28ed0e4dd999c916e2191a653eaae84da2bf10ae0882b29cbd5a928c5d2",
+    "status": "OK"
+  },
+  "scope": "targeted controls only; earlier 18-run timing evidence retained; own idle context invalidated, not arbitrary driver faults"
+}
