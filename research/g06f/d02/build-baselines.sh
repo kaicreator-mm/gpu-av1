@@ -61,6 +61,7 @@ fetch_pin() {
       echo "$name manifest commit mismatch: $manifest_commit != $commit" >&2
       exit 4
     }
+    actual="$(sha256sum "$archive" | awk '{print $1}')"
     [[ "$actual" == "$manifest_sha" ]] || {
       echo "$name source archive SHA256 mismatch: $actual != $manifest_sha" >&2
       exit 4
