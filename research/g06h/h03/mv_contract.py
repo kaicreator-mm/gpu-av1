@@ -70,7 +70,7 @@ def stack(committed,x,y,geometry=(192,256)):
     # Stack clamp margin = MV_BORDER + 64*8 = 640; legal stored
     # vectors magnitude <=128 cannot hit the extended-frame bounds.
     pred=ordered[0] if num else ZERO
-    return dict(num=num,nearest=len(nearest),stack=ordered+([ZERO]*(2-num) if num<2 else []),
+    return dict(geometry=geometry,xy=(x,y),num=num,nearest=len(nearest),stack=ordered+([ZERO]*(2-num) if num<2 else []),
         weights=[weights[mv] for mv in ordered],new_count=new_count,close_matches=close_matches,
         total_matches=close_matches,new_ctx=(0 if not close_matches else (3 if close_matches==1 else 5)-int(new_count>0)),
         zero_ctx=0,drl=drl,pred=pred,scans=scans)
@@ -97,7 +97,7 @@ def mode_symbols(info,mv):
     """Symbols after fixed is_inter/single_ref; RefMvIdx=0 only.
     GLOBALMV identity is zero. Nonzero NEWMV may have zero differential.
     """
-    need(type(mv) is tuple and len(mv)==2 and all(type(v) is int and abs(v)<=128 and v%16==0 for v in mv),"selected MV")
+    need(legal(mv,*info["xy"],*info["geometry"]),"selected MV")
     ctx=info["new_ctx"]
     if mv==ZERO:return [binary("new_mv",1,NEW[ctx],ctx),binary("zero_mv",0,2175,0)]
     rows=[binary("new_mv",0,NEW[ctx],ctx)]
