@@ -12,7 +12,10 @@ import inter_wire as inter
 import dc_wire as dc
 from dc_wire import prior
 
-def encode(raw,keyframes=(0,),backend=None):
+def encode(raw,keyframes=(0,),backend=None,native_cpu=None):
+    if native_cpu is not None:
+        inter.need(backend is None,"choose exactly one inter backend")
+        backend=native_cpu
     start=time.monotonic()
     inter.need(type(raw) is bytes and len(raw)%inter.FRAME==0 and 2<=len(raw)//inter.FRAME<=4,"unsupported input")
     n=len(raw)//inter.FRAME
@@ -25,7 +28,7 @@ def encode(raw,keyframes=(0,),backend=None):
         src=raw[i*inter.FRAME:(i+1)*inter.FRAME];key=i in keyframes
         t=time.monotonic()
         if key:
-            tile,y,l=ac.encode_frame(src,i);h=kh
+            tile,y,l=ac.encode_frame(src,i,native=native_cpu);h=kh
             phase["key_cpu_ms"]+=(time.monotonic()-t)*1000
         else:
             ref=state.get(i,state.generation)
