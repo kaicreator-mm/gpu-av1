@@ -1,0 +1,265 @@
+{
+  "affinity": [
+    0
+  ],
+  "full_vector_checks": 36,
+  "library_sha256": "eac534bc6542582f87e3e0170d2764f4d1b4b404b3977af1a0a60a8c323060ba",
+  "rows": [
+    {
+      "bytes": 1197,
+      "case": "motion3",
+      "exact": true,
+      "frames": 3,
+      "input_sha256": "9a8f9d29522fc1080261b5dbf00e2af2e69cfe54a1a37791cbce59f7d332c6e7",
+      "ivf_sha256": "4113ee0dfccdc15626f4cb8fb105eb5caef47faa0f49eb2a8a562384cac3b097",
+      "medians_ms": {
+        "native_ac": 1158.919544890523,
+        "scalar_ac": 2698.457794263959
+      },
+      "observations": {
+        "native_ac": [
+          {
+            "calls": {
+              "ac": 72,
+              "dc": 36,
+              "rejected": 0
+            },
+            "phase_ms": {
+              "encode_ms": 1142.9217644035816,
+              "inter_ms": 528.4539237618446,
+              "key_cpu_ms": 611.9498955085874,
+              "packet_reference_ms": 1.2186523526906967
+            },
+            "times": {
+              "ac_ms": 57.40859638899565,
+              "dc_ms": 29.996654950082302
+            },
+            "wall_ms": 1145.3500567004085
+          },
+          {
+            "calls": {
+              "ac": 72,
+              "dc": 36,
+              "rejected": 0
+            },
+            "phase_ms": {
+              "encode_ms": 1156.6372867673635,
+              "inter_ms": 540.0872984901071,
+              "key_cpu_ms": 614.1420602798462,
+              "packet_reference_ms": 1.128421165049076
+            },
+            "times": {
+              "ac_ms": 60.0734343752265,
+              "dc_ms": 29.488771222531796
+            },
+            "wall_ms": 1158.919544890523
+          },
+          {
+            "calls": {
+              "ac": 72,
+              "dc": 36,
+              "rejected": 0
+            },
+            "phase_ms": {
+              "encode_ms": 1337.5169411301613,
+              "inter_ms": 702.2798303514719,
+              "key_cpu_ms": 632.772053591907,
+              "packet_reference_ms": 1.2709321454167366
+            },
+            "times": {
+              "ac_ms": 60.63557509332895,
+              "dc_ms": 30.01255262643099
+            },
+            "wall_ms": 1339.9973986670375
+          }
+        ],
+        "scalar_ac": [
+          {
+            "calls": {
+              "ac": 72,
+              "dc": 36,
+              "rejected": 0
+            },
+            "phase_ms": {
+              "encode_ms": 2650.885285809636,
+              "inter_ms": 542.9109623655677,
+              "key_cpu_ms": 2105.4116785526276,
+              "packet_reference_ms": 1.3801995664834976
+            },
+            "times": {
+              "ac_ms": 1534.1581422835588,
+              "dc_ms": 30.56133072823286
+            },
+            "wall_ms": 2652.31516584754
+          },
+          {
+            "calls": {
+              "ac": 72,
+              "dc": 36,
+              "rejected": 0
+            },
+            "phase_ms": {
+              "encode_ms": 2696.1416816338897,
+              "inter_ms": 541.9216239824891,
+              "key_cpu_ms": 2151.902905665338,
+              "packet_reference_ms": 1.245107501745224
+            },
+            "times": {
+              "ac_ms": 1575.0321056693792,
+              "dc_ms": 29.719325713813305
+            },
+            "wall_ms": 2698.457794263959
+          },
+          {
+            "calls": {
+              "ac": 72,
+              "dc": 36,
+              "rejected": 0
+            },
+            "phase_ms": {
+              "encode_ms": 2997.88108933717,
+              "inter_ms": 539.3057512119412,
+              "key_cpu_ms": 2456.21844381094,
+              "packet_reference_ms": 1.2828148901462555
+            },
+            "times": {
+              "ac_ms": 1772.4799942225218,
+              "dc_ms": 34.773257561028004
+            },
+            "wall_ms": 3000.22030249238
+          }
+        ]
+      },
+      "recon_sha256": "c68af7fb6c854999891d9884be7acb37e8925127cb3fe863d29884d3389a0de1"
+    },
+    {
+      "bytes": 1851,
+      "case": "reset4",
+      "exact": true,
+      "frames": 4,
+      "input_sha256": "7793f59f8499ac20596bf6936197cd05963b5b52ddaacf0b4401bb48595e963a",
+      "ivf_sha256": "7adefa8358dc15bdbc861716ef8f24e07ced17be2e356064ee633bc197a51306",
+      "medians_ms": {
+        "native_ac": 1778.4955641254783,
+        "scalar_ac": 4691.662166267633
+      },
+      "observations": {
+        "native_ac": [
+          {
+            "calls": {
+              "ac": 144,
+              "dc": 72,
+              "rejected": 0
+            },
+            "phase_ms": {
+              "encode_ms": 1774.247377179563,
+              "inter_ms": 526.7824018374085,
+              "key_cpu_ms": 1244.5394406095147,
+              "packet_reference_ms": 1.6226926818490028
+            },
+            "times": {
+              "ac_ms": 118.7171395868063,
+              "dc_ms": 60.644389130175114
+            },
+            "wall_ms": 1778.4955641254783
+          },
+          {
+            "calls": {
+              "ac": 144,
+              "dc": 72,
+              "rejected": 0
+            },
+            "phase_ms": {
+              "encode_ms": 1770.6749755889177,
+              "inter_ms": 537.8042850643396,
+              "key_cpu_ms": 1230.0493083894253,
+              "packet_reference_ms": 1.5239277854561806
+            },
+            "times": {
+              "ac_ms": 121.48201745003462,
+              "dc_ms": 60.31188182532787
+            },
+            "wall_ms": 1774.2192884907126
+          },
+          {
+            "calls": {
+              "ac": 144,
+              "dc": 72,
+              "rejected": 0
+            },
+            "phase_ms": {
+              "encode_ms": 1791.7154049500823,
+              "inter_ms": 536.5234697237611,
+              "key_cpu_ms": 1252.3072622716427,
+              "packet_reference_ms": 1.6816556453704834
+            },
+            "times": {
+              "ac_ms": 123.52530099451542,
+              "dc_ms": 61.58152502030134
+            },
+            "wall_ms": 1795.3074192628264
+          }
+        ],
+        "scalar_ac": [
+          {
+            "calls": {
+              "ac": 144,
+              "dc": 72,
+              "rejected": 0
+            },
+            "phase_ms": {
+              "encode_ms": 4709.816484712064,
+              "inter_ms": 567.183000035584,
+              "key_cpu_ms": 4139.684232883155,
+              "packet_reference_ms": 1.501825638115406
+            },
+            "times": {
+              "ac_ms": 3035.43852455914,
+              "dc_ms": 59.782685711979866
+            },
+            "wall_ms": 4712.5463197007775
+          },
+          {
+            "calls": {
+              "ac": 144,
+              "dc": 72,
+              "rejected": 0
+            },
+            "phase_ms": {
+              "encode_ms": 4688.080850057304,
+              "inter_ms": 523.7846421077847,
+              "key_cpu_ms": 4161.5044781938195,
+              "packet_reference_ms": 1.5543699264526367
+            },
+            "times": {
+              "ac_ms": 3031.190901994705,
+              "dc_ms": 61.71882338821888
+            },
+            "wall_ms": 4691.662166267633
+          },
+          {
+            "calls": {
+              "ac": 144,
+              "dc": 72,
+              "rejected": 0
+            },
+            "phase_ms": {
+              "encode_ms": 4687.908751890063,
+              "inter_ms": 537.9086267203093,
+              "key_cpu_ms": 4147.041513584554,
+              "packet_reference_ms": 1.5928363427519798
+            },
+            "times": {
+              "ac_ms": 3028.426938690245,
+              "dc_ms": 61.57229281961918
+            },
+            "wall_ms": 4691.540312021971
+          }
+        ]
+      },
+      "recon_sha256": "54ef3dda1181be266cd10a36355be8c6bddcbeff98837109671ae716f1426509"
+    }
+  ],
+  "schema": "gpu-av1-ac-native-probe-v1",
+  "scope": "CPU-only diagnostic using unchanged E01 native arithmetic, DC shortcut and accepted F01/F02 decisions; no production backend, no GPU acceleration claim"
+}
