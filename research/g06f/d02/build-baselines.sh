@@ -14,8 +14,14 @@ if [[ -z "$ARCHIVE_DIR" ]]; then ARCHIVE_DIR="$WORK/source-archives"; fi
 SOURCE_MANIFEST="$ROOT/source-manifest.tsv"
 WHEEL_DIR="$(printenv D02_WHEEL_DIR 2>/dev/null || true)"
 OFFLINE="$(printenv D02_OFFLINE 2>/dev/null || true)"
+NASM_DIR="$(printenv D02_NASM_DIR 2>/dev/null || true)"
+if [[ -n "$NASM_DIR" ]]; then export PATH="$NASM_DIR:$PATH"; fi
 
 mkdir -p "$SRC" "$BUILD" "$PREFIX" "$LOG" "$ARCHIVE_DIR"
+if ! command -v nasm >/dev/null 2>&1; then
+  echo "nasm >=2.14 is required for the pinned x86 SVT-AV1 build; install it or set D02_NASM_DIR" >&2
+  exit 2
+fi
 
 JOBS="$(printenv D02_JOBS 2>/dev/null || true)"
 if [[ -z "$JOBS" ]]; then JOBS="$(nproc)"; fi
@@ -135,6 +141,8 @@ mkdir -p "$PREFIX"
   echo "offline=$OFFLINE"
   echo "source_archive_dir=$ARCHIVE_DIR"
   echo "wheel_dir=$WHEEL_DIR"
+  echo "nasm_dir=$NASM_DIR"
+  nasm --version
   gcc --version | head -1
   g++ --version | head -1
   cmake --version | head -1
