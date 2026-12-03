@@ -1,0 +1,105 @@
+{
+  "bytes": 17874,
+  "counts": {
+    "edge_ac": 162,
+    "edge_mv": 16,
+    "mv": 271
+  },
+  "dual_decoder_exact": true,
+  "frames": [
+    {
+      "arrival": "2551/300000",
+      "generation": 1,
+      "index": 0,
+      "packet_bytes": 12755,
+      "presentation": "20387/25344",
+      "ratio": 308.5469407189906,
+      "recon_sha256": "c34b7052afb4ad6ef7101abe08ef4f01b6505e4d7118ab9a1ed92da04737eb29",
+      "reference_sha256": null,
+      "removal": "7/9",
+      "slots": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "stats": {
+        "eob": 16,
+        "high_mixed": 132,
+        "max_ac": 63,
+        "max_dc": 270,
+        "mixed": 1526,
+        "nonzero": 1526,
+        "symbols": 58944
+      },
+      "type": 0
+    },
+    {
+      "arrival": "8909/750000",
+      "generation": 1,
+      "index": 1,
+      "packet_bytes": 5063,
+      "presentation": "106159/126720",
+      "ratio": 788.1613622542063,
+      "recon_sha256": "3d3d6b69aedb51a80275e2b922a7bbdbad6e52aa4035b55aa57008c7b8d2f20d",
+      "reference_sha256": "c34b7052afb4ad6ef7101abe08ef4f01b6505e4d7118ab9a1ed92da04737eb29",
+      "removal": "20387/25344",
+      "slots": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "stats": {
+        "eob": 16,
+        "high_mixed": 0,
+        "max_ac": 63,
+        "max_dc": 53,
+        "mixed": 195,
+        "nonzero": 575,
+        "symbols": 21744
+      },
+      "type": 1
+    }
+  ],
+  "geometry": [
+    1920,
+    1080
+  ],
+  "input_sha256": "7ccd6cebe2022c9222138f46055f8df6852fd50a00016b52bf361ed0298641d1",
+  "internal": [
+    1920,
+    1088
+  ],
+  "ivf_sha256": "cebf1f6cec063906a78f9aef857db661da9a8ebd2b48a4914a70283e8b35fa40",
+  "limits": {
+    "display_rate": 62208000,
+    "max_decode_rate": 77856768,
+    "peak_buffer_bits": 142544,
+    "peak_pool": 2
+  },
+  "metrics": {
+    "device": null,
+    "search": [
+      {
+        "output_sha256": "97afea525cc941e615210ec2f0d0c33767957c622cd2ef1733bcab2b16aeeec3",
+        "reference_sha256": "c34b7052afb4ad6ef7101abe08ef4f01b6505e4d7118ab9a1ed92da04737eb29",
+        "source_sha256": "78b76b5897c44ff1727b24698767712c8b4b73874d8e0dc85e4b478fa8abee4e",
+        "wall_ms": 386.79839577525854
+      }
+    ],
+    "wall_ms": 21672.13659454137
+  },
+  "native_sha256": "c7a08584e100737ebb83e2787213644b24424f7a73b42b023496a2d958512301",
+  "recon_sha256": "ddd93e94f1091ebf5977170645aeb07206d84a6b3214f1994e9d128119476fd7",
+  "schema": "gpu-av1-native1080-v1",
+  "scope": "actual coded1080, padded analysis and reference edge extension only; fixed SB64, CPU"
+}
