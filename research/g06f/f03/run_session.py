@@ -239,7 +239,7 @@ def main():
     cubin_path.write_bytes(cubin)
     nvrtc_receipt = json.loads(compile_stdout[-1]) if compile_stdout else {}
     cpp_command = [
-        "g++", "-O3", "-std=c++17", "-Wall", "-Wextra",
+        "g++", "-O3", "-std=c++17", "-Wall", "-Wextra", "-DGPU_AV1_F03_TESTING",
         "-I", str(cuda_include), str(cpp),
         "-Wl,-l:libcuda.so.1", "-o", str(cpp_binary),
     ]
