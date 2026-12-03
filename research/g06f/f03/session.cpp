@@ -140,6 +140,15 @@ public:
 
     const SessionStats& stats() const { return stats_; }
 
+#ifdef GPU_AV1_F03_TESTING
+    // Test-only fault injection: destroy this session's own idle context while
+    // retaining its stale handle so close() must quarantine unknown teardown.
+    void invalidate_context_for_test() {
+        if (!context_) throw std::runtime_error("test context is not initialized");
+        check(cuCtxDestroy(context_), "test cuCtxDestroy");
+    }
+#endif
+
     FrameTicket submit(unsigned frame_index,
                        unsigned generation,
                        const std::int32_t* input,
@@ -541,6 +550,15 @@ std::vector<std::string> run_contract_controls(
             second_close.cleanup_errors != 0 || second_close.quarantined)
             throw std::runtime_error("idempotent close cleanup failed");
         passed.push_back("idempotent_close");
+    }
+
+    {
+        CodecSession uncertain(cubin, 1, 0, 11);
+        uncertain.invalidate_context_for_test();
+        const SessionStats quarantined = uncertain.close();
+        if (!quarantined.quarantined || quarantined.cleanup_errors < 2)
+            throw std::runtime_error("unknown teardown was not quarantined");
+        passed.push_back("unknown_teardown_quarantined");
     }
 
     {
