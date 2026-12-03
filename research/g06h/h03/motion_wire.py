@@ -49,7 +49,7 @@ class MotionEncoder:
             result.append((mv.ZERO,m) if valid else (mv.ZERO,))
         return result
 
-    def plane_candidates(self,native,src,pred,n,p,bx,by,index,above,left,ad,ld,geometry):
+    def plane_candidates(self,native,src,pred,n,p,bx,by,index,above,left,ad,ld,geometry,visible_h4=None):
         cols,rows=geometry[0]//64,geometry[1]//64
         avg=sum(a-b for a,b in zip(src,pred))/len(src)
         levels=inter.LEVELS[n];j=bisect_left(levels,(avg,-10000))
@@ -80,15 +80,16 @@ class MotionEncoder:
             if o["status"]!="OK":continue
             s=err if self.fast_anchor and v==anchor else o["sse"] if "sse" in o else native.sse(n,src,o["recon"])
             if s>err:continue
-            bits=ac.estimate_txb_bits(v,p,bx,by,index,above,left,ad,ld)
+            bits=ac.estimate_txb_bits(v,p,bx,by,index,above,left,ad,ld,visible_h4)
             choices.append(dict(coeff=v,nonzero=any(v[pos] for pos in ac.SCAN),coeff_key=tuple(v[pos] for pos in sorted(ac.SCAN)),sse=s,bits=bits,recon=o["recon"],size=n,plane=p,
                 dc_q=q,sse_dc=err,prediction_sha256=inter.sha(bytes(pred))))
         ac.need(choices,"no conforming residual")
         return choices
 
-    def frame(self,raw,reference,index,native):
+    def frame(self,raw,reference,index,native,visible_height=None):
         geometry=native.geometry;width,height=geometry;cols,rows_count=width//64,height//64
         ac.need(geometry in ((192,256),(640,384),(1920,1088)),"motion profile")
+        ac.need(visible_height is None or (geometry==(1920,1088) and visible_height==1080),"visible motion height")
         candidates=self.candidates(raw,reference,geometry)
         batch=self.search_provider.prepare(candidates) if hasattr(self.search_provider,"prepare") else None
         rows=[];blocks=[];out=bytearray(width*height*3//2);committed={}
@@ -105,19 +106,20 @@ class MotionEncoder:
                     for p,n in enumerate((64,32,32)):
                         w=width if p==0 else width//2;off=(0,width*height,width*height*5//4)[p]
                         scale=1 if p==0 else 2
+                        visible_h4=min(n,visible_height//scale-by*n)//4 if visible_height is not None else None
                         dx,dy=vector[1]//(8*scale),vector[0]//(8*scale)
                         offsets=[off+(by*n+j)*w+bx*n for j in range(n)]
                         if batch is None:
                             src=[v for i in offsets for v in raw[i:i+n]]
                             pred=[v for i in offsets for v in reference[i+dy*w+dx:i+dy*w+dx+n]]
-                            planes.append(self.plane_candidates(native,src,pred,n,p,bx,by,index,above,left,ad,ld,geometry))
+                            planes.append(self.plane_candidates(native,src,pred,n,p,bx,by,index,above,left,ad,ld,geometry,visible_h4))
                         else:
                             pred=b"".join(reference[i+dy*w+dx:i+dy*w+dx+n] for i in offsets)
                             records=self.search_provider.plane(batch,by*cols+bx,mode_index,p,n)
                             err=records[0][1];q=records[0][0][0];choices=[]
                             for v,s,recon in records:
                                 if s is None or s>err:continue
-                                bits=ac.estimate_txb_bits(v,p,bx,by,index,above,left,ad,ld)
+                                bits=ac.estimate_txb_bits(v,p,bx,by,index,above,left,ad,ld,visible_h4)
                                 choices.append(dict(coeff=v,nonzero=any(v[pos] for pos in ac.SCAN),
                                     coeff_key=tuple(v[pos] for pos in sorted(ac.SCAN)),sse=s,bits=bits,recon=recon,
                                     size=n,plane=p,dc_q=q,sse_dc=err,prediction_sha256=inter.sha(pred)))
@@ -148,7 +150,8 @@ class MotionEncoder:
                     ac.validate_coeff(v)
                     for j,i in enumerate(offsets):out[i:i+n]=bytes(c["recon"][j*n:(j+1)*n])
                     if skip:above[p][bx]=left[p]=ad[p][bx]=ld[p]=0
-                    else:txb.append(dict(plane=p,**ac.encode_txb(v,p,bx,by,index,above,left,ad,ld,rows)))
+                    else:txb.append(dict(plane=p,**ac.encode_txb(v,p,bx,by,index,above,left,ad,ld,rows,
+                        min(n,visible_height//(1 if p==0 else 2)-by*n)//4 if visible_height is not None else None)))
                     reports.append(dict(plane=p,size=n,nonzero=[[pos,v[pos]] for pos in ac.SCAN if v[pos]],
                         sse=c["sse"],prediction_sha256=c["prediction_sha256"]))
                 mode="GLOBALMV" if vector==mv.ZERO else "NEWMV"

@@ -9,7 +9,7 @@ from motion_wire import MotionEncoder
 from backend import NativeCPU
 codec=base.codec
 
-PROFILES={(640,384):(10454400,3000000,Q(5,2),8),(1920,1088):(77856768,12000000,Q(22,5),4)}
+PROFILES={(640,384):(10454400,3000000,Q(5,2),8),(1920,1088):(77856768,12000000,Q(22,5),4),(1920,1080):(77856768,12000000,Q(22,5),4)}
 def need(x,m):
     if not x:raise ValueError(m)
 def timing(geometry,packets,related,keys):
@@ -33,20 +33,40 @@ def timing(geometry,packets,related,keys):
         rows.append(dict(index=i,packet_bytes=len(p),arrival=str(arrival),removal=str(removal),
                          presentation=str(presentation),slots=slots[:]))
     return dict(peak_pool=pool,peak_buffer_bits=bits,max_decode_rate=decode,display_rate=w*h*30,frames=rows)
-def encode(raw,keys,native,motion):
-    geometry=native.geometry;need(geometry in PROFILES,"geometry")
+def edge_pad(raw,geometry):
+    w,h=geometry
+    need(geometry==(1920,1080) and len(raw)==w*h*3//2,"1080 padding input")
+    out=[];off=0
+    for s in (1,2,2):
+        pw,ph=w//s,h//s;plane=raw[off:off+pw*ph];off+=pw*ph
+        out.append(plane+plane[-pw:]*(8//s))
+    return b"".join(out)
+def visible_pixels(raw):
+    need(len(raw)==1920*1088*3//2,"1080 reconstruction shape")
+    off=0;out=[]
+    for s in (1,2,2):
+        pw,ph=1920//s,1088//s
+        out.append(raw[off:off+pw*(1080//s)]);off+=pw*ph
+    return b"".join(out)
+def encode(raw,keys,native,motion,visible_geometry=None):
+    geometry=visible_geometry or native.geometry
+    need(geometry in PROFILES and (native.geometry==geometry or (geometry==(1920,1080) and native.geometry==(1920,1088))),"geometry")
+    internal=native.geometry;edge=geometry==(1920,1080)
     w,h=geometry;frame=w*h*3//2;max_frames=PROFILES[geometry][3]
     need(type(raw) is bytes and len(raw)%frame==0 and 2<=len(raw)//frame<=max_frames,"frame count")
     n=len(raw)//frame
     need(type(keys) is tuple and keys and keys[0]==0 and all(type(k) is int and 0<=k<n for k in keys)
         and list(keys)==sorted(set(keys)) and n<=native.max_frames,"key schedule/native frame bound")
     seq,_=codec.prior.seq(geometry);kh,_=codec.prior.header();ih,_=codec.inter.inter_header()
-    chain=codec.inter.ReferenceChain(geometry)
+    chain=codec.inter.ReferenceChain(internal)
     packets=[];related=[];key_flags=[];recon=[];frames=[]
     for i in range(n):
         src=raw[i*frame:(i+1)*frame];key=i in keys
-        if key:tile,y,l=codec.ac.encode_frame(src,i,native,geometry);header=kh
-        else:tile,y,l=motion.frame(src,chain.get(i,chain.generation),i,native);header=ih
+        if edge:src=edge_pad(src,geometry)
+        if key:tile,y,l=codec.ac.encode_frame(src,i,native,internal,1080 if edge else None);header=kh
+        else:tile,y,l=motion.frame(src,chain.get(i,chain.generation),i,native,1080 if edge else None);header=ih
+        shown=visible_pixels(y) if edge else y
+        if edge:y=edge_pad(shown,geometry)
         packet=codec.prior.obu(2,b"")+(seq if i==0 else b"")+header+tile
         timing(geometry,packets+[packet],related+[len(header)+len(tile)],key_flags+[key])
         slots=chain.publish(i,key,y)
@@ -54,7 +74,7 @@ def encode(raw,keys,native,motion):
         # actual selected blocks and compact entropy metadata, not every symbol.
         l["tile"].pop("symbols")
         frames.append(dict(l,index=i,key=key,slots=slots,generation=chain.generation,recon_sha256=codec.inter.sha(y)))
-        packets.append(packet);related.append(len(header)+len(tile));key_flags.append(key);recon.append(y)
+        packets.append(packet);related.append(len(header)+len(tile));key_flags.append(key);recon.append(shown)
     ivf=struct.pack("<4sHH4sHHIIII",b"DKIF",0,32,b"AV01",w,h,30,1,n,0)
     for i,p in enumerate(packets):ivf+=struct.pack("<IQ",len(p),i)+p
     return ivf,b"".join(recon),dict(frames=frames,level=timing(geometry,packets,related,key_flags))

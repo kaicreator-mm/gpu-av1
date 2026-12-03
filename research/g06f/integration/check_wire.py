@@ -65,7 +65,7 @@ def obu(p):
         ck(i+size<=len(p),'OBU size');out.append((h>>3,p[i:i+size],i+size-st));i+=size
     return out
 def seq(b,geometry=(192,256)):
-    large=geometry==(640,384);hd=geometry==(1920,1088);w,h=geometry;wb,hb=(11,11) if hd else (10,9) if large else (8,8)
+    large=geometry==(640,384);hd=geometry in ((1920,1088),(1920,1080));w,h=geometry;wb,hb=(11,11) if hd else (10,9) if large else (8,8)
     r=Bits(b)
     for n,v in [(3,0),(1,0),(1,0),(1,1),(32,1),(32,9000),(1,1)]:r.expect(n,v)
     z=0
@@ -94,7 +94,7 @@ def cdf(name,*idx):
     x=C[name]
     for i in idx:x=x[str(i)]
     return x
-def coeff(e,plane,a,l):
+def coeff(e,plane,a,l,visible_h4=None):
     pt=int(plane>0);tx=3 if pt else 4
     ctx=7+int(a[0]!=0)+int(l[0]!=0) if pt else 0
     q=[0]*1024
@@ -129,7 +129,7 @@ def coeff(e,plane,a,l):
         pos=SCAN[i];m=q[pos]
         if not m:continue
         if i==0:
-            s=(a[1]==2)-(a[1]==1)+(l[1]==2)-(l[1]==1)
+            s=((a[1]==2)-(a[1]==1))*(16 if plane==0 else 8)+((l[1]==2)-(l[1]==1))*(visible_h4 if visible_h4 is not None else (16 if plane==0 else 8))
             neg=e.read(cdf('dc_sign',pt,0 if s==0 else 1 if s<0 else 2));cat=1 if neg else 2
         else:neg=e.bit()
         if m==15:
@@ -140,7 +140,7 @@ def coeff(e,plane,a,l):
             m=14+val
         ck(m<=(1023 if i==0 else 63),'coefficient cap');total+=m;q[pos]=-m if neg else m
     return q,(min(total,63),cat)
-def parse_tile(b,typ,dc_only,ref,index,inverse,geometry=(192,256),motion=False):
+def parse_tile(b,typ,dc_only,ref,index,inverse,geometry=(192,256),motion=False,visible_height=None):
     if motion:
         import mv_contract as mv
         committed={};motion_rows=[]
@@ -180,7 +180,9 @@ def parse_tile(b,typ,dc_only,ref,index,inverse,geometry=(192,256),motion=False):
                     e.expect((NEW[(0,3,5)[neighbors]],32768),1);e.expect((2175,32768),0)
             else:e.expect(Y,0);e.expect(UV,0)
             for plane,n in enumerate((64,32,32)):
-                q,c=([0]*1024,(0,0)) if skip else coeff(e,plane,above[plane][bx],left[plane])
+                vh=visible_height//(1 if plane==0 else 2) if visible_height is not None else None
+                h4=min(n,vh-by*n)//4 if vh is not None else None
+                q,c=([0]*1024,(0,0)) if skip else coeff(e,plane,above[plane][bx],left[plane],h4)
                 above[plane][bx]=left[plane]=c
                 ac=max(abs(z) for z in q[1:]);ck(not dc_only or ac==0,'DC-only stream AC')
                 stats['max_dc']=max(stats['max_dc'],abs(q[0]));stats['max_ac']=max(stats['max_ac'],ac)
@@ -194,7 +196,7 @@ def parse_tile(b,typ,dc_only,ref,index,inverse,geometry=(192,256),motion=False):
                     pred=[z for j in range(n) for z in ref[predstart+j*w:predstart+j*w+n]]
                 else:
                     side=list(out[start-w:start-w+n]) if by else []
-                    if bx:side.extend(out[start+j*w-1] for j in range(n))
+                    if bx:side.extend(out[start+min(j,vh-by*n-1)*w-1] if vh is not None else out[start+j*w-1] for j in range(n))
                     pred=[(sum(side)+len(side)//2)//len(side) if side else 128]*(n*n)
                 v=inverse(dict(size=n,qindex=128,ordinal=index*cols*rows*3+len(vec),coeff=q,prediction=pred))
                 ck(v['status']=='OK','independent inverse status')
@@ -205,8 +207,9 @@ def parse_tile(b,typ,dc_only,ref,index,inverse,geometry=(192,256),motion=False):
     ck(e.count<=(510*(878 if typ and motion else 863) if geometry==(1920,1088) else (52680 if typ and motion else 51780) if geometry==(640,384) else 1020+48 if typ and dc_only else 10536 if typ and motion else 10356 if typ else 12000),'symbol cap')
     return bytes(out),vec,stats
 def parse(v,mode,inverse,geometry=(192,256),max_frames=4):
-    ck(geometry in ((192,256),(640,384),(1920,1088)),'geometry')
-    large=geometry==(640,384);hd=geometry==(1920,1088);W,H=geometry
+    ck(geometry in ((192,256),(640,384),(1920,1088),(1920,1080)),'geometry')
+    edge=geometry==(1920,1080);internal=(1920,1088) if edge else geometry
+    large=geometry==(640,384);hd=geometry in ((1920,1088),(1920,1080));W,H=geometry
     ck(not (large or hd) or mode in ('inter-ac','motion'),'large profile mode')
     ck(max_frames in (4,8) and (max_frames==4 or large),'frame bound')
     decode_rate=77856768 if hd else 10454400 if large else 5529600
@@ -226,7 +229,7 @@ def parse(v,mode,inverse,geometry=(192,256),max_frames=4):
         typ=hdr(obs[-2][1]);ck(t or typ==0,'first key');ck(mode!='f01' or typ==0,'F01 all key')
         if typ:ck(all(s is not None for s in slots[:7]) and slots[0]==t-1,'reference slot')
         ref=decoded[slots[0]] if typ else None
-        rec,vec,stats=parse_tile(obs[-1][1],typ,mode not in ('f01','mixed','inter-ac','motion') or (mode=='mixed' and typ==1),ref,t,inverse,geometry,motion=mode=='motion')
+        rec,vec,stats=parse_tile(obs[-1][1],typ,mode not in ('f01','mixed','inter-ac','motion') or (mode=='mixed' and typ==1),ref,t,inverse,internal,motion=mode=='motion',visible_height=1080 if edge else None)
         ck(len(obs[-1][1])<=((15+13*510*(878 if typ and mode=='motion' else 863)+7)//8 if hd else (85607 if typ and mode=='motion' else 84145) if large else 2048 if typ and mode not in ('inter-ac','motion') else 65536),'tile bytes')
         # Annex A: 49152 luma, display rate 1474560; resource availability decode rate 5529600.
         related=sum(o[2] for o in obs if o[0] in (3,4,5,6));compressed=related-128
@@ -243,7 +246,21 @@ def parse(v,mode,inverse,geometry=(192,256),max_frames=4):
         pool=max(pool,len(active)+1);ck(pool<=(4 if large and max_frames==4 else 10),'buffer pool')
         if typ:slots[0]=t
         else:gen+=1;slots=[t]*8
+        if edge:
+            planes=[];off=0
+            for scale in (1,2,2):
+                pw,ph=W//scale,H//scale;plane=rec[off:off+pw*ph];off+=pw*(1088//scale)
+                planes.append(plane+plane[-pw:]*(8//scale))
+            rec=b"".join(planes)
         decoded.append(rec);frames.append(dict(index=t,type=typ,slots=slots[:],generation=gen,reference_sha256=sha(ref) if typ else None,recon_sha256=sha(rec),stats=stats,packet_bytes=size,ratio=float(F(unc,compressed)),arrival=str(arrival),removal=str(removal),presentation=str(presentation),coeffs=vec))
     ck(i==len(v) and peak<=groupcap and peak<=bitrate,'group/CPB')
-    return b''.join(decoded),frames,dict(peak_buffer_bits=peak,peak_pool=pool,max_decode_rate=decode_rate,display_rate=W*H*30)
+    if edge:
+        shown=[]
+        for rec in decoded:
+            off=0
+            for scale in (1,2,2):
+                pw=W//scale;shown.append(rec[off:off+pw*(H//scale)]);off+=pw*(1088//scale)
+        pixels=b''.join(shown)
+    else:pixels=b''.join(decoded)
+    return pixels,frames,dict(peak_buffer_bits=peak,peak_pool=pool,max_decode_rate=decode_rate,display_rate=W*H*30)
 

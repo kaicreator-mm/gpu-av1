@@ -103,12 +103,12 @@ def inverse_basis(size, position):
     return basis
 
 
-def select_dc(src, dst, width, x, y, size, native=None):
+def select_dc(src, dst, width, x, y, size, native=None,visible_height=None):
     sides = []
     if y:
         sides.extend(dst[(y - 1) * width + x:(y - 1) * width + x + size])
     if x:
-        sides.extend(dst[(y + j) * width + x - 1] for j in range(size))
+        sides.extend(dst[(min(y+j,visible_height-1) if visible_height is not None else y+j) * width + x - 1] for j in range(size))
     prediction = (sum(sides) + len(sides) // 2) // len(sides) if sides else 128
     samples = [
         value
@@ -133,8 +133,8 @@ def select_dc(src, dst, width, x, y, size, native=None):
     return best[1], prediction, samples
 
 
-def encode_block(src, dst, width, x, y, size, ordinal, rate_context, native=None):
-    dc_q, prediction_value, samples = select_dc(src, dst, width, x, y, size, native)
+def encode_block(src, dst, width, x, y, size, ordinal, rate_context, native=None,visible_height=None):
+    dc_q, prediction_value, samples = select_dc(src, dst, width, x, y, size, native,visible_height)
     prediction = [prediction_value] * (size * size)
     coeff = [0] * 1024
     coeff[0] = dc_q
@@ -275,9 +275,9 @@ def txb_skip_context(plane, x, above_level, left_level, above_dc, left_dc):
     return 7 + int(above) + int(left)
 
 
-def dc_sign_context(plane, x, above_dc, left_dc):
+def dc_sign_context(plane, x, above_dc, left_dc,visible_h4=None):
     width4 = 16 if plane == 0 else 8
-    height4 = 16 if plane == 0 else 8
+    height4 = (16 if plane == 0 else 8) if visible_h4 is None else visible_h4
     above = above_dc[plane][x]
     left = left_dc[plane]
     score = width4 * (1 if above == 2 else -1 if above == 1 else 0)
@@ -306,7 +306,7 @@ def append_symbol(rows, field, symbol, cdf, frame, x, y, plane=-1,
     ))
 
 
-def encode_txb(coeff, plane, x, y, frame, above_level, left_level, above_dc, left_dc, rows):
+def encode_txb(coeff, plane, x, y, frame, above_level, left_level, above_dc, left_dc, rows,visible_h4=None):
     validate_coeff(coeff)
     ptype = 0 if plane == 0 else 1
     tx_size = 64 if plane == 0 else 32
@@ -391,7 +391,7 @@ def encode_txb(coeff, plane, x, y, frame, above_level, left_level, above_dc, lef
         if level:
             sign = int(q < 0)
             if scan_ordinal == 0:
-                context = dc_sign_context(plane, x, above_dc, left_dc)
+                context = dc_sign_context(plane, x, above_dc, left_dc,visible_h4)
                 cdf = CDF["dc_sign"][str(ptype)][str(context)]
                 append_symbol(rows, "dc_sign", sign, cdf, frame, x, y,
                               plane, context, scan_ordinal, position, level)
@@ -436,11 +436,11 @@ def encode_txb(coeff, plane, x, y, frame, above_level, left_level, above_dc, lef
     }
 
 
-def estimate_txb_bits(coeff, plane, bx, by, frame, above_level, left_level, above_dc, left_dc):
+def estimate_txb_bits(coeff, plane, bx, by, frame, above_level, left_level, above_dc, left_dc,visible_h4=None):
     rows = []
     encode_txb(coeff, plane, bx, by, frame,
                [r[:] for r in above_level], left_level[:],
-               [r[:] for r in above_dc], left_dc[:], rows)
+               [r[:] for r in above_dc], left_dc[:], rows,visible_h4)
     # Static CDF estimate, not actual arithmetic-coded bytes; excludes
     # shared block headers/skip. Whole-stream evaluation uses actual bytes.
     return sum(-math.log2((cdf[row["symbol"]] -
@@ -505,9 +505,10 @@ def entropy(rows,geometry=(192,256),motion=False):
     }
 
 
-def encode_frame(raw, frame_index, native=None, geometry=(192,256)):
+def encode_frame(raw, frame_index, native=None, geometry=(192,256),visible_height=None):
     need(geometry in ((192,256),(640,384),(1920,1088)), "key geometry")
     w,h=geometry;cols,rows_count=w//64,h//64
+    need(visible_height is None or (geometry==(1920,1088) and visible_height==1080),"visible height")
     need(type(raw) is bytes and len(raw)==w*h*3//2, "key frame size")
     y_size = w * h
     c_size = y_size // 4
@@ -532,9 +533,11 @@ def encode_frame(raw, frame_index, native=None, geometry=(192,256)):
                 x = bx * size
                 y = by * size
                 ordinal = frame_index * (cols*rows_count*3) + (by * cols + bx) * 3 + plane
+                vh=(visible_height if plane==0 else visible_height//2) if visible_height is not None else None
+                h4=min(size,vh-y)//4 if vh is not None else None
                 plane_blocks.append(encode_block(src[plane], out[plane], width,
                                                   x, y, size, ordinal,
-                                                  (plane,bx,by,frame_index,above_level,left_level,above_dc,left_dc),native))
+                                                  (plane,bx,by,frame_index,above_level,left_level,above_dc,left_dc,h4),native,vh))
 
             block_skip = int(not any(any(block["coeff"]) for block in plane_blocks))
             skip_context = above_skip[bx] + left_skip
@@ -559,7 +562,8 @@ def encode_frame(raw, frame_index, native=None, geometry=(192,256)):
             else:
                 for plane, block in enumerate(plane_blocks):
                     txb = encode_txb(block["coeff"], plane, bx, by, frame_index,
-                                     above_level, left_level, above_dc, left_dc, rows)
+                                     above_level, left_level, above_dc, left_dc, rows,
+                                     min(64 if plane==0 else 32,(visible_height if plane==0 else visible_height//2)-by*(64 if plane==0 else 32))//4 if visible_height is not None else None)
                     txb_reports.append({"plane": plane, **txb})
             blocks.append({
                 "x": bx,

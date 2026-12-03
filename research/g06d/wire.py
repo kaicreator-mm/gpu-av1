@@ -24,8 +24,8 @@ def leb(n):
     return bytes(o+[n])
 def obu(kind,payload):return bytes([(kind<<3)|2])+leb(len(payload))+payload
 def seq(geometry=(192,256)):
-    need(geometry in ((192,256),(640,384),(1920,1088)),'sequence geometry')
-    w,h=geometry;large=geometry==(640,384);hd=geometry==(1920,1088)
+    need(geometry in ((192,256),(640,384),(1920,1088),(1920,1080)),'sequence geometry')
+    w,h=geometry;large=geometry==(640,384);hd=geometry in ((1920,1088),(1920,1080))
     wb,hb=(11,11) if hd else (10,9) if large else (8,8)
     b=Bits()
     for k,n,v in [('seq_profile',3,0),('still_picture',1,0),('reduced_still_picture_header',1,0),('timing_info_present_flag',1,1),('num_units_in_display_tick',32,1),('time_scale',32,9000),('equal_picture_interval',1,1)]:b.put(k,n,v)
