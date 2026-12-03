@@ -40,6 +40,9 @@ def encode(raw,keyframes=(0,),backend=None):
         related.append(len(h)+len(tile));tile_sizes.append(l["tile"]["payload_bytes"])
         # Check all accumulated packet constraints before publishing next reference.
         ac.level_envelope(packets+[packet],tile_sizes)
+        # Check the actual packet's related-byte ratio, arrival and project
+        # sequence-window bound before making this reconstruction usable as LAST.
+        dc.timing(packets+[packet],related)
         packets.append(packet)
         slots=state.publish(i,key,y);recon.append(y)
         frames.append(dict(index=i,key=key,generation=state.generation,slots=slots,recon_sha256=inter.sha(y),**l))
