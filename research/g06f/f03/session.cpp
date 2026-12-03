@@ -231,6 +231,13 @@ public:
         ++next_consume_;
     }
 
+    // Cancellation is a fail-closed drain: suppress result publication and
+    // wait for actual device completion before releasing pinned/device memory.
+    SessionStats cancel() {
+        if (closed_) return stats_;
+        return close();
+    }
+
     SessionStats close() {
         if (closed_) return stats_;
         const auto start = Clock::now();
@@ -543,10 +550,15 @@ std::vector<std::string> run_contract_controls(
                          abandoned_metrics);
         // Closing an abandoned in-flight frame must drain actual GPU work
         // before releasing pinned/device buffers; no result is published.
-        const SessionStats drained = abandoned.close();
+        const FrameTicket abandoned_ticket = abandoned.submit(
+            0, 9, valid_input.data(), valid_input.size(), abandoned_metrics);
+        const SessionStats drained = abandoned.cancel();
         if (drained.cleanup_errors != 0 || drained.quarantined)
-            throw std::runtime_error("close did not safely drain abandoned frame");
-        passed.push_back("abandoned_inflight_close_drains");
+            throw std::runtime_error("cancel did not safely drain abandoned frame");
+        expect_rejection("wait_after_cancel", "wait on closed session",
+                         [&] { abandoned.wait(abandoned_ticket, 9, output.data(),
+                                              output.size(), abandoned_metrics); }, passed);
+        passed.push_back("cancel_drains_inflight_without_publish");
     }
     (void)input_ints;
     return passed;
@@ -593,7 +605,7 @@ int main(int argc, char** argv) {
                 }
                 std::cout << "\"";
             }
-            std::cout << "]}\\n";
+            std::cout << "]}\n";
             return 0;
         }
         std::vector<FrameMetrics> metrics(frames);
