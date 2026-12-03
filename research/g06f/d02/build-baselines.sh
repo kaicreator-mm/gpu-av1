@@ -91,8 +91,14 @@ fetch_pin() {
     git -C "$dest" archive --format=tar HEAD | gzip -n > "$archive"
     actual="$(sha256sum "$archive" | awk '{print $1}')"
     if [[ -n "$line" ]]; then
-      IFS=$'\t' read -r manifest_name manifest_tag manifest_commit manifest_tree manifest_sha <<< "$line"
-      [[ "$actual" == "$manifest_sha" && "$tree" == "$manifest_tree" ]] || {
+      manifest_name="$(printf '%s\n' "$line" | cut -f1)"
+      manifest_tag="$(printf '%s\n' "$line" | cut -f2)"
+      manifest_commit="$(printf '%s\n' "$line" | cut -f3)"
+      manifest_tree="$(printf '%s\n' "$line" | cut -f4)"
+      manifest_sha="$(printf '%s\n' "$line" | cut -f5)"
+      [[ "$manifest_name" == "$name" && "$manifest_tag" == "$tag" &&
+         "$manifest_commit" == "$commit" && "$actual" == "$manifest_sha" &&
+         "$tree" == "$manifest_tree" ]] || {
         echo "$name source archive/tree mismatch against manifest" >&2
         exit 4
       }
@@ -121,7 +127,7 @@ mkdir -p "$PREFIX"
   echo "date_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   echo "host=$(hostname)"
   echo "kernel=$(uname -sr)"
-  echo "cpu=$(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2- | xargs)"
+  echo "cpu=$(grep -m1 model.name /proc/cpuinfo | cut -d: -f2- | xargs)"
   echo "jobs=$JOBS"
   echo "offline=$OFFLINE"
   echo "source_archive_dir=$ARCHIVE_DIR"
