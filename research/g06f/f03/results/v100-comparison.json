@@ -1,0 +1,1800 @@
+{
+  "backpressure": "reject submit while the previous frame remains in flight",
+  "blocks_per_frame": 36,
+  "compile_ms": 6353.794346999848,
+  "event_order": [
+    "h2d",
+    "zero",
+    "kernel",
+    "d2h"
+  ],
+  "frames": [
+    2,
+    3,
+    4
+  ],
+  "group_wall_ms": 44056.26843900018,
+  "in_flight_limit": 1,
+  "max_group_seconds": 120,
+  "mode_summary": {
+    "oneshot": {
+      "by_frame_count": {
+        "2": {
+          "close_ms_total": 136.487335,
+          "launches_total": 6,
+          "open_ms_total": 292.416154,
+          "per_frame_ms": {
+            "consume_ms": {
+              "p50": 0.16074,
+              "p95": 0.17510799999999999
+            },
+            "d2h_ms": {
+              "p50": 0.10919999999999999,
+              "p95": 0.11068
+            },
+            "h2d_ms": {
+              "p50": 0.07459199999999999,
+              "p95": 0.076712
+            },
+            "kernel_ms": {
+              "p50": 0.177664,
+              "p95": 0.1792
+            },
+            "prep_ms": {
+              "p50": 0.0847805,
+              "p95": 0.09007975
+            },
+            "submit_ms": {
+              "p50": 0.1434445,
+              "p95": 0.14735825
+            },
+            "wait_ms": {
+              "p50": 0.5087820000000001,
+              "p95": 0.5232705
+            },
+            "zero_ms": {
+              "p50": 0.010336,
+              "p95": 0.011824
+            }
+          },
+          "run_wall_ms": {
+            "p50": 224.9479860001884,
+            "p95": 253.662112500092
+          },
+          "runs": 3,
+          "session_wall_ms": {
+            "p50": 143.664047,
+            "p95": 151.0163351
+          }
+        },
+        "3": {
+          "close_ms_total": 196.23468,
+          "launches_total": 9,
+          "open_ms_total": 386.897466,
+          "per_frame_ms": {
+            "consume_ms": {
+              "p50": 0.159151,
+              "p95": 0.1799444
+            },
+            "d2h_ms": {
+              "p50": 0.109664,
+              "p95": 0.1107072
+            },
+            "h2d_ms": {
+              "p50": 0.074272,
+              "p95": 0.0753344
+            },
+            "kernel_ms": {
+              "p50": 0.178176,
+              "p95": 0.1792
+            },
+            "prep_ms": {
+              "p50": 0.084868,
+              "p95": 0.0933686
+            },
+            "submit_ms": {
+              "p50": 0.140514,
+              "p95": 0.1471034
+            },
+            "wait_ms": {
+              "p50": 0.506443,
+              "p95": 0.534046
+            },
+            "zero_ms": {
+              "p50": 0.010304,
+              "p95": 0.0149184
+            }
+          },
+          "run_wall_ms": {
+            "p50": 269.2769360000966,
+            "p95": 285.9157183999514
+          },
+          "runs": 3,
+          "session_wall_ms": {
+            "p50": 195.567047,
+            "p95": 198.6747452
+          }
+        },
+        "4": {
+          "close_ms_total": 282.84373400000004,
+          "launches_total": 12,
+          "open_ms_total": 532.718134,
+          "per_frame_ms": {
+            "consume_ms": {
+              "p50": 0.15034350000000002,
+              "p95": 0.16258440000000002
+            },
+            "d2h_ms": {
+              "p50": 0.108672,
+              "p95": 0.110688
+            },
+            "h2d_ms": {
+              "p50": 0.074464,
+              "p95": 0.07590559999999999
+            },
+            "kernel_ms": {
+              "p50": 0.1792,
+              "p95": 0.1792
+            },
+            "prep_ms": {
+              "p50": 0.0825745,
+              "p95": 0.08995895000000001
+            },
+            "submit_ms": {
+              "p50": 0.138215,
+              "p95": 0.14230895
+            },
+            "wait_ms": {
+              "p50": 0.500495,
+              "p95": 0.5163391500000001
+            },
+            "zero_ms": {
+              "p50": 0.009024,
+              "p95": 0.0152032
+            }
+          },
+          "run_wall_ms": {
+            "p50": 332.9104410001946,
+            "p95": 349.78551030003473
+          },
+          "runs": 3,
+          "session_wall_ms": {
+            "p50": 271.909553,
+            "p95": 285.6721046
+          }
+        }
+      },
+      "close_ms_total": 615.565749,
+      "launches_total": 27,
+      "open_ms_total": 1212.031754,
+      "per_frame_ms": {
+        "consume_ms": {
+          "p50": 0.156867,
+          "p95": 0.17515409999999998
+        },
+        "d2h_ms": {
+          "p50": 0.108736,
+          "p95": 0.110688
+        },
+        "h2d_ms": {
+          "p50": 0.074336,
+          "p95": 0.0764384
+        },
+        "kernel_ms": {
+          "p50": 0.178176,
+          "p95": 0.17920000000000003
+        },
+        "prep_ms": {
+          "p50": 0.084114,
+          "p95": 0.09270590000000001
+        },
+        "submit_ms": {
+          "p50": 0.140097,
+          "p95": 0.14731070000000002
+        },
+        "wait_ms": {
+          "p50": 0.505005,
+          "p95": 0.5278702000000001
+        },
+        "zero_ms": {
+          "p50": 0.010048,
+          "p95": 0.0149408
+        }
+      },
+      "run_wall_ms": {
+        "p50": 269.2769360000966,
+        "p95": 344.160487200088
+      },
+      "runs": 9,
+      "session_wall_ms": {
+        "p50": 195.567047,
+        "p95": 281.08458740000003
+      }
+    },
+    "persistent": {
+      "by_frame_count": {
+        "2": {
+          "close_ms_total": 70.064266,
+          "launches_total": 6,
+          "open_ms_total": 167.318096,
+          "per_frame_ms": {
+            "consume_ms": {
+              "p50": 0.1700515,
+              "p95": 0.19636275
+            },
+            "d2h_ms": {
+              "p50": 0.109344,
+              "p95": 0.11072
+            },
+            "h2d_ms": {
+              "p50": 0.073712,
+              "p95": 0.07849600000000001
+            },
+            "kernel_ms": {
+              "p50": 0.177664,
+              "p95": 0.1792
+            },
+            "prep_ms": {
+              "p50": 0.097153,
+              "p95": 0.10601849999999999
+            },
+            "submit_ms": {
+              "p50": 0.1486555,
+              "p95": 0.1794485
+            },
+            "wait_ms": {
+              "p50": 0.5304675,
+              "p95": 0.53762725
+            },
+            "zero_ms": {
+              "p50": 0.011488,
+              "p95": 0.013304
+            }
+          },
+          "run_wall_ms": {
+            "p50": 153.1708190000245,
+            "p95": 172.73217679992285
+          },
+          "runs": 3,
+          "session_wall_ms": {
+            "p50": 81.147168,
+            "p95": 83.22503040000001
+          }
+        },
+        "3": {
+          "close_ms_total": 65.085142,
+          "launches_total": 9,
+          "open_ms_total": 152.241477,
+          "per_frame_ms": {
+            "consume_ms": {
+              "p50": 0.155729,
+              "p95": 0.16709960000000001
+            },
+            "d2h_ms": {
+              "p50": 0.109696,
+              "p95": 0.1106752
+            },
+            "h2d_ms": {
+              "p50": 0.068832,
+              "p95": 0.0750528
+            },
+            "kernel_ms": {
+              "p50": 0.178176,
+              "p95": 0.1792
+            },
+            "prep_ms": {
+              "p50": 0.09544,
+              "p95": 0.0986358
+            },
+            "submit_ms": {
+              "p50": 0.124572,
+              "p95": 0.14372279999999998
+            },
+            "wait_ms": {
+              "p50": 0.516108,
+              "p95": 0.5226898
+            },
+            "zero_ms": {
+              "p50": 0.010048,
+              "p95": 0.011481600000000002
+            }
+          },
+          "run_wall_ms": {
+            "p50": 143.4757320000699,
+            "p95": 149.7158972999614
+          },
+          "runs": 3,
+          "session_wall_ms": {
+            "p50": 73.7214,
+            "p95": 75.81014429999999
+          }
+        },
+        "4": {
+          "close_ms_total": 68.71699,
+          "launches_total": 12,
+          "open_ms_total": 162.33959099999998,
+          "per_frame_ms": {
+            "consume_ms": {
+              "p50": 0.1499915,
+              "p95": 0.1553473
+            },
+            "d2h_ms": {
+              "p50": 0.109856,
+              "p95": 0.1107024
+            },
+            "h2d_ms": {
+              "p50": 0.068816,
+              "p95": 0.0747568
+            },
+            "kernel_ms": {
+              "p50": 0.178176,
+              "p95": 0.178176
+            },
+            "prep_ms": {
+              "p50": 0.0967285,
+              "p95": 0.1031965
+            },
+            "submit_ms": {
+              "p50": 0.126921,
+              "p95": 0.1498149
+            },
+            "wait_ms": {
+              "p50": 0.5099119999999999,
+              "p95": 0.51499675
+            },
+            "zero_ms": {
+              "p50": 0.010464000000000001,
+              "p95": 0.0141632
+            }
+          },
+          "run_wall_ms": {
+            "p50": 164.56794900000205,
+            "p95": 171.8776049998496
+          },
+          "runs": 3,
+          "session_wall_ms": {
+            "p50": 74.648099,
+            "p95": 88.0131116
+          }
+        }
+      },
+      "close_ms_total": 203.866398,
+      "launches_total": 27,
+      "open_ms_total": 481.899164,
+      "per_frame_ms": {
+        "consume_ms": {
+          "p50": 0.153649,
+          "p95": 0.18428459999999997
+        },
+        "d2h_ms": {
+          "p50": 0.10976,
+          "p95": 0.11072
+        },
+        "h2d_ms": {
+          "p50": 0.068896,
+          "p95": 0.0759712
+        },
+        "kernel_ms": {
+          "p50": 0.178176,
+          "p95": 0.17920000000000003
+        },
+        "prep_ms": {
+          "p50": 0.09625,
+          "p95": 0.1053704
+        },
+        "submit_ms": {
+          "p50": 0.126801,
+          "p95": 0.1579601
+        },
+        "wait_ms": {
+          "p50": 0.512814,
+          "p95": 0.5345293
+        },
+        "zero_ms": {
+          "p50": 0.01072,
+          "p95": 0.013875199999999999
+        }
+      },
+      "run_wall_ms": {
+        "p50": 150.40924899994934,
+        "p95": 174.01931219988
+      },
+      "runs": 9,
+      "session_wall_ms": {
+        "p50": 76.042227,
+        "p95": 87.08122940000001
+      }
+    }
+  },
+  "nvrtc": {
+    "cubin_bytes": 1080424,
+    "cubin_sha256": "2799d9bd75e0fea97ae78be0470d5d0b1b0d248c6cb7e5f58af9318a2c32563c",
+    "nvrtc": "12.4",
+    "source_sha256": "504f25b1a4640a46f9908844b61e787e976942befce7e9e8db13933adc9e26d1"
+  },
+  "queue_width": 1,
+  "repetitions_per_frame_count": 3,
+  "reports": [
+    {
+      "blocks_per_frame": 36,
+      "cc_major": 7,
+      "cc_minor": 0,
+      "cleanup_errors": 0,
+      "close_ms_total": 47.148975,
+      "device": "Tesla V100-SXM2-16GB",
+      "device_bytes": 2065104,
+      "exact_cpu_match": true,
+      "expected_sha256": "b930ac2ed5eaa9d7010e187a3bef187e6fd448fb7e103fe6c1288bc070f1ee23",
+      "frames": 2,
+      "frames_metrics": [
+        {
+          "consume_ms": 0.156699,
+          "d2h_ms": 0.110688,
+          "frame": 0,
+          "h2d_ms": 0.0768,
+          "kernel_ms": 0.177152,
+          "prep_ms": 0.083826,
+          "submit_ms": 0.147596,
+          "wait_ms": 0.50221,
+          "zero_ms": 0.00976
+        },
+        {
+          "consume_ms": 0.167074,
+          "d2h_ms": 0.108704,
+          "frame": 1,
+          "h2d_ms": 0.076448,
+          "kernel_ms": 0.178176,
+          "prep_ms": 0.084114,
+          "submit_ms": 0.146522,
+          "wait_ms": 0.510386,
+          "zero_ms": 0.010048
+        }
+      ],
+      "gpu_after": {
+        "compute_apps": [],
+        "memory_used_mib": 0,
+        "name": "Tesla V100-SXM2-16GB",
+        "utilization_percent": 16
+      },
+      "gpu_before": {
+        "compute_apps": [],
+        "memory_used_mib": 0,
+        "name": "Tesla V100-SXM2-16GB",
+        "utilization_percent": 0
+      },
+      "host_descriptor_and_reference_ms": 681.0566230001314,
+      "host_descriptor_and_reference_per_frame_ms": 340.5283115000657,
+      "input_sha256": "8781035edea2a7ad90d489a6ce0961eb6cbc85c084083e9f3b291444792fb4ec",
+      "launches": 2,
+      "local_bytes_per_thread": 256,
+      "mode": "oneshot",
+      "open_ms_total": 103.363947,
+      "output_sha256": "b930ac2ed5eaa9d7010e187a3bef187e6fd448fb7e103fe6c1288bc070f1ee23",
+      "pinned_bytes": 2065104,
+      "quarantined": false,
+      "repetition": 0,
+      "rss_peak_bytes": 168738816,
+      "run_wall_ms": 256.8525710000813,
+      "scratch_bound_bytes": 1189008,
+      "session_wall_ms": 151.833256,
+      "shared_bytes_per_block": 16644,
+      "status": "OK"
+    },
+    {
+      "blocks_per_frame": 36,
+      "cc_major": 7,
+      "cc_minor": 0,
+      "cleanup_errors": 0,
+      "close_ms_total": 23.986829,
+      "device": "Tesla V100-SXM2-16GB",
+      "device_bytes": 2065104,
+      "exact_cpu_match": true,
+      "expected_sha256": "b930ac2ed5eaa9d7010e187a3bef187e6fd448fb7e103fe6c1288bc070f1ee23",
+      "frames": 2,
+      "frames_metrics": [
+        {
+          "consume_ms": 0.198729,
+          "d2h_ms": 0.11072,
+          "frame": 0,
+          "h2d_ms": 0.079296,
+          "kernel_ms": 0.177152,
+          "prep_ms": 0.104193,
+          "submit_ms": 0.185781,
+          "wait_ms": 0.538578,
+          "zero_ms": 0.011328
+        },
+        {
+          "consume_ms": 0.189264,
+          "d2h_ms": 0.108928,
+          "frame": 1,
+          "h2d_ms": 0.072416,
+          "kernel_ms": 0.1792,
+          "prep_ms": 0.106627,
+          "submit_ms": 0.160451,
+          "wait_ms": 0.534775,
+          "zero_ms": 0.010816
+        }
+      ],
+      "gpu_after": {
+        "compute_apps": [],
+        "memory_used_mib": 0,
+        "name": "Tesla V100-SXM2-16GB",
+        "utilization_percent": 0
+      },
+      "gpu_before": {
+        "compute_apps": [],
+        "memory_used_mib": 0,
+        "name": "Tesla V100-SXM2-16GB",
+        "utilization_percent": 0
+      },
+      "host_descriptor_and_reference_ms": 681.0566230001314,
+      "host_descriptor_and_reference_per_frame_ms": 340.5283115000657,
+      "input_sha256": "8781035edea2a7ad90d489a6ce0961eb6cbc85c084083e9f3b291444792fb4ec",
+      "launches": 2,
+      "local_bytes_per_thread": 256,
+      "mode": "persistent",
+      "open_ms_total": 58.042116,
+      "output_sha256": "b930ac2ed5eaa9d7010e187a3bef187e6fd448fb7e103fe6c1288bc070f1ee23",
+      "pinned_bytes": 2065104,
+      "quarantined": false,
+      "repetition": 0,
+      "rss_peak_bytes": 168738816,
+      "run_wall_ms": 174.90566099991156,
+      "scratch_bound_bytes": 1189008,
+      "session_wall_ms": 83.455904,
+      "shared_bytes_per_block": 16644,
+      "status": "OK"
+    },
+    {
+      "blocks_per_frame": 36,
+      "cc_major": 7,
+      "cc_minor": 0,
+      "cleanup_errors": 0,
+      "close_ms_total": 44.154801,
+      "device": "Tesla V100-SXM2-16GB",
+      "device_bytes": 2065104,
+      "exact_cpu_match": true,
+      "expected_sha256": "b930ac2ed5eaa9d7010e187a3bef187e6fd448fb7e103fe6c1288bc070f1ee23",
+      "frames": 2,
+      "frames_metrics": [
+        {
+          "consume_ms": 0.16243,
+          "d2h_ms": 0.110656,
+          "frame": 0,
+          "h2d_ms": 0.074336,
+          "kernel_ms": 0.177152,
+          "prep_ms": 0.086368,
+          "submit_ms": 0.140367,
+          "wait_ms": 0.514923,
+          "zero_ms": 0.012032
+        },
+        {
+          "consume_ms": 0.156987,
+          "d2h_ms": 0.10864,
+          "frame": 1,
+          "h2d_ms": 0.074304,
+          "kernel_ms": 0.1792,
+          "prep_ms": 0.085447,
+          "submit_ms": 0.140097,
+          "wait_ms": 0.505578,
+          "zero_ms": 0.0112
+        }
+      ],
+      "gpu_after": {
+        "compute_apps": [],
+        "memory_used_mib": 0,
+        "name": "Tesla V100-SXM2-16GB",
+        "utilization_percent": 11
+      },
+      "gpu_before": {
+        "compute_apps": [],
+        "memory_used_mib": 0,
+        "name": "Tesla V100-SXM2-16GB",
+        "utilization_percent": 0
+      },
+      "host_descriptor_and_reference_ms": 681.0566230001314,
+      "host_descriptor_and_reference_per_frame_ms": 340.5283115000657,
+      "input_sha256": "8781035edea2a7ad90d489a6ce0961eb6cbc85c084083e9f3b291444792fb4ec",
+      "launches": 2,
+      "local_bytes_per_thread": 256,
+      "mode": "oneshot",
+      "open_ms_total": 91.902628,
+      "output_sha256": "b930ac2ed5eaa9d7010e187a3bef187e6fd448fb7e103fe6c1288bc070f1ee23",
+      "pinned_bytes": 2065104,
+      "quarantined": false,
+      "repetition": 1,
+      "rss_peak_bytes": 168738816,
+      "run_wall_ms": 224.9479860001884,
+      "scratch_bound_bytes": 1189008,
+      "session_wall_ms": 137.370322,
+      "shared_bytes_per_block": 16644,
+      "status": "OK"
+    },
+    {
+      "blocks_per_frame": 36,
+      "cc_major": 7,
+      "cc_minor": 0,
+      "cleanup_errors": 0,
+      "close_ms_total": 23.777277,
+      "device": "Tesla V100-SXM2-16GB",
+      "device_bytes": 2065104,
+      "exact_cpu_match": true,
+      "expected_sha256": "b930ac2ed5eaa9d7010e187a3bef187e6fd448fb7e103fe6c1288bc070f1ee23",
+      "frames": 2,
+      "frames_metrics": [
+        {
+          "consume_ms": 0.167437,
+          "d2h_ms": 0.10976,
+          "frame": 0,
+          "h2d_ms": 0.076096,
+          "kernel_ms": 0.177152,
+          "prep_ms": 0.090476,
+          "submit_ms": 0.150821,
+          "wait_ms": 0.517165,
+          "zero_ms": 0.013472
+        },
+        {
+          "consume_ms": 0.166859,
+          "d2h_ms": 0.108896,
+          "frame": 1,
+          "h2d_ms": 0.068128,
+          "kernel_ms": 0.178176,
+          "prep_ms": 0.098835,
+          "submit_ms": 0.126801,
+          "wait_ms": 0.526979,
+          "zero_ms": 0.011648
+        }
+      ],
+      "gpu_after": {
+        "compute_apps": [],
+        "memory_used_mib": 0,
+        "name": "Tesla V100-SXM2-16GB",
+        "utilization_percent": 8
+      },
+      "gpu_before": {
+        "compute_apps": [],
+        "memory_used_mib": 0,
+        "name": "Tesla V100-SXM2-16GB",
+        "utilization_percent": 0
+      },
+      "host_descriptor_and_reference_ms": 681.0566230001314,
+      "host_descriptor_and_reference_per_frame_ms": 340.5283115000657,
+      "input_sha256": "8781035edea2a7ad90d489a6ce0961eb6cbc85c084083e9f3b291444792fb4ec",
+      "launches": 2,
+      "local_bytes_per_thread": 256,
+      "mode": "persistent",
+      "open_ms_total": 56.042165,
+      "output_sha256": "b930ac2ed5eaa9d7010e187a3bef187e6fd448fb7e103fe6c1288bc070f1ee23",
+      "pinned_bytes": 2065104,
+      "quarantined": false,
+      "repetition": 1,
+      "rss_peak_bytes": 168738816,
+      "run_wall_ms": 153.1708190000245,
+      "scratch_bound_bytes": 1189008,
+      "session_wall_ms": 81.147168,
+      "shared_bytes_per_block": 16644,
+      "status": "OK"
+    },
+    {
+      "blocks_per_frame": 36,
+      "cc_major": 7,
+      "cc_minor": 0,
+      "cleanup_errors": 0,
+      "close_ms_total": 45.183559,
+      "device": "Tesla V100-SXM2-16GB",
+      "device_bytes": 2065104,
+      "exact_cpu_match": true,
+      "expected_sha256": "b930ac2ed5eaa9d7010e187a3bef187e6fd448fb7e103fe6c1288bc070f1ee23",
+      "frames": 2,
+      "frames_metrics": [
+        {
+          "consume_ms": 0.177786,
+          "d2h_ms": 0.109696,
+          "frame": 0,
+          "h2d_ms": 0.074048,
+          "kernel_ms": 0.177152,
+          "prep_ms": 0.091317,
+          "submit_ms": 0.146645,
+          "wait_ms": 0.526053,
+          "zero_ms": 0.009408
+        },
+        {
+          "consume_ms": 0.15905,
+          "d2h_ms": 0.107776,
+          "frame": 1,
+          "h2d_ms": 0.074848,
+          "kernel_ms": 0.1792,
+          "prep_ms": 0.083863,
+          "submit_ms": 0.137918,
+          "wait_ms": 0.507178,
+          "zero_ms": 0.010624
+        }
+      ],
+      "gpu_after": {
+        "compute_apps": [],
+        "memory_used_mib": 0,
+        "name": "Tesla V100-SXM2-16GB",
+        "utilization_percent": 9
+      },
+      "gpu_before": {
+        "compute_apps": [],
+        "memory_used_mib": 0,
+        "name": "Tesla V100-SXM2-16GB",
+        "utilization_percent": 0
+      },
+      "host_descriptor_and_reference_ms": 681.0566230001314,
+      "host_descriptor_and_reference_per_frame_ms": 340.5283115000657,
+      "input_sha256": "8781035edea2a7ad90d489a6ce0961eb6cbc85c084083e9f3b291444792fb4ec",
+      "launches": 2,
+      "local_bytes_per_thread": 256,
+      "mode": "oneshot",
+      "open_ms_total": 97.149579,
+      "output_sha256": "b930ac2ed5eaa9d7010e187a3bef187e6fd448fb7e103fe6c1288bc070f1ee23",
+      "pinned_bytes": 2065104,
+      "quarantined": false,
+      "repetition": 2,
+      "rss_peak_bytes": 168738816,
+      "run_wall_ms": 192.94605799996134,
+      "scratch_bound_bytes": 1189008,
+      "session_wall_ms": 143.664047,
+      "shared_bytes_per_block": 16644,
+      "status": "OK"
+    },
+    {
+      "blocks_per_frame": 36,
+      "cc_major": 7,
+      "cc_minor": 0,
+      "cleanup_errors": 0,
+      "close_ms_total": 22.30016,
+      "device": "Tesla V100-SXM2-16GB",
+      "device_bytes": 2065104,
+      "exact_cpu_match": true,
+      "expected_sha256": "b930ac2ed5eaa9d7010e187a3bef187e6fd448fb7e103fe6c1288bc070f1ee23",
+      "frames": 2,
+      "frames_metrics": [
+        {
+          "consume_ms": 0.160751,
+          "d2h_ms": 0.11072,
+          "frame": 0,
+          "h2d_ms": 0.075008,
+          "kernel_ms": 0.177152,
+          "prep_ms": 0.084498,
+          "submit_ms": 0.14649,
+          "wait_ms": 0.506388,
+          "zero_ms": 0.009504
+        },
+        {
+          "consume_ms": 0.172666,
+          "d2h_ms": 0.108832,
+          "frame": 1,
+          "h2d_ms": 0.0688,
+          "kernel_ms": 0.1792,
+          "prep_ms": 0.095471,
+          "submit_ms": 0.125971,
+          "wait_ms": 0.533956,
+          "zero_ms": 0.0128
+        }
+      ],
+      "gpu_after": {
+        "compute_apps": [],
+        "memory_used_mib": 0,
+        "name": "Tesla V100-SXM2-16GB",
+        "utilization_percent": 0
+      },
+      "gpu_before": {
+        "compute_apps": [],
+        "memory_used_mib": 0,
+        "name": "Tesla V100-SXM2-16GB",
+        "utilization_percent": 0
+      },
+      "host_descriptor_and_reference_ms": 681.0566230001314,
+      "host_descriptor_and_reference_per_frame_ms": 340.5283115000657,
+      "input_sha256": "8781035edea2a7ad90d489a6ce0961eb6cbc85c084083e9f3b291444792fb4ec",
+      "launches": 2,
+      "local_bytes_per_thread": 256,
+      "mode": "persistent",
+      "open_ms_total": 53.233815,
+      "output_sha256": "b930ac2ed5eaa9d7010e187a3bef187e6fd448fb7e103fe6c1288bc070f1ee23",
+      "pinned_bytes": 2065104,
+      "quarantined": false,
+      "repetition": 2,
+      "rss_peak_bytes": 168738816,
+      "run_wall_ms": 111.5763570001036,
+      "scratch_bound_bytes": 1189008,
+      "session_wall_ms": 76.853292,
+      "shared_bytes_per_block": 16644,
+      "status": "OK"
+    },
+    {
+      "blocks_per_frame": 36,
+      "cc_major": 7,
+      "cc_minor": 0,
+      "cleanup_errors": 0,
+      "close_ms_total": 64.853879,
+      "device": "Tesla V100-SXM2-16GB",
+      "device_bytes": 2065104,
+      "exact_cpu_match": true,
+      "expected_sha256": "db9b4fdbfbd2bd7e22397e15fe248cdc88d7730e274340b3a4cb517dd9479c4d",
+      "frames": 3,
+      "frames_metrics": [
+        {
+          "consume_ms": 0.159151,
+          "d2h_ms": 0.11072,
+          "frame": 0,
+          "h2d_ms": 0.074336,
+          "kernel_ms": 0.177152,
+          "prep_ms": 0.087117,
+          "submit_ms": 0.147913,
+          "wait_ms": 0.506443,
+          "zero_ms": 0.012192
+        },
+        {
+          "consume_ms": 0.14804,
+          "d2h_ms": 0.10864,
+          "frame": 1,
+          "h2d_ms": 0.073632,
+          "kernel_ms": 0.1792,
+          "prep_ms": 0.08392,
+          "submit_ms": 0.132925,
+          "wait_ms": 0.500849,
+          "zero_ms": 0.011872
+        },
+        {
+          "consume_ms": 0.187232,
+          "d2h_ms": 0.109664,
+          "frame": 2,
+          "h2d_ms": 0.074208,
+          "kernel_ms": 0.178176,
+          "prep_ms": 0.083254,
+          "submit_ms": 0.131824,
+          "wait_ms": 0.537644,
+          "zero_ms": 0.010304
+        }
+      ],
+      "gpu_after": {
+        "compute_apps": [],
+        "memory_used_mib": 0,
+        "name": "Tesla V100-SXM2-16GB",
+        "utilization_percent": 18
+      },
+      "gpu_before": {
+        "compute_apps": [],
+        "memory_used_mib": 0,
+        "name": "Tesla V100-SXM2-16GB",
+        "utilization_percent": 0
+      },
+      "host_descriptor_and_reference_ms": 904.2240419998961,
+      "host_descriptor_and_reference_per_frame_ms": 301.40801399996536,
+      "input_sha256": "74b822a14a6eeb7f47088bac43932adf973b0339493bcd84f7607da178a7ecb5",
+      "launches": 3,
+      "local_bytes_per_thread": 256,
+      "mode": "oneshot",
+      "open_ms_total": 128.739713,
+      "output_sha256": "db9b4fdbfbd2bd7e22397e15fe248cdc88d7730e274340b3a4cb517dd9479c4d",
+      "pinned_bytes": 2065104,
+      "quarantined": false,
+      "repetition": 0,
+      "rss_peak_bytes": 230977536,
+      "run_wall_ms": 287.76447199993527,
+      "scratch_bound_bytes": 1189008,
+      "session_wall_ms": 195.567047,
+      "shared_bytes_per_block": 16644,
+      "status": "OK"
+    },
+    {
+      "blocks_per_frame": 36,
+      "cc_major": 7,
+      "cc_minor": 0,
+      "cleanup_errors": 0,
+      "close_ms_total": 22.356154,
+      "device": "Tesla V100-SXM2-16GB",
+      "device_bytes": 2065104,
+      "exact_cpu_match": true,
+      "expected_sha256": "db9b4fdbfbd2bd7e22397e15fe248cdc88d7730e274340b3a4cb517dd9479c4d",
+      "frames": 3,
+      "frames_metrics": [
+        {
+          "consume_ms": 0.155431,
+          "d2h_ms": 0.110656,
+          "frame": 0,
+          "h2d_ms": 0.07568,
+          "kernel_ms": 0.177152,
+          "prep_ms": 0.085839,
+          "submit_ms": 0.141783,
+          "wait_ms": 0.504468,
+          "zero_ms": 0.009856
+        },
+        {
+          "consume_ms": 0.155729,
+          "d2h_ms": 0.108864,
+          "frame": 1,
+          "h2d_ms": 0.069312,
+          "kernel_ms": 0.178176,
+          "prep_ms": 0.09544,
+          "submit_ms": 0.12265,
+          "wait_ms": 0.516108,
+          "zero_ms": 0.010048
+        },
+        {
+          "consume_ms": 0.162875,
+          "d2h_ms": 0.108864,
+          "frame": 2,
+          "h2d_ms": 0.0672,
+          "kernel_ms": 0.1792,
+          "prep_ms": 0.098544,
+          "submit_ms": 0.124639,
+          "wait_ms": 0.523109,
+          "zero_ms": 0.011232
+        }
+      ],
+      "gpu_after": {
+        "compute_apps": [],
+        "memory_used_mib": 0,
+        "name": "Tesla V100-SXM2-16GB",
+        "utilization_percent": 3
+      },
+      "gpu_before": {
+        "compute_apps": [],
+        "memory_used_mib": 0,
+        "name": "Tesla V100-SXM2-16GB",
+        "utilization_percent": 0
+      },
+      "host_descriptor_and_reference_ms": 904.2240419998961,
+      "host_descriptor_and_reference_per_frame_ms": 301.40801399996536,
+      "input_sha256": "74b822a14a6eeb7f47088bac43932adf973b0339493bcd84f7607da178a7ecb5",
+      "launches": 3,
+      "local_bytes_per_thread": 256,
+      "mode": "persistent",
+      "open_ms_total": 51.746334,
+      "output_sha256": "db9b4fdbfbd2bd7e22397e15fe248cdc88d7730e274340b3a4cb517dd9479c4d",
+      "pinned_bytes": 2065104,
+      "quarantined": false,
+      "repetition": 0,
+      "rss_peak_bytes": 230977536,
+      "run_wall_ms": 137.15705399999933,
+      "scratch_bound_bytes": 1189008,
+      "session_wall_ms": 76.042227,
+      "shared_bytes_per_block": 16644,
+      "status": "OK"
+    },
+    {
+      "blocks_per_frame": 36,
+      "cc_major": 7,
+      "cc_minor": 0,
+      "cleanup_errors": 0,
+      "close_ms_total": 64.185448,
+      "device": "Tesla V100-SXM2-16GB",
+      "device_bytes": 2065104,
+      "exact_cpu_match": true,
+      "expected_sha256": "db9b4fdbfbd2bd7e22397e15fe248cdc88d7730e274340b3a4cb517dd9479c4d",
+      "frames": 3,
+      "frames_metrics": [
+        {
+          "consume_ms": 0.161755,
+          "d2h_ms": 0.110656,
+          "frame": 0,
+          "h2d_ms": 0.074272,
+          "kernel_ms": 0.177152,
+          "prep_ms": 0.083566,
+          "submit_ms": 0.140514,
+          "wait_ms": 0.509962,
+          "zero_ms": 0.010208
+        },
+        {
+          "consume_ms": 0.151594,
+          "d2h_ms": 0.108736,
+          "frame": 1,
+          "h2d_ms": 0.074592,
+          "kernel_ms": 0.1792,
+          "prep_ms": 0.092834,
+          "submit_ms": 0.14271,
+          "wait_ms": 0.500669,
+          "zero_ms": 0.007808
+        },
+        {
+          "consume_ms": 0.155587,
+          "d2h_ms": 0.108352,
+          "frame": 2,
+          "h2d_ms": 0.07424,
+          "kernel_ms": 0.1792,
+          "prep_ms": 0.084743,
+          "submit_ms": 0.134065,
+          "wait_ms": 0.506328,
+          "zero_ms": 0.009216
+        }
+      ],
+      "gpu_after": {
+        "compute_apps": [],
+        "memory_used_mib": 0,
+        "name": "Tesla V100-SXM2-16GB",
+        "utilization_percent": 19
+      },
+      "gpu_before": {
+        "compute_apps": [],
+        "memory_used_mib": 0,
+        "name": "Tesla V100-SXM2-16GB",
+        "utilization_percent": 0
+      },
+      "host_descriptor_and_reference_ms": 904.2240419998961,
+      "host_descriptor_and_reference_per_frame_ms": 301.40801399996536,
+      "input_sha256": "74b822a14a6eeb7f47088bac43932adf973b0339493bcd84f7607da178a7ecb5",
+      "launches": 3,
+      "local_bytes_per_thread": 256,
+      "mode": "oneshot",
+      "open_ms_total": 128.321161,
+      "output_sha256": "db9b4fdbfbd2bd7e22397e15fe248cdc88d7730e274340b3a4cb517dd9479c4d",
+      "pinned_bytes": 2065104,
+      "quarantined": false,
+      "repetition": 1,
+      "rss_peak_bytes": 230977536,
+      "run_wall_ms": 269.2769360000966,
+      "scratch_bound_bytes": 1189008,
+      "session_wall_ms": 194.458182,
+      "shared_bytes_per_block": 16644,
+      "status": "OK"
+    },
+    {
+      "blocks_per_frame": 36,
+      "cc_major": 7,
+      "cc_minor": 0,
+      "cleanup_errors": 0,
+      "close_ms_total": 21.53937,
+      "device": "Tesla V100-SXM2-16GB",
+      "device_bytes": 2065104,
+      "exact_cpu_match": true,
+      "expected_sha256": "db9b4fdbfbd2bd7e22397e15fe248cdc88d7730e274340b3a4cb517dd9479c4d",
+      "frames": 3,
+      "frames_metrics": [
+        {
+          "consume_ms": 0.150353,
+          "d2h_ms": 0.110688,
+          "frame": 0,
+          "h2d_ms": 0.073952,
+          "kernel_ms": 0.177152,
+          "prep_ms": 0.089232,
+          "submit_ms": 0.145016,
+          "wait_ms": 0.498762,
+          "zero_ms": 0.009536
+        },
+        {
+          "consume_ms": 0.146973,
+          "d2h_ms": 0.108896,
+          "frame": 1,
+          "h2d_ms": 0.068832,
+          "kernel_ms": 0.1792,
+          "prep_ms": 0.095092,
+          "submit_ms": 0.123745,
+          "wait_ms": 0.507933,
+          "zero_ms": 0.011648
+        },
+        {
+          "consume_ms": 0.15264,
+          "d2h_ms": 0.109952,
+          "frame": 2,
+          "h2d_ms": 0.067168,
+          "kernel_ms": 0.178176,
+          "prep_ms": 0.098697,
+          "submit_ms": 0.122641,
+          "wait_ms": 0.513676,
+          "zero_ms": 0.009472
+        }
+      ],
+      "gpu_after": {
+        "compute_apps": [],
+        "memory_used_mib": 0,
+        "name": "Tesla V100-SXM2-16GB",
+        "utilization_percent": 0
+      },
+      "gpu_before": {
+        "compute_apps": [],
+        "memory_used_mib": 0,
+        "name": "Tesla V100-SXM2-16GB",
+        "utilization_percent": 0
+      },
+      "host_descriptor_and_reference_ms": 904.2240419998961,
+      "host_descriptor_and_reference_per_frame_ms": 301.40801399996536,
+      "input_sha256": "74b822a14a6eeb7f47088bac43932adf973b0339493bcd84f7607da178a7ecb5",
+      "launches": 3,
+      "local_bytes_per_thread": 256,
+      "mode": "persistent",
+      "open_ms_total": 50.264107,
+      "output_sha256": "db9b4fdbfbd2bd7e22397e15fe248cdc88d7730e274340b3a4cb517dd9479c4d",
+      "pinned_bytes": 2065104,
+      "quarantined": false,
+      "repetition": 1,
+      "rss_peak_bytes": 230977536,
+      "run_wall_ms": 143.4757320000699,
+      "scratch_bound_bytes": 1189008,
+      "session_wall_ms": 73.7214,
+      "shared_bytes_per_block": 16644,
+      "status": "OK"
+    },
+    {
+      "blocks_per_frame": 36,
+      "cc_major": 7,
+      "cc_minor": 0,
+      "cleanup_errors": 0,
+      "close_ms_total": 67.195353,
+      "device": "Tesla V100-SXM2-16GB",
+      "device_bytes": 2065104,
+      "exact_cpu_match": true,
+      "expected_sha256": "db9b4fdbfbd2bd7e22397e15fe248cdc88d7730e274340b3a4cb517dd9479c4d",
+      "frames": 3,
+      "frames_metrics": [
+        {
+          "consume_ms": 0.169013,
+          "d2h_ms": 0.110688,
+          "frame": 0,
+          "h2d_ms": 0.074624,
+          "kernel_ms": 0.177152,
+          "prep_ms": 0.086768,
+          "submit_ms": 0.14552,
+          "wait_ms": 0.528649,
+          "zero_ms": 0.015008
+        },
+        {
+          "consume_ms": 0.152367,
+          "d2h_ms": 0.109696,
+          "frame": 1,
+          "h2d_ms": 0.075808,
+          "kernel_ms": 0.1792,
+          "prep_ms": 0.093725,
+          "submit_ms": 0.145889,
+          "wait_ms": 0.501252,
+          "zero_ms": 0.008672
+        },
+        {
+          "consume_ms": 0.161611,
+          "d2h_ms": 0.10864,
+          "frame": 2,
+          "h2d_ms": 0.073632,
+          "kernel_ms": 0.178176,
+          "prep_ms": 0.084868,
+          "submit_ms": 0.132415,
+          "wait_ms": 0.518862,
+          "zero_ms": 0.014784
+        }
+      ],
+      "gpu_after": {
+        "compute_apps": [],
+        "memory_used_mib": 0,
+        "name": "Tesla V100-SXM2-16GB",
+        "utilization_percent": 16
+      },
+      "gpu_before": {
+        "compute_apps": [],
+        "memory_used_mib": 0,
+        "name": "Tesla V100-SXM2-16GB",
+        "utilization_percent": 0
+      },
+      "host_descriptor_and_reference_ms": 904.2240419998961,
+      "host_descriptor_and_reference_per_frame_ms": 301.40801399996536,
+      "input_sha256": "74b822a14a6eeb7f47088bac43932adf973b0339493bcd84f7607da178a7ecb5",
+      "launches": 3,
+      "local_bytes_per_thread": 256,
+      "mode": "oneshot",
+      "open_ms_total": 129.836592,
+      "output_sha256": "db9b4fdbfbd2bd7e22397e15fe248cdc88d7730e274340b3a4cb517dd9479c4d",
+      "pinned_bytes": 2065104,
+      "quarantined": false,
+      "repetition": 2,
+      "rss_peak_bytes": 230977536,
+      "run_wall_ms": 241.86944799998855,
+      "scratch_bound_bytes": 1189008,
+      "session_wall_ms": 199.020045,
+      "shared_bytes_per_block": 16644,
+      "status": "OK"
+    },
+    {
+      "blocks_per_frame": 36,
+      "cc_major": 7,
+      "cc_minor": 0,
+      "cleanup_errors": 0,
+      "close_ms_total": 21.189618,
+      "device": "Tesla V100-SXM2-16GB",
+      "device_bytes": 2065104,
+      "exact_cpu_match": true,
+      "expected_sha256": "db9b4fdbfbd2bd7e22397e15fe248cdc88d7730e274340b3a4cb517dd9479c4d",
+      "frames": 3,
+      "frames_metrics": [
+        {
+          "consume_ms": 0.169916,
+          "d2h_ms": 0.109696,
+          "frame": 0,
+          "h2d_ms": 0.074112,
+          "kernel_ms": 0.177152,
+          "prep_ms": 0.086026,
+          "submit_ms": 0.14024,
+          "wait_ms": 0.518117,
+          "zero_ms": 0.009376
+        },
+        {
+          "consume_ms": 0.156989,
+          "d2h_ms": 0.108864,
+          "frame": 1,
+          "h2d_ms": 0.068544,
+          "kernel_ms": 0.1792,
+          "prep_ms": 0.097809,
+          "submit_ms": 0.124572,
+          "wait_ms": 0.517668,
+          "zero_ms": 0.010432
+        },
+        {
+          "consume_ms": 0.1609,
+          "d2h_ms": 0.10992,
+          "frame": 2,
+          "h2d_ms": 0.067744,
+          "kernel_ms": 0.178176,
+          "prep_ms": 0.097807,
+          "submit_ms": 0.122285,
+          "wait_ms": 0.522061,
+          "zero_ms": 0.01088
+        }
+      ],
+      "gpu_after": {
+        "compute_apps": [],
+        "memory_used_mib": 0,
+        "name": "Tesla V100-SXM2-16GB",
+        "utilization_percent": 0
+      },
+      "gpu_before": {
+        "compute_apps": [],
+        "memory_used_mib": 0,
+        "name": "Tesla V100-SXM2-16GB",
+        "utilization_percent": 0
+      },
+      "host_descriptor_and_reference_ms": 904.2240419998961,
+      "host_descriptor_and_reference_per_frame_ms": 301.40801399996536,
+      "input_sha256": "74b822a14a6eeb7f47088bac43932adf973b0339493bcd84f7607da178a7ecb5",
+      "launches": 3,
+      "local_bytes_per_thread": 256,
+      "mode": "persistent",
+      "open_ms_total": 50.231036,
+      "output_sha256": "db9b4fdbfbd2bd7e22397e15fe248cdc88d7730e274340b3a4cb517dd9479c4d",
+      "pinned_bytes": 2065104,
+      "quarantined": false,
+      "repetition": 2,
+      "rss_peak_bytes": 230977536,
+      "run_wall_ms": 150.40924899994934,
+      "scratch_bound_bytes": 1189008,
+      "session_wall_ms": 73.372218,
+      "shared_bytes_per_block": 16644,
+      "status": "OK"
+    },
+    {
+      "blocks_per_frame": 36,
+      "cc_major": 7,
+      "cc_minor": 0,
+      "cleanup_errors": 0,
+      "close_ms_total": 90.944764,
+      "device": "Tesla V100-SXM2-16GB",
+      "device_bytes": 2065104,
+      "exact_cpu_match": true,
+      "expected_sha256": "1fa9bc689120ee2ebbd990eb253d49de1fbbfc97c082315a3f1f5bb34e5029d7",
+      "frames": 4,
+      "frames_metrics": [
+        {
+          "consume_ms": 0.156797,
+          "d2h_ms": 0.109632,
+          "frame": 0,
+          "h2d_ms": 0.074432,
+          "kernel_ms": 0.177152,
+          "prep_ms": 0.086299,
+          "submit_ms": 0.140699,
+          "wait_ms": 0.50488,
+          "zero_ms": 0.008032
+        },
+        {
+          "consume_ms": 0.150158,
+          "d2h_ms": 0.107648,
+          "frame": 1,
+          "h2d_ms": 0.074496,
+          "kernel_ms": 0.1792,
+          "prep_ms": 0.082033,
+          "submit_ms": 0.134226,
+          "wait_ms": 0.498427,
+          "zero_ms": 0.00896
+        },
+        {
+          "consume_ms": 0.167101,
+          "d2h_ms": 0.108672,
+          "frame": 2,
+          "h2d_ms": 0.073728,
+          "kernel_ms": 0.178176,
+          "prep_ms": 0.083899,
+          "submit_ms": 0.132471,
+          "wait_ms": 0.525055,
+          "zero_ms": 0.015872
+        },
+        {
+          "consume_ms": 0.156867,
+          "d2h_ms": 0.10864,
+          "frame": 3,
+          "h2d_ms": 0.075488,
+          "kernel_ms": 0.1792,
+          "prep_ms": 0.084971,
+          "submit_ms": 0.139072,
+          "wait_ms": 0.504914,
+          "zero_ms": 0.00896
+        }
+      ],
+      "gpu_after": {
+        "compute_apps": [],
+        "memory_used_mib": 0,
+        "name": "Tesla V100-SXM2-16GB",
+        "utilization_percent": 19
+      },
+      "gpu_before": {
+        "compute_apps": [],
+        "memory_used_mib": 0,
+        "name": "Tesla V100-SXM2-16GB",
+        "utilization_percent": 0
+      },
+      "host_descriptor_and_reference_ms": 1198.0781009999646,
+      "host_descriptor_and_reference_per_frame_ms": 299.51952524999115,
+      "input_sha256": "57897d71ee05dcbdd2878c638edb1b6c42e5e3a883123788f6f82ddd228fcfc1",
+      "launches": 4,
+      "local_bytes_per_thread": 256,
+      "mode": "oneshot",
+      "open_ms_total": 170.627796,
+      "output_sha256": "1fa9bc689120ee2ebbd990eb253d49de1fbbfc97c082315a3f1f5bb34e5029d7",
+      "pinned_bytes": 2065104,
+      "quarantined": false,
+      "repetition": 0,
+      "rss_peak_bytes": 311390208,
+      "run_wall_ms": 351.66051800001696,
+      "scratch_bound_bytes": 1189008,
+      "session_wall_ms": 264.174312,
+      "shared_bytes_per_block": 16644,
+      "status": "OK"
+    },
+    {
+      "blocks_per_frame": 36,
+      "cc_major": 7,
+      "cc_minor": 0,
+      "cleanup_errors": 0,
+      "close_ms_total": 21.768186,
+      "device": "Tesla V100-SXM2-16GB",
+      "device_bytes": 2065104,
+      "exact_cpu_match": true,
+      "expected_sha256": "1fa9bc689120ee2ebbd990eb253d49de1fbbfc97c082315a3f1f5bb34e5029d7",
+      "frames": 4,
+      "frames_metrics": [
+        {
+          "consume_ms": 0.153649,
+          "d2h_ms": 0.11072,
+          "frame": 0,
+          "h2d_ms": 0.074528,
+          "kernel_ms": 0.177152,
+          "prep_ms": 0.086446,
+          "submit_ms": 0.139595,
+          "wait_ms": 0.501748,
+          "zero_ms": 0.007904
+        },
+        {
+          "consume_ms": 0.157423,
+          "d2h_ms": 0.108928,
+          "frame": 1,
+          "h2d_ms": 0.068736,
+          "kernel_ms": 0.178176,
+          "prep_ms": 0.094889,
+          "submit_ms": 0.121404,
+          "wait_ms": 0.517337,
+          "zero_ms": 0.01072
+        },
+        {
+          "consume_ms": 0.1521,
+          "d2h_ms": 0.10992,
+          "frame": 2,
+          "h2d_ms": 0.06832,
+          "kernel_ms": 0.178176,
+          "prep_ms": 0.100077,
+          "submit_ms": 0.12648,
+          "wait_ms": 0.513082,
+          "zero_ms": 0.011872
+        },
+        {
+          "consume_ms": 0.152251,
+          "d2h_ms": 0.109952,
+          "frame": 3,
+          "h2d_ms": 0.067488,
+          "kernel_ms": 0.178176,
+          "prep_ms": 0.101005,
+          "submit_ms": 0.125506,
+          "wait_ms": 0.512814,
+          "zero_ms": 0.010208
+        }
+      ],
+      "gpu_after": {
+        "compute_apps": [],
+        "memory_used_mib": 0,
+        "name": "Tesla V100-SXM2-16GB",
+        "utilization_percent": 8
+      },
+      "gpu_before": {
+        "compute_apps": [],
+        "memory_used_mib": 0,
+        "name": "Tesla V100-SXM2-16GB",
+        "utilization_percent": 0
+      },
+      "host_descriptor_and_reference_ms": 1198.0781009999646,
+      "host_descriptor_and_reference_per_frame_ms": 299.51952524999115,
+      "input_sha256": "57897d71ee05dcbdd2878c638edb1b6c42e5e3a883123788f6f82ddd228fcfc1",
+      "launches": 4,
+      "local_bytes_per_thread": 256,
+      "mode": "persistent",
+      "open_ms_total": 50.261235,
+      "output_sha256": "1fa9bc689120ee2ebbd990eb253d49de1fbbfc97c082315a3f1f5bb34e5029d7",
+      "pinned_bytes": 2065104,
+      "quarantined": false,
+      "repetition": 0,
+      "rss_peak_bytes": 311390208,
+      "run_wall_ms": 164.56794900000205,
+      "scratch_bound_bytes": 1189008,
+      "session_wall_ms": 74.594911,
+      "shared_bytes_per_block": 16644,
+      "status": "OK"
+    },
+    {
+      "blocks_per_frame": 36,
+      "cc_major": 7,
+      "cc_minor": 0,
+      "cleanup_errors": 0,
+      "close_ms_total": 92.047357,
+      "device": "Tesla V100-SXM2-16GB",
+      "device_bytes": 2065104,
+      "exact_cpu_match": true,
+      "expected_sha256": "1fa9bc689120ee2ebbd990eb253d49de1fbbfc97c082315a3f1f5bb34e5029d7",
+      "frames": 4,
+      "frames_metrics": [
+        {
+          "consume_ms": 0.143061,
+          "d2h_ms": 0.110688,
+          "frame": 0,
+          "h2d_ms": 0.07312,
+          "kernel_ms": 0.176128,
+          "prep_ms": 0.080234,
+          "submit_ms": 0.128829,
+          "wait_ms": 0.497364,
+          "zero_ms": 0.010368
+        },
+        {
+          "consume_ms": 0.145504,
+          "d2h_ms": 0.108672,
+          "frame": 1,
+          "h2d_ms": 0.07392,
+          "kernel_ms": 0.1792,
+          "prep_ms": 0.079211,
+          "submit_ms": 0.125892,
+          "wait_ms": 0.502302,
+          "zero_ms": 0.014656
+        },
+        {
+          "consume_ms": 0.147277,
+          "d2h_ms": 0.108768,
+          "frame": 2,
+          "h2d_ms": 0.074848,
+          "kernel_ms": 0.178176,
+          "prep_ms": 0.081971,
+          "submit_ms": 0.137358,
+          "wait_ms": 0.491922,
+          "zero_ms": 0.007584
+        },
+        {
+          "consume_ms": 0.150529,
+          "d2h_ms": 0.107808,
+          "frame": 3,
+          "h2d_ms": 0.07376,
+          "kernel_ms": 0.1792,
+          "prep_ms": 0.092407,
+          "submit_ms": 0.141519,
+          "wait_ms": 0.498688,
+          "zero_ms": 0.007584
+        }
+      ],
+      "gpu_after": {
+        "compute_apps": [],
+        "memory_used_mib": 0,
+        "name": "Tesla V100-SXM2-16GB",
+        "utilization_percent": 17
+      },
+      "gpu_before": {
+        "compute_apps": [],
+        "memory_used_mib": 0,
+        "name": "Tesla V100-SXM2-16GB",
+        "utilization_percent": 0
+      },
+      "host_descriptor_and_reference_ms": 1198.0781009999646,
+      "host_descriptor_and_reference_per_frame_ms": 299.51952524999115,
+      "input_sha256": "57897d71ee05dcbdd2878c638edb1b6c42e5e3a883123788f6f82ddd228fcfc1",
+      "launches": 4,
+      "local_bytes_per_thread": 256,
+      "mode": "oneshot",
+      "open_ms_total": 177.317789,
+      "output_sha256": "1fa9bc689120ee2ebbd990eb253d49de1fbbfc97c082315a3f1f5bb34e5029d7",
+      "pinned_bytes": 2065104,
+      "quarantined": false,
+      "repetition": 1,
+      "rss_peak_bytes": 311390208,
+      "run_wall_ms": 332.9104410001946,
+      "scratch_bound_bytes": 1189008,
+      "session_wall_ms": 271.909553,
+      "shared_bytes_per_block": 16644,
+      "status": "OK"
+    },
+    {
+      "blocks_per_frame": 36,
+      "cc_major": 7,
+      "cc_minor": 0,
+      "cleanup_errors": 0,
+      "close_ms_total": 22.216893,
+      "device": "Tesla V100-SXM2-16GB",
+      "device_bytes": 2065104,
+      "exact_cpu_match": true,
+      "expected_sha256": "1fa9bc689120ee2ebbd990eb253d49de1fbbfc97c082315a3f1f5bb34e5029d7",
+      "frames": 4,
+      "frames_metrics": [
+        {
+          "consume_ms": 0.149985,
+          "d2h_ms": 0.109664,
+          "frame": 0,
+          "h2d_ms": 0.074656,
+          "kernel_ms": 0.177152,
+          "prep_ms": 0.092915,
+          "submit_ms": 0.147906,
+          "wait_ms": 0.503225,
+          "zero_ms": 0.012224
+        },
+        {
+          "consume_ms": 0.149998,
+          "d2h_ms": 0.109152,
+          "frame": 1,
+          "h2d_ms": 0.069152,
+          "kernel_ms": 0.178176,
+          "prep_ms": 0.098874,
+          "submit_ms": 0.124983,
+          "wait_ms": 0.510803,
+          "zero_ms": 0.00944
+        },
+        {
+          "consume_ms": 0.148337,
+          "d2h_ms": 0.110176,
+          "frame": 2,
+          "h2d_ms": 0.06752,
+          "kernel_ms": 0.178176,
+          "prep_ms": 0.09625,
+          "submit_ms": 0.120239,
+          "wait_ms": 0.509366,
+          "zero_ms": 0.009408
+        },
+        {
+          "consume_ms": 0.148393,
+          "d2h_ms": 0.108896,
+          "frame": 3,
+          "h2d_ms": 0.067104,
+          "kernel_ms": 0.178176,
+          "prep_ms": 0.099375,
+          "submit_ms": 0.129173,
+          "wait_ms": 0.4996,
+          "zero_ms": 0.006624
+        }
+      ],
+      "gpu_after": {
+        "compute_apps": [],
+        "memory_used_mib": 0,
+        "name": "Tesla V100-SXM2-16GB",
+        "utilization_percent": 0
+      },
+      "gpu_before": {
+        "compute_apps": [],
+        "memory_used_mib": 0,
+        "name": "Tesla V100-SXM2-16GB",
+        "utilization_percent": 0
+      },
+      "host_descriptor_and_reference_ms": 1198.0781009999646,
+      "host_descriptor_and_reference_per_frame_ms": 299.51952524999115,
+      "input_sha256": "57897d71ee05dcbdd2878c638edb1b6c42e5e3a883123788f6f82ddd228fcfc1",
+      "launches": 4,
+      "local_bytes_per_thread": 256,
+      "mode": "persistent",
+      "open_ms_total": 49.880169,
+      "output_sha256": "1fa9bc689120ee2ebbd990eb253d49de1fbbfc97c082315a3f1f5bb34e5029d7",
+      "pinned_bytes": 2065104,
+      "quarantined": false,
+      "repetition": 1,
+      "rss_peak_bytes": 311390208,
+      "run_wall_ms": 140.2765200000431,
+      "scratch_bound_bytes": 1189008,
+      "session_wall_ms": 74.648099,
+      "shared_bytes_per_block": 16644,
+      "status": "OK"
+    },
+    {
+      "blocks_per_frame": 36,
+      "cc_major": 7,
+      "cc_minor": 0,
+      "cleanup_errors": 0,
+      "close_ms_total": 99.851613,
+      "device": "Tesla V100-SXM2-16GB",
+      "device_bytes": 2065104,
+      "exact_cpu_match": true,
+      "expected_sha256": "1fa9bc689120ee2ebbd990eb253d49de1fbbfc97c082315a3f1f5bb34e5029d7",
+      "frames": 4,
+      "frames_metrics": [
+        {
+          "consume_ms": 0.157369,
+          "d2h_ms": 0.110688,
+          "frame": 0,
+          "h2d_ms": 0.074048,
+          "kernel_ms": 0.177152,
+          "prep_ms": 0.081247,
+          "submit_ms": 0.134145,
+          "wait_ms": 0.505005,
+          "zero_ms": 0.007392
+        },
+        {
+          "consume_ms": 0.158889,
+          "d2h_ms": 0.108672,
+          "frame": 1,
+          "h2d_ms": 0.07488,
+          "kernel_ms": 0.1792,
+          "prep_ms": 0.087956,
+          "submit_ms": 0.141692,
+          "wait_ms": 0.509208,
+          "zero_ms": 0.009248
+        },
+        {
+          "consume_ms": 0.14747,
+          "d2h_ms": 0.108608,
+          "frame": 2,
+          "h2d_ms": 0.076416,
+          "kernel_ms": 0.1792,
+          "prep_ms": 0.080857,
+          "submit_ms": 0.139225,
+          "wait_ms": 0.491538,
+          "zero_ms": 0.009088
+        },
+        {
+          "consume_ms": 0.14651,
+          "d2h_ms": 0.1088,
+          "frame": 3,
+          "h2d_ms": 0.075232,
+          "kernel_ms": 0.1792,
+          "prep_ms": 0.083116,
+          "submit_ms": 0.143063,
+          "wait_ms": 0.491633,
+          "zero_ms": 0.011296
+        }
+      ],
+      "gpu_after": {
+        "compute_apps": [],
+        "memory_used_mib": 0,
+        "name": "Tesla V100-SXM2-16GB",
+        "utilization_percent": 16
+      },
+      "gpu_before": {
+        "compute_apps": [],
+        "memory_used_mib": 0,
+        "name": "Tesla V100-SXM2-16GB",
+        "utilization_percent": 0
+      },
+      "host_descriptor_and_reference_ms": 1198.0781009999646,
+      "host_descriptor_and_reference_per_frame_ms": 299.51952524999115,
+      "input_sha256": "57897d71ee05dcbdd2878c638edb1b6c42e5e3a883123788f6f82ddd228fcfc1",
+      "launches": 4,
+      "local_bytes_per_thread": 256,
+      "mode": "oneshot",
+      "open_ms_total": 184.772549,
+      "output_sha256": "1fa9bc689120ee2ebbd990eb253d49de1fbbfc97c082315a3f1f5bb34e5029d7",
+      "pinned_bytes": 2065104,
+      "quarantined": false,
+      "repetition": 2,
+      "rss_peak_bytes": 311390208,
+      "run_wall_ms": 327.6886139999533,
+      "scratch_bound_bytes": 1189008,
+      "session_wall_ms": 287.201277,
+      "shared_bytes_per_block": 16644,
+      "status": "OK"
+    },
+    {
+      "blocks_per_frame": 36,
+      "cc_major": 7,
+      "cc_minor": 0,
+      "cleanup_errors": 0,
+      "close_ms_total": 24.731911,
+      "device": "Tesla V100-SXM2-16GB",
+      "device_bytes": 2065104,
+      "exact_cpu_match": true,
+      "expected_sha256": "1fa9bc689120ee2ebbd990eb253d49de1fbbfc97c082315a3f1f5bb34e5029d7",
+      "frames": 4,
+      "frames_metrics": [
+        {
+          "consume_ms": 0.151463,
+          "d2h_ms": 0.110688,
+          "frame": 0,
+          "h2d_ms": 0.07488,
+          "kernel_ms": 0.177152,
+          "prep_ms": 0.083136,
+          "submit_ms": 0.152148,
+          "wait_ms": 0.496765,
+          "zero_ms": 0.012704
+        },
+        {
+          "consume_ms": 0.148883,
+          "d2h_ms": 0.108832,
+          "frame": 1,
+          "h2d_ms": 0.069696,
+          "kernel_ms": 0.178176,
+          "prep_ms": 0.09382,
+          "submit_ms": 0.125307,
+          "wait_ms": 0.502029,
+          "zero_ms": 0.00672
+        },
+        {
+          "consume_ms": 0.148954,
+          "d2h_ms": 0.109856,
+          "frame": 2,
+          "h2d_ms": 0.068576,
+          "kernel_ms": 0.178176,
+          "prep_ms": 0.105875,
+          "submit_ms": 0.136411,
+          "wait_ms": 0.510458,
+          "zero_ms": 0.014304
+        },
+        {
+          "consume_ms": 0.149181,
+          "d2h_ms": 0.109856,
+          "frame": 3,
+          "h2d_ms": 0.068896,
+          "kernel_ms": 0.178176,
+          "prep_ms": 0.097207,
+          "submit_ms": 0.127362,
+          "wait_ms": 0.510689,
+          "zero_ms": 0.014048
+        }
+      ],
+      "gpu_after": {
+        "compute_apps": [],
+        "memory_used_mib": 0,
+        "name": "Tesla V100-SXM2-16GB",
+        "utilization_percent": 9
+      },
+      "gpu_before": {
+        "compute_apps": [],
+        "memory_used_mib": 0,
+        "name": "Tesla V100-SXM2-16GB",
+        "utilization_percent": 0
+      },
+      "host_descriptor_and_reference_ms": 1198.0781009999646,
+      "host_descriptor_and_reference_per_frame_ms": 299.51952524999115,
+      "input_sha256": "57897d71ee05dcbdd2878c638edb1b6c42e5e3a883123788f6f82ddd228fcfc1",
+      "launches": 4,
+      "local_bytes_per_thread": 256,
+      "mode": "persistent",
+      "open_ms_total": 62.198187,
+      "output_sha256": "1fa9bc689120ee2ebbd990eb253d49de1fbbfc97c082315a3f1f5bb34e5029d7",
+      "pinned_bytes": 2065104,
+      "quarantined": false,
+      "repetition": 2,
+      "rss_peak_bytes": 311390208,
+      "run_wall_ms": 172.68978899983267,
+      "scratch_bound_bytes": 1189008,
+      "session_wall_ms": 89.498113,
+      "shared_bytes_per_block": 16644,
+      "status": "OK"
+    }
+  ],
+  "schema": "gpu-av1-g06f-f03-session-comparison-v1",
+  "source_head": "1668986043b08ee6010ff4500ca2d2b9b60a03db",
+  "sources": {
+    "cubin_sha256": "2799d9bd75e0fea97ae78be0470d5d0b1b0d248c6cb7e5f58af9318a2c32563c",
+    "driver_sha256": "ba48252183cfcee29ef19bdbf12bb2dd62d3008ac67c15580147b68a9674223e",
+    "inverse_cu_sha256": "504f25b1a4640a46f9908844b61e787e976942befce7e9e8db13933adc9e26d1",
+    "inverse_scalar_sha256": "9b0650df3af4cb8fe8047e48990bff81a50bc0d748ae54af14c7bacfefae5963",
+    "session_binary_sha256": "494c27aa0159b99c2b1a052f3ae6961f8000729d2c898181f948d193a01cd6a4",
+    "session_cpp_sha256": "81b2d68acd61e330bea13b805c022e955204c68a686965870552016751aeb0e6"
+  },
+  "status": "PASS_EXACT_OUTPUT",
+  "stream_count": 1,
+  "work_dir": "/home/cc/build/gpu-av1-f03-artifacts"
+}
