@@ -4,6 +4,7 @@ import argparse,pathlib,sys,subprocess,json,hashlib,base64
 from unittest.mock import patch
 import codec640 as h
 import codec,check_wire,inverse_scalar
+sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[2]/"g06f"/"integration"))
 from smoke import rawframe
 from backend import NativeCPU
 def need(x,m):
