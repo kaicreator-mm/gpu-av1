@@ -219,6 +219,8 @@ def dc_sign_context(plane, x, above_dc, left_dc):
 
 def append_symbol(rows, field, symbol, cdf, frame, x, y, plane=-1,
                   context=0, scan_ordinal=-1, position=-1, level=-1):
+    need(0 <= int(symbol) < len(cdf), f"{field} symbol {symbol} outside CDF alphabet {len(cdf)}")
+    need(cdf and cdf[-1] == 32768, f"{field} CDF missing terminal 32768")
     rows.append((
         {
             "frame": frame,
@@ -285,14 +287,14 @@ def encode_txb(coeff, plane, x, y, frame, above_level, left_level, above_dc, lef
         magnitude = abs(coeff[position])
         if scan_ordinal == eob - 1:
             eob_context = 0 if scan_ordinal == 0 else 1 if scan_ordinal <= 128 else 2 if scan_ordinal <= 256 else 3
-            symbol = min(magnitude, 4) - 1
+            symbol = min(magnitude, 3) - 1
             cdf = CDF["coeff_base_eob"][str(tx_context)][str(ptype)][str(eob_context)]
             append_symbol(rows, "coeff_base_eob", symbol, cdf, frame, x, y,
                           plane, eob_context, scan_ordinal, position, magnitude)
             level = symbol + 1
         else:
             context = coeff_base_context(tx_size, position, quant)
-            symbol = min(magnitude, 4)
+            symbol = min(magnitude, 3)
             cdf = CDF["coeff_base"][str(tx_context)][str(ptype)][str(context)]
             append_symbol(rows, "coeff_base", symbol, cdf, frame, x, y,
                           plane, context, scan_ordinal, position, magnitude)
