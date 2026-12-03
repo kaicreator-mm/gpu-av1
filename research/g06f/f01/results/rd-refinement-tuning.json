@@ -1,0 +1,120 @@
+{
+  "source_head": "8c30d2f2fc26e2eb2523e20304745139b9261923",
+  "source_tree": "02853e09f8527ca1f6eb13987bd92300ecb5cdd0",
+  "lambda_sse_per_bit": 128,
+  "scope": "previous tuning inputs; E02 route selection diagnostic only; full-stream DC control unchanged",
+  "rows": [
+    {
+      "ac_blocks": 144,
+      "bytes": 1787,
+      "clip": "natural",
+      "dc_bytes": 1102,
+      "dc_rd_cost": 40629981,
+      "dual_decode_exact": true,
+      "input_sha256": "c497c9794937d79625390f1eaf5d9b39dbc01b68171ab141ea0ea0c70a3d6717",
+      "ivf_sha256": "16e52a57874dee6c5d0678f2dcacc1f2c9df51d1e245a5ef5909561a5c06d145",
+      "psnr": {
+        "u": 48.746617902714284,
+        "v": 48.156592037883044,
+        "y": 27.853214735764865
+      },
+      "rd_cost": 22879897,
+      "recon_sha256": "29a561815fdf2a4e7516eed72620d5650478fd4ae9692e20b8762b42352758a4",
+      "selected_diagnostic_route": "F01",
+      "sse": {
+        "u": 42654,
+        "v": 48861,
+        "y": 20958494
+      },
+      "ssim": {
+        "u": 0.9932573496430259,
+        "v": 0.9920181795376622,
+        "y": 0.8984654551631956
+      }
+    },
+    {
+      "ac_blocks": 144,
+      "bytes": 3111,
+      "clip": "screen",
+      "dc_bytes": 1115,
+      "dc_rd_cost": 657736224,
+      "dual_decode_exact": true,
+      "input_sha256": "940169ffc742939906ad7c21234c6e00ab92e2eac97aed5461f19e105a6db89c",
+      "ivf_sha256": "dd71ef8d4e886604f4eed41d3f36b48c0bc68ffec2ee5f001ec95fbffd0eb038",
+      "psnr": {
+        "u": 33.63907412290266,
+        "v": 33.658655320293825,
+        "y": 15.397940011054207
+      },
+      "rd_cost": 374826825,
+      "recon_sha256": "cf356e9ec2c08729d9a463c8a5953c0f87be85c42a5ffc0f3d93dcd52d1e356d",
+      "selected_diagnostic_route": "F01",
+      "sse": {
+        "u": 1382656,
+        "v": 1376436,
+        "y": 368882069
+      },
+      "ssim": {
+        "u": 0.8329740113752783,
+        "v": 0.8456384283764194,
+        "y": 0.3478225396916394
+      }
+    },
+    {
+      "ac_blocks": 2,
+      "bytes": 952,
+      "clip": "texture",
+      "dc_bytes": 868,
+      "dc_rd_cost": 59040853,
+      "dual_decode_exact": true,
+      "input_sha256": "8c2f44260997d5d3f093761fd09ea448a481495e8c4d162867b8d3c17c4927fb",
+      "ivf_sha256": "75fd1e2c392285d22d79af1659785da13db5458d13c793b0bfb3d8471cfea4c7",
+      "psnr": {
+        "u": 28.67057081116927,
+        "v": 28.6554873880495,
+        "y": 18.453252772640074
+      },
+      "rd_cost": 192210697,
+      "recon_sha256": "72bf9898a4c0e5a20c4f9b7c875d3b8daf27527c2cf31742028c8e7bf1448d62",
+      "selected_diagnostic_route": "E02",
+      "sse": {
+        "u": 4340747,
+        "v": 4355849,
+        "y": 182539253
+      },
+      "ssim": {
+        "u": 0.40440518754268123,
+        "v": 0.403660845788237,
+        "y": 0.1819621217299329
+      }
+    },
+    {
+      "ac_blocks": 144,
+      "bytes": 2138,
+      "clip": "scene",
+      "dc_bytes": 1067,
+      "dc_rd_cost": 339947548,
+      "dual_decode_exact": true,
+      "input_sha256": "4cac80a415955892c6f7ca916294196a870349e929a5f771f703a44ab43cd1b1",
+      "ivf_sha256": "8c6bbc36f64fd831ccfbe94aee1ee0b1ad1d4571dc00d341a105e7c0d78b0c36",
+      "psnr": {
+        "u": 41.038798488690034,
+        "v": 41.07074325986132,
+        "y": 18.267596157006192
+      },
+      "rd_cost": 193202526,
+      "recon_sha256": "bae079ae22e586ed231fb860a4c13ed7b017f77e32fd1e8ce47a1386fe417185",
+      "selected_diagnostic_route": "F01",
+      "sse": {
+        "u": 251618,
+        "v": 249774,
+        "y": 190511822
+      },
+      "ssim": {
+        "u": 0.9745553670920301,
+        "v": 0.9724653247392798,
+        "y": 0.6276206192663938
+      }
+    }
+  ]
+}
