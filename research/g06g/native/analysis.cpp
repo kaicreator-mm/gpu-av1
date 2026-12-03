@@ -46,3 +46,22 @@ extern "C" int block_sse(int n,const int* src,const int* rec,I* out) {
     }
     *out=s;return 0;
 }
+
+// Score the exact existing F02 candidate set. Candidate construction and tie
+// semantics stay unchanged; only the pixel loop is native.
+extern "C" int choose_inter(int n,const int* src,const int* pred,const int* pairs,int count,int* chosen,I* sse){
+    if(!size_ok(n)||!src||!pred||!pairs||!chosen||!sse||count<1||count>6)return 1;
+    for(int i=0;i<n*n;++i)if(src[i]<0||src[i]>255||pred[i]<0||pred[i]>255)return 1;
+    std::tuple<I,int,int,int> best{INT64_MAX,0,0,0};
+    for(int j=0;j<count;++j){
+        const int r=pairs[2*j],q=pairs[2*j+1];
+        if(r<-16384||r>16383||q<-1023||q>1023)return 1;
+        I error=0;
+        for(int i=0;i<n*n;++i){
+            I v=I(src[i])-std::clamp(I(pred[i])+r,I(0),I(255));error+=v*v;
+        }
+        auto candidate=std::tuple<I,int,int,int>{error,std::abs(q),q,r};
+        if(candidate<best){best=candidate;*chosen=j;}
+    }
+    *sse=std::get<0>(best);return 0;
+}
