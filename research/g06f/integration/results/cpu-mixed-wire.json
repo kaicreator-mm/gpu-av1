@@ -1,0 +1,271 @@
+{
+  "source_head": "1004d396ec546c1970c42180d92efc012d8a4c35",
+  "source_tree": "7bf1c3681b79d58440e1d2fc96527e14ebc9cc12",
+  "raw_receipt_sha256": "2f6c69835a2eff68caa80506ace4fce326fd636df2637a6870fe68ead92f79af",
+  "rows": [
+    {
+      "bytes": 1197,
+      "case": "motion3",
+      "dual_decode_exact": true,
+      "frames": [
+        {
+          "arrival": "679/187500",
+          "generation": 1,
+          "index": 0,
+          "packet_bytes": 679,
+          "presentation": "59/75",
+          "ratio": 175.20912547528516,
+          "recon_sha256": "6ec5535dabfe0373ccace707fe7039084a994efb66285ecb8573baf4979b3dc2",
+          "reference_sha256": null,
+          "removal": "7/9",
+          "slots": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "stats": {
+            "eob": 16,
+            "high_mixed": 11,
+            "max_ac": 63,
+            "max_dc": 236,
+            "mixed": 35,
+            "nonzero": 35,
+            "symbols": 2457
+          },
+          "type": 0
+        },
+        {
+          "arrival": "451/93750",
+          "generation": 1,
+          "index": 1,
+          "packet_bytes": 223,
+          "presentation": "41/50",
+          "ratio": 990.9677419354839,
+          "recon_sha256": "0228ae544cac8b83d49292eb45addd49bdb7da4cb8f401254f6d9c23b05286c1",
+          "reference_sha256": "6ec5535dabfe0373ccace707fe7039084a994efb66285ecb8573baf4979b3dc2",
+          "removal": "59/75",
+          "slots": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "stats": {
+            "eob": 1,
+            "high_mixed": 0,
+            "max_ac": 0,
+            "max_dc": 18,
+            "mixed": 0,
+            "nonzero": 33,
+            "symbols": 319
+          },
+          "type": 1
+        },
+        {
+          "arrival": "1129/187500",
+          "generation": 1,
+          "index": 2,
+          "packet_bytes": 227,
+          "presentation": "64/75",
+          "ratio": 950.1030927835052,
+          "recon_sha256": "b59eb85f4391e403f97caeb43a30ba39b5d3b74a3dbb69bace27545ddb0991d0",
+          "reference_sha256": "0228ae544cac8b83d49292eb45addd49bdb7da4cb8f401254f6d9c23b05286c1",
+          "removal": "179/225",
+          "slots": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "stats": {
+            "eob": 1,
+            "high_mixed": 0,
+            "max_ac": 0,
+            "max_dc": 20,
+            "mixed": 0,
+            "nonzero": 35,
+            "symbols": 343
+          },
+          "type": 1
+        }
+      ],
+      "input_sha256": "9a8f9d29522fc1080261b5dbf00e2af2e69cfe54a1a37791cbce59f7d332c6e7",
+      "ivf_sha256": "4113ee0dfccdc15626f4cb8fb105eb5caef47faa0f49eb2a8a562384cac3b097",
+      "limits": {
+        "display_rate": 1474560,
+        "max_decode_rate": 5529600,
+        "peak_buffer_bits": 9032,
+        "peak_pool": 3
+      },
+      "phase_ms": {
+        "encode_ms": 5767.727484926581,
+        "inter_ms": 2023.1944415718317,
+        "key_cpu_ms": 3742.570131085813,
+        "packet_reference_ms": 0.8324906229972839
+      },
+      "recon_sha256": "c68af7fb6c854999891d9884be7acb37e8925127cb3fe863d29884d3389a0de1",
+      "sse": 21880220
+    },
+    {
+      "bytes": 1851,
+      "case": "reset4",
+      "dual_decode_exact": true,
+      "frames": [
+        {
+          "arrival": "679/187500",
+          "generation": 1,
+          "index": 0,
+          "packet_bytes": 679,
+          "presentation": "59/75",
+          "ratio": 175.20912547528516,
+          "recon_sha256": "6ec5535dabfe0373ccace707fe7039084a994efb66285ecb8573baf4979b3dc2",
+          "reference_sha256": null,
+          "removal": "7/9",
+          "slots": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "stats": {
+            "eob": 16,
+            "high_mixed": 11,
+            "max_ac": 63,
+            "max_dc": 236,
+            "mixed": 35,
+            "nonzero": 35,
+            "symbols": 2457
+          },
+          "type": 0
+        },
+        {
+          "arrival": "451/93750",
+          "generation": 1,
+          "index": 1,
+          "packet_bytes": 223,
+          "presentation": "41/50",
+          "ratio": 990.9677419354839,
+          "recon_sha256": "0228ae544cac8b83d49292eb45addd49bdb7da4cb8f401254f6d9c23b05286c1",
+          "reference_sha256": "6ec5535dabfe0373ccace707fe7039084a994efb66285ecb8573baf4979b3dc2",
+          "removal": "59/75",
+          "slots": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "stats": {
+            "eob": 1,
+            "high_mixed": 0,
+            "max_ac": 0,
+            "max_dc": 18,
+            "mixed": 0,
+            "nonzero": 33,
+            "symbols": 319
+          },
+          "type": 1
+        },
+        {
+          "arrival": "1537/187500",
+          "generation": 2,
+          "index": 2,
+          "packet_bytes": 635,
+          "presentation": "64/75",
+          "ratio": 182.4950495049505,
+          "recon_sha256": "f94726dd3b267a226c6176a4111354686da0309cc86b850b4a937e0de9fc9d6d",
+          "reference_sha256": null,
+          "removal": "179/225",
+          "slots": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "stats": {
+            "eob": 16,
+            "high_mixed": 11,
+            "max_ac": 63,
+            "max_dc": 178,
+            "mixed": 36,
+            "nonzero": 36,
+            "symbols": 2349
+          },
+          "type": 0
+        },
+        {
+          "arrival": "1771/187500",
+          "generation": 2,
+          "index": 3,
+          "packet_bytes": 234,
+          "presentation": "133/150",
+          "ratio": 886.1538461538462,
+          "recon_sha256": "418dee057ca8a3c83135374cf2affa1e4e7f98b3ab2a51d3c97baa7f2f3fa6c1",
+          "reference_sha256": "f94726dd3b267a226c6176a4111354686da0309cc86b850b4a937e0de9fc9d6d",
+          "removal": "181/225",
+          "slots": [
+            3,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "stats": {
+            "eob": 1,
+            "high_mixed": 0,
+            "max_ac": 0,
+            "max_dc": 21,
+            "mixed": 0,
+            "nonzero": 36,
+            "symbols": 384
+          },
+          "type": 1
+        }
+      ],
+      "input_sha256": "7793f59f8499ac20596bf6936197cd05963b5b52ddaacf0b4401bb48595e963a",
+      "ivf_sha256": "7adefa8358dc15bdbc861716ef8f24e07ced17be2e356064ee633bc197a51306",
+      "limits": {
+        "display_rate": 1474560,
+        "max_decode_rate": 5529600,
+        "peak_buffer_bits": 14168,
+        "peak_pool": 3
+      },
+      "phase_ms": {
+        "encode_ms": 8113.936324603856,
+        "inter_ms": 2201.2272207066417,
+        "key_cpu_ms": 5910.108673386276,
+        "packet_reference_ms": 1.2238994240760803
+      },
+      "recon_sha256": "54ef3dda1181be266cd10a36355be8c6bddcbeff98837109671ae716f1426509",
+      "sse": 11065618
+    }
+  ],
+  "scope": "developer mixed-mode parser adapted from #21/7386874127; CPU-only"
+}
