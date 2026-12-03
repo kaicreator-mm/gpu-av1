@@ -1,0 +1,22 @@
+{
+  "frames": 36,
+  "geometry": [
+    640,
+    384
+  ],
+  "gop": 8,
+  "groups": 5,
+  "input_sha256": "9da62fec3df2bf2352be7ac93bd2ae994d2a69fb218a5d49ac693aab09d365f3",
+  "ivf_sha256": "9ad9e9adf8a86c50279eaa3ad83d3dd9e164a3422d5e0cba20f4ff25516688c5",
+  "level": {
+    "buffer_waits": 4,
+    "frames": 36,
+    "last_removal": "17801/10890",
+    "peak_buffer_bits_upper": 147904,
+    "peak_pool": 10
+  },
+  "recon_sha256": "f9536a2114eec1918096fe97344fd8842cc1a7160195614ad0ae43daf24d7471",
+  "schema": "gpu-av1-file-stream-v1",
+  "scope": "bounded closed GOP file stream, repeated sequence header, global 30fps IVF timestamps and conservative resource-availability model; not open-GOP/live",
+  "wall_ms": 32310.065993107855
+}
