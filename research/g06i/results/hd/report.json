@@ -1,0 +1,98 @@
+{
+  "bytes": 15346,
+  "case": "hd",
+  "dual_decoder_exact": true,
+  "frame_count": 2,
+  "frames": [
+    {
+      "arrival": "963/125000",
+      "generation": 1,
+      "index": 0,
+      "packet_bytes": 11556,
+      "presentation": "2549/3168",
+      "ratio": 343.5186809331696,
+      "recon_sha256": "0485f5665f24ae28ce3db1fd66e5a88e4762bdc0547148be53dd8ca733a21ed6",
+      "reference_sha256": null,
+      "removal": "7/9",
+      "slots": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "stats": {
+        "eob": 16,
+        "high_mixed": 111,
+        "max_ac": 63,
+        "max_dc": 270,
+        "mixed": 1526,
+        "nonzero": 1526,
+        "symbols": 53763
+      },
+      "type": 0
+    },
+    {
+      "arrival": "1529/150000",
+      "generation": 1,
+      "index": 1,
+      "packet_bytes": 3734,
+      "presentation": "13273/15840",
+      "ratio": 1086.7924528301887,
+      "recon_sha256": "989b87f4df8607a441dfb161a58e67228779eed8d433272aa39395aeed862333",
+      "reference_sha256": "0485f5665f24ae28ce3db1fd66e5a88e4762bdc0547148be53dd8ca733a21ed6",
+      "removal": "2549/3168",
+      "slots": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "stats": {
+        "eob": 16,
+        "high_mixed": 0,
+        "max_ac": 43,
+        "max_dc": 21,
+        "mixed": 129,
+        "nonzero": 508,
+        "symbols": 16329
+      },
+      "type": 1
+    }
+  ],
+  "geometry": [
+    1920,
+    1088
+  ],
+  "input_sha256": "bcc1fab109f1555b95b218a6be45414dd6f4f0551507eb12daea350afe5b2fb8",
+  "ivf_sha256": "031b82cd7bf20bf4366f2ff662ce4dd72247ef67b28c2d56afdc660be5e6a302",
+  "joint0": 25,
+  "limits": {
+    "display_rate": 62668800,
+    "max_decode_rate": 77856768,
+    "peak_buffer_bits": 122320,
+    "peak_pool": 2
+  },
+  "motion_sha256": "258ab631ac36b64e615847c1cfde8d56e46ee24a1e0afbe9e1abfaa3040bdecd",
+  "native_sha256": "2de2d79dae197ebce5925219c54641c6771243717032bcdca0e3f88a32cd78aa",
+  "nonzero_mv": 279,
+  "recon_sha256": "78e44c1dcb6f2d52c8ae095a0b8fd126b3d603c2f77bc6d038ed18c0e7677607",
+  "schema": "gpu-av1-aligned-v1",
+  "scope": "CPU-only synthetic fixed Q128 aligned full SB64; 1920x1088 coded and displayed, not cropped1080; no production throughput",
+  "search": [
+    {
+      "output_sha256": "732ed5c66c44b582a3939c401382cd627aa273f03f58b0b1f4a176874ee4f82b",
+      "reference_sha256": "0485f5665f24ae28ce3db1fd66e5a88e4762bdc0547148be53dd8ca733a21ed6",
+      "source_sha256": "d6c21d51faba35632252d99f90a88ff789b73f9724449f1eb718d28dee24dc8b",
+      "wall_ms": 320.984436199069
+    }
+  ],
+  "wall_ms": 40846.19033895433
+}
