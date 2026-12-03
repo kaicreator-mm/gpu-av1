@@ -1,0 +1,283 @@
+{
+  "source_head": "8b9e3bf7b693b49daf12ed8921b32cd8a62e2dd3",
+  "source_tree": "225427f428a002de248389d347197f19aefd60e9",
+  "raw_receipt_sha256": "8edd5cb97bc335cea552d263a1dd752640a38939645697959ee72daaed4b03fa",
+  "binary_sha256": {
+    "aomdec": "5244d38ac0611801c27ed972fffecfeb5fe1fde48636cc5df5035a10258c5e01",
+    "dav1d": "f71f507db513c1e84ef78a287b6e6b08152cd03961a37e405b95ebe5eec08ce3"
+  },
+  "controls": 9,
+  "limitations": "fixed 192x256, 8-bit 420, single reference identity GLOBALMV, DC only; not independent parser or production RD",
+  "rows": [
+    {
+      "all_key_bytes": 427,
+      "all_key_decoder_hashes": {
+        "aom": "9a4fe3115b082f62e669785a652b8947553475ad4876e6672c2cf34c365b5ff0",
+        "dav": "9a4fe3115b082f62e669785a652b8947553475ad4876e6672c2cf34c365b5ff0"
+      },
+      "all_key_ivf_sha256": "c745929d8dc8fdc179e5e9cfcea7e1a7a3f2343eca261e4e4d62c7efaa7335e3",
+      "all_key_recon_sha256": "9a4fe3115b082f62e669785a652b8947553475ad4876e6672c2cf34c365b5ff0",
+      "all_key_sse": 0,
+      "case": "flat2",
+      "decoder_hashes": {
+        "aom": "9a4fe3115b082f62e669785a652b8947553475ad4876e6672c2cf34c365b5ff0",
+        "dav": "9a4fe3115b082f62e669785a652b8947553475ad4876e6672c2cf34c365b5ff0"
+      },
+      "deterministic": true,
+      "frames": 2,
+      "generations": [
+        1,
+        1
+      ],
+      "input_sha256": "9a4fe3115b082f62e669785a652b8947553475ad4876e6672c2cf34c365b5ff0",
+      "inter_bytes": 432,
+      "inter_sse": 0,
+      "ivf_sha256": "4e23d625ff398ea09ecedc117c6eb17b7104d308a8ff1a6b1a0920d8200c3d03",
+      "keyframes": [
+        0
+      ],
+      "nonzero_inter": 0,
+      "recon_sha256": "9a4fe3115b082f62e669785a652b8947553475ad4876e6672c2cf34c365b5ff0",
+      "reference_matches": [
+        1
+      ],
+      "slots": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "all_key_bytes": 784,
+      "all_key_decoder_hashes": {
+        "aom": "399076147ca20ed28437e4c08e86bd6b57d3b7f2a98fab41c45fd61522f2e641",
+        "dav": "399076147ca20ed28437e4c08e86bd6b57d3b7f2a98fab41c45fd61522f2e641"
+      },
+      "all_key_ivf_sha256": "741d779a782d8c8986262f43b5bddb7b21a0bf10ee8a8db4888959f90feeb80d",
+      "all_key_recon_sha256": "399076147ca20ed28437e4c08e86bd6b57d3b7f2a98fab41c45fd61522f2e641",
+      "all_key_sse": 29591040,
+      "case": "static3",
+      "decoder_hashes": {
+        "aom": "399076147ca20ed28437e4c08e86bd6b57d3b7f2a98fab41c45fd61522f2e641",
+        "dav": "399076147ca20ed28437e4c08e86bd6b57d3b7f2a98fab41c45fd61522f2e641"
+      },
+      "deterministic": true,
+      "frames": 3,
+      "generations": [
+        1,
+        1,
+        1
+      ],
+      "input_sha256": "e771cc5172a44bc55ef556c57033e7128c7d21fb12da0c19cef8c7828ed6480c",
+      "inter_bytes": 680,
+      "inter_sse": 29591040,
+      "ivf_sha256": "433de714d38ab94ab060b7f48c5512605a4337b7da38de53c9f52a92e8cee4fa",
+      "keyframes": [
+        0
+      ],
+      "nonzero_inter": 0,
+      "recon_sha256": "399076147ca20ed28437e4c08e86bd6b57d3b7f2a98fab41c45fd61522f2e641",
+      "reference_matches": [
+        1,
+        2
+      ],
+      "slots": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "all_key_bytes": 784,
+      "all_key_decoder_hashes": {
+        "aom": "b99f22668edd35460a7d124a3361b66592aa1ec4c7fd02f2ec59c190a4f8ae6a",
+        "dav": "b99f22668edd35460a7d124a3361b66592aa1ec4c7fd02f2ec59c190a4f8ae6a"
+      },
+      "all_key_ivf_sha256": "2d2b053e2698254bc4d1442c7a9ae87ccfb53cf9eaebe3731dfdc1ed05faba9f",
+      "all_key_recon_sha256": "b99f22668edd35460a7d124a3361b66592aa1ec4c7fd02f2ec59c190a4f8ae6a",
+      "all_key_sse": 30450944,
+      "case": "motion3",
+      "decoder_hashes": {
+        "aom": "b99f22668edd35460a7d124a3361b66592aa1ec4c7fd02f2ec59c190a4f8ae6a",
+        "dav": "b99f22668edd35460a7d124a3361b66592aa1ec4c7fd02f2ec59c190a4f8ae6a"
+      },
+      "deterministic": true,
+      "frames": 3,
+      "generations": [
+        1,
+        1,
+        1
+      ],
+      "input_sha256": "f2f6e10a626d3508250fbe9186dd8be4e82ab19c5a57d710ea570d629e22753f",
+      "inter_bytes": 703,
+      "inter_sse": 30450944,
+      "ivf_sha256": "15f28d15bdc4208cf8f2d4aad7ca889ed3732c1c9b95d623ca1e7d798594b05a",
+      "keyframes": [
+        0
+      ],
+      "nonzero_inter": 32,
+      "recon_sha256": "b99f22668edd35460a7d124a3361b66592aa1ec4c7fd02f2ec59c190a4f8ae6a",
+      "reference_matches": [
+        1,
+        2
+      ],
+      "slots": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "all_key_bytes": 1027,
+      "all_key_decoder_hashes": {
+        "aom": "0ee89f21bb1cd9902c0448d9e31f6579cf6fcd56dad88208b0b0d66e59d670c0",
+        "dav": "0ee89f21bb1cd9902c0448d9e31f6579cf6fcd56dad88208b0b0d66e59d670c0"
+      },
+      "all_key_ivf_sha256": "fb79470e526541856e56dc7d30397597853e562421b17bbc7dc256d30dd89b8b",
+      "all_key_recon_sha256": "0ee89f21bb1cd9902c0448d9e31f6579cf6fcd56dad88208b0b0d66e59d670c0",
+      "all_key_sse": 39980288,
+      "case": "reset4",
+      "decoder_hashes": {
+        "aom": "0008615edec67c37d9d6ef9bb86e60a336c3dc7f03cbcf5946e829e9fd46b9cb",
+        "dav": "0008615edec67c37d9d6ef9bb86e60a336c3dc7f03cbcf5946e829e9fd46b9cb"
+      },
+      "deterministic": true,
+      "frames": 4,
+      "generations": [
+        1,
+        1,
+        2,
+        2
+      ],
+      "input_sha256": "f5ae15499cf971f4eeedb3d18ddcc4ff0f46c3119b06eafab8f2eb0ff498e312",
+      "inter_bytes": 970,
+      "inter_sse": 39980288,
+      "ivf_sha256": "6cc87f579e1410f6a4544cf12b1336974fff63eac7f6aad7d48f9dad2b2aa55e",
+      "keyframes": [
+        0,
+        2
+      ],
+      "nonzero_inter": 64,
+      "recon_sha256": "0008615edec67c37d9d6ef9bb86e60a336c3dc7f03cbcf5946e829e9fd46b9cb",
+      "reference_matches": [
+        1,
+        3
+      ],
+      "slots": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        [
+          3,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ]
+      ]
+    }
+  ],
+  "schema": "gpu-av1-f02-developer-smoke-v1",
+  "source_spec": "4f2ff41559ab4ac241d1957a17e1f1c2814e26d2"
+}
