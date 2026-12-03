@@ -33,6 +33,9 @@ def fit_cubic(points):
     ys = [math.log(float(p["rate_bps"])) for p in points]
     if any(not math.isfinite(x) for x in xs + ys):
         raise ValueError("non-finite RD point")
+    ordered = sorted(zip(xs, ys))
+    if any(ordered[i][1] >= ordered[i+1][1] for i in range(len(ordered)-1)):
+        raise ValueError("non-monotonic RD curve; report raw points and re-encode, do not silently drop points")
     if len(set(xs)) != len(xs):
         raise ValueError("duplicate PSNR-Y values; collapse or re-encode points")
     if len(points) != 4:
