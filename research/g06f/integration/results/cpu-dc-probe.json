@@ -1,0 +1,71 @@
+{
+  "failed_completion": {
+    "committed_internal": [
+      0
+    ],
+    "dispatched": [
+      1
+    ],
+    "inter_reference_published": false,
+    "stream_returned": false
+  },
+  "prior_reference_sha256": "7553fa03048f0f70b7debb6977c7d2076a64a97163e523d07cc7361722977e90",
+  "rows": [
+    {
+      "case": "motion3",
+      "cpu_dc_wall_ms": 1078.3704689965816,
+      "exact_prior": true,
+      "inter_phases": [
+        {
+          "entropy": 0.7667159952688962,
+          "inverse": 6.311908000498079,
+          "proposal": 43.85059500054922,
+          "reconstruction": 5.6399659952148795
+        },
+        {
+          "entropy": 0.7938519993331283,
+          "inverse": 5.975061001663562,
+          "proposal": 46.2803820046247,
+          "reconstruction": 5.51388999883784
+        }
+      ],
+      "ivf_sha256": "4113ee0dfccdc15626f4cb8fb105eb5caef47faa0f49eb2a8a562384cac3b097",
+      "phase_ms": {
+        "encode_ms": 1078.0374040041352,
+        "inter_ms": 115.55754399887519,
+        "key_cpu_ms": 961.6910019976785,
+        "packet_reference_ms": 0.37641699600499123
+      },
+      "recon_sha256": "c68af7fb6c854999891d9884be7acb37e8925127cb3fe863d29884d3389a0de1"
+    },
+    {
+      "case": "reset4",
+      "cpu_dc_wall_ms": 2038.8098429975798,
+      "exact_prior": true,
+      "inter_phases": [
+        {
+          "entropy": 0.7514200042351149,
+          "inverse": 6.322053995972965,
+          "proposal": 44.01886900450336,
+          "reconstruction": 5.6036969981505536
+        },
+        {
+          "entropy": 0.8878449953044765,
+          "inverse": 6.030540003848728,
+          "proposal": 45.18895799992606,
+          "reconstruction": 5.532042996492237
+        }
+      ],
+      "ivf_sha256": "7adefa8358dc15bdbc861716ef8f24e07ced17be2e356064ee633bc197a51306",
+      "phase_ms": {
+        "encode_ms": 2037.944689996948,
+        "inter_ms": 114.77289100730559,
+        "key_cpu_ms": 1922.2521549963858,
+        "packet_reference_ms": 0.46696299978066236
+      },
+      "recon_sha256": "54ef3dda1181be266cd10a36355be8c6bddcbeff98837109671ae716f1426509"
+    }
+  ],
+  "schema": "gpu-av1-dc-shortcut-probe-v1",
+  "scope": "separate CPU-only diagnostic on same host, not statistically matched repeated performance; no GPU launch or production route"
+}
