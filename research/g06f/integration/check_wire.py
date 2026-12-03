@@ -1,0 +1,210 @@
+# Adaptation of independent #21/7386874127 parser for developer mixed-mode check.
+# This adaptation is NOT a new independent Oracle.
+import sys,struct,json,hashlib,subprocess,math
+from pathlib import Path
+from fractions import Fraction as F
+D=Path(__file__).resolve().parent
+C=json.loads((D.parent/'f01'/'cdf_tables.json').read_text())
+SCAN=(0,1,32,64,33,2,3,34,65,96,128,97,66,35,4,5)
+W,H=192,256
+N=W*H*3//2
+P=(20137,21547,23078,29566,29837,30261,30524,30892,31724,32768)
+S=((31671,32768),(16515,32768),(4576,32768))
+Y=(15588,17027,19338,20218,20682,21110,21825,23244,24189,28165,29093,30466,32768)
+UV=(22631,24152,25378,25661,25986,26520,27055,27923,28244,30059,30941,31961,32768)
+R=((4897,1555,4236,8650,904,1444),(16973,16751,19647,24773,11014,15087),(29744,30279,31194,31895,26875,30304))
+NEW=(24035,16630,15339,8386,12222,4676)
+def ck(v,m):
+    if not v: raise AssertionError(m)
+def sha(b):return hashlib.sha256(b).hexdigest()
+class Bits:
+    def __init__(self,b):self.b=b;self.pos=0
+    def read(self,n):
+        z=0
+        for i in range(n):
+            ck(self.pos<len(self.b)*8,'truncated bitstream')
+            z=2*z+((self.b[self.pos//8]>>(7-self.pos%8))&1);self.pos+=1
+        return z
+    def expect(self,n,v):ck(self.read(n)==v,('header field',self.pos,n,v))
+    def tail(self):
+        self.expect(1,1)
+        while self.pos<len(self.b)*8:self.expect(1,0)
+class Ent:
+    def __init__(self,b):
+        self.bits=Bits(b);self.value=32767^self.bits.read(15);self.r=32768;self.count=0
+    def read(self,cdf):
+        # AV1 symbol decoder: normalized inverse CDF boundaries.
+        r=self.r;v=self.value;n=len(cdf)
+        upper=r
+        for i,p in enumerate(cdf):
+            lower=(((r>>8)*((32768-p)>>6))>>1)+4*(n-i-1)
+            if v>=lower:break
+            upper=lower
+        width=upper-lower
+        ck(width>0 and lower<=v<upper,'entropy interval')
+        shift=16-width.bit_length()
+        self.r=width<<shift
+        self.value=((v-lower)<<shift)|((1<<shift)-1-self.bits.read(shift))
+        ck(0<=self.value<self.r,'normalized interval')
+        self.count+=1
+        return i
+    def bit(self):return self.read((16384,32768))
+    def expect(self,cdf,v):ck(self.read(cdf)==v,('syntax symbol',self.count,v))
+    def end(self):
+        # arithmetic lookahead includes 15 bits; termination is one then zero padding
+        self.bits.pos-=15;self.bits.tail()
+def obu(p):
+    i=0;out=[]
+    while i<len(p):
+        st=i;h=p[i];i+=1;ck(h&0x87==2,'OBU header')
+        size=0
+        for j in range(8):
+            b=p[i];i+=1;size|=(b&127)<<(7*j)
+            if b<128:break
+        else:raise AssertionError('leb128')
+        ck(i+size<=len(p),'OBU size');out.append((h>>3,p[i:i+size],i+size-st));i+=size
+    return out
+def seq(b):
+    r=Bits(b)
+    for n,v in [(3,0),(1,0),(1,0),(1,1),(32,1),(32,9000),(1,1)]:r.expect(n,v)
+    z=0
+    while r.read(1)==0:z+=1;ck(z<32,'uvlc')
+    ck((1<<z)+r.read(z)-1==299,'fps')
+    for n,v in [(1,0),(1,1),(5,0),(12,0),(5,0),(1,1),(4,0),(4,7),(4,7),(8,191),(8,255)]:r.expect(n,v)
+    for i in range(18):r.expect(1,0)
+    r.expect(2,0);r.expect(1,0);r.expect(1,0);r.tail()
+def hdr(b):
+    r=Bits(b);r.expect(1,0);typ=r.read(2);ck(typ in (0,1),'frame type');r.expect(1,1)
+    if typ:r.expect(1,1)
+    r.expect(1,1);r.expect(1,0)
+    if typ:
+        r.expect(8,1)
+        for i in range(7):r.expect(3,i)
+    r.expect(1,0)
+    if typ:
+        for n,v in [(1,0),(1,0),(2,0),(1,0)]:r.expect(n,v)
+    for n,v in [(1,1),(1,0),(1,0),(8,128),(1,0),(1,0),(1,0),(1,0),(1,0),(1,0),(6,0),(6,0),(3,0),(1,0),(1,0)]:r.expect(n,v)
+    if typ:r.expect(1,0)
+    r.expect(1,1)
+    if typ:
+        for i in range(7):r.expect(1,0)
+    r.tail();return typ
+def cdf(name,*idx):
+    x=C[name]
+    for i in idx:x=x[str(i)]
+    return x
+def coeff(e,plane,a,l):
+    pt=int(plane>0);tx=3 if pt else 4
+    ctx=7+int(a[0]!=0)+int(l[0]!=0) if pt else 0
+    q=[0]*1024
+    if e.read(C['txb_skip']['uv_ctx'+str(ctx) if pt else 'y_ctx0']):return q,(0,0)
+    p=e.read(cdf('eob_pt_1024',pt))+1
+    ck(p<=5,'EOB point cap')
+    if p<=2:n=p
+    else:
+        n=(1<<(p-2))+1
+        n+=e.read(cdf('eob_extra',tx,pt,p-3))<<(p-3)
+        for shift in range(p-4,-1,-1):n+=e.bit()<<shift
+    ck(1<=n<=16,'EOB cap')
+    for i in range(n-1,-1,-1):
+        pos=SCAN[i];y,x=divmod(pos,32)
+        if i==n-1:
+            ctx=0 if i==0 else 1
+            m=1+e.read(cdf('coeff_base_eob',tx,pt,ctx))
+        else:
+            total=sum(min(q[(y+dy)*32+x+dx],3) for dy,dx in ((0,1),(1,0),(1,1),(0,2),(2,0)) if y+dy<32 and x+dx<32)
+            off=C['dct_dct_context']['coeff_base_ctx_offset_tx'+str(32 if pt else 64)][min(y,4)][min(x,4)]
+            ctx=0 if pos==0 else min((total+1)//2,4)+off
+            m=e.read(cdf('coeff_base',tx,pt,ctx))
+        if m==3:
+            total=sum(min(q[(y+dy)*32+x+dx],15) for dy,dx in ((0,1),(1,0),(1,1)) if y+dy<32 and x+dx<32)
+            ctx=min((total+1)//2,6)+(0 if pos==0 else 7 if x<2 and y<2 else 14)
+            for _ in range(4):
+                k=e.read(cdf('coeff_br',pt,ctx));m+=k
+                if k<3:break
+        q[pos]=m
+    cat=0;total=0
+    for i in range(n):
+        pos=SCAN[i];m=q[pos]
+        if not m:continue
+        if i==0:
+            s=(a[1]==2)-(a[1]==1)+(l[1]==2)-(l[1]==1)
+            neg=e.read(cdf('dc_sign',pt,0 if s==0 else 1 if s<0 else 2));cat=1 if neg else 2
+        else:neg=e.bit()
+        if m==15:
+            k=0
+            while e.bit()==0:k+=1;ck(k<=9,'Golomb cap')
+            val=1
+            for _ in range(k):val=2*val+e.bit()
+            m=14+val
+        ck(m<=(1023 if i==0 else 63),'coefficient cap');total+=m;q[pos]=-m if neg else m
+    return q,(min(total,63),cat)
+def parse_tile(b,typ,dc_only,ref,index,inverse):
+    e=Ent(b);above=[[(0,0)]*3 for _ in range(3)];askip=[0]*3;out=bytearray(N);vec=[];stats={'mixed':0,'high_mixed':0,'max_dc':0,'max_ac':0,'eob':0,'nonzero':0}
+    for by in range(4):
+        left=[(0,0)]*3;lskip=0
+        for bx in range(3):
+            e.expect(P,0);skip=e.read(S[askip[bx]+lskip]);askip[bx]=lskip=skip
+            if typ:
+                neighbors=int(bx>0)+int(by>0);rc=2 if neighbors else 1
+                e.expect((806,32768),1)
+                for i in (0,2,3):e.expect((R[rc][i],32768),0)
+                e.expect((NEW[(0,3,5)[neighbors]],32768),1);e.expect((2175,32768),0)
+            else:e.expect(Y,0);e.expect(UV,0)
+            for plane,n in enumerate((64,32,32)):
+                q,c=([0]*1024,(0,0)) if skip else coeff(e,plane,above[plane][bx],left[plane])
+                above[plane][bx]=left[plane]=c
+                ac=max(abs(z) for z in q[1:]);ck(not dc_only or ac==0,'DC-only stream AC')
+                stats['max_dc']=max(stats['max_dc'],abs(q[0]));stats['max_ac']=max(stats['max_ac'],ac)
+                stats['mixed']+=bool(q[0] and ac);stats['high_mixed']+=bool(abs(q[0])>63 and ac)
+                stats['nonzero']+=bool(q[0]);stats['eob']=max(stats['eob'],max((i+1 for i,p in enumerate(SCAN) if q[p]),default=0))
+                off=(0,W*H,W*H+W*H//4)[plane];w=W if plane==0 else W//2
+                start=off+by*n*w+bx*n
+                if typ:pred=[z for j in range(n) for z in ref[start+j*w:start+j*w+n]]
+                else:
+                    side=list(out[start-w:start-w+n]) if by else []
+                    if bx:side.extend(out[start+j*w-1] for j in range(n))
+                    pred=[(sum(side)+len(side)//2)//len(side) if side else 128]*(n*n)
+                v=inverse(dict(size=n,qindex=128,ordinal=index*36+len(vec),coeff=q,prediction=pred))
+                ck(v['status']=='OK','independent inverse status')
+                for j in range(n):out[start+j*w:start+j*w+n]=bytes(v['recon'][j*n:(j+1)*n])
+                vec.append(q)
+    e.end();stats['symbols']=e.count
+    ck(e.count<=(1020+48 if typ else 12000),'symbol cap')
+    return bytes(out),vec,stats
+def parse(v,mode,inverse):
+    magic,ver,hs,fourcc,w,h,rate,scale,num,unused=struct.unpack_from('<4sHH4sHHIIII',v)
+    ck((magic,ver,hs,fourcc,w,h,rate,scale,unused)==(b'DKIF',0,32,b'AV01',192,256,30,1,0),'IVF')
+    ck(2<=num<=4,'frame count')
+    i=32;decoded=[];frames=[];slots=[None]*8;last=F(0);bits=0;peak=0;pool=0;gen=0
+    for t in range(num):
+        size,stamp=struct.unpack_from('<IQ',v,i);i+=12
+        ck(stamp==t and size<=len(v)-i,'IVF packet')
+        obs=obu(v[i:i+size]);i+=size
+        ck([o[0] for o in obs]==([2,1,3,4] if t==0 else [2,3,4]),'OBU ordering')
+        ck(obs[0][1]==b'','temporal delimiter')
+        if t==0:seq(obs[1][1])
+        typ=hdr(obs[-2][1]);ck(t or typ==0,'first key');ck(mode!='f01' or typ==0,'F01 all key')
+        if typ:ck(all(s is not None for s in slots[:7]) and slots[0]==t-1,'reference slot')
+        ref=decoded[slots[0]] if typ else None
+        rec,vec,stats=parse_tile(obs[-1][1],typ,(mode!='f01' and mode!='mixed') or (mode=='mixed' and typ==1),ref,t,inverse)
+        ck(len(obs[-1][1])<=(2048 if typ else 65536),'tile bytes')
+        # Annex A: 49152 luma, display rate 1474560; resource availability decode rate 5529600.
+        related=sum(o[2] for o in obs if o[0] in (3,4,5,6));compressed=related-128
+        ck(compressed>0 and F(92160,compressed)>=F(5,2),'compression ratio')
+        # Annex E: first removal 70000/90000, decode time 80/9000, display interval 1/30.
+        removal=F(70000,90000)+t*F(80,9000);decode_end=removal+F(80,9000);presentation=F(70000,90000)+F(80,9000)+t*F(1,30)
+        arrival=max(last,removal-1)+F(size*8,1500000);last=arrival;bits+=size*8;peak=bits
+        ck(arrival<=removal and decode_end<=presentation,'Annex E arrival/decode')
+        ck(size*8*30<=1500000,'project peak frame rate')
+        # no reuse needed for <=4 frames; count union of ref frames and unpresented player frames + current allocation.
+        active=set(s for s in slots if s is not None)
+        for f in frames:
+            if F(f['presentation'])>=removal:active.add(f['index'])
+        pool=max(pool,len(active)+1);ck(pool<=10,'buffer pool')
+        if typ:slots[0]=t
+        else:gen+=1;slots=[t]*8
+        decoded.append(rec);frames.append(dict(index=t,type=typ,slots=slots[:],generation=gen,reference_sha256=sha(ref) if typ else None,recon_sha256=sha(rec),stats=stats,packet_bytes=size,ratio=float(F(92160,compressed)),arrival=str(arrival),removal=str(removal),presentation=str(presentation),coeffs=vec))
+    ck(i==len(v) and peak<=66840 and peak<=1500000,'group/CPB')
+    return b''.join(decoded),frames,dict(peak_buffer_bits=peak,peak_pool=pool,max_decode_rate=5529600,display_rate=1474560)
+
