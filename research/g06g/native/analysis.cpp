@@ -1,0 +1,48 @@
+// G02 fixed-profile exact integer analysis. No floating RD or entropy changes.
+#include <cstdint>
+#include <algorithm>
+#include <tuple>
+#include <cstdlib>
+using I = std::int64_t;
+static I ratio(I n,I d) { return n>=0?(n+d/2)/d:-((-n+d/2)/d); }
+static bool size_ok(int n) { return n==32 || n==64; }
+extern "C" int choose_dc(int n,const int* src,int pred,const int* levels,int* out) {
+    if(!size_ok(n)||!src||!levels||!out||pred<0||pred>255)return 1;
+    I s=0,ss=0;const int count=n*n;
+    for(int i=0;i<count;++i){I v=src[i];if(v<0||v>255)return 1;s+=v;ss+=v*v;}
+    std::tuple<I,int,int> best{INT64_MAX,0,0};
+    for(int q=-1023;q<=1023;++q){
+        I r=levels[q+1023];if(r < -16384 || r > 16383)return 1;
+        I c=std::clamp(I(pred)+r,I(0),I(255));
+        best=std::min(best,std::tuple<I,int,int>{ss-2*c*s+count*c*c,std::abs(q),q});
+    }
+    *out=std::get<2>(best);return 0;
+}
+extern "C" int project_ac(int n,const int* src,const int* rec,const int* basis,
+                          const I* norms,int* out) {
+    if(!size_ok(n)||!src||!rec||!basis||!norms||!out)return 1;
+    const int count=n*n;I residual[4096];
+    for(int i=0;i<count;++i){
+        if(src[i]<0||src[i]>255||rec[i]<0||rec[i]>255)return 1;
+        residual[i]=I(src[i])-rec[i];
+    }
+    for(int k=0;k<15;++k){
+        const int* b=basis+k*count;
+        I dot=0,norm=0;
+        for(int i=0;i<count;++i){I v=b[i];if(v<-128||v>127)return 1;dot+=residual[i]*v;norm+=v*v;}
+        if(norm<=0||norm!=norms[k])return 1;
+        I q=std::clamp(ratio(32*dot,norm),I(-63),I(63));
+        out[k]=int(q);
+        if(q)for(int i=0;i<count;++i)residual[i]-=ratio(q*I(b[i]),32);
+    }
+    return 0;
+}
+extern "C" int block_sse(int n,const int* src,const int* rec,I* out) {
+    if(!size_ok(n)||!src||!rec||!out)return 1;
+    I s=0;
+    for(int i=0;i<n*n;++i){
+        if(src[i]<0||src[i]>255||rec[i]<0||rec[i]>255)return 1;
+        I r=I(src[i])-rec[i];s+=r*r;
+    }
+    *out=s;return 0;
+}
