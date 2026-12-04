@@ -57,7 +57,7 @@ def encode(raw,keys,native,motion,visible_geometry=None,directional=False):
     n=len(raw)//frame
     need(type(keys) is tuple and keys and keys[0]==0 and all(type(k) is int and 0<=k<n for k in keys)
         and list(keys)==sorted(set(keys)) and n<=native.max_frames,"key schedule/native frame bound")
-    seq,_=codec.prior.seq(geometry);kh,_=codec.prior.header();ih,_=codec.inter.inter_header()
+    seq,_=codec.prior.seq(geometry);kh,_=codec.prior.header(native.qindex);ih,_=codec.inter.inter_header(native.qindex)
     chain=codec.inter.ReferenceChain(internal)
     packets=[];related=[];key_flags=[];recon=[];frames=[]
     for i in range(n):

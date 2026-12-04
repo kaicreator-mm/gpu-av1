@@ -35,9 +35,10 @@ def seq(geometry=(192,256)):
     b.put('chroma_sample_position',2,0);b.put('separate_uv_delta_q',1,0);b.put('film_grain_params_present',1,0)
     need(len(b.bits)==163+wb+hb-16+int(hd),'sequence field count')
     return obu(1,b.finish()),b.ledger
-def header():
+def header(qindex=128):
+    need(type(qindex) is int and 121<=qindex<=255,"qctx3 qindex")
     b=Bits()
-    for k,n,v in [('show_existing_frame',1,0),('frame_type',2,0),('show_frame',1,1),('disable_cdf_update',1,1),('frame_size_override_flag',1,0),('render_and_frame_size_different',1,0),('uniform_tile_spacing_flag',1,1),('increment_tile_cols_log2',1,0),('increment_tile_rows_log2',1,0),('base_q_idx',8,128),('delta_coded_YDc',1,0),('delta_coded_UDc',1,0),('delta_coded_UAc',1,0),('using_qmatrix',1,0),('segmentation_enabled',1,0),('delta_q_present',1,0),('loop_filter_level0',6,0),('loop_filter_level1',6,0),('loop_filter_sharpness',3,0),('loop_filter_delta_enabled',1,0),('tx_mode_select',1,0),('reduced_tx_set',1,1)]:b.put(k,n,v)
+    for k,n,v in [('show_existing_frame',1,0),('frame_type',2,0),('show_frame',1,1),('disable_cdf_update',1,1),('frame_size_override_flag',1,0),('render_and_frame_size_different',1,0),('uniform_tile_spacing_flag',1,1),('increment_tile_cols_log2',1,0),('increment_tile_rows_log2',1,0),('base_q_idx',8,qindex),('delta_coded_YDc',1,0),('delta_coded_UDc',1,0),('delta_coded_UAc',1,0),('using_qmatrix',1,0),('segmentation_enabled',1,0),('delta_q_present',1,0),('loop_filter_level0',6,0),('loop_filter_level1',6,0),('loop_filter_sharpness',3,0),('loop_filter_delta_enabled',1,0),('tx_mode_select',1,0),('reduced_tx_set',1,1)]:b.put(k,n,v)
     need(len(b.bits)==42,'frame field count')
     return obu(3,b.finish(160)),b.ledger
 # Normative 10.additional.tables.md, pinned release, rows 1415,1617..19,1224..25,1309..10.

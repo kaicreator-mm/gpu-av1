@@ -71,11 +71,11 @@ def validate_coeff(coeff):
     need(all(v == 0 for p,v in enumerate(coeff) if p not in SCAN_SET), "outside scan prefix")
 
 
-def try_inverse(size, coeff, prediction, ordinal):
+def try_inverse(size, coeff, prediction, ordinal,qindex=QINDEX):
     validate_coeff(coeff)
     result = inverse.inverse({
         "size": size,
-        "qindex": QINDEX,
+        "qindex": qindex,
         "ordinal": ordinal,
         "coeff": coeff,
         "prediction": prediction,
@@ -86,18 +86,18 @@ def try_inverse(size, coeff, prediction, ordinal):
     return result
 
 
-def inverse_block(size, coeff, prediction, ordinal):
-    result = try_inverse(size, coeff, prediction, ordinal)
+def inverse_block(size, coeff, prediction, ordinal,qindex=QINDEX):
+    result = try_inverse(size, coeff, prediction, ordinal,qindex)
     need(result is not None, "E01 inverse rejected F01 candidate")
     return result
 
 
-@lru_cache(maxsize=64)
-def inverse_basis(size, position):
+@lru_cache(maxsize=256)
+def inverse_basis(size, position,qindex=QINDEX):
     coeff = [0] * 1024
     coeff[position] = 32
     prediction = [128] * (size * size)
-    result = inverse_block(size, coeff, prediction, 0)
+    result = inverse_block(size, coeff, prediction, 0,qindex)
     basis = tuple(value - 128 for value in result["recon"])
     need(any(basis), "zero inverse basis for selected AC position")
     return basis
@@ -134,18 +134,20 @@ def select_dc(src, dst, width, x, y, size, native=None,visible_height=None):
 
 
 def encode_block(src, dst, width, x, y, size, ordinal, rate_context, native=None,visible_height=None):
+    qindex=getattr(native,"qindex",QINDEX)
+    rd_lambda=getattr(native,"rd_lambda",RD_LAMBDA)
     dc_q, prediction_value, samples = select_dc(src, dst, width, x, y, size, native,visible_height)
     prediction = [prediction_value] * (size * size)
     coeff = [0] * 1024
     coeff[0] = dc_q
 
     def descriptor(vector):
-        return dict(size=size,qindex=QINDEX,ordinal=ordinal,coeff=vector,prediction=prediction)
+        return dict(size=size,qindex=qindex,ordinal=ordinal,coeff=vector,prediction=prediction)
     dc_result = (inverse_block(size, coeff, prediction, ordinal) if native is None
                  else native.candidates([descriptor(coeff)])[0])
     need(dc_result["status"]=="OK", "DC inverse failed")
     dc_recon = dc_result["recon"]
-    need(dc_recon == [dc.clip(prediction_value + dc.dc(dc_q,size),0,255)]*(size*size), "E02 DC parity")
+    need(dc_recon == [dc.clip(prediction_value + dc.dc(dc_q,size,qindex),0,255)]*(size*size), "E02 DC parity")
     def error(recon):
         return (sum((a-b)**2 for a,b in zip(samples,recon)) if native is None
                 else native.sse(size,samples,recon))
@@ -206,7 +208,7 @@ def encode_block(src, dst, width, x, y, size, ordinal, rate_context, native=None
         if sse > dc_sse:
             continue
         bits = estimate_txb_bits(vector, *rate_context)
-        candidates.append((sse + RD_LAMBDA * bits, bits, sse, key, result))
+        candidates.append((sse + rd_lambda * bits, bits, sse, key, result))
     _, estimated_bits, candidate_sse, vector, candidate = min(candidates, key=lambda v: v[:4])
     coeff = list(vector)
     ac_improved = candidate_sse < dc_sse
@@ -561,7 +563,7 @@ def encode_frame(raw, frame_index, native=None, geometry=(192,256),visible_heigh
                     def rate(cdf,s):return -math.log2((cdf[s]-(cdf[s-1] if s else 0))/32768.0)
                     rate_bits=rate(prior.SKIP[skip_context],skip)+sum(rate(cdf,s) for _,s,cdf in signals)
                     if not skip:rate_bits+=uv_bits+bits
-                    return (c["sse"]+RD_LAMBDA*rate_bits,rate_bits,c["sse"],mode,tuple(c["coeff"][p] for p in sorted(SCAN)))
+                    return (c["sse"]+getattr(native,"rd_lambda",RD_LAMBDA)*rate_bits,rate_bits,c["sse"],mode,tuple(c["coeff"][p] for p in sorted(SCAN)))
                 best=(cost(0,base,base["estimated_txb_bits"]),0,base)
                 for mode,avail in ((1,by>0),(2,bx>0)):
                     if not avail:continue

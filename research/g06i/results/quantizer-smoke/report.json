@@ -1,0 +1,65 @@
+{
+  "feedback": [
+    {
+      "actual_bits": 18112,
+      "cumulative_bits": 18112,
+      "cumulative_frames": 3,
+      "debt_bits": "17112",
+      "next_qindex": 144,
+      "qindex": 128,
+      "target_bits": "1000"
+    },
+    {
+      "actual_bits": 15344,
+      "cumulative_bits": 33456,
+      "cumulative_frames": 6,
+      "debt_bits": "31456",
+      "next_qindex": 160,
+      "qindex": 144,
+      "target_bits": "1000"
+    }
+  ],
+  "fixed": [
+    {
+      "bytes": 1863,
+      "ivf_sha256": "755efd52483fb24ed9b42deb0a7aae63c2851b8d42e1cdfeacc175e6fdc46dd9",
+      "qindex": 128,
+      "recon_sha256": "ec5772c3c2431ca53b7c6bb41eb935320466d4718991b60db4b3bbc8de0f0534",
+      "sse": 41245497
+    },
+    {
+      "bytes": 1456,
+      "ivf_sha256": "c5779fbec73543bc1284da9aedac5c8ee867238f78ca8ea58995a6fd3aa0dbdc",
+      "qindex": 160,
+      "recon_sha256": "5ca1231929134ec2486921b61106e82954b431fa46f82dcc3a464596c34b5c26",
+      "sse": 39385466
+    }
+  ],
+  "scope": "CPU development smoke only, qctx3 fixed 128/160, two GOP feedback 128/144, dav1d exact, no full GPU or quality matrix",
+  "stream": {
+    "directional": false,
+    "frames": 6,
+    "geometry": [
+      640,
+      384
+    ],
+    "gop": 3,
+    "groups": 2,
+    "input_sha256": "0b5926b697e299421bc4d7e8427ed8c13dfec5f808a1b4eba1fa483ea7ef888f",
+    "ivf_sha256": "58df0b14b3b887c02b6f1bcae9955c7564efed67787f350ea4e4827341d2a208",
+    "level": {
+      "buffer_waits": 0,
+      "frames": 6,
+      "last_removal": "325/363",
+      "peak_buffer_bits_upper": 32880,
+      "peak_pool": 3
+    },
+    "radius": 16,
+    "rd_zero": false,
+    "recon_sha256": "ad8efea363b3ad1dbc5afcb49f6678b04e98be8924f0a568a8c09f01a81a4f3b",
+    "schema": "gpu-av1-file-stream-v1",
+    "scope": "bounded closed GOP file stream, repeated sequence header, global 30fps IVF timestamps and conservative resource-availability model; not open-GOP/live",
+    "target_bps": 10000,
+    "wall_ms": 15204.088005237281
+  }
+}

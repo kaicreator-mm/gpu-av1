@@ -54,10 +54,10 @@ class MotionEncoder:
     def plane_candidates(self,native,src,pred,n,p,bx,by,index,above,left,ad,ld,geometry,visible_h4=None):
         cols,rows=geometry[0]//64,geometry[1]//64
         avg=sum(a-b for a,b in zip(src,pred))/len(src)
-        levels=inter.LEVELS[n];j=bisect_left(levels,(avg,-10000))
+        levels=getattr(native,"inter_levels",inter.LEVELS)[n];j=bisect_left(levels,(avg,-10000))
         pairs=set(levels[max(0,j-2):min(len(levels),j+3)]+[(0,0)])
         ordinal=index*(cols*rows*3)+(by*cols+bx)*3+p
-        def desc(v):return dict(size=n,qindex=128,ordinal=ordinal,coeff=v,prediction=pred)
+        def desc(v):return dict(size=n,qindex=getattr(native,"qindex",128),ordinal=ordinal,coeff=v,prediction=pred)
         if self.fast_anchor:
             err,q,rec,full=native.inter_anchor(n,src,pred,pairs)
             anchor=[q]+[0]*1023
@@ -147,7 +147,7 @@ class MotionEncoder:
                         skip=int(not any(c["nonzero"] for c in group))
                         bits=mode_bits+rate(dc.SKIP[sc],skip)+(0 if skip else sum(c["bits"] for c in group))
                         sse=sum(c["sse"] for c in group)
-                        key=(sse+ac.RD_LAMBDA*bits,bits,sse,vector,tuple(c["coeff_key"] for c in group))
+                        key=(sse+getattr(native,"rd_lambda",ac.RD_LAMBDA)*bits,bits,sse,vector,tuple(c["coeff_key"] for c in group))
                         if best is None or key<best[0]:best=(key,vector,mode_rows,skip,group,offsets_all)
                 key,vector,mode_rows,skip,group,offsets_all=best
                 ac.append_symbol(rows,"partition",0,dc.PART,index,bx,by,-1,0)

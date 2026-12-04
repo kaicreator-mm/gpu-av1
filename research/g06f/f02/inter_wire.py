@@ -22,7 +22,8 @@ def need(ok,msg):
     if not ok: raise ValueError(msg)
 def sha(x): return hashlib.sha256(x).hexdigest()
 
-def inter_header():
+def inter_header(qindex=128):
+    need(type(qindex) is int and 121<=qindex<=255,"qctx3 qindex")
     b=prior.Bits()
     fields=[("show_existing_frame",1,0),("frame_type",2,1),("show_frame",1,1),
             ("error_resilient_mode",1,1),("disable_cdf_update",1,1),
@@ -32,7 +33,7 @@ def inter_header():
                ("is_filter_switchable",1,0),("interpolation_filter",2,0),
                ("is_motion_mode_switchable",1,0),("uniform_tile_spacing_flag",1,1),
                ("increment_tile_cols_log2",1,0),("increment_tile_rows_log2",1,0),
-               ("base_q_idx",8,128),("delta_coded_YDc",1,0),("delta_coded_UDc",1,0),
+               ("base_q_idx",8,qindex),("delta_coded_YDc",1,0),("delta_coded_UDc",1,0),
                ("delta_coded_UAc",1,0),("using_qmatrix",1,0),("segmentation_enabled",1,0),
                ("delta_q_present",1,0),("loop_filter_level0",6,0),("loop_filter_level1",6,0),
                ("loop_filter_sharpness",3,0),("loop_filter_delta_enabled",1,0),

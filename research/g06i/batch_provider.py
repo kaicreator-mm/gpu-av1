@@ -13,14 +13,14 @@ def need(ok,msg):
 class BatchMotion(ResidentMotion):
     def __init__(self,cubin,geometry,native,max_batches,radius=16):
         super().__init__(cubin,geometry,max_batches,radius)
-        self.pending=False;self.residual_metrics=[]
+        self.pending=False;self.residual_metrics=[];self.qindex=native.qindex
         try:
             d=self.d;self.propose=d.function("propose");self.reconstruct=d.function("reconstruct")
             self.lanes=6*min(CHUNK,self.sb)
             # NativeCPU constructs and validates the exact accepted basis.
             tables=[]
             for n in (64,32):
-                rows=inter.LEVELS[n]
+                rows=native.inter_levels[n]
                 need(1<=len(rows)<=2047 and rows==sorted(rows),"DC table")
                 tables.extend([len(rows)]+[v for pair in rows for v in pair]+[0]*(4094-2*len(rows)))
             t=struct.pack("<8190i",*tables)
@@ -51,7 +51,7 @@ class BatchMotion(ResidentMotion):
                 d.record(e[0],self.stream)
                 d.invoke(self.propose,lanes,128,[self.ps[0],self.ps[1],self.ps[3],*self.extra[:3],out,I(self.w),I(self.h),I(first)],self.stream)
                 d.record(e[1],self.stream)
-                d.invoke(self.reconstruct,lanes*2,64,[self.ps[0],self.ps[1],self.ps[3],out,I(self.w),I(self.h),I(first)],self.stream)
+                d.invoke(self.reconstruct,lanes*2,64,[self.ps[0],self.ps[1],self.ps[3],out,I(self.w),I(self.h),I(first),I(self.qindex)],self.stream)
                 d.record(e[2],self.stream);d.event_sync(e[2])
                 times=[]
                 for a,b in ((0,1),(1,2)):

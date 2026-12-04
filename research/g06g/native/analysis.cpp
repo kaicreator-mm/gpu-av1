@@ -88,15 +88,15 @@ extern "C" int inter_anchor(int n,const unsigned char* src,const unsigned char* 
 // one shared prediction and source. Reuse the normative E01 inverse,
 // preserve ticket/error location, return only consumed pixels and SSE.
 extern "C" int inverse_native(const int*,int*,unsigned,int);
-extern "C" int sparse_recon(int n,const unsigned char* src,const unsigned char* pred,
+extern "C" int sparse_recon_q(int n,int qi,const unsigned char* src,const unsigned char* pred,
     const int* coeff,int count,int* status,I* errors,unsigned char* recon) {
-    if(!size_ok(n)||!src||!pred||!coeff||!status||!errors||!recon||count<1||count>2)return 1;
+    if(!size_ok(n)||qi<128||qi>240||qi%16||!src||!pred||!coeff||!status||!errors||!recon||count<1||count>2)return 1;
     constexpr int scan[16]={0,1,32,64,33,2,3,34,65,96,128,97,66,35,4,5};
     constexpr int in_stride=5123,out_stride=9218;
     int in[2*in_stride]={},out[2*out_stride]={};
     for(int b=0;b<count;++b){
         int* a=in+b*in_stride;
-        a[0]=n;a[1]=128;a[2]=b;
+        a[0]=n;a[1]=qi;a[2]=b;
         bool mixed=false;
         for(int k=0;k<16;++k){
             int q=coeff[b*16+k],lim=k?63:1023;
@@ -132,4 +132,9 @@ extern "C" int byte_sse(int n,const unsigned char* a,const unsigned char* b,I* r
     I s=0;
     for(int i=0;i<n*n;++i){int d=int(a[i])-int(b[i]);s+=d*d;}
     *result=s;return 0;
+}
+
+extern "C" int sparse_recon(int n,const unsigned char* src,const unsigned char* pred,
+    const int* coeff,int count,int* status,I* errors,unsigned char* recon){
+    return sparse_recon_q(n,128,src,pred,coeff,count,status,errors,recon);
 }

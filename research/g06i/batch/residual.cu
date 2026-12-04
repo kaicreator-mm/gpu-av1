@@ -72,7 +72,7 @@ extern "C" __global__ void propose(const unsigned char* src,const unsigned char*
 }
 __device__ __constant__ int sparse_scan[16]={0,1,32,64,33,2,3,34,65,96,128,97,66,35,4,5};
 extern "C" __global__ void reconstruct(const unsigned char* src,const unsigned char* ref,
- const long long* motion,unsigned char* out,int w,int h,int first){
+ const long long* motion,unsigned char* out,int w,int h,int first,int qi){
  int lane=blockIdx.x/2,c=blockIdx.x%2+1,t=threadIdx.x;
  int* a=record(out,lane,c);if(a[0]==-1)return;
  int n,stride,origin,delta,p;coords(lane,first,w,h,motion,n,stride,origin,delta,p);
@@ -81,7 +81,7 @@ extern "C" __global__ void reconstruct(const unsigned char* src,const unsigned c
  if(t==0)failure=0;
  if(t<n){
   for(int j=0;j<n;++j)v[j]=0;
-  if(t<32)for(int k=0;k<16;++k){int pos=sparse_scan[k];if(pos/32==t)v[pos%32]=dq(a[2+k],128,n,pos);}
+  if(t<32)for(int k=0;k<16;++k){int pos=sparse_scan[k];if(pos/32==t)v[pos%32]=dq(a[2+k],qi,n,pos);}
   int e=transform(v,lg(n));err[t]=e?1+t*4096+e:0;
   for(int j=0;j<n;++j)matrix[t*n+j]=clamp16(round2(v[j],rowshift(n)));
  }

@@ -3,7 +3,9 @@ import ctypes as C
 import os
 import sys
 from pathlib import Path
+from functools import lru_cache
 import ac_wire as ac
+from inverse_scalar import DC,AC
 import dc_wire as dc
 import inverse_cli as abi
 
@@ -14,7 +16,7 @@ def require(ok,message):
     if not ok:raise RuntimeError(message)
 
 class NativeCPU:
-    def __init__(self,library,geometry=(192,256),max_frames=4):
+    def __init__(self,library,geometry=(192,256),max_frames=4,qindex=128):
         require(type(max_frames) is int and max_frames in (4,8),"native frame bound")
         self.max_frames=max_frames
         require(geometry in ((192,256),(640,384),(1920,1088)),"native geometry")
@@ -33,26 +35,42 @@ class NativeCPU:
         self.error.argtypes=[I,P,P,C.POINTER(L)];self.error.restype=C.c_int
         self.inter_choose=self.lib.choose_inter
         self.inter_choose.argtypes=[I,P,P,P,I,P,C.POINTER(L)];self.inter_choose.restype=C.c_int
-        self.levels={n:(I*2047)(*[r for q,r in dc.LEVELS[n]]) for n in (32,64)}
-        self.basis={}
-        for n in (32,64):
-            b=[ac.inverse_basis(n,p) for p in ac.SCAN[1:]]
-            self.basis[n]=((I*(15*n*n))(*(v for x in b for v in x)),
-                           (L*15)(*(sum(v*v for v in x) for x in b)))
+        self.set_quantizer(qindex)
         self.input=C.create_string_buffer(2*abi.IN*4)
         self.output=C.create_string_buffer(2*abi.OUT*4)
         self.calls={"native_batches":0,"native_ac":0,"dc":0,"projections":0}
+    @staticmethod
+    @lru_cache(maxsize=8)
+    def _quant_tables(qindex):
+        levels={n:[(q,dc.dc(q,n,qindex)) for q in range(-1023,1024)] for n in (32,64)}
+        packed={n:(I*2047)(*[r for q,r in levels[n]]) for n in (32,64)}
+        basis={}
+        for n in (32,64):
+            b=[ac.inverse_basis(n,p,qindex) for p in ac.SCAN[1:]]
+            basis[n]=((I*(15*n*n))(*(v for x in b for v in x)),(L*15)(*(sum(v*v for v in x) for x in b)))
+        return levels,packed,basis
+    def set_quantizer(self,qindex):
+        require(type(qindex) is int and qindex in range(128,241,16),"qctx3 quantizer")
+        self.qindex=qindex
+        self.rd_lambda=ac.RD_LAMBDA*(AC[qindex]/AC[128])**2
+        levels,self.levels,self.basis=self._quant_tables(qindex)
+        self.inter_levels={}
+        for n,rows in levels.items():
+            best={}
+            for q,r in rows:
+                if r not in best or (abs(q),q)<(abs(best[r]),best[r]):best[r]=q
+            self.inter_levels[n]=sorted(best.items())
     def _descriptor(self,b):
         require(type(b) is dict and set(b)=={"size","qindex","ordinal","coeff","prediction"},"descriptor fields")
         n=b["size"];o=b["ordinal"]
-        require(type(n) is int and n in (32,64) and type(b["qindex"]) is int and b["qindex"]==128
+        require(type(n) is int and n in (32,64) and type(b["qindex"]) is int and b["qindex"]==self.qindex
             and type(o) is int and 0<=o<self.max_frames*self.blocks_per_frame,"descriptor profile")
         require(type(b["coeff"]) is list,"coefficient list");ac.validate_coeff(b["coeff"])
         require(type(b["prediction"]) is list and len(b["prediction"])==n*n
             and all(type(x) is int and 0<=x<=255 for x in b["prediction"]),"prediction domain")
     def _dc(self,b):
         n=b["size"];q=b["coeff"][0];p=b["prediction"]
-        r=dc.dc(q,n);d=dc.clip((-1 if q<0 else 1)*((abs(q*140)&0xffffff)//(2 if n==32 else 4)),-32768,32767)
+        r=dc.dc(q,n,self.qindex);d=dc.clip((-1 if q<0 else 1)*((abs(q*DC[self.qindex])&0xffffff)//(2 if n==32 else 4)),-32768,32767)
         self.calls["dc"]+=1
         return dict(status="OK",ordinal=b["ordinal"],dequant=[d]+[0]*1023,
                     residual=[r]*(n*n),recon=[dc.clip(x+r,0,255) for x in p])
@@ -108,7 +126,7 @@ class NativeCPU:
         require(n in (32,64) and len(src)==len(pred)==n*n,"inter score shape")
         pairs=sorted(candidates)
         require(1<=len(pairs)<=6 and all(type(q) is int and -1023<=q<=1023
-            and type(r) is int and r==dc.dc(q,n) for r,q in pairs),"inter candidate domain")
+            and type(r) is int and r==dc.dc(q,n,self.qindex) for r,q in pairs),"inter candidate domain")
         choice=I(-1);error=L()
         require(self.inter_choose(n,(I*len(src))(*src),(I*len(pred))(*pred),
             (I*(2*len(pairs)))(*(v for pair in pairs for v in pair)),len(pairs),
@@ -121,7 +139,7 @@ class NativeCPU:
         require(n in (32,64) and len(src)==len(pred)==n*n,"inter anchor shape")
         pairs=sorted(candidates)
         require(1<=len(pairs)<=6 and all(type(q) is int and -1023<=q<=1023
-            and type(r) is int and r==dc.dc(q,n) for r,q in pairs),"inter anchor candidate domain")
+            and type(r) is int and r==dc.dc(q,n,self.qindex) for r,q in pairs),"inter anchor candidate domain")
         fn=getattr(self,"_inter_anchor",None)
         if fn is None:
             fn=self.lib.inter_anchor
@@ -146,13 +164,13 @@ class NativeCPU:
             require(any(v[p] for p in ac.SCAN[1:]),"sparse mixed only")
         fn=getattr(self,"_sparse_recon",None)
         if fn is None:
-            fn=self.lib.sparse_recon
-            fn.argtypes=[I,C.c_void_p,C.c_void_p,P,I,P,C.POINTER(L),C.c_void_p]
+            fn=self.lib.sparse_recon_q
+            fn.argtypes=[I,I,C.c_void_p,C.c_void_p,P,I,P,C.POINTER(L),C.c_void_p]
             fn.restype=C.c_int;self._sparse_recon=fn
         count=len(vectors);status=(I*count)();errors=(L*count)()
         pixels=C.create_string_buffer(count*n*n)
         coeff=(I*(16*count))(*(v[p] for v in vectors for p in ac.SCAN))
-        require(fn(n,bytes(src),bytes(pred),coeff,count,status,errors,pixels)==0,"sparse inverse dispatch")
+        require(fn(n,self.qindex,bytes(src),bytes(pred),coeff,count,status,errors,pixels)==0,"sparse inverse dispatch")
         out=[]
         for i,e in enumerate(status):
             if e:
