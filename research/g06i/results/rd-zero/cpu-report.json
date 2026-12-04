@@ -1,0 +1,261 @@
+{
+  "rows": [
+    {
+      "case": "near1",
+      "input_sha256": "1be952f9e2a31467e09e33ce7082d9c0fae707cc00c4d198bbadb965e7ac3bb6",
+      "variants": {
+        "baseline": {
+          "bytes": 1620,
+          "dual_decoder_exact": true,
+          "frames": 2,
+          "ivf_sha256": "9a445ebce20813315209394d82848d6819da968a097fd2337109f42e9e1e9b4d",
+          "j": 25873383,
+          "limits": {
+            "display_rate": 7372800,
+            "max_decode_rate": 10454400,
+            "peak_buffer_bits": 12512,
+            "peak_pool": 2
+          },
+          "metrics": {
+            "device": null,
+            "search": [
+              {
+                "output_sha256": "3e34195a891eac75764c4f52f1559369f953cba33733333e2a6da7af4d7f55b0",
+                "reference_sha256": "bce1fecf1fd66ec116481149385965a5e095a3ffc25f0560984a6cc7f2daeb2a",
+                "source_sha256": "6fa44749351e67373bb89731b9ce54363480596bb191401936ff02257fbca65f",
+                "wall_ms": 40.841550566256046
+              }
+            ],
+            "wall_ms": 2287.392490543425
+          },
+          "recon_sha256": "cb5fb95f75f01c3da3e2cee879cb31389453c0273bd5fd55bec0a79ff7c795e9",
+          "skip": 0,
+          "sse": 24214503,
+          "zero_planes": 0
+        },
+        "zero": {
+          "bytes": 1620,
+          "dual_decoder_exact": true,
+          "frames": 2,
+          "ivf_sha256": "9a445ebce20813315209394d82848d6819da968a097fd2337109f42e9e1e9b4d",
+          "j": 25873383,
+          "limits": {
+            "display_rate": 7372800,
+            "max_decode_rate": 10454400,
+            "peak_buffer_bits": 12512,
+            "peak_pool": 2
+          },
+          "metrics": {
+            "device": null,
+            "search": [
+              {
+                "output_sha256": "3e34195a891eac75764c4f52f1559369f953cba33733333e2a6da7af4d7f55b0",
+                "reference_sha256": "bce1fecf1fd66ec116481149385965a5e095a3ffc25f0560984a6cc7f2daeb2a",
+                "source_sha256": "6fa44749351e67373bb89731b9ce54363480596bb191401936ff02257fbca65f",
+                "wall_ms": 30.12978844344616
+              }
+            ],
+            "wall_ms": 2186.974074691534
+          },
+          "recon_sha256": "cb5fb95f75f01c3da3e2cee879cb31389453c0273bd5fd55bec0a79ff7c795e9",
+          "skip": 0,
+          "sse": 24214503,
+          "zero_planes": 0
+        }
+      }
+    },
+    {
+      "case": "near4",
+      "input_sha256": "62ce59b398f4b57257b0a04d7c6bc031cd3f4bf470a966f291fc2daf6cc4d000",
+      "variants": {
+        "baseline": {
+          "bytes": 1814,
+          "dual_decoder_exact": true,
+          "frames": 2,
+          "ivf_sha256": "eb8acbfc564144793c338d5feb3ccc8d7044030b1f92373b1a1c648b5a3cc73a",
+          "j": 26072039,
+          "limits": {
+            "display_rate": 7372800,
+            "max_decode_rate": 10454400,
+            "peak_buffer_bits": 14064,
+            "peak_pool": 2
+          },
+          "metrics": {
+            "device": null,
+            "search": [
+              {
+                "output_sha256": "f93ab5f2aa96bf32fca86f5e4b79a84965cfa970eb185400be89117927511a67",
+                "reference_sha256": "bce1fecf1fd66ec116481149385965a5e095a3ffc25f0560984a6cc7f2daeb2a",
+                "source_sha256": "c1ab7f29a46b71abfaf4397a8d3a63f7f5348ed259b18834cc90e2ebaf019294",
+                "wall_ms": 30.20031377673149
+              }
+            ],
+            "wall_ms": 2182.8707912936807
+          },
+          "recon_sha256": "2aa5b43d447912c55ff44cb147be6d323055a06f9e43118c9a0d5163ddb207be",
+          "skip": 0,
+          "sse": 24214503,
+          "zero_planes": 0
+        },
+        "zero": {
+          "bytes": 1814,
+          "dual_decoder_exact": true,
+          "frames": 2,
+          "ivf_sha256": "eb8acbfc564144793c338d5feb3ccc8d7044030b1f92373b1a1c648b5a3cc73a",
+          "j": 26072039,
+          "limits": {
+            "display_rate": 7372800,
+            "max_decode_rate": 10454400,
+            "peak_buffer_bits": 14064,
+            "peak_pool": 2
+          },
+          "metrics": {
+            "device": null,
+            "search": [
+              {
+                "output_sha256": "f93ab5f2aa96bf32fca86f5e4b79a84965cfa970eb185400be89117927511a67",
+                "reference_sha256": "bce1fecf1fd66ec116481149385965a5e095a3ffc25f0560984a6cc7f2daeb2a",
+                "source_sha256": "c1ab7f29a46b71abfaf4397a8d3a63f7f5348ed259b18834cc90e2ebaf019294",
+                "wall_ms": 31.151816248893738
+              }
+            ],
+            "wall_ms": 2303.8580529391766
+          },
+          "recon_sha256": "2aa5b43d447912c55ff44cb147be6d323055a06f9e43118c9a0d5163ddb207be",
+          "skip": 0,
+          "sse": 24214503,
+          "zero_planes": 0
+        }
+      }
+    },
+    {
+      "case": "localized",
+      "input_sha256": "c01f9757a91bd18dfd9c761c7bba849497aec7ebb85336a202dd507b5897bd18",
+      "variants": {
+        "baseline": {
+          "bytes": 1557,
+          "dual_decoder_exact": true,
+          "frames": 2,
+          "ivf_sha256": "dad110d17d2cbc488e82945dd225090c3ae6b66e7c3cd5a6a7eb34118d491123",
+          "j": 25830375,
+          "limits": {
+            "display_rate": 7372800,
+            "max_decode_rate": 10454400,
+            "peak_buffer_bits": 12008,
+            "peak_pool": 2
+          },
+          "metrics": {
+            "device": null,
+            "search": [
+              {
+                "output_sha256": "5cb65daa0b46bf10792c3a5c249013f92c7e606585d63701adcb0c61a92cf2ca",
+                "reference_sha256": "bce1fecf1fd66ec116481149385965a5e095a3ffc25f0560984a6cc7f2daeb2a",
+                "source_sha256": "3b5b26adc269f04f28c27a7f545f311debfaab751ab713aa20053487e6055345",
+                "wall_ms": 31.537161208689213
+              }
+            ],
+            "wall_ms": 2108.5180016234517
+          },
+          "recon_sha256": "ba15adee1db595a8958fe90cc9ec9d633c1d6b08bedba70811d965274b8686de",
+          "skip": 54,
+          "sse": 24236007,
+          "zero_planes": 174
+        },
+        "zero": {
+          "bytes": 1557,
+          "dual_decoder_exact": true,
+          "frames": 2,
+          "ivf_sha256": "dad110d17d2cbc488e82945dd225090c3ae6b66e7c3cd5a6a7eb34118d491123",
+          "j": 25830375,
+          "limits": {
+            "display_rate": 7372800,
+            "max_decode_rate": 10454400,
+            "peak_buffer_bits": 12008,
+            "peak_pool": 2
+          },
+          "metrics": {
+            "device": null,
+            "search": [
+              {
+                "output_sha256": "5cb65daa0b46bf10792c3a5c249013f92c7e606585d63701adcb0c61a92cf2ca",
+                "reference_sha256": "bce1fecf1fd66ec116481149385965a5e095a3ffc25f0560984a6cc7f2daeb2a",
+                "source_sha256": "3b5b26adc269f04f28c27a7f545f311debfaab751ab713aa20053487e6055345",
+                "wall_ms": 31.624498777091503
+              }
+            ],
+            "wall_ms": 2119.3059543147683
+          },
+          "recon_sha256": "ba15adee1db595a8958fe90cc9ec9d633c1d6b08bedba70811d965274b8686de",
+          "skip": 54,
+          "sse": 24236007,
+          "zero_planes": 174
+        }
+      }
+    },
+    {
+      "case": "independent_motion",
+      "input_sha256": "549be192473be2dd5678122ccbea7e43e73a8f295f018d351ba9ec048a7ee2fe",
+      "variants": {
+        "baseline": {
+          "bytes": 1863,
+          "dual_decoder_exact": true,
+          "frames": 2,
+          "ivf_sha256": "755efd52483fb24ed9b42deb0a7aae63c2851b8d42e1cdfeacc175e6fdc46dd9",
+          "j": 43153209,
+          "limits": {
+            "display_rate": 7372800,
+            "max_decode_rate": 10454400,
+            "peak_buffer_bits": 14456,
+            "peak_pool": 2
+          },
+          "metrics": {
+            "device": null,
+            "search": [
+              {
+                "output_sha256": "ad9dfb674d446ba8005830fabe6c2686d7bdc9a8f43863677ab9221590ce012f",
+                "reference_sha256": "bce1fecf1fd66ec116481149385965a5e095a3ffc25f0560984a6cc7f2daeb2a",
+                "source_sha256": "6f8fdbb54bfdd5e65089a93f2e3022feb52a7b05a7c752ed0f87daf668459e86",
+                "wall_ms": 30.550909228622913
+              }
+            ],
+            "wall_ms": 2551.6494093462825
+          },
+          "recon_sha256": "ec5772c3c2431ca53b7c6bb41eb935320466d4718991b60db4b3bbc8de0f0534",
+          "skip": 25,
+          "sse": 41245497,
+          "zero_planes": 124
+        },
+        "zero": {
+          "bytes": 1849,
+          "dual_decoder_exact": true,
+          "frames": 2,
+          "ivf_sha256": "328e4ef4850bf671f35cc8158a746b246c4e319015284b28456664c6aa71cc3b",
+          "j": 43144577,
+          "limits": {
+            "display_rate": 7372800,
+            "max_decode_rate": 10454400,
+            "peak_buffer_bits": 14344,
+            "peak_pool": 2
+          },
+          "metrics": {
+            "device": null,
+            "search": [
+              {
+                "output_sha256": "ad9dfb674d446ba8005830fabe6c2686d7bdc9a8f43863677ab9221590ce012f",
+                "reference_sha256": "bce1fecf1fd66ec116481149385965a5e095a3ffc25f0560984a6cc7f2daeb2a",
+                "source_sha256": "6f8fdbb54bfdd5e65089a93f2e3022feb52a7b05a7c752ed0f87daf668459e86",
+                "wall_ms": 35.98095662891865
+              }
+            ],
+            "wall_ms": 3370.8671322092414
+          },
+          "recon_sha256": "3e71fade5f666d128a5c90fc51ebc9b5adc30c2e2dffe2f220308d1e59675960",
+          "skip": 29,
+          "sse": 41251201,
+          "zero_planes": 148
+        }
+      }
+    }
+  ],
+  "scope": "fixed Q128 and lambda128, controlled synthetic feedback; actual full wire and distortion; optional zero residual, no general quality claim"
+}

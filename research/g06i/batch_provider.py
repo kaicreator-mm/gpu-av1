@@ -6,7 +6,7 @@ from resident_motion import ResidentMotion
 from driver import I,F
 import ac_wire as ac
 import inter_wire as inter
-RS=4168
+RS=4172
 CHUNK=32
 def need(ok,msg):
     if not ok:raise RuntimeError(msg)
@@ -66,6 +66,13 @@ class BatchMotion(ResidentMotion):
             return data
         except BaseException:
             self.failed=True;raise
+    @staticmethod
+    def zero_error(data,sb,mode,p,n):
+        off=(sb*6+mode*3+p)*3*RS
+        anchor=struct.unpack_from("<i",data,off+4)[0]
+        z=struct.unpack_from("<i",data,off+4168)[0]
+        need(0<=anchor<=z<=n*n*65025,"zero residual SSE domain")
+        return z
     @staticmethod
     def plane(data,sb,mode,p,n):
         first=(sb*6+mode*3+p)*3*RS

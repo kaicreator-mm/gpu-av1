@@ -27,7 +27,7 @@ def build(d,gpu=False,batch=False):
     cubin=guard.compile_kernel(source) if gpu else None
     if cubin is not None:(d/"search.cubin").write_bytes(cubin)
     return native,motion,cubin
-def execute(raw,keys,native,motion_lib,cubin=None,fast=True,compact=True,batch=False,visible_geometry=None,radius=16):
+def execute(raw,keys,native,motion_lib,cubin=None,fast=True,compact=True,batch=False,visible_geometry=None,radius=16,rd_zero=False):
     t=time.perf_counter();session=None
     try:
         if cubin is not None:
@@ -38,7 +38,7 @@ def execute(raw,keys,native,motion_lib,cubin=None,fast=True,compact=True,batch=F
                     from batch_provider import BatchMotion
                     session=BatchMotion(cubin,native.geometry,native,count,radius)
                 else:session=ResidentMotion(cubin,native.geometry,max_batches=count,radius=radius)
-        m=MotionEncoder(search_provider=session,fast_anchor=fast,compact=compact and fast,radius=radius) if session else MotionEncoder(motion_lib,fast_anchor=fast,compact=compact and fast,radius=radius)
+        m=MotionEncoder(search_provider=session,fast_anchor=fast,compact=compact and fast,radius=radius,rd_zero=rd_zero) if session else MotionEncoder(motion_lib,fast_anchor=fast,compact=compact and fast,radius=radius,rd_zero=rd_zero)
         v,y,l=encode(raw,keys,native,m,visible_geometry)
     except BaseException as primary:
         if session is not None:session.close(primary)
@@ -49,7 +49,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--input",required=True,type=Path);p.add_argument("--out-dir",required=True,type=Path)
     p.add_argument("--geometry",choices=("640x384","1920x1088","1920x1080"),required=True)
-    p.add_argument("--radius",type=int,choices=(16,32),default=16);p.add_argument("--keys",default="0");p.add_argument("--gpu",action="store_true")
+    p.add_argument("--rd-zero",action="store_true");p.add_argument("--radius",type=int,choices=(16,32),default=16);p.add_argument("--keys",default="0");p.add_argument("--gpu",action="store_true")
     p.add_argument("--legacy-anchor",action="store_true");p.add_argument("--gpu-residual",action="store_true")
     a=p.parse_args();geom=tuple(map(int,a.geometry.split("x")));nmax=PROFILES[geom][3]
     frame=geom[0]*geom[1]*3//2;size=a.input.stat().st_size
@@ -64,9 +64,9 @@ def main():
     native,motion,cubin=build(d/"build",a.gpu,a.gpu_residual)
     raw=a.input.read_bytes();need(len(raw)==size,"input changed")
     internal=(1920,1088) if geom==(1920,1080) else geom
-    v,y,l,metrics=execute(raw,keys,NativeCPU(native,internal,max_frames=nmax),motion,cubin,not a.legacy_anchor,batch=a.gpu_residual,visible_geometry=geom,radius=a.radius)
+    v,y,l,metrics=execute(raw,keys,NativeCPU(native,internal,max_frames=nmax),motion,cubin,not a.legacy_anchor,batch=a.gpu_residual,visible_geometry=geom,radius=a.radius,rd_zero=a.rd_zero)
     after=guard.gpu_snapshot(require_idle=False) if a.gpu else None
-    report=dict(geometry=geom,keys=keys,frames=size//frame,input_sha256=sha(raw),ivf_sha256=sha(v),recon_sha256=sha(y),
+    report=dict(rd_zero=a.rd_zero,geometry=geom,keys=keys,frames=size//frame,input_sha256=sha(raw),ivf_sha256=sha(v),recon_sha256=sha(y),
                 bytes=len(v),level=l["level"],metrics=metrics,before=before,after=after,scope=scope)
     # Publish only after complete encode and successful device cleanup.
     (d/"output.ivf").write_bytes(v);(d/"recon.yuv").write_bytes(y)

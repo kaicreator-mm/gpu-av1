@@ -165,3 +165,13 @@ class NativeCPU:
                 require(0<=errors[i]<=n*n*65025,"sparse SSE")
                 out.append(dict(ordinal=ordinal,status="OK",recon=list(pixels.raw[i*n*n:(i+1)*n*n]),sse=errors[i]))
         return out
+
+    def byte_sse(self,n,src,pred):
+        require(n in (32,64) and len(src)==len(pred)==n*n,"byte SSE shape")
+        fn=getattr(self,"_byte_sse",None)
+        if fn is None:
+            fn=self.lib.byte_sse;fn.argtypes=[I,C.c_void_p,C.c_void_p,C.POINTER(L)]
+            fn.restype=C.c_int;self._byte_sse=fn
+        result=L()
+        require(fn(n,bytes(src),bytes(pred),C.byref(result))==0 and 0<=result.value<=n*n*65025,"byte SSE result")
+        return result.value

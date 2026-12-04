@@ -124,3 +124,12 @@ extern "C" int sparse_recon(int n,const unsigned char* src,const unsigned char* 
     }
     return 0;
 }
+
+// Zero residual is the existing motion prediction, not an inverse transform.
+// Compact byte-domain SSE avoids marshalling two 4096-element int arrays.
+extern "C" int byte_sse(int n,const unsigned char* a,const unsigned char* b,I* result){
+    if(!size_ok(n)||!a||!b||!result)return 1;
+    I s=0;
+    for(int i=0;i<n*n;++i){int d=int(a[i])-int(b[i]);s+=d*d;}
+    *result=s;return 0;
+}

@@ -14,10 +14,10 @@ def rate(cdf,s):
     return -math.log2((cdf[s]-(cdf[s-1] if s else 0))/32768.0)
 
 class MotionEncoder:
-    def __init__(self,library=None,search_provider=None,fast_anchor=False,compact=False,radius=16):
+    def __init__(self,library=None,search_provider=None,fast_anchor=False,compact=False,radius=16,rd_zero=False):
         ac.need((library is None)!=(search_provider is None),"choose exactly one motion backend")
         ac.need(radius in (16,32),"search radius")
-        self.radius=radius;self.search_provider=search_provider;self.search_metrics=[];self.fast_anchor=fast_anchor;self.compact=compact
+        self.rd_zero=rd_zero;self.radius=radius;self.search_provider=search_provider;self.search_metrics=[];self.fast_anchor=fast_anchor;self.compact=compact
         if search_provider is not None:return
         self.lib=C.CDLL(str(library))
         self.search=self.lib.search_hier32 if radius==32 else self.lib.search_top2
@@ -127,6 +127,19 @@ class MotionEncoder:
                                     size=n,plane=p,dc_q=q,sse_dc=err,prediction_sha256=inter.sha(pred)))
                             ac.need(choices,"no batch residual")
                             planes.append(choices)
+                        if self.rd_zero:
+                            choices=planes[-1]
+                            if not any(not c["nonzero"] for c in choices):
+                                # Zero residual can deliberately have greater SSE than the DC
+                                # anchor. Evaluate with the same context and block-level skip cost.
+                                zero=[0]*1024
+                                zerr=(native.byte_sse(n,src,pred) if batch is None else
+                                    self.search_provider.zero_error(batch,by*cols+bx,mode_index,p,n))
+                                zbits=ac.estimate_txb_bits(zero,p,bx,by,index,above,left,ad,ld,visible_h4)
+                                choices.append(dict(coeff=zero,nonzero=False,coeff_key=(0,)*16,
+                                    sse=zerr,bits=zbits,recon=pred,size=n,plane=p,
+                                    dc_q=choices[0]["dc_q"],sse_dc=choices[0]["sse_dc"],
+                                    prediction_sha256=inter.sha(bytes(pred))))
                         offsets_all.append(offsets)
                     # Evaluate the full block skip and mode cost; coefficient contexts
                     # are separate by plane and depend only on previously committed blocks.

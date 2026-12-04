@@ -1,7 +1,7 @@
 // Concatenated after accepted E01 inverse.cu and H01 search.cu.
 // Each lane is one SB/mode/plane; candidates anchor, short, full.
 // Fixed record: status, SSE, 16 signed coefficients, 4096 byte pixels.
-constexpr int RS=4168;
+constexpr int RS=4172; // trailing int: exact zero-residual SSE (anchor record)
 __device__ int* record(unsigned char* out,int lane,int c){
  return reinterpret_cast<int*>(out+(lane*3+c)*RS);
 }
@@ -46,6 +46,7 @@ extern "C" __global__ void propose(const unsigned char* src,const unsigned char*
   long long e=0;
   for(int i=t;i<count;i+=128){int o=origin+i/n*stride+i%n;int d=int(src[o])-pixel(ref[o+delta],r);e+=d*d;}
   int v=int(sum128(e,tmp));
+  if(t==0&&k==5)a[1042]=v; // reuse existing explicit zero DC candidate
   if(t==0&&use&&(v<besterr||(v==besterr&&(mag(q)<mag(bestq)||(mag(q)==mag(bestq)&&(q<bestq||(q==bestq&&r<bestr))))))){
     besterr=v;bestq=q;bestr=r;
   }
