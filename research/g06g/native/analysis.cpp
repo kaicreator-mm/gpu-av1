@@ -5,7 +5,7 @@
 #include <cstdlib>
 using I = std::int64_t;
 static I ratio(I n,I d) { return n>=0?(n+d/2)/d:-((-n+d/2)/d); }
-static bool size_ok(int n) { return n==32 || n==64; }
+static bool size_ok(int n) { return n==16 || n==32 || n==64; }
 extern "C" int choose_dc(int n,const int* src,int pred,const int* levels,int* out) {
     if(!size_ok(n)||!src||!levels||!out||pred<0||pred>255)return 1;
     I s=0,ss=0;const int count=n*n;
@@ -90,7 +90,7 @@ extern "C" int inter_anchor(int n,const unsigned char* src,const unsigned char* 
 extern "C" int inverse_native(const int*,int*,unsigned,int);
 extern "C" int sparse_recon_q(int n,int qi,const unsigned char* src,const unsigned char* pred,
     const int* coeff,int count,int* status,I* errors,unsigned char* recon) {
-    if(!size_ok(n)||qi<128||qi>240||qi%16||!src||!pred||!coeff||!status||!errors||!recon||count<1||count>2)return 1;
+    if((n!=32&&n!=64)||qi<128||qi>240||qi%16||!src||!pred||!coeff||!status||!errors||!recon||count<1||count>2)return 1;
     constexpr int scan[16]={0,1,32,64,33,2,3,34,65,96,128,97,66,35,4,5};
     constexpr int in_stride=5123,out_stride=9218;
     int in[2*in_stride]={},out[2*out_stride]={};
@@ -142,7 +142,7 @@ extern "C" int sparse_recon(int n,const unsigned char* src,const unsigned char* 
 #include "subpel.h"
 extern "C" int predict_subpel(const unsigned char* ref,int width,int height,int stride,
     int x,int y,int n,int dx16,int dy16,unsigned char* out){
-    if(!ref||!out||!size_ok(n)||width<n||height<n-8||stride<width||
+    if(!ref||!out||(n!=32&&n!=64)||width<n||height<n-8||stride<width||
        x<0||y<0||x+n>width||y>=height||dx16<-512||dx16>512||dy16<-512||dy16>512)return 1;
     subpel::predict(ref,width,height,stride,x,y,n,dx16,dy16,out);
     return 0;

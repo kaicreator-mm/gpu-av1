@@ -1,0 +1,243 @@
+"""Key-frame 64/32 square partition RDO; aligned YUV420, DC/DCT_DCT."""
+import itertools,json,math
+from pathlib import Path
+import ac_wire as ac
+import wire as prior
+T=json.loads(Path(__file__).with_name("partition_cdf.json").read_text())
+ac.need(T["schema"]=="gpu-av1-partition-cdf-v1" and T["spec_commit"]==ac.CDF["spec_commit"],"CDF pin")
+C=ac.CDF
+def rate(rows):
+    return sum(-math.log2((cdf[r["symbol"]]-(cdf[r["symbol"]-1] if r["symbol"] else 0))/32768) for r,cdf in rows)
+def add(rows,field,value,cdf,index,x,y,ctx=0):
+    ac.append_symbol(rows,field,value,cdf,index,x,y,-1,ctx)
+def profile(n,p,a,l):
+    pt=str(int(p!=0));tx=str(n.bit_length()-3)
+    ctx=0 if not p else 7+int(any(x[0] or x[1] for x in a))+int(any(x[0] or x[1] for x in l))
+    s=sum((v[1]==2)-(v[1]==1) for v in a+l);sign=1 if s<0 else 2 if s>0 else 0
+    if n==16:
+        return dict(size=n,skip_ctx=ctx,skip_cdf=T["uv16_skip"][str(ctx)],sign_ctx=sign,eob=T["uv16_eob"],
+            extra=T["uv16_extra"],base_eob=T["uv16_base_eob"],base=T["uv16_base"],br=T["uv16_br"],offset=T["offset16"])
+    return dict(size=n,skip_ctx=ctx,skip_cdf=T["y32_skip"] if n==32 and not p else C["txb_skip"]["uv_ctx"+str(ctx) if p else "y_ctx0"],
+        sign_ctx=sign,eob=C["eob_pt_1024"][pt],extra=C["eob_extra"][tx][pt],base_eob=C["coeff_base_eob"][tx][pt],
+        base=C["coeff_base"][tx][pt],br=C["coeff_br"][pt])
+def tx_rows(v,p,x,y,index,prof):
+    a=[[0]*(x+1) for _ in range(3)];l=[0]*3;ad=[[0]*(x+1) for _ in range(3)];ld=[0]*3;rows=[]
+    r=ac.encode_txb(v,p,x,y,index,a,l,ad,ld,rows,profile=prof)
+    return rows,(r["cul_level"],r["dc_category"])
+class Trial:
+    def __init__(self,out,cells,g,bx,by,index):
+        self.out=out;self.cells=cells;self.g=g;self.bx=bx;self.by=by;self.index=index
+        self.local={};self.rows=[];self.leaves=[];self.sse=0
+        self.planes=[bytearray(n*n) for n in (64,32,32)]
+    def cell(self,x,y):
+        if x<0 or y<0:return None
+        return self.local.get((x,y),self.cells.get((x,y)))
+    def partition(self,x,y,size,value):
+        a=self.cell(x,y-1);l=self.cell(x-1,y)
+        ctx=int(a is not None and a[0]<size)+2*int(l is not None and l[0]<size)
+        add(self.rows,"partition",value,T["partition"][str(size)][ctx],self.index,x,y,ctx)
+    def edge(self,p,x,y):
+        n=64 if not p else 32;w=self.g[0] if not p else self.g[0]//2
+        ox=self.bx*n;oy=self.by*n
+        if ox<=x<ox+n and oy<=y<oy+n:
+            s=1 if not p else 2
+            ac.need(self.cell(x*s//32,y*s//32) is not None,"uncommitted intra sample")
+            return self.planes[p][(y-oy)*n+x-ox]
+        return self.out[p][y*w+x]
+    def prediction(self,p,x,y,n):
+        side=([self.edge(p,x+i,y-1) for i in range(n)] if y else [])+([self.edge(p,x-1,y+i) for i in range(n)] if x else [])
+        return (sum(side)+len(side)//2)//len(side) if side else 128
+    def contexts(self,p,x,y,k):
+        def pair(c):return c[2][p] if c is not None else (0,0)
+        return [pair(self.cell(x+i,y-1)) for i in range(k)],[pair(self.cell(x-1,y+i)) for i in range(k)]
+    def commit_leaf(self,x,y,size,skip,group,contexts):
+        k=size//32
+        for j in range(k):
+            for i in range(k):
+                ac.need((x+i,y+j) not in self.local,"overlap")
+                self.local[x+i,y+j]=(size,skip,contexts)
+        for p,c in enumerate(group):
+            full=64 if not p else 32;n=size if not p else size//2
+            ox=(x-self.bx*2)*(full//2);oy=(y-self.by*2)*(full//2)
+            for j in range(n):
+                start=(oy+j)*full+ox
+                self.planes[p][start:start+n]=bytes(c["recon"][j*n:(j+1)*n])
+    def commit(self):
+        ac.need(len(self.local)==4 and not any(k in self.cells for k in self.local),"incomplete SB")
+        self.cells.update(self.local)
+        for p,n in enumerate((64,32,32)):
+            w=self.g[0] if not p else self.g[0]//2;x=self.bx*n;y=self.by*n
+            for j in range(n):
+                start=(y+j)*w+x;self.out[p][start:start+n]=self.planes[p][j*n:(j+1)*n]
+
+def candidates(native,src,pred,n,p,x,y,index,ordinal,prof):
+    scan=ac.scan_for(n);count=min(n,32)**2
+    q=native.select_dc(n,src,pred)
+    anchor=[0]*count;anchor[0]=q;prediction=[pred]*(n*n)
+    def desc(v):return dict(size=n,qindex=native.qindex,ordinal=ordinal,coeff=v,prediction=prediction)
+    base=native.candidates([desc(anchor)])[0];ac.need(base["status"]=="OK","DC reconstruction")
+    err=native.sse(n,src,base["recon"])
+    full=native.project_coeff(n,src,base["recon"],q);short=[0]*count
+    for pos in scan[:5]:short[pos]=full[pos]
+    vectors=[]
+    for v in (short,full):
+        if v!=anchor and v not in vectors:vectors.append(v)
+    results=native.candidates([desc(v) for v in vectors]) if vectors else []
+    ac.need(len(results)==len(vectors),"candidate count")
+    choices=[]
+    for v,o in zip([anchor]+vectors,[base]+results):
+        ac.need(o["ordinal"]==ordinal and o["status"] in ("OK","NONCONFORMING_ARITHMETIC"),"candidate status")
+        if o["status"]!="OK":continue
+        s=native.sse(n,src,o["recon"])
+        if s>err:continue
+        rows,ctx=tx_rows(v,p,x,y,index,prof)
+        choices.append(dict(coeff=v,recon=o["recon"],sse=s,bits=rate(rows),rows=rows,context=ctx,
+            nonzero=any(v),key=tuple(v[pos] for pos in sorted(scan)),dc_q=q,sse_dc=err))
+    ac.need(choices,"no residual candidate")
+    return choices
+
+def leaf(t,src,native,x,y,size):
+    k=size//32;a=t.cell(x,y-1);l=t.cell(x-1,y)
+    sc=int(a is not None and a[1])+int(l is not None and l[1])
+    groups=[];preds=[];w=t.g[0];i=t.index
+    ordinal=i*native.blocks_per_frame+(t.by*(w//64)+t.bx)*3
+    for p in range(3):
+        n=size if not p else size//2;pw=w if not p else w//2
+        px=x*(32 if not p else 16);py=y*(32 if not p else 16)
+        pred=t.prediction(p,px,py,n);preds.append(pred)
+        a,l=t.contexts(p,x,y,k)
+        samples=[v for j in range(n) for v in src[p][(py+j)*pw+px:(py+j)*pw+px+n]]
+        groups.append(candidates(native,samples,pred,n,p,x,y,i,ordinal+p,profile(n,p,a,l)))
+    def headers(skip):
+        rows=[]
+        add(rows,"skip",skip,prior.SKIP[sc],i,x,y,sc)
+        add(rows,"y_mode",0,prior.Y,i,x,y)
+        add(rows,"uv_mode",0,prior.UV if size==64 else T["uv32"],i,x,y)
+        return rows
+    h=[headers(0),headers(1)];hr=[rate(r) for r in h]
+    def score(g):
+        skip=int(not any(c["nonzero"] for c in g))
+        bits=hr[skip]+(0 if skip else sum(c["bits"] for c in g));sse=sum(c["sse"] for c in g)
+        return (sse+native.rd_lambda*bits,bits,sse,tuple(c["key"] for c in g))
+    group=min(itertools.product(*groups),key=score)
+    skip=int(not any(c["nonzero"] for c in group));t.rows.extend(h[skip])
+    contexts=[]
+    for c in group:
+        if not skip:t.rows.extend(c["rows"])
+        contexts.append((0,0) if skip else c["context"])
+    t.commit_leaf(x,y,size,skip,group,contexts)
+    t.sse+=sum(c["sse"] for c in group)
+    t.leaves.append(dict(x=x*32,y=y*32,size=size,skip=skip,skip_context=sc,
+        planes=[dict(plane=p,size=size if not p else size//2,prediction=preds[p],dc_q=c["dc_q"],
+            nonzero=[[j,c["coeff"][j]] for j in ac.scan_for(size if not p else size//2) if c["coeff"][j]],
+            sse=c["sse"],sse_dc=c["sse_dc"]) for p,c in enumerate(group)]))
+
+def choose_sb(src,out,cells,g,bx,by,index,native):
+    ac.need(native.geometry==g,"partition native geometry")
+    x,y=2*bx,2*by;trials=[]
+    for split in (False,True):
+        t=Trial(out,cells,g,bx,by,index);t.partition(x,y,64,3 if split else 0)
+        if split:
+            for j in range(2):
+                for i in range(2):
+                    t.partition(x+i,y+j,32,0)
+                    leaf(t,src,native,x+i,y+j,32)
+        else:leaf(t,src,native,x,y,64)
+        bits=rate(t.rows);trials.append(((t.sse+native.rd_lambda*bits,bits,t.sse,int(split)),t))
+    return min(trials,key=lambda q:q[0])[1],tuple(k for k,_ in trials)
+
+def encode_frame(raw,index,native,geometry):
+    w,h=geometry
+    ac.need(geometry in ((192,256),(640,384),(1920,1088)) and len(raw)==w*h*3//2,"aligned adaptive partition geometry")
+    src=(raw[:w*h],raw[w*h:w*h*5//4],raw[w*h*5//4:])
+    out=[bytearray(len(p)) for p in src];cells={};rows=[];blocks=[]
+    for by in range(h//64):
+        for bx in range(w//64):
+            t,costs=choose_sb(src,out,cells,geometry,bx,by,index,native)
+            t.commit();rows.extend(t.rows)
+            blocks.append(dict(x=bx,y=by,split=len(t.leaves)==4,leaves=t.leaves,costs=[list(c) for c in costs]))
+    tile,ledger=ac.entropy(rows,geometry,partition=True)
+    return tile,b"".join(out),dict(blocks=blocks,tile=ledger,partition="adaptive-key-64-32",
+        sse=sum(p["sse"] for b in blocks for leaf in b["leaves"] for p in leaf["planes"]))
+
+def read_coeff(e,p,prof):
+    """Developer arithmetic reader; shared normative context/profile, no RDO."""
+    size=prof["size"];scan=ac.scan_for(size);v=[0]*min(size,32)**2
+    if e.read(prof["skip_cdf"]):return v,(0,0)
+    pt=e.read(prof["eob"])+1
+    ac.need(1<=pt<=5,"EOB point")
+    if pt<=2:n=pt
+    else:
+        n=(1<<(pt-2))+1+(e.read(prof["extra"][str(pt-3)])<<(pt-3))
+        for shift in range(pt-4,-1,-1):n+=e.bit()<<shift
+    ac.need(1<=n<=16,"EOB")
+    for i in range(n-1,-1,-1):
+        pos=scan[i]
+        if i==n-1:m=1+e.read(prof["base_eob"][str(int(i>0))])
+        else:m=e.read(prof["base"][str(ac.coeff_base_context(size,pos,v,prof.get("offset")))])
+        if m==3:
+            ctx=ac.coeff_br_context(pos,v)
+            for _ in range(4):
+                z=e.read(prof["br"][str(ctx)]);m+=z
+                if z<3:break
+        v[pos]=m
+    cat=total=0
+    for i in range(n):
+        pos=scan[i];m=v[pos]
+        if not m:continue
+        if i==0:
+            neg=e.read(C["dc_sign"][str(int(p!=0))][str(prof["sign_ctx"])])
+            cat=1 if neg else 2
+        else:neg=e.bit()
+        if m==15:
+            k=0
+            while not e.bit():
+                k+=1;ac.need(k<=9,"Golomb length")
+            val=1
+            for _ in range(k):val=2*val+e.bit()
+            m=14+val
+        total+=m;v[pos]=-m if neg else m
+    ac.validate_coeff(v,size)
+    return v,(min(total,63),cat)
+
+def parse_key(data,index,inverse,geometry,qindex):
+    from check_wire import Ent
+    w,h=geometry;out=[bytearray(w*h),bytearray(w*h//4),bytearray(w*h//4)]
+    e=Ent(data);cells={};vectors=[];splits=[];sizes=[]
+    def partition(t,x,y,size):
+        a=t.cell(x,y-1);l=t.cell(x-1,y)
+        ctx=int(a is not None and a[0]<size)+2*int(l is not None and l[0]<size)
+        return e.read(T["partition"][str(size)][ctx])
+    def read_leaf(t,x,y,size):
+        a=t.cell(x,y-1);l=t.cell(x-1,y)
+        sc=int(a is not None and a[1])+int(l is not None and l[1])
+        skip=e.read(prior.SKIP[sc]);e.expect(prior.Y,0);e.expect(prior.UV if size==64 else T["uv32"],0)
+        group=[];contexts=[]
+        for p in range(3):
+            n=size if not p else size//2
+            a,l=t.contexts(p,x,y,size//32)
+            v,c=([0]*min(n,32)**2,(0,0)) if skip else read_coeff(e,p,profile(n,p,a,l))
+            px=x*(32 if not p else 16);py=y*(32 if not p else 16)
+            pred=t.prediction(p,px,py,n)
+            # Existing native ordinal domain is per SB/plane; the actual
+            # partition coordinates are recorded separately in the parser.
+            ordinal=index*(w//64)*(h//64)*3+(t.by*(w//64)+t.bx)*3+p
+            r=inverse(dict(size=n,qindex=qindex,ordinal=ordinal,coeff=v,prediction=[pred]*(n*n)))
+            ac.need(r["status"]=="OK" and len(r["recon"])==n*n,"partition inverse")
+            group.append(r);contexts.append(c);vectors.append(v);sizes.append(n)
+        t.commit_leaf(x,y,size,skip,group,contexts)
+    for by in range(h//64):
+        for bx in range(w//64):
+            t=Trial(out,cells,geometry,bx,by,index);x,y=bx*2,by*2
+            z=partition(t,x,y,64);ac.need(z in (0,3),"partition type")
+            splits.append(z==3)
+            if z==3:
+                for j in range(2):
+                    for i in range(2):
+                        ac.need(partition(t,x+i,y+j,32)==0,"partition depth")
+                        read_leaf(t,x+i,y+j,32)
+            else:read_leaf(t,x,y,64)
+            t.commit()
+    e.end()
+    ac.need(e.count<=(w//64)*(h//64)*3457,"partition symbol cap")
+    return b"".join(out),vectors,dict(symbols=e.count,partitions=splits,transform_sizes=sizes)

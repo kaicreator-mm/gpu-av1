@@ -52,6 +52,7 @@ class NativeCPU:
     def set_quantizer(self,qindex):
         require(type(qindex) is int and qindex in range(128,241,16),"qctx3 quantizer")
         self.qindex=qindex
+        self.small_tables=None
         self.rd_lambda=ac.RD_LAMBDA*(AC[qindex]/AC[128])**2
         levels,self.levels,self.basis=self._quant_tables(qindex)
         self.inter_levels={}
@@ -60,19 +61,29 @@ class NativeCPU:
             for q,r in rows:
                 if r not in best or (abs(q),q)<(abs(best[r]),best[r]):best[r]=q
             self.inter_levels[n]=sorted(best.items())
+    @staticmethod
+    @lru_cache(maxsize=8)
+    def _small_quant_tables(qindex):
+        levels=(I*2047)(*(dc.dc(q,16,qindex) for q in range(-1023,1024)))
+        b=[ac.inverse_basis(16,p,qindex) for p in ac.scan_for(16)[1:]]
+        basis=((I*(15*256))(*(v for x in b for v in x)),(L*15)(*(sum(v*v for v in x) for x in b)))
+        return levels,basis
+    def _small(self):
+        if self.small_tables is None:self.small_tables=self._small_quant_tables(self.qindex)
+        return self.small_tables
     def _descriptor(self,b):
         require(type(b) is dict and set(b)=={"size","qindex","ordinal","coeff","prediction"},"descriptor fields")
         n=b["size"];o=b["ordinal"]
-        require(type(n) is int and n in (32,64) and type(b["qindex"]) is int and b["qindex"]==self.qindex
+        require(type(n) is int and n in (16,32,64) and type(b["qindex"]) is int and b["qindex"]==self.qindex
             and type(o) is int and 0<=o<self.max_frames*self.blocks_per_frame,"descriptor profile")
-        require(type(b["coeff"]) is list,"coefficient list");ac.validate_coeff(b["coeff"])
+        require(type(b["coeff"]) is list,"coefficient list");ac.validate_coeff(b["coeff"],n)
         require(type(b["prediction"]) is list and len(b["prediction"])==n*n
             and all(type(x) is int and 0<=x<=255 for x in b["prediction"]),"prediction domain")
     def _dc(self,b):
         n=b["size"];q=b["coeff"][0];p=b["prediction"]
-        r=dc.dc(q,n,self.qindex);d=dc.clip((-1 if q<0 else 1)*((abs(q*DC[self.qindex])&0xffffff)//(2 if n==32 else 4)),-32768,32767)
+        r=dc.dc(q,n,self.qindex);d=dc.clip((-1 if q<0 else 1)*((abs(q*DC[self.qindex])&0xffffff)//(4 if n==64 else 2 if n==32 else 1)),-32768,32767)
         self.calls["dc"]+=1
-        return dict(status="OK",ordinal=b["ordinal"],dequant=[d]+[0]*1023,
+        return dict(status="OK",ordinal=b["ordinal"],dequant=[d]+[0]*(min(n,32)**2-1),
                     residual=[r]*(n*n),recon=[dc.clip(x+r,0,255) for x in p])
     def candidates(self,descriptors):
         require(type(descriptors) is list and 1<=len(descriptors)<=2,"candidate batch bound")
@@ -105,19 +116,19 @@ class NativeCPU:
         return [self._dc(b) for b in descriptors]
     def select_dc(self,n,samples,pred):
         out=I()
-        require(n in (32,64) and len(samples)==n*n and type(pred) is int and 0<=pred<=255,"DC shape")
-        require(self.choose(n,(I*len(samples))(*samples),pred,self.levels[n],C.byref(out))==0,"DC search failed")
+        require(n in (16,32,64) and len(samples)==n*n and type(pred) is int and 0<=pred<=255,"DC shape")
+        require(self.choose(n,(I*len(samples))(*samples),pred,self._small()[0] if n==16 else self.levels[n],C.byref(out))==0,"DC search failed")
         return out.value
     def project_coeff(self,n,samples,recon,dc_q):
-        require(n in (32,64) and len(samples)==len(recon)==n*n,"projection shape")
-        b,norm=self.basis[n];out=(I*15)()
+        require(n in (16,32,64) and len(samples)==len(recon)==n*n,"projection shape")
+        b,norm=self._small()[1] if n==16 else self.basis[n];out=(I*15)()
         require(self.project(n,(I*len(samples))(*samples),(I*len(recon))(*recon),b,norm,out)==0,"projection failed")
-        coeff=[0]*1024;coeff[0]=dc_q
-        for pos,q in zip(ac.SCAN[1:],out):coeff[pos]=q
+        coeff=[0]*min(n,32)**2;coeff[0]=dc_q
+        for pos,q in zip(ac.scan_for(n)[1:],out):coeff[pos]=q
         self.calls["projections"]+=1
         return coeff
     def sse(self,n,samples,recon):
-        require(n in (32,64) and len(samples)==len(recon)==n*n,"SSE shape")
+        require(n in (16,32,64) and len(samples)==len(recon)==n*n,"SSE shape")
         out=L()
         require(self.error(n,(I*len(samples))(*samples),(I*len(recon))(*recon),C.byref(out))==0,"SSE failed")
         return out.value

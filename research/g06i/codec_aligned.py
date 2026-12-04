@@ -48,10 +48,11 @@ def visible_pixels(raw):
         pw,ph=1920//s,1088//s
         out.append(raw[off:off+pw*(1080//s)]);off+=pw*ph
     return b"".join(out)
-def encode(raw,keys,native,motion,visible_geometry=None,directional=False):
+def encode(raw,keys,native,motion,visible_geometry=None,directional=False,adaptive=False):
     geometry=visible_geometry or native.geometry
     need(geometry in PROFILES and (native.geometry==geometry or (geometry==(1920,1080) and native.geometry==(1920,1088))),"geometry")
     internal=native.geometry;edge=geometry==(1920,1080)
+    need(not adaptive or (not edge and not directional),"adaptive key partition requires aligned geometry and DC intra")
     w,h=geometry;frame=w*h*3//2;max_frames=PROFILES[geometry][3]
     need(type(raw) is bytes and len(raw)%frame==0 and 2<=len(raw)//frame<=max_frames,"frame count")
     n=len(raw)//frame
@@ -63,7 +64,12 @@ def encode(raw,keys,native,motion,visible_geometry=None,directional=False):
     for i in range(n):
         src=raw[i*frame:(i+1)*frame];key=i in keys
         if edge:src=edge_pad(src,geometry)
-        if key:tile,y,l=codec.ac.encode_frame(src,i,native,internal,1080 if edge else None,motion if directional else None);header=kh
+        if key:
+            if adaptive:
+                from adaptive_partition import encode_frame
+                tile,y,l=encode_frame(src,i,native,internal)
+            else:tile,y,l=codec.ac.encode_frame(src,i,native,internal,1080 if edge else None,motion if directional else None)
+            header=kh
         else:tile,y,l=motion.frame(src,chain.get(i,chain.generation),i,native,1080 if edge else None);header=ih
         shown=visible_pixels(y) if edge else y
         if edge:y=edge_pad(shown,geometry)

@@ -64,15 +64,20 @@ def load_cdf():
 CDF, CDF_SHA256 = load_cdf()
 
 
-def validate_coeff(coeff):
-    need(len(coeff) == 1024 and all(type(v) is int for v in coeff), "coefficient shape/type")
+def scan_for(size):
+    need(size in (16,32,64),"transform size")
+    return SCAN if size>=32 else [p//32*16+p%32 for p in SCAN]
+
+def validate_coeff(coeff,size=32):
+    scan=scan_for(size);positions=SCAN_SET if size>=32 else frozenset(scan)
+    need(len(coeff) == min(size,32)**2 and all(type(v) is int for v in coeff), "coefficient shape/type")
     need(abs(coeff[0]) <= DC_ABS_MAX, "DC magnitude cap")
-    need(all(abs(coeff[p]) <= AC_ABS_MAX for p in SCAN[1:]), "AC magnitude cap")
-    need(all(v == 0 for p,v in enumerate(coeff) if p not in SCAN_SET), "outside scan prefix")
+    need(all(abs(coeff[p]) <= AC_ABS_MAX for p in scan[1:]), "AC magnitude cap")
+    need(all(v == 0 for p,v in enumerate(coeff) if p not in positions), "outside scan prefix")
 
 
 def try_inverse(size, coeff, prediction, ordinal,qindex=QINDEX):
-    validate_coeff(coeff)
+    validate_coeff(coeff,size)
     result = inverse.inverse({
         "size": size,
         "qindex": qindex,
@@ -94,7 +99,7 @@ def inverse_block(size, coeff, prediction, ordinal,qindex=QINDEX):
 
 @lru_cache(maxsize=256)
 def inverse_basis(size, position,qindex=QINDEX):
-    coeff = [0] * 1024
+    coeff = [0] * min(size,32)**2
     coeff[position] = 32
     prediction = [128] * (size * size)
     result = inverse_block(size, coeff, prediction, 0,qindex)
@@ -238,29 +243,29 @@ def encode_block(src, dst, width, x, y, size, ordinal, rate_context, native=None
     }
 
 
-def coeff_base_context(tx_size, position, quant):
-    row, col = position >> 5, position & 31
+def coeff_base_context(tx_size, position, quant, offset_override=None):
+    stride=min(tx_size,32);row,col=divmod(position,stride)
     offsets = CDF["dct_dct_context"]["sig_ref_diff_offset_2d"]
     magnitude = 0
     for dy, dx in offsets:
         rr, cc = row + dy, col + dx
-        if 0 <= rr < 32 and 0 <= cc < 32:
-            magnitude += min(abs(quant[rr * 32 + cc]), 3)
+        if 0 <= rr < stride and 0 <= cc < stride:
+            magnitude += min(abs(quant[rr * stride + cc]), 3)
     context = min((magnitude + 1) >> 1, 4)
     if row == 0 and col == 0:
         return 0
     key = "coeff_base_ctx_offset_tx64" if tx_size == 64 else "coeff_base_ctx_offset_tx32"
-    offset = CDF["dct_dct_context"][key]
+    offset = CDF["dct_dct_context"][key] if offset_override is None else offset_override
     return context + offset[min(row, 4)][min(col, 4)]
 
 
 def coeff_br_context(position, quant):
-    row, col = position >> 5, position & 31
+    stride=16 if len(quant)==256 else 32;row,col=divmod(position,stride)
     magnitude = 0
     for dy, dx in CDF["dct_dct_context"]["mag_ref_offset_2d"]:
         rr, cc = row + dy, col + dx
-        if 0 <= rr < 32 and 0 <= cc < 32:
-            magnitude += min(quant[rr * 32 + cc], 15)
+        if 0 <= rr < stride and 0 <= cc < stride:
+            magnitude += min(quant[rr * stride + cc], 15)
     magnitude = min((magnitude + 1) >> 1, 6)
     if position == 0:
         return magnitude
@@ -308,17 +313,19 @@ def append_symbol(rows, field, symbol, cdf, frame, x, y, plane=-1,
     ))
 
 
-def encode_txb(coeff, plane, x, y, frame, above_level, left_level, above_dc, left_dc, rows,visible_h4=None):
-    validate_coeff(coeff)
+def encode_txb(coeff, plane, x, y, frame, above_level, left_level, above_dc, left_dc, rows,visible_h4=None,profile=None):
     ptype = 0 if plane == 0 else 1
-    tx_size = 64 if plane == 0 else 32
-    tx_context = 4 if plane == 0 else 3
+    tx_size = (64 if plane == 0 else 32) if profile is None else profile["size"]
+    validate_coeff(coeff,tx_size)
+    scan=scan_for(tx_size)
+    tx_context = tx_size.bit_length()-3
     all_zero = not any(coeff)
     skip_ctx = txb_skip_context(plane, x, above_level, left_level, above_dc, left_dc)
     if plane == 0:
         skip_cdf = CDF["txb_skip"]["y_ctx0"]
     else:
         skip_cdf = CDF["txb_skip"][f"uv_ctx{skip_ctx}"]
+    if profile is not None:skip_ctx,skip_cdf=profile["skip_ctx"],profile["skip_cdf"]
     append_symbol(rows, "all_zero", int(all_zero), skip_cdf, frame, x, y,
                   plane, skip_ctx)
     if all_zero:
@@ -328,10 +335,10 @@ def encode_txb(coeff, plane, x, y, frame, above_level, left_level, above_dc, lef
         left_dc[plane] = 0
         return {"eob": 0, "cul_level": 0, "dc_category": 0, "txb_skip_context": skip_ctx}
 
-    eob = max((i + 1 for i, position in enumerate(SCAN) if coeff[position] != 0), default=0)
+    eob = max((i + 1 for i, position in enumerate(scan) if coeff[position] != 0), default=0)
     need(1 <= eob <= 16, "EOB outside bounded prefix")
     eob_pt = eob if eob < 2 else (eob - 1).bit_length() + 1
-    append_symbol(rows, "eob_pt_1024", eob_pt - 1, CDF["eob_pt_1024"][str(ptype)],
+    append_symbol(rows, "eob_pt_256" if tx_size==16 else "eob_pt_1024", eob_pt - 1, profile["eob"] if profile is not None else CDF["eob_pt_1024"][str(ptype)],
                   frame, x, y, plane, eob_pt - 1)
 
     eob_base = eob_pt if eob_pt < 2 else (1 << (eob_pt - 2)) + 1
@@ -340,7 +347,7 @@ def encode_txb(coeff, plane, x, y, frame, above_level, left_level, above_dc, lef
         remainder = eob - eob_base
         extra_symbol = (remainder >> eob_shift) & 1
         extra_context = eob_pt - 3
-        extra_cdf = CDF["eob_extra"][str(tx_context)][str(ptype)][str(extra_context)]
+        extra_cdf = profile["extra"][str(extra_context)] if profile is not None else CDF["eob_extra"][str(tx_context)][str(ptype)][str(extra_context)]
         append_symbol(rows, "eob_extra", extra_symbol, extra_cdf,
                       frame, x, y, plane, extra_context)
         for i in range(1, max(0, eob_pt - 2)):
@@ -352,21 +359,21 @@ def encode_txb(coeff, plane, x, y, frame, above_level, left_level, above_dc, lef
     # AV1 coefficient magnitude pass is reverse scan order. Quant contains
     # only the base/BR level at this stage, including the capped pre-Golomb
     # value used by later coefficient contexts.
-    quant = [0] * 1024
+    quant = [0] * len(coeff)
     for scan_ordinal in range(eob - 1, -1, -1):
-        position = SCAN[scan_ordinal]
+        position = scan[scan_ordinal]
         magnitude = abs(coeff[position])
         if scan_ordinal == eob - 1:
-            eob_context = 0 if scan_ordinal == 0 else 1 if scan_ordinal <= 128 else 2 if scan_ordinal <= 256 else 3
+            eob_context = 0 if scan_ordinal == 0 else 1 if scan_ordinal <= len(coeff)//8 else 2 if scan_ordinal <= len(coeff)//4 else 3
             symbol = min(magnitude, 3) - 1
-            cdf = CDF["coeff_base_eob"][str(tx_context)][str(ptype)][str(eob_context)]
+            cdf = profile["base_eob"][str(eob_context)] if profile is not None else CDF["coeff_base_eob"][str(tx_context)][str(ptype)][str(eob_context)]
             append_symbol(rows, "coeff_base_eob", symbol, cdf, frame, x, y,
                           plane, eob_context, scan_ordinal, position, magnitude)
             level = symbol + 1
         else:
-            context = coeff_base_context(tx_size, position, quant)
+            context = coeff_base_context(tx_size, position, quant,profile.get("offset") if profile is not None else None)
             symbol = min(magnitude, 3)
-            cdf = CDF["coeff_base"][str(tx_context)][str(ptype)][str(context)]
+            cdf = profile["base"][str(context)] if profile is not None else CDF["coeff_base"][str(tx_context)][str(ptype)][str(context)]
             append_symbol(rows, "coeff_base", symbol, cdf, frame, x, y,
                           plane, context, scan_ordinal, position, magnitude)
             level = symbol
@@ -375,7 +382,7 @@ def encode_txb(coeff, plane, x, y, frame, above_level, left_level, above_dc, lef
             for _ in range(4):
                 context = coeff_br_context(position, quant)
                 br_symbol = min(max(magnitude - level, 0), 3)
-                cdf = CDF["coeff_br"][str(ptype)][str(context)]
+                cdf = profile["br"][str(context)] if profile is not None else CDF["coeff_br"][str(ptype)][str(context)]
                 append_symbol(rows, "coeff_br", br_symbol, cdf, frame, x, y,
                               plane, context, scan_ordinal, position, level)
                 level += br_symbol
@@ -387,13 +394,13 @@ def encode_txb(coeff, plane, x, y, frame, above_level, left_level, above_dc, lef
     cul_level = 0
     dc_category = 0
     for scan_ordinal in range(eob):
-        position = SCAN[scan_ordinal]
+        position = scan[scan_ordinal]
         level = quant[position]
         q = coeff[position]
         if level:
             sign = int(q < 0)
             if scan_ordinal == 0:
-                context = dc_sign_context(plane, x, above_dc, left_dc,visible_h4)
+                context = profile["sign_ctx"] if profile is not None else dc_sign_context(plane, x, above_dc, left_dc,visible_h4)
                 cdf = CDF["dc_sign"][str(ptype)][str(context)]
                 append_symbol(rows, "dc_sign", sign, cdf, frame, x, y,
                               plane, context, scan_ordinal, position, level)
@@ -450,11 +457,15 @@ def estimate_txb_bits(coeff, plane, bx, by, frame, above_level, left_level, abov
                for row,cdf in rows)
 
 
-def entropy(rows,geometry=(192,256),motion=False):
+def entropy(rows,geometry=(192,256),motion=False,partition=False):
     need(geometry in ((192,256),(640,384),(1920,1088)), "entropy geometry")
     symbol_cap,tile_cap=((52680,85607) if motion else (51780,84145)) if geometry==(640,384) else (MAX_SYMBOLS_PER_FRAME,MAX_TILE_BYTES)
     if geometry==(1920,1088):
         symbol_cap=510*(878 if motion else 863);tile_cap=(15+13*symbol_cap+7)//8
+    if partition:
+        # At most four leaves per SB, each with three sparse TXBs.
+        symbol_cap=(geometry[0]//64)*(geometry[1]//64)*4*864+geometry[0]//64*(geometry[1]//64)
+        tile_cap=(15+13*symbol_cap+7)//8
     need(len(rows) <= symbol_cap, "symbol cap")
     lo, rng, loaded = 0, 32768, 15
     for row, cdf in rows:

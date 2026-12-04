@@ -13,7 +13,7 @@ def clip(x,lo,hi):return max(lo,min(hi,x))
 def dc(q,n,qindex=128):
     from inverse_scalar import DC
     need(type(qindex) is int and 1<=qindex<=255,"DC qindex")
-    d=clip((-1 if q<0 else 1)*((abs(q*DC[qindex])&0xffffff)//(2 if n==32 else 4)),-32768,32767)
+    d=clip((-1 if q<0 else 1)*((abs(q*DC[qindex])&0xffffff)//(4 if n==64 else 2 if n==32 else 1)),-32768,32767)
     return round2(round2(round2(round2(d*2896,12),2)*2896,12),4)
 LEVELS={n:[(q,dc(q,n)) for q in range(-1023,1024)] for n in (32,64)}
 def block(src,dst,w,x,y,n):
