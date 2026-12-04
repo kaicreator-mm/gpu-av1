@@ -14,10 +14,11 @@ def rate(cdf,s):
     return -math.log2((cdf[s]-(cdf[s-1] if s else 0))/32768.0)
 
 class MotionEncoder:
-    def __init__(self,library=None,search_provider=None,fast_anchor=False,compact=False,radius=16,rd_zero=False):
+    def __init__(self,library=None,search_provider=None,fast_anchor=False,compact=False,radius=16,rd_zero=False,half=False):
         ac.need((library is None)!=(search_provider is None),"choose exactly one motion backend")
         ac.need(radius in (16,32),"search radius")
-        self.rd_zero=rd_zero;self.radius=radius;self.search_provider=search_provider;self.search_metrics=[];self.fast_anchor=fast_anchor;self.compact=compact
+        ac.need(not half or not hasattr(search_provider,"prepare"),"half-pel requires CPU residual path")
+        self.half=half;self.rd_zero=rd_zero;self.radius=radius;self.search_provider=search_provider;self.search_metrics=[];self.fast_anchor=fast_anchor;self.compact=compact
         if search_provider is not None:return
         self.lib=C.CDLL(str(library))
         self.search=self.lib.search_hier32 if radius==32 else self.lib.search_top2
@@ -93,13 +94,16 @@ class MotionEncoder:
         ac.need(geometry in ((192,256),(640,384),(1920,1088)),"motion profile")
         ac.need(visible_height is None or (geometry==(1920,1088) and visible_height==1080),"visible motion height")
         candidates=self.candidates(raw,reference,geometry)
+        if self.half:
+            from subpel import refine
+            candidates=[(mv.ZERO,refine(native,raw,reference,geometry,i%cols,i//cols,c[1],self.radius,visible_height)) if len(c)==2 else c for i,c in enumerate(candidates)]
         batch=self.search_provider.prepare(candidates) if hasattr(self.search_provider,"prepare") else None
         rows=[];blocks=[];out=bytearray(width*height*3//2);committed={}
         above=[[0]*cols for _ in range(3)];ad=[[0]*cols for _ in range(3)];askip=[0]*cols
         for by in range(rows_count):
             left=[0]*3;ld=[0]*3;lskip=0
             for bx in range(cols):
-                info=mv.stack(committed,bx,by,geometry,ordered_local=True,radius=self.radius);sc=askip[bx]+lskip
+                info=mv.stack(committed,bx,by,geometry,ordered_local=True,radius=self.radius,half=self.half);sc=askip[bx]+lskip
                 best=None
                 for mode_index,vector in enumerate(candidates[by*cols+bx]):
                     mode_rows=mv.mode_symbols(info,vector)
@@ -113,7 +117,7 @@ class MotionEncoder:
                         offsets=[off+(by*n+j)*w+bx*n for j in range(n)]
                         if batch is None:
                             src=[v for i in offsets for v in raw[i:i+n]]
-                            pred=[v for i in offsets for v in reference[i+dy*w+dx:i+dy*w+dx+n]]
+                            pred=native.predict_subpel(reference,geometry,p,bx,by,vector,visible_height) if self.half else [v for i in offsets for v in reference[i+dy*w+dx:i+dy*w+dx+n]]
                             planes.append(self.plane_candidates(native,src,pred,n,p,bx,by,index,above,left,ad,ld,geometry,visible_h4))
                         else:
                             pred=b"".join(reference[i+dy*w+dx:i+dy*w+dx+n] for i in offsets)

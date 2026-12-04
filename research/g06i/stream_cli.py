@@ -59,7 +59,8 @@ def groups(n,gop):
         need(2<=k<=gop,"short group")
         yield k;n-=k
 
-def stream(input_path,out_dir,geometry,gop,native,motion,cubin=None,batch=False,radius=16,rd_zero=False,directional=False,target_bps=None):
+def stream(input_path,out_dir,geometry,gop,native,motion,cubin=None,batch=False,radius=16,rd_zero=False,directional=False,target_bps=None,half=False):
+    need(not half or not batch,"half-pel CPU residual only")
     frame=geometry[0]*geometry[1]*3//2;size=input_path.stat().st_size
     count=size//frame
     need(size%frame==0 and 2<=count<=0xffffffff,"raw frame count")
@@ -82,7 +83,7 @@ def stream(input_path,out_dir,geometry,gop,native,motion,cubin=None,batch=False,
                     guard.gpu_snapshot()
                 if rc:native.set_quantizer(rc.q)
                 qindex=native.qindex;group_bits=0
-                v,y,l,m=execute(raw,(0,),native,motion,cubin,batch=batch,visible_geometry=geometry,radius=radius,rd_zero=rd_zero,directional=directional)
+                v,y,l,m=execute(raw,(0,),native,motion,cubin,batch=batch,visible_geometry=geometry,radius=radius,rd_zero=rd_zero,directional=directional,half=half)
                 need(len(y)==k*frame,"GOP reconstruction")
                 pos=32
                 for i in range(k):
@@ -103,7 +104,7 @@ def stream(input_path,out_dir,geometry,gop,native,motion,cubin=None,batch=False,
                 number+=1
                 print("GOP",number,"frames",state.index,"/",count,flush=True)
             need(src.read(1)==b"" and state.index==count,"input changed")
-        report=dict(schema="gpu-av1-file-stream-v1",geometry=geometry,frames=count,groups=number,gop=gop,radius=radius,rd_zero=rd_zero,directional=directional,
+        report=dict(schema="gpu-av1-file-stream-v1",geometry=geometry,frames=count,groups=number,gop=gop,half_pel=half,radius=radius,rd_zero=rd_zero,directional=directional,
             input_sha256=ih.hexdigest(),ivf_sha256=vh.hexdigest(),recon_sha256=rh.hexdigest(),
             wall_ms=(time.perf_counter()-start)*1000,level=state.receipt(),
             target_bps=target_bps,scope="bounded closed GOP file stream, repeated sequence header, global 30fps IVF timestamps and conservative resource-availability model; not open-GOP/live")
@@ -117,15 +118,16 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--input",type=Path,required=True);p.add_argument("--out-dir",type=Path,required=True)
     p.add_argument("--geometry",choices=("640x384","1920x1080","1920x1088"),required=True)
-    p.add_argument("--qindex",type=int,choices=range(128,241,16),default=128);p.add_argument("--target-bps",type=int);p.add_argument("--directional-intra",action="store_true");p.add_argument("--rd-zero",action="store_true");p.add_argument("--radius",type=int,choices=(16,32),default=16);p.add_argument("--gop",type=int,default=4);p.add_argument("--gpu",action="store_true");p.add_argument("--gpu-residual",action="store_true")
+    p.add_argument("--half-pel",action="store_true");p.add_argument("--qindex",type=int,choices=range(128,241,16),default=128);p.add_argument("--target-bps",type=int);p.add_argument("--directional-intra",action="store_true");p.add_argument("--rd-zero",action="store_true");p.add_argument("--radius",type=int,choices=(16,32),default=16);p.add_argument("--gop",type=int,default=4);p.add_argument("--gpu",action="store_true");p.add_argument("--gpu-residual",action="store_true")
     a=p.parse_args();geometry=tuple(map(int,a.geometry.split("x")))
     need(os.sched_getaffinity(0)=={0},"CPU0")
     need(not a.gpu_residual or a.gpu,"GPU residual requires GPU")
+    need(not a.half_pel or not a.gpu_residual,"half-pel CPU residual only")
     if a.gpu:bounded_gpu();guard.gpu_snapshot()
     with tempfile.TemporaryDirectory(prefix="gpu-av1-stream-build-") as b:
         lib,motion,cubin=build(Path(b)/"build",a.gpu,a.gpu_residual)
         internal=(1920,1088) if geometry==(1920,1080) else geometry
         native=NativeCPU(lib,internal,max_frames=PROFILES[geometry][3],qindex=a.qindex)
-        print(json.dumps(stream(a.input,a.out_dir,geometry,a.gop,native,motion,cubin,a.gpu_residual,a.radius,a.rd_zero,a.directional_intra,a.target_bps)),flush=True)
+        print(json.dumps(stream(a.input,a.out_dir,geometry,a.gop,native,motion,cubin,a.gpu_residual,a.radius,a.rd_zero,a.directional_intra,a.target_bps,a.half_pel)),flush=True)
     signal.setitimer(signal.ITIMER_REAL,0)
 if __name__=="__main__":main()

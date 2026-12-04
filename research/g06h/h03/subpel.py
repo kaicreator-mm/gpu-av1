@@ -1,0 +1,56 @@
+"""Unscaled 8-bit EIGHTTAP prediction and local half-pel refinement.
+
+MV coordinates are eighth-luma units, plane offsets are sixteenth samples.
+Only full nominal SB geometry and the existing 1080 padded edge are supported.
+"""
+TAPS=(
+ (0,0,0,128,0,0,0,0),(0,2,-6,126,8,-2,0,0),
+ (0,2,-10,122,18,-4,0,0),(0,2,-12,116,28,-8,2,0),
+ (0,2,-14,110,38,-10,2,0),(0,2,-14,102,48,-12,2,0),
+ (0,2,-16,94,58,-12,2,0),(0,2,-14,84,66,-12,2,0),
+ (0,2,-14,76,76,-14,2,0),(0,2,-12,66,84,-14,2,0),
+ (0,2,-12,58,94,-16,2,0),(0,2,-12,48,102,-14,2,0),
+ (0,2,-10,38,110,-14,2,0),(0,2,-8,28,116,-12,2,0),
+ (0,0,-4,18,122,-10,2,0),(0,0,-2,8,126,-6,2,0))
+def plane_params(geometry,p,bx,by,vector,visible_height=None):
+    w,h=geometry;scale=1 if p==0 else 2;n=64//scale
+    off=(0,w*h,w*h*5//4)[p];pw=w//scale;ph=(visible_height or h)//scale
+    return off,pw,ph,bx*n,by*n,n,vector[1]*2//scale,vector[0]*2//scale
+
+def scalar(ref,geometry,p,bx,by,vector,visible_height=None):
+    off,w,h,x,y,n,dx,dy=plane_params(geometry,p,bx,by,vector,visible_height)
+    ix,fx=divmod(dx,16);iy,fy=divmod(dy,16)
+    clip=lambda v,m:max(0,min(m-1,v))
+    tmp=[]
+    for j in range(n+7):
+        row=off+clip(y+iy+j-3,h)*w
+        tmp.append([(sum(c*ref[row+clip(x+ix+i+k-3,w)] for k,c in enumerate(TAPS[fx]) if c)+4)//8 for i in range(n)])
+    return [max(0,min(255,(sum(c*tmp[j+k][i] for k,c in enumerate(TAPS[fy]) if c)+1024)//2048))
+        for j in range(n) for i in range(n)]
+
+def refine(native,raw,ref,geometry,bx,by,seed,radius,visible_height=None):
+    import mv_contract as mv
+    w,h=geometry;source=[]
+    for p in range(3):
+        off,pw,_,x,y,n,_,_=plane_params(geometry,p,bx,by,mv.ZERO,visible_height)
+        source.append(b"".join(raw[off+(y+j)*pw+x:off+(y+j)*pw+x+n] for j in range(n)))
+    scores={}
+    def score(v):
+        if v not in scores:
+            s=0
+            for p,n in enumerate((64,32,32)):
+                pred=native.predict_subpel(ref,geometry,p,bx,by,v,visible_height)
+                s+=native.byte_sse(n,source[p],pred)
+            scores[v]=(s,abs(v[0])+abs(v[1]),v[0],v[1])
+        return scores[v]
+    best=seed
+    # Refine both coarse nonzero and zero basins, then return one best
+    # nonzero candidate; GLOBALMV remains an explicit separate RD option.
+    for center in (seed,mv.ZERO):
+        current=center
+        for step in (8,4):
+            candidates=[(current[0]+dy,current[1]+dx) for dy in (-step,0,step) for dx in (-step,0,step)]
+            valid=[v for v in candidates if v!=mv.ZERO and mv.legal(v,bx,by,w,h,radius,half=True)]
+            if valid:current=min(valid,key=score)
+            if current!=mv.ZERO and score(current)<score(best):best=current
+    return best

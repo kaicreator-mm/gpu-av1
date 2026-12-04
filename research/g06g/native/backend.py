@@ -193,3 +193,23 @@ class NativeCPU:
         result=L()
         require(fn(n,bytes(src),bytes(pred),C.byref(result))==0 and 0<=result.value<=n*n*65025,"byte SSE result")
         return result.value
+
+    def predict_subpel(self,ref,geometry,p,bx,by,vector,visible_height=None):
+        from subpel import plane_params
+        import mv_contract as mv
+        require(geometry==self.geometry and p in (0,1,2) and type(ref) is bytes
+            and len(ref)==geometry[0]*geometry[1]*3//2,"subpel frame")
+        require(visible_height is None or (geometry==(1920,1088) and visible_height==1080),"subpel visible geometry")
+        require(type(bx) is int and type(by) is int and 0<=bx<geometry[0]//64 and 0<=by<geometry[1]//64
+            and mv.legal(vector,bx,by,*geometry,32,half=True),"subpel block/vector")
+        off,w,h,x,y,n,dx,dy=plane_params(geometry,p,bx,by,vector,visible_height)
+        fn=getattr(self,"_predict_subpel",None)
+        if fn is None:
+            fn=self.lib.predict_subpel
+            fn.argtypes=[C.c_void_p,I,I,I,I,I,I,I,I,C.c_void_p];fn.restype=C.c_int
+            self._predict_subpel=fn
+        # Retain the immutable full reference for the duration of the call.
+        ptr=C.cast(C.c_char_p(ref),C.c_void_p).value
+        out=C.create_string_buffer(n*n)
+        require(fn(ptr+off,w,h,w,x,y,n,dx,dy,out)==0,"subpel prediction")
+        return list(out.raw)
