@@ -1,0 +1,81 @@
+{
+  "input_sha256": "83cbf23962f5787746d00f2bf19853af52afcf058bc58e15c8b06e441ad201ca",
+  "rows": [
+    {
+      "bytes": 2879,
+      "dual_decoder_exact": true,
+      "frames": 3,
+      "ivf_sha256": "8b135312e7fa0de475286944302a794a626ee9acd364995074a992e46d9b8014",
+      "j": 32940146,
+      "limits": {
+        "display_rate": 7372800,
+        "max_decode_rate": 10454400,
+        "peak_buffer_bits": 22488,
+        "peak_pool": 3
+      },
+      "max_motion": 16,
+      "metrics": {
+        "device": null,
+        "search": [
+          {
+            "output_sha256": "910b59ef45df640a4e6e2c33726ec1e0e939527c4fd51c9040a089b996d451d5",
+            "reference_sha256": "bce1fecf1fd66ec116481149385965a5e095a3ffc25f0560984a6cc7f2daeb2a",
+            "source_sha256": "3fb8f578d7791f8847706ebc91bb2978a136fa4aba0c411d2d0ab7d18afddcf5",
+            "wall_ms": 31.613648869097233
+          },
+          {
+            "output_sha256": "5e9b0de227f26f65d925205168467d8ceb7910156e1ecaa6ed1b06df6ee20675",
+            "reference_sha256": "127d152451814e35fa6dddde13a17ffa1cc8104f8f1f64fe79f08b3985dfd672",
+            "source_sha256": "1487ea07730db81b51d163c9ef7d975bf0ea996c25f4190b791f53d6a8421086",
+            "wall_ms": 31.511107459664345
+          }
+        ],
+        "wall_ms": 3259.2565519735217
+      },
+      "nonzero": 56,
+      "radius": 16,
+      "recon_sha256": "b18cfa503f9875fa62cea2f07148251fd5a21056bc416e100beb66cd77f27446",
+      "sse": 29992050,
+      "wide": 0
+    },
+    {
+      "bytes": 2190,
+      "dual_decoder_exact": true,
+      "frames": 3,
+      "ivf_sha256": "75256d78bc7362abb5631db05ab68289e65e0f9b420c80bfe1636011fc2be5ae",
+      "j": 28220643,
+      "limits": {
+        "display_rate": 7372800,
+        "max_decode_rate": 10454400,
+        "peak_buffer_bits": 16976,
+        "peak_pool": 3
+      },
+      "max_motion": 32,
+      "metrics": {
+        "device": null,
+        "search": [
+          {
+            "output_sha256": "44bd01793c2c3a1ee2f87b747157d2aa4a0dcef42fb35d970ce7badc4b1c71d3",
+            "reference_sha256": "bce1fecf1fd66ec116481149385965a5e095a3ffc25f0560984a6cc7f2daeb2a",
+            "source_sha256": "3fb8f578d7791f8847706ebc91bb2978a136fa4aba0c411d2d0ab7d18afddcf5",
+            "wall_ms": 32.97111298888922
+          },
+          {
+            "output_sha256": "971cb46a3b9d4ab538c4b839451da1e98aeab59685da1c986cc96f05b0da9c0b",
+            "reference_sha256": "d859ca5808f8497955750115f3931ae51cddfac5e0aaf6e9536b45dae990166e",
+            "source_sha256": "1487ea07730db81b51d163c9ef7d975bf0ea996c25f4190b791f53d6a8421086",
+            "wall_ms": 31.27792663872242
+          }
+        ],
+        "wall_ms": 2984.6985461190343
+      },
+      "nonzero": 110,
+      "radius": 32,
+      "recon_sha256": "b0699aa97c286912fcc237408e513e7d72e190d8eebb42a410a6acf36f09e02f",
+      "sse": 25978083,
+      "wide": 100
+    }
+  ],
+  "schema": "gpu-av1-hier32-v1",
+  "scope": "controlled reconstructed-source translation, even integer displacement, +/-32 coarse step4 and local step2, optional profile, not real-corpus quality"
+}
