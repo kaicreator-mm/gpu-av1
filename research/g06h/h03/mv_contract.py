@@ -13,20 +13,21 @@ BIT=tuple(v*128 for v in (136,140,148,160,176,192,224,234,234,240))
 ZERO=(0,0)
 def need(ok,msg):
     if not ok:raise ValueError(msg)
-def legal(mv,x,y,w,h):
+def legal(mv,x,y,w,h,radius=16):
     return (type(mv) is tuple and len(mv)==2 and
-        all(type(v) is int and -128<=v<=128 and v%16==0 for v in mv) and
+        all(type(v) is int and -8*radius<=v<=8*radius and v%16==0 for v in mv) and
         0<=64*x+mv[1]//8<=w-64 and 0<=64*y+mv[0]//8<=h-64)
 
-def stack(committed,x,y,geometry=(192,256),ordered_local=False):
+def stack(committed,x,y,geometry=(192,256),ordered_local=False,radius=16):
     """Exact specialization of find_mv_stack, sections 7.10.2.2–14.
     Explicit complete raster prefix required, no missing or speculative state.
     """
     need(geometry in ((192,256),(640,384),(1920,1088)),"geometry")
+    need(radius in (16,32),"motion radius")
     w,h=geometry;cols,rows=w//64,h//64
     need(type(x) is int and type(y) is int and 0<=x<cols and 0<=y<rows,"block")
     def valid_neighbor(cx,cy,mode,mv):
-        need(mode in ("GLOBALMV","NEWMV") and legal(mv,cx,cy,w,h) and
+        need(mode in ("GLOBALMV","NEWMV") and legal(mv,cx,cy,w,h,radius) and
             ((mode=="GLOBALMV" and mv==ZERO) or (mode=="NEWMV" and mv!=ZERO)),"neighbor domain")
     if ordered_local:
         need(len(committed)==y*cols+x and (x,y) not in committed,"ordered local prefix")
@@ -75,7 +76,7 @@ def stack(committed,x,y,geometry=(192,256),ordered_local=False):
     # Stack clamp margin = MV_BORDER + 64*8 = 640; legal stored
     # vectors magnitude <=128 cannot hit the extended-frame bounds.
     pred=ordered[0] if num else ZERO
-    return dict(geometry=geometry,xy=(x,y),num=num,nearest=len(nearest),stack=ordered+([ZERO]*(2-num) if num<2 else []),
+    return dict(**({"radius":radius} if radius!=16 else {}),geometry=geometry,xy=(x,y),num=num,nearest=len(nearest),stack=ordered+([ZERO]*(2-num) if num<2 else []),
         weights=[weights[mv] for mv in ordered],new_count=new_count,close_matches=close_matches,
         total_matches=close_matches,new_ctx=(0 if not close_matches else (3 if close_matches==1 else 5)-int(new_count>0)),
         zero_ctx=0,drl=drl,pred=pred,scans=scans)
@@ -84,8 +85,8 @@ def symbol(field,val,cdf,context):
     return dict(field=field,value=val,cdf=cdf,context=context)
 def binary(field,val,c,ctx):
     return symbol(field,val,(c,32768),ctx)
-def component(delta,axis):
-    need(type(delta) is int and delta and abs(delta)<=256 and delta%16==0 and axis in (0,1),"component")
+def component(delta,axis,radius=16):
+    need(type(delta) is int and delta and abs(delta)<=16*radius and delta%16==0 and axis in (0,1),"component")
     m=abs(delta);cls=max(0,(m-1).bit_length()-4)
     rows=[binary("mv_sign",int(delta<0),16384,(0,axis)),symbol("mv_class",cls,CLASS,(0,axis))]
     if cls==0:
@@ -102,13 +103,13 @@ def mode_symbols(info,mv):
     """Symbols after fixed is_inter/single_ref; RefMvIdx=0 only.
     GLOBALMV identity is zero. Nonzero NEWMV may have zero differential.
     """
-    need(legal(mv,*info["xy"],*info["geometry"]),"selected MV")
+    need(legal(mv,*info["xy"],*info["geometry"],info.get("radius",16)),"selected MV")
     ctx=info["new_ctx"]
     if mv==ZERO:return [binary("new_mv",1,NEW[ctx],ctx),binary("zero_mv",0,2175,0)]
     rows=[binary("new_mv",0,NEW[ctx],ctx)]
     if info["num"]>1:rows.append(binary("drl_mode",0,DRL[info["drl"][0]],info["drl"][0]))
     dy,dx=(a-b for a,b in zip(mv,info["pred"]))
     rows.append(symbol("mv_joint",2*int(dy!=0)+int(dx!=0),JOINT,0))
-    if dy:rows.extend(component(dy,0))
-    if dx:rows.extend(component(dx,1))
+    if dy:rows.extend(component(dy,0,info.get("radius",16)))
+    if dx:rows.extend(component(dx,1,info.get("radius",16)))
     return rows

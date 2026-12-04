@@ -7,10 +7,11 @@ import time
 from driver import Device,I,F,failure_receipt
 
 class ResidentMotion:
-    def __init__(self,cubin,geometry,max_batches=3):
+    def __init__(self,cubin,geometry,max_batches=3,radius=16):
         if geometry not in ((192,256),(640,384),(1920,1088)):raise ValueError("unsupported codec geometry")
         if type(max_batches) is not int or not 1<=max_batches<=(7 if geometry==(640,384) else 3):raise ValueError("batch bound")
-        self.max_batches=max_batches
+        if radius not in (16,32):raise ValueError("radius")
+        self.radius=radius;self.max_batches=max_batches
         self.geometry=geometry;self.w,self.h=geometry
         self.sb=self.w//64*(self.h//64);self.grid=self.sb*289
         self.frame_bytes=self.w*self.h*3//2
@@ -19,8 +20,10 @@ class ResidentMotion:
         t=time.perf_counter()
         try:
             self.d=Device(cubin);d=self.d
-            self.stream=d.stream();self.score=d.function("score");self.reduce=d.function("reduce")
+            self.stream=d.stream();self.score=d.function("coarse32" if radius==32 else "score");self.reduce=d.function("coarse_reduce32" if radius==32 else "reduce")
+            self.fine=d.function("fine32") if radius==32 else None
             self.scratch=max(d.scratch_bound(self.score,self.grid,128),d.scratch_bound(self.reduce,self.sb,1))
+            if self.fine:self.scratch=max(self.scratch,d.scratch_bound(self.fine,self.sb,128))
             d.guard_scratch(self.scratch,sum(self.sizes))
             self.ps=d.reserve(self.sizes);self.events=[d.event() for _ in range(3)]
         except BaseException as primary:
@@ -37,9 +40,10 @@ class ResidentMotion:
             d.upload(ps[0],raw);d.upload(ps[1],ref)
             upload=(time.perf_counter()-t)*1000;u=time.perf_counter()
             d.record(e[0],self.stream)
-            d.invoke(self.score,self.grid,128,[ps[0],ps[1],ps[2],I(self.w),I(self.h),I(16)],self.stream)
+            d.invoke(self.score,self.grid,128,[ps[0],ps[1],ps[2],I(self.w),I(self.h),I(self.radius)],self.stream)
             d.record(e[1],self.stream)
-            d.invoke(self.reduce,self.sb,1,[ps[2],ps[3],I(16)],self.stream)
+            d.invoke(self.reduce,self.sb,1,[ps[2],ps[3],I(self.radius)],self.stream)
+            if self.fine:d.invoke(self.fine,self.sb,128,[ps[0],ps[1],ps[3],I(self.w),I(self.h)],self.stream)
             d.record(e[2],self.stream);d.event_sync(e[2])
             wait=(time.perf_counter()-u)*1000
             values=[]

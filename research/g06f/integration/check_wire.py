@@ -140,7 +140,7 @@ def coeff(e,plane,a,l,visible_h4=None):
             m=14+val
         ck(m<=(1023 if i==0 else 63),'coefficient cap');total+=m;q[pos]=-m if neg else m
     return q,(min(total,63),cat)
-def parse_tile(b,typ,dc_only,ref,index,inverse,geometry=(192,256),motion=False,visible_height=None):
+def parse_tile(b,typ,dc_only,ref,index,inverse,geometry=(192,256),motion=False,visible_height=None,radius=16):
     if motion:
         import mv_contract as mv
         committed={};motion_rows=[]
@@ -155,7 +155,7 @@ def parse_tile(b,typ,dc_only,ref,index,inverse,geometry=(192,256),motion=False,v
                 e.expect((806,32768),1)
                 for i in (0,2,3):e.expect((R[rc][i],32768),0)
                 if motion:
-                    info=mv.stack(committed,bx,by,geometry,ordered_local=True)
+                    info=mv.stack(committed,bx,by,geometry,ordered_local=True,radius=radius)
                     if e.read((NEW[info["new_ctx"]],32768)):
                         e.expect((2175,32768),0);vector=(0,0);mode="GLOBALMV"
                     else:
@@ -164,7 +164,7 @@ def parse_tile(b,typ,dc_only,ref,index,inverse,geometry=(192,256),motion=False,v
                         joint=e.read(mv.JOINT);delta=[0,0]
                         for axis,mask in ((0,2),(1,1)):
                             if joint&mask:
-                                neg=e.read((16384,32768));cls=e.read(mv.CLASS);ck(cls<=4,"MV class")
+                                neg=e.read((16384,32768));cls=e.read(mv.CLASS);ck(cls<=(5 if radius==32 else 4),"MV class")
                                 if cls==0:
                                     d=e.read((216*128,32768));e.expect(mv.FR0[d],3);mag=d*8+8
                                 else:
@@ -172,7 +172,7 @@ def parse_tile(b,typ,dc_only,ref,index,inverse,geometry=(192,256),motion=False,v
                                     e.expect(mv.FR,3);mag=(2<<(cls+2))+8*(d+1)
                                 delta[axis]=-mag if neg else mag
                         vector=tuple(a+b for a,b in zip(info["pred"],delta))
-                        ck(vector!=(0,0) and mv.legal(vector,bx,by,W,H),"NEWMV domain")
+                        ck(vector!=(0,0) and mv.legal(vector,bx,by,W,H,radius),"NEWMV domain")
                     committed[bx,by]=(mode,vector)
                     motion_rows.append(dict(x=bx,y=by,mode=mode,mv=list(vector),pred_mv=list(info["pred"]),new_ctx=info["new_ctx"]))
                 else:
@@ -206,7 +206,7 @@ def parse_tile(b,typ,dc_only,ref,index,inverse,geometry=(192,256),motion=False,v
     if motion and typ:stats['motion']=motion_rows
     ck(e.count<=(510*(878 if typ and motion else 863) if geometry==(1920,1088) else (52680 if typ and motion else 51780) if geometry==(640,384) else 1020+48 if typ and dc_only else 10536 if typ and motion else 10356 if typ else 12000),'symbol cap')
     return bytes(out),vec,stats
-def parse(v,mode,inverse,geometry=(192,256),max_frames=4):
+def parse(v,mode,inverse,geometry=(192,256),max_frames=4,radius=16):
     ck(geometry in ((192,256),(640,384),(1920,1088),(1920,1080)),'geometry')
     edge=geometry==(1920,1080);internal=(1920,1088) if edge else geometry
     large=geometry==(640,384);hd=geometry in ((1920,1088),(1920,1080));W,H=geometry
@@ -229,7 +229,7 @@ def parse(v,mode,inverse,geometry=(192,256),max_frames=4):
         typ=hdr(obs[-2][1]);ck(t or typ==0,'first key');ck(mode!='f01' or typ==0,'F01 all key')
         if typ:ck(all(s is not None for s in slots[:7]) and slots[0]==t-1,'reference slot')
         ref=decoded[slots[0]] if typ else None
-        rec,vec,stats=parse_tile(obs[-1][1],typ,mode not in ('f01','mixed','inter-ac','motion') or (mode=='mixed' and typ==1),ref,t,inverse,internal,motion=mode=='motion',visible_height=1080 if edge else None)
+        rec,vec,stats=parse_tile(obs[-1][1],typ,mode not in ('f01','mixed','inter-ac','motion') or (mode=='mixed' and typ==1),ref,t,inverse,internal,motion=mode=='motion',visible_height=1080 if edge else None,radius=radius)
         ck(len(obs[-1][1])<=((15+13*510*(878 if typ and mode=='motion' else 863)+7)//8 if hd else (85607 if typ and mode=='motion' else 84145) if large else 2048 if typ and mode not in ('inter-ac','motion') else 65536),'tile bytes')
         # Annex A: 49152 luma, display rate 1474560; resource availability decode rate 5529600.
         related=sum(o[2] for o in obs if o[0] in (3,4,5,6));compressed=related-128

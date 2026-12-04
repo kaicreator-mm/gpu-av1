@@ -14,12 +14,13 @@ def rate(cdf,s):
     return -math.log2((cdf[s]-(cdf[s-1] if s else 0))/32768.0)
 
 class MotionEncoder:
-    def __init__(self,library=None,search_provider=None,fast_anchor=False,compact=False):
+    def __init__(self,library=None,search_provider=None,fast_anchor=False,compact=False,radius=16):
         ac.need((library is None)!=(search_provider is None),"choose exactly one motion backend")
-        self.search_provider=search_provider;self.search_metrics=[];self.fast_anchor=fast_anchor;self.compact=compact
+        ac.need(radius in (16,32),"search radius")
+        self.radius=radius;self.search_provider=search_provider;self.search_metrics=[];self.fast_anchor=fast_anchor;self.compact=compact
         if search_provider is not None:return
         self.lib=C.CDLL(str(library))
-        self.search=self.lib.search_top2
+        self.search=self.lib.search_hier32 if radius==32 else self.lib.search_top2
         self.search.argtypes=[C.c_void_p,C.c_void_p,C.c_int,C.c_int,C.c_int,C.POINTER(C.c_int64)]
         self.search.restype=C.c_int
 
@@ -30,7 +31,7 @@ class MotionEncoder:
         t=time.perf_counter()
         if self.search_provider is None:
             a=C.create_string_buffer(raw);b=C.create_string_buffer(ref);out=(C.c_int64*(6*count_blocks))()
-            ac.need(self.search(a,b,w,h,16,out)==0,"native motion search failed")
+            ac.need(self.search(a,b,w,h,self.radius,out)==0,"native motion search failed")
             data=bytes(out)
         else:data=self.search_provider(raw,ref,geometry)
         ac.need(type(data) is bytes and len(data)==48*count_blocks,"motion output length")
@@ -41,10 +42,11 @@ class MotionEncoder:
         for i in range(count_blocks):
             z,valid,dx,dy,e,count=out[i*6:i*6+6]
             x,y=i%cols,i//cols
-            expected=(1+min(16,64*x)//2+min(16,w-64*(x+1))//2)*(1+min(16,64*y)//2+min(16,h-64*(y+1))//2)
+            r=self.radius;step=r//8
+            expected=(1+min(r,64*x)//step+min(r,w-64*(x+1))//step)*(1+min(r,64*y)//step+min(r,h-64*(y+1))//step)
             ac.need(0<=z<=399513600 and valid==int(expected>1) and count==expected,"motion count/zero")
             m=(8*dy,8*dx)
-            if valid:ac.need(m!=mv.ZERO and mv.legal(m,x,y,w,h) and 0<=e<=399513600,"motion nonzero")
+            if valid:ac.need(m!=mv.ZERO and mv.legal(m,x,y,w,h,self.radius) and 0<=e<=399513600,"motion nonzero")
             else:ac.need((m,e)==(mv.ZERO,-1),"motion sentinel")
             result.append((mv.ZERO,m) if valid else (mv.ZERO,))
         return result
@@ -97,7 +99,7 @@ class MotionEncoder:
         for by in range(rows_count):
             left=[0]*3;ld=[0]*3;lskip=0
             for bx in range(cols):
-                info=mv.stack(committed,bx,by,geometry,ordered_local=True);sc=askip[bx]+lskip
+                info=mv.stack(committed,bx,by,geometry,ordered_local=True,radius=self.radius);sc=askip[bx]+lskip
                 best=None
                 for mode_index,vector in enumerate(candidates[by*cols+bx]):
                     mode_rows=mv.mode_symbols(info,vector)

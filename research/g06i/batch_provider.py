@@ -11,8 +11,8 @@ CHUNK=32
 def need(ok,msg):
     if not ok:raise RuntimeError(msg)
 class BatchMotion(ResidentMotion):
-    def __init__(self,cubin,geometry,native,max_batches):
-        super().__init__(cubin,geometry,max_batches)
+    def __init__(self,cubin,geometry,native,max_batches,radius=16):
+        super().__init__(cubin,geometry,max_batches,radius)
         self.pending=False;self.residual_metrics=[]
         try:
             d=self.d;self.propose=d.function("propose");self.reconstruct=d.function("reconstruct")
