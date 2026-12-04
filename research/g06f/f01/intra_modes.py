@@ -1,0 +1,30 @@
+"""Restricted DC/V/H key-frame mode tables; AV1 spec 4f2ff415...,
+10.additional.tables.md Default_Intra_Frame_Y_Mode_Cdf (first 3x3),
+Default_Uv_Mode_Cfl_Not_Allowed_Cdf (first 3), Default_Angle_Delta_Cdf.
+Only zero angle delta and DC chroma, with existing SB64/TX64Y/TX32UV.
+"""
+Y=(
+ ((15588,17027,19338,20218,20682,21110,21825,23244,24189,28165,29093,30466,32768),
+  (12016,18066,19516,20303,20719,21444,21888,23032,24434,28658,30172,31409,32768),
+  (10052,10771,22296,22788,23055,23239,24133,25620,26160,29336,29929,31567,32768)),
+ ((10023,19585,20848,21440,21832,22760,23089,24023,25381,29014,30482,31436,32768),
+  (5983,24099,24560,24886,25066,25795,25913,26423,27610,29905,31276,31794,32768),
+  (7444,12781,20177,20728,21077,21607,22170,23405,24469,27915,29090,30492,32768)),
+ ((12613,13591,21383,22004,22312,22577,23401,25055,25729,29538,30305,32077,32768),
+  (9687,13470,18506,19230,19604,20147,20695,22062,23219,27743,29211,30907,32768),
+  (6183,6505,26024,26252,26366,26434,27082,28354,28555,30467,30794,32086,32768)))
+UV=((22631,24152,25378,25661,25986,26520,27055,27923,28244,30059,30941,31961,32768),
+ (9513,26881,26973,27046,27118,27664,27739,27824,28359,29505,29800,31796,32768),
+ (9845,9915,28663,28704,28757,28780,29198,29822,29854,30764,31777,32029,32768))
+ANGLE=((2180,5032,7567,22776,26989,30217,32768),(2301,5608,8801,23487,26974,30330,32768))
+def symbols(mode,above,left):
+    rows=[("y_mode",mode,Y[above][left])]
+    if mode:rows.append(("angle_delta_y",3,ANGLE[mode-1]))
+    rows.append(("uv_mode",0,UV[mode]))
+    return rows
+def predict(dst,width,x,y,mode,visible_height=None):
+    if mode==1 and y:
+        return list(dst[(y-1)*width+x:(y-1)*width+x+64])*64
+    if mode==2 and x:
+        return [dst[(min(y+j,visible_height-1) if visible_height is not None else y+j)*width+x-1] for j in range(64) for _ in range(64)]
+    raise ValueError("directional prediction requires its reference edge")

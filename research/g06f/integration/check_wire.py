@@ -140,14 +140,17 @@ def coeff(e,plane,a,l,visible_h4=None):
             m=14+val
         ck(m<=(1023 if i==0 else 63),'coefficient cap');total+=m;q[pos]=-m if neg else m
     return q,(min(total,63),cat)
-def parse_tile(b,typ,dc_only,ref,index,inverse,geometry=(192,256),motion=False,visible_height=None,radius=16):
+def parse_tile(b,typ,dc_only,ref,index,inverse,geometry=(192,256),motion=False,visible_height=None,radius=16,directional=False):
     if motion:
         import mv_contract as mv
         committed={};motion_rows=[]
     W,H=geometry;cols,rows=W//64,H//64;N=W*H*3//2
     e=Ent(b);above=[[(0,0)]*cols for _ in range(3)];askip=[0]*cols;out=bytearray(N);vec=[];stats={'mixed':0,'high_mixed':0,'max_dc':0,'max_ac':0,'eob':0,'nonzero':0}
+    amode=[0]*cols;intra=[]
+    if directional:
+        import intra_modes as im
     for by in range(rows):
-        left=[(0,0)]*3;lskip=0
+        left=[(0,0)]*3;lskip=0;lmode=0
         for bx in range(cols):
             e.expect(P,0);skip=e.read(S[askip[bx]+lskip]);askip[bx]=lskip=skip
             if typ:
@@ -178,7 +181,15 @@ def parse_tile(b,typ,dc_only,ref,index,inverse,geometry=(192,256),motion=False,v
                 else:
                     vector=(0,0)
                     e.expect((NEW[(0,3,5)[neighbors]],32768),1);e.expect((2175,32768),0)
-            else:e.expect(Y,0);e.expect(UV,0)
+            else:
+                if directional:
+                    ym=e.read(im.Y[amode[bx]][lmode]);ck(ym in (0,1,2),"key mode")
+                    if ym:
+                        ck((ym==1 and by>0) or (ym==2 and bx>0),"key directional edge")
+                        e.expect(im.ANGLE[ym-1],3)
+                    e.expect(im.UV[ym],0);amode[bx]=lmode=ym
+                    intra.append(ym)
+                else:ym=0;e.expect(Y,0);e.expect(UV,0)
             for plane,n in enumerate((64,32,32)):
                 vh=visible_height//(1 if plane==0 else 2) if visible_height is not None else None
                 h4=min(n,vh-by*n)//4 if vh is not None else None
@@ -197,16 +208,19 @@ def parse_tile(b,typ,dc_only,ref,index,inverse,geometry=(192,256),motion=False,v
                 else:
                     side=list(out[start-w:start-w+n]) if by else []
                     if bx:side.extend(out[start+min(j,vh-by*n-1)*w-1] if vh is not None else out[start+j*w-1] for j in range(n))
-                    pred=[(sum(side)+len(side)//2)//len(side) if side else 128]*(n*n)
+                    if directional and plane==0 and ym==1:pred=list(out[start-w:start-w+n])*n
+                    elif directional and plane==0 and ym==2:pred=[out[start+min(j,vh-by*n-1)*w-1] if vh is not None else out[start+j*w-1] for j in range(n) for _ in range(n)]
+                    else:pred=[(sum(side)+len(side)//2)//len(side) if side else 128]*(n*n)
                 v=inverse(dict(size=n,qindex=128,ordinal=index*cols*rows*3+len(vec),coeff=q,prediction=pred))
                 ck(v['status']=='OK','independent inverse status')
                 for j in range(n):out[start+j*w:start+j*w+n]=bytes(v['recon'][j*n:(j+1)*n])
                 vec.append(q)
     e.end();stats['symbols']=e.count
     if motion and typ:stats['motion']=motion_rows
+    if directional and not typ:stats['intra_modes']=intra
     ck(e.count<=(510*(878 if typ and motion else 863) if geometry==(1920,1088) else (52680 if typ and motion else 51780) if geometry==(640,384) else 1020+48 if typ and dc_only else 10536 if typ and motion else 10356 if typ else 12000),'symbol cap')
     return bytes(out),vec,stats
-def parse(v,mode,inverse,geometry=(192,256),max_frames=4,radius=16):
+def parse(v,mode,inverse,geometry=(192,256),max_frames=4,radius=16,directional=False):
     ck(geometry in ((192,256),(640,384),(1920,1088),(1920,1080)),'geometry')
     edge=geometry==(1920,1080);internal=(1920,1088) if edge else geometry
     large=geometry==(640,384);hd=geometry in ((1920,1088),(1920,1080));W,H=geometry
@@ -229,7 +243,7 @@ def parse(v,mode,inverse,geometry=(192,256),max_frames=4,radius=16):
         typ=hdr(obs[-2][1]);ck(t or typ==0,'first key');ck(mode!='f01' or typ==0,'F01 all key')
         if typ:ck(all(s is not None for s in slots[:7]) and slots[0]==t-1,'reference slot')
         ref=decoded[slots[0]] if typ else None
-        rec,vec,stats=parse_tile(obs[-1][1],typ,mode not in ('f01','mixed','inter-ac','motion') or (mode=='mixed' and typ==1),ref,t,inverse,internal,motion=mode=='motion',visible_height=1080 if edge else None,radius=radius)
+        rec,vec,stats=parse_tile(obs[-1][1],typ,mode not in ('f01','mixed','inter-ac','motion') or (mode=='mixed' and typ==1),ref,t,inverse,internal,motion=mode=='motion',visible_height=1080 if edge else None,radius=radius,directional=directional)
         ck(len(obs[-1][1])<=((15+13*510*(878 if typ and mode=='motion' else 863)+7)//8 if hd else (85607 if typ and mode=='motion' else 84145) if large else 2048 if typ and mode not in ('inter-ac','motion') else 65536),'tile bytes')
         # Annex A: 49152 luma, display rate 1474560; resource availability decode rate 5529600.
         related=sum(o[2] for o in obs if o[0] in (3,4,5,6));compressed=related-128

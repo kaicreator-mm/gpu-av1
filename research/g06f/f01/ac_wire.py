@@ -505,7 +505,7 @@ def entropy(rows,geometry=(192,256),motion=False):
     }
 
 
-def encode_frame(raw, frame_index, native=None, geometry=(192,256),visible_height=None):
+def encode_frame(raw, frame_index, native=None, geometry=(192,256),visible_height=None,directional=None):
     need(geometry in ((192,256),(640,384),(1920,1088)), "key geometry")
     w,h=geometry;cols,rows_count=w//64,h//64
     need(visible_height is None or (geometry==(1920,1088) and visible_height==1080),"visible height")
@@ -517,6 +517,10 @@ def encode_frame(raw, frame_index, native=None, geometry=(192,256),visible_heigh
     above_level = [[0] * cols for _ in range(3)]
     above_dc = [[0] * cols for _ in range(3)]
     above_skip = [0] * cols
+    above_mode = [0] * cols
+    if directional is not None:
+        import intra_modes as im
+        need(native is not None,"directional native backend")
     rows = []
     blocks = []
 
@@ -525,6 +529,7 @@ def encode_frame(raw, frame_index, native=None, geometry=(192,256),visible_heigh
         left_level = [0] * 3
         left_dc = [0] * 3
         left_skip = 0
+        left_mode = 0
         for bx in range(cols):
             plane_blocks = []
             for plane in range(3):
@@ -539,8 +544,42 @@ def encode_frame(raw, frame_index, native=None, geometry=(192,256),visible_heigh
                                                   x, y, size, ordinal,
                                                   (plane,bx,by,frame_index,above_level,left_level,above_dc,left_dc,h4),native,vh))
 
-            block_skip = int(not any(any(block["coeff"]) for block in plane_blocks))
             skip_context = above_skip[bx] + left_skip
+            y_mode=0
+            if directional is not None:
+                # The original DC path is an exact candidate. Chroma stays DC.
+                # Compare actual context-dependent mode/skip/coeff signal rates;
+                # candidates are local and never change neighbouring pixels.
+                base=plane_blocks[0];x=bx*64;y=by*64
+                samples=[v for j in range(64) for v in src[0][(y+j)*w+x:(y+j)*w+x+64]]
+                h4=min(64,visible_height-y)//4 if visible_height is not None else None
+                uv_zero=not any(any(b["coeff"]) for b in plane_blocks[1:])
+                uv_bits=sum(b["estimated_txb_bits"] for b in plane_blocks[1:])
+                def cost(mode,c,bits):
+                    skip=int(uv_zero and not any(c["coeff"]))
+                    signals=im.symbols(mode,above_mode[bx],left_mode)
+                    def rate(cdf,s):return -math.log2((cdf[s]-(cdf[s-1] if s else 0))/32768.0)
+                    rate_bits=rate(prior.SKIP[skip_context],skip)+sum(rate(cdf,s) for _,s,cdf in signals)
+                    if not skip:rate_bits+=uv_bits+bits
+                    return (c["sse"]+RD_LAMBDA*rate_bits,rate_bits,c["sse"],mode,tuple(c["coeff"][p] for p in sorted(SCAN)))
+                best=(cost(0,base,base["estimated_txb_bits"]),0,base)
+                for mode,avail in ((1,by>0),(2,bx>0)):
+                    if not avail:continue
+                    pred=im.predict(out[0],w,x,y,mode,visible_height)
+                    for c in directional.plane_candidates(native,samples,pred,64,0,bx,by,frame_index,
+                            above_level,left_level,above_dc,left_dc,geometry,h4):
+                        key=cost(mode,c,c["bits"])
+                        if key<best[0]:
+                            v=c["coeff"];eob=max((i+1 for i,p in enumerate(SCAN) if v[p]),default=0)
+                            best=(key,mode,dict(coeff=v,prediction=sha(bytes(pred)),dc_q=c["dc_q"],
+                                nonzero=[[p,v[p]] for p in SCAN if v[p]],eob=eob,sse_dc=c["sse_dc"],
+                                estimated_txb_bits=c["bits"],rejected_mixed=0,sse=c["sse"],
+                                ac_improved=c["sse"]<c["sse_dc"] and eob>1,recon=c["recon"]))
+                _,y_mode,plane_blocks[0]=best
+                if y_mode:
+                    for j in range(64):
+                        out[0][(y+j)*w+x:(y+j)*w+x+64]=bytes(plane_blocks[0]["recon"][j*64:(j+1)*64])
+            block_skip = int(not any(any(block["coeff"]) for block in plane_blocks))
 
             def add(field, symbol, cdf, context=0):
                 append_symbol(rows, field, symbol, cdf, frame_index, bx, by,
@@ -548,8 +587,12 @@ def encode_frame(raw, frame_index, native=None, geometry=(192,256),visible_heigh
 
             add("partition", 0, prior.PART)
             add("skip", block_skip, prior.SKIP[skip_context], skip_context)
-            add("y_mode", 0, prior.Y)
-            add("uv_mode", 0, prior.UV)
+            if directional is None:
+                add("y_mode", 0, prior.Y)
+                add("uv_mode", 0, prior.UV)
+            else:
+                for field,value,cdf in im.symbols(y_mode,above_mode[bx],left_mode):add(field,value,cdf)
+            above_mode[bx]=left_mode=y_mode
             above_skip[bx] = left_skip = block_skip
 
             txb_reports = []
@@ -568,6 +611,7 @@ def encode_frame(raw, frame_index, native=None, geometry=(192,256),visible_heigh
             blocks.append({
                 "x": bx,
                 "y": by,
+                **({"y_mode":y_mode} if directional is not None else {}),
                 "skip": block_skip,
                 "skip_context": skip_context,
                 "planes": [

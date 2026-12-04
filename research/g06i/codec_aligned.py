@@ -48,7 +48,7 @@ def visible_pixels(raw):
         pw,ph=1920//s,1088//s
         out.append(raw[off:off+pw*(1080//s)]);off+=pw*ph
     return b"".join(out)
-def encode(raw,keys,native,motion,visible_geometry=None):
+def encode(raw,keys,native,motion,visible_geometry=None,directional=False):
     geometry=visible_geometry or native.geometry
     need(geometry in PROFILES and (native.geometry==geometry or (geometry==(1920,1080) and native.geometry==(1920,1088))),"geometry")
     internal=native.geometry;edge=geometry==(1920,1080)
@@ -63,7 +63,7 @@ def encode(raw,keys,native,motion,visible_geometry=None):
     for i in range(n):
         src=raw[i*frame:(i+1)*frame];key=i in keys
         if edge:src=edge_pad(src,geometry)
-        if key:tile,y,l=codec.ac.encode_frame(src,i,native,internal,1080 if edge else None);header=kh
+        if key:tile,y,l=codec.ac.encode_frame(src,i,native,internal,1080 if edge else None,motion if directional else None);header=kh
         else:tile,y,l=motion.frame(src,chain.get(i,chain.generation),i,native,1080 if edge else None);header=ih
         shown=visible_pixels(y) if edge else y
         if edge:y=edge_pad(shown,geometry)

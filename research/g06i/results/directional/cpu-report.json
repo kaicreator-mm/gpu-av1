@@ -1,0 +1,215 @@
+{
+  "rows": [
+    {
+      "case": "vertical",
+      "input_sha256": "223fcabefd8f1a29a7ffc14d06edbdd5ad44cf892955a393e899323eb84497bd",
+      "variants": {
+        "baseline": {
+          "bytes": 3668,
+          "dual_decoder_exact": true,
+          "ivf_sha256": "269e9865fe87ce244729a0e01c3b6a785e496e1e6f1addb870a89aec6a3e838f",
+          "j": 158024369,
+          "key_sse": 87686918,
+          "limits": {
+            "display_rate": 7372800,
+            "max_decode_rate": 10454400,
+            "peak_buffer_bits": 28896,
+            "peak_pool": 2
+          },
+          "metrics": {
+            "device": null,
+            "search": [
+              {
+                "output_sha256": "0359105c88936947a7421e6b7593e57290f8485938a1b6bd52f50a27593ec9c4",
+                "reference_sha256": "0cac2797b3da5c9833c1c4a98b449a37c14a48db0fd98fa72ad4357f608c7ff3",
+                "source_sha256": "06301748bece5436242c22eedda9586c3bd0f77b9317f6230c660976f141d087",
+                "wall_ms": 29.789138585329056
+              }
+            ],
+            "wall_ms": 2495.788211002946
+          },
+          "modes": [
+            60,
+            0,
+            0
+          ],
+          "recon_sha256": "d66d975891f707710c670136ccf0422d119571f6d09f7bdcf4704aa19b348b2d",
+          "sse": 154268337
+        },
+        "directional": {
+          "bytes": 3041,
+          "dual_decoder_exact": true,
+          "ivf_sha256": "a800bd4cf271e615505b2af6e45a368902c973904afe8e68b8f5d12181582680",
+          "j": 142058449,
+          "key_sse": 72051078,
+          "limits": {
+            "display_rate": 7372800,
+            "max_decode_rate": 10454400,
+            "peak_buffer_bits": 23880,
+            "peak_pool": 2
+          },
+          "metrics": {
+            "device": null,
+            "search": [
+              {
+                "output_sha256": "ab8be6985c55d72fa35727776af1a5de3188d44f0cd791572ce2aafab516ae38",
+                "reference_sha256": "ced7575db1fdfb38ab8455b99aa123f6798ea81a042dcc51b5d618a15be8882b",
+                "source_sha256": "06301748bece5436242c22eedda9586c3bd0f77b9317f6230c660976f141d087",
+                "wall_ms": 31.329180113971233
+              }
+            ],
+            "wall_ms": 2749.5755814015865
+          },
+          "modes": [
+            10,
+            50,
+            0
+          ],
+          "recon_sha256": "6562de9aa0671694ada01c7dfbb00474a0e3d3a565d0edc386a4c1d009082120",
+          "sse": 138944465
+        }
+      }
+    },
+    {
+      "case": "horizontal",
+      "input_sha256": "9997e1ea534e1ede0d267f1cfc69818715b25156b48dfa8bb7e11d2d714a0d1b",
+      "variants": {
+        "baseline": {
+          "bytes": 3497,
+          "dual_decoder_exact": true,
+          "ivf_sha256": "7824e4e9b00db6a07516f36d91db17c1b8ef3ef8e429266e7c34875d050729eb",
+          "j": 174170933,
+          "key_sse": 95953094,
+          "limits": {
+            "display_rate": 7372800,
+            "max_decode_rate": 10454400,
+            "peak_buffer_bits": 27528,
+            "peak_pool": 2
+          },
+          "metrics": {
+            "device": null,
+            "search": [
+              {
+                "output_sha256": "7793c5342a7c74038f72d2eb40e6ffc716643fff325285f4bacd7920e0adcac2",
+                "reference_sha256": "2b5ceab8a08fdcdaf73e095d7b4277dbc6d97b88bc5add1e2f05b7a32d64f99a",
+                "source_sha256": "1c71f4cdfb690eac6d94d5f65b71e7f028a441f58583924fccd83984b687a9b2",
+                "wall_ms": 30.701265670359135
+              }
+            ],
+            "wall_ms": 2546.9832494854927
+          },
+          "modes": [
+            60,
+            0,
+            0
+          ],
+          "recon_sha256": "82e2c9e06de8d7d67c1773bef1de6d75d29b642c12b89e1801d423c1d3a4c676",
+          "sse": 170590005
+        },
+        "directional": {
+          "bytes": 2883,
+          "dual_decoder_exact": true,
+          "ivf_sha256": "05a2ff97afdd45dc0319ccee60704d56f857dc6822e5bc76b7355f6b7e4636c1",
+          "j": 159298701,
+          "key_sse": 80267206,
+          "limits": {
+            "display_rate": 7372800,
+            "max_decode_rate": 10454400,
+            "peak_buffer_bits": 22616,
+            "peak_pool": 2
+          },
+          "metrics": {
+            "device": null,
+            "search": [
+              {
+                "output_sha256": "d6d382256b7b1176f712ee336440f3a8dc1b35fa2e671bfc8f668dbadbf05711",
+                "reference_sha256": "9092ec18349eaddfdaf0b30cbf222f4a875db7958526ef5c7bb15aa3f48fff2b",
+                "source_sha256": "1c71f4cdfb690eac6d94d5f65b71e7f028a441f58583924fccd83984b687a9b2",
+                "wall_ms": 30.348019674420357
+              }
+            ],
+            "wall_ms": 2628.9559369906783
+          },
+          "modes": [
+            6,
+            0,
+            54
+          ],
+          "recon_sha256": "d06c2e233a03ebbddc8059a2e8a0baa751f6efd2cc79d47f5bac8195fdae88bb",
+          "sse": 156346509
+        }
+      }
+    },
+    {
+      "case": "independent",
+      "input_sha256": "549be192473be2dd5678122ccbea7e43e73a8f295f018d351ba9ec048a7ee2fe",
+      "variants": {
+        "baseline": {
+          "bytes": 1863,
+          "dual_decoder_exact": true,
+          "ivf_sha256": "755efd52483fb24ed9b42deb0a7aae63c2851b8d42e1cdfeacc175e6fdc46dd9",
+          "j": 43153209,
+          "key_sse": 24214503,
+          "limits": {
+            "display_rate": 7372800,
+            "max_decode_rate": 10454400,
+            "peak_buffer_bits": 14456,
+            "peak_pool": 2
+          },
+          "metrics": {
+            "device": null,
+            "search": [
+              {
+                "output_sha256": "ad9dfb674d446ba8005830fabe6c2686d7bdc9a8f43863677ab9221590ce012f",
+                "reference_sha256": "bce1fecf1fd66ec116481149385965a5e095a3ffc25f0560984a6cc7f2daeb2a",
+                "source_sha256": "6f8fdbb54bfdd5e65089a93f2e3022feb52a7b05a7c752ed0f87daf668459e86",
+                "wall_ms": 30.324344523251057
+              }
+            ],
+            "wall_ms": 2308.7368374690413
+          },
+          "modes": [
+            60,
+            0,
+            0
+          ],
+          "recon_sha256": "ec5772c3c2431ca53b7c6bb41eb935320466d4718991b60db4b3bbc8de0f0534",
+          "sse": 41245497
+        },
+        "directional": {
+          "bytes": 1821,
+          "dual_decoder_exact": true,
+          "ivf_sha256": "46141d509f77f37a1867aab414a14e722717775e6444ee47163a2b70b530beaf",
+          "j": 42066546,
+          "key_sse": 23151175,
+          "limits": {
+            "display_rate": 7372800,
+            "max_decode_rate": 10454400,
+            "peak_buffer_bits": 14120,
+            "peak_pool": 2
+          },
+          "metrics": {
+            "device": null,
+            "search": [
+              {
+                "output_sha256": "98b1aa7421bf8fdaf26a6b4174aa598a179822d5abc4b57d7459c18eccd4be91",
+                "reference_sha256": "c4fc9c616e734bb931c02f170edb9c54d0c074fc32e127ae9ea8d6e5148ff030",
+                "source_sha256": "6f8fdbb54bfdd5e65089a93f2e3022feb52a7b05a7c752ed0f87daf668459e86",
+                "wall_ms": 30.245652422308922
+              }
+            ],
+            "wall_ms": 2662.4261597171426
+          },
+          "modes": [
+            21,
+            9,
+            30
+          ],
+          "recon_sha256": "ef9c7a722c80d4e4c8b74b17bf2b8dbc2b665d9070c0dfd953bc060c1322ae2d",
+          "sse": 40201842
+        }
+      }
+    }
+  ],
+  "scope": "actual DC/V/H luma intra, zero angle, chroma DC, fixed SB64, synthetic tests, optional"
+}
