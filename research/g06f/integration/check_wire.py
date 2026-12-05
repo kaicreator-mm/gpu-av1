@@ -253,7 +253,7 @@ def parse(v,mode,inverse,geometry=(192,256),max_frames=4,radius=16,directional=F
         if (adaptive and not typ) or (adaptive_inter and typ):
             ck(not edge and (typ or not directional),"aligned adaptive partition")
             from adaptive_partition import parse_key
-            rec,vec,stats=parse_key(obs[-1][1],t,inverse,internal,qindex,ref,partition_motion and bool(typ),radius)
+            rec,vec,stats=parse_key(obs[-1][1],t,inverse,internal,qindex,ref,partition_motion and bool(typ),radius,half and bool(typ))
         else:
             rec,vec,stats=parse_tile(obs[-1][1],typ,mode not in ('f01','mixed','inter-ac','motion') or (mode=='mixed' and typ==1),ref,t,inverse,internal,motion=mode=='motion',visible_height=1080 if edge else None,radius=radius,directional=directional,qindex=qindex,half=half)
         if (adaptive and not typ) or (adaptive_inter and typ):

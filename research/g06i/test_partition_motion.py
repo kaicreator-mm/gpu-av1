@@ -10,14 +10,17 @@ G=(640,384)
 def source(g):
     w,h=g
     return b"".join(bytes(40+(x*17+y*13+(x//11)*31+(y//7)*23+p*19)%176 for y in range(h//s) for x in range(w//s)) for p,s in enumerate((1,2,2)))
-def shifted(ref,g,choices):
+def shifted(ref,g,choices,half=False):
     w,h=g;out=bytearray(len(ref))
     for y in range(h//32):
         for x in range(w//32):
             v=choices(x,y)
             for p,s in enumerate((1,2,2)):
                 n=32//s;pw=w//s;off=(0,w*h,w*h*5//4)[p]
-                pred=ap.reference_prediction(ref,g,p,x*n,y*n,n,v)
+                if half:
+                    from subpel import partition_scalar
+                    pred=partition_scalar(ref,g,p,x,y,32,v)
+                else:pred=ap.reference_prediction(ref,g,p,x*n,y*n,n,v)
                 for j in range(n):
                     pos=off+(y*n+j)*pw+x*n
                     out[pos:pos+n]=bytes(pred[j*n:(j+1)*n])
@@ -61,7 +64,7 @@ class Units(unittest.TestCase):
     def test_incompatible(self):
         with self.assertRaisesRegex(RuntimeError,"requires adaptive inter"):
             execute(None,None,None,None,partition_motion=True)
-def smoke(out,bin_dir,filtered=False):
+def smoke(out,bin_dir,filtered=False,half=False):
     out.mkdir(parents=True,exist_ok=False);lib,motion,_=build(out/"build");n=NativeCPU(lib,G,max_frames=8,qindex=160)
     w,h=G
     # Broad structured texture that survives sparse key reconstruction.
@@ -73,19 +76,22 @@ def smoke(out,bin_dir,filtered=False):
         ref=deblock.apply(ref,G,[b["split"] for b in key["blocks"]],32,24,2)
     def choices(x,y):
         if (x//2+y//2)%3==0:return mv.ZERO
-        dy=16 if y<h//32-1 else -16;dx=32 if x<w//32-1 else -32
+        dy=(12 if half else 16)*(1 if y<h//32-1 else -1);dx=(28 if half else 32)*(1 if x<w//32-1 else -1)
         return (dy,dx if x%2 else -dx) if 0<x<w//32-1 else (dy,dx)
-    src=raw+shifted(ref,G,choices)
-    opts=dict(adaptive=True,adaptive_inter=True,partition_motion=True,rd_zero=True,**filters)
+    src=raw+shifted(ref,G,choices,half)
+    opts=dict(adaptive=True,adaptive_inter=True,partition_motion=True,rd_zero=True,half=half,**filters)
     v,y,l,m=execute(src,(0,),n,motion,**opts)
     f=out/"motion.ivf";f.write_bytes(v)
-    rec,fs,_=check_wire.parse(v,"motion",lambda b:n.candidates([b])[0],G,max_frames=8,qindex=160,**{k:opts[k] for k in ("adaptive","adaptive_inter","partition_motion")},**filters)
+    rec,fs,_=check_wire.parse(v,"motion",lambda b:n.candidates([b])[0],G,max_frames=8,qindex=160,**{k:opts[k] for k in ("adaptive","adaptive_inter","partition_motion","half")},**filters)
     need(rec==y,"internal pixels")
     if filtered:
         need(l["frames"][0]["deblock"]["reference_sha256"]==sha(ref)==l["frames"][1]["reference_sha256"],"filtered motion reference")
     leaves=[leaf for b in l["frames"][1]["blocks"] for leaf in b["leaves"]]
     count=sum(leaf["mv"]!=[0,0] for leaf in leaves);split=sum(b["split"] for b in l["frames"][1]["blocks"])
     need(split>0 and count>0 and any(leaf["size"]==32 and leaf["mv"]!=[0,0] for leaf in leaves),"nonzero child coverage")
+    fractional=sum(any(v%8 for v in leaf["mv"]) for leaf in leaves)
+    if half:
+        need(fractional>0 and any(leaf["size"]==32 and any(v%8 for v in leaf["mv"]) for leaf in leaves),"fractional child coverage")
     for a,b in zip(leaves,fs[1]["stats"]["partition_motion"]):
         need(all(a[k]==b[k] for k in ("x","y","size","mv","pred_mv","new_ctx")),"motion syntax parity")
     print("WIRE",len(v),"split",split,"nonzero",count,flush=True)
@@ -96,11 +102,12 @@ def smoke(out,bin_dir,filtered=False):
         if data!=y:print("MISMATCH",exe,next((i for i,(a,b) in enumerate(zip(data,y)) if a!=b),None),flush=True)
         need(data==y,"decoder "+exe)
     report=dict(geometry=G,qindex=160,split_sbs=split,nonzero_leaves=count,bytes=len(v),input_sha256=sha(src),ivf_sha256=sha(v),recon_sha256=sha(y),dual_decoder_exact=True)
+    if half:report.update(half_pel=True,fractional_leaves=fractional)
     (out/"report.json").write_text(json.dumps(report,sort_keys=True,indent=2)+"\n")
     print("REPORT",report,flush=True)
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--native",type=Path);p.add_argument("--out",type=Path);p.add_argument("--bin-dir",type=Path)
-    p.add_argument("--deblock",action="store_true")
+    p.add_argument("--deblock",action="store_true");p.add_argument("--half-pel",action="store_true")
     a=p.parse_args()
     if a.native:LIB=a.native;unittest.main(argv=[sys.argv[0]],verbosity=2)
-    else:smoke(a.out,a.bin_dir,a.deblock)
+    else:smoke(a.out,a.bin_dir,a.deblock,a.half_pel)

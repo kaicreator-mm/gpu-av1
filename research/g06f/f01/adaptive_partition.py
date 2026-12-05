@@ -110,7 +110,7 @@ def candidates(native,src,pred,n,p,x,y,index,ordinal,prof,rd_zero=False):
     ac.need(choices,"no residual candidate")
     return choices
 
-def inter_mode_rows(x,y,index,info=None,vector=mv.ZERO,radius=16):
+def inter_mode_rows(x,y,index,info=None,vector=mv.ZERO,radius=16,half=False):
     # All already decoded blocks in this frame are single-LAST GLOBALMV.
     # Immediate above and left matches determine NewMvContext (0/3/5).
     rc=2 if x or y else 1;nc=(0,3,5)[int(x>0)+int(y>0)]
@@ -122,7 +122,7 @@ def inter_mode_rows(x,y,index,info=None,vector=mv.ZERO,radius=16):
         add(rows,"new_mv",1,(mv.NEW[nc],32768),index,x,y,nc)
         add(rows,"zero_mv",0,(2175,32768),index,x,y)
     else:
-        for r in pm.symbols(info,vector,radius):
+        for r in pm.symbols(info,vector,radius,half):
             add(rows,r["field"],r["value"],r["cdf"],index,x,y,r["context"] if type(r["context"]) is int else r["context"][1])
     return rows
 
@@ -132,7 +132,7 @@ def reference_prediction(ref,g,p,x,y,n,vector=mv.ZERO):
     x+=vector[1]//(8*scale);y+=vector[0]//(8*scale)
     return [v for j in range(n) for v in ref[off+(y+j)*pw+x:off+(y+j)*pw+x+n]]
 
-def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radius=16):
+def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radius=16,half=False):
     k=size//32;a=t.cell(x,y-1);l=t.cell(x-1,y)
     sc=int(a is not None and a[1])+int(l is not None and l[1])
     w=t.g[0];i=t.index
@@ -142,12 +142,16 @@ def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radi
     if info is not None:
         v,_=native.partition_search(search_raw,reference,x,y,size,radius)
         vectors.append(v)
+        if half:
+            from subpel import refine_partition
+            refined=refine_partition(native,search_raw,reference,t.g,x,y,size,v,radius)
+            if refined!=v:vectors.append(refined)
     def evaluate(vector):
         groups=[];preds=[]
         for p in range(3):
             n=size if not p else size//2;pw=w if not p else w//2
             px=x*(32 if not p else 16);py=y*(32 if not p else 16)
-            pred=t.prediction(p,px,py,n) if reference is None else reference_prediction(reference,t.g,p,px,py,n,vector)
+            pred=t.prediction(p,px,py,n) if reference is None else native.predict_partition(reference,t.g,p,x,y,size,vector) if half and any(v%16 for v in vector) else reference_prediction(reference,t.g,p,px,py,n,vector)
             preds.append(pred if type(pred) is int else hashlib.sha256(bytes(pred)).hexdigest())
             a,l=t.contexts(p,x,y,k)
             samples=[v for j in range(n) for v in src[p][(py+j)*pw+px:(py+j)*pw+px+n]]
@@ -158,7 +162,7 @@ def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radi
             if reference is None:
                 add(rows,"y_mode",0,prior.Y,i,x,y)
                 add(rows,"uv_mode",0,prior.UV if size==64 else T["uv32"],i,x,y)
-            else:rows.extend(inter_mode_rows(x,y,i,info,vector,radius))
+            else:rows.extend(inter_mode_rows(x,y,i,info,vector,radius,half))
             return rows
         h=[headers(0),headers(1)];hr=[rate(r) for r in h]
         def score(g):
@@ -183,7 +187,7 @@ def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radi
             nonzero=[[j,c["coeff"][j]] for j in ac.scan_for(size if not p else size//2) if c["coeff"][j]],
             sse=c["sse"],sse_dc=c["sse_dc"]) for p,c in enumerate(group)]))
 
-def choose_sb(src,out,cells,g,bx,by,index,native,reference=None,rd_zero=False,search_raw=None,radius=16):
+def choose_sb(src,out,cells,g,bx,by,index,native,reference=None,rd_zero=False,search_raw=None,radius=16,half=False):
     ac.need(native.geometry==g,"partition native geometry")
     x,y=2*bx,2*by;trials=[]
     for split in (False,True):
@@ -192,21 +196,22 @@ def choose_sb(src,out,cells,g,bx,by,index,native,reference=None,rd_zero=False,se
             for j in range(2):
                 for i in range(2):
                     t.partition(x+i,y+j,32,0)
-                    leaf(t,src,native,x+i,y+j,32,reference,rd_zero,search_raw,radius)
-        else:leaf(t,src,native,x,y,64,reference,rd_zero,search_raw,radius)
+                    leaf(t,src,native,x+i,y+j,32,reference,rd_zero,search_raw,radius,half)
+        else:leaf(t,src,native,x,y,64,reference,rd_zero,search_raw,radius,half)
         bits=rate(t.rows);trials.append(((t.sse+native.rd_lambda*bits,bits,t.sse,int(split)),t))
     return min(trials,key=lambda q:q[0])[1],tuple(k for k,_ in trials)
 
-def encode_frame(raw,index,native,geometry,reference=None,rd_zero=False,partition_motion=False,radius=16):
+def encode_frame(raw,index,native,geometry,reference=None,rd_zero=False,partition_motion=False,radius=16,half=False):
     w,h=geometry
     ac.need(geometry in ((192,256),(640,384),(1920,1088)) and len(raw)==w*h*3//2,"aligned adaptive partition geometry")
     ac.need(reference is None or (type(reference) is bytes and len(reference)==len(raw) and index>0),"inter partition reference")
     ac.need(not partition_motion or reference is not None,"partition motion requires reference")
+    ac.need(not half or partition_motion,"partition half-pel requires motion")
     src=(raw[:w*h],raw[w*h:w*h*5//4],raw[w*h*5//4:])
     out=[bytearray(len(p)) for p in src];cells={};rows=[];blocks=[]
     for by in range(h//64):
         for bx in range(w//64):
-            t,costs=choose_sb(src,out,cells,geometry,bx,by,index,native,reference,rd_zero,raw if partition_motion else None,radius)
+            t,costs=choose_sb(src,out,cells,geometry,bx,by,index,native,reference,rd_zero,raw if partition_motion else None,radius,half)
             t.commit();rows.extend(t.rows)
             blocks.append(dict(x=bx,y=by,split=len(t.leaves)==4,leaves=t.leaves,costs=[list(c) for c in costs]))
     tile,ledger=ac.entropy(rows,geometry,partition=True,partition_inter=reference is not None,partition_motion=partition_motion)
@@ -255,7 +260,7 @@ def read_coeff(e,p,prof):
     ac.validate_coeff(v,size)
     return v,(min(total,63),cat)
 
-def parse_key(data,index,inverse,geometry,qindex,reference=None,partition_motion=False,radius=16):
+def parse_key(data,index,inverse,geometry,qindex,reference=None,partition_motion=False,radius=16,half=False):
     from check_wire import Ent
     w,h=geometry;out=[bytearray(w*h),bytearray(w*h//4),bytearray(w*h//4)]
     ac.need(reference is None or (type(reference) is bytes and len(reference)==w*h*3//2 and index>0),"inter partition reference")
@@ -273,8 +278,8 @@ def parse_key(data,index,inverse,geometry,qindex,reference=None,partition_motion
             if partition_motion:
                 info=pm.stack(t.cell,x,y,size,geometry,radius)
                 for r,cdf in inter_mode_rows(x,y,index)[:4]:e.expect(cdf,r["symbol"])
-                vector=pm.read(e,info,radius)
-                ac.need(pm.legal(vector,x,y,size,geometry,radius),"partition MV domain")
+                vector=pm.read(e,info,radius,half)
+                ac.need(pm.legal(vector,x,y,size,geometry,radius,half),"partition MV domain")
                 motion.append(dict(x=x*32,y=y*32,size=size,mv=list(vector),pred_mv=list(info["pred"]),new_ctx=info["new_ctx"]))
             else:
                 for r,cdf in inter_mode_rows(x,y,index):e.expect(cdf,r["symbol"])
@@ -284,7 +289,11 @@ def parse_key(data,index,inverse,geometry,qindex,reference=None,partition_motion
             a,l=t.contexts(p,x,y,size//32)
             v,c=([0]*min(n,32)**2,(0,0)) if skip else read_coeff(e,p,profile(n,p,a,l,reference is not None))
             px=x*(32 if not p else 16);py=y*(32 if not p else 16)
-            pred=[t.prediction(p,px,py,n)]*(n*n) if reference is None else reference_prediction(reference,geometry,p,px,py,n,vector)
+            if reference is None:pred=[t.prediction(p,px,py,n)]*(n*n)
+            elif half and any(v%16 for v in vector):
+                from subpel import partition_scalar
+                pred=partition_scalar(reference,geometry,p,x,y,size,vector)
+            else:pred=reference_prediction(reference,geometry,p,px,py,n,vector)
             # Existing native ordinal domain is per SB/plane; the actual
             # partition coordinates are recorded separately in the parser.
             ordinal=index*(w//64)*(h//64)*3+(t.by*(w//64)+t.bx)*3+p

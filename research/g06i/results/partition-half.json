@@ -1,0 +1,52 @@
+{
+  "base": "9ad5534cdaf8b8d3b84fd50ee3938c53a1f9ee85",
+  "integer_baseline_byte_identical": true,
+  "jobs": {
+    "build": "job_01M9424H1600P8FBHJBTEK3C9N",
+    "integer": "job_01M94282MK003BJ7JCFF6RP6N7",
+    "smoke": "job_01M9425PS800MKNBJWTBPGR2BP",
+    "units": "job_01M9427NGP003T7BRKJYSYH5P6"
+  },
+  "limits": [
+    "CPU aligned only",
+    "No physical GPU",
+    "No separate stream CLI run",
+    "No end-to-end speed or RD comparison"
+  ],
+  "native_compile": true,
+  "ptx": {
+    "arch": "sm70",
+    "bytes": 445147,
+    "sha256": "e2285fb4573ce1a8501ee01d80750581945aef797266c33ffa2572d6649e4a55"
+  },
+  "scope": "aligned CPU mixed-size half-pel actual I/P encode with deblock, no GPU execution or general quality claim",
+  "smoke": {
+    "bytes": 7574,
+    "dual_decoder_exact": true,
+    "fractional_leaves": 142,
+    "geometry": [
+      640,
+      384
+    ],
+    "half_pel": true,
+    "input_sha256": "0027b6d19e483e3d7d7c6939f588a52883f8f60790b2e62d1615b1c5b01288dc",
+    "ivf_sha256": "eada4a892426fa9ec02563f33f52a43d73a99c9331b7590043703a767da6a77c",
+    "nonzero_leaves": 142,
+    "qindex": 160,
+    "recon_sha256": "8094f04db72f2d352bf90cdf2c6de690dc2cce7d5115c3327b505b38e73c8478",
+    "split_sbs": 34
+  },
+  "smoke_report_sha256": "d40c75641d54adaba2abbad3860cd8076af00c67c28c4ba79b3e5245d9730976",
+  "syntax": true,
+  "units": {
+    "deblock": 7,
+    "fractional_batch": 4,
+    "inter_partition": 6,
+    "key_partition": 7,
+    "native_deblock": 5,
+    "partition_half": 4,
+    "partition_motion": 5,
+    "subpel": 10,
+    "total": 48
+  }
+}

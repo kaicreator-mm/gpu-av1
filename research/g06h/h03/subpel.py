@@ -18,7 +18,9 @@ def plane_params(geometry,p,bx,by,vector,visible_height=None):
     return off,pw,ph,bx*n,by*n,n,vector[1]*2//scale,vector[0]*2//scale
 
 def scalar(ref,geometry,p,bx,by,vector,visible_height=None):
-    off,w,h,x,y,n,dx,dy=plane_params(geometry,p,bx,by,vector,visible_height)
+    return scalar_params(ref,*plane_params(geometry,p,bx,by,vector,visible_height))
+
+def scalar_params(ref,off,w,h,x,y,n,dx,dy):
     ix,fx=divmod(dx,16);iy,fy=divmod(dy,16)
     clip=lambda v,m:max(0,min(m-1,v))
     tmp=[]
@@ -53,4 +55,35 @@ def refine(native,raw,ref,geometry,bx,by,seed,radius,visible_height=None):
             valid=[v for v in candidates if v!=mv.ZERO and mv.legal(v,bx,by,w,h,radius,half=True)]
             if valid:current=min(valid,key=score)
             if current!=mv.ZERO and score(current)<score(best):best=current
+    return best
+
+def partition_params(g,p,x,y,size,v):
+    w,h=g;s=1 if p==0 else 2
+    return (0,w*h,w*h*5//4)[p],w//s,h//s,x*32//s,y*32//s,size//s,v[1]*2//s,v[0]*2//s
+
+def partition_scalar(ref,g,p,x,y,size,v):
+    return scalar_params(ref,*partition_params(g,p,x,y,size,v))
+
+def refine_partition(native,raw,ref,g,x,y,size,seed,radius):
+    from partition_mv import legal
+    from mv_contract import ZERO
+    source=[]
+    for p in range(3):
+        off,w,h,px,py,n,_,_=partition_params(g,p,x,y,size,ZERO)
+        source.append(b"".join(raw[off+(py+j)*w+px:off+(py+j)*w+px+n] for j in range(n)))
+    scores={}
+    def score(v):
+        if v not in scores:
+            s=sum(native.byte_sse(size if p==0 else size//2,source[p],
+                native.predict_partition(ref,g,p,x,y,size,v)) for p in range(3))
+            scores[v]=(s,abs(v[0])+abs(v[1]),v[0],v[1])
+        return scores[v]
+    best=seed
+    for center in (seed,ZERO):
+        current=center
+        for step in (8,4):
+            valid=[(current[0]+dy,current[1]+dx) for dy in (-step,0,step) for dx in (-step,0,step)
+                if (current[0]+dy,current[1]+dx)!=ZERO and legal((current[0]+dy,current[1]+dx),x,y,size,g,radius,True)]
+            if valid:current=min(valid,key=score)
+            if current!=ZERO and score(current)<score(best):best=current
     return best

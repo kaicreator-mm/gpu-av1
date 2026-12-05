@@ -1,12 +1,12 @@
-"""AV1 spatial MV stack, restricted square32/64, single LAST, even integer MV.
+"""AV1 spatial MV stack, restricted square32/64, single LAST, even integer or half-pel MV.
 All cell positions in 32-luma units; scans use 4x4 luma units.
 Spec 4f2ff415 section 7.10.2, no temporal/compound/warp.
 """
 import mv_contract as mv
 
-def legal(v,x,y,size,g,radius):
+def legal(v,x,y,size,g,radius,half=False):
     w,h=g
-    return (type(v) is tuple and len(v)==2 and all(type(a) is int and abs(a)<=radius*8 and a%16==0 for a in v)
+    return (type(v) is tuple and len(v)==2 and all(type(a) is int and abs(a)<=radius*8 and a%(4 if half else 16)==0 for a in v)
         and 0<=x*256+v[1]<=8*(w-size) and 0<=y*256+v[0]<=8*(h-size))
 
 def stack(cell,x,y,size,g,radius):
@@ -49,7 +49,7 @@ def stack(cell,x,y,size,g,radius):
     return dict(num=num,pred=order[0] if num else mv.ZERO,new_ctx=min(total,1) if not close else (3 if close==1 else 5)-int(num_new>0),
         drl=drl,weights=[weights[v] for v in order],stack=order,close=close,total=total)
 
-def symbols(info,v,radius):
+def symbols(info,v,radius,half=False):
     ctx=info["new_ctx"]
     if v==mv.ZERO:return [mv.binary("new_mv",1,mv.NEW[ctx],ctx),mv.binary("zero_mv",0,2175,0)]
     rows=[mv.binary("new_mv",0,mv.NEW[ctx],ctx)]
@@ -57,10 +57,10 @@ def symbols(info,v,radius):
     dy,dx=(a-b for a,b in zip(v,info["pred"]))
     rows.append(mv.symbol("mv_joint",2*int(dy!=0)+int(dx!=0),mv.JOINT,0))
     for axis,d in enumerate((dy,dx)):
-        if d:rows.extend(mv.component(d,axis,radius))
+        if d:rows.extend(mv.component(d,axis,radius,half))
     return rows
 
-def read(e,info,radius):
+def read(e,info,radius,half=False):
     if e.read((mv.NEW[info["new_ctx"]],32768)):
         e.expect((2175,32768),0);return mv.ZERO
     if info["num"]>1:e.expect((mv.DRL[info["drl"][0]],32768),0)
@@ -70,10 +70,10 @@ def read(e,info,radius):
             neg=e.read((16384,32768));cls=e.read(mv.CLASS)
             mv.need(cls<=(5 if radius==32 else 4),"MV class")
             if cls==0:
-                d=e.read((216*128,32768));e.expect(mv.FR0[d],3);mag=d*8+8
+                d=e.read((216*128,32768));fr=e.read(mv.FR0[d]);mv.need(half or fr==3,"integer fraction");mag=d*8+fr*2+2
             else:
                 d=sum(e.read((mv.BIT[j],32768))<<j for j in range(cls))
-                e.expect(mv.FR,3);mag=(2<<(cls+2))+8*(d+1)
+                fr=e.read(mv.FR);mv.need(half or fr==3,"integer fraction");mag=(2<<(cls+2))+8*d+fr*2+2
             delta[axis]=-mag if neg else mag
     v=tuple(a+b for a,b in zip(info["pred"],delta))
     mv.need(v!=mv.ZERO,"nonzero NEWMV")

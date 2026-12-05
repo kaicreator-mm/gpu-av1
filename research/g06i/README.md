@@ -38,3 +38,25 @@ arithmetic, fixed/mixed partitions, luma-only filtering, aligned HD,
 visible 1080 and invalid ABI inputs. The existing deblock smoke checks
 actual decoder parity; this does not establish end-to-end performance
 or physical GPU filter execution.
+
+### Mixed-size half-pel motion
+
+On aligned CPU profiles, combine `--adaptive-inter --partition-motion --half-pel`
+in encode_cli.py or stream_cli.py. The 64/32 square partition trial uses a
+native even-integer search seed, two bounded local refinement steps (one
+pixel, then half pixel) around that seed and zero, and keeps zero, coarse
+and refined distinct candidates through actual residual RD selection.
+Motion syntax retains the same single-LAST spatial stack and RefMvIdx=0,
+with half-pel differential components. Luma 64/32 and chroma 32/16 use
+the same separable EIGHTTAP arithmetic; the developer parser uses scalar
+prediction. Integer mode and existing fixed-block half-pel mode remain
+unchanged. GPU mixed partition, visible 1080 partial-edge mixed
+partition and quarter/eighth-pel are not supported by this path.
+
+    taskset -c 0 python3 research/g06i/test_partition_half_units.py --native /path/native.so
+    taskset -c 0 python3 research/g06i/test_partition_motion.py --half-pel --deblock --out /path/fresh --bin-dir /path/pinned-decoders
+
+The second command requires the pinned CDF generation and CPU environment
+described above. The synthetic I/P fixture tests actual fractional child
+selection, filtered reference chaining and both external decoders; it
+does not establish general RD or throughput gains.

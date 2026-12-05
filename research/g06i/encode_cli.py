@@ -34,7 +34,7 @@ def build(d,gpu=False,batch=False):
 def execute(raw,keys,native,motion_lib,cubin=None,fast=True,compact=True,batch=False,visible_geometry=None,radius=16,rd_zero=False,directional=False,half=False,adaptive=False,adaptive_inter=False,deblock_level=0,deblock_chroma=0,deblock_sharpness=0,partition_motion=False):
     need(not batch or cubin is not None,"GPU residual requires compiled GPU backend")
     need(not adaptive or (not directional and visible_geometry!=(1920,1080)),"adaptive key partition requires aligned geometry and DC intra")
-    need(not adaptive_inter or (cubin is None and not half and visible_geometry!=(1920,1080)),"adaptive inter requires aligned CPU GLOBALMV")
+    need(not adaptive_inter or (cubin is None and (not half or partition_motion) and visible_geometry!=(1920,1080)),"adaptive inter requires aligned CPU GLOBALMV")
     need(not partition_motion or adaptive_inter,"partition motion requires adaptive inter")
     from deblock import config
     config(deblock_level,deblock_chroma,deblock_sharpness)
@@ -70,7 +70,7 @@ def main():
     need(not a.gpu_residual or (a.gpu and not a.legacy_anchor),"GPU residual requires GPU fast path")
     need(not a.partition_motion or a.adaptive_inter,"partition motion requires adaptive inter")
     need(not a.adaptive_partition or (not a.directional_intra and geom!=(1920,1080)),"adaptive key partition requires aligned geometry and DC intra")
-    need(not a.adaptive_inter or (not a.gpu and not a.half_pel and geom!=(1920,1080)),"adaptive inter requires aligned CPU GLOBALMV")
+    need(not a.adaptive_inter or (not a.gpu and (not a.half_pel or a.partition_motion) and geom!=(1920,1080)),"adaptive inter requires aligned CPU GLOBALMV")
     from deblock import config
     config(a.deblock_level,a.deblock_chroma,a.deblock_sharpness)
     scope=bounded_gpu() if a.gpu else None

@@ -142,7 +142,7 @@ extern "C" int sparse_recon(int n,const unsigned char* src,const unsigned char* 
 #include "subpel.h"
 extern "C" int predict_subpel(const unsigned char* ref,int width,int height,int stride,
     int x,int y,int n,int dx16,int dy16,unsigned char* out){
-    if(!ref||!out||(n!=32&&n!=64)||width<n||height<n-8||stride<width||
+    if(!ref||!out||(n!=16&&n!=32&&n!=64)||width<n||height<n-8||stride<width||
        x<0||y<0||x+n>width||y>=height||dx16<-512||dx16>512||dy16<-512||dy16>512)return 1;
     subpel::predict(ref,width,height,stride,x,y,n,dx16,dy16,out);
     return 0;

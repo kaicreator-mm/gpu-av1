@@ -205,7 +205,7 @@ class NativeCPU:
         return out
 
     def byte_sse(self,n,src,pred):
-        require(n in (32,64) and len(src)==len(pred)==n*n,"byte SSE shape")
+        require(n in (16,32,64) and len(src)==len(pred)==n*n,"byte SSE shape")
         fn=getattr(self,"_byte_sse",None)
         if fn is None:
             fn=self.lib.byte_sse;fn.argtypes=[I,C.c_void_p,C.c_void_p,C.POINTER(L)]
@@ -263,3 +263,22 @@ class NativeCPU:
         out=C.create_string_buffer(raw,len(raw))
         require(fn(out,len(raw),w,h,bytes(splits),count,level,chroma,sharpness)==0,"native deblock")
         return out.raw
+
+    def predict_partition(self,ref,geometry,p,x,y,size,vector):
+        from subpel import partition_params
+        from partition_mv import legal
+        require(geometry==self.geometry and p in (0,1,2) and type(ref) is bytes
+            and len(ref)==geometry[0]*geometry[1]*3//2,"partition subpel frame")
+        require(type(x) is int and type(y) is int and size in (32,64)
+            and 0<=x*32<=geometry[0]-size and 0<=y*32<=geometry[1]-size
+            and legal(vector,x,y,size,geometry,32,True),"partition subpel block/vector")
+        off,w,h,px,py,n,dx,dy=partition_params(geometry,p,x,y,size,vector)
+        fn=getattr(self,"_predict_subpel",None)
+        if fn is None:
+            fn=self.lib.predict_subpel
+            fn.argtypes=[C.c_void_p,I,I,I,I,I,I,I,I,C.c_void_p];fn.restype=C.c_int
+            self._predict_subpel=fn
+        ptr=C.cast(C.c_char_p(ref),C.c_void_p).value
+        out=C.create_string_buffer(n*n)
+        require(fn(ptr+off,w,h,w,px,py,n,dx,dy,out)==0,"partition subpel prediction")
+        return list(out.raw)
