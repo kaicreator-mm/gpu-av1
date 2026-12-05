@@ -19,7 +19,7 @@ def stack(cell,x,y,size,g,radius):
     def add(c,weight):
         nonlocal new
         if c is None:return False
-        n,_,_,vector=c
+        n,_,_,vector=c[:4]
         new+=int(vector!=mv.ZERO)
         if vector in weights:weights[vector]+=weight
         elif len(weights)<8:weights[vector]=weight

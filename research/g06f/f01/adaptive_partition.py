@@ -54,12 +54,15 @@ class Trial:
     def contexts(self,p,x,y,k):
         def pair(c):return c[2][p] if c is not None else (0,0)
         return [pair(self.cell(x+i,y-1)) for i in range(k)],[pair(self.cell(x-1,y+i)) for i in range(k)]
-    def commit_leaf(self,x,y,size,skip,group,contexts,vector=mv.ZERO):
+    def commit_leaf(self,x,y,size,skip,group,contexts,vector=mv.ZERO,tx_select=False):
         k=size//32
         for j in range(k):
             for i in range(k):
                 ac.need((x+i,y+j) not in self.local,"overlap")
-                self.local[x+i,y+j]=(size,skip,contexts,vector)
+                ctx=list(contexts)
+                split=group[0].get("subcontexts")
+                if split is not None:ctx[0]=split[j*2+i]
+                self.local[x+i,y+j]=(size,skip,ctx,vector,32 if split is not None else size) if tx_select else (size,skip,contexts,vector)
         for p,c in enumerate(group):
             full=64 if not p else 32;n=size if not p else size//2
             ox=(x-self.bx*2)*(full//2);oy=(y-self.by*2)*(full//2)
@@ -132,7 +135,73 @@ def reference_prediction(ref,g,p,x,y,n,vector=mv.ZERO):
     x+=vector[1]//(8*scale);y+=vector[0]//(8*scale)
     return [v for j in range(n) for v in ref[off+(y+j)*pw+x:off+(y+j)*pw+x+n]]
 
-def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radius=16,half=False):
+def tx_split_rows(t,x,y,size,split):
+    """Inter square transform tree, root and (when selected) four TX32 leaves."""
+    rows=[];local={}
+    def neighbor(a,b):
+        if (a,b) in local:return local[a,b]
+        c=t.cell(a,b)
+        return 64 if c is None else c[0] if c[1] or len(c)==4 else c[4]
+    def emit(a,b,n,v):
+        ctx=(3 if n!=size else 0)+(0 if size==64 else 6)+int(neighbor(a,b-1)<n)+int(neighbor(a-1,b)<n)
+        add(rows,"txfm_split",v,T["tx_split"][ctx],t.index,a,b,ctx)
+        if not v:
+            for j in range(n//32):
+                for i in range(n//32):local[a+i,b+j]=n
+    emit(x,y,size,int(split))
+    if split:
+        ac.need(size==64,"TX split profile")
+        for j in range(2):
+            for i in range(2):emit(x+i,y+j,32,0)
+    return rows
+
+def read_tx_split(e,t,x,y,size):
+    # Root context from the identical committed neighbor rule; children are
+    # restricted to TX32, and every emitted child flag must be zero.
+    root=tx_split_rows(t,x,y,size,False)[0][1]
+    split=e.read(root)
+    if split:
+        ac.need(size==64,"TX split profile")
+        for r,cdf in tx_split_rows(t,x,y,size,True)[1:]:e.expect(cdf,r["symbol"])
+    return bool(split)
+
+def sub_profile(a,l):
+    top=a[0][0];left=l[0][0]
+    ctx=1 if not (top or left) else 2+int(max(top,left)>3) if not (top and left) else 4 if max(top,left)<=3 else 5 if min(top,left)<=3 else 6
+    return dict(profile(32,0,a,l,True),skip_ctx=ctx,skip_cdf=T["y32_sub_skip"][str(ctx)])
+
+def sub_contexts(t,x,y,local):
+    def get(a,b):
+        if (a,b) in local:return local[a,b]
+        c=t.cell(a,b)
+        return c[2][0] if c is not None else (0,0)
+    return [get(x,y-1)],[get(x-1,y)]
+
+def quadrant(v,i,j):
+    return [a for r in range(32) for a in v[(j*32+r)*64+i*32:(j*32+r)*64+i*32+32]]
+
+def combine_subs(parts):
+    out=[0]*4096
+    for k,c in enumerate(parts):
+        i=k%2;j=k//2
+        for r in range(32):out[(j*32+r)*64+i*32:(j*32+r)*64+i*32+32]=c["recon"][r*32:(r+1)*32]
+    return out
+
+def split_luma(t,native,samples,pred,x,y,ordinal):
+    local={};parts=[]
+    for j in range(2):
+        for i in range(2):
+            a,b=x+i,y+j
+            prof=sub_profile(*sub_contexts(t,a,b,local))
+            choices=candidates(native,quadrant(samples,i,j),quadrant(pred,i,j),32,0,a,b,t.index,ordinal,prof,True)
+            c=min(choices,key=lambda c:(c["sse"]+native.rd_lambda*c["bits"],c["bits"],c["sse"],c["key"]))
+            local[a,b]=c["context"];parts.append(c)
+    return dict(recon=combine_subs(parts),sse=sum(c["sse"] for c in parts),bits=sum(c["bits"] for c in parts),
+        rows=[r for c in parts for r in c["rows"]],context=(0,0),subcontexts=[c["context"] for c in parts],
+        nonzero=any(c["nonzero"] for c in parts),key=tuple(v for c in parts for v in c["key"]),
+        dc_q=0,sse_dc=sum(c["sse_dc"] for c in parts),subparts=parts)
+
+def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radius=16,half=False,tx_select=False):
     k=size//32;a=t.cell(x,y-1);l=t.cell(x-1,y)
     sc=int(a is not None and a[1])+int(l is not None and l[1])
     w=t.g[0];i=t.index
@@ -155,23 +224,29 @@ def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radi
             preds.append(pred if type(pred) is int else hashlib.sha256(bytes(pred)).hexdigest())
             a,l=t.contexts(p,x,y,k)
             samples=[v for j in range(n) for v in src[p][(py+j)*pw+px:(py+j)*pw+px+n]]
-            groups.append(candidates(native,samples,pred,n,p,x,y,i,ordinal+p,profile(n,p,a,l,reference is not None),rd_zero))
-        def headers(skip):
+            groups.append(candidates(native,samples,pred,n,p,x,y,i,ordinal+p,profile(n,p,a,l,reference is not None),rd_zero or tx_select))
+            if tx_select and size==64 and p==0:
+                groups[0].append(split_luma(t,native,samples,pred,x,y,ordinal))
+        def headers(skip,split=False):
             rows=[]
             add(rows,"skip",skip,prior.SKIP[sc],i,x,y,sc)
             if reference is None:
                 add(rows,"y_mode",0,prior.Y,i,x,y)
                 add(rows,"uv_mode",0,prior.UV if size==64 else T["uv32"],i,x,y)
             else:rows.extend(inter_mode_rows(x,y,i,info,vector,radius,half))
+            if tx_select and not skip:rows.extend(tx_split_rows(t,x,y,size,split))
             return rows
-        h=[headers(0),headers(1)];hr=[rate(r) for r in h]
+        h={(skip,split):headers(skip,split) for skip,split in ((0,False),(1,False),(0,True)) if not split or tx_select and size==64};hr={k:rate(r) for k,r in h.items()}
         def score(g):
             skip=int(not any(c["nonzero"] for c in g))
-            bits=hr[skip]+(0 if skip else sum(c["bits"] for c in g));sse=sum(c["sse"] for c in g)
+            split="subparts" in g[0] and not skip
+            bits=hr[skip,split]+(0 if skip else sum(c["bits"] for c in g));sse=sum(c["sse"] for c in g)
             return (sse+native.rd_lambda*bits,bits,sse,tuple(c["key"] for c in g))
         group=min(itertools.product(*groups),key=score)
         skip=int(not any(c["nonzero"] for c in group))
-        return score(group),group,skip,h[skip],preds
+        if skip and "subparts" in group[0]:
+            group=(next(c for c in groups[0] if not c["nonzero"] and "subparts" not in c),)+group[1:]
+        return score(group),group,skip,h[skip,"subparts" in group[0] and not skip],preds
     best=min((evaluate(v)+(v,) for v in vectors),key=lambda r:(r[0],r[-1]))
     _,group,skip,header,preds,vector=best
     t.rows.extend(header)
@@ -179,15 +254,15 @@ def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radi
     for c in group:
         if not skip:t.rows.extend(c["rows"])
         contexts.append((0,0) if skip else c["context"])
-    t.commit_leaf(x,y,size,skip,group,contexts,vector)
+    t.commit_leaf(x,y,size,skip,group,contexts,vector,tx_select)
     t.sse+=sum(c["sse"] for c in group)
     t.leaves.append(dict(x=x*32,y=y*32,size=size,skip=skip,skip_context=sc,
         **({"mv":list(vector),"pred_mv":list(info["pred"]),"new_ctx":info["new_ctx"]} if info is not None else {}),
         planes=[dict(plane=p,size=size if not p else size//2,prediction=preds[p],dc_q=c["dc_q"],
-            nonzero=[[j,c["coeff"][j]] for j in ac.scan_for(size if not p else size//2) if c["coeff"][j]],
+            **({"transforms":[dict(x=x*32+(k%2)*32,y=y*32+(k//2)*32,size=32,nonzero=[[j,b["coeff"][j]] for j in ac.scan_for(32) if b["coeff"][j]],sse=b["sse"]) for k,b in enumerate(c["subparts"])]} if "subparts" in c else {"nonzero":[[j,c["coeff"][j]] for j in ac.scan_for(size if not p else size//2) if c["coeff"][j]]}),
             sse=c["sse"],sse_dc=c["sse_dc"]) for p,c in enumerate(group)]))
 
-def choose_sb(src,out,cells,g,bx,by,index,native,reference=None,rd_zero=False,search_raw=None,radius=16,half=False):
+def choose_sb(src,out,cells,g,bx,by,index,native,reference=None,rd_zero=False,search_raw=None,radius=16,half=False,tx_select=False):
     ac.need(native.geometry==g,"partition native geometry")
     x,y=2*bx,2*by;trials=[]
     for split in (False,True):
@@ -196,25 +271,26 @@ def choose_sb(src,out,cells,g,bx,by,index,native,reference=None,rd_zero=False,se
             for j in range(2):
                 for i in range(2):
                     t.partition(x+i,y+j,32,0)
-                    leaf(t,src,native,x+i,y+j,32,reference,rd_zero,search_raw,radius,half)
-        else:leaf(t,src,native,x,y,64,reference,rd_zero,search_raw,radius,half)
+                    leaf(t,src,native,x+i,y+j,32,reference,rd_zero,search_raw,radius,half,tx_select)
+        else:leaf(t,src,native,x,y,64,reference,rd_zero,search_raw,radius,half,tx_select)
         bits=rate(t.rows);trials.append(((t.sse+native.rd_lambda*bits,bits,t.sse,int(split)),t))
     return min(trials,key=lambda q:q[0])[1],tuple(k for k,_ in trials)
 
-def encode_frame(raw,index,native,geometry,reference=None,rd_zero=False,partition_motion=False,radius=16,half=False):
+def encode_frame(raw,index,native,geometry,reference=None,rd_zero=False,partition_motion=False,radius=16,half=False,tx_select=False):
     w,h=geometry
     ac.need(geometry in ((192,256),(640,384),(1920,1088)) and len(raw)==w*h*3//2,"aligned adaptive partition geometry")
     ac.need(reference is None or (type(reference) is bytes and len(reference)==len(raw) and index>0),"inter partition reference")
     ac.need(not partition_motion or reference is not None,"partition motion requires reference")
     ac.need(not half or partition_motion,"partition half-pel requires motion")
+    ac.need(not tx_select or reference is not None,"TX select requires inter")
     src=(raw[:w*h],raw[w*h:w*h*5//4],raw[w*h*5//4:])
     out=[bytearray(len(p)) for p in src];cells={};rows=[];blocks=[]
     for by in range(h//64):
         for bx in range(w//64):
-            t,costs=choose_sb(src,out,cells,geometry,bx,by,index,native,reference,rd_zero,raw if partition_motion else None,radius,half)
+            t,costs=choose_sb(src,out,cells,geometry,bx,by,index,native,reference,rd_zero,raw if partition_motion else None,radius,half,tx_select)
             t.commit();rows.extend(t.rows)
             blocks.append(dict(x=bx,y=by,split=len(t.leaves)==4,leaves=t.leaves,costs=[list(c) for c in costs]))
-    tile,ledger=ac.entropy(rows,geometry,partition=True,partition_inter=reference is not None,partition_motion=partition_motion)
+    tile,ledger=ac.entropy(rows,geometry,partition=True,partition_inter=reference is not None,partition_motion=partition_motion,tx_select=tx_select)
     return tile,b"".join(out),dict(blocks=blocks,tile=ledger,partition="adaptive-key-64-32" if reference is None else "adaptive-inter-motion-64-32" if partition_motion else "adaptive-inter-global-64-32",
         **({"reference_sha256":hashlib.sha256(reference).hexdigest()} if reference is not None else {}),
         sse=sum(p["sse"] for b in blocks for leaf in b["leaves"] for p in leaf["planes"]))
@@ -260,7 +336,7 @@ def read_coeff(e,p,prof):
     ac.validate_coeff(v,size)
     return v,(min(total,63),cat)
 
-def parse_key(data,index,inverse,geometry,qindex,reference=None,partition_motion=False,radius=16,half=False):
+def parse_key(data,index,inverse,geometry,qindex,reference=None,partition_motion=False,radius=16,half=False,tx_select=False):
     from check_wire import Ent
     w,h=geometry;out=[bytearray(w*h),bytearray(w*h//4),bytearray(w*h//4)]
     ac.need(reference is None or (type(reference) is bytes and len(reference)==w*h*3//2 and index>0),"inter partition reference")
@@ -283,11 +359,13 @@ def parse_key(data,index,inverse,geometry,qindex,reference=None,partition_motion
                 motion.append(dict(x=x*32,y=y*32,size=size,mv=list(vector),pred_mv=list(info["pred"]),new_ctx=info["new_ctx"]))
             else:
                 for r,cdf in inter_mode_rows(x,y,index):e.expect(cdf,r["symbol"])
+        tx_split=read_tx_split(e,t,x,y,size) if tx_select and not skip else False
         group=[];contexts=[]
         for p in range(3):
             n=size if not p else size//2
             a,l=t.contexts(p,x,y,size//32)
-            v,c=([0]*min(n,32)**2,(0,0)) if skip else read_coeff(e,p,profile(n,p,a,l,reference is not None))
+            if not (tx_split and p==0):
+                v,c=([0]*min(n,32)**2,(0,0)) if skip else read_coeff(e,p,profile(n,p,a,l,reference is not None))
             px=x*(32 if not p else 16);py=y*(32 if not p else 16)
             if reference is None:pred=[t.prediction(p,px,py,n)]*(n*n)
             elif half and any(v%16 for v in vector):
@@ -297,10 +375,21 @@ def parse_key(data,index,inverse,geometry,qindex,reference=None,partition_motion
             # Existing native ordinal domain is per SB/plane; the actual
             # partition coordinates are recorded separately in the parser.
             ordinal=index*(w//64)*(h//64)*3+(t.by*(w//64)+t.bx)*3+p
+            if tx_split and p==0:
+                local={};parts=[]
+                for j in range(2):
+                    for i in range(2):
+                        a,b=x+i,y+j
+                        v,c=read_coeff(e,0,sub_profile(*sub_contexts(t,a,b,local)))
+                        r=inverse(dict(size=32,qindex=qindex,ordinal=ordinal,coeff=v,prediction=quadrant(pred,i,j)))
+                        ac.need(r["status"]=="OK" and len(r["recon"])==1024,"TX32 inverse")
+                        local[a,b]=c;parts.append(r);vectors.append(v);sizes.append(32)
+                group.append(dict(recon=combine_subs(parts),subcontexts=list(local.values())))
+                contexts.append((0,0));continue
             r=inverse(dict(size=n,qindex=qindex,ordinal=ordinal,coeff=v,prediction=pred))
             ac.need(r["status"]=="OK" and len(r["recon"])==n*n,"partition inverse")
             group.append(r);contexts.append(c);vectors.append(v);sizes.append(n)
-        t.commit_leaf(x,y,size,skip,group,contexts,vector)
+        t.commit_leaf(x,y,size,skip,group,contexts,vector,tx_select)
     for by in range(h//64):
         for bx in range(w//64):
             t=Trial(out,cells,geometry,bx,by,index);x,y=bx*2,by*2
@@ -314,5 +403,5 @@ def parse_key(data,index,inverse,geometry,qindex,reference=None,partition_motion
             else:read_leaf(t,x,y,64)
             t.commit()
     e.end()
-    ac.need(e.count<=(w//64)*(h//64)*(3605 if partition_motion else 3477 if reference is not None else 3457),"partition symbol cap")
+    ac.need(e.count<=(w//64)*(h//64)*((3605 if partition_motion else 3477 if reference is not None else 3457)+5*int(tx_select)),"partition symbol cap")
     return b"".join(out),vectors,dict(symbols=e.count,partitions=splits,transform_sizes=sizes,**({"partition_motion":motion} if partition_motion else {}))

@@ -1,0 +1,18 @@
+{
+  "bytes": 7574,
+  "dual_decoder_exact": true,
+  "fractional_leaves": 142,
+  "geometry": [
+    640,
+    384
+  ],
+  "half_pel": true,
+  "independent_split": 0,
+  "input_sha256": "e89880b9769dbfb81ee7305b263a7ce58d94668815ed15ed41cb4737dd84d156",
+  "ivf_sha256": "78eb8e3c00885dc0c02477cfc078fcf56e0674dfd20156debe77c23a9f526506",
+  "nonzero_leaves": 142,
+  "qindex": 160,
+  "recon_sha256": "5dd47ed56c88350c85fb2fed2ec780f031c5c0f32612c3d156e9a328b209e04b",
+  "split_sbs": 34,
+  "tx_select": true
+}

@@ -74,7 +74,7 @@ def seq(b,geometry=(192,256)):
     for n,v in [(1,0),(1,1),(5,0),(12,0),(5,8 if hd else int(large)),*([(1,0)] if hd else []),(1,1),(4,0),(4,wb-1),(4,hb-1),(wb,w-1),(hb,h-1)]:r.expect(n,v)
     for i in range(18):r.expect(1,0)
     r.expect(2,0);r.expect(1,0);r.expect(1,0);r.tail()
-def hdr(b,qindex=128,levels=(0,0,0,0,0)):
+def hdr(b,qindex=128,levels=(0,0,0,0,0),tx_select=False):
     r=Bits(b);r.expect(1,0);typ=r.read(2);ck(typ in (0,1),'frame type');r.expect(1,1)
     if typ:r.expect(1,1)
     r.expect(1,1);r.expect(1,0)
@@ -84,7 +84,7 @@ def hdr(b,qindex=128,levels=(0,0,0,0,0)):
     r.expect(1,0)
     if typ:
         for n,v in [(1,0),(1,0),(2,0),(1,0)]:r.expect(n,v)
-    for n,v in [(1,1),(1,0),(1,0),(8,qindex),(1,0),(1,0),(1,0),(1,0),(1,0),(1,0),(6,levels[0]),(6,levels[1]),*([(6,levels[2]),(6,levels[3])] if levels[0] or levels[1] else []),(3,levels[4]),(1,0),(1,0)]:r.expect(n,v)
+    for n,v in [(1,1),(1,0),(1,0),(8,qindex),(1,0),(1,0),(1,0),(1,0),(1,0),(1,0),(6,levels[0]),(6,levels[1]),*([(6,levels[2]),(6,levels[3])] if levels[0] or levels[1] else []),(3,levels[4]),(1,0),(1,int(tx_select and typ))]:r.expect(n,v)
     if typ:r.expect(1,0)
     r.expect(1,1)
     if typ:
@@ -223,7 +223,7 @@ def parse_tile(b,typ,dc_only,ref,index,inverse,geometry=(192,256),motion=False,v
     if directional and not typ:stats['intra_modes']=intra
     ck(e.count<=(510*(878 if typ and motion else 863) if geometry==(1920,1088) else (52680 if typ and motion else 51780) if geometry==(640,384) else 1020+48 if typ and dc_only else 10536 if typ and motion else 10356 if typ else 12000),'symbol cap')
     return bytes(out),vec,stats
-def parse(v,mode,inverse,geometry=(192,256),max_frames=4,radius=16,directional=False,qindex=128,half=False,adaptive=False,adaptive_inter=False,deblock_level=0,deblock_chroma=0,deblock_sharpness=0,partition_motion=False):
+def parse(v,mode,inverse,geometry=(192,256),max_frames=4,radius=16,directional=False,qindex=128,half=False,adaptive=False,adaptive_inter=False,deblock_level=0,deblock_chroma=0,deblock_sharpness=0,partition_motion=False,tx_select=False):
     ck(geometry in ((192,256),(640,384),(1920,1088),(1920,1080)),'geometry')
     edge=geometry==(1920,1080);internal=(1920,1088) if edge else geometry
     large=geometry==(640,384);hd=geometry in ((1920,1088),(1920,1080));W,H=geometry
@@ -247,17 +247,17 @@ def parse(v,mode,inverse,geometry=(192,256),max_frames=4,radius=16,directional=F
         ck([o[0] for o in obs]==([2,1,3,4] if t==0 else [2,3,4]),'OBU ordering')
         ck(obs[0][1]==b'','temporal delimiter')
         if t==0:seq(obs[1][1],geometry)
-        typ=hdr(obs[-2][1],qindex,levels);ck(t or typ==0,'first key');ck(mode!='f01' or typ==0,'F01 all key')
+        typ=hdr(obs[-2][1],qindex,levels,tx_select);ck(t or typ==0,'first key');ck(mode!='f01' or typ==0,'F01 all key')
         if typ:ck(all(s is not None for s in slots[:7]) and slots[0]==t-1,'reference slot')
         ref=decoded[slots[0]] if typ else None
         if (adaptive and not typ) or (adaptive_inter and typ):
             ck(not edge and (typ or not directional),"aligned adaptive partition")
             from adaptive_partition import parse_key
-            rec,vec,stats=parse_key(obs[-1][1],t,inverse,internal,qindex,ref,partition_motion and bool(typ),radius,half and bool(typ))
+            rec,vec,stats=parse_key(obs[-1][1],t,inverse,internal,qindex,ref,partition_motion and bool(typ),radius,half and bool(typ),tx_select and bool(typ))
         else:
             rec,vec,stats=parse_tile(obs[-1][1],typ,mode not in ('f01','mixed','inter-ac','motion') or (mode=='mixed' and typ==1),ref,t,inverse,internal,motion=mode=='motion',visible_height=1080 if edge else None,radius=radius,directional=directional,qindex=qindex,half=half)
         if (adaptive and not typ) or (adaptive_inter and typ):
-            ck(len(obs[-1][1])<=(15+13*(W//64)*(H//64)*(3605 if typ and partition_motion else 3477 if typ else 3457)+7)//8,"partition tile bytes")
+            ck(len(obs[-1][1])<=(15+13*(W//64)*(H//64)*((3605 if typ and partition_motion else 3477 if typ else 3457)+5*int(tx_select and typ))+7)//8,"partition tile bytes")
         else:
             ck(len(obs[-1][1])<=((15+13*510*(878 if typ and mode=='motion' else 863)+7)//8 if hd else (85607 if typ and mode=='motion' else 84145) if large else 2048 if typ and mode not in ('inter-ac','motion') else 65536),'tile bytes')
         # Annex A: 49152 luma, display rate 1474560; resource availability decode rate 5529600.

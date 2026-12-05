@@ -64,7 +64,7 @@ class Units(unittest.TestCase):
     def test_incompatible(self):
         with self.assertRaisesRegex(RuntimeError,"requires adaptive inter"):
             execute(None,None,None,None,partition_motion=True)
-def smoke(out,bin_dir,filtered=False,half=False):
+def smoke(out,bin_dir,filtered=False,half=False,tx_select=False):
     out.mkdir(parents=True,exist_ok=False);lib,motion,_=build(out/"build");n=NativeCPU(lib,G,max_frames=8,qindex=160)
     w,h=G
     # Broad structured texture that survives sparse key reconstruction.
@@ -79,10 +79,10 @@ def smoke(out,bin_dir,filtered=False,half=False):
         dy=(12 if half else 16)*(1 if y<h//32-1 else -1);dx=(28 if half else 32)*(1 if x<w//32-1 else -1)
         return (dy,dx if x%2 else -dx) if 0<x<w//32-1 else (dy,dx)
     src=raw+shifted(ref,G,choices,half)
-    opts=dict(adaptive=True,adaptive_inter=True,partition_motion=True,rd_zero=True,half=half,**filters)
+    opts=dict(adaptive=True,adaptive_inter=True,partition_motion=True,rd_zero=True,half=half,tx_select=tx_select,**filters)
     v,y,l,m=execute(src,(0,),n,motion,**opts)
     f=out/"motion.ivf";f.write_bytes(v)
-    rec,fs,_=check_wire.parse(v,"motion",lambda b:n.candidates([b])[0],G,max_frames=8,qindex=160,**{k:opts[k] for k in ("adaptive","adaptive_inter","partition_motion","half")},**filters)
+    rec,fs,_=check_wire.parse(v,"motion",lambda b:n.candidates([b])[0],G,max_frames=8,qindex=160,**{k:opts[k] for k in ("adaptive","adaptive_inter","partition_motion","half","tx_select")},**filters)
     need(rec==y,"internal pixels")
     if filtered:
         need(l["frames"][0]["deblock"]["reference_sha256"]==sha(ref)==l["frames"][1]["reference_sha256"],"filtered motion reference")
@@ -103,11 +103,12 @@ def smoke(out,bin_dir,filtered=False,half=False):
         need(data==y,"decoder "+exe)
     report=dict(geometry=G,qindex=160,split_sbs=split,nonzero_leaves=count,bytes=len(v),input_sha256=sha(src),ivf_sha256=sha(v),recon_sha256=sha(y),dual_decoder_exact=True)
     if half:report.update(half_pel=True,fractional_leaves=fractional)
+    if tx_select:report.update(tx_select=True,independent_split=sum(b["size"]==64 and "transforms" in b["planes"][0] for b in leaves))
     (out/"report.json").write_text(json.dumps(report,sort_keys=True,indent=2)+"\n")
     print("REPORT",report,flush=True)
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--native",type=Path);p.add_argument("--out",type=Path);p.add_argument("--bin-dir",type=Path)
-    p.add_argument("--deblock",action="store_true");p.add_argument("--half-pel",action="store_true")
+    p.add_argument("--deblock",action="store_true");p.add_argument("--half-pel",action="store_true");p.add_argument("--tx-select",action="store_true")
     a=p.parse_args()
     if a.native:LIB=a.native;unittest.main(argv=[sys.argv[0]],verbosity=2)
-    else:smoke(a.out,a.bin_dir,a.deblock,a.half_pel)
+    else:smoke(a.out,a.bin_dir,a.deblock,a.half_pel,a.tx_select)

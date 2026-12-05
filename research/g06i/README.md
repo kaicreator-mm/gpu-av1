@@ -60,3 +60,26 @@ The second command requires the pinned CDF generation and CPU environment
 described above. The synthetic I/P fixture tests actual fractional child
 selection, filtered reference chaining and both external decoders; it
 does not establish general RD or throughput gains.
+
+### Independent inter luma TX selection (CPU)
+
+Use `--adaptive-inter --tx-select` on aligned CPU geometries, optionally
+with `--partition-motion --half-pel`. The inter header signals TX_MODE_SELECT.
+A 64x64 prediction leaf evaluates TX64 against four TX32 luma transforms
+(with sequential per-subblock residual RD, a shared chroma pair, and full
+tree syntax cost); a 32x32 prediction leaf retains TX32. Skipped inter
+leaves imply the maximum transform and emit no split syntax.
+The committed cell map records individual luma coefficient and transform
+size contexts, while prediction partition and MV stack remain separate.
+Key frames retain TX_MODE_LARGEST. This is a restricted inter subset:
+no TX16 luma split, mixed-depth trees, independent intra TX, GPU
+implementation or native1080 partial edges. The deblock combination is
+rejected until independent luma transform boundaries are supported.
+
+    taskset -c 0 python3 research/g06i/test_tx_select.py --native /path/native.so
+    taskset -c 0 python3 research/g06i/test_tx_select.py --out /path/fresh --bin-dir /path/pinned-decoders
+
+The pinned synthetic DC quadrant fixture selects 40 independent luma
+splits and decodes exactly in both standard decoders. Separate textured
+half-pel smoke exercises the combined feature flags but selects no
+independent split in that fixture. No real-video quality or speed claim.

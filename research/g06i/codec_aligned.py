@@ -48,7 +48,7 @@ def visible_pixels(raw):
         pw,ph=1920//s,1088//s
         out.append(raw[off:off+pw*(1080//s)]);off+=pw*ph
     return b"".join(out)
-def encode(raw,keys,native,motion,visible_geometry=None,directional=False,adaptive=False,adaptive_inter=False,deblock_level=0,deblock_chroma=0,deblock_sharpness=0,partition_motion=False):
+def encode(raw,keys,native,motion,visible_geometry=None,directional=False,adaptive=False,adaptive_inter=False,deblock_level=0,deblock_chroma=0,deblock_sharpness=0,partition_motion=False,tx_select=False):
     geometry=visible_geometry or native.geometry
     need(geometry in PROFILES and (native.geometry==geometry or (geometry==(1920,1080) and native.geometry==(1920,1088))),"geometry")
     internal=native.geometry;edge=geometry==(1920,1080)
@@ -57,12 +57,13 @@ def encode(raw,keys,native,motion,visible_geometry=None,directional=False,adapti
     need(not adaptive or (not edge and not directional),"adaptive key partition requires aligned geometry and DC intra")
     need(not adaptive_inter or (not edge and (not motion.half or partition_motion) and motion.search_provider is None),"adaptive inter requires aligned CPU GLOBALMV")
     need(not partition_motion or adaptive_inter,"partition motion requires adaptive inter")
+    need(not tx_select or (adaptive_inter and not deblock_level),"TX select requires adaptive inter without deblock")
     w,h=geometry;frame=w*h*3//2;max_frames=PROFILES[geometry][3]
     need(type(raw) is bytes and len(raw)%frame==0 and 2<=len(raw)//frame<=max_frames,"frame count")
     n=len(raw)//frame
     need(type(keys) is tuple and keys and keys[0]==0 and all(type(k) is int and 0<=k<n for k in keys)
         and list(keys)==sorted(set(keys)) and n<=native.max_frames,"key schedule/native frame bound")
-    seq,_=codec.prior.seq(geometry);kh,_=codec.prior.header(native.qindex,levels);ih,_=codec.inter.inter_header(native.qindex,levels)
+    seq,_=codec.prior.seq(geometry);kh,_=codec.prior.header(native.qindex,levels);ih,_=codec.inter.inter_header(native.qindex,levels,tx_select)
     chain=codec.inter.ReferenceChain(internal)
     packets=[];related=[];key_flags=[];recon=[];frames=[]
     for i in range(n):
@@ -78,7 +79,7 @@ def encode(raw,keys,native,motion,visible_geometry=None,directional=False,adapti
             reference=chain.get(i,chain.generation)
             if adaptive_inter:
                 from adaptive_partition import encode_frame
-                tile,y,l=encode_frame(src,i,native,internal,reference,motion.rd_zero,partition_motion,motion.radius,motion.half)
+                tile,y,l=encode_frame(src,i,native,internal,reference,motion.rd_zero,partition_motion,motion.radius,motion.half,tx_select)
             else:tile,y,l=motion.frame(src,reference,i,native,1080 if edge else None)
             header=ih
         if deblock_level:

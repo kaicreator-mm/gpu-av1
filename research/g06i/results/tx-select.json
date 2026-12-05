@@ -1,0 +1,72 @@
+{
+  "base": "e52bbd6e58cb5e64d0fe6a1a937d6e2e42075e69",
+  "jobs": {
+    "build": "job_01M943CWFT00YQWQZ9XHNBH3TR",
+    "combined": "job_01M943FZH100J5XABYCKZYYHGS",
+    "smoke": "job_01M943EH2000PBKXZSFZG1MMA9",
+    "units": "job_01M943G7G1008TMRB4HYYWBKPP"
+  },
+  "limits": [
+    "No independent intra TX",
+    "No TX16 luma split",
+    "No deblock combination",
+    "No physical GPU",
+    "No separate stream CLI test",
+    "Combined half-pel smoke selects no independent split; primary fixture selects 40"
+  ],
+  "native_compile": true,
+  "ptx": {
+    "arch": "sm70",
+    "bytes": 445147,
+    "sha256": "e2285fb4573ce1a8501ee01d80750581945aef797266c33ffa2572d6649e4a55"
+  },
+  "reports": {
+    "motion-tx": {
+      "bytes": 7574,
+      "dual_decoder_exact": true,
+      "fractional_leaves": 142,
+      "geometry": [
+        640,
+        384
+      ],
+      "half_pel": true,
+      "independent_split": 0,
+      "input_sha256": "e89880b9769dbfb81ee7305b263a7ce58d94668815ed15ed41cb4737dd84d156",
+      "ivf_sha256": "78eb8e3c00885dc0c02477cfc078fcf56e0674dfd20156debe77c23a9f526506",
+      "nonzero_leaves": 142,
+      "qindex": 160,
+      "recon_sha256": "5dd47ed56c88350c85fb2fed2ec780f031c5c0f32612c3d156e9a328b209e04b",
+      "report_sha256": "474c701497493ccb5df12139f78e03ba5680917e9f8399b41d67774908f850da",
+      "split_sbs": 34,
+      "tx_select": true
+    },
+    "smoke": {
+      "bytes": 954,
+      "dual_decoder_exact": true,
+      "geometry": [
+        640,
+        384
+      ],
+      "independent_split": 40,
+      "input_sha256": "ba572f77dd2b1b0d57c1d750ea15ff190c473bc2e78753cce2d405c77fabe515",
+      "ivf_sha256": "11686c21341597be9c9b71eee8ed188a14eac17962abb7d19c164f6bad4dcf59",
+      "qindex": 160,
+      "recon_sha256": "ba572f77dd2b1b0d57c1d750ea15ff190c473bc2e78753cce2d405c77fabe515",
+      "report_sha256": "5bfc0a3188173364e30b5c870c3db01098a0d262413864c8d46bc4a485037526"
+    }
+  },
+  "scope": "aligned CPU inter luma TX64 or four TX32, chroma unchanged",
+  "syntax": true,
+  "units": {
+    "deblock": 7,
+    "fractional_batch": 4,
+    "inter_partition": 6,
+    "key_partition": 7,
+    "native_deblock": 5,
+    "partition_half": 4,
+    "partition_motion": 5,
+    "subpel": 10,
+    "total": 52,
+    "tx_select": 4
+  }
+}
