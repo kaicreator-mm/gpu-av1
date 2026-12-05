@@ -239,3 +239,28 @@ extern "C" int deblock420_grid(unsigned char* frame,int length,int w,int h,
     if(!grid)return 1;
     return deblock420_impl(frame,length,w,h,splits,count,level,chroma,sharp,false,grid,grid_count);
 }
+
+#include "cdef.h"
+#include <cstring>
+extern "C" int cdef420(const unsigned char* src,unsigned char* dst,int length,int w,int h,
+    const unsigned char* skip,int count,int damping,int yp,int ys,int cp,int cs){
+    auto sec_ok=[](int x){return x==0||x==1||x==2||x==4;};
+    if(!src||!dst||src==dst||!skip||!((w==192&&h==256)||(w==640&&h==384)||(w==1920&&h==1088))||
+        length!=w*h*3/2||count!=(w/32)*(h/32)||damping<3||damping>6||
+        yp<0||yp>15||cp<0||cp>15||!sec_ok(ys)||!sec_ok(cs))return 1;
+    for(int i=0;i<count;++i)if(skip[i]>1)return 1;
+    std::memcpy(dst,src,length);
+    if(!(yp||ys||cp||cs))return 0;
+    for(int y=0;y<h;y+=8)for(int x=0;x<w;x+=8){
+        if(skip[(y/32)*(w/32)+x/32])continue;
+        int var=0;const int dir=cdef_native::direction(src+y*w+x,w,var);
+        for(int p=0;p<3;++p){
+            const int s=p?2:1,pw=w/s,ph=h/s,n=8/s,off=p?w*h+(p-1)*w*h/4:0;
+            const int strength=p?cp:yp,pri=p?cp:cdef_native::adjust(yp,var),sec=p?cs:ys;
+            if(!pri&&!sec)continue;
+            for(int j=y/s;j<y/s+n;++j)for(int i=x/s;i<x/s+n;++i)
+                dst[off+j*pw+i]=cdef_native::pixel(src+off,pw,ph,i,j,strength?dir:0,pri,sec,damping-(p!=0));
+        }
+    }
+    return 0;
+}

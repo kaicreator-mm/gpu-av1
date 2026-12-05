@@ -1,0 +1,67 @@
+{
+  "bytes": 7633,
+  "cdef": [
+    {
+      "active_cells": 240,
+      "params": [
+        5,
+        12,
+        2,
+        9,
+        2
+      ],
+      "post_filter_sha256": "0f06eb6ae137500c48a5e39f81b02bff3cdf29363fe0411a1772d6539fbdc7e5",
+      "pre_filter_sha256": "4d5a52f735e44e92f60cd83b706bd9ea3611bd7ec2fe68dbb4c0819fd65c2ca4",
+      "reference_sha256": "0f06eb6ae137500c48a5e39f81b02bff3cdf29363fe0411a1772d6539fbdc7e5"
+    },
+    {
+      "active_cells": 240,
+      "params": [
+        5,
+        12,
+        2,
+        9,
+        2
+      ],
+      "post_filter_sha256": "09d42654c7bf8fdc1b504f7fdec5695e46bd2eaa7320f6da53305fd56e4ed2a2",
+      "pre_filter_sha256": "056bdafd89bad004886f895331c232f4264523f89e0dc52d09192d8f8b3309fb",
+      "reference_sha256": "09d42654c7bf8fdc1b504f7fdec5695e46bd2eaa7320f6da53305fd56e4ed2a2"
+    },
+    {
+      "active_cells": 0,
+      "params": [
+        5,
+        12,
+        2,
+        9,
+        2
+      ],
+      "post_filter_sha256": "fc5713c457d186e51134c3aa6c2f1b4c3844a5f8f147a3de0a932e8866cdd9dc",
+      "pre_filter_sha256": "fc5713c457d186e51134c3aa6c2f1b4c3844a5f8f147a3de0a932e8866cdd9dc",
+      "reference_sha256": "fc5713c457d186e51134c3aa6c2f1b4c3844a5f8f147a3de0a932e8866cdd9dc"
+    }
+  ],
+  "deblock": {
+    "deblock_chroma": 24,
+    "deblock_level": 32,
+    "deblock_sharpness": 2
+  },
+  "dual_decoder_exact": true,
+  "filtered_last_verified": true,
+  "frames": 3,
+  "geometry": [
+    640,
+    384
+  ],
+  "input_sha256": "6819ab9fd98b2e79be7ea80d60572ca248340cc897e82def8075375b3e055f78",
+  "ivf_sha256": "af12fdd8f7cbdc9d6e0fd86cef4134af364da5e27fe0ab86b199a6e939c4a1a5",
+  "params": [
+    5,
+    12,
+    2,
+    9,
+    2
+  ],
+  "qindex": 160,
+  "recon_sha256": "3c9cf686d9e10579d7001b6c5cafaf3cfc0f1a0cfeec90b43097d736b26b6dd9"
+}

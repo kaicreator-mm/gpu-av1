@@ -138,3 +138,19 @@ partial edges and smaller transform sizes are not admitted.
 The three-frame synthetic fixture verifies the selected grid against
 parsed syntax, active filtering, filtered LAST consumption, and exact
 reconstruction by both pinned standard decoders.
+
+### CDEF (aligned adaptive CPU)
+
+Use `--adaptive-partition --adaptive-inter --cdef 5 12 2 9 2`.
+Parameters are damping, Y primary/secondary, UV primary/secondary;
+secondary strengths are 0,1,2,4. A single strength set is signalled
+(cdef_bits=0), no tile index bits. Native CDEF reads immutable
+post-deblock pixels, derives 8x8 luma direction/variance and applies
+luma/chroma constrained filtering only to non-skipped prediction cells.
+The parser independently applies the scalar implementation. Reference
+publication follows CDEF, including all-skipped frames. Supports aligned
+adaptive key/inter CPU only; no native1080 partial edges, multi-set
+CDEF indices, GPU or quality/speed claims.
+
+    taskset -c 0 python3 research/g06i/test_cdef.py --native /path/native.so
+    taskset -c 0 python3 research/g06i/test_cdef.py --out /path/fresh --bin-dir /path/pinned-decoders

@@ -292,6 +292,10 @@ def choose_sb(src,out,cells,g,bx,by,index,native,reference=None,rd_zero=False,se
         bits=rate(t.rows);trials.append(((t.sse+native.rd_lambda*bits,bits,t.sse,int(split)),t))
     return min(trials,key=lambda q:q[0])[1],tuple(k for k,_ in trials)
 
+def skip_grid(cells,geometry):
+    w,h=geometry
+    return [bool(cells[x,y][1]) for y in range(h//32) for x in range(w//32)]
+
 def tx_grid(cells,geometry):
     w,h=geometry
     return [cells[x//2,y//2][5][(y%2)*2+x%2][0] for y in range(h//16) for x in range(w//16)]
@@ -311,7 +315,7 @@ def encode_frame(raw,index,native,geometry,reference=None,rd_zero=False,partitio
             t.commit();rows.extend(t.rows)
             blocks.append(dict(x=bx,y=by,split=len(t.leaves)==4,leaves=t.leaves,costs=[list(c) for c in costs]))
     tile,ledger=ac.entropy(rows,geometry,partition=True,partition_inter=reference is not None,partition_motion=partition_motion,tx_select=tx_select)
-    return tile,b"".join(out),dict(blocks=blocks,tile=ledger,**({"tx_splits":[not b["split"] and "transforms" in b["leaves"][0]["planes"][0] for b in blocks]} if tx_select==1 else {"tx_grid":tx_grid(cells,geometry)} if tx_select==2 else {}),partition="adaptive-key-64-32" if reference is None else "adaptive-inter-motion-64-32" if partition_motion else "adaptive-inter-global-64-32",
+    return tile,b"".join(out),dict(blocks=blocks,tile=ledger,skip_grid=skip_grid(cells,geometry),**({"tx_splits":[not b["split"] and "transforms" in b["leaves"][0]["planes"][0] for b in blocks]} if tx_select==1 else {"tx_grid":tx_grid(cells,geometry)} if tx_select==2 else {}),partition="adaptive-key-64-32" if reference is None else "adaptive-inter-motion-64-32" if partition_motion else "adaptive-inter-global-64-32",
         **({"reference_sha256":hashlib.sha256(reference).hexdigest()} if reference is not None else {}),
         sse=sum(p["sse"] for b in blocks for leaf in b["leaves"] for p in leaf["planes"]))
 
@@ -432,4 +436,4 @@ def parse_key(data,index,inverse,geometry,qindex,reference=None,partition_motion
             if tx_select==1:tx_splits.append(z==0 and t.cell(x,y)[4]==32)
     e.end()
     ac.need(e.count<=(w//64)*(h//64)*((3605 if partition_motion else 3477 if reference is not None else 3457)+(3500 if tx_select==2 else 5*int(tx_select))),"partition symbol cap")
-    return b"".join(out),vectors,dict(symbols=e.count,partitions=splits,transform_sizes=sizes,**({"tx_splits":tx_splits} if tx_select==1 else {"tx_grid":tx_grid(cells,geometry)} if tx_select==2 else {}),**({"partition_motion":motion} if partition_motion else {}))
+    return b"".join(out),vectors,dict(symbols=e.count,partitions=splits,skip_grid=skip_grid(cells,geometry),transform_sizes=sizes,**({"tx_splits":tx_splits} if tx_select==1 else {"tx_grid":tx_grid(cells,geometry)} if tx_select==2 else {}),**({"partition_motion":motion} if partition_motion else {}))

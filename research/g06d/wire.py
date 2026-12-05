@@ -23,7 +23,7 @@ def leb(n):
     while n>=128:o.append(128|(n&127));n>>=7
     return bytes(o+[n])
 def obu(kind,payload):return bytes([(kind<<3)|2])+leb(len(payload))+payload
-def seq(geometry=(192,256)):
+def seq(geometry=(192,256),cdef=False):
     need(geometry in ((192,256),(640,384),(1920,1088),(1920,1080)),'sequence geometry')
     w,h=geometry;large=geometry==(640,384);hd=geometry in ((1920,1088),(1920,1080))
     wb,hb=(11,11) if hd else (10,9) if large else (8,8)
@@ -31,7 +31,7 @@ def seq(geometry=(192,256)):
     for k,n,v in [('seq_profile',3,0),('still_picture',1,0),('reduced_still_picture_header',1,0),('timing_info_present_flag',1,1),('num_units_in_display_tick',32,1),('time_scale',32,9000),('equal_picture_interval',1,1)]:b.put(k,n,v)
     b.uvlc('num_ticks_per_picture_minus_1',299)
     for k,n,v in [('decoder_model_info_present_flag',1,0),('initial_display_delay_present_flag',1,1),('operating_points_cnt_minus_1',5,0),('operating_point_idc',12,0),('seq_level_idx',5,8 if hd else int(large)),*([('seq_tier',1,0)] if hd else []),('initial_display_delay_present_for_this_op',1,1),('initial_display_delay_minus_1',4,0),('frame_width_bits_minus_1',4,wb-1),('frame_height_bits_minus_1',4,hb-1),('max_frame_width_minus_1',wb,w-1),('max_frame_height_minus_1',hb,h-1)]:b.put(k,n,v)
-    for k in ('frame_id_numbers_present_flag','use_128x128_superblock','enable_filter_intra','enable_intra_edge_filter','enable_interintra_compound','enable_masked_compound','enable_warped_motion','enable_dual_filter','enable_order_hint','seq_choose_screen_content_tools','seq_force_screen_content_tools','enable_superres','enable_cdef','enable_restoration','high_bitdepth','mono_chrome','color_description_present_flag','color_range'):b.put(k,1,0)
+    for k in ('frame_id_numbers_present_flag','use_128x128_superblock','enable_filter_intra','enable_intra_edge_filter','enable_interintra_compound','enable_masked_compound','enable_warped_motion','enable_dual_filter','enable_order_hint','seq_choose_screen_content_tools','seq_force_screen_content_tools','enable_superres','enable_cdef','enable_restoration','high_bitdepth','mono_chrome','color_description_present_flag','color_range'):b.put(k,1,int(bool(cdef)) if k=='enable_cdef' else 0)
     b.put('chroma_sample_position',2,0);b.put('separate_uv_delta_q',1,0);b.put('film_grain_params_present',1,0)
     need(len(b.bits)==163+wb+hb-16+int(hd),'sequence field count')
     return obu(1,b.finish()),b.ledger
@@ -42,11 +42,17 @@ def filter_fields(levels):
     if levels[0] or levels[1]:fields += [("loop_filter_level_u",6,levels[2]),("loop_filter_level_v",6,levels[3])]
     return fields+[("loop_filter_sharpness",3,levels[4]),("loop_filter_delta_enabled",1,0)]
 
-def header(qindex=128,levels=(0,0,0,0,0)):
+def cdef_fields(params):
+    if params is None:return []
+    d,p,s,u,v=params
+    need(3<=d<=6 and 0<=p<=15 and 0<=u<=15 and s in (0,1,2,4) and v in (0,1,2,4),"CDEF params")
+    return [("cdef_damping_minus_3",2,d-3),("cdef_bits",2,0),("cdef_y_pri_strength",4,p),
+            ("cdef_y_sec_strength",2,3 if s==4 else s),("cdef_uv_pri_strength",4,u),("cdef_uv_sec_strength",2,3 if v==4 else v)]
+def header(qindex=128,levels=(0,0,0,0,0),cdef=None):
     need(type(qindex) is int and 121<=qindex<=255,"qctx3 qindex")
     b=Bits()
-    for k,n,v in [('show_existing_frame',1,0),('frame_type',2,0),('show_frame',1,1),('disable_cdf_update',1,1),('frame_size_override_flag',1,0),('render_and_frame_size_different',1,0),('uniform_tile_spacing_flag',1,1),('increment_tile_cols_log2',1,0),('increment_tile_rows_log2',1,0),('base_q_idx',8,qindex),('delta_coded_YDc',1,0),('delta_coded_UDc',1,0),('delta_coded_UAc',1,0),('using_qmatrix',1,0),('segmentation_enabled',1,0),('delta_q_present',1,0),*filter_fields(levels),('tx_mode_select',1,0),('reduced_tx_set',1,1)]:b.put(k,n,v)
-    need(len(b.bits)==42+12*int(bool(levels[0] or levels[1])),'frame field count')
+    for k,n,v in [('show_existing_frame',1,0),('frame_type',2,0),('show_frame',1,1),('disable_cdf_update',1,1),('frame_size_override_flag',1,0),('render_and_frame_size_different',1,0),('uniform_tile_spacing_flag',1,1),('increment_tile_cols_log2',1,0),('increment_tile_rows_log2',1,0),('base_q_idx',8,qindex),('delta_coded_YDc',1,0),('delta_coded_UDc',1,0),('delta_coded_UAc',1,0),('using_qmatrix',1,0),('segmentation_enabled',1,0),('delta_q_present',1,0),*filter_fields(levels),*cdef_fields(cdef),('tx_mode_select',1,0),('reduced_tx_set',1,1)]:b.put(k,n,v)
+    need(len(b.bits)==42+12*int(bool(levels[0] or levels[1]))+16*int(cdef is not None),'frame field count')
     return obu(3,b.finish(160)),b.ledger
 # Normative 10.additional.tables.md, pinned release, rows 1415,1617..19,1224..25,1309..10.
 PART=(20137,21547,23078,29566,29837,30261,30524,30892,31724,32768)
