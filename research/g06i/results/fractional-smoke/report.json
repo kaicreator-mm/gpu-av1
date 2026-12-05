@@ -1,0 +1,14 @@
+{
+  "bytes": 7871,
+  "dual_decoder_exact": true,
+  "fractional_blocks": 60,
+  "geometry": [
+    640,
+    384
+  ],
+  "ivf_sha256": "268d40554e1f6d4a84a25f9185d72f66e767cb9d65377fe1aae90a04f651d887",
+  "qindex": 160,
+  "recon_sha256": "f7ef7f5c0a0f866ea5c0bd54821a45dfecac5cb7d52587557a56863935ba01ea",
+  "scope": "one CPU synthetic combined development smoke, no GPU run",
+  "split_sbs": 60
+}

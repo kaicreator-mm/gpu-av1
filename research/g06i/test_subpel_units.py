@@ -66,7 +66,7 @@ class SubpelTests(unittest.TestCase):
         self.assertEqual(info["pred"],(4,4))
         self.assertEqual([(r["field"],r["value"]) for r in mv.mode_symbols(info,(4,4))],[("new_mv",0),("mv_joint",0)])
     def test_unsupported_backend(self):
-        with self.assertRaisesRegex(RuntimeError,"CPU residual"):
+        with self.assertRaisesRegex(RuntimeError,"compiled GPU backend"):
             execute(None,None,None,None,batch=True,half=True)
     def test_rate_controller(self):
         rc=RateControl(10000,128)

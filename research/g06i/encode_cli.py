@@ -17,18 +17,22 @@ def bounded_gpu():
     signal.signal(signal.SIGALRM,guard.alarm_expired)
     signal.setitimer(signal.ITIMER_REAL,115)
     return scope
+def cuda_source(batch=False):
+    r=HERE.parent
+    source=(r/"g06h/h01/search.cu").read_bytes()
+    if batch:source=b"\n".join(((r/"g06e/inverse.cu").read_bytes(),source,(r/"g06g/native/subpel_math.h").read_bytes(),(HERE/"batch/fractional.cu").read_bytes(),(HERE/"batch/residual.cu").read_bytes()))
+    return source
 def build(d,gpu=False,batch=False):
     r=HERE.parent;d.mkdir(parents=True,exist_ok=False)
     native=d/"native.so";motion=d/"motion.so"
     guard.run(["g++","-x","c++","-std=c++17","-O3","-fPIC","-shared","-fopenmp",str(r/"g06e/inverse.cu"),str(r/"g06g/native/analysis.cpp"),"-o",str(native)],timeout=35)
     guard.run(["g++","-std=c++17","-O3","-Wall","-Wextra","-Werror","-fPIC","-shared",str(r/"g06h/h01/top2.cpp"),"-o",str(motion)],timeout=25)
-    source=(r/"g06h/h01/search.cu").read_bytes()
-    if batch:source=(r/"g06e/inverse.cu").read_bytes()+b"\n"+source+b"\n"+(HERE/"batch/residual.cu").read_bytes()
+    source=cuda_source(batch)
     cubin=guard.compile_kernel(source) if gpu else None
     if cubin is not None:(d/"search.cubin").write_bytes(cubin)
     return native,motion,cubin
 def execute(raw,keys,native,motion_lib,cubin=None,fast=True,compact=True,batch=False,visible_geometry=None,radius=16,rd_zero=False,directional=False,half=False,adaptive=False):
-    need(not half or not batch,"half-pel CPU residual only; GPU coarse search supported")
+    need(not batch or cubin is not None,"GPU residual requires compiled GPU backend")
     need(not adaptive or (not directional and visible_geometry!=(1920,1080)),"adaptive key partition requires aligned geometry and DC intra")
     t=time.perf_counter();session=None
     try:
@@ -38,7 +42,7 @@ def execute(raw,keys,native,motion_lib,cubin=None,fast=True,compact=True,batch=F
             if count:
                 if batch:
                     from batch_provider import BatchMotion
-                    session=BatchMotion(cubin,native.geometry,native,count,radius)
+                    session=BatchMotion(cubin,native.geometry,native,count,radius,half)
                 else:session=ResidentMotion(cubin,native.geometry,max_batches=count,radius=radius)
         m=MotionEncoder(search_provider=session,fast_anchor=fast,compact=compact and fast,radius=radius,rd_zero=rd_zero,half=half) if session else MotionEncoder(motion_lib,fast_anchor=fast,compact=compact and fast,radius=radius,rd_zero=rd_zero,half=half)
         v,y,l=encode(raw,keys,native,m,visible_geometry,directional,adaptive)
@@ -60,7 +64,6 @@ def main():
     need(keys and keys[0]==0 and list(keys)==sorted(set(keys)) and all(0<=i<size//frame for i in keys),"key schedule")
     need(os.sched_getaffinity(0)=={0},"pin CPU0")
     need(not a.gpu_residual or (a.gpu and not a.legacy_anchor),"GPU residual requires GPU fast path")
-    need(not a.half_pel or not a.gpu_residual,"half-pel CPU residual only")
     need(not a.adaptive_partition or (not a.directional_intra and geom!=(1920,1080)),"adaptive key partition requires aligned geometry and DC intra")
     scope=bounded_gpu() if a.gpu else None
     before=guard.gpu_snapshot() if a.gpu else None

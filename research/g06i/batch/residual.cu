@@ -21,7 +21,7 @@ __device__ void coords(int lane,int first,int w,int h,const long long* motion,
 }
 extern "C" __global__ void propose(const unsigned char* src,const unsigned char* ref,
  const long long* motion,const int* tables,const int* basis,const long long* norms,
- unsigned char* out,int w,int h,int first){
+ unsigned char* out,int w,int h,int first,const unsigned char* prediction){
  int lane=blockIdx.x,t=threadIdx.x,n,stride,origin,delta,p;
  coords(lane,first,w,h,motion,n,stride,origin,delta,p);
  int count=n*n;const int* table=tables+(p?4095:0);int length=table[0];const int* levels=table+1;
@@ -31,7 +31,7 @@ extern "C" __global__ void propose(const unsigned char* src,const unsigned char*
  __shared__ long long tmp[128];
  __shared__ int residual[4096],bestq,bestr,besterr,j,qs[16];
  long long diff=0;
- for(int i=t;i<count;i+=128){int o=origin+i/n*stride+i%n;diff+=int(src[o])-int(ref[o+delta]);}
+ for(int i=t;i<count;i+=128){int o=origin+i/n*stride+i%n;diff+=int(src[o])-int(prediction?prediction[lane*4096+i]:ref[o+delta]);}
  long long total=sum128(diff,tmp);
  if(t==0){
   int lo=0,hi=length;
@@ -44,7 +44,7 @@ extern "C" __global__ void propose(const unsigned char* src,const unsigned char*
   bool use=k==5||idx<min(length,j+3);
   int r=k==5||!use?0:levels[2*idx],q=k==5||!use?0:levels[2*idx+1];
   long long e=0;
-  for(int i=t;i<count;i+=128){int o=origin+i/n*stride+i%n;int d=int(src[o])-pixel(ref[o+delta],r);e+=d*d;}
+  for(int i=t;i<count;i+=128){int o=origin+i/n*stride+i%n;int d=int(src[o])-pixel(prediction?prediction[lane*4096+i]:ref[o+delta],r);e+=d*d;}
   int v=int(sum128(e,tmp));
   if(t==0&&k==5)a[1042]=v; // reuse existing explicit zero DC candidate
   if(t==0&&use&&(v<besterr||(v==besterr&&(mag(q)<mag(bestq)||(mag(q)==mag(bestq)&&(q<bestq||(q==bestq&&r<bestr))))))){
@@ -52,7 +52,7 @@ extern "C" __global__ void propose(const unsigned char* src,const unsigned char*
   }
   __syncthreads();
  }
- for(int i=t;i<count;i+=128){int o=origin+i/n*stride+i%n;int v=pixel(ref[o+delta],bestr);pixels[i]=v;residual[i]=int(src[o])-v;}
+ for(int i=t;i<count;i+=128){int o=origin+i/n*stride+i%n;int v=pixel(prediction?prediction[lane*4096+i]:ref[o+delta],bestr);pixels[i]=v;residual[i]=int(src[o])-v;}
  if(t==0){a[0]=0;a[1]=besterr;a[2]=bestq;qs[0]=bestq;for(int k=1;k<16;++k)a[2+k]=0;}
  __syncthreads();
  for(int k=0;k<15;++k){
@@ -72,7 +72,7 @@ extern "C" __global__ void propose(const unsigned char* src,const unsigned char*
 }
 __device__ __constant__ int sparse_scan[16]={0,1,32,64,33,2,3,34,65,96,128,97,66,35,4,5};
 extern "C" __global__ void reconstruct(const unsigned char* src,const unsigned char* ref,
- const long long* motion,unsigned char* out,int w,int h,int first,int qi){
+ const long long* motion,unsigned char* out,int w,int h,int first,int qi,const unsigned char* prediction){
  int lane=blockIdx.x/2,c=blockIdx.x%2+1,t=threadIdx.x;
  int* a=record(out,lane,c);if(a[0]==-1)return;
  int n,stride,origin,delta,p;coords(lane,first,w,h,motion,n,stride,origin,delta,p);
@@ -92,7 +92,7 @@ extern "C" __global__ void reconstruct(const unsigned char* src,const unsigned c
   for(int i=0;i<n;++i)v[i]=matrix[i*n+t];
   int e=transform(v,lg(n));err[t]=e?1+64*4096+t*4096+e:0;
   unsigned char* pixels=reinterpret_cast<unsigned char*>(a+18);
-  for(int i=0;i<n;++i){int o=origin+i*stride+t,r=round2(v[i],4);int z=pixel(ref[o+delta],r);
+  for(int i=0;i<n;++i){int o=origin+i*stride+t,r=round2(v[i],4);int z=pixel(prediction?prediction[lane*4096+i*n+t]:ref[o+delta],r);
    pixels[i*n+t]=z;int d=int(src[o])-z;s+=d*d;}
  }
  __syncthreads();if(t==0){for(int i=0;i<n;++i)if(err[i]){failure=err[i];break;}a[0]=failure;}

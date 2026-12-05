@@ -60,7 +60,7 @@ def groups(n,gop):
         yield k;n-=k
 
 def stream(input_path,out_dir,geometry,gop,native,motion,cubin=None,batch=False,radius=16,rd_zero=False,directional=False,target_bps=None,half=False,adaptive=False):
-    need(not half or not batch,"half-pel CPU residual only")
+    need(not batch or cubin is not None,"GPU residual requires compiled GPU backend")
     need(not adaptive or (not directional and geometry!=(1920,1080)),"adaptive key partition requires aligned geometry and DC intra")
     frame=geometry[0]*geometry[1]*3//2;size=input_path.stat().st_size
     count=size//frame
@@ -123,7 +123,6 @@ def main():
     a=p.parse_args();geometry=tuple(map(int,a.geometry.split("x")))
     need(os.sched_getaffinity(0)=={0},"CPU0")
     need(not a.gpu_residual or a.gpu,"GPU residual requires GPU")
-    need(not a.half_pel or not a.gpu_residual,"half-pel CPU residual only")
     need(not a.adaptive_partition or (not a.directional_intra and geometry!=(1920,1080)),"adaptive key partition requires aligned geometry and DC intra")
     if a.gpu:bounded_gpu();guard.gpu_snapshot()
     with tempfile.TemporaryDirectory(prefix="gpu-av1-stream-build-") as b:

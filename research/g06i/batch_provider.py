@@ -3,17 +3,28 @@ Batches 32 SB, no speculative reference generation or context-dependent RD.
 """
 import struct,ctypes as C,time
 from resident_motion import ResidentMotion
-from driver import I,F
+from driver import I,F,D
+import mv_contract as mv
 import ac_wire as ac
 import inter_wire as inter
 RS=4172
 CHUNK=32
+PRED_STRIDE=4096
+def pack_vectors(candidates,geometry,radius,half):
+    w,h=geometry;cols=w//64;sb=cols*(h//64)
+    need(len(candidates)==sb,"motion candidate count")
+    values=[]
+    for i,c in enumerate(candidates):
+        need(len(c)==2 and c[0]==mv.ZERO and c[1]!=mv.ZERO and mv.legal(c[1],i%cols,i//cols,w,h,radius,half),"motion candidate domain")
+        values.extend(c[1])
+    return struct.pack("<"+"i"*len(values),*values)
 def need(ok,msg):
     if not ok:raise RuntimeError(msg)
 class BatchMotion(ResidentMotion):
-    def __init__(self,cubin,geometry,native,max_batches,radius=16):
+    def __init__(self,cubin,geometry,native,max_batches,radius=16,half=False):
         super().__init__(cubin,geometry,max_batches,radius)
         self.pending=False;self.residual_metrics=[];self.qindex=native.qindex
+        self.half=half;self.predictions=None;self.prediction_kernel=None
         try:
             d=self.d;self.propose=d.function("propose");self.reconstruct=d.function("reconstruct")
             self.lanes=6*min(CHUNK,self.sb)
@@ -27,8 +38,13 @@ class BatchMotion(ResidentMotion):
             b=b"".join(bytes(native.basis[n][0]) for n in (64,32))
             norm=b"".join(bytes(native.basis[n][1]) for n in (64,32))
             sizes=[len(t),len(b),len(norm),self.lanes*3*RS]
+            if half:
+                self.prediction_kernel=d.function("predict_fractional")
+                sizes.extend([self.sb*8,self.lanes*PRED_STRIDE])
             scratch=max(d.scratch_bound(self.propose,self.lanes,128),
                         d.scratch_bound(self.reconstruct,2*self.lanes,64),self.scratch)
+            if self.prediction_kernel is not None:
+                scratch=max(scratch,d.scratch_bound(self.prediction_kernel,self.lanes,128))
             d.guard_scratch(scratch,sum(sizes))
             self.extra=d.reserve(sizes);self.sizes.extend(sizes);self.scratch=scratch
             for p,data in zip(self.extra,(t,b,norm)):d.upload(p,data)
@@ -36,22 +52,32 @@ class BatchMotion(ResidentMotion):
             self.failed=True;self.close(primary)
     def __call__(self,raw,ref,geometry):
         need(not self.pending,"previous residual batch unconsumed")
+        self.predictions=None
         data=super().__call__(raw,ref,geometry)
         self.pending=True
         return data
-    def prepare(self,candidates):
+    def prepare(self,candidates,visible_height=None):
         need(self.pending and not self.failed and not self.closed,"residual without completed motion")
         try:
-            need(len(candidates)==self.sb and all(len(c)==2 for c in candidates),"two motion candidates required")
-            d=self.d;e=self.events;raw=[];samples=[]
+            packed=pack_vectors(candidates,self.geometry,self.radius,self.half)
+            need(visible_height is None or (self.geometry==(1920,1088) and visible_height==1080),"visible prediction geometry")
+            d=self.d;e=self.events;raw=[];samples=[];predictions=[]
+            if self.half:d.upload(self.extra[4],packed)
+            prediction=self.extra[5] if self.half else D(0)
             start=time.perf_counter()
             for first in range(0,self.sb,CHUNK):
                 lanes=6*min(CHUNK,self.sb-first);out=self.extra[3]
                 d.memset(out,0,lanes*3*RS)
+                if self.half:
+                    d.memset(prediction,0,lanes*PRED_STRIDE)
+                    d.record(e[0],self.stream)
+                    d.invoke(self.prediction_kernel,lanes,128,[self.ps[1],self.extra[4],prediction,I(self.w),I(self.h),I(visible_height or self.h),I(first)],self.stream)
+                    d.record(e[1],self.stream);d.event_sync(e[1])
+                    ptime=F();d.elapsed(C.byref(ptime),e[0],e[1])
                 d.record(e[0],self.stream)
-                d.invoke(self.propose,lanes,128,[self.ps[0],self.ps[1],self.ps[3],*self.extra[:3],out,I(self.w),I(self.h),I(first)],self.stream)
+                d.invoke(self.propose,lanes,128,[self.ps[0],self.ps[1],self.ps[3],*self.extra[:3],out,I(self.w),I(self.h),I(first),prediction],self.stream)
                 d.record(e[1],self.stream)
-                d.invoke(self.reconstruct,lanes*2,64,[self.ps[0],self.ps[1],self.ps[3],out,I(self.w),I(self.h),I(first),I(self.qindex)],self.stream)
+                d.invoke(self.reconstruct,lanes*2,64,[self.ps[0],self.ps[1],self.ps[3],out,I(self.w),I(self.h),I(first),I(self.qindex),prediction],self.stream)
                 d.record(e[2],self.stream);d.event_sync(e[2])
                 times=[]
                 for a,b in ((0,1),(1,2)):
@@ -60,12 +86,25 @@ class BatchMotion(ResidentMotion):
                 samples.append(dict(first=first,lanes=lanes,propose_ms=times[0],inverse_ms=times[1],
                     download_ms=(time.perf_counter()-t)*1000,bytes=len(data)))
                 raw.append(data)
+                if self.half:
+                    t=time.perf_counter();pred=d.download(prediction,lanes*PRED_STRIDE)
+                    need(len(pred)==lanes*PRED_STRIDE,"fractional prediction output")
+                    predictions.append(pred)
+                    samples[-1].update(prediction_ms=ptime.value,prediction_download_ms=(time.perf_counter()-t)*1000)
             data=b"".join(raw);need(len(data)==self.sb*6*3*RS,"batch output shape")
             self.residual_metrics.append(dict(wall_ms=(time.perf_counter()-start)*1000,chunks=samples))
+            self.predictions=b"".join(predictions) if self.half else None
             self.pending=False
             return data
         except BaseException:
             self.failed=True;raise
+    def prediction(self,sb,mode,p,n):
+        need(self.half and self.predictions is not None and 0<=sb<self.sb and mode in (0,1)
+             and p in (0,1,2) and n==(64 if p==0 else 32),"fractional prediction identity")
+        off=(sb*6+mode*3+p)*PRED_STRIDE
+        pred=self.predictions[off:off+n*n]
+        need(len(pred)==n*n,"fractional prediction length")
+        return pred
     @staticmethod
     def zero_error(data,sb,mode,p,n):
         off=(sb*6+mode*3+p)*3*RS

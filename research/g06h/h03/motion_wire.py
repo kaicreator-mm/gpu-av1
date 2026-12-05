@@ -17,7 +17,7 @@ class MotionEncoder:
     def __init__(self,library=None,search_provider=None,fast_anchor=False,compact=False,radius=16,rd_zero=False,half=False):
         ac.need((library is None)!=(search_provider is None),"choose exactly one motion backend")
         ac.need(radius in (16,32),"search radius")
-        ac.need(not half or not hasattr(search_provider,"prepare"),"half-pel requires CPU residual path")
+        ac.need(not half or not hasattr(search_provider,"prepare") or getattr(search_provider,"half",False),"half-pel batch backend required")
         self.half=half;self.rd_zero=rd_zero;self.radius=radius;self.search_provider=search_provider;self.search_metrics=[];self.fast_anchor=fast_anchor;self.compact=compact
         if search_provider is not None:return
         self.lib=C.CDLL(str(library))
@@ -97,7 +97,7 @@ class MotionEncoder:
         if self.half:
             from subpel import refine
             candidates=[(mv.ZERO,refine(native,raw,reference,geometry,i%cols,i//cols,c[1],self.radius,visible_height)) if len(c)==2 else c for i,c in enumerate(candidates)]
-        batch=self.search_provider.prepare(candidates) if hasattr(self.search_provider,"prepare") else None
+        batch=(self.search_provider.prepare(candidates,visible_height) if self.half else self.search_provider.prepare(candidates)) if hasattr(self.search_provider,"prepare") else None
         rows=[];blocks=[];out=bytearray(width*height*3//2);committed={}
         above=[[0]*cols for _ in range(3)];ad=[[0]*cols for _ in range(3)];askip=[0]*cols
         for by in range(rows_count):
@@ -120,7 +120,7 @@ class MotionEncoder:
                             pred=native.predict_subpel(reference,geometry,p,bx,by,vector,visible_height) if self.half else [v for i in offsets for v in reference[i+dy*w+dx:i+dy*w+dx+n]]
                             planes.append(self.plane_candidates(native,src,pred,n,p,bx,by,index,above,left,ad,ld,geometry,visible_h4))
                         else:
-                            pred=b"".join(reference[i+dy*w+dx:i+dy*w+dx+n] for i in offsets)
+                            pred=(self.search_provider.prediction(by*cols+bx,mode_index,p,n) if self.half else b"".join(reference[i+dy*w+dx:i+dy*w+dx+n] for i in offsets))
                             records=self.search_provider.plane(batch,by*cols+bx,mode_index,p,n)
                             err=records[0][1];q=records[0][0][0];choices=[]
                             for v,s,recon in records:
