@@ -37,7 +37,7 @@ def execute(raw,keys,native,motion_lib,cubin=None,fast=True,compact=True,batch=F
     need(not adaptive_inter or (cubin is None and (not half or partition_motion) and visible_geometry!=(1920,1080)),"adaptive inter requires aligned CPU GLOBALMV")
     need(not partition_motion or adaptive_inter,"partition motion requires adaptive inter")
     need(not tx_select or adaptive_inter,"TX select requires adaptive inter")
-    need(tx_select in (False,True,2) and not (tx_select==2 and deblock_level),"TX16 requires filter disabled until 16-grid filter integration")
+    need(tx_select in (False,True,2),"TX select profile")
     from deblock import config
     config(deblock_level,deblock_chroma,deblock_sharpness)
     t=time.perf_counter();session=None
@@ -72,7 +72,6 @@ def main():
     need(not a.gpu_residual or (a.gpu and not a.legacy_anchor),"GPU residual requires GPU fast path")
     need(not a.partition_motion or a.adaptive_inter,"partition motion requires adaptive inter")
     need(not (a.tx_select or a.tx16) or a.adaptive_inter,"TX select requires adaptive inter")
-    need(not (a.tx16 and a.deblock_level),"TX16 requires filter disabled")
     need(not a.adaptive_partition or (not a.directional_intra and geom!=(1920,1080)),"adaptive key partition requires aligned geometry and DC intra")
     need(not a.adaptive_inter or (not a.gpu and (not a.half_pel or a.partition_motion) and geom!=(1920,1080)),"adaptive inter requires aligned CPU GLOBALMV")
     from deblock import config

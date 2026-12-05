@@ -54,7 +54,23 @@ def edge_map(geometry,splits=None):
             cells.append((i,(y%2)*2+x%2 if splits[i] else -1))
     return cells
 
-def apply(raw,geometry,splits=None,level=0,chroma=0,sharpness=0,tx_splits=None):
+def grid_edges(geometry,splits,grid):
+    """Validate a complete dyadic 16-cell luma transform cover and assign IDs."""
+    w,h=geometry;cols=w//16
+    need(h%64==0 and len(grid)==cols*(h//16),"TX grid geometry")
+    if splits is None:splits=[False]*(w//64)*(h//64)
+    result=[]
+    for y in range(h//16):
+        for x in range(cols):
+            n=grid[y*cols+x]
+            need(type(n) is int and n in (16,32,64),"TX grid size")
+            need(n!=64 or not splits[(y//4)*(w//64)+x//4],"TX crosses prediction boundary")
+            k=n//16;ox=x//k*k;oy=y//k*k
+            need(all(grid[j*cols+i]==n for j in range(oy,oy+k) for i in range(ox,ox+k)),"TX grid cover")
+            result.append((ox,oy,n))
+    return result
+
+def apply(raw,geometry,splits=None,level=0,chroma=0,sharpness=0,tx_splits=None,tx_grid=None):
     levels=config(level,chroma,sharpness);w,h=geometry
     need(type(raw) is bytes and len(raw)==w*h*3//2,"filter frame")
     cells=edge_map(geometry,splits)
@@ -64,10 +80,13 @@ def apply(raw,geometry,splits=None,level=0,chroma=0,sharpness=0,tx_splits=None):
         need(len(tx_splits)==len(splits) and all(type(v) is bool for v in tx_splits)
             and not any(a and b for a,b in zip(splits,tx_splits)),"transform map")
         luma=edge_map(geometry,[a or b for a,b in zip(splits,tx_splits)])
+    if tx_grid is not None:
+        need(tx_splits is None,"exclusive TX maps")
+        luma=grid_edges(geometry,splits,tx_grid)
     if not level:return raw
-    out=[];off=0;cols=w//32
+    out=[];off=0
     for p in range(3):
-        s=1 if not p else 2;n=32//s;pw,ph=w//s,h//s
+        s=1 if not p else 2;n=16 if not p and tx_grid is not None else 32//s;pw,ph=w//s,h//s;cols=pw//n
         a=bytearray(raw[off:off+pw*ph]);off+=pw*ph
         lvl=levels[0 if not p else p+1]
         edges=cells if p else luma

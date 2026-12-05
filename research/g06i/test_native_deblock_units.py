@@ -68,6 +68,36 @@ class Tests(unittest.TestCase):
         fn=self.lib.deblock420_tx;out=C.create_string_buffer(raw,len(raw))
         self.assertNotEqual(fn(out,len(raw),*g,bytes([3])+bytes(11),12,32,0,0),0)
         self.assertEqual(out.raw,raw)
+    def test_grid_mixed_depth(self):
+        g=(192,256);w,h=g;self.native.geometry=g
+        raw=b"".join(bytes(100+10*((x//(16//s)+y//(16//s))%2) for y in range(h//s) for x in range(w//s)) for s in (1,2,2))
+        cols=w//16;grid=[64]*(cols*(h//16));splits=[False]*12
+        # First SB: one TX32 quadrant split to TX16; second SB: four
+        # prediction leaves with TX16 inside one of them.
+        splits[1]=True
+        for y in range(4):
+            for x in range(8):
+                grid[y*cols+x]=16 if (x%4<2 and y<2) else 32
+        actual=self.native.deblock(raw,g,splits,32,24,2,tx_grid=grid)
+        expected=scalar.apply(raw,g,splits,32,24,2,tx_grid=grid)
+        base=self.native.deblock(raw,g,splits,32,24,2)
+        self.assertEqual(actual,expected)
+        self.assertNotEqual(actual[:w*h],base[:w*h])
+        self.assertEqual(actual[w*h:],base[w*h:])
+        all32=[32]*len(grid)
+        self.assertEqual(self.native.deblock(raw,g,splits,32,24,2,tx_grid=all32),
+            self.native.deblock(raw,g,splits,32,24,2,[not a for a in splits]))
+    def test_grid_validation(self):
+        g=(192,256);w,h=g;self.native.geometry=g
+        raw=bytes([128])*(w*h*3//2);grid=[64]*((w//16)*(h//16))
+        self.assertIs(self.native.deblock(raw,g,None,0,0,0,tx_grid=grid),raw)
+        for bad,splits in ((grid[:-1],None),([8]+grid[1:],None),([16]+grid[1:],None),(grid,[True]*12)):
+            with self.assertRaises(RuntimeError):self.native.deblock(raw,g,splits,0,0,0,tx_grid=bad)
+            with self.assertRaises(ValueError):scalar.apply(raw,g,splits,0,0,0,tx_grid=bad)
+        with self.assertRaises(RuntimeError):self.native.deblock(raw,g,None,32,0,0,[False]*12,grid)
+        fn=self.lib.deblock420_grid;out=C.create_string_buffer(raw,len(raw))
+        self.assertNotEqual(fn(out,len(raw),*g,bytes(12),12,32,0,0,bytes([16]+grid[1:]),len(grid)),0)
+        self.assertEqual(out.raw,raw)
     def test_c_abi_reject_before_mutation(self):
         g=(192,256);self.native.geometry=g
         raw=bytes([129])*(g[0]*g[1]*3//2)

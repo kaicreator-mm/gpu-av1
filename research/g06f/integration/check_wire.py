@@ -225,7 +225,6 @@ def parse_tile(b,typ,dc_only,ref,index,inverse,geometry=(192,256),motion=False,v
     return bytes(out),vec,stats
 def parse(v,mode,inverse,geometry=(192,256),max_frames=4,radius=16,directional=False,qindex=128,half=False,adaptive=False,adaptive_inter=False,deblock_level=0,deblock_chroma=0,deblock_sharpness=0,partition_motion=False,tx_select=False):
     ck(geometry in ((192,256),(640,384),(1920,1088),(1920,1080)),'geometry')
-    ck(not (tx_select==2 and deblock_level),"TX16 filter unsupported")
     edge=geometry==(1920,1080);internal=(1920,1088) if edge else geometry
     large=geometry==(640,384);hd=geometry in ((1920,1088),(1920,1080));W,H=geometry
     if deblock_level or deblock_chroma or deblock_sharpness:
@@ -277,7 +276,7 @@ def parse(v,mode,inverse,geometry=(192,256),max_frames=4,radius=16,directional=F
         if typ:slots[0]=t
         else:gen+=1;slots=[t]*8
         if deblock_level and not edge:
-            rec=deblock.apply(rec,internal,stats.get("partitions"),deblock_level,deblock_chroma,deblock_sharpness,stats.get("tx_splits"))
+            rec=deblock.apply(rec,internal,stats.get("partitions"),deblock_level,deblock_chroma,deblock_sharpness,stats.get("tx_splits"),stats.get("tx_grid"))
         if edge:
             planes=[];off=0
             for scale in (1,2,2):

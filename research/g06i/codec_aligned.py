@@ -58,7 +58,7 @@ def encode(raw,keys,native,motion,visible_geometry=None,directional=False,adapti
     need(not adaptive_inter or (not edge and (not motion.half or partition_motion) and motion.search_provider is None),"adaptive inter requires aligned CPU GLOBALMV")
     need(not partition_motion or adaptive_inter,"partition motion requires adaptive inter")
     need(not tx_select or adaptive_inter,"TX select requires adaptive inter")
-    need(tx_select in (False,True,2) and not (tx_select==2 and deblock_level),"TX16 requires filter disabled until 16-grid filter integration")
+    need(tx_select in (False,True,2),"TX select profile")
     w,h=geometry;frame=w*h*3//2;max_frames=PROFILES[geometry][3]
     need(type(raw) is bytes and len(raw)%frame==0 and 2<=len(raw)//frame<=max_frames,"frame count")
     n=len(raw)//frame
@@ -87,7 +87,7 @@ def encode(raw,keys,native,motion,visible_geometry=None,directional=False,adapti
             splits=[b["split"] for b in l["blocks"]] if (key and adaptive) or (not key and adaptive_inter) else None
             visible=visible_pixels(y) if edge else y
             before=codec.inter.sha(visible)
-            visible=native.deblock(visible,geometry,splits,deblock_level,deblock_chroma,deblock_sharpness,l.get("tx_splits"))
+            visible=native.deblock(visible,geometry,splits,deblock_level,deblock_chroma,deblock_sharpness,l.get("tx_splits"),l.get("tx_grid"))
             y=edge_pad(visible,geometry) if edge else visible
             l["deblock"]=dict(levels=levels,pre_filter_sha256=before,post_filter_sha256=codec.inter.sha(visible),
                 reference_sha256=codec.inter.sha(y))

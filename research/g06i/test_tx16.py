@@ -52,19 +52,34 @@ class Units(unittest.TestCase):
         tile,rec,l=ap.encode_frame(raw,1,self.n,G,ref,True,tx_select=2)
         got,_,stats=ap.parse_key(check_wire.obu(tile)[0][1],1,lambda d:self.n.candidates([d])[0],G,160,ref,tx_select=2)
         self.assertEqual(got,rec)
+        self.assertEqual(stats["tx_grid"],l["tx_grid"])
         s=summary(l);self.assertGreater(s["tx16"],0);self.assertGreater(s["mixed_depth"],0)
     def test_guard(self):
-        with self.assertRaises(RuntimeError):execute(None,None,None,None,adaptive_inter=True,tx_select=2,deblock_level=1)
+        with self.assertRaises(RuntimeError):execute(None,None,None,None,adaptive_inter=True,tx_select=2,visible_geometry=(1920,1080))
 
-def smoke(out,bin_dir):
+def smoke(out,bin_dir,filtered=False):
     out.mkdir(parents=True,exist_ok=False)
     lib,motion,_=build(out/"build")
     n=NativeCPU(lib,G,max_frames=8,qindex=160)
     ref,raw=fixture();src=ref+raw
-    v,y,l,_=execute(src,(0,),n,motion,adaptive=True,adaptive_inter=True,tx_select=2,rd_zero=True)
+    filters=dict(deblock_level=32,deblock_chroma=24,deblock_sharpness=2) if filtered else {}
+    if filtered:
+        import deblock
+        _,pre,ledger=ap.encode_frame(raw,1,n,G,ref,True,tx_select=2)
+        splits=[b["split"] for b in ledger["blocks"]]
+        last=deblock.apply(pre,G,splits,32,24,2,tx_grid=ledger["tx_grid"])
+        need(pre!=last,"active filter")
+        src+=last
+    v,y,l,_=execute(src,(0,),n,motion,adaptive=True,adaptive_inter=True,tx_select=2,rd_zero=True,**filters)
     f=out/"tx16.ivf";f.write_bytes(v)
-    rec,fs,_=check_wire.parse(v,"motion",lambda d:n.candidates([d])[0],G,max_frames=8,qindex=160,adaptive=True,adaptive_inter=True,tx_select=2)
+    rec,fs,_=check_wire.parse(v,"motion",lambda d:n.candidates([d])[0],G,max_frames=8,qindex=160,adaptive=True,adaptive_inter=True,tx_select=2,**filters)
     need(rec==y,"internal reconstruction")
+    need(fs[1]["stats"]["tx_grid"]==l["frames"][1]["tx_grid"],"parsed grid matches selected grid")
+    if filtered:
+        p1,p2=l["frames"][1:]
+        need(p1["deblock"]["pre_filter_sha256"]!=p1["deblock"]["post_filter_sha256"],"active filter")
+        need(p1["deblock"]["reference_sha256"]==sha(last)==p2["reference_sha256"],"filtered LAST")
+        need(p2["deblock"]["pre_filter_sha256"]==sha(last),"exact P2 pre-filter reconstruction")
     counts=summary(l["frames"][1]);print("TREE",counts,len(v),flush=True)
     need(counts["tx16"]>0 and counts["mixed_depth"]>0,"actual TX16/mixed selection")
     for exe,args,suf in [("aomdec",["--i420","--rawvideo","--threads=1","-o",str(f)+".aom",str(f)],"aom"),("dav1d",["-q","--threads","1","--strict","1","--muxer","yuv","-i",str(f),"-o",str(f)+".dav"],"dav")]:
@@ -74,10 +89,11 @@ def smoke(out,bin_dir):
         if data!=y:print("MISMATCH",exe,next((i for i,(a,b) in enumerate(zip(data,y)) if a!=b),None),flush=True)
         need(data==y,"decoder "+exe)
     report=dict(geometry=G,qindex=160,bytes=len(v),input_sha256=sha(src),ivf_sha256=sha(v),recon_sha256=sha(y),dual_decoder_exact=True,**counts)
+    if filtered:report.update(frames=3,deblock=filters,filtered_last_verified=True,pre_filter_sha256=p1["deblock"]["pre_filter_sha256"],post_filter_sha256=p1["deblock"]["post_filter_sha256"])
     (out/"report.json").write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
     print(report,flush=True)
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("--native",type=Path);p.add_argument("--out",type=Path);p.add_argument("--bin-dir",type=Path)
+    p=argparse.ArgumentParser();p.add_argument("--native",type=Path);p.add_argument("--out",type=Path);p.add_argument("--bin-dir",type=Path);p.add_argument("--deblock",action="store_true")
     a=p.parse_args()
     if a.native:LIB=a.native;unittest.main(argv=[sys.argv[0]],verbosity=2)
-    else:smoke(a.out,a.bin_dir)
+    else:smoke(a.out,a.bin_dir,a.deblock)

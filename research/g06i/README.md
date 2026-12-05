@@ -101,7 +101,7 @@ This is not yet a general smaller/mixed-depth transform edge implementation.
 
 ### Independent two-level inter luma TX trees
 
-Use `--adaptive-inter --tx16` on aligned CPU geometries with deblock disabled.
+Use `--adaptive-inter --tx16` on aligned CPU geometries, optionally with deblock enabled.
 This is an opt-in extension of TX_MODE_SELECT; `--tx-select` preserves
 the earlier TX64/TX32 behavior. Prediction and motion use the existing
 32-pixel cells; the new transform-size and coefficient context grid uses
@@ -113,11 +113,28 @@ Each candidate is scored with actual tree signaling and sequential
 coefficient contexts. DCT_DCT only, sparse coefficient prefix retained.
 The native inverse and projection for TX16 are reused.
 No exhaustive split-mask search, no independent intra TX, no TX8,
-no 16-grid deblock integration, and no physical GPU qualification.
-The new mode rejects nonzero deblock until the finer edge map is supported.
+no physical GPU qualification.
 
     taskset -c 0 python3 research/g06i/test_tx16.py --native /path/native.so
     taskset -c 0 python3 research/g06i/test_tx16.py --out /path/fresh --bin-dir /path/pinned-decoders
 
 The synthetic 640x384 fixture actually selects 400 TX16 leaves and 20
 mixed-depth trees, with exact reconstruction in both pinned decoders.
+
+### Mixed-depth transform-aware native deblock
+
+The new deblock420_grid ABI consumes one luma transform size (16/32/64)
+per 16-pixel cell, plus the existing prediction split map for chroma.
+It validates a complete aligned dyadic cover and disallows TX64 across
+split prediction boundaries before mutation, even for level zero.
+The C++ filter visits actual transform boundaries; the Python reference
+assigns transform identities independently. The previous two native
+deblock ABIs remain available. All admitted transform sizes are at
+least 16, so existing filter lengths apply. Native1080 adaptive
+partial edges and smaller transform sizes are not admitted.
+
+    taskset -c 0 python3 research/g06i/test_tx16.py --deblock --out /path/fresh --bin-dir /path/pinned-decoders
+
+The three-frame synthetic fixture verifies the selected grid against
+parsed syntax, active filtering, filtered LAST consumption, and exact
+reconstruction by both pinned standard decoders.

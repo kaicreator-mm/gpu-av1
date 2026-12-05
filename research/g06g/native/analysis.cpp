@@ -176,15 +176,27 @@ extern "C" int partition_search(const unsigned char* src,const unsigned char* re
 // arguments before the first mutation. SB maps are row-major.
 // 0: full prediction/TX, 1: four prediction leaves, 2: luma TX-only split.
 static int deblock420_impl(unsigned char* frame,int length,int w,int h,
-    const unsigned char* splits,int count,int level,int chroma,int sharp,bool tx_only){
+    const unsigned char* splits,int count,int level,int chroma,int sharp,bool tx_only,const unsigned char* grid=nullptr,int grid_count=0){
     if(!frame||!splits||!((w==192&&h==256)||(w==640&&h==384)||
         (w==1920&&(h==1080||h==1088)))||length!=w*h*3/2||
         count!=(w/64)*((h+63)/64)||level<0||level>63||chroma<0||chroma>63||
         sharp<0||sharp>7||(!level&&chroma))return 1;
     for(int i=0;i<count;++i)if(splits[i]>(tx_only?2:1)||(h%64&&splits[i]))return 1;
+    if(grid){
+        if(h%64||grid_count!=(w/16)*(h/16)||tx_only)return 1;
+        const int cols=w/16,rows=h/16;
+        for(int y=0;y<rows;++y)for(int x=0;x<cols;++x){
+            const int size=grid[y*cols+x];
+            if(size!=16&&size!=32&&size!=64)return 1;
+            if(size==64&&splits[(y/4)*(w/64)+x/4])return 1;
+            const int k=size/16,ox=x/k*k,oy=y/k*k;
+            for(int j=oy;j<oy+k;++j)for(int i=ox;i<ox+k;++i)
+                if(grid[j*cols+i]!=size)return 1;
+        }
+    }else if(grid_count)return 1;
     if(!level)return 0;
     for(int p=0;p<3;++p){
-        const int s=p?2:1,n=32/s,pw=w/s,ph=h/s,lvl=p?chroma:level;
+        const int s=p?2:1,n=(!p&&grid)?16:32/s,pw=w/s,ph=h/s,lvl=p?chroma:level;
         const auto t=deblock_native::thresholds(lvl,sharp);
         if(lvl){
             auto internal_edge=[&](int x,int y){
@@ -195,12 +207,14 @@ static int deblock420_impl(unsigned char* frame,int length,int w,int h,
             // not create chroma edges. The TX-only mode implies !skip.
             // All admitted TX sizes are >=16; filter length is unchanged.
             for(int y=0;y<ph;y+=n)for(int x=n;x<pw;x+=n){
-                if((x/n)%2&&!internal_edge(x,y))continue;
+                if(!p&&grid){if(x%grid[(y/16)*(w/16)+x/16])continue;}
+                else if((x/n)%2&&!internal_edge(x,y))continue;
                 for(int j=0;j<std::min(n,ph-y);++j)
                     deblock_native::sample(frame+(y+j)*pw+x,1,p!=0,t);
             }
             for(int y=n;y<ph;y+=n)for(int x=0;x<pw;x+=n){
-                if((y/n)%2&&!internal_edge(x,y))continue;
+                if(!p&&grid){if(y%grid[(y/16)*(w/16)+x/16])continue;}
+                else if((y/n)%2&&!internal_edge(x,y))continue;
                 for(int j=0;j<n;++j)
                     deblock_native::sample(frame+y*pw+x+j,pw,p!=0,t);
             }
@@ -217,4 +231,11 @@ extern "C" int deblock420(unsigned char* frame,int length,int w,int h,
 extern "C" int deblock420_tx(unsigned char* frame,int length,int w,int h,
     const unsigned char* splits,int count,int level,int chroma,int sharp){
     return deblock420_impl(frame,length,w,h,splits,count,level,chroma,sharp,true);
+}
+
+extern "C" int deblock420_grid(unsigned char* frame,int length,int w,int h,
+    const unsigned char* splits,int count,int level,int chroma,int sharp,
+    const unsigned char* grid,int grid_count){
+    if(!grid)return 1;
+    return deblock420_impl(frame,length,w,h,splits,count,level,chroma,sharp,false,grid,grid_count);
 }

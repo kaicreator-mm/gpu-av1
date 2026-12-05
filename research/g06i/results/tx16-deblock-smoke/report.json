@@ -1,0 +1,25 @@
+{
+  "bytes": 1795,
+  "deblock": {
+    "deblock_chroma": 24,
+    "deblock_level": 32,
+    "deblock_sharpness": 2
+  },
+  "dual_decoder_exact": true,
+  "filtered_last_verified": true,
+  "frames": 3,
+  "geometry": [
+    640,
+    384
+  ],
+  "input_sha256": "87f1ca842809cce3c8619476d4a6bdc0609e0108aed3941c4a20e4dbcf733cda",
+  "ivf_sha256": "03ac40ab5eda4569cac807254522f04c789a0d84df5c05626e93c79daf735f5c",
+  "mixed_depth": 20,
+  "post_filter_sha256": "663d486e0b33c25c156fca33a2d116be4acaca8b8bed5264436e156047eddeb3",
+  "pre_filter_sha256": "90abb58acc563fc6bf3f0554c91bc3502fa149b7d0bcf1e1043d4cfb412e2071",
+  "prediction32": 0,
+  "qindex": 160,
+  "recon_sha256": "c6c8e9fa98a9da2a2b9377bffeb97190f2687866a4dd122962e6eb9cad982f72",
+  "trees": 40,
+  "tx16": 400
+}
