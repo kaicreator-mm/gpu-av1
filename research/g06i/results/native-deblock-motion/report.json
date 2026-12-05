@@ -1,0 +1,14 @@
+{
+  "bytes": 7575,
+  "dual_decoder_exact": true,
+  "geometry": [
+    640,
+    384
+  ],
+  "input_sha256": "723a7e347cc4615071587dd3740ddd479f27ac61048e9449947802f1a1b35b6e",
+  "ivf_sha256": "f29b63500526ac82dfe9191a7b937dc2b8a3a2b57c55f7737fe28b186d519882",
+  "nonzero_leaves": 142,
+  "qindex": 160,
+  "recon_sha256": "1d6191e6d08d10eba95fd9347815122e006044de326bfe02d895eadda9d61a83",
+  "split_sbs": 34
+}

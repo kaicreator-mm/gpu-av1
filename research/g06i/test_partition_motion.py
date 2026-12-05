@@ -61,22 +61,28 @@ class Units(unittest.TestCase):
     def test_incompatible(self):
         with self.assertRaisesRegex(RuntimeError,"requires adaptive inter"):
             execute(None,None,None,None,partition_motion=True)
-def smoke(out,bin_dir):
+def smoke(out,bin_dir,filtered=False):
     out.mkdir(parents=True,exist_ok=False);lib,motion,_=build(out/"build");n=NativeCPU(lib,G,max_frames=8,qindex=160)
     w,h=G
     # Broad structured texture that survives sparse key reconstruction.
     raw=b"".join(bytes(40+((x//5)*7+(y//7)*11+p*13)%160 for y in range(h//s) for x in range(w//s)) for p,s in enumerate((1,2,2)))
-    _,ref,_=ap.encode_frame(raw,0,n,G)
+    _,ref,key=ap.encode_frame(raw,0,n,G)
+    filters=dict(deblock_level=32,deblock_chroma=24,deblock_sharpness=2) if filtered else {}
+    if filtered:
+        import deblock
+        ref=deblock.apply(ref,G,[b["split"] for b in key["blocks"]],32,24,2)
     def choices(x,y):
         if (x//2+y//2)%3==0:return mv.ZERO
         dy=16 if y<h//32-1 else -16;dx=32 if x<w//32-1 else -32
         return (dy,dx if x%2 else -dx) if 0<x<w//32-1 else (dy,dx)
     src=raw+shifted(ref,G,choices)
-    opts=dict(adaptive=True,adaptive_inter=True,partition_motion=True,rd_zero=True)
+    opts=dict(adaptive=True,adaptive_inter=True,partition_motion=True,rd_zero=True,**filters)
     v,y,l,m=execute(src,(0,),n,motion,**opts)
     f=out/"motion.ivf";f.write_bytes(v)
-    rec,fs,_=check_wire.parse(v,"motion",lambda b:n.candidates([b])[0],G,max_frames=8,qindex=160,**{k:opts[k] for k in ("adaptive","adaptive_inter","partition_motion")})
+    rec,fs,_=check_wire.parse(v,"motion",lambda b:n.candidates([b])[0],G,max_frames=8,qindex=160,**{k:opts[k] for k in ("adaptive","adaptive_inter","partition_motion")},**filters)
     need(rec==y,"internal pixels")
+    if filtered:
+        need(l["frames"][0]["deblock"]["reference_sha256"]==sha(ref)==l["frames"][1]["reference_sha256"],"filtered motion reference")
     leaves=[leaf for b in l["frames"][1]["blocks"] for leaf in b["leaves"]]
     count=sum(leaf["mv"]!=[0,0] for leaf in leaves);split=sum(b["split"] for b in l["frames"][1]["blocks"])
     need(split>0 and count>0 and any(leaf["size"]==32 and leaf["mv"]!=[0,0] for leaf in leaves),"nonzero child coverage")
@@ -94,6 +100,7 @@ def smoke(out,bin_dir):
     print("REPORT",report,flush=True)
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--native",type=Path);p.add_argument("--out",type=Path);p.add_argument("--bin-dir",type=Path)
+    p.add_argument("--deblock",action="store_true")
     a=p.parse_args()
     if a.native:LIB=a.native;unittest.main(argv=[sys.argv[0]],verbosity=2)
-    else:smoke(a.out,a.bin_dir)
+    else:smoke(a.out,a.bin_dir,a.deblock)

@@ -17,3 +17,24 @@ OMP_PROC_BIND=true OMP_PLACES=cores OMP_NUM_THREADS=1 taskset -c 0 python3 resea
 ```
 
 Next direct implementation: native 1920x1080 bottom partial SB partition/transform and prediction (do not fake crop by render-size signaling); extend actual resident GPU motion provider to aligned HD, bounded resource checks and same-host real codec parity; consolidate frequent native residual analysis and reduce Python descriptor/pixel transfers. Actual GPU motion search at 640x384 is already working, but does not currently accelerate full encode. D02 representative real corpus and arbitrary-length streaming still open. No production throughput or quality claim, no main merge.
+### Native deblock execution
+
+With a nonzero `--deblock-level`, encoding uses the C++ NativeCPU
+`deblock420` ABI on the visible YUV420 frame, then pads the filtered
+reference only when necessary (1920x1080). The developer arithmetic parser
+continues to use the Python scalar implementation. Zero level preserves the
+previous unfiltered path. No new AV1 syntax or filter tools are introduced;
+split maps and supported geometry remain unchanged. The ABI validates the
+frame length, geometry, split map and filter parameters before writing.
+Native builds must use the current `analysis.cpp`.
+
+Focused parity tests, after generating the pinned CDF tables and building
+the native shared library as described above:
+
+    GPU_AV1_NATIVE_LIB=/path/native.so taskset -c 0 python3 research/g06i/test_native_deblock_units.py
+
+The tests exercise exact scalar/native parity, signed narrow and wide
+arithmetic, fixed/mixed partitions, luma-only filtering, aligned HD,
+visible 1080 and invalid ABI inputs. The existing deblock smoke checks
+actual decoder parity; this does not establish end-to-end performance
+or physical GPU filter execution.

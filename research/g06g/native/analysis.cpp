@@ -171,3 +171,35 @@ extern "C" int partition_search(const unsigned char* src,const unsigned char* re
     if(std::get<0>(best)==INT64_MAX)return 1;
     *error=std::get<0>(best);out[0]=8*std::get<2>(best);out[1]=8*std::get<3>(best);return 0;
 }
+#include "deblock.h"
+// In-place visible frame only. The caller owns the buffer; reject all invalid
+// arguments before the first mutation. SB split map is row-major, byte 0/1.
+extern "C" int deblock420(unsigned char* frame,int length,int w,int h,
+    const unsigned char* splits,int count,int level,int chroma,int sharp){
+    if(!frame||!splits||!((w==192&&h==256)||(w==640&&h==384)||
+        (w==1920&&(h==1080||h==1088)))||length!=w*h*3/2||
+        count!=(w/64)*((h+63)/64)||level<0||level>63||chroma<0||chroma>63||
+        sharp<0||sharp>7||(!level&&chroma))return 1;
+    for(int i=0;i<count;++i)if(splits[i]>1||(h%64&&splits[i]))return 1;
+    if(!level)return 0;
+    for(int p=0;p<3;++p){
+        const int s=p?2:1,n=32/s,pw=w/s,ph=h/s,lvl=p?chroma:level;
+        const auto t=deblock_native::thresholds(lvl,sharp);
+        if(lvl){
+            // Edges between SBs always filter; internal 32-cell edges only
+            // filter when that SB was split. Vertical before horizontal.
+            for(int y=0;y<ph;y+=n)for(int x=n;x<pw;x+=n){
+                if((x/n)%2&&!splits[(y/(2*n))*(w/64)+x/(2*n)])continue;
+                for(int j=0;j<std::min(n,ph-y);++j)
+                    deblock_native::sample(frame+(y+j)*pw+x,1,p!=0,t);
+            }
+            for(int y=n;y<ph;y+=n)for(int x=0;x<pw;x+=n){
+                if((y/n)%2&&!splits[(y/(2*n))*(w/64)+x/(2*n)])continue;
+                for(int j=0;j<n;++j)
+                    deblock_native::sample(frame+y*pw+x+j,pw,p!=0,t);
+            }
+        }
+        frame+=pw*ph;
+    }
+    return 0;
+}

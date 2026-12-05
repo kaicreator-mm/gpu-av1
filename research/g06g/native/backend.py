@@ -248,3 +248,18 @@ class NativeCPU:
         v=tuple(out)
         require(v!=(0,0) and legal(v,x,y,size,self.geometry,radius) and 0<=err.value<=size*size*3//2*65025,"partition search result")
         return v,err.value
+    def deblock(self,raw,geometry,splits,level,chroma,sharpness):
+        # Visible geometry may be native1080 even when inverse uses aligned HD.
+        w,h=geometry
+        require(geometry==self.geometry or (geometry==(1920,1080) and self.geometry==(1920,1088)),"deblock native geometry")
+        require(type(raw) is bytes and len(raw)==w*h*3//2,"deblock frame")
+        require(all(type(v) is int for v in (level,chroma,sharpness)) and 0<=level<=63 and 0<=chroma<=63 and 0<=sharpness<=7 and (level or not chroma),"deblock parameters")
+        count=(w//64)*((h+63)//64)
+        if splits is None:splits=[False]*count
+        require(len(splits)==count and all(type(v) is bool for v in splits) and (h%64==0 or not any(splits)),"deblock partition map")
+        if not level:return raw
+        fn=self.lib.deblock420
+        fn.argtypes=[C.c_void_p,I,I,I,C.c_void_p,I,I,I,I];fn.restype=C.c_int
+        out=C.create_string_buffer(raw,len(raw))
+        require(fn(out,len(raw),w,h,bytes(splits),count,level,chroma,sharpness)==0,"native deblock")
+        return out.raw

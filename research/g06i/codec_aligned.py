@@ -85,7 +85,7 @@ def encode(raw,keys,native,motion,visible_geometry=None,directional=False,adapti
             splits=[b["split"] for b in l["blocks"]] if (key and adaptive) or (not key and adaptive_inter) else None
             visible=visible_pixels(y) if edge else y
             before=codec.inter.sha(visible)
-            visible=deblock.apply(visible,geometry,splits,deblock_level,deblock_chroma,deblock_sharpness)
+            visible=native.deblock(visible,geometry,splits,deblock_level,deblock_chroma,deblock_sharpness)
             y=edge_pad(visible,geometry) if edge else visible
             l["deblock"]=dict(levels=levels,pre_filter_sha256=before,post_filter_sha256=codec.inter.sha(visible),
                 reference_sha256=codec.inter.sha(y))
