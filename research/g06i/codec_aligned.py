@@ -48,7 +48,7 @@ def visible_pixels(raw):
         pw,ph=1920//s,1088//s
         out.append(raw[off:off+pw*(1080//s)]);off+=pw*ph
     return b"".join(out)
-def encode(raw,keys,native,motion,visible_geometry=None,directional=False,adaptive=False,adaptive_inter=False,deblock_level=0,deblock_chroma=0,deblock_sharpness=0):
+def encode(raw,keys,native,motion,visible_geometry=None,directional=False,adaptive=False,adaptive_inter=False,deblock_level=0,deblock_chroma=0,deblock_sharpness=0,partition_motion=False):
     geometry=visible_geometry or native.geometry
     need(geometry in PROFILES and (native.geometry==geometry or (geometry==(1920,1080) and native.geometry==(1920,1088))),"geometry")
     internal=native.geometry;edge=geometry==(1920,1080)
@@ -56,6 +56,7 @@ def encode(raw,keys,native,motion,visible_geometry=None,directional=False,adapti
     levels=deblock.config(deblock_level,deblock_chroma,deblock_sharpness)
     need(not adaptive or (not edge and not directional),"adaptive key partition requires aligned geometry and DC intra")
     need(not adaptive_inter or (not edge and not motion.half and motion.search_provider is None),"adaptive inter requires aligned CPU GLOBALMV")
+    need(not partition_motion or adaptive_inter,"partition motion requires adaptive inter")
     w,h=geometry;frame=w*h*3//2;max_frames=PROFILES[geometry][3]
     need(type(raw) is bytes and len(raw)%frame==0 and 2<=len(raw)//frame<=max_frames,"frame count")
     n=len(raw)//frame
@@ -77,7 +78,7 @@ def encode(raw,keys,native,motion,visible_geometry=None,directional=False,adapti
             reference=chain.get(i,chain.generation)
             if adaptive_inter:
                 from adaptive_partition import encode_frame
-                tile,y,l=encode_frame(src,i,native,internal,reference,motion.rd_zero)
+                tile,y,l=encode_frame(src,i,native,internal,reference,motion.rd_zero,partition_motion,motion.radius)
             else:tile,y,l=motion.frame(src,reference,i,native,1080 if edge else None)
             header=ih
         if deblock_level:

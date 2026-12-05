@@ -233,3 +233,18 @@ class NativeCPU:
         out=C.create_string_buffer(n*n)
         require(fn(ptr+off,w,h,w,x,y,n,dx,dy,out)==0,"subpel prediction")
         return list(out.raw)
+
+    def partition_search(self,raw,ref,x,y,size,radius):
+        from partition_mv import legal
+        w,h=self.geometry
+        require(type(raw) is bytes and type(ref) is bytes and len(raw)==len(ref)==w*h*3//2,"partition search input")
+        require(size in (32,64) and radius in (16,32) and x>=0 and y>=0 and x*32+size<=w and y*32+size<=h,"partition search block")
+        fn=getattr(self,"_partition_search",None)
+        if fn is None:
+            fn=self.lib.partition_search;fn.argtypes=[C.c_void_p,C.c_void_p,I,I,I,I,I,I,P,C.POINTER(L)]
+            fn.restype=C.c_int;self._partition_search=fn
+        out=(I*2)();err=L()
+        require(fn(raw,ref,w,h,x*32,y*32,size,radius,out,C.byref(err))==0,"partition search")
+        v=tuple(out)
+        require(v!=(0,0) and legal(v,x,y,size,self.geometry,radius) and 0<=err.value<=size*size*3//2*65025,"partition search result")
+        return v,err.value

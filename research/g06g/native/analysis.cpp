@@ -147,3 +147,27 @@ extern "C" int predict_subpel(const unsigned char* ref,int width,int height,int 
     subpel::predict(ref,width,height,stride,x,y,n,dx16,dy16,out);
     return 0;
 }
+
+// Bounded full search for a 32/64 luma square and its 420 chroma.
+// Keep the same even-integer vector domain and tie order as fixed SB64.
+extern "C" int partition_search(const unsigned char* src,const unsigned char* ref,
+    int w,int h,int x,int y,int n,int radius,int* out,I* error){
+    if(!src||!ref||!out||!error||(n!=32&&n!=64)||(radius!=16&&radius!=32)||
+       w<=0||h<=0||w>1920||h>1088||w%64||h%64||x<0||y<0||x%32||y%32||x+n>w||y+n>h)return 1;
+    std::tuple<I,int,int,int> best{INT64_MAX,0,0,0};
+    for(int dy=-radius;dy<=radius;dy+=2)for(int dx=-radius;dx<=radius;dx+=2){
+        if((!dx&&!dy)||x+dx<0||y+dy<0||x+dx+n>w||y+dy+n>h)continue;
+        I s=0;
+        for(int p=0;p<3;++p){
+            const int scale=p?2:1,pw=w/scale,pn=n/scale,off=p?w*h+(p-1)*w*h/4:0;
+            const auto* a=src+off+(y/scale)*pw+x/scale;
+            const auto* b=ref+off+((y+dy)/scale)*pw+(x+dx)/scale;
+            for(int j=0;j<pn;++j)for(int i=0;i<pn;++i){
+                int d=int(a[j*pw+i])-int(b[j*pw+i]);s+=d*d;
+            }
+        }
+        best=std::min(best,std::tuple<I,int,int,int>{s,std::abs(dx)+std::abs(dy),dy,dx});
+    }
+    if(std::get<0>(best)==INT64_MAX)return 1;
+    *error=std::get<0>(best);out[0]=8*std::get<2>(best);out[1]=8*std::get<3>(best);return 0;
+}
