@@ -345,15 +345,18 @@ extern "C" int wiener420_yuv(const unsigned char* src,const unsigned char* pre,
     return wiener420_impl(src,pre,dst,length,w,h,taps,3);
 }
 
-// Radius-one SGRPROJ profile (sets 10..13), luma only.
-extern "C" int sgr420_r1(const unsigned char* src,const unsigned char* pre,
-    unsigned char* dst,int length,int w,int h,int ep,int xqd){
+// Full 8-bit luma SGRPROJ, with odd-row radius-two statistics.
+extern "C" int sgr420(const unsigned char* src,const unsigned char* pre,
+    unsigned char* dst,int length,int w,int h,int ep,int x0,int x1){
     if(!src||!pre||!dst||src==dst||pre==dst||
         !((w==192&&h==256)||(w==640&&h==384)||(w==1920&&h==1088))||
-        length!=w*h*3/2||ep<10||ep>13||xqd<-32||xqd>95)return 1;
-    constexpr int scales[]={2589,1618,1177,925};
-    const int pitch=w+2;
-    std::vector<int> a(size_t(pitch)*66),b(size_t(pitch)*66);
+        length!=w*h*3/2||ep<0||ep>15||x0<-96||x0>31||x1<-32||x1>95||
+        (ep>=10&&ep<=13&&x0)||(ep>=14&&x1!=95))return 1;
+    constexpr int s2[]={140,112,93,80,70,58,47,37,30,25,0,0,0,0,56,22};
+    constexpr int s1[]={3236,2158,1618,1438,1295,1177,1079,996,925,863,2589,1618,1177,925,0,0};
+    const int pitch=w+2,q0=s2[ep]?x0:0,q1=s1[ep]?128-q0-x1:0;
+    std::vector<int> a[2],b[2];
+    for(int p=0;p<2;++p){a[p].resize(size_t(pitch)*66);b[p].resize(size_t(pitch)*66);}
     std::memcpy(dst,src,length);
     for(int start=0;start<h;){
         const int end=std::min(h,start?start+64:56);
@@ -363,27 +366,48 @@ extern "C" int sgr420_r1(const unsigned char* src,const unsigned char* pre,
             if(y>=end&&end<h){plane=pre;row=std::min(end+1,y);}
             return int(plane[row*w+std::clamp(x,0,w-1)]);
         };
-        for(int y=start-1;y<=end;++y)for(int x=-1;x<=w;++x){
-            int sum=0,sq=0;
-            for(int dy=-1;dy<=1;++dy)for(int dx=-1;dx<=1;++dx){
-                int v=pixel(y+dy,x+dx);sum+=v;sq+=v*v;
+        for(int p=0;p<2;++p){
+            const int r=2-p,scale=p?s1[ep]:s2[ep],n=(2*r+1)*(2*r+1),recip=(4096+n/2)/n;
+            if(!scale)continue;
+            for(int y=start-1;y<=end;y+=r)for(int x=-1;x<=w;++x){
+                int sum=0,sq=0;
+                for(int dy=-r;dy<=r;++dy)for(int dx=-r;dx<=r;++dx){
+                    int v=pixel(y+dy,x+dx);sum+=v;sq+=v*v;
+                }
+                const int z=int(std::min<int64_t>(255,(int64_t(n*sq-sum*sum)*scale+(1<<19))>>20));
+                const int av=z==0?1:z==255?256:(256*z+(z+1)/2)/(z+1);
+                const int i=(y-start+1)*pitch+x+1;
+                a[p][i]=av;b[p][i]=((256-av)*sum*recip+2048)>>12;
             }
-            const int z=int(std::min<int64_t>(255,(int64_t(9*sq-sum*sum)*scales[ep-10]+(1<<19))>>20));
-            const int av=z==0?1:z==255?256:(256*z+(z+1)/2)/(z+1);
-            const int i=(y-start+1)*pitch+x+1;
-            a[i]=av;b[i]=((256-av)*sum*455+2048)>>12;
         }
         for(int y=start;y<end;++y)for(int x=0;x<w;++x){
-            int av=0,bv=0;
-            for(int dy=-1;dy<=1;++dy)for(int dx=-1;dx<=1;++dx){
-                const int i=(y-start+1+dy)*pitch+x+1+dx;
-                const int weight=dy&&dx?3:4;av+=weight*a[i];bv+=weight*b[i];
+            const int i=y*w+x,u=src[i],k=(y-start+1)*pitch+x+1;
+            int total=u<<11;
+            for(int p=0;p<2;++p){
+                if(!(p?s1[ep]:s2[ep]))continue;
+                int av=0,bv=0,shift=9;
+                auto add=[&](int dy,int dx,int weight){
+                    const int idx=k+dy*pitch+dx;
+                    av+=weight*a[p][idx];bv+=weight*b[p][idx];
+                };
+                if(p){
+                    for(int dy=-1;dy<=1;++dy)for(int dx=-1;dx<=1;++dx)add(dy,dx,dy&&dx?3:4);
+                }else if((y-start)&1){
+                    shift=8;for(int dx=-1;dx<=1;++dx)add(0,dx,dx?5:6);
+                }else{
+                    for(int dy:{-1,1})for(int dx=-1;dx<=1;++dx)add(dy,dx,dx?5:6);
+                }
+                const int f=(av*u+bv+(1<<(shift-1)))>>shift;
+                total+=(p?q1:q0)*(f-(u<<4));
             }
-            const int i=y*w+x,u=src[i],f=(av*u+bv+256)>>9;
-            const int total=(u<<11)+(128-xqd)*(f-(u<<4))+1024;
-            dst[i]=static_cast<unsigned char>(std::clamp(total/2048,0,255));
+            dst[i]=static_cast<unsigned char>(std::clamp((total+1024)/2048,0,255));
         }
         start=end;
     }
     return 0;
+}
+extern "C" int sgr420_r1(const unsigned char* src,const unsigned char* pre,
+    unsigned char* dst,int length,int w,int h,int ep,int xqd){
+    if(ep<10||ep>13)return 1;
+    return sgr420(src,pre,dst,length,w,h,ep,0,xqd);
 }

@@ -101,41 +101,50 @@ def apply_units(raw,geometry,choices,pre_cdef):
     return compose(raw,geometry,choices,outputs)
 
 def sgr_ab(values,scale):
-    total=sum(values);sq=sum(v*v for v in values)
-    z=min(255,((9*sq-total*total)*scale+(1<<19))>>20)
+    n=len(values);total=sum(values);sq=sum(v*v for v in values)
+    z=min(255,((n*sq-total*total)*scale+(1<<19))>>20)
     a=1 if z==0 else 256 if z==255 else (256*z+(z+1)//2)//(z+1)
-    b=((256-a)*total*455+2048)>>12
+    b=((256-a)*total*((4096+n//2)//n)+2048)>>12
     return a,b
 
 def sgr_apply(raw,geometry,tap,pre_cdef):
-    _,ep,xqd=config(tap)
-    w,h=geometry;out=bytearray(raw);scale=SGR_SCALE[ep-10]
+    from restoration_wire import sgr_values,SGR_R1_SCALE,SGR_R2_SCALE
+    ep,x0,x1=sgr_values(tap)
+    w,h=geometry;out=bytearray(raw)
+    xq0=x0 if SGR_R2_SCALE[ep] else 0
+    xq1=128-xq0-x1 if SGR_R1_SCALE[ep] else 0
     start=0
     while start<h:
         end=min(h,56 if start==0 else start+64)
-        # A/B center positions include one row/column of context.
-        # Their radius-one windows access up to two additional pixels.
         padded=[]
-        for y in range(start-2,end+2):
+        for y in range(start-3,end+3):
             pre,row=stripe_context(y,start,end,h)
             src=pre_cdef if pre else raw
             a=src[row*w:(row+1)*w]
-            padded.append(a[:1]*2+a+a[-1:]*2)
-        ab=[]
-        for y in range(end-start+2):
-            ab.append([sgr_ab([padded[y+i][x+j] for i in range(3) for j in range(3)],scale)
-                       for x in range(w+2)])
+            padded.append(a[:1]*3+a+a[-1:]*3)
+        branches={}
+        for r,scale in ((1,SGR_R1_SCALE[ep]),(2,SGR_R2_SCALE[ep])):
+            if not scale:continue
+            ab={}
+            for y in range(-1,end-start+1,1 if r==1 else 2):
+                ab[y]=[sgr_ab([padded[y+3+i][x+3+j] for i in range(-r,r+1) for j in range(-r,r+1)],scale) for x in range(-1,w+1)]
+            branches[r]=ab
         for y in range(start,end):
-            yy=y-start+1
+            yy=y-start
             for x in range(w):
-                xx=x+1
-                a=b=0
-                for dy in (-1,0,1):
-                    for dx in (-1,0,1):
-                        weight=3 if dy and dx else 4
-                        av,bv=ab[yy+dy][xx+dx];a+=weight*av;b+=weight*bv
-                u=raw[y*w+x]
-                f=(a*u+b+256)>>9
-                out[y*w+x]=max(0,min(255,((u<<11)+(128-xqd)*(f-(u<<4))+1024)>>11))
+                u=raw[y*w+x];v=u<<11
+                for r,ab in branches.items():
+                    if r==1:
+                        weights=[(dy,dx,3 if dy and dx else 4) for dy in (-1,0,1) for dx in (-1,0,1)];shift=9
+                    elif yy%2:
+                        weights=[(0,dx,6 if dx==0 else 5) for dx in (-1,0,1)];shift=8
+                    else:
+                        weights=[(dy,dx,6 if dx==0 else 5) for dy in (-1,1) for dx in (-1,0,1)];shift=9
+                    a=b=0
+                    for dy,dx,weight in weights:
+                        av,bv=ab[yy+dy][x+dx+1];a+=weight*av;b+=weight*bv
+                    f=(a*u+b+(1<<(shift-1)))>>shift
+                    v+=(xq0 if r==2 else xq1)*(f-(u<<4))
+                out[y*w+x]=max(0,min(255,(v+1024)>>11))
         start=end
     return bytes(out)

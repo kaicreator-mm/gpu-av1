@@ -273,3 +273,26 @@ The three-frame 640x384 fixture validates active restoration, exact
 standard decoder pixels, restored LAST and one closed-GOP stream API.
 Radius-two and dual-radius parameter sets, chroma SGR, per-unit SGR RD
 and switchable Wiener/SGR remain outside this profile.
+
+#### Full luma SGRPROJ
+
+Use `--sgr-full 0 -24 32` for dual-radius or
+`--sgr-full 14 -32 95` for radius two only. All 16 normative
+parameter sets are admitted: 0..9 use both branches, 10..13 use
+radius one, 14..15 use radius two. Projection syntax coefficients
+are xqd0=-96..31 and xqd1=-32..95; inactive xqd0 is zero and
+inactive xqd1 is 95. The per-tile initial projection references
+are (-32,31); only active coefficients have literal syntax.
+The radius-two A/B statistics are computed on alternate rows;
+even/odd output rows use the respective normative weighted sum.
+Both branches use the same immutable stripe context and project
+into one output. The old `--sgr SET XQD` and native radius-one ABI
+remain available.
+
+    taskset -c 0 python3 research/g06i/test_restoration.py --sgr-full 0 -24 32 --out /path/fresh --bin-dir /path/pinned-decoders
+    taskset -c 0 python3 research/g06i/test_restoration.py --sgr-full 14 -32 95 --out /path/fresh2 --bin-dir /path/pinned-decoders
+
+All 16 sets are covered by native/scalar tests; actual 640x384
+three-frame dual-decoder and stream checks cover sets 0 and 14
+in addition to the prior set 10. Fixed luma parameters only.
+Switchable RD, chroma SGR and GPU execution remain unimplemented.

@@ -1,0 +1,154 @@
+{
+  "base": "88f39ec46d51e00d4753173eff1a69db5e600c26",
+  "cumulative_units": 95,
+  "jobs": {
+    "build": "job_01M948R06900EKFT9NAMDHRYV9",
+    "dual": "job_01M948S51P009MJKNPGM6KETFF",
+    "radius_two": "job_01M948VH9R0005PY7Q96W2FQ9F",
+    "regression": "job_01M948XB7V0084TF9W33SKK488",
+    "units": "job_01M948RQ5G00VSC56QYHD5Z6CS",
+    "unsupported_small_geometry_attempt": "job_01M948SKZW003NR6NV1M5F54ZF"
+  },
+  "legacy_r1_stream_report_byte_identical": true,
+  "limits": [
+    "Fixed luma parameters; actual standard decoder sets 0,14 and prior 10",
+    "192x256 unit geometry not admitted by aligned integration; actual tests use 640x384",
+    "No chroma SGR or switchable unit RD",
+    "Closed GOP stream API not standalone CLI",
+    "No physical GPU/native1080 partial edge/real-video quality or speed claim"
+  ],
+  "native_compile": true,
+  "new_units": 3,
+  "other_affected_units": 15,
+  "prior_units": 92,
+  "ptx": {
+    "arch": "sm70",
+    "bytes": 445147,
+    "sha256": "e2285fb4573ce1a8501ee01d80750581945aef797266c33ffa2572d6649e4a55"
+  },
+  "rerun_restoration_units": 20,
+  "scope": "aligned CPU fixed luma SGRPROJ all 16 sets",
+  "smokes": {
+    "dual": {
+      "report": {
+        "bytes": 7657,
+        "dual_decoder_exact": true,
+        "filtered_last_verified": true,
+        "frames": 3,
+        "geometry": [
+          640,
+          384
+        ],
+        "input_sha256": "6889fa95590ab586967908e53c5003b989dc11739ed6fc5bbc46ab749de976ef",
+        "ivf_sha256": "ddb54c20dbfdf41e42fcb0f7dfb775c8b60a78f145e6dc1a4d60375bcdf64ce0",
+        "pre_cdef_context_differs": true,
+        "qindex": 160,
+        "recon_sha256": "0053cf80e6e9659e7c4f4b3ec2808cc815fbadb2510a6a672781fb70dcbf4519",
+        "restoration": [
+          {
+            "post_filter_sha256": "a710ebc1bc81429f75af261e704bd1387f9804df03cb10494e14cb73c7f40781",
+            "pre_filter_sha256": "0f06eb6ae137500c48a5e39f81b02bff3cdf29363fe0411a1772d6539fbdc7e5",
+            "reference_sha256": "a710ebc1bc81429f75af261e704bd1387f9804df03cb10494e14cb73c7f40781",
+            "tap": [
+              "sgr",
+              0,
+              -24,
+              32
+            ]
+          },
+          {
+            "post_filter_sha256": "9723cb0da00b47053b682f38d096e747cda9ec1bb86ad88171c6c31fd47aa199",
+            "pre_filter_sha256": "34edc563bee392883e6553c0b734275d6b4435618c31978aa780105ed468120a",
+            "reference_sha256": "9723cb0da00b47053b682f38d096e747cda9ec1bb86ad88171c6c31fd47aa199",
+            "tap": [
+              "sgr",
+              0,
+              -24,
+              32
+            ]
+          },
+          {
+            "post_filter_sha256": "7e07421f2c1c608234d5fe7143d4b0389ccfa123fbae075a4b77e274a4bcf62e",
+            "pre_filter_sha256": "597eec3217364844169a6b0ec5d6bb13f856205e79ec96ec60c76dc68aba3989",
+            "reference_sha256": "7e07421f2c1c608234d5fe7143d4b0389ccfa123fbae075a4b77e274a4bcf62e",
+            "tap": [
+              "sgr",
+              0,
+              -24,
+              32
+            ]
+          }
+        ],
+        "stream_exact": true,
+        "tap": [
+          "sgr",
+          0,
+          -24,
+          32
+        ]
+      },
+      "report_sha256": "4c9ed9da06b2a90882988129c867b82b13a1bacf4e43d4e9e10c1910e80de468"
+    },
+    "r2": {
+      "report": {
+        "bytes": 7541,
+        "dual_decoder_exact": true,
+        "filtered_last_verified": true,
+        "frames": 3,
+        "geometry": [
+          640,
+          384
+        ],
+        "input_sha256": "1ec6026a7e7c62cc86c068c0deb15562d77575981fafdac47daa4587e54b966b",
+        "ivf_sha256": "1526c1d741ceb9e6dbf66013237669bef163f0ae938790ce60fe0f3576733617",
+        "pre_cdef_context_differs": true,
+        "qindex": 160,
+        "recon_sha256": "11d23e61b9b2f9724318ea07ae872f6431b5c2fd9b741218761bd94ffd3b0643",
+        "restoration": [
+          {
+            "post_filter_sha256": "62bda3e7c99ddedf1a615291500d19e27a241615b4ef811445bd0aa0b9905059",
+            "pre_filter_sha256": "0f06eb6ae137500c48a5e39f81b02bff3cdf29363fe0411a1772d6539fbdc7e5",
+            "reference_sha256": "62bda3e7c99ddedf1a615291500d19e27a241615b4ef811445bd0aa0b9905059",
+            "tap": [
+              "sgr",
+              14,
+              -32,
+              95
+            ]
+          },
+          {
+            "post_filter_sha256": "e6991a224b604b6e1f1ff669952fc574e8c123fde446ad182390df223b457009",
+            "pre_filter_sha256": "819bf5e25a2c3de9c1048abded240b5a9a09464e76102b22ec30cf24d1c62bf4",
+            "reference_sha256": "e6991a224b604b6e1f1ff669952fc574e8c123fde446ad182390df223b457009",
+            "tap": [
+              "sgr",
+              14,
+              -32,
+              95
+            ]
+          },
+          {
+            "post_filter_sha256": "15872e72d1d8dcb8968e5d60378368deb24acc0c33e4b5f486334606ec84fe4c",
+            "pre_filter_sha256": "d3da21983c1870215e21187486356d5de31128b9336d9ce96b9a13119ec406f6",
+            "reference_sha256": "15872e72d1d8dcb8968e5d60378368deb24acc0c33e4b5f486334606ec84fe4c",
+            "tap": [
+              "sgr",
+              14,
+              -32,
+              95
+            ]
+          }
+        ],
+        "stream_exact": true,
+        "tap": [
+          "sgr",
+          14,
+          -32,
+          95
+        ]
+      },
+      "report_sha256": "40a343bbeb869b00685b73e29d34fda8ee4bfb0bf0aae67a181a72eaf3c1dbb6"
+    }
+  },
+  "syntax": true
+}

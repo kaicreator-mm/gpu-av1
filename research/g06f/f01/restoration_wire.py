@@ -6,11 +6,22 @@ def need(ok,msg):
     if not ok:raise ValueError(msg)
 SGR_CDF=(16855,32768)
 SGR_SCALE=(2589,1618,1177,925)
-def is_sgr(tap):return isinstance(tap,(tuple,list)) and len(tap)==3 and tap[0]=="sgr"
+SGR_R2_SCALE=(140,112,93,80,70,58,47,37,30,25,0,0,0,0,56,22)
+SGR_R1_SCALE=(3236,2158,1618,1438,1295,1177,1079,996,925,863,*SGR_SCALE,0,0)
+def is_sgr(tap):return isinstance(tap,(tuple,list)) and len(tap) in (3,4) and tap[0]=="sgr"
+def sgr_values(tap):
+    t=config(tap)
+    return (t[1],0,t[2]) if len(t)==3 else tuple(t[1:])
 def config(tap):
     if is_sgr(tap):
-        _,ep,xqd=tap
-        need(type(ep) is int and 10<=ep<=13 and type(xqd) is int and -32<=xqd<=95,"SGR radius-one parameters")
+        if len(tap)==3:
+            _,ep,xqd=tap
+            need(type(ep) is int and 10<=ep<=13 and type(xqd) is int and -32<=xqd<=95,"SGR radius-one parameters")
+        else:
+            _,ep,x0,x1=tap
+            need(all(type(v) is int for v in (ep,x0,x1)) and 0<=ep<=15 and -96<=x0<=31 and -32<=x1<=95,"SGR full parameters")
+            need(not 10<=ep<=13 or x0==0,"inactive radius-two coefficient")
+            need(ep<14 or x1==95,"inactive radius-one coefficient")
         return tuple(tap)
     if tap=="auto":return tap
     if isinstance(tap,(tuple,list)) and len(tap)==18:
@@ -72,21 +83,24 @@ def read_signed(e,low,high,k,r):
 def is_yuv(tap):return isinstance(tap,(tuple,list)) and len(tap)==18
 def initial():return [list(MID),list(MID)]
 def frame_refs(tap):
-    if is_sgr(tap):return [0,31]
+    if is_sgr(tap):return [-32,31]
     return [initial() for _ in range(3)] if is_yuv(tap) else initial()
 def symbol_budget(tap):return (192 if is_yuv(tap) else 64) if tap is not None else 0
 def write_sgr(add,refs,tap):
-    _,ep,xqd=config(tap)
+    ep,x0,x1=sgr_values(tap)
     add("use_sgrproj",1,SGR_CDF)
     for b in literal(ep,4):add("lr_sgr_set_bit",b,UNIFORM)
-    for b in signed_bits(-32,96,4,refs[1],xqd):add("lr_sgr_xqd_bit",b,UNIFORM)
-    refs[:]=[0,xqd]
+    for i,(scale,v,lo,hi) in enumerate(((SGR_R2_SCALE[ep],x0,-96,32),(SGR_R1_SCALE[ep],x1,-32,96))):
+        if scale:
+            for b in signed_bits(lo,hi,4,refs[i],v):add("lr_sgr_xqd_bit",b,UNIFORM)
+        refs[i]=v
 def read_sgr(e,refs,tap):
     need(e.read(SGR_CDF)==1,"SGR unit enabled")
     ep=read_literal(e,4)
-    xqd=read_signed(e,-32,96,4,refs[1])
-    need(("sgr",ep,xqd)==config(tap),"SGR profile")
-    refs[:]=[0,xqd]
+    x0=read_signed(e,-96,32,4,refs[0]) if SGR_R2_SCALE[ep] else 0
+    x1=read_signed(e,-32,96,4,refs[1]) if SGR_R1_SCALE[ep] else min(95,128-x0)
+    need((ep,x0,x1)==sgr_values(tap),"SGR profile")
+    refs[:]=[x0,x1]
 def write_frame_unit(add,refs,tap):
     if is_sgr(tap):return write_sgr(add,refs,tap)
     if not is_yuv(tap):return write_unit(add,refs,tap)
