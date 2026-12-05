@@ -279,3 +279,47 @@ extern "C" int wiener420_h(const unsigned char* src,unsigned char* dst,int lengt
     }
     return 0;
 }
+
+// Seven-tap separable luma Wiener. The first stripe is 56 rows; the
+// subsequent stripes are 64 rows. Internal context comes from deblock,
+// while frame extensions come from CDEF. Chroma is copied unchanged.
+#include <vector>
+extern "C" int wiener420_2d(const unsigned char* src,const unsigned char* pre,
+    unsigned char* dst,int length,int w,int h,const int* taps){
+    if(!src||!pre||!dst||src==dst||pre==dst||!taps||
+        !((w==192&&h==256)||(w==640&&h==384)||(w==1920&&h==1088))||
+        length!=w*h*3/2)return 1;
+    constexpr int lo[]={-5,-23,-17},hi[]={10,8,46};
+    int k[2][7];
+    for(int p=0;p<2;++p){
+        int sum=0;
+        for(int i=0;i<3;++i){
+            const int t=taps[p*3+i];if(t<lo[i]||t>hi[i])return 1;
+            k[p][i]=k[p][6-i]=t;sum+=t;
+        }
+        k[p][3]=128-2*sum;
+    }
+    std::vector<int> buf(size_t(w)*70);
+    std::memcpy(dst,src,length);
+    for(int start=0;start<h;){
+        const int end=std::min(h,start?start+64:56);
+        for(int y=start-3;y<end+3;++y){
+            const unsigned char* a=src;
+            int row=std::clamp(y,0,h-1);
+            if(y<start&&start){a=pre;row=std::max(start-2,y);}
+            if(y>=end&&end<h){a=pre;row=std::min(end+1,y);}
+            for(int x=0;x<w;++x){
+                int sum=16388;
+                for(int j=0;j<7;++j)sum+=k[1][j]*a[row*w+std::clamp(x+j-3,0,w-1)];
+                buf[(y-start+3)*w+x]=std::clamp(sum/8,0,8191);
+            }
+        }
+        for(int y=start;y<end;++y)for(int x=0;x<w;++x){
+            int sum=1024-262144;
+            for(int j=0;j<7;++j)sum+=k[0][j]*buf[(y-start+j)*w+x];
+            dst[y*w+x]=static_cast<unsigned char>(std::clamp(sum/2048,0,255));
+        }
+        start=end;
+    }
+    return 0;
+}

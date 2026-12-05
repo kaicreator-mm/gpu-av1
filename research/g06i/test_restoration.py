@@ -44,6 +44,49 @@ class Units(unittest.TestCase):
         self.assertNotEqual(self.n.restoration(raw,g,8),raw)
         flat=bytes([128])*len(raw)
         self.assertEqual(self.n.restoration(flat,g,46),flat)
+    def test_full_native(self):
+        g=self.n.geometry;w,h=g;raw=fixture(g)
+        pre=bytes([100])*(w*h)+raw[w*h:]
+        for tap in ((0,0,0,0,0,8),(2,-6,12,3,-7,15),(-5,8,-17,10,-23,46),(0,0,0,0,0,0)):
+            actual=self.n.restoration(raw,g,tap,pre)
+            self.assertEqual(actual,lr.apply(raw,g,tap,pre))
+            self.assertEqual(actual[w*h:],raw[w*h:])
+        self.assertEqual(self.n.restoration(raw,g,(0,0,0,0,0,8),pre),self.n.restoration(raw,g,8))
+        self.assertEqual(self.n.restoration(raw,g,(0,0,0,0,0,0),pre),raw)
+    def test_stripe_context(self):
+        g=self.n.geometry;w,h=g
+        post=bytes([128])*(w*h*3//2);pre=bytes([64])*(w*h)+post[w*h:]
+        tap=(2,-6,12,0,0,0)
+        a=self.n.restoration(post,g,tap,pre)
+        self.assertEqual(a,lr.apply(post,g,tap,pre))
+        self.assertEqual(lr.stripe_context(53,56,120,h),(True,54))
+        self.assertEqual(lr.stripe_context(58,0,56,h),(True,57))
+        self.assertEqual(lr.stripe_context(-3,0,56,h),(False,0))
+        self.assertEqual(lr.stripe_context(h+2,248,256,h),(False,255))
+        changed={y for y in range(h) if a[y*w]!=128}
+        self.assertTrue(changed)
+        self.assertTrue(changed<={y for b in (56,120,184,248) for y in range(b-3,b+3)})
+    def test_full_coefficients(self):
+        refs=rw.initial();rows=[]
+        choices=((2,-6,12,3,-7,15),(-5,8,-17,10,-23,46),(0,0,0,0,0,0),8)
+        for t in choices:rw.write_unit(lambda f,v,c:rows.append((v,c)),refs,t)
+        class E:
+            def __init__(self):self.it=iter(rows)
+            def read(self,cdf):
+                v,c=next(self.it);assert c==cdf;return v
+            def bit(self):return self.read(rw.UNIFORM)
+        e=E();actual=rw.initial()
+        for t in choices:rw.read_unit(e,actual,t)
+        self.assertEqual(actual,refs);self.assertEqual(list(e.it),[])
+    def test_full_validation(self):
+        g=self.n.geometry;raw=fixture(g)
+        for t in ((1,2,3),(-6,0,0,0,0,0),(0,0,0,0,0,47),(0,0,0,0,False,0)):
+            with self.assertRaises(ValueError):self.n.restoration(raw,g,t,raw)
+        with self.assertRaises(ValueError):self.n.restoration(raw,g,(0,0,0,0,0,0))
+        self.n.restoration(raw,g,(0,0,0,0,0,0),raw)
+        fn=self.n.lib.wiener420_2d;out=C.create_string_buffer(raw,len(raw))
+        self.assertNotEqual(fn(raw,raw,out,len(raw),*g,(C.c_int*6)(0,0,0,0,0,47)),0)
+        self.assertEqual(out.raw,raw)
     def test_validation(self):
         g=self.n.geometry;raw=fixture(g)
         for tap in (0,47,-1,True,None):
@@ -59,20 +102,20 @@ class Units(unittest.TestCase):
             for typ,h in ((0,wire.header(160,cdef=c,restoration=8)[0]),(1,inter_wire.inter_header(160,tx_select=2,cdef=c,restoration=8)[0])):
                 self.assertEqual(check_wire.hdr(check_wire.obu(h)[0][1],160,tx_select=2,cdef=c,restoration=8),typ)
 
-def smoke(out,bin_dir):
+def smoke(out,bin_dir,full=False):
     out.mkdir(parents=True,exist_ok=False)
     lib,motion,_=build(out/"build");n=NativeCPU(lib,G,max_frames=8,qindex=160)
-    raw=fixture(G);tap=8
+    raw=fixture(G);tap=(2,-6,12,3,-7,15) if full else 8
     filters=dict(deblock_level=32,deblock_chroma=24,deblock_sharpness=2)
     _,pre,k=ap.encode_frame(raw,0,n,G)
     post=deblock.apply(pre,G,[b["split"] for b in k["blocks"]],32,24,2)
     c=cdef.apply(post,G,k["skip_grid"],PARAMS)
-    ref=lr.apply(c,G,tap);need(ref!=c,"active restoration")
+    ref=lr.apply(c,G,tap,post);need(ref!=c,"active restoration")
     # P1 is prediction-only before its own filters. P2 source generated
     # independently from the filtered P1 reconstruction.
     _,pre1,p1=ap.encode_frame(ref,1,n,G,ref,True,tx_select=True)
     post1=deblock.apply(pre1,G,[b["split"] for b in p1["blocks"]],32,24,2,p1["tx_splits"])
-    ref1=lr.apply(cdef.apply(post1,G,p1["skip_grid"],PARAMS),G,tap)
+    ref1=lr.apply(cdef.apply(post1,G,p1["skip_grid"],PARAMS),G,tap,post1)
     src=raw+ref+ref1
     opts=dict(adaptive=True,adaptive_inter=True,tx_select=True,rd_zero=True,cdef_params=PARAMS,restoration=tap,**filters)
     v,y,l,_=execute(src,(0,),n,motion,**opts)
@@ -90,11 +133,17 @@ def smoke(out,bin_dir):
             i=next((i for i,(a,b) in enumerate(zip(data,y)) if a!=b),None)
             print("MISMATCH",exe,i, "actual",data[i] if i is not None else None,"expected",y[i] if i is not None else None,flush=True)
         need(data==y,"decoder "+exe)
+    if full:
+        inp=out/"input.yuv";inp.write_bytes(src)
+        stream(inp,out/"stream",G,3,n,motion,**opts)
+        need((out/"stream"/"output.ivf").read_bytes()==v,"stream IVF exact")
+        need((out/"stream"/"recon.yuv").read_bytes()==y,"stream recon exact")
     report=dict(geometry=G,qindex=160,frames=3,tap=tap,bytes=len(v),input_sha256=sha(src),ivf_sha256=sha(v),recon_sha256=sha(y),dual_decoder_exact=True,filtered_last_verified=True,restoration=[a["restoration"] for a in l["frames"]])
+    if full:report.update(stream_exact=True,pre_cdef_context_differs=post!=c)
     (out/"report.json").write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
     print(report,flush=True)
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("--native",type=Path);p.add_argument("--out",type=Path);p.add_argument("--bin-dir",type=Path)
+    p=argparse.ArgumentParser();p.add_argument("--native",type=Path);p.add_argument("--out",type=Path);p.add_argument("--bin-dir",type=Path);p.add_argument("--full",action="store_true")
     a=p.parse_args()
     if a.native:LIB=a.native;unittest.main(argv=[sys.argv[0]],verbosity=2)
-    else:smoke(a.out,a.bin_dir)
+    else:smoke(a.out,a.bin_dir,a.full)

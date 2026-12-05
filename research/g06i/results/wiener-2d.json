@@ -1,0 +1,95 @@
+{
+  "base": "cdd3b06c5bcce2d5a9f71d05687c5c33eb075cb9",
+  "cumulative_units": 79,
+  "jobs": {
+    "build": "job_01M94723HE00T30YBBRRXPPNWA",
+    "regression": "job_01M9473SAA008VJ60EMNQ0217R",
+    "smoke": "job_01M9473C5V00GVVVN8EE61C8TG",
+    "units": "job_01M9472Z6R000F2MKK633XQPGV"
+  },
+  "legacy_horizontal_byte_identical": true,
+  "limits": [
+    "Fixed luma kernel per frame, all restoration units enabled",
+    "No chroma restoration, per-unit RD, SGRPROJ",
+    "One closed GOP stream API, not standalone CLI",
+    "No physical GPU/native1080 partial edges/real-video speed or quality claims"
+  ],
+  "native_compile": true,
+  "new_units": 4,
+  "prior_units": 75,
+  "ptx": {
+    "arch": "sm70",
+    "bytes": 445147,
+    "sha256": "e2285fb4573ce1a8501ee01d80750581945aef797266c33ffa2572d6649e4a55"
+  },
+  "rerun_other_affected_units": 18,
+  "rerun_restoration_units": 9,
+  "scope": "aligned CPU luma fixed full separable 7-tap Wiener with pre-CDEF stripe context",
+  "smoke": {
+    "bytes": 7736,
+    "dual_decoder_exact": true,
+    "filtered_last_verified": true,
+    "frames": 3,
+    "geometry": [
+      640,
+      384
+    ],
+    "input_sha256": "21da408856491098023eed4fff5141e6d38d6de1445aa147090f7eb228ed9c11",
+    "ivf_sha256": "e104c2763ac63ea648674cba39648c942deba6c763e53d1d9d0c38327d44245f",
+    "pre_cdef_context_differs": true,
+    "qindex": 160,
+    "recon_sha256": "3d4caa71c497b7b456ba4de6d3f9e29ab285d381fd4b29986dcbfb9bf42accf8",
+    "restoration": [
+      {
+        "post_filter_sha256": "a83b4d8a098370c46320c9662343b828cd217e33aca0233077d503cd340d7ddc",
+        "pre_filter_sha256": "0f06eb6ae137500c48a5e39f81b02bff3cdf29363fe0411a1772d6539fbdc7e5",
+        "reference_sha256": "a83b4d8a098370c46320c9662343b828cd217e33aca0233077d503cd340d7ddc",
+        "tap": [
+          2,
+          -6,
+          12,
+          3,
+          -7,
+          15
+        ]
+      },
+      {
+        "post_filter_sha256": "501dc0a4d27486397c6e746b0becd183c7f620f83257249c9ecf26a3cc6a34d9",
+        "pre_filter_sha256": "aae9431e7444243fbce815206959e298c502fb88d3a71261e7a7abe77e8dcd2c",
+        "reference_sha256": "501dc0a4d27486397c6e746b0becd183c7f620f83257249c9ecf26a3cc6a34d9",
+        "tap": [
+          2,
+          -6,
+          12,
+          3,
+          -7,
+          15
+        ]
+      },
+      {
+        "post_filter_sha256": "03b12501e1fded520e065873fe88c655e421948a514c6b8e954d67668c90f709",
+        "pre_filter_sha256": "37a4885b983bd2567dc1b9af5f68dadbf89bbec2a967cfd0c84a62a80614aa72",
+        "reference_sha256": "03b12501e1fded520e065873fe88c655e421948a514c6b8e954d67668c90f709",
+        "tap": [
+          2,
+          -6,
+          12,
+          3,
+          -7,
+          15
+        ]
+      }
+    ],
+    "stream_exact": true,
+    "tap": [
+      2,
+      -6,
+      12,
+      3,
+      -7,
+      15
+    ]
+  },
+  "smoke_report_sha256": "1524f1efe14388f176b063268c9e04f103b092f7fa738e6d67146cee23b4f774",
+  "syntax": true
+}

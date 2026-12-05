@@ -1,16 +1,21 @@
-"""Restricted Wiener restoration syntax (luma, 64x64 units, one tap pair).
-
-The symmetric horizontal pair is configurable; vertical is identity.
-The normative signed reference-subexponential codec is reusable.
-"""
+"""Luma Wiener restoration syntax, 64x64 units, fixed separable kernels."""
 CDF=(11570,32768)
 UNIFORM=(16384,32768)
 MIN=(-5,-23,-17);MAX=(10,8,46);K=(1,2,3);MID=(3,-7,15)
 def need(ok,msg):
     if not ok:raise ValueError(msg)
 def config(tap):
-    need(tap is None or (type(tap) is int and 1<=tap<=46),"Wiener horizontal tap")
-    return tap
+    if tap is None or (type(tap) is int and 1<=tap<=46):return tap
+    need(isinstance(tap,(tuple,list)) and len(tap)==6 and
+        all(type(v) is int and MIN[i%3]<=v<=MAX[i%3] for i,v in enumerate(tap)),"Wiener coefficients")
+    return tuple(tap)
+def taps(tap):
+    tap=config(tap)
+    need(tap is not None,"Wiener enabled")
+    return ((0,0,0),(0,0,tap)) if type(tap) is int else (tap[:3],tap[3:])
+def kernel(v):
+    a,b,c=v
+    return (a,b,c,128-2*(a+b+c),c,b,a)
 def inverse_recenter(r,v):
     if v>2*r:return v
     return r-(v+1)//2 if v&1 else r+v//2
@@ -56,14 +61,14 @@ def initial():return [list(MID),list(MID)]
 def write_unit(add,refs,tap):
     # Pass order: vertical, horizontal.
     add("use_wiener",1,CDF)
-    for p,values in enumerate(((0,0,0),(0,0,tap))):
+    for p,values in enumerate(taps(tap)):
         for j,v in enumerate(values):
             for b in signed_bits(MIN[j],MAX[j]+1,K[j],refs[p][j],v):
                 add("lr_wiener_bit",b,UNIFORM)
             refs[p][j]=v
 def read_unit(e,refs,tap):
     need(e.read(CDF)==1,"Wiener unit enabled")
-    for p,values in enumerate(((0,0,0),(0,0,tap))):
+    for p,values in enumerate(taps(tap)):
         for j,v in enumerate(values):
             actual=read_signed(e,MIN[j],MAX[j]+1,K[j],refs[p][j])
             need(actual==v,"Wiener tap profile")

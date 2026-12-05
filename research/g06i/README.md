@@ -190,3 +190,25 @@ is published as LAST, including on skip frames.
 
 The three-frame 640x384 fixture changes luma in every frame, matches both
 standard decoders, and verifies restored LAST consumption.
+
+#### Full separable luma Wiener
+
+Use `--wiener-2d 2 -6 12 3 -7 15` instead of `--wiener 8`.
+The six coefficients are V0,V1,V2,H0,H1,H2; each triple uses the
+normative ranges [-5,10],[-23,8],[-17,46]. The center tap is derived
+as 128 minus twice the triple sum. Both passes use AV1 rounding
+and clipping. The first stripe has 56 rows, subsequent stripes
+64 rows (last stripe clipped). Internal stripe context uses two
+deblocked rows extended to three; outer frame extension uses
+post-CDEF pixels. Native intermediate storage is one stripe plus
+six context rows. The original horizontal-only API and ABI remain.
+
+All luma restoration units still use the same fixed kernel.
+Chroma restoration, per-unit selection, SGRPROJ, partial-edge
+1080p and GPU execution remain outside this profile.
+
+    taskset -c 0 python3 research/g06i/test_restoration.py --full --out /path/fresh --bin-dir /path/pinned-decoders
+
+The full fixture verifies actual nonidentity vertical/horizontal
+filtering with differing pre/post-CDEF inputs, restored LAST,
+dual standard decoders and one closed-GOP file-stream equivalence.

@@ -50,7 +50,8 @@ def cdef_fields(params):
             ("cdef_y_sec_strength",2,3 if s==4 else s),("cdef_uv_pri_strength",4,u),("cdef_uv_sec_strength",2,3 if v==4 else v)]
 def restoration_fields(tap):
     if tap is None:return []
-    need(type(tap) is int and 1<=tap<=46,"Wiener tap")
+    from restoration_wire import config
+    config(tap)
     return [("lr_type_y",2,2),("lr_type_u",2,0),("lr_type_v",2,0),("lr_unit_shift",1,0)]
 def header(qindex=128,levels=(0,0,0,0,0),cdef=None,restoration=None):
     need(type(qindex) is int and 121<=qindex<=255,"qctx3 qindex")

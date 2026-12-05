@@ -63,7 +63,7 @@ def encode(raw,keys,native,motion,visible_geometry=None,directional=False,adapti
     cdef_params=cdef_config(cdef_params)
     need(cdef_params is None or (adaptive and adaptive_inter and not edge),"CDEF requires aligned adaptive key/inter")
     from restoration_wire import config as lr_config
-    lr_config(restoration)
+    restoration=lr_config(restoration)
     need(restoration is None or (adaptive and adaptive_inter and not edge),"Wiener requires aligned adaptive key/inter")
     w,h=geometry;frame=w*h*3//2;max_frames=PROFILES[geometry][3]
     need(type(raw) is bytes and len(raw)%frame==0 and 2<=len(raw)//frame<=max_frames,"frame count")
@@ -99,6 +99,7 @@ def encode(raw,keys,native,motion,visible_geometry=None,directional=False,adapti
             y=edge_pad(visible,geometry) if edge else visible
             l["deblock"]=dict(levels=levels,pre_filter_sha256=before,post_filter_sha256=codec.inter.sha(visible),
                 reference_sha256=codec.inter.sha(y))
+        pre_cdef=y if restoration is not None else None
         if cdef_params is not None:
             before=codec.inter.sha(y)
             if cdef_params=="auto":
@@ -112,7 +113,7 @@ def encode(raw,keys,native,motion,visible_geometry=None,directional=False,adapti
                 reference_sha256=codec.inter.sha(y),active_cells=sum(not b for b in l["skip_grid"]))
         if restoration is not None:
             before=codec.inter.sha(y)
-            y=native.restoration(y,geometry,restoration)
+            y=native.restoration(y,geometry,restoration,pre_cdef)
             l["restoration"]=dict(tap=restoration,pre_filter_sha256=before,post_filter_sha256=codec.inter.sha(y),
                 reference_sha256=codec.inter.sha(y))
         shown=visible_pixels(y) if edge else y

@@ -291,13 +291,14 @@ def parse(v,mode,inverse,geometry=(192,256),max_frames=4,radius=16,directional=F
         else:gen+=1;slots=[t]*8
         if deblock_level and not edge:
             rec=deblock.apply(rec,internal,stats.get("partitions"),deblock_level,deblock_chroma,deblock_sharpness,stats.get("tx_splits"),stats.get("tx_grid"))
+        pre_cdef=rec if restoration is not None else None
         if cdef_params is not None:
             import cdef
             rec=cdef.apply(rec,geometry,stats["skip_grid"],selected_cdef)
             stats["cdef_params"]=selected_cdef
         if restoration is not None:
             import restoration as lr
-            rec=lr.apply(rec,geometry,restoration)
+            rec=lr.apply(rec,geometry,restoration,pre_cdef)
         if edge:
             planes=[];off=0
             for scale in (1,2,2):
