@@ -133,8 +133,17 @@ class NativeCPU:
         require(self.error(n,(I*len(samples))(*samples),(I*len(recon))(*recon),C.byref(out))==0,"SSE failed")
         return out.value
 
+    def inter_table(self,n):
+        if n in self.inter_levels:return self.inter_levels[n]
+        require(n==16,"inter transform size")
+        best={}
+        for q,r in zip(range(-1023,1024),self._small()[0]):
+            if r not in best or (abs(q),q)<(abs(best[r]),best[r]):best[r]=q
+        self.inter_levels[n]=sorted(best.items())
+        return self.inter_levels[n]
+
     def inter_score(self,n,src,pred,candidates):
-        require(n in (32,64) and len(src)==len(pred)==n*n,"inter score shape")
+        require(n in (16,32,64) and len(src)==len(pred)==n*n,"inter score shape")
         pairs=sorted(candidates)
         require(1<=len(pairs)<=6 and all(type(q) is int and -1023<=q<=1023
             and type(r) is int and r==dc.dc(q,n,self.qindex) for r,q in pairs),"inter candidate domain")

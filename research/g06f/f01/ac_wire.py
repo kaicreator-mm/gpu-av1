@@ -335,6 +335,8 @@ def encode_txb(coeff, plane, x, y, frame, above_level, left_level, above_dc, lef
         left_dc[plane] = 0
         return {"eob": 0, "cul_level": 0, "dc_category": 0, "txb_skip_context": skip_ctx}
 
+    if profile is not None and "tx_type_cdf" in profile:
+        append_symbol(rows,"inter_tx_type",1,profile["tx_type_cdf"],frame,x,y,plane,3)
     eob = max((i + 1 for i, position in enumerate(scan) if coeff[position] != 0), default=0)
     need(1 <= eob <= 16, "EOB outside bounded prefix")
     eob_pt = eob if eob < 2 else (eob - 1).bit_length() + 1
@@ -457,14 +459,14 @@ def estimate_txb_bits(coeff, plane, bx, by, frame, above_level, left_level, abov
                for row,cdf in rows)
 
 
-def entropy(rows,geometry=(192,256),motion=False,partition=False):
+def entropy(rows,geometry=(192,256),motion=False,partition=False,partition_inter=False):
     need(geometry in ((192,256),(640,384),(1920,1088)), "entropy geometry")
     symbol_cap,tile_cap=((52680,85607) if motion else (51780,84145)) if geometry==(640,384) else (MAX_SYMBOLS_PER_FRAME,MAX_TILE_BYTES)
     if geometry==(1920,1088):
         symbol_cap=510*(878 if motion else 863);tile_cap=(15+13*symbol_cap+7)//8
     if partition:
         # At most four leaves per SB, each with three sparse TXBs.
-        symbol_cap=(geometry[0]//64)*(geometry[1]//64)*4*864+geometry[0]//64*(geometry[1]//64)
+        symbol_cap=(geometry[0]//64)*(geometry[1]//64)*4*(869 if partition_inter else 864)+geometry[0]//64*(geometry[1]//64)
         tile_cap=(15+13*symbol_cap+7)//8
     need(len(rows) <= symbol_cap, "symbol cap")
     lo, rng, loaded = 0, 32768, 15

@@ -19,7 +19,7 @@ def extract(spec):
     offsets=parse_c_array(texts["09.parsing.process.md"],"Coeff_Base_Ctx_Offset")
     return dict(schema="gpu-av1-partition-cdf-v1",spec_commit=SPEC_COMMIT,spec_blob_sha1=SPEC_BLOBS,
         partition={str(n):[cdf(row) for row in table("Default_Partition_W"+str(n)+"_Cdf")] for n in (32,64)},
-        uv32=cdf(uv[0]),y32_skip=cdf(skip[3][0]),
+        inter_tx32=cdf(table("Default_Inter_Tx_Type_Set3_Cdf")[3]),uv32=cdf(uv[0]),y32_skip=cdf(skip[3][0]),
         uv16_skip={str(i):cdf(skip[2][i]) for i in (7,8,9)},
         uv16_eob=cdf(eob[1][0]),
         uv16_extra={str(i):cdf(extra[1][i]) for i in range(3)},

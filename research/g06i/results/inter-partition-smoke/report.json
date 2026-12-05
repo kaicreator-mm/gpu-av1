@@ -1,0 +1,36 @@
+{
+  "bytes": 9266,
+  "dual_decoder_exact": true,
+  "frames": [
+    {
+      "key": true,
+      "skip_leaves": 0,
+      "split": 60,
+      "sse": 136516780,
+      "whole": 0
+    },
+    {
+      "key": false,
+      "skip_leaves": 40,
+      "split": 20,
+      "sse": 40960,
+      "whole": 40
+    },
+    {
+      "key": false,
+      "skip_leaves": 40,
+      "split": 20,
+      "sse": 40960,
+      "whole": 40
+    }
+  ],
+  "geometry": [
+    640,
+    384
+  ],
+  "input_sha256": "b57c5269c50b5ce7561783b6f0e33950412aff047570623a5c50a8f631799c96",
+  "ivf_sha256": "83197c8acf20f894ce7c1bbcececcc9ab872d099843c0e75821b950f2996e43e",
+  "qindex": 160,
+  "recon_sha256": "ffee875db82750fcb99386d905de24478f7c55ed6a914a009a1be6d707d7cb87",
+  "scope": "CPU synthetic I/P/P development smoke; identity GLOBALMV, no nonzero partition MV or GPU"
+}
