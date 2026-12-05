@@ -5,13 +5,14 @@ MIN=(-5,-23,-17);MAX=(10,8,46);K=(1,2,3);MID=(3,-7,15)
 def need(ok,msg):
     if not ok:raise ValueError(msg)
 def config(tap):
+    if tap=="auto":return tap
     if tap is None or (type(tap) is int and 1<=tap<=46):return tap
     need(isinstance(tap,(tuple,list)) and len(tap)==6 and
         all(type(v) is int and MIN[i%3]<=v<=MAX[i%3] for i,v in enumerate(tap)),"Wiener coefficients")
     return tuple(tap)
 def taps(tap):
     tap=config(tap)
-    need(tap is not None,"Wiener enabled")
+    need(tap is not None and tap!="auto","Wiener enabled")
     return ((0,0,0),(0,0,tap)) if type(tap) is int else (tap[:3],tap[3:])
 def kernel(v):
     a,b,c=v
@@ -60,16 +61,31 @@ def read_signed(e,low,high,k,r):
 def initial():return [list(MID),list(MID)]
 def write_unit(add,refs,tap):
     # Pass order: vertical, horizontal.
-    add("use_wiener",1,CDF)
+    add("use_wiener",int(tap is not None),CDF)
+    if tap is None:return
     for p,values in enumerate(taps(tap)):
         for j,v in enumerate(values):
             for b in signed_bits(MIN[j],MAX[j]+1,K[j],refs[p][j],v):
                 add("lr_wiener_bit",b,UNIFORM)
             refs[p][j]=v
 def read_unit(e,refs,tap):
+    if tap=="auto":
+        if not e.read(CDF):return None
+        values=[]
+        for p in range(2):
+            for j in range(3):
+                actual=read_signed(e,MIN[j],MAX[j]+1,K[j],refs[p][j])
+                refs[p][j]=actual;values.append(actual)
+        choice=tuple(values)
+        need(choice in PORTFOLIO,"Wiener auto palette")
+        return choice
     need(e.read(CDF)==1,"Wiener unit enabled")
     for p,values in enumerate(taps(tap)):
         for j,v in enumerate(values):
             actual=read_signed(e,MIN[j],MAX[j]+1,K[j],refs[p][j])
             need(actual==v,"Wiener tap profile")
             refs[p][j]=actual
+
+# The auto encoder uses these full six-coefficient profiles; decoder
+# consumes actual unit syntax and checks the admitted profile.
+PORTFOLIO=(None,(0,0,0,0,0,8),(0,0,8,0,0,8),(2,-6,12,3,-7,15))

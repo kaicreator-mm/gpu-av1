@@ -113,8 +113,15 @@ def encode(raw,keys,native,motion,visible_geometry=None,directional=False,adapti
                 reference_sha256=codec.inter.sha(y),active_cells=sum(not b for b in l["skip_grid"]))
         if restoration is not None:
             before=codec.inter.sha(y)
-            y=native.restoration(y,geometry,restoration,pre_cdef)
-            l["restoration"]=dict(tap=restoration,pre_filter_sha256=before,post_filter_sha256=codec.inter.sha(y),
+            extra={}
+            if restoration=="auto":
+                from restoration import select
+                from adaptive_partition import finish_restoration
+                y,choices,audit=select(native,src,y,geometry,pre_cdef)
+                tile,l["tile"]=finish_restoration(l["tile"],choices,geometry,i,not key,partition_motion and not key,tx_select if not key else False)
+                extra=dict(units=choices,rd=audit)
+            else:y=native.restoration(y,geometry,restoration,pre_cdef)
+            l["restoration"]=dict(tap=restoration,**extra,pre_filter_sha256=before,post_filter_sha256=codec.inter.sha(y),
                 reference_sha256=codec.inter.sha(y))
         shown=visible_pixels(y) if edge else y
         if edge:y=edge_pad(shown,geometry)

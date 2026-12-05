@@ -1,0 +1,57 @@
+{
+  "affected_units": 34,
+  "base": "1a57a3439d1e6f6dbf4f77f6227297b8cb53b1c3",
+  "cumulative_units": 84,
+  "jobs": {
+    "build": "job_01M947EQ9M00XY1FZXW8B9SEXA",
+    "regression": "job_01M947GMNW00GJEAYK014PJTKX",
+    "smoke": "job_01M947GBVF00MBRYKEF793N0PV",
+    "units": "job_01M947FZ760078KA5ECAEAAPJC"
+  },
+  "limits": [
+    "Bounded luma portfolio, greedy local RD",
+    "No chroma/SGRPROJ",
+    "No auto restoration stream execution",
+    "No physical GPU/native1080 partial edges",
+    "No real-video quality or performance claim"
+  ],
+  "native_compile": true,
+  "new_units": 5,
+  "prior_units": 79,
+  "ptx": {
+    "arch": "sm70",
+    "bytes": 445147,
+    "sha256": "e2285fb4573ce1a8501ee01d80750581945aef797266c33ffa2572d6649e4a55"
+  },
+  "scope": "aligned adaptive CPU luma per-unit greedy Wiener/NONE RD",
+  "smoke": {
+    "bytes": 5741,
+    "dual_decoder_exact": true,
+    "filtered_last_verified": true,
+    "frames": 2,
+    "geometry": [
+      640,
+      384
+    ],
+    "input_sha256": "1f1838ae1a7ae0f62a69f022e54d45a4953dd5e25146416f2fdea8858ccbbbd1",
+    "ivf_sha256": "3fda2883cb27fee7388e79cdcd0dcd3b767b649b06fc70d4684e86826ef67b8b",
+    "qindex": 160,
+    "recon_sha256": "48edc2b3735810dcee941e83a04e603872f1d44f0f6b70ce0825f259a0146634",
+    "unit_counts": [
+      {
+        "(0, 0, 0, 0, 0, 8)": 0,
+        "(0, 0, 8, 0, 0, 8)": 0,
+        "(2, -6, 12, 3, -7, 15)": 2,
+        "None": 58
+      },
+      {
+        "(0, 0, 0, 0, 0, 8)": 0,
+        "(0, 0, 8, 0, 0, 8)": 0,
+        "(2, -6, 12, 3, -7, 15)": 0,
+        "None": 60
+      }
+    ]
+  },
+  "smoke_report_sha256": "79a16b20ccee723d520216a4de5d2401a613cb7050e88ba6df9c3d65972035ea",
+  "syntax": true
+}

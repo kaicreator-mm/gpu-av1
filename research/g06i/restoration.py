@@ -2,7 +2,7 @@
 from restoration_wire import config,taps,kernel
 def validate(raw,geometry,tap):
     config(tap);w,h=geometry
-    if tap is None or geometry not in ((192,256),(640,384),(1920,1088)) or type(raw) is not bytes or len(raw)!=w*h*3//2:
+    if tap is None or tap=="auto" or geometry not in ((192,256),(640,384),(1920,1088)) or type(raw) is not bytes or len(raw)!=w*h*3//2:
         raise ValueError("Wiener frame")
 def stripe_context(y,start,end,height):
     """(pre-CDEF?, source row), duplicating the outer deblocked row."""
@@ -42,3 +42,54 @@ def apply(raw,geometry,tap,pre_cdef=None):
             mid=max(0,min(8191,(v+16384+4)>>3))
             out[i]=max(0,min(255,(mid-2048+8)>>4))
     return bytes(out)
+
+def regions(geometry):
+    """Restoration unit coverage, vertically offset by 8 luma rows."""
+    w,h=geometry
+    for by in range(h//64):
+        y0=max(0,by*64-8);y1=h if by==h//64-1 else (by+1)*64-8
+        for bx in range(w//64):yield bx*64,y0,bx*64+64,y1
+
+def compose(raw,geometry,choices,outputs):
+    w,h=geometry;rects=list(regions(geometry))
+    if len(choices)!=len(rects):raise ValueError("Wiener unit map length")
+    out=bytearray(raw)
+    for (x0,y0,x1,y1),choice in zip(rects,choices):
+        if choice is None:continue
+        a=outputs[choice]
+        for y in range(y0,y1):out[y*w+x0:y*w+x1]=a[y*w+x0:y*w+x1]
+    return bytes(out)
+
+def select(native,source,raw,geometry,pre_cdef):
+    """Greedy causal unit RD using actual candidate pixels and exact
+    reference-dependent literal counts + static binary CDF rate estimate.
+    Every candidate uses immutable input; adjacent unit choices cannot
+    alter its pixels. No temporal joint search.
+    """
+    import math
+    from restoration_wire import PORTFOLIO,initial,write_unit
+    validate(raw,geometry,PORTFOLIO[1]);validate(pre_cdef,geometry,PORTFOLIO[1])
+    if type(source) is not bytes or len(source)!=len(raw):raise ValueError("Wiener RD source")
+    w,h=geometry
+    outputs={None:raw};outputs.update((p,native.restoration(raw,geometry,p,pre_cdef)) for p in PORTFOLIO[1:])
+    refs=initial();choices=[];audit=[]
+    for x0,y0,x1,y1 in regions(geometry):
+        rows=[]
+        for p in PORTFOLIO:
+            trial=[r[:] for r in refs];symbols=[]
+            write_unit(lambda f,v,c:symbols.append((v,c)),trial,p)
+            bits=sum(-math.log2((c[v]-(c[v-1] if v else 0))/32768) for v,c in symbols)
+            a=outputs[p]
+            sse=sum((i-j)**2 for y in range(y0,y1) for i,j in zip(source[y*w+x0:y*w+x1],a[y*w+x0:y*w+x1]))
+            rows.append((sse+native.rd_lambda*bits,sse,bits,trial,p))
+        best=min(range(len(rows)),key=lambda i:(rows[i][0],i))
+        _,_,_,refs,p=rows[best];choices.append(p)
+        audit.append(dict(selected=best,candidates=[dict(sse=r[1],bits=r[2],rd=r[0]) for r in rows]))
+    return compose(raw,geometry,choices,outputs),choices,audit
+
+def apply_units(raw,geometry,choices,pre_cdef):
+    from restoration_wire import PORTFOLIO
+    if any(p not in PORTFOLIO for p in choices):raise ValueError("Wiener unit palette")
+    validate(raw,geometry,PORTFOLIO[1]);validate(pre_cdef,geometry,PORTFOLIO[1])
+    outputs={p:apply(raw,geometry,p,pre_cdef) for p in set(choices) if p is not None}
+    return compose(raw,geometry,choices,outputs)

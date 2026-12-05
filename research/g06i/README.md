@@ -212,3 +212,26 @@ Chroma restoration, per-unit selection, SGRPROJ, partial-edge
 The full fixture verifies actual nonidentity vertical/horizontal
 filtering with differing pre/post-CDEF inputs, restored LAST,
 dual standard decoders and one closed-GOP file-stream equivalence.
+
+#### Per-unit Wiener RD selection
+
+Use `--wiener-auto` (mutually exclusive with fixed Wiener options).
+The luma restoration unit evaluates NONE and three fixed coefficient
+candidates using actual filtered SSE plus lambda times the static-CDF
+rate estimate for the actual reference-subexponential syntax. The
+reference is advanced only for a selected Wiener unit. Selection is
+greedy in normative unit coding order. Horizontal/vertical filter
+inputs remain immutable, and all candidates reuse the Native filter.
+Unit output regions account for the eight-row vertical offset and
+the final extended unit. The encoder defers entropy output until
+after deblock/CDEF/restoration selection; prediction and residual
+coding run only once. The parser consumes the actual unit coefficients,
+not the encoder's decision ledger.
+
+    taskset -c 0 python3 research/g06i/test_restoration_auto.py --native /path/native.so
+    taskset -c 0 python3 research/g06i/test_restoration_auto.py --out /path/fresh --bin-dir /path/pinned-decoders
+
+The two-frame 640x384 fixture selects both NONE and seven-tap Wiener;
+both standard decoders match and the restored LAST is verified.
+This is a bounded luma-only portfolio, not exhaustive coefficient
+optimization, temporal optimization, chroma restoration or SGRPROJ.

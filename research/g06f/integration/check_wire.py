@@ -298,7 +298,7 @@ def parse(v,mode,inverse,geometry=(192,256),max_frames=4,radius=16,directional=F
             stats["cdef_params"]=selected_cdef
         if restoration is not None:
             import restoration as lr
-            rec=lr.apply(rec,geometry,restoration,pre_cdef)
+            rec=lr.apply_units(rec,geometry,stats["restoration_units"],pre_cdef) if restoration=="auto" else lr.apply(rec,geometry,restoration,pre_cdef)
         if edge:
             planes=[];off=0
             for scale in (1,2,2):
