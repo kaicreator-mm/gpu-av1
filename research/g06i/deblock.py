@@ -1,7 +1,7 @@
 """Restricted AV1 deblocking (8-bit 420, no segment/ref/mode deltas).
 
-Spec 4f2ff415, section 7.14. All current profiles use one transform per
-prediction block per plane, so the edge map is the prediction partition map.
+Spec 4f2ff415, section 7.14. Independent luma TX32 inside a non-skipped
+64 prediction block adds luma-only boundaries; chroma stays TX32.
 """
 def need(ok,msg):
     if not ok:raise ValueError(msg)
@@ -54,26 +54,33 @@ def edge_map(geometry,splits=None):
             cells.append((i,(y%2)*2+x%2 if splits[i] else -1))
     return cells
 
-def apply(raw,geometry,splits=None,level=0,chroma=0,sharpness=0):
+def apply(raw,geometry,splits=None,level=0,chroma=0,sharpness=0,tx_splits=None):
     levels=config(level,chroma,sharpness);w,h=geometry
     need(type(raw) is bytes and len(raw)==w*h*3//2,"filter frame")
     cells=edge_map(geometry,splits)
+    luma=cells
+    if tx_splits is not None:
+        if splits is None:splits=[False]*len(tx_splits)
+        need(len(tx_splits)==len(splits) and all(type(v) is bool for v in tx_splits)
+            and not any(a and b for a,b in zip(splits,tx_splits)),"transform map")
+        luma=edge_map(geometry,[a or b for a,b in zip(splits,tx_splits)])
     if not level:return raw
     out=[];off=0;cols=w//32
     for p in range(3):
         s=1 if not p else 2;n=32//s;pw,ph=w//s,h//s
         a=bytearray(raw[off:off+pw*ph]);off+=pw*ph
         lvl=levels[0 if not p else p+1]
+        edges=cells if p else luma
         if lvl:
             for y in range(0,ph,n):
                 for x in range(n,pw,n):
                     i=(y//n)*cols+x//n
-                    if cells[i]!=cells[i-1]:
+                    if edges[i]!=edges[i-1]:
                         for j in range(min(n,ph-y)):sample_filter(a,(y+j)*pw+x,1,p!=0,lvl,sharpness)
             for y in range(n,ph,n):
                 for x in range(0,pw,n):
                     i=(y//n)*cols+x//n
-                    if cells[i]!=cells[i-cols]:
+                    if edges[i]!=edges[i-cols]:
                         for j in range(n):sample_filter(a,y*pw+x+j,pw,p!=0,lvl,sharpness)
         out.append(bytes(a))
     return b"".join(out)

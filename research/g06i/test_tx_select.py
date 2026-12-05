@@ -40,22 +40,37 @@ class Units(unittest.TestCase):
         self.assertTrue(any(b["size"]==64 and "transforms" in b["planes"][0] for b in leaves))
     def test_guard(self):
         with self.assertRaises(RuntimeError):execute(None,None,None,None,tx_select=True)
-        with self.assertRaises(RuntimeError):execute(None,None,None,None,adaptive_inter=True,tx_select=True,deblock_level=1)
+        with self.assertRaises(RuntimeError):execute(None,None,None,None,adaptive_inter=True,tx_select=True,visible_geometry=(1920,1080))
 
-def smoke(out,bin_dir):
+def smoke(out,bin_dir,filtered=False):
     out.mkdir(parents=True,exist_ok=False)
     lib,motion,_=build(out/"build")
     n=NativeCPU(lib,G,max_frames=8,qindex=160);w,h=G
     raw=bytes([128])*(w*h*3//2)
     src=raw+fixture(raw)
-    opts=dict(adaptive=True,adaptive_inter=True,tx_select=True,rd_zero=True)
+    filters=dict(deblock_level=32,deblock_chroma=24,deblock_sharpness=2) if filtered else {}
+    if filtered:
+        # Build third frame from an independently scalar-filtered P1.
+        import deblock
+        _,pre,l1=ap.encode_frame(fixture(raw),1,n,G,raw,True,tx_select=True)
+        splits=[b["split"] for b in l1["blocks"]]
+        ref=deblock.apply(pre,G,splits,32,24,2,l1["tx_splits"])
+        need(ref!=pre,"TX-only filter changes pixels")
+        src+=ref
+    opts=dict(adaptive=True,adaptive_inter=True,tx_select=True,rd_zero=True,**filters)
     v,y,l,_=execute(src,(0,),n,motion,**opts)
     f=out/"tx-select.ivf";f.write_bytes(v)
-    rec,fs,_=check_wire.parse(v,"motion",lambda b:n.candidates([b])[0],G,max_frames=8,qindex=160,adaptive=True,adaptive_inter=True,tx_select=True)
+    rec,fs,_=check_wire.parse(v,"motion",lambda b:n.candidates([b])[0],G,max_frames=8,qindex=160,adaptive=True,adaptive_inter=True,tx_select=True,**filters)
     need(rec==y,"developer reconstruction")
     leaves=[b for sb in l["frames"][1]["blocks"] for b in sb["leaves"]]
     count=sum(b["size"]==64 and "transforms" in b["planes"][0] for b in leaves)
     need(count>0,"independent TX32 selection")
+    need(l["frames"][1]["tx_splits"]==fs[1]["stats"]["tx_splits"],"TX map syntax parity")
+    if filtered:
+        p1=l["frames"][1]
+        need(p1["deblock"]["pre_filter_sha256"]!=p1["deblock"]["post_filter_sha256"],"active TX deblock")
+        need(p1["deblock"]["reference_sha256"]==sha(ref)==l["frames"][2]["reference_sha256"],"filtered LAST chain")
+        need(l["frames"][2]["deblock"]["pre_filter_sha256"]==sha(ref),"P2 consumes exact filtered reference before its own filtering")
     print("TX64 PRED WITH TX32",count,"bytes",len(v),flush=True)
     for exe,args,suf in [("aomdec",["--i420","--rawvideo","--threads=1","-o",str(f)+".aom",str(f)],"aom"),("dav1d",["-q","--threads","1","--strict","1","--muxer","yuv","-i",str(f),"-o",str(f)+".dav"],"dav")]:
         p=subprocess.run([str(bin_dir/exe)]+args,capture_output=True,timeout=30)
@@ -64,10 +79,11 @@ def smoke(out,bin_dir):
         if data!=y:print("MISMATCH",exe,next((i for i,(a,b) in enumerate(zip(data,y)) if a!=b),None),flush=True)
         need(data==y,"decoder "+exe)
     report=dict(geometry=G,qindex=160,independent_split=count,bytes=len(v),input_sha256=sha(src),ivf_sha256=sha(v),recon_sha256=sha(y),dual_decoder_exact=True)
+    if filtered:report.update(frames=3,deblock=filters,filtered_last_verified=True,pre_filter_sha256=p1["deblock"]["pre_filter_sha256"],post_filter_sha256=p1["deblock"]["post_filter_sha256"])
     (out/"report.json").write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
     print(report,flush=True)
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("--native",type=Path);p.add_argument("--out",type=Path);p.add_argument("--bin-dir",type=Path)
+    p=argparse.ArgumentParser();p.add_argument("--native",type=Path);p.add_argument("--out",type=Path);p.add_argument("--bin-dir",type=Path);p.add_argument("--deblock",action="store_true")
     a=p.parse_args()
     if a.native:LIB=a.native;unittest.main(argv=[sys.argv[0]],verbosity=2)
-    else:smoke(a.out,a.bin_dir)
+    else:smoke(a.out,a.bin_dir,a.deblock)

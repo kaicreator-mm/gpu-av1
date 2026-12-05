@@ -73,8 +73,8 @@ The committed cell map records individual luma coefficient and transform
 size contexts, while prediction partition and MV stack remain separate.
 Key frames retain TX_MODE_LARGEST. This is a restricted inter subset:
 no TX16 luma split, mixed-depth trees, independent intra TX, GPU
-implementation or native1080 partial edges. The deblock combination is
-rejected until independent luma transform boundaries are supported.
+implementation or native1080 partial edges. The deblock combination now
+supports independent luma TX32 boundaries, with chroma unchanged.
 
     taskset -c 0 python3 research/g06i/test_tx_select.py --native /path/native.so
     taskset -c 0 python3 research/g06i/test_tx_select.py --out /path/fresh --bin-dir /path/pinned-decoders
@@ -83,3 +83,18 @@ The pinned synthetic DC quadrant fixture selects 40 independent luma
 splits and decodes exactly in both standard decoders. Separate textured
 half-pel smoke exercises the combined feature flags but selects no
 independent split in that fixture. No real-video quality or speed claim.
+
+### Transform-aware native deblock
+
+The optional TX-only split map is distinct from the prediction split map.
+The new native deblock420_tx ABI accepts per-SB flags 0=full, 1=prediction
+split, 2=luma-only transform split. The existing deblock420 ABI continues
+to accept only 0/1. Flags are validated before mutation; the Python
+reference reconstructs the separate luma/chroma edge maps from wire syntax.
+For the current >=16 transform-size domain, the filter length is unchanged.
+A three-frame I/P/P fixture verifies active TX-only filtering and exact
+filtered LAST consumption before the next frame's own deblocking.
+
+    taskset -c 0 python3 research/g06i/test_tx_select.py --deblock --out /path/fresh --bin-dir /path/pinned-decoders
+
+This is not yet a general smaller/mixed-depth transform edge implementation.

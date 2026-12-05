@@ -36,7 +36,7 @@ def execute(raw,keys,native,motion_lib,cubin=None,fast=True,compact=True,batch=F
     need(not adaptive or (not directional and visible_geometry!=(1920,1080)),"adaptive key partition requires aligned geometry and DC intra")
     need(not adaptive_inter or (cubin is None and (not half or partition_motion) and visible_geometry!=(1920,1080)),"adaptive inter requires aligned CPU GLOBALMV")
     need(not partition_motion or adaptive_inter,"partition motion requires adaptive inter")
-    need(not tx_select or (adaptive_inter and not deblock_level),"TX select requires adaptive inter without deblock")
+    need(not tx_select or adaptive_inter,"TX select requires adaptive inter")
     from deblock import config
     config(deblock_level,deblock_chroma,deblock_sharpness)
     t=time.perf_counter();session=None
@@ -70,7 +70,7 @@ def main():
     need(os.sched_getaffinity(0)=={0},"pin CPU0")
     need(not a.gpu_residual or (a.gpu and not a.legacy_anchor),"GPU residual requires GPU fast path")
     need(not a.partition_motion or a.adaptive_inter,"partition motion requires adaptive inter")
-    need(not a.tx_select or (a.adaptive_inter and not a.deblock_level),"TX select requires adaptive inter without deblock")
+    need(not a.tx_select or a.adaptive_inter,"TX select requires adaptive inter")
     need(not a.adaptive_partition or (not a.directional_intra and geom!=(1920,1080)),"adaptive key partition requires aligned geometry and DC intra")
     need(not a.adaptive_inter or (not a.gpu and (not a.half_pel or a.partition_motion) and geom!=(1920,1080)),"adaptive inter requires aligned CPU GLOBALMV")
     from deblock import config

@@ -248,7 +248,7 @@ class NativeCPU:
         v=tuple(out)
         require(v!=(0,0) and legal(v,x,y,size,self.geometry,radius) and 0<=err.value<=size*size*3//2*65025,"partition search result")
         return v,err.value
-    def deblock(self,raw,geometry,splits,level,chroma,sharpness):
+    def deblock(self,raw,geometry,splits,level,chroma,sharpness,tx_splits=None):
         # Visible geometry may be native1080 even when inverse uses aligned HD.
         w,h=geometry
         require(geometry==self.geometry or (geometry==(1920,1080) and self.geometry==(1920,1088)),"deblock native geometry")
@@ -257,11 +257,16 @@ class NativeCPU:
         count=(w//64)*((h+63)//64)
         if splits is None:splits=[False]*count
         require(len(splits)==count and all(type(v) is bool for v in splits) and (h%64==0 or not any(splits)),"deblock partition map")
+        if tx_splits is not None:
+            require(len(tx_splits)==count and all(type(v) is bool for v in tx_splits)
+                and not any(a and b for a,b in zip(splits,tx_splits))
+                and (h%64==0 or not any(tx_splits)),"deblock transform map")
         if not level:return raw
-        fn=self.lib.deblock420
+        fn=self.lib.deblock420 if tx_splits is None else self.lib.deblock420_tx
+        flags=bytes(splits) if tx_splits is None else bytes(1 if a else 2 if b else 0 for a,b in zip(splits,tx_splits))
         fn.argtypes=[C.c_void_p,I,I,I,C.c_void_p,I,I,I,I];fn.restype=C.c_int
         out=C.create_string_buffer(raw,len(raw))
-        require(fn(out,len(raw),w,h,bytes(splits),count,level,chroma,sharpness)==0,"native deblock")
+        require(fn(out,len(raw),w,h,flags,count,level,chroma,sharpness)==0,"native deblock")
         return out.raw
 
     def predict_partition(self,ref,geometry,p,x,y,size,vector):

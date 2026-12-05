@@ -291,7 +291,7 @@ def encode_frame(raw,index,native,geometry,reference=None,rd_zero=False,partitio
             t.commit();rows.extend(t.rows)
             blocks.append(dict(x=bx,y=by,split=len(t.leaves)==4,leaves=t.leaves,costs=[list(c) for c in costs]))
     tile,ledger=ac.entropy(rows,geometry,partition=True,partition_inter=reference is not None,partition_motion=partition_motion,tx_select=tx_select)
-    return tile,b"".join(out),dict(blocks=blocks,tile=ledger,partition="adaptive-key-64-32" if reference is None else "adaptive-inter-motion-64-32" if partition_motion else "adaptive-inter-global-64-32",
+    return tile,b"".join(out),dict(blocks=blocks,tile=ledger,**({"tx_splits":[not b["split"] and "transforms" in b["leaves"][0]["planes"][0] for b in blocks]} if tx_select else {}),partition="adaptive-key-64-32" if reference is None else "adaptive-inter-motion-64-32" if partition_motion else "adaptive-inter-global-64-32",
         **({"reference_sha256":hashlib.sha256(reference).hexdigest()} if reference is not None else {}),
         sse=sum(p["sse"] for b in blocks for leaf in b["leaves"] for p in leaf["planes"]))
 
@@ -340,7 +340,7 @@ def parse_key(data,index,inverse,geometry,qindex,reference=None,partition_motion
     from check_wire import Ent
     w,h=geometry;out=[bytearray(w*h),bytearray(w*h//4),bytearray(w*h//4)]
     ac.need(reference is None or (type(reference) is bytes and len(reference)==w*h*3//2 and index>0),"inter partition reference")
-    e=Ent(data);cells={};vectors=[];splits=[];sizes=[];motion=[]
+    e=Ent(data);cells={};vectors=[];splits=[];sizes=[];motion=[];tx_splits=[]
     def partition(t,x,y,size):
         a=t.cell(x,y-1);l=t.cell(x-1,y)
         ctx=int(a is not None and a[0]<size)+2*int(l is not None and l[0]<size)
@@ -402,6 +402,7 @@ def parse_key(data,index,inverse,geometry,qindex,reference=None,partition_motion
                         read_leaf(t,x+i,y+j,32)
             else:read_leaf(t,x,y,64)
             t.commit()
+            if tx_select:tx_splits.append(z==0 and t.cell(x,y)[4]==32)
     e.end()
     ac.need(e.count<=(w//64)*(h//64)*((3605 if partition_motion else 3477 if reference is not None else 3457)+5*int(tx_select)),"partition symbol cap")
-    return b"".join(out),vectors,dict(symbols=e.count,partitions=splits,transform_sizes=sizes,**({"partition_motion":motion} if partition_motion else {}))
+    return b"".join(out),vectors,dict(symbols=e.count,partitions=splits,transform_sizes=sizes,**({"tx_splits":tx_splits} if tx_select else {}),**({"partition_motion":motion} if partition_motion else {}))

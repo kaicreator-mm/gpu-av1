@@ -173,28 +173,34 @@ extern "C" int partition_search(const unsigned char* src,const unsigned char* re
 }
 #include "deblock.h"
 // In-place visible frame only. The caller owns the buffer; reject all invalid
-// arguments before the first mutation. SB split map is row-major, byte 0/1.
-extern "C" int deblock420(unsigned char* frame,int length,int w,int h,
-    const unsigned char* splits,int count,int level,int chroma,int sharp){
+// arguments before the first mutation. SB maps are row-major.
+// 0: full prediction/TX, 1: four prediction leaves, 2: luma TX-only split.
+static int deblock420_impl(unsigned char* frame,int length,int w,int h,
+    const unsigned char* splits,int count,int level,int chroma,int sharp,bool tx_only){
     if(!frame||!splits||!((w==192&&h==256)||(w==640&&h==384)||
         (w==1920&&(h==1080||h==1088)))||length!=w*h*3/2||
         count!=(w/64)*((h+63)/64)||level<0||level>63||chroma<0||chroma>63||
         sharp<0||sharp>7||(!level&&chroma))return 1;
-    for(int i=0;i<count;++i)if(splits[i]>1||(h%64&&splits[i]))return 1;
+    for(int i=0;i<count;++i)if(splits[i]>(tx_only?2:1)||(h%64&&splits[i]))return 1;
     if(!level)return 0;
     for(int p=0;p<3;++p){
         const int s=p?2:1,n=32/s,pw=w/s,ph=h/s,lvl=p?chroma:level;
         const auto t=deblock_native::thresholds(lvl,sharp);
         if(lvl){
-            // Edges between SBs always filter; internal 32-cell edges only
-            // filter when that SB was split. Vertical before horizontal.
+            auto internal_edge=[&](int x,int y){
+                const auto kind=splits[(y/(2*n))*(w/64)+x/(2*n)];
+                return kind==1||(!p&&kind==2);
+            };
+            // All prediction boundaries filter; luma-only TX boundaries do
+            // not create chroma edges. The TX-only mode implies !skip.
+            // All admitted TX sizes are >=16; filter length is unchanged.
             for(int y=0;y<ph;y+=n)for(int x=n;x<pw;x+=n){
-                if((x/n)%2&&!splits[(y/(2*n))*(w/64)+x/(2*n)])continue;
+                if((x/n)%2&&!internal_edge(x,y))continue;
                 for(int j=0;j<std::min(n,ph-y);++j)
                     deblock_native::sample(frame+(y+j)*pw+x,1,p!=0,t);
             }
             for(int y=n;y<ph;y+=n)for(int x=0;x<pw;x+=n){
-                if((y/n)%2&&!splits[(y/(2*n))*(w/64)+x/(2*n)])continue;
+                if((y/n)%2&&!internal_edge(x,y))continue;
                 for(int j=0;j<n;++j)
                     deblock_native::sample(frame+y*pw+x+j,pw,p!=0,t);
             }
@@ -202,4 +208,13 @@ extern "C" int deblock420(unsigned char* frame,int length,int w,int h,
         frame+=pw*ph;
     }
     return 0;
+}
+
+extern "C" int deblock420(unsigned char* frame,int length,int w,int h,
+    const unsigned char* splits,int count,int level,int chroma,int sharp){
+    return deblock420_impl(frame,length,w,h,splits,count,level,chroma,sharp,false);
+}
+extern "C" int deblock420_tx(unsigned char* frame,int length,int w,int h,
+    const unsigned char* splits,int count,int level,int chroma,int sharp){
+    return deblock420_impl(frame,length,w,h,splits,count,level,chroma,sharp,true);
 }

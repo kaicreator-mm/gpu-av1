@@ -64,7 +64,7 @@ def stream(input_path,out_dir,geometry,gop,native,motion,cubin=None,batch=False,
     need(not adaptive or (not directional and geometry!=(1920,1080)),"adaptive key partition requires aligned geometry and DC intra")
     need(not adaptive_inter or (cubin is None and (not half or partition_motion) and geometry!=(1920,1080)),"adaptive inter requires aligned CPU GLOBALMV")
     need(not partition_motion or adaptive_inter,"partition motion requires adaptive inter")
-    need(not tx_select or (adaptive_inter and not deblock_level),"TX select requires adaptive inter without deblock")
+    need(not tx_select or adaptive_inter,"TX select requires adaptive inter")
     from deblock import config
     levels=config(deblock_level,deblock_chroma,deblock_sharpness)
     frame=geometry[0]*geometry[1]*3//2;size=input_path.stat().st_size
@@ -129,7 +129,7 @@ def main():
     need(os.sched_getaffinity(0)=={0},"CPU0")
     need(not a.gpu_residual or a.gpu,"GPU residual requires GPU")
     need(not a.partition_motion or a.adaptive_inter,"partition motion requires adaptive inter")
-    need(not a.tx_select or (a.adaptive_inter and not a.deblock_level),"TX select requires adaptive inter without deblock")
+    need(not a.tx_select or a.adaptive_inter,"TX select requires adaptive inter")
     need(not a.adaptive_partition or (not a.directional_intra and geometry!=(1920,1080)),"adaptive key partition requires aligned geometry and DC intra")
     need(not a.adaptive_inter or (not a.gpu and (not a.half_pel or a.partition_motion) and geometry!=(1920,1080)),"adaptive inter requires aligned CPU GLOBALMV")
     from deblock import config

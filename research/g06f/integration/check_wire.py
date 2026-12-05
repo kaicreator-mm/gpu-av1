@@ -276,7 +276,7 @@ def parse(v,mode,inverse,geometry=(192,256),max_frames=4,radius=16,directional=F
         if typ:slots[0]=t
         else:gen+=1;slots=[t]*8
         if deblock_level and not edge:
-            rec=deblock.apply(rec,internal,stats.get("partitions"),deblock_level,deblock_chroma,deblock_sharpness)
+            rec=deblock.apply(rec,internal,stats.get("partitions"),deblock_level,deblock_chroma,deblock_sharpness,stats.get("tx_splits"))
         if edge:
             planes=[];off=0
             for scale in (1,2,2):

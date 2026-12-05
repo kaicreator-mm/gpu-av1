@@ -48,6 +48,26 @@ class Tests(unittest.TestCase):
         self.assertIs(self.native.deblock(raw,g,None,0,0,0),raw)
         for args in ((g,None,0,1,0),(g,[True],32,0,0),(g,[1]*12,32,0,0),((640,384),None,32,0,0),(g,None,64,0,0)):
             with self.assertRaises(RuntimeError):self.native.deblock(raw,*args)
+    def test_independent_transform_boundaries(self):
+        g=(192,256);w,h=g;self.native.geometry=g
+        raw=b"".join(bytes(96+12*((x//(32//s)+y//(32//s))%2) for y in range(h//s) for x in range(w//s)) for s in (1,2,2))
+        splits=[i%3==1 for i in range(12)];tx=[i%3==2 for i in range(12)]
+        base=self.native.deblock(raw,g,splits,32,24,2)
+        actual=self.native.deblock(raw,g,splits,32,24,2,tx)
+        self.assertEqual(actual,scalar.apply(raw,g,splits,32,24,2,tx))
+        self.assertNotEqual(actual[:w*h],base[:w*h])
+        self.assertEqual(actual[w*h:],base[w*h:])
+        self.assertEqual(actual[:w*h],scalar.apply(raw,g,[a or b for a,b in zip(splits,tx)],32,24,2)[:w*h])
+    def test_invalid_transform_map(self):
+        g=(192,256);self.native.geometry=g;raw=bytes([128])*(192*256*3//2)
+        for tx in ([True], [1]*12,[True]*12):
+            with self.assertRaises(RuntimeError):self.native.deblock(raw,g,[True]*12,32,24,2,tx)
+            with self.assertRaises(ValueError):scalar.apply(raw,g,[True]*12,32,24,2,tx)
+        self.assertIs(self.native.deblock(raw,g,None,0,0,0,[True]*12),raw)
+        self.native.deblock(raw,g,None,32,0,0,[True]*12)
+        fn=self.lib.deblock420_tx;out=C.create_string_buffer(raw,len(raw))
+        self.assertNotEqual(fn(out,len(raw),*g,bytes([3])+bytes(11),12,32,0,0),0)
+        self.assertEqual(out.raw,raw)
     def test_c_abi_reject_before_mutation(self):
         g=(192,256);self.native.geometry=g
         raw=bytes([129])*(g[0]*g[1]*3//2)
