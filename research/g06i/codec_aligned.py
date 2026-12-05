@@ -48,7 +48,7 @@ def visible_pixels(raw):
         pw,ph=1920//s,1088//s
         out.append(raw[off:off+pw*(1080//s)]);off+=pw*ph
     return b"".join(out)
-def encode(raw,keys,native,motion,visible_geometry=None,directional=False,adaptive=False,adaptive_inter=False,deblock_level=0,deblock_chroma=0,deblock_sharpness=0,partition_motion=False,tx_select=False,cdef_params=None,restoration=None):
+def encode(raw,keys,native,motion,visible_geometry=None,directional=False,adaptive=False,adaptive_inter=False,deblock_level=0,deblock_chroma=0,deblock_sharpness=0,partition_motion=False,tx_select=False,cdef_params=None,restoration=None,intra_tx=False):
     geometry=visible_geometry or native.geometry
     need(geometry in PROFILES and (native.geometry==geometry or (geometry==(1920,1080) and native.geometry==(1920,1088))),"geometry")
     internal=native.geometry;edge=geometry==(1920,1080)
@@ -57,6 +57,7 @@ def encode(raw,keys,native,motion,visible_geometry=None,directional=False,adapti
     need(not adaptive or (not edge and not directional),"adaptive key partition requires aligned geometry and DC intra")
     need(not adaptive_inter or (not edge and (not motion.half or partition_motion) and motion.search_provider is None),"adaptive inter requires aligned CPU GLOBALMV")
     need(not partition_motion or adaptive_inter,"partition motion requires adaptive inter")
+    need(not intra_tx or adaptive,"intra TX requires adaptive key")
     need(not tx_select or adaptive_inter,"TX select requires adaptive inter")
     need(tx_select in (False,True,2),"TX select profile")
     from cdef import mode as cdef_config
@@ -72,7 +73,7 @@ def encode(raw,keys,native,motion,visible_geometry=None,directional=False,adapti
         and list(keys)==sorted(set(keys)) and n<=native.max_frames,"key schedule/native frame bound")
     seq,_=codec.prior.seq(geometry,cdef_params is not None,restoration is not None)
     fixed=None if cdef_params=="auto" else cdef_params
-    kh,_=codec.prior.header(native.qindex,levels,fixed,restoration);ih,_=codec.inter.inter_header(native.qindex,levels,tx_select,fixed,restoration)
+    kh,_=codec.prior.header(native.qindex,levels,fixed,restoration,intra_tx);ih,_=codec.inter.inter_header(native.qindex,levels,tx_select,fixed,restoration)
     chain=codec.inter.ReferenceChain(internal)
     packets=[];related=[];key_flags=[];recon=[];frames=[]
     for i in range(n):
@@ -81,7 +82,7 @@ def encode(raw,keys,native,motion,visible_geometry=None,directional=False,adapti
         if key:
             if adaptive:
                 from adaptive_partition import encode_frame
-                tile,y,l=encode_frame(src,i,native,internal,restoration=restoration)
+                tile,y,l=encode_frame(src,i,native,internal,restoration=restoration,intra_tx=intra_tx)
             else:tile,y,l=codec.ac.encode_frame(src,i,native,internal,1080 if edge else None,motion if directional else None)
             header=kh
         else:
@@ -105,7 +106,7 @@ def encode(raw,keys,native,motion,visible_geometry=None,directional=False,adapti
             if cdef_params=="auto":
                 from cdef import select
                 selected,y,options=select(native,src,y,geometry,l["skip_grid"])
-                header=(codec.prior.header(native.qindex,levels,selected,restoration) if key else codec.inter.inter_header(native.qindex,levels,tx_select,selected,restoration))[0]
+                header=(codec.prior.header(native.qindex,levels,selected,restoration,intra_tx) if key else codec.inter.inter_header(native.qindex,levels,tx_select,selected,restoration))[0]
             else:
                 selected=cdef_params;options=None
                 y=native.cdef(y,geometry,l["skip_grid"],selected)
@@ -118,7 +119,7 @@ def encode(raw,keys,native,motion,visible_geometry=None,directional=False,adapti
                 from restoration import select
                 from adaptive_partition import finish_restoration
                 y,choices,audit=select(native,src,y,geometry,pre_cdef,restoration)
-                tile,l["tile"]=finish_restoration(l["tile"],choices,geometry,i,not key,partition_motion and not key,tx_select if not key else False,restoration)
+                tile,l["tile"]=finish_restoration(l["tile"],choices,geometry,i,not key,partition_motion and not key,tx_select if not key else False,restoration,intra_tx and key)
                 extra=dict(units=choices,rd=audit)
             else:y=native.restoration(y,geometry,restoration,pre_cdef)
             l["restoration"]=dict(tap=restoration,**extra,pre_filter_sha256=before,post_filter_sha256=codec.inter.sha(y),

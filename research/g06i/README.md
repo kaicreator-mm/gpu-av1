@@ -320,3 +320,27 @@ both standard decoders and the file-stream API. The low lambda is
 test-only, not a new production default or real-video performance
 result. The bounded portfolio is luma-only; chroma RD, exhaustive
 coefficient optimization, standalone CLI and GPU remain unqualified.
+
+#### Independent intra TX depth
+
+Use `--adaptive-partition --intra-tx`. Luma intra 64x64 prediction
+blocks compare TX64 and a uniform four-TX32 split; 32x32 prediction
+blocks retain TX32. Intra TX depth uses the normative neighbor
+context and three-symbol CDF (admitted depths 0 and 1 for 64).
+Each TX32 DC predictor uses reconstructed preceding transform
+samples, and coefficient contexts advance within the block.
+Chroma retains the normative maximum plane transform size.
+The original inter TX_SELECT and TX16 modes remain independent.
+The committed transform map drives luma deblocking and is independently
+recovered by the parser. The all-zero split candidate is excluded
+from the encoder's admitted portfolio; skip defaults to root size.
+
+    taskset -c 0 python3 research/g06i/test_intra_tx.py --native /path/native.so
+    taskset -c 0 python3 research/g06i/test_intra_tx.py --out /path/fresh --bin-dir /path/pinned-decoders
+    taskset -c 0 python3 research/g06i/test_intra_tx.py --combined --out /path/fresh2 --bin-dir /path/pinned-decoders
+
+The 640x384 two-frame fixture selects 40 independent TX32 splits.
+The combined profile tests inter TX16 signaling, CDEF, deferred
+switchable restoration, restored reference and closed-GOP stream.
+Intra TX16, directional intra combined with adaptive partition,
+standalone CLI execution and physical GPU are outside the profile.

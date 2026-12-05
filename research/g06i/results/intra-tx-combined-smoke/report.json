@@ -1,0 +1,27 @@
+{
+  "bytes": 990,
+  "combined": {
+    "cdef_params": [
+      5,
+      12,
+      2,
+      9,
+      2
+    ],
+    "restoration": "switchable",
+    "tx_select": 2
+  },
+  "dual_decoder_exact": true,
+  "filtered_last_verified": true,
+  "frames": 2,
+  "geometry": [
+    640,
+    384
+  ],
+  "independent_split": 40,
+  "input_sha256": "f543e7b978fa88f9f85fe29fcccaba346d1080b261d9c2453b13dc0be14a91d4",
+  "ivf_sha256": "670dc5374757063df7d3eaf9aa4faa28b4ec66512206047afc667382701e26b7",
+  "qindex": 160,
+  "recon_sha256": "f43b6bcd7acb6b57c5d1ae8d2e303c1836bd07f9ad5f0fc96404e2e8581fdb48",
+  "stream_exact": true
+}

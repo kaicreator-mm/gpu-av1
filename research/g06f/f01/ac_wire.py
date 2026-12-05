@@ -459,7 +459,7 @@ def estimate_txb_bits(coeff, plane, bx, by, frame, above_level, left_level, abov
                for row,cdf in rows)
 
 
-def entropy(rows,geometry=(192,256),motion=False,partition=False,partition_inter=False,partition_motion=False,tx_select=False,restoration=None):
+def entropy(rows,geometry=(192,256),motion=False,partition=False,partition_inter=False,partition_motion=False,tx_select=False,restoration=None,intra_tx=False):
     need(geometry in ((192,256),(640,384),(1920,1088)), "entropy geometry")
     symbol_cap,tile_cap=((52680,85607) if motion else (51780,84145)) if geometry==(640,384) else (MAX_SYMBOLS_PER_FRAME,MAX_TILE_BYTES)
     if geometry==(1920,1088):
@@ -467,7 +467,7 @@ def entropy(rows,geometry=(192,256),motion=False,partition=False,partition_inter
     if partition:
         from restoration_wire import symbol_budget
         # At most four leaves per SB, each with three sparse TXBs.
-        symbol_cap=(geometry[0]//64)*(geometry[1]//64)*4*(901 if partition_motion else 869 if partition_inter else 864)+geometry[0]//64*(geometry[1]//64)*(1+(3500 if tx_select==2 else 5*int(tx_select))+symbol_budget(restoration))
+        symbol_cap=(geometry[0]//64)*(geometry[1]//64)*4*(901 if partition_motion else 869 if partition_inter else 864)+geometry[0]//64*(geometry[1]//64)*(1+(3500 if tx_select==2 else 5*int(tx_select))+symbol_budget(restoration)+4*int(intra_tx))
         tile_cap=(15+13*symbol_cap+7)//8
     need(len(rows) <= symbol_cap, "symbol cap")
     lo, rng, loaded = 0, 32768, 15

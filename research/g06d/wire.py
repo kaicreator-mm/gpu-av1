@@ -54,10 +54,10 @@ def restoration_fields(tap):
     config(tap)
     uv=2 if is_yuv(tap) else 0
     return [("lr_type_y",2,1 if tap=="switchable" else 3 if is_sgr(tap) else 2),("lr_type_u",2,uv),("lr_type_v",2,uv),("lr_unit_shift",1,0)]+([("lr_uv_shift",1,1)] if uv else [])
-def header(qindex=128,levels=(0,0,0,0,0),cdef=None,restoration=None):
+def header(qindex=128,levels=(0,0,0,0,0),cdef=None,restoration=None,intra_tx=False):
     need(type(qindex) is int and 121<=qindex<=255,"qctx3 qindex")
     b=Bits()
-    for k,n,v in [('show_existing_frame',1,0),('frame_type',2,0),('show_frame',1,1),('disable_cdf_update',1,1),('frame_size_override_flag',1,0),('render_and_frame_size_different',1,0),('uniform_tile_spacing_flag',1,1),('increment_tile_cols_log2',1,0),('increment_tile_rows_log2',1,0),('base_q_idx',8,qindex),('delta_coded_YDc',1,0),('delta_coded_UDc',1,0),('delta_coded_UAc',1,0),('using_qmatrix',1,0),('segmentation_enabled',1,0),('delta_q_present',1,0),*filter_fields(levels),*cdef_fields(cdef),*restoration_fields(restoration),('tx_mode_select',1,0),('reduced_tx_set',1,1)]:b.put(k,n,v)
+    for k,n,v in [('show_existing_frame',1,0),('frame_type',2,0),('show_frame',1,1),('disable_cdf_update',1,1),('frame_size_override_flag',1,0),('render_and_frame_size_different',1,0),('uniform_tile_spacing_flag',1,1),('increment_tile_cols_log2',1,0),('increment_tile_rows_log2',1,0),('base_q_idx',8,qindex),('delta_coded_YDc',1,0),('delta_coded_UDc',1,0),('delta_coded_UAc',1,0),('using_qmatrix',1,0),('segmentation_enabled',1,0),('delta_q_present',1,0),*filter_fields(levels),*cdef_fields(cdef),*restoration_fields(restoration),('tx_mode_select',1,int(bool(intra_tx))),('reduced_tx_set',1,1)]:b.put(k,n,v)
     need(len(b.bits)==42+12*int(bool(levels[0] or levels[1]))+16*int(cdef is not None)+sum(n for _,n,_ in restoration_fields(restoration)),'frame field count')
     return obu(3,b.finish(160)),b.ledger
 # Normative 10.additional.tables.md, pinned release, rows 1415,1617..19,1224..25,1309..10.

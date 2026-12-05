@@ -1,0 +1,80 @@
+{
+  "base": "2a989e5265f6480b78b658d130f6ad84ca2ca8be",
+  "cli_help": true,
+  "cumulative_units": 103,
+  "jobs": {
+    "basic": "job_01M949YYTF007F51RTNE0488Q2",
+    "build": "job_01M949WYVC00V2AKAY07PQVT8F",
+    "combined": "job_01M94A160800865CS10TMGJPN1",
+    "regression": "job_01M949Z93800CQYS14K5E5GMTS",
+    "units": "job_01M949YAQ000QTPMFCDJWBCNGT"
+  },
+  "limits": [
+    "64 prediction TX64/TX32 only; 32 prediction remains TX32; DC DCT only",
+    "All-zero split candidate excluded",
+    "Combined fixture signals inter TX16 but does not assert actual inter TX16 leaves",
+    "Closed GOP stream API not standalone CLI",
+    "No physical GPU/native1080 partial edges/real-video performance claim"
+  ],
+  "native_compile": true,
+  "new_units": 4,
+  "other_affected_units": 34,
+  "prior_units": 99,
+  "ptx": {
+    "arch": "sm70",
+    "bytes": 445147,
+    "sha256": "e2285fb4573ce1a8501ee01d80750581945aef797266c33ffa2572d6649e4a55"
+  },
+  "scope": "aligned adaptive CPU intra independent uniform TX32 in 64 prediction",
+  "smokes": {
+    "basic": {
+      "report": {
+        "bytes": 963,
+        "dual_decoder_exact": true,
+        "filtered_last_verified": true,
+        "frames": 2,
+        "geometry": [
+          640,
+          384
+        ],
+        "independent_split": 40,
+        "input_sha256": "d868db5537c73b0039520fef16a22c235da4648bb7ee23befaaa5653d65d7dd7",
+        "ivf_sha256": "70e7c8dcd743c2f2490dd99759ea604c58a85ba3025bf1ccf9a0875dfaccfc31",
+        "qindex": 160,
+        "recon_sha256": "09257069a3abbbbd86b7eb9f7b5ea7896b238ea8497fe119428730c601b7b27d"
+      },
+      "report_sha256": "bf8f88a3587f673fc472f2eaab28ab54529d09329c1f3c142293df298c666b89"
+    },
+    "combined": {
+      "report": {
+        "bytes": 990,
+        "combined": {
+          "cdef_params": [
+            5,
+            12,
+            2,
+            9,
+            2
+          ],
+          "restoration": "switchable",
+          "tx_select": 2
+        },
+        "dual_decoder_exact": true,
+        "filtered_last_verified": true,
+        "frames": 2,
+        "geometry": [
+          640,
+          384
+        ],
+        "independent_split": 40,
+        "input_sha256": "f543e7b978fa88f9f85fe29fcccaba346d1080b261d9c2453b13dc0be14a91d4",
+        "ivf_sha256": "670dc5374757063df7d3eaf9aa4faa28b4ec66512206047afc667382701e26b7",
+        "qindex": 160,
+        "recon_sha256": "f43b6bcd7acb6b57c5d1ae8d2e303c1836bd07f9ad5f0fc96404e2e8581fdb48",
+        "stream_exact": true
+      },
+      "report_sha256": "0703e192c831ad9808283f98ddebcce80dd7ce298f031baa44bac94a4ec5bd01"
+    }
+  },
+  "syntax": true
+}
