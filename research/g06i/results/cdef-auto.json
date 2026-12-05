@@ -1,0 +1,180 @@
+{
+  "base": "381fa018f219ef16664736bc4b9168114f8c942e",
+  "cumulative_units": 70,
+  "jobs": {
+    "smoke": "job_01M945WEVX00N47D2CY0PZX8W3",
+    "syntax": "job_01M945TPC000RAV0HEW8QH05TZ",
+    "units": "job_01M945W4AK008X7M3E5M91888E"
+  },
+  "limits": [
+    "Frame-level bounded portfolio only",
+    "No multi-set per-SB signaling",
+    "One closed GOP stream API test, not standalone CLI invocation",
+    "No temporal joint optimization",
+    "No physical GPU/native1080 adaptive partial edges",
+    "No real-video speed/quality claim"
+  ],
+  "native_library_unchanged": true,
+  "new_units": 4,
+  "prior_baseline_units": 66,
+  "rerun_cdef_units": 6,
+  "scope": "bounded five-entry per-frame CDEF strength SSE selection",
+  "smoke": {
+    "bytes": 7633,
+    "candidates": [
+      [
+        {
+          "params": [
+            3,
+            0,
+            0,
+            0,
+            0
+          ],
+          "sse": 55072993
+        },
+        {
+          "params": [
+            4,
+            4,
+            1,
+            3,
+            1
+          ],
+          "sse": 54584730
+        },
+        {
+          "params": [
+            4,
+            8,
+            2,
+            6,
+            1
+          ],
+          "sse": 54359296
+        },
+        {
+          "params": [
+            5,
+            12,
+            2,
+            9,
+            2
+          ],
+          "sse": 54093019
+        },
+        {
+          "params": [
+            6,
+            15,
+            4,
+            12,
+            2
+          ],
+          "sse": 53917660
+        }
+      ],
+      [
+        {
+          "params": [
+            3,
+            0,
+            0,
+            0,
+            0
+          ],
+          "sse": 1861257
+        },
+        {
+          "params": [
+            4,
+            4,
+            1,
+            3,
+            1
+          ],
+          "sse": 1968067
+        },
+        {
+          "params": [
+            4,
+            8,
+            2,
+            6,
+            1
+          ],
+          "sse": 2031627
+        },
+        {
+          "params": [
+            5,
+            12,
+            2,
+            9,
+            2
+          ],
+          "sse": 2146338
+        },
+        {
+          "params": [
+            6,
+            15,
+            4,
+            12,
+            2
+          ],
+          "sse": 2301257
+        }
+      ],
+      [
+        {
+          "params": [
+            3,
+            0,
+            0,
+            0,
+            0
+          ],
+          "sse": 8023
+        }
+      ]
+    ],
+    "dual_decoder_exact": true,
+    "filtered_last_verified": true,
+    "frames": 3,
+    "geometry": [
+      640,
+      384
+    ],
+    "input_sha256": "61b0f5d5a67fad97cd7c825a691a82a73baf42036a9e633a96ee8997e5d8b0f5",
+    "ivf_sha256": "e55c4cc847f95037832ff53d64e15ab3d285a436402d293344157a782cb4c5a0",
+    "qindex": 160,
+    "recon_sha256": "0bf5a782e863d28bdcad2462ab6abec23b5d3ba4fc761359a18455cdef44299c",
+    "selected": [
+      [
+        6,
+        15,
+        4,
+        12,
+        2
+      ],
+      [
+        3,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        3,
+        0,
+        0,
+        0,
+        0
+      ]
+    ],
+    "stream_exact": true
+  },
+  "smoke_report_sha256": "8c498de2903a64e76186306cc8bc57082dc6da2e7a51d2bb557cba9abeaf6fe4",
+  "syntax": true
+}

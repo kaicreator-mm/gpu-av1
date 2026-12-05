@@ -74,7 +74,7 @@ def seq(b,geometry=(192,256),cdef=False):
     for n,v in [(1,0),(1,1),(5,0),(12,0),(5,8 if hd else int(large)),*([(1,0)] if hd else []),(1,1),(4,0),(4,wb-1),(4,hb-1),(wb,w-1),(hb,h-1)]:r.expect(n,v)
     for i in range(18):r.expect(1,int(bool(cdef)) if i==12 else 0)
     r.expect(2,0);r.expect(1,0);r.expect(1,0);r.tail()
-def hdr(b,qindex=128,levels=(0,0,0,0,0),tx_select=False,cdef=None):
+def hdr(b,qindex=128,levels=(0,0,0,0,0),tx_select=False,cdef=None,return_cdef=False):
     r=Bits(b);r.expect(1,0);typ=r.read(2);ck(typ in (0,1),'frame type');r.expect(1,1)
     if typ:r.expect(1,1)
     r.expect(1,1);r.expect(1,0)
@@ -85,7 +85,13 @@ def hdr(b,qindex=128,levels=(0,0,0,0,0),tx_select=False,cdef=None):
     if typ:
         for n,v in [(1,0),(1,0),(2,0),(1,0)]:r.expect(n,v)
     for n,v in [(1,1),(1,0),(1,0),(8,qindex),(1,0),(1,0),(1,0),(1,0),(1,0),(1,0),(6,levels[0]),(6,levels[1]),*([(6,levels[2]),(6,levels[3])] if levels[0] or levels[1] else []),(3,levels[4]),(1,0)]:r.expect(n,v)
-    if cdef is not None:
+    if cdef=="auto":
+        from cdef import PORTFOLIO
+        d=r.read(2)+3;r.expect(2,0)
+        p=r.read(4);s=r.read(2);u=r.read(4);v=r.read(2)
+        cdef=(d,p,4 if s==3 else s,u,4 if v==3 else v)
+        ck(cdef in PORTFOLIO,"CDEF auto palette")
+    elif cdef is not None:
         d,p,s,u,v=cdef
         for n,v in ((2,d-3),(2,0),(4,p),(2,3 if s==4 else s),(4,u),(2,3 if v==4 else v)):r.expect(n,v)
     r.expect(1,int(bool(tx_select and typ)))
@@ -93,7 +99,7 @@ def hdr(b,qindex=128,levels=(0,0,0,0,0),tx_select=False,cdef=None):
     r.expect(1,1)
     if typ:
         for i in range(7):r.expect(1,0)
-    r.tail();return typ
+    r.tail();return (typ,cdef) if return_cdef else typ
 def cdf(name,*idx):
     x=C[name]
     for i in idx:x=x[str(i)]
@@ -252,7 +258,7 @@ def parse(v,mode,inverse,geometry=(192,256),max_frames=4,radius=16,directional=F
         ck([o[0] for o in obs]==([2,1,3,4] if t==0 else [2,3,4]),'OBU ordering')
         ck(obs[0][1]==b'','temporal delimiter')
         if t==0:seq(obs[1][1],geometry,cdef_params is not None)
-        typ=hdr(obs[-2][1],qindex,levels,tx_select,cdef_params);ck(t or typ==0,'first key');ck(mode!='f01' or typ==0,'F01 all key')
+        typ,selected_cdef=hdr(obs[-2][1],qindex,levels,tx_select,cdef_params,True);ck(t or typ==0,'first key');ck(mode!='f01' or typ==0,'F01 all key')
         if typ:ck(all(s is not None for s in slots[:7]) and slots[0]==t-1,'reference slot')
         ref=decoded[slots[0]] if typ else None
         if (adaptive and not typ) or (adaptive_inter and typ):
@@ -284,7 +290,8 @@ def parse(v,mode,inverse,geometry=(192,256),max_frames=4,radius=16,directional=F
             rec=deblock.apply(rec,internal,stats.get("partitions"),deblock_level,deblock_chroma,deblock_sharpness,stats.get("tx_splits"),stats.get("tx_grid"))
         if cdef_params is not None:
             import cdef
-            rec=cdef.apply(rec,geometry,stats["skip_grid"],cdef_params)
+            rec=cdef.apply(rec,geometry,stats["skip_grid"],selected_cdef)
+            stats["cdef_params"]=selected_cdef
         if edge:
             planes=[];off=0
             for scale in (1,2,2):

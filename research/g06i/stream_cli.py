@@ -66,7 +66,7 @@ def stream(input_path,out_dir,geometry,gop,native,motion,cubin=None,batch=False,
     need(not partition_motion or adaptive_inter,"partition motion requires adaptive inter")
     need(not tx_select or adaptive_inter,"TX select requires adaptive inter")
     need(tx_select in (False,True,2),"TX select profile")
-    from cdef import config as cdef_config
+    from cdef import mode as cdef_config
     cdef_params=cdef_config(cdef_params)
     need(cdef_params is None or (adaptive and adaptive_inter and cubin is None),"CDEF requires aligned adaptive key/inter")
     from deblock import config
@@ -128,7 +128,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--input",type=Path,required=True);p.add_argument("--out-dir",type=Path,required=True)
     p.add_argument("--geometry",choices=("640x384","1920x1080","1920x1088"),required=True)
-    p.add_argument("--deblock-level",type=int,choices=range(64),default=0);p.add_argument("--deblock-chroma",type=int,choices=range(64),default=0);p.add_argument("--deblock-sharpness",type=int,choices=range(8),default=0);p.add_argument("--cdef",type=int,nargs=5,metavar=("DAMP","Y_PRI","Y_SEC","UV_PRI","UV_SEC"));p.add_argument("--tx-select",action="store_true");p.add_argument("--tx16",action="store_true");p.add_argument("--partition-motion",action="store_true");p.add_argument("--adaptive-inter",action="store_true");p.add_argument("--adaptive-partition",action="store_true");p.add_argument("--half-pel",action="store_true");p.add_argument("--qindex",type=int,choices=range(128,241,16),default=128);p.add_argument("--target-bps",type=int);p.add_argument("--directional-intra",action="store_true");p.add_argument("--rd-zero",action="store_true");p.add_argument("--radius",type=int,choices=(16,32),default=16);p.add_argument("--gop",type=int,default=4);p.add_argument("--gpu",action="store_true");p.add_argument("--gpu-residual",action="store_true")
+    p.add_argument("--deblock-level",type=int,choices=range(64),default=0);p.add_argument("--deblock-chroma",type=int,choices=range(64),default=0);p.add_argument("--deblock-sharpness",type=int,choices=range(8),default=0);cg=p.add_mutually_exclusive_group();cg.add_argument("--cdef",type=int,nargs=5,metavar=("DAMP","Y_PRI","Y_SEC","UV_PRI","UV_SEC"));cg.add_argument("--cdef-auto",action="store_true");p.add_argument("--tx-select",action="store_true");p.add_argument("--tx16",action="store_true");p.add_argument("--partition-motion",action="store_true");p.add_argument("--adaptive-inter",action="store_true");p.add_argument("--adaptive-partition",action="store_true");p.add_argument("--half-pel",action="store_true");p.add_argument("--qindex",type=int,choices=range(128,241,16),default=128);p.add_argument("--target-bps",type=int);p.add_argument("--directional-intra",action="store_true");p.add_argument("--rd-zero",action="store_true");p.add_argument("--radius",type=int,choices=(16,32),default=16);p.add_argument("--gop",type=int,default=4);p.add_argument("--gpu",action="store_true");p.add_argument("--gpu-residual",action="store_true")
     a=p.parse_args();geometry=tuple(map(int,a.geometry.split("x")))
     need(os.sched_getaffinity(0)=={0},"CPU0")
     need(not a.gpu_residual or a.gpu,"GPU residual requires GPU")
@@ -143,6 +143,6 @@ def main():
         lib,motion,cubin=build(Path(b)/"build",a.gpu,a.gpu_residual)
         internal=(1920,1088) if geometry==(1920,1080) else geometry
         native=NativeCPU(lib,internal,max_frames=PROFILES[geometry][3],qindex=a.qindex)
-        print(json.dumps(stream(a.input,a.out_dir,geometry,a.gop,native,motion,cubin,a.gpu_residual,a.radius,a.rd_zero,a.directional_intra,a.target_bps,a.half_pel,a.adaptive_partition,a.adaptive_inter,a.deblock_level,a.deblock_chroma,a.deblock_sharpness,a.partition_motion,2 if a.tx16 else a.tx_select,a.cdef)),flush=True)
+        print(json.dumps(stream(a.input,a.out_dir,geometry,a.gop,native,motion,cubin,a.gpu_residual,a.radius,a.rd_zero,a.directional_intra,a.target_bps,a.half_pel,a.adaptive_partition,a.adaptive_inter,a.deblock_level,a.deblock_chroma,a.deblock_sharpness,a.partition_motion,2 if a.tx16 else a.tx_select,"auto" if a.cdef_auto else a.cdef)),flush=True)
     signal.setitimer(signal.ITIMER_REAL,0)
 if __name__=="__main__":main()

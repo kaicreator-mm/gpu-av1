@@ -66,3 +66,22 @@ def apply(raw,geometry,skip,params):
                     for xx in range(x//scale,x//scale+n):
                         out[k][yy*pw+xx]=filter_pixel(planes[k],pw,ph,xx,yy,direction1,pri,sec,d-int(k!=0))
     return b"".join(out)
+
+# Bounded frame-level portfolio. Every choice uses exactly the same 16
+# frame-header bits and zero per-SB index bits (cdef_bits=0).
+PORTFOLIO=((3,0,0,0,0),(4,4,1,3,1),(4,8,2,6,1),(5,12,2,9,2),(6,15,4,12,2))
+def mode(params):
+    return "auto" if params=="auto" else config(params)
+
+def select(native,source,recon,geometry,skip):
+    """Select by actual post-filter YUV SSE, with no-op winning ties."""
+    need(type(source) is bytes and len(source)==len(recon),"CDEF selection source")
+    validate(recon,geometry,skip,PORTFOLIO[0])
+    best=None;rows=[]
+    for i,params in enumerate(PORTFOLIO):
+        result=recon if i==0 else native.cdef(recon,geometry,skip,params)
+        error=sum((a-b)**2 for a,b in zip(source,result))
+        rows.append(dict(params=params,sse=error))
+        if best is None or error<best[0]:best=(error,i,result)
+        if i==0 and (error==0 or all(skip)):break
+    return PORTFOLIO[best[1]],best[2],rows

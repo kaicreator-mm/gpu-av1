@@ -154,3 +154,19 @@ CDEF indices, GPU or quality/speed claims.
 
     taskset -c 0 python3 research/g06i/test_cdef.py --native /path/native.so
     taskset -c 0 python3 research/g06i/test_cdef.py --out /path/fresh --bin-dir /path/pinned-decoders
+
+#### Frame-level CDEF strength selection
+
+Use `--cdef-auto` (mutually exclusive with fixed `--cdef`). Each frame
+compares a bounded five-entry strength portfolio including zero strength,
+using actual YUV reconstruction SSE against the source after deblocking.
+All options use the same 16 header bits and no per-SB index bits.
+The selected strength is written to that frame's header; ties prefer the
+earlier (weaker) candidate. Exact reconstruction and all-skipped frames
+terminate at zero strength. The parser reads the selected header strength
+and filters independently; the stream path validates actual GOP headers.
+This is not multi-set per-SB CDEF, temporal joint optimization, or a
+real-video performance claim.
+
+    taskset -c 0 python3 research/g06i/test_cdef_auto.py --native /path/native.so
+    taskset -c 0 python3 research/g06i/test_cdef_auto.py --out /path/fresh --bin-dir /path/pinned-decoders

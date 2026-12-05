@@ -59,7 +59,7 @@ def encode(raw,keys,native,motion,visible_geometry=None,directional=False,adapti
     need(not partition_motion or adaptive_inter,"partition motion requires adaptive inter")
     need(not tx_select or adaptive_inter,"TX select requires adaptive inter")
     need(tx_select in (False,True,2),"TX select profile")
-    from cdef import config as cdef_config
+    from cdef import mode as cdef_config
     cdef_params=cdef_config(cdef_params)
     need(cdef_params is None or (adaptive and adaptive_inter and not edge),"CDEF requires aligned adaptive key/inter")
     w,h=geometry;frame=w*h*3//2;max_frames=PROFILES[geometry][3]
@@ -67,7 +67,9 @@ def encode(raw,keys,native,motion,visible_geometry=None,directional=False,adapti
     n=len(raw)//frame
     need(type(keys) is tuple and keys and keys[0]==0 and all(type(k) is int and 0<=k<n for k in keys)
         and list(keys)==sorted(set(keys)) and n<=native.max_frames,"key schedule/native frame bound")
-    seq,_=codec.prior.seq(geometry,cdef_params is not None);kh,_=codec.prior.header(native.qindex,levels,cdef_params);ih,_=codec.inter.inter_header(native.qindex,levels,tx_select,cdef_params)
+    seq,_=codec.prior.seq(geometry,cdef_params is not None)
+    fixed=None if cdef_params=="auto" else cdef_params
+    kh,_=codec.prior.header(native.qindex,levels,fixed);ih,_=codec.inter.inter_header(native.qindex,levels,tx_select,fixed)
     chain=codec.inter.ReferenceChain(internal)
     packets=[];related=[];key_flags=[];recon=[];frames=[]
     for i in range(n):
@@ -96,8 +98,14 @@ def encode(raw,keys,native,motion,visible_geometry=None,directional=False,adapti
                 reference_sha256=codec.inter.sha(y))
         if cdef_params is not None:
             before=codec.inter.sha(y)
-            y=native.cdef(y,geometry,l["skip_grid"],cdef_params)
-            l["cdef"]=dict(params=cdef_params,pre_filter_sha256=before,post_filter_sha256=codec.inter.sha(y),
+            if cdef_params=="auto":
+                from cdef import select
+                selected,y,options=select(native,src,y,geometry,l["skip_grid"])
+                header=(codec.prior.header(native.qindex,levels,selected) if key else codec.inter.inter_header(native.qindex,levels,tx_select,selected))[0]
+            else:
+                selected=cdef_params;options=None
+                y=native.cdef(y,geometry,l["skip_grid"],selected)
+            l["cdef"]=dict(params=selected,**({"candidates":options} if options is not None else {}),pre_filter_sha256=before,post_filter_sha256=codec.inter.sha(y),
                 reference_sha256=codec.inter.sha(y),active_cells=sum(not b for b in l["skip_grid"]))
         shown=visible_pixels(y) if edge else y
         if edge:y=edge_pad(shown,geometry)
