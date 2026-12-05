@@ -344,3 +344,46 @@ extern "C" int wiener420_yuv(const unsigned char* src,const unsigned char* pre,
     unsigned char* dst,int length,int w,int h,const int* taps){
     return wiener420_impl(src,pre,dst,length,w,h,taps,3);
 }
+
+// Radius-one SGRPROJ profile (sets 10..13), luma only.
+extern "C" int sgr420_r1(const unsigned char* src,const unsigned char* pre,
+    unsigned char* dst,int length,int w,int h,int ep,int xqd){
+    if(!src||!pre||!dst||src==dst||pre==dst||
+        !((w==192&&h==256)||(w==640&&h==384)||(w==1920&&h==1088))||
+        length!=w*h*3/2||ep<10||ep>13||xqd<-32||xqd>95)return 1;
+    constexpr int scales[]={2589,1618,1177,925};
+    const int pitch=w+2;
+    std::vector<int> a(size_t(pitch)*66),b(size_t(pitch)*66);
+    std::memcpy(dst,src,length);
+    for(int start=0;start<h;){
+        const int end=std::min(h,start?start+64:56);
+        auto pixel=[&](int y,int x){
+            const unsigned char* plane=src;int row=std::clamp(y,0,h-1);
+            if(y<start&&start){plane=pre;row=std::max(start-2,y);}
+            if(y>=end&&end<h){plane=pre;row=std::min(end+1,y);}
+            return int(plane[row*w+std::clamp(x,0,w-1)]);
+        };
+        for(int y=start-1;y<=end;++y)for(int x=-1;x<=w;++x){
+            int sum=0,sq=0;
+            for(int dy=-1;dy<=1;++dy)for(int dx=-1;dx<=1;++dx){
+                int v=pixel(y+dy,x+dx);sum+=v;sq+=v*v;
+            }
+            const int z=int(std::min<int64_t>(255,(int64_t(9*sq-sum*sum)*scales[ep-10]+(1<<19))>>20));
+            const int av=z==0?1:z==255?256:(256*z+(z+1)/2)/(z+1);
+            const int i=(y-start+1)*pitch+x+1;
+            a[i]=av;b[i]=((256-av)*sum*455+2048)>>12;
+        }
+        for(int y=start;y<end;++y)for(int x=0;x<w;++x){
+            int av=0,bv=0;
+            for(int dy=-1;dy<=1;++dy)for(int dx=-1;dx<=1;++dx){
+                const int i=(y-start+1+dy)*pitch+x+1+dx;
+                const int weight=dy&&dx?3:4;av+=weight*a[i];bv+=weight*b[i];
+            }
+            const int i=y*w+x,u=src[i],f=(av*u+bv+256)>>9;
+            const int total=(u<<11)+(128-xqd)*(f-(u<<4))+1024;
+            dst[i]=static_cast<unsigned char>(std::clamp(total/2048,0,255));
+        }
+        start=end;
+    }
+    return 0;
+}

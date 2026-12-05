@@ -80,6 +80,44 @@ class Units(unittest.TestCase):
         e=E();actual=rw.initial()
         for t in choices:rw.read_unit(e,actual,t)
         self.assertEqual(actual,refs);self.assertEqual(list(e.it),[])
+    def test_sgr_native(self):
+        g=self.n.geometry;w,h=g;raw=fixture(g)
+        pre=bytes([100])*len(raw)
+        for ep in range(10,14):
+            for xqd in (-32,32,95):
+                tap=("sgr",ep,xqd)
+                actual=self.n.restoration(raw,g,tap,pre)
+                self.assertEqual(actual,lr.apply(raw,g,tap,pre))
+                self.assertEqual(actual[w*h:],raw[w*h:])
+        flat=bytes([128])*len(raw)
+        self.assertEqual(self.n.restoration(flat,g,("sgr",10,32),flat),flat)
+        self.assertNotEqual(self.n.restoration(raw,g,("sgr",10,32),pre),raw)
+    def test_sgr_ab(self):
+        self.assertEqual(lr.sgr_ab([128]*9,2589),(1,(255*1152*455+2048)>>12))
+        a,b=lr.sgr_ab([0,255,0,255,0,255,0,255,0],2589)
+        self.assertEqual((a,b),(256,0))
+    def test_sgr_wire(self):
+        choices=[("sgr",10,-32),("sgr",13,95),("sgr",11,0),("sgr",10,32)]
+        refs=rw.frame_refs(choices[0]);rows=[]
+        for t in choices:rw.write_frame_unit(lambda f,v,c:rows.append((v,c)),refs,t)
+        class E:
+            def __init__(self):self.it=iter(rows)
+            def read(self,cdf):
+                v,c=next(self.it);assert c==cdf;return v
+            def bit(self):return self.read(rw.UNIFORM)
+        e=E();actual=rw.frame_refs(choices[0])
+        for t in choices:rw.read_frame_unit(e,actual,t)
+        self.assertEqual(actual,refs);self.assertEqual(list(e.it),[])
+    def test_sgr_header_validation(self):
+        import wire,inter_wire
+        g=self.n.geometry;raw=fixture(g);tap=("sgr",10,32)
+        for bad in (("sgr",9,32),("sgr",14,32),("sgr",10,96),("sgr",10,-33)):
+            with self.assertRaises(ValueError):self.n.restoration(raw,g,bad,raw)
+        self.n.restoration(raw,g,tap,raw)
+        fn=self.n.lib.sgr420_r1;out=C.create_string_buffer(raw,len(raw))
+        self.assertNotEqual(fn(raw,raw,out,len(raw),*g,9,32),0);self.assertEqual(out.raw,raw)
+        for typ,h in ((0,wire.header(160,cdef=PARAMS,restoration=tap)[0]),(1,inter_wire.inter_header(160,tx_select=2,cdef=PARAMS,restoration=tap)[0])):
+            self.assertEqual(check_wire.hdr(check_wire.obu(h)[0][1],160,tx_select=2,cdef=PARAMS,restoration=tap),typ)
     def test_yuv_native(self):
         g=self.n.geometry;w,h=g;raw=fixture(g)
         pre=bytes([100])*(w*h*3//2)
@@ -149,10 +187,10 @@ class Units(unittest.TestCase):
             for typ,h in ((0,wire.header(160,cdef=c,restoration=8)[0]),(1,inter_wire.inter_header(160,tx_select=2,cdef=c,restoration=8)[0])):
                 self.assertEqual(check_wire.hdr(check_wire.obu(h)[0][1],160,tx_select=2,cdef=c,restoration=8),typ)
 
-def smoke(out,bin_dir,full=False,yuv=False):
+def smoke(out,bin_dir,full=False,yuv=False,sgr=False):
     out.mkdir(parents=True,exist_ok=False)
     lib,motion,_=build(out/"build");n=NativeCPU(lib,G,max_frames=8,qindex=160)
-    raw=fixture(G);tap=YUV if yuv else (2,-6,12,3,-7,15) if full else 8
+    raw=fixture(G);tap=("sgr",10,32) if sgr else YUV if yuv else (2,-6,12,3,-7,15) if full else 8
     filters=dict(deblock_level=32,deblock_chroma=24,deblock_sharpness=2)
     _,pre,k=ap.encode_frame(raw,0,n,G)
     post=deblock.apply(pre,G,[b["split"] for b in k["blocks"]],32,24,2)
@@ -184,18 +222,18 @@ def smoke(out,bin_dir,full=False,yuv=False):
             i=next((i for i,(a,b) in enumerate(zip(data,y)) if a!=b),None)
             print("MISMATCH",exe,i, "actual",data[i] if i is not None else None,"expected",y[i] if i is not None else None,flush=True)
         need(data==y,"decoder "+exe)
-    if full or yuv:
+    if full or yuv or sgr:
         inp=out/"input.yuv";inp.write_bytes(src)
         stream(inp,out/"stream",G,3,n,motion,**opts)
         need((out/"stream"/"output.ivf").read_bytes()==v,"stream IVF exact")
         need((out/"stream"/"recon.yuv").read_bytes()==y,"stream recon exact")
     report=dict(geometry=G,qindex=160,frames=3,tap=tap,bytes=len(v),input_sha256=sha(src),ivf_sha256=sha(v),recon_sha256=sha(y),dual_decoder_exact=True,filtered_last_verified=True,restoration=[a["restoration"] for a in l["frames"]])
     if yuv:report.update(active_planes=3,chroma_unit_size=32)
-    if full or yuv:report.update(stream_exact=True,pre_cdef_context_differs=post!=c)
+    if full or yuv or sgr:report.update(stream_exact=True,pre_cdef_context_differs=post!=c)
     (out/"report.json").write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
     print(report,flush=True)
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("--native",type=Path);p.add_argument("--out",type=Path);p.add_argument("--bin-dir",type=Path);p.add_argument("--full",action="store_true");p.add_argument("--yuv",action="store_true")
+    p=argparse.ArgumentParser();p.add_argument("--native",type=Path);p.add_argument("--out",type=Path);p.add_argument("--bin-dir",type=Path);p.add_argument("--full",action="store_true");p.add_argument("--yuv",action="store_true");p.add_argument("--sgr",action="store_true")
     a=p.parse_args()
     if a.native:LIB=a.native;unittest.main(argv=[sys.argv[0]],verbosity=2)
-    else:smoke(a.out,a.bin_dir,a.full,a.yuv)
+    else:smoke(a.out,a.bin_dir,a.full,a.yuv,a.sgr)

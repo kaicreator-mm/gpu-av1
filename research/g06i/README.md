@@ -254,3 +254,22 @@ The 640x384 three-frame fixture verifies actual filtering on all three
 planes, exact pinned decoder reconstructions, restored LAST and
 closed-GOP file-stream equivalence. Per-unit chroma RD selection,
 SGRPROJ, GPU execution and partial-edge native1080 are not admitted.
+
+#### Radius-one SGRPROJ
+
+Use `--sgr 10 32` in the aligned adaptive CPU profile, mutually
+exclusive with Wiener options. The parameter set is 10..13 and the
+second projection coefficient is -32..95. The first radius is disabled.
+Every luma restoration unit signals SGRPROJ with the same fixed
+parameter set and reference-subexponential projection coefficient.
+The native and scalar implementations derive local A/B statistics,
+apply normative weighted smoothing and projection, and reuse immutable
+post-CDEF input with pre-CDEF internal stripe context. Chroma is copied.
+The existing Wiener profiles are unchanged.
+
+    taskset -c 0 python3 research/g06i/test_restoration.py --sgr --out /path/fresh --bin-dir /path/pinned-decoders
+
+The three-frame 640x384 fixture validates active restoration, exact
+standard decoder pixels, restored LAST and one closed-GOP stream API.
+Radius-two and dual-radius parameter sets, chroma SGR, per-unit SGR RD
+and switchable Wiener/SGR remain outside this profile.

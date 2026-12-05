@@ -95,9 +95,9 @@ def hdr(b,qindex=128,levels=(0,0,0,0,0),tx_select=False,cdef=None,return_cdef=Fa
         d,p,s,u,v=cdef
         for n,v in ((2,d-3),(2,0),(4,p),(2,3 if s==4 else s),(4,u),(2,3 if v==4 else v)):r.expect(n,v)
     if restoration is not None:
-        from restoration_wire import is_yuv
+        from restoration_wire import is_yuv,is_sgr
         uv=2 if is_yuv(restoration) else 0
-        for n,v in ((2,2),(2,uv),(2,uv),(1,0)):r.expect(n,v)
+        for n,v in ((2,3 if is_sgr(restoration) else 2),(2,uv),(2,uv),(1,0)):r.expect(n,v)
         if uv:r.expect(1,1)
     r.expect(1,int(bool(tx_select and typ)))
     if typ:r.expect(1,0)

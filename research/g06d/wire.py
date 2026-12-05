@@ -50,10 +50,10 @@ def cdef_fields(params):
             ("cdef_y_sec_strength",2,3 if s==4 else s),("cdef_uv_pri_strength",4,u),("cdef_uv_sec_strength",2,3 if v==4 else v)]
 def restoration_fields(tap):
     if tap is None:return []
-    from restoration_wire import config,is_yuv
+    from restoration_wire import config,is_yuv,is_sgr
     config(tap)
     uv=2 if is_yuv(tap) else 0
-    return [("lr_type_y",2,2),("lr_type_u",2,uv),("lr_type_v",2,uv),("lr_unit_shift",1,0)]+([("lr_uv_shift",1,1)] if uv else [])
+    return [("lr_type_y",2,3 if is_sgr(tap) else 2),("lr_type_u",2,uv),("lr_type_v",2,uv),("lr_unit_shift",1,0)]+([("lr_uv_shift",1,1)] if uv else [])
 def header(qindex=128,levels=(0,0,0,0,0),cdef=None,restoration=None):
     need(type(qindex) is int and 121<=qindex<=255,"qctx3 qindex")
     b=Bits()

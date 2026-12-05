@@ -4,7 +4,14 @@ UNIFORM=(16384,32768)
 MIN=(-5,-23,-17);MAX=(10,8,46);K=(1,2,3);MID=(3,-7,15)
 def need(ok,msg):
     if not ok:raise ValueError(msg)
+SGR_CDF=(16855,32768)
+SGR_SCALE=(2589,1618,1177,925)
+def is_sgr(tap):return isinstance(tap,(tuple,list)) and len(tap)==3 and tap[0]=="sgr"
 def config(tap):
+    if is_sgr(tap):
+        _,ep,xqd=tap
+        need(type(ep) is int and 10<=ep<=13 and type(xqd) is int and -32<=xqd<=95,"SGR radius-one parameters")
+        return tuple(tap)
     if tap=="auto":return tap
     if isinstance(tap,(tuple,list)) and len(tap)==18:
         planes=tuple(config(tap[i:i+6]) for i in (0,6,12))
@@ -64,12 +71,28 @@ def read_signed(e,low,high,k,r):
     return low+decode_value(n,r-low,read_subexp(e,n,k))
 def is_yuv(tap):return isinstance(tap,(tuple,list)) and len(tap)==18
 def initial():return [list(MID),list(MID)]
-def frame_refs(tap):return [initial() for _ in range(3)] if is_yuv(tap) else initial()
+def frame_refs(tap):
+    if is_sgr(tap):return [0,31]
+    return [initial() for _ in range(3)] if is_yuv(tap) else initial()
 def symbol_budget(tap):return (192 if is_yuv(tap) else 64) if tap is not None else 0
+def write_sgr(add,refs,tap):
+    _,ep,xqd=config(tap)
+    add("use_sgrproj",1,SGR_CDF)
+    for b in literal(ep,4):add("lr_sgr_set_bit",b,UNIFORM)
+    for b in signed_bits(-32,96,4,refs[1],xqd):add("lr_sgr_xqd_bit",b,UNIFORM)
+    refs[:]=[0,xqd]
+def read_sgr(e,refs,tap):
+    need(e.read(SGR_CDF)==1,"SGR unit enabled")
+    ep=read_literal(e,4)
+    xqd=read_signed(e,-32,96,4,refs[1])
+    need(("sgr",ep,xqd)==config(tap),"SGR profile")
+    refs[:]=[0,xqd]
 def write_frame_unit(add,refs,tap):
+    if is_sgr(tap):return write_sgr(add,refs,tap)
     if not is_yuv(tap):return write_unit(add,refs,tap)
     for p in range(3):write_unit(add,refs[p],tap[p*6:p*6+6],p!=0)
 def read_frame_unit(e,refs,tap):
+    if is_sgr(tap):return read_sgr(e,refs,tap)
     if not is_yuv(tap):return read_unit(e,refs,tap)
     for p in range(3):read_unit(e,refs[p],tap[p*6:p*6+6],p!=0)
 def write_unit(add,refs,tap,chroma=False):

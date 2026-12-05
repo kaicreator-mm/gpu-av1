@@ -285,8 +285,14 @@ class NativeCPU:
         require(geometry==self.geometry,"Wiener native geometry")
         w,h=geometry
         if type(tap) is not int:
-            from restoration_wire import taps,is_yuv
+            from restoration_wire import taps,is_yuv,is_sgr
             validate(pre_cdef,geometry,tap)
+            if is_sgr(tap):
+                fn=self.lib.sgr420_r1
+                fn.argtypes=[C.c_void_p,C.c_void_p,C.c_void_p,I,I,I,I,I];fn.restype=C.c_int
+                out=C.create_string_buffer(len(raw))
+                require(fn(raw,pre_cdef,out,len(raw),w,h,tap[1],tap[2])==0,"native SGR")
+                return out.raw
             fn=self.lib.wiener420_yuv if is_yuv(tap) else self.lib.wiener420_2d
             fn.argtypes=[C.c_void_p,C.c_void_p,C.c_void_p,I,I,I,C.c_void_p];fn.restype=C.c_int
             out=C.create_string_buffer(len(raw));coeff=(I*18)(*tap) if is_yuv(tap) else (I*6)(*(taps(tap)[0]+taps(tap)[1]))
