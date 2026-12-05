@@ -279,6 +279,16 @@ class NativeCPU:
         require(fn(out,len(raw),w,h,flags,count,level,chroma,sharpness)==0,"native deblock")
         return out.raw
 
+    def restoration(self,raw,geometry,tap):
+        from restoration import validate
+        validate(raw,geometry,tap)
+        require(geometry==self.geometry,"Wiener native geometry")
+        w,h=geometry;fn=self.lib.wiener420_h
+        fn.argtypes=[C.c_void_p,C.c_void_p,I,I,I,I];fn.restype=C.c_int
+        out=C.create_string_buffer(len(raw))
+        require(fn(raw,out,len(raw),w,h,tap)==0,"native Wiener")
+        return out.raw
+
     def cdef(self,raw,geometry,skip,params):
         from cdef import validate
         params=validate(raw,geometry,skip,params)

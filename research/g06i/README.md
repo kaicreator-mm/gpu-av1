@@ -170,3 +170,23 @@ real-video performance claim.
 
     taskset -c 0 python3 research/g06i/test_cdef_auto.py --native /path/native.so
     taskset -c 0 python3 research/g06i/test_cdef_auto.py --out /path/fresh --bin-dir /path/pinned-decoders
+
+### Restricted Wiener loop restoration
+
+Use `--adaptive-partition --adaptive-inter --wiener 8`, optionally with
+TX16, deblock and fixed or auto CDEF. The aligned CPU profile enables
+luma Wiener, 64x64 restoration units, and no chroma restoration. Each
+unit signals the Wiener choice and reference-subexponential coefficients.
+The horizontal symmetric kernel is [0,0,t,128-2t,t,0,0], t=1..46;
+the vertical kernel is identity. The 8-bit two-pass normative rounding
+is retained. This restriction avoids vertical stripe-boundary dependence;
+full separable Wiener, pre-CDEF stripe rows, SGRPROJ, chroma restoration,
+and per-unit RD selection are not yet supported.
+Native and scalar operate on immutable post-CDEF pixels and the result
+is published as LAST, including on skip frames.
+
+    taskset -c 0 python3 research/g06i/test_restoration.py --native /path/native.so
+    taskset -c 0 python3 research/g06i/test_restoration.py --out /path/fresh --bin-dir /path/pinned-decoders
+
+The three-frame 640x384 fixture changes luma in every frame, matches both
+standard decoders, and verifies restored LAST consumption.

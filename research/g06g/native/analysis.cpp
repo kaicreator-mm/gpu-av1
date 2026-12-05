@@ -264,3 +264,18 @@ extern "C" int cdef420(const unsigned char* src,unsigned char* dst,int length,in
     }
     return 0;
 }
+
+// Restricted Wiener restoration. All luma RUs use H=[0,0,t,128-2t,t,0,0],
+// V=identity. Read immutable post-CDEF input; preserve both chroma planes.
+extern "C" int wiener420_h(const unsigned char* src,unsigned char* dst,int length,int w,int h,int tap){
+    if(!src||!dst||src==dst||!((w==192&&h==256)||(w==640&&h==384)||(w==1920&&h==1088))||
+        length!=w*h*3/2||tap<1||tap>46)return 1;
+    std::memcpy(dst,src,length);
+    for(int y=0;y<h;++y)for(int x=0;x<w;++x){
+        const int i=y*w+x;
+        const int v=tap*(src[y*w+std::max(0,x-1)]+src[y*w+std::min(w-1,x+1)])+(128-2*tap)*src[i];
+        const int mid=std::clamp((v+16384+4)/8,0,8191);
+        dst[i]=static_cast<unsigned char>(std::clamp((mid-2048+8)/16,0,255));
+    }
+    return 0;
+}

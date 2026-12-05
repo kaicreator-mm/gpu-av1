@@ -1,0 +1,65 @@
+{
+  "base": "d2141c936d0973ae9459577e1bc80db2dccf0291",
+  "cumulative_units": 75,
+  "jobs": {
+    "affected_units": "job_01M94690ME00P1Z3Q8D929N71H",
+    "build": "job_01M9466YZN00EQS2R6YXKRCDFG",
+    "new_units": "job_01M94686BD00JBEKZNQW3QYFXM",
+    "smoke": "job_01M9468PTT00YF11WXR3Y6J12Z"
+  },
+  "limits": [
+    "Horizontal symmetric 3 effective taps, vertical identity",
+    "Luma only; all RUs enabled with same tap",
+    "No vertical stripe context, SGRPROJ, per-unit RD",
+    "No actual stream CLI run for restoration",
+    "No physical GPU/native1080 adaptive partial edges",
+    "No real-video quality or speed claim"
+  ],
+  "native_compile": true,
+  "new_units": 5,
+  "prior_units": 70,
+  "ptx": {
+    "arch": "sm70",
+    "bytes": 445147,
+    "sha256": "e2285fb4573ce1a8501ee01d80750581945aef797266c33ffa2572d6649e4a55"
+  },
+  "rerun_affected_units": 31,
+  "scope": "aligned CPU luma 64x64 restoration units, symmetric horizontal Wiener, vertical identity",
+  "smoke": {
+    "bytes": 7742,
+    "dual_decoder_exact": true,
+    "filtered_last_verified": true,
+    "frames": 3,
+    "geometry": [
+      640,
+      384
+    ],
+    "input_sha256": "b020f5d31b3a72cfaa52bea610a6c3057fa90583cb586b2d20e4db57d68cc0cc",
+    "ivf_sha256": "48b8261189b3549908308a2e380f75649f5d45402d08710ee3fa83938672a5b1",
+    "qindex": 160,
+    "recon_sha256": "2a086f228c1eae7fdd015174c0bdb74308b1395fb2be5b468703a03087258e39",
+    "restoration": [
+      {
+        "post_filter_sha256": "946f947e0b72df80010bbcaba7aebb3773ff34afb82516fc9106143787e680fd",
+        "pre_filter_sha256": "0f06eb6ae137500c48a5e39f81b02bff3cdf29363fe0411a1772d6539fbdc7e5",
+        "reference_sha256": "946f947e0b72df80010bbcaba7aebb3773ff34afb82516fc9106143787e680fd",
+        "tap": 8
+      },
+      {
+        "post_filter_sha256": "b70334d2040120177ab7bed881497a5308eb495e15e8ac9d052ff4f4b0de51b7",
+        "pre_filter_sha256": "a306c587f9ddf7a69d22f47e059825fa76525f077f03ec1b2fce4ac357175f13",
+        "reference_sha256": "b70334d2040120177ab7bed881497a5308eb495e15e8ac9d052ff4f4b0de51b7",
+        "tap": 8
+      },
+      {
+        "post_filter_sha256": "d5b8232e32a1b5e7091e3d6b37709a8c52fef5a9f3a52b37a86f94fd549c4db2",
+        "pre_filter_sha256": "a9c33c3ea74123963a00e5017789cb1a2f2ddbdc15233e7e9a6a0c5af7fb9336",
+        "reference_sha256": "d5b8232e32a1b5e7091e3d6b37709a8c52fef5a9f3a52b37a86f94fd549c4db2",
+        "tap": 8
+      }
+    ],
+    "tap": 8
+  },
+  "smoke_report_sha256": "54c8d13f3d8c7d48b9c1b755e46076810f4504ecd00295cedf2e71e4fde1e53f",
+  "syntax": true
+}

@@ -300,7 +300,7 @@ def tx_grid(cells,geometry):
     w,h=geometry
     return [cells[x//2,y//2][5][(y%2)*2+x%2][0] for y in range(h//16) for x in range(w//16)]
 
-def encode_frame(raw,index,native,geometry,reference=None,rd_zero=False,partition_motion=False,radius=16,half=False,tx_select=False):
+def encode_frame(raw,index,native,geometry,reference=None,rd_zero=False,partition_motion=False,radius=16,half=False,tx_select=False,restoration=None):
     w,h=geometry
     ac.need(geometry in ((192,256),(640,384),(1920,1088)) and len(raw)==w*h*3//2,"aligned adaptive partition geometry")
     ac.need(reference is None or (type(reference) is bytes and len(reference)==len(raw) and index>0),"inter partition reference")
@@ -309,12 +309,17 @@ def encode_frame(raw,index,native,geometry,reference=None,rd_zero=False,partitio
     ac.need(not tx_select or reference is not None,"TX select requires inter")
     src=(raw[:w*h],raw[w*h:w*h*5//4],raw[w*h*5//4:])
     out=[bytearray(len(p)) for p in src];cells={};rows=[];blocks=[]
+    import restoration_wire as rw
+    rw.config(restoration);refs=rw.initial()
     for by in range(h//64):
         for bx in range(w//64):
             t,costs=choose_sb(src,out,cells,geometry,bx,by,index,native,reference,rd_zero,raw if partition_motion else None,radius,half,tx_select)
-            t.commit();rows.extend(t.rows)
+            t.commit()
+            if restoration is not None:
+                rw.write_unit(lambda f,v,c:add(rows,f,v,c,index,bx*2,by*2),refs,restoration)
+            rows.extend(t.rows)
             blocks.append(dict(x=bx,y=by,split=len(t.leaves)==4,leaves=t.leaves,costs=[list(c) for c in costs]))
-    tile,ledger=ac.entropy(rows,geometry,partition=True,partition_inter=reference is not None,partition_motion=partition_motion,tx_select=tx_select)
+    tile,ledger=ac.entropy(rows,geometry,partition=True,partition_inter=reference is not None,partition_motion=partition_motion,tx_select=tx_select,restoration=restoration)
     return tile,b"".join(out),dict(blocks=blocks,tile=ledger,skip_grid=skip_grid(cells,geometry),**({"tx_splits":[not b["split"] and "transforms" in b["leaves"][0]["planes"][0] for b in blocks]} if tx_select==1 else {"tx_grid":tx_grid(cells,geometry)} if tx_select==2 else {}),partition="adaptive-key-64-32" if reference is None else "adaptive-inter-motion-64-32" if partition_motion else "adaptive-inter-global-64-32",
         **({"reference_sha256":hashlib.sha256(reference).hexdigest()} if reference is not None else {}),
         sse=sum(p["sse"] for b in blocks for leaf in b["leaves"] for p in leaf["planes"]))
@@ -360,11 +365,13 @@ def read_coeff(e,p,prof):
     ac.validate_coeff(v,size)
     return v,(min(total,63),cat)
 
-def parse_key(data,index,inverse,geometry,qindex,reference=None,partition_motion=False,radius=16,half=False,tx_select=False):
+def parse_key(data,index,inverse,geometry,qindex,reference=None,partition_motion=False,radius=16,half=False,tx_select=False,restoration=None):
     from check_wire import Ent
     w,h=geometry;out=[bytearray(w*h),bytearray(w*h//4),bytearray(w*h//4)]
     ac.need(reference is None or (type(reference) is bytes and len(reference)==w*h*3//2 and index>0),"inter partition reference")
     e=Ent(data);cells={};vectors=[];splits=[];sizes=[];motion=[];tx_splits=[]
+    import restoration_wire as rw
+    rw.config(restoration);refs=rw.initial()
     def partition(t,x,y,size):
         a=t.cell(x,y-1);l=t.cell(x-1,y)
         ctx=int(a is not None and a[0]<size)+2*int(l is not None and l[0]<size)
@@ -424,6 +431,7 @@ def parse_key(data,index,inverse,geometry,qindex,reference=None,partition_motion
     for by in range(h//64):
         for bx in range(w//64):
             t=Trial(out,cells,geometry,bx,by,index);x,y=bx*2,by*2
+            if restoration is not None:rw.read_unit(e,refs,restoration)
             z=partition(t,x,y,64);ac.need(z in (0,3),"partition type")
             splits.append(z==3)
             if z==3:
@@ -435,5 +443,5 @@ def parse_key(data,index,inverse,geometry,qindex,reference=None,partition_motion
             t.commit()
             if tx_select==1:tx_splits.append(z==0 and t.cell(x,y)[4]==32)
     e.end()
-    ac.need(e.count<=(w//64)*(h//64)*((3605 if partition_motion else 3477 if reference is not None else 3457)+(3500 if tx_select==2 else 5*int(tx_select))),"partition symbol cap")
+    ac.need(e.count<=(w//64)*(h//64)*((3605 if partition_motion else 3477 if reference is not None else 3457)+(3500 if tx_select==2 else 5*int(tx_select))+64*int(restoration is not None)),"partition symbol cap")
     return b"".join(out),vectors,dict(symbols=e.count,partitions=splits,skip_grid=skip_grid(cells,geometry),transform_sizes=sizes,**({"tx_splits":tx_splits} if tx_select==1 else {"tx_grid":tx_grid(cells,geometry)} if tx_select==2 else {}),**({"partition_motion":motion} if partition_motion else {}))

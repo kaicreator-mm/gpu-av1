@@ -48,7 +48,7 @@ def visible_pixels(raw):
         pw,ph=1920//s,1088//s
         out.append(raw[off:off+pw*(1080//s)]);off+=pw*ph
     return b"".join(out)
-def encode(raw,keys,native,motion,visible_geometry=None,directional=False,adaptive=False,adaptive_inter=False,deblock_level=0,deblock_chroma=0,deblock_sharpness=0,partition_motion=False,tx_select=False,cdef_params=None):
+def encode(raw,keys,native,motion,visible_geometry=None,directional=False,adaptive=False,adaptive_inter=False,deblock_level=0,deblock_chroma=0,deblock_sharpness=0,partition_motion=False,tx_select=False,cdef_params=None,restoration=None):
     geometry=visible_geometry or native.geometry
     need(geometry in PROFILES and (native.geometry==geometry or (geometry==(1920,1080) and native.geometry==(1920,1088))),"geometry")
     internal=native.geometry;edge=geometry==(1920,1080)
@@ -62,14 +62,17 @@ def encode(raw,keys,native,motion,visible_geometry=None,directional=False,adapti
     from cdef import mode as cdef_config
     cdef_params=cdef_config(cdef_params)
     need(cdef_params is None or (adaptive and adaptive_inter and not edge),"CDEF requires aligned adaptive key/inter")
+    from restoration_wire import config as lr_config
+    lr_config(restoration)
+    need(restoration is None or (adaptive and adaptive_inter and not edge),"Wiener requires aligned adaptive key/inter")
     w,h=geometry;frame=w*h*3//2;max_frames=PROFILES[geometry][3]
     need(type(raw) is bytes and len(raw)%frame==0 and 2<=len(raw)//frame<=max_frames,"frame count")
     n=len(raw)//frame
     need(type(keys) is tuple and keys and keys[0]==0 and all(type(k) is int and 0<=k<n for k in keys)
         and list(keys)==sorted(set(keys)) and n<=native.max_frames,"key schedule/native frame bound")
-    seq,_=codec.prior.seq(geometry,cdef_params is not None)
+    seq,_=codec.prior.seq(geometry,cdef_params is not None,restoration is not None)
     fixed=None if cdef_params=="auto" else cdef_params
-    kh,_=codec.prior.header(native.qindex,levels,fixed);ih,_=codec.inter.inter_header(native.qindex,levels,tx_select,fixed)
+    kh,_=codec.prior.header(native.qindex,levels,fixed,restoration);ih,_=codec.inter.inter_header(native.qindex,levels,tx_select,fixed,restoration)
     chain=codec.inter.ReferenceChain(internal)
     packets=[];related=[];key_flags=[];recon=[];frames=[]
     for i in range(n):
@@ -78,14 +81,14 @@ def encode(raw,keys,native,motion,visible_geometry=None,directional=False,adapti
         if key:
             if adaptive:
                 from adaptive_partition import encode_frame
-                tile,y,l=encode_frame(src,i,native,internal)
+                tile,y,l=encode_frame(src,i,native,internal,restoration=restoration)
             else:tile,y,l=codec.ac.encode_frame(src,i,native,internal,1080 if edge else None,motion if directional else None)
             header=kh
         else:
             reference=chain.get(i,chain.generation)
             if adaptive_inter:
                 from adaptive_partition import encode_frame
-                tile,y,l=encode_frame(src,i,native,internal,reference,motion.rd_zero,partition_motion,motion.radius,motion.half,tx_select)
+                tile,y,l=encode_frame(src,i,native,internal,reference,motion.rd_zero,partition_motion,motion.radius,motion.half,tx_select,restoration)
             else:tile,y,l=motion.frame(src,reference,i,native,1080 if edge else None)
             header=ih
         if deblock_level:
@@ -101,12 +104,17 @@ def encode(raw,keys,native,motion,visible_geometry=None,directional=False,adapti
             if cdef_params=="auto":
                 from cdef import select
                 selected,y,options=select(native,src,y,geometry,l["skip_grid"])
-                header=(codec.prior.header(native.qindex,levels,selected) if key else codec.inter.inter_header(native.qindex,levels,tx_select,selected))[0]
+                header=(codec.prior.header(native.qindex,levels,selected,restoration) if key else codec.inter.inter_header(native.qindex,levels,tx_select,selected,restoration))[0]
             else:
                 selected=cdef_params;options=None
                 y=native.cdef(y,geometry,l["skip_grid"],selected)
             l["cdef"]=dict(params=selected,**({"candidates":options} if options is not None else {}),pre_filter_sha256=before,post_filter_sha256=codec.inter.sha(y),
                 reference_sha256=codec.inter.sha(y),active_cells=sum(not b for b in l["skip_grid"]))
+        if restoration is not None:
+            before=codec.inter.sha(y)
+            y=native.restoration(y,geometry,restoration)
+            l["restoration"]=dict(tap=restoration,pre_filter_sha256=before,post_filter_sha256=codec.inter.sha(y),
+                reference_sha256=codec.inter.sha(y))
         shown=visible_pixels(y) if edge else y
         if edge:y=edge_pad(shown,geometry)
         packet=codec.prior.obu(2,b"")+(seq if i==0 else b"")+header+tile
