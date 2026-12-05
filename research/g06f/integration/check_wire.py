@@ -95,7 +95,10 @@ def hdr(b,qindex=128,levels=(0,0,0,0,0),tx_select=False,cdef=None,return_cdef=Fa
         d,p,s,u,v=cdef
         for n,v in ((2,d-3),(2,0),(4,p),(2,3 if s==4 else s),(4,u),(2,3 if v==4 else v)):r.expect(n,v)
     if restoration is not None:
-        for n,v in ((2,2),(2,0),(2,0),(1,0)):r.expect(n,v)
+        from restoration_wire import is_yuv
+        uv=2 if is_yuv(restoration) else 0
+        for n,v in ((2,2),(2,uv),(2,uv),(1,0)):r.expect(n,v)
+        if uv:r.expect(1,1)
     r.expect(1,int(bool(tx_select and typ)))
     if typ:r.expect(1,0)
     r.expect(1,1)
@@ -238,6 +241,7 @@ def parse_tile(b,typ,dc_only,ref,index,inverse,geometry=(192,256),motion=False,v
 def parse(v,mode,inverse,geometry=(192,256),max_frames=4,radius=16,directional=False,qindex=128,half=False,adaptive=False,adaptive_inter=False,deblock_level=0,deblock_chroma=0,deblock_sharpness=0,partition_motion=False,tx_select=False,cdef_params=None,restoration=None):
     ck(geometry in ((192,256),(640,384),(1920,1088),(1920,1080)),'geometry')
     ck(cdef_params is None or (adaptive and adaptive_inter and geometry!=(1920,1080)),"CDEF requires aligned adaptive key/inter")
+    from restoration_wire import symbol_budget
     ck(restoration is None or (adaptive and adaptive_inter and geometry!=(1920,1080)),"Wiener requires aligned adaptive key/inter")
     edge=geometry==(1920,1080);internal=(1920,1088) if edge else geometry
     large=geometry==(640,384);hd=geometry in ((1920,1088),(1920,1080));W,H=geometry
@@ -271,7 +275,7 @@ def parse(v,mode,inverse,geometry=(192,256),max_frames=4,radius=16,directional=F
         else:
             rec,vec,stats=parse_tile(obs[-1][1],typ,mode not in ('f01','mixed','inter-ac','motion') or (mode=='mixed' and typ==1),ref,t,inverse,internal,motion=mode=='motion',visible_height=1080 if edge else None,radius=radius,directional=directional,qindex=qindex,half=half)
         if (adaptive and not typ) or (adaptive_inter and typ):
-            ck(len(obs[-1][1])<=(15+13*(W//64)*(H//64)*((3605 if typ and partition_motion else 3477 if typ else 3457)+(3500 if tx_select==2 and typ else 5*int(bool(tx_select and typ)))+64*int(restoration is not None))+7)//8,"partition tile bytes")
+            ck(len(obs[-1][1])<=(15+13*(W//64)*(H//64)*((3605 if typ and partition_motion else 3477 if typ else 3457)+(3500 if tx_select==2 and typ else 5*int(bool(tx_select and typ)))+symbol_budget(restoration))+7)//8,"partition tile bytes")
         else:
             ck(len(obs[-1][1])<=((15+13*510*(878 if typ and mode=='motion' else 863)+7)//8 if hd else (85607 if typ and mode=='motion' else 84145) if large else 2048 if typ and mode not in ('inter-ac','motion') else 65536),'tile bytes')
         # Annex A: 49152 luma, display rate 1474560; resource availability decode rate 5529600.

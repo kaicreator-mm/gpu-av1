@@ -1,5 +1,5 @@
 """Luma Wiener restoration, fixed kernels per frame, immutable stripe inputs."""
-from restoration_wire import config,taps,kernel
+from restoration_wire import config,taps,kernel,is_yuv
 def validate(raw,geometry,tap):
     config(tap);w,h=geometry
     if tap is None or tap=="auto" or geometry not in ((192,256),(640,384),(1920,1088)) or type(raw) is not bytes or len(raw)!=w*h*3//2:
@@ -13,25 +13,12 @@ def apply(raw,geometry,tap,pre_cdef=None):
     validate(raw,geometry,tap);w,h=geometry
     if type(tap) is not int:
         validate(pre_cdef,geometry,tap)
-        v,hk=map(kernel,taps(tap))
-        out=bytearray(raw)
-        # Build horizontal intermediate rows independently for each stripe,
-        # including its three virtual boundary rows.
-        start=0
-        while start<h:
-            end=min(h,56 if start==0 else start+64)
-            temp=[]
-            for yy in range(start-3,end+3):
-                pre,row=stripe_context(yy,start,end,h)
-                a=pre_cdef if pre else raw
-                base=row*w
-                temp.append([max(0,min(8191,(sum(k*a[base+max(0,min(w-1,x+j-3))]
-                    for j,k in enumerate(hk))+16388)>>3)) for x in range(w)])
-            for y in range(start,end):
-                for x in range(w):
-                    total=sum(k*temp[y-start+j][x] for j,k in enumerate(v))
-                    out[y*w+x]=max(0,min(255,(total-262144+1024)>>11))
-            start=end
+        planes=[tap[i:i+6] for i in (0,6,12)] if is_yuv(tap) else [tap]
+        out=bytearray(raw);off=0
+        for p,coeff in enumerate(planes):
+            scale=1 if p==0 else 2;pw,ph=w//scale,h//scale
+            out[off:off+pw*ph]=apply_plane(raw[off:off+pw*ph],pre_cdef[off:off+pw*ph],pw,ph,coeff,scale)
+            off+=pw*ph
         return bytes(out)
     out=bytearray(raw)
     for y in range(h):
@@ -41,6 +28,24 @@ def apply(raw,geometry,tap,pre_cdef=None):
             # AV1 8-bit two-pass Wiener rounding, even for identity V.
             mid=max(0,min(8191,(v+16384+4)>>3))
             out[i]=max(0,min(255,(mid-2048+8)>>4))
+    return bytes(out)
+
+def apply_plane(raw,pre_cdef,w,h,tap,scale):
+    v,hk=map(kernel,taps(tap))
+    out=bytearray(raw);start=0
+    while start<h:
+        end=min(h,(56 if start==0 else start*scale+64)//scale)
+        temp=[]
+        for yy in range(start-3,end+3):
+            pre,row=stripe_context(yy,start,end,h)
+            a=pre_cdef if pre else raw;base=row*w
+            temp.append([max(0,min(8191,(sum(k*a[base+max(0,min(w-1,x+j-3))]
+                for j,k in enumerate(hk))+16388)>>3)) for x in range(w)])
+        for y in range(start,end):
+            for x in range(w):
+                total=sum(k*temp[y-start+j][x] for j,k in enumerate(v))
+                out[y*w+x]=max(0,min(255,(total-262144+1024)>>11))
+        start=end
     return bytes(out)
 
 def regions(geometry):

@@ -6,6 +6,10 @@ def need(ok,msg):
     if not ok:raise ValueError(msg)
 def config(tap):
     if tap=="auto":return tap
+    if isinstance(tap,(tuple,list)) and len(tap)==18:
+        planes=tuple(config(tap[i:i+6]) for i in (0,6,12))
+        need(all(p[0]==p[3]==0 for p in planes[1:]),"chroma outer taps must be zero")
+        return tuple(v for p in planes for v in p)
     if tap is None or (type(tap) is int and 1<=tap<=46):return tap
     need(isinstance(tap,(tuple,list)) and len(tap)==6 and
         all(type(v) is int and MIN[i%3]<=v<=MAX[i%3] for i,v in enumerate(tap)),"Wiener coefficients")
@@ -58,17 +62,28 @@ def signed_bits(low,high,k,r,v):
 def read_signed(e,low,high,k,r):
     n=high-low
     return low+decode_value(n,r-low,read_subexp(e,n,k))
+def is_yuv(tap):return isinstance(tap,(tuple,list)) and len(tap)==18
 def initial():return [list(MID),list(MID)]
-def write_unit(add,refs,tap):
+def frame_refs(tap):return [initial() for _ in range(3)] if is_yuv(tap) else initial()
+def symbol_budget(tap):return (192 if is_yuv(tap) else 64) if tap is not None else 0
+def write_frame_unit(add,refs,tap):
+    if not is_yuv(tap):return write_unit(add,refs,tap)
+    for p in range(3):write_unit(add,refs[p],tap[p*6:p*6+6],p!=0)
+def read_frame_unit(e,refs,tap):
+    if not is_yuv(tap):return read_unit(e,refs,tap)
+    for p in range(3):read_unit(e,refs[p],tap[p*6:p*6+6],p!=0)
+def write_unit(add,refs,tap,chroma=False):
     # Pass order: vertical, horizontal.
     add("use_wiener",int(tap is not None),CDF)
     if tap is None:return
     for p,values in enumerate(taps(tap)):
         for j,v in enumerate(values):
+            if chroma and j==0:
+                need(v==0,"chroma outer tap");continue
             for b in signed_bits(MIN[j],MAX[j]+1,K[j],refs[p][j],v):
                 add("lr_wiener_bit",b,UNIFORM)
             refs[p][j]=v
-def read_unit(e,refs,tap):
+def read_unit(e,refs,tap,chroma=False):
     if tap=="auto":
         if not e.read(CDF):return None
         values=[]
@@ -82,6 +97,8 @@ def read_unit(e,refs,tap):
     need(e.read(CDF)==1,"Wiener unit enabled")
     for p,values in enumerate(taps(tap)):
         for j,v in enumerate(values):
+            if chroma and j==0:
+                need(v==0,"chroma outer tap");continue
             actual=read_signed(e,MIN[j],MAX[j]+1,K[j],refs[p][j])
             need(actual==v,"Wiener tap profile")
             refs[p][j]=actual

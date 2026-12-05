@@ -235,3 +235,22 @@ The two-frame 640x384 fixture selects both NONE and seven-tap Wiener;
 both standard decoders match and the restored LAST is verified.
 This is a bounded luma-only portfolio, not exhaustive coefficient
 optimization, temporal optimization, chroma restoration or SGRPROJ.
+
+#### Fixed three-plane Wiener
+
+Use `--wiener-yuv 2 -6 12 3 -7 15 0 -4 12 0 -3 10 0 -2 8 0 -6 15`.
+The 18 values are Y, U, V six-coefficient groups in vertical then
+horizontal order. Chroma outer taps are necessarily zero. With
+YUV420, 64x64 luma units correspond to 32x32 chroma units; each plane
+has independent reference coefficients. The shared Native plane
+kernel uses 56/64-row luma stripes and 28/32-row chroma stripes with
+the normative pre-CDEF internal boundary rows. The original luma
+ABIs and auto profile remain unchanged. Invalid coefficient groups
+are rejected before any destination mutation.
+
+    taskset -c 0 python3 research/g06i/test_restoration.py --yuv --out /path/fresh --bin-dir /path/pinned-decoders
+
+The 640x384 three-frame fixture verifies actual filtering on all three
+planes, exact pinned decoder reconstructions, restored LAST and
+closed-GOP file-stream equivalence. Per-unit chroma RD selection,
+SGRPROJ, GPU execution and partial-edge native1080 are not admitted.

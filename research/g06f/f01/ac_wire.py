@@ -465,8 +465,9 @@ def entropy(rows,geometry=(192,256),motion=False,partition=False,partition_inter
     if geometry==(1920,1088):
         symbol_cap=510*(878 if motion else 863);tile_cap=(15+13*symbol_cap+7)//8
     if partition:
+        from restoration_wire import symbol_budget
         # At most four leaves per SB, each with three sparse TXBs.
-        symbol_cap=(geometry[0]//64)*(geometry[1]//64)*4*(901 if partition_motion else 869 if partition_inter else 864)+geometry[0]//64*(geometry[1]//64)*(1+(3500 if tx_select==2 else 5*int(tx_select))+64*int(restoration is not None))
+        symbol_cap=(geometry[0]//64)*(geometry[1]//64)*4*(901 if partition_motion else 869 if partition_inter else 864)+geometry[0]//64*(geometry[1]//64)*(1+(3500 if tx_select==2 else 5*int(tx_select))+symbol_budget(restoration))
         tile_cap=(15+13*symbol_cap+7)//8
     need(len(rows) <= symbol_cap, "symbol cap")
     lo, rng, loaded = 0, 32768, 15

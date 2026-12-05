@@ -284,25 +284,23 @@ extern "C" int wiener420_h(const unsigned char* src,unsigned char* dst,int lengt
 // subsequent stripes are 64 rows. Internal context comes from deblock,
 // while frame extensions come from CDEF. Chroma is copied unchanged.
 #include <vector>
-extern "C" int wiener420_2d(const unsigned char* src,const unsigned char* pre,
-    unsigned char* dst,int length,int w,int h,const int* taps){
-    if(!src||!pre||!dst||src==dst||pre==dst||!taps||
-        !((w==192&&h==256)||(w==640&&h==384)||(w==1920&&h==1088))||
-        length!=w*h*3/2)return 1;
+static bool wiener_kernel(const int* taps,int k[2][7],bool chroma){
     constexpr int lo[]={-5,-23,-17},hi[]={10,8,46};
-    int k[2][7];
     for(int p=0;p<2;++p){
         int sum=0;
         for(int i=0;i<3;++i){
-            const int t=taps[p*3+i];if(t<lo[i]||t>hi[i])return 1;
+            const int t=taps[p*3+i];if(t<lo[i]||t>hi[i]||(chroma&&i==0&&t))return false;
             k[p][i]=k[p][6-i]=t;sum+=t;
         }
         k[p][3]=128-2*sum;
     }
-    std::vector<int> buf(size_t(w)*70);
-    std::memcpy(dst,src,length);
+    return true;
+}
+static void wiener_plane(const unsigned char* src,const unsigned char* pre,
+    unsigned char* dst,int w,int h,const int k[2][7],int scale){
+    std::vector<int> buf(size_t(w)*(64/scale+6));
     for(int start=0;start<h;){
-        const int end=std::min(h,start?start+64:56);
+        const int end=std::min(h,start?start+64/scale:56/scale);
         for(int y=start-3;y<end+3;++y){
             const unsigned char* a=src;
             int row=std::clamp(y,0,h-1);
@@ -321,5 +319,28 @@ extern "C" int wiener420_2d(const unsigned char* src,const unsigned char* pre,
         }
         start=end;
     }
+}
+static int wiener420_impl(const unsigned char* src,const unsigned char* pre,
+    unsigned char* dst,int length,int w,int h,const int* taps,int planes){
+    if(!src||!pre||!dst||src==dst||pre==dst||!taps||
+        !((w==192&&h==256)||(w==640&&h==384)||(w==1920&&h==1088))||
+        length!=w*h*3/2)return 1;
+    int k[3][2][7];
+    for(int p=0;p<planes;++p)if(!wiener_kernel(taps+6*p,k[p],p!=0))return 1;
+    std::memcpy(dst,src,length);
+    int off=0;
+    for(int p=0;p<planes;++p){
+        const int s=p?2:1,pw=w/s,ph=h/s;
+        wiener_plane(src+off,pre+off,dst+off,pw,ph,k[p],s);
+        off+=pw*ph;
+    }
     return 0;
+}
+extern "C" int wiener420_2d(const unsigned char* src,const unsigned char* pre,
+    unsigned char* dst,int length,int w,int h,const int* taps){
+    return wiener420_impl(src,pre,dst,length,w,h,taps,1);
+}
+extern "C" int wiener420_yuv(const unsigned char* src,const unsigned char* pre,
+    unsigned char* dst,int length,int w,int h,const int* taps){
+    return wiener420_impl(src,pre,dst,length,w,h,taps,3);
 }
