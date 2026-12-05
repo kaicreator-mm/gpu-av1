@@ -1,0 +1,78 @@
+{
+  "geometry": [
+    640,
+    384
+  ],
+  "qindex": 160,
+  "rows": [
+    {
+      "bytes": 1119,
+      "case": "fixed",
+      "dual_decoder_exact": true,
+      "frames": [
+        {
+          "levels": [
+            32,
+            32,
+            24,
+            24,
+            2
+          ],
+          "post_filter_sha256": "1f8144b85daa2506cec9e868be46e46341e12b32679b5765ef2393f9321849e5",
+          "pre_filter_sha256": "15042174a7513333817fbbf9e6dffee30e7d954d77dde14941de76368817fb34",
+          "reference_sha256": "1f8144b85daa2506cec9e868be46e46341e12b32679b5765ef2393f9321849e5"
+        },
+        {
+          "levels": [
+            32,
+            32,
+            24,
+            24,
+            2
+          ],
+          "post_filter_sha256": "4d8225b926d9509b2a2fb260e1992f7b48dd43fddf4bccc05d3e6771f1376639",
+          "pre_filter_sha256": "c8357bccf8bc5279049da770b45fb0786ad93caa58f8426b0ccdde814f667ff0",
+          "reference_sha256": "4d8225b926d9509b2a2fb260e1992f7b48dd43fddf4bccc05d3e6771f1376639"
+        }
+      ],
+      "input_sha256": "83b278867089fdf0ff6e458502dbfb54051ddd9cd0ac0983112062f32592bf7d",
+      "ivf_sha256": "e6799c45ace0902de1ad13d939e9c7ce8b3b825cbc103d119b5d1ea7c38dc6e1",
+      "recon_sha256": "b6e3b246ed47fa3c089d3af5a11a44ed322bffda5bc3c49e5687fecce69c7a72"
+    },
+    {
+      "bytes": 1823,
+      "case": "adaptive",
+      "dual_decoder_exact": true,
+      "frames": [
+        {
+          "levels": [
+            32,
+            32,
+            24,
+            24,
+            2
+          ],
+          "post_filter_sha256": "d907b6ff83848812abdbf98a225cc443862093e21e3a2dacab51a7874e29d80a",
+          "pre_filter_sha256": "9144d3aef9b9bcd7f31285195ad845c480f92fa3cf63e06aeec934bc415f18b1",
+          "reference_sha256": "d907b6ff83848812abdbf98a225cc443862093e21e3a2dacab51a7874e29d80a"
+        },
+        {
+          "levels": [
+            32,
+            32,
+            24,
+            24,
+            2
+          ],
+          "post_filter_sha256": "9322a6be2d5d5c5e323195f960c47b28a831464c9c7ce6a8bbe1d013fbb4bc4c",
+          "pre_filter_sha256": "66d707d282e264c8487f3b9f81945398d6477a95985bfd06fc74736b97d48847",
+          "reference_sha256": "9322a6be2d5d5c5e323195f960c47b28a831464c9c7ce6a8bbe1d013fbb4bc4c"
+        }
+      ],
+      "input_sha256": "5c15f5d9d455f0f3353896c1a16628ac4ceb5fb836786b81735f3b93c7da3134",
+      "ivf_sha256": "6075b9e784a25cbe6260c93c56125b19df0e0dcb460c1487f2dcc62f9fc56cba",
+      "recon_sha256": "425153b25030dec2f867a4de496fc8700231f421514d6ae284ed03f1de250e69"
+    }
+  ],
+  "scope": "CPU deblock development smoke; fixed and adaptive blocks including fixed native1080 when selected; no CDEF/restoration or GPU runtime"
+}

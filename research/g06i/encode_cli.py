@@ -31,10 +31,12 @@ def build(d,gpu=False,batch=False):
     cubin=guard.compile_kernel(source) if gpu else None
     if cubin is not None:(d/"search.cubin").write_bytes(cubin)
     return native,motion,cubin
-def execute(raw,keys,native,motion_lib,cubin=None,fast=True,compact=True,batch=False,visible_geometry=None,radius=16,rd_zero=False,directional=False,half=False,adaptive=False,adaptive_inter=False):
+def execute(raw,keys,native,motion_lib,cubin=None,fast=True,compact=True,batch=False,visible_geometry=None,radius=16,rd_zero=False,directional=False,half=False,adaptive=False,adaptive_inter=False,deblock_level=0,deblock_chroma=0,deblock_sharpness=0):
     need(not batch or cubin is not None,"GPU residual requires compiled GPU backend")
     need(not adaptive or (not directional and visible_geometry!=(1920,1080)),"adaptive key partition requires aligned geometry and DC intra")
     need(not adaptive_inter or (cubin is None and not half and visible_geometry!=(1920,1080)),"adaptive inter requires aligned CPU GLOBALMV")
+    from deblock import config
+    config(deblock_level,deblock_chroma,deblock_sharpness)
     t=time.perf_counter();session=None
     try:
         if cubin is not None:
@@ -46,7 +48,7 @@ def execute(raw,keys,native,motion_lib,cubin=None,fast=True,compact=True,batch=F
                     session=BatchMotion(cubin,native.geometry,native,count,radius,half)
                 else:session=ResidentMotion(cubin,native.geometry,max_batches=count,radius=radius)
         m=MotionEncoder(search_provider=session,fast_anchor=fast,compact=compact and fast,radius=radius,rd_zero=rd_zero,half=half) if session else MotionEncoder(motion_lib,fast_anchor=fast,compact=compact and fast,radius=radius,rd_zero=rd_zero,half=half)
-        v,y,l=encode(raw,keys,native,m,visible_geometry,directional,adaptive,adaptive_inter)
+        v,y,l=encode(raw,keys,native,m,visible_geometry,directional,adaptive,adaptive_inter,deblock_level,deblock_chroma,deblock_sharpness)
     except BaseException as primary:
         if session is not None:session.close(primary)
         raise
@@ -56,7 +58,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--input",required=True,type=Path);p.add_argument("--out-dir",required=True,type=Path)
     p.add_argument("--geometry",choices=("640x384","1920x1088","1920x1080"),required=True)
-    p.add_argument("--adaptive-inter",action="store_true");p.add_argument("--adaptive-partition",action="store_true");p.add_argument("--half-pel",action="store_true");p.add_argument("--qindex",type=int,choices=range(128,241,16),default=128);p.add_argument("--directional-intra",action="store_true");p.add_argument("--rd-zero",action="store_true");p.add_argument("--radius",type=int,choices=(16,32),default=16);p.add_argument("--keys",default="0");p.add_argument("--gpu",action="store_true")
+    p.add_argument("--deblock-level",type=int,choices=range(64),default=0);p.add_argument("--deblock-chroma",type=int,choices=range(64),default=0);p.add_argument("--deblock-sharpness",type=int,choices=range(8),default=0);p.add_argument("--adaptive-inter",action="store_true");p.add_argument("--adaptive-partition",action="store_true");p.add_argument("--half-pel",action="store_true");p.add_argument("--qindex",type=int,choices=range(128,241,16),default=128);p.add_argument("--directional-intra",action="store_true");p.add_argument("--rd-zero",action="store_true");p.add_argument("--radius",type=int,choices=(16,32),default=16);p.add_argument("--keys",default="0");p.add_argument("--gpu",action="store_true")
     p.add_argument("--legacy-anchor",action="store_true");p.add_argument("--gpu-residual",action="store_true")
     a=p.parse_args();geom=tuple(map(int,a.geometry.split("x")));nmax=PROFILES[geom][3]
     frame=geom[0]*geom[1]*3//2;size=a.input.stat().st_size
@@ -67,15 +69,17 @@ def main():
     need(not a.gpu_residual or (a.gpu and not a.legacy_anchor),"GPU residual requires GPU fast path")
     need(not a.adaptive_partition or (not a.directional_intra and geom!=(1920,1080)),"adaptive key partition requires aligned geometry and DC intra")
     need(not a.adaptive_inter or (not a.gpu and not a.half_pel and geom!=(1920,1080)),"adaptive inter requires aligned CPU GLOBALMV")
+    from deblock import config
+    config(a.deblock_level,a.deblock_chroma,a.deblock_sharpness)
     scope=bounded_gpu() if a.gpu else None
     before=guard.gpu_snapshot() if a.gpu else None
     d=a.out_dir.resolve();d.mkdir(parents=True,exist_ok=False)
     native,motion,cubin=build(d/"build",a.gpu,a.gpu_residual)
     raw=a.input.read_bytes();need(len(raw)==size,"input changed")
     internal=(1920,1088) if geom==(1920,1080) else geom
-    v,y,l,metrics=execute(raw,keys,NativeCPU(native,internal,max_frames=nmax,qindex=a.qindex),motion,cubin,not a.legacy_anchor,batch=a.gpu_residual,visible_geometry=geom,radius=a.radius,rd_zero=a.rd_zero,directional=a.directional_intra,half=a.half_pel,adaptive=a.adaptive_partition,adaptive_inter=a.adaptive_inter)
+    v,y,l,metrics=execute(raw,keys,NativeCPU(native,internal,max_frames=nmax,qindex=a.qindex),motion,cubin,not a.legacy_anchor,batch=a.gpu_residual,visible_geometry=geom,radius=a.radius,rd_zero=a.rd_zero,directional=a.directional_intra,half=a.half_pel,adaptive=a.adaptive_partition,adaptive_inter=a.adaptive_inter,deblock_level=a.deblock_level,deblock_chroma=a.deblock_chroma,deblock_sharpness=a.deblock_sharpness)
     after=guard.gpu_snapshot(require_idle=False) if a.gpu else None
-    report=dict(adaptive_inter=a.adaptive_inter,adaptive_partition=a.adaptive_partition,half_pel=a.half_pel,qindex=a.qindex,directional=a.directional_intra,rd_zero=a.rd_zero,geometry=geom,keys=keys,frames=size//frame,input_sha256=sha(raw),ivf_sha256=sha(v),recon_sha256=sha(y),
+    report=dict(deblock=[a.deblock_level,a.deblock_chroma,a.deblock_sharpness],adaptive_inter=a.adaptive_inter,adaptive_partition=a.adaptive_partition,half_pel=a.half_pel,qindex=a.qindex,directional=a.directional_intra,rd_zero=a.rd_zero,geometry=geom,keys=keys,frames=size//frame,input_sha256=sha(raw),ivf_sha256=sha(v),recon_sha256=sha(y),
                 bytes=len(v),level=l["level"],metrics=metrics,before=before,after=after,scope=scope)
     # Publish only after complete encode and successful device cleanup.
     (d/"output.ivf").write_bytes(v);(d/"recon.yuv").write_bytes(y)

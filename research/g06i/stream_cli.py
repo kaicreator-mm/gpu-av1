@@ -59,10 +59,12 @@ def groups(n,gop):
         need(2<=k<=gop,"short group")
         yield k;n-=k
 
-def stream(input_path,out_dir,geometry,gop,native,motion,cubin=None,batch=False,radius=16,rd_zero=False,directional=False,target_bps=None,half=False,adaptive=False,adaptive_inter=False):
+def stream(input_path,out_dir,geometry,gop,native,motion,cubin=None,batch=False,radius=16,rd_zero=False,directional=False,target_bps=None,half=False,adaptive=False,adaptive_inter=False,deblock_level=0,deblock_chroma=0,deblock_sharpness=0):
     need(not batch or cubin is not None,"GPU residual requires compiled GPU backend")
     need(not adaptive or (not directional and geometry!=(1920,1080)),"adaptive key partition requires aligned geometry and DC intra")
     need(not adaptive_inter or (cubin is None and not half and geometry!=(1920,1080)),"adaptive inter requires aligned CPU GLOBALMV")
+    from deblock import config
+    levels=config(deblock_level,deblock_chroma,deblock_sharpness)
     frame=geometry[0]*geometry[1]*3//2;size=input_path.stat().st_size
     count=size//frame
     need(size%frame==0 and 2<=count<=0xffffffff,"raw frame count")
@@ -85,7 +87,7 @@ def stream(input_path,out_dir,geometry,gop,native,motion,cubin=None,batch=False,
                     guard.gpu_snapshot()
                 if rc:native.set_quantizer(rc.q)
                 qindex=native.qindex;group_bits=0
-                v,y,l,m=execute(raw,(0,),native,motion,cubin,batch=batch,visible_geometry=geometry,radius=radius,rd_zero=rd_zero,directional=directional,half=half,adaptive=adaptive,adaptive_inter=adaptive_inter)
+                v,y,l,m=execute(raw,(0,),native,motion,cubin,batch=batch,visible_geometry=geometry,radius=radius,rd_zero=rd_zero,directional=directional,half=half,adaptive=adaptive,adaptive_inter=adaptive_inter,deblock_level=deblock_level,deblock_chroma=deblock_chroma,deblock_sharpness=deblock_sharpness)
                 need(len(y)==k*frame,"GOP reconstruction")
                 pos=32
                 for i in range(k):
@@ -94,7 +96,7 @@ def stream(input_path,out_dir,geometry,gop,native,motion,cubin=None,batch=False,
                     obs=check_wire.obu(packet)
                     need([o[0] for o in obs]==([2,1,3,4] if i==0 else [2,3,4]),"GOP actual OBU")
                     if i==0:check_wire.seq(obs[1][1],geometry)
-                    key=check_wire.hdr(obs[-2][1],qindex)==0
+                    key=check_wire.hdr(obs[-2][1],qindex,levels)==0
                     need(key==(i==0),"closed GOP")
                     stamp=state.index;state.packet(n,sum(o[2] for o in obs if o[0] in (3,4,5,6)),key)
                     data=struct.pack("<IQ",n,stamp)+packet;out.write(data);vh.update(data);group_bits+=8*len(data)
@@ -106,7 +108,7 @@ def stream(input_path,out_dir,geometry,gop,native,motion,cubin=None,batch=False,
                 number+=1
                 print("GOP",number,"frames",state.index,"/",count,flush=True)
             need(src.read(1)==b"" and state.index==count,"input changed")
-        report=dict(schema="gpu-av1-file-stream-v1",geometry=geometry,frames=count,groups=number,gop=gop,adaptive_inter=adaptive_inter,adaptive_partition=adaptive,half_pel=half,radius=radius,rd_zero=rd_zero,directional=directional,
+        report=dict(schema="gpu-av1-file-stream-v1",geometry=geometry,frames=count,groups=number,gop=gop,deblock=levels,adaptive_inter=adaptive_inter,adaptive_partition=adaptive,half_pel=half,radius=radius,rd_zero=rd_zero,directional=directional,
             input_sha256=ih.hexdigest(),ivf_sha256=vh.hexdigest(),recon_sha256=rh.hexdigest(),
             wall_ms=(time.perf_counter()-start)*1000,level=state.receipt(),
             target_bps=target_bps,scope="bounded closed GOP file stream, repeated sequence header, global 30fps IVF timestamps and conservative resource-availability model; not open-GOP/live")
@@ -120,17 +122,19 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--input",type=Path,required=True);p.add_argument("--out-dir",type=Path,required=True)
     p.add_argument("--geometry",choices=("640x384","1920x1080","1920x1088"),required=True)
-    p.add_argument("--adaptive-inter",action="store_true");p.add_argument("--adaptive-partition",action="store_true");p.add_argument("--half-pel",action="store_true");p.add_argument("--qindex",type=int,choices=range(128,241,16),default=128);p.add_argument("--target-bps",type=int);p.add_argument("--directional-intra",action="store_true");p.add_argument("--rd-zero",action="store_true");p.add_argument("--radius",type=int,choices=(16,32),default=16);p.add_argument("--gop",type=int,default=4);p.add_argument("--gpu",action="store_true");p.add_argument("--gpu-residual",action="store_true")
+    p.add_argument("--deblock-level",type=int,choices=range(64),default=0);p.add_argument("--deblock-chroma",type=int,choices=range(64),default=0);p.add_argument("--deblock-sharpness",type=int,choices=range(8),default=0);p.add_argument("--adaptive-inter",action="store_true");p.add_argument("--adaptive-partition",action="store_true");p.add_argument("--half-pel",action="store_true");p.add_argument("--qindex",type=int,choices=range(128,241,16),default=128);p.add_argument("--target-bps",type=int);p.add_argument("--directional-intra",action="store_true");p.add_argument("--rd-zero",action="store_true");p.add_argument("--radius",type=int,choices=(16,32),default=16);p.add_argument("--gop",type=int,default=4);p.add_argument("--gpu",action="store_true");p.add_argument("--gpu-residual",action="store_true")
     a=p.parse_args();geometry=tuple(map(int,a.geometry.split("x")))
     need(os.sched_getaffinity(0)=={0},"CPU0")
     need(not a.gpu_residual or a.gpu,"GPU residual requires GPU")
     need(not a.adaptive_partition or (not a.directional_intra and geometry!=(1920,1080)),"adaptive key partition requires aligned geometry and DC intra")
     need(not a.adaptive_inter or (not a.gpu and not a.half_pel and geometry!=(1920,1080)),"adaptive inter requires aligned CPU GLOBALMV")
+    from deblock import config
+    config(a.deblock_level,a.deblock_chroma,a.deblock_sharpness)
     if a.gpu:bounded_gpu();guard.gpu_snapshot()
     with tempfile.TemporaryDirectory(prefix="gpu-av1-stream-build-") as b:
         lib,motion,cubin=build(Path(b)/"build",a.gpu,a.gpu_residual)
         internal=(1920,1088) if geometry==(1920,1080) else geometry
         native=NativeCPU(lib,internal,max_frames=PROFILES[geometry][3],qindex=a.qindex)
-        print(json.dumps(stream(a.input,a.out_dir,geometry,a.gop,native,motion,cubin,a.gpu_residual,a.radius,a.rd_zero,a.directional_intra,a.target_bps,a.half_pel,a.adaptive_partition,a.adaptive_inter)),flush=True)
+        print(json.dumps(stream(a.input,a.out_dir,geometry,a.gop,native,motion,cubin,a.gpu_residual,a.radius,a.rd_zero,a.directional_intra,a.target_bps,a.half_pel,a.adaptive_partition,a.adaptive_inter,a.deblock_level,a.deblock_chroma,a.deblock_sharpness)),flush=True)
     signal.setitimer(signal.ITIMER_REAL,0)
 if __name__=="__main__":main()

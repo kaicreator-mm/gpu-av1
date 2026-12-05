@@ -1,0 +1,44 @@
+{
+  "geometry": [
+    1920,
+    1080
+  ],
+  "qindex": 160,
+  "rows": [
+    {
+      "bytes": 6721,
+      "case": "fixed",
+      "dual_decoder_exact": true,
+      "frames": [
+        {
+          "levels": [
+            32,
+            32,
+            24,
+            24,
+            2
+          ],
+          "post_filter_sha256": "3c084dbe41ed90dbb73996df88ef736d0f7ba10a82de468fb74582afdcc25d88",
+          "pre_filter_sha256": "a31799f689322a91f285cd7bd027e6a3fca3510a6b35b4ae1b40799353d37c17",
+          "reference_sha256": "d84e346076dd25fa2dec8ddadec8e3045d4849833a52fddaf60b25b9651cd2e7"
+        },
+        {
+          "levels": [
+            32,
+            32,
+            24,
+            24,
+            2
+          ],
+          "post_filter_sha256": "38199f54d6898709adecb26095374cf952530752807be85d083872e4a1086865",
+          "pre_filter_sha256": "69cf04b7fef3fb8233332f77c0e41a438c4d8c31e06c39cc740d71705fd05ea4",
+          "reference_sha256": "10b4d2bd92e42d412a371638fa989940085995adce40e4ec8faea972c5a6259f"
+        }
+      ],
+      "input_sha256": "9ea3dc8d96fa4a5785c340d4e7f271ab823b2226891d1d4c9f0e1a8812f6ffb4",
+      "ivf_sha256": "3a2b12fd15786a9cc7bc2013b79e4a423cabf47cebb988e5653d2dae3fc6a3c9",
+      "recon_sha256": "c02d5b1ca630e95c6a30406debc00a000df265637c26b5604600f548b70b93f6"
+    }
+  ],
+  "scope": "CPU deblock development smoke; fixed and adaptive blocks including fixed native1080 when selected; no CDEF/restoration or GPU runtime"
+}

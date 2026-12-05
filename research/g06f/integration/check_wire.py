@@ -74,7 +74,7 @@ def seq(b,geometry=(192,256)):
     for n,v in [(1,0),(1,1),(5,0),(12,0),(5,8 if hd else int(large)),*([(1,0)] if hd else []),(1,1),(4,0),(4,wb-1),(4,hb-1),(wb,w-1),(hb,h-1)]:r.expect(n,v)
     for i in range(18):r.expect(1,0)
     r.expect(2,0);r.expect(1,0);r.expect(1,0);r.tail()
-def hdr(b,qindex=128):
+def hdr(b,qindex=128,levels=(0,0,0,0,0)):
     r=Bits(b);r.expect(1,0);typ=r.read(2);ck(typ in (0,1),'frame type');r.expect(1,1)
     if typ:r.expect(1,1)
     r.expect(1,1);r.expect(1,0)
@@ -84,7 +84,7 @@ def hdr(b,qindex=128):
     r.expect(1,0)
     if typ:
         for n,v in [(1,0),(1,0),(2,0),(1,0)]:r.expect(n,v)
-    for n,v in [(1,1),(1,0),(1,0),(8,qindex),(1,0),(1,0),(1,0),(1,0),(1,0),(1,0),(6,0),(6,0),(3,0),(1,0),(1,0)]:r.expect(n,v)
+    for n,v in [(1,1),(1,0),(1,0),(8,qindex),(1,0),(1,0),(1,0),(1,0),(1,0),(1,0),(6,levels[0]),(6,levels[1]),*([(6,levels[2]),(6,levels[3])] if levels[0] or levels[1] else []),(3,levels[4]),(1,0),(1,0)]:r.expect(n,v)
     if typ:r.expect(1,0)
     r.expect(1,1)
     if typ:
@@ -223,10 +223,14 @@ def parse_tile(b,typ,dc_only,ref,index,inverse,geometry=(192,256),motion=False,v
     if directional and not typ:stats['intra_modes']=intra
     ck(e.count<=(510*(878 if typ and motion else 863) if geometry==(1920,1088) else (52680 if typ and motion else 51780) if geometry==(640,384) else 1020+48 if typ and dc_only else 10536 if typ and motion else 10356 if typ else 12000),'symbol cap')
     return bytes(out),vec,stats
-def parse(v,mode,inverse,geometry=(192,256),max_frames=4,radius=16,directional=False,qindex=128,half=False,adaptive=False,adaptive_inter=False):
+def parse(v,mode,inverse,geometry=(192,256),max_frames=4,radius=16,directional=False,qindex=128,half=False,adaptive=False,adaptive_inter=False,deblock_level=0,deblock_chroma=0,deblock_sharpness=0):
     ck(geometry in ((192,256),(640,384),(1920,1088),(1920,1080)),'geometry')
     edge=geometry==(1920,1080);internal=(1920,1088) if edge else geometry
     large=geometry==(640,384);hd=geometry in ((1920,1088),(1920,1080));W,H=geometry
+    if deblock_level or deblock_chroma or deblock_sharpness:
+        import deblock
+        levels=deblock.config(deblock_level,deblock_chroma,deblock_sharpness)
+    else:levels=(0,0,0,0,0)
     ck(not (large or hd) or mode in ('inter-ac','motion'),'large profile mode')
     ck(max_frames in (4,8) and (max_frames==4 or large),'frame bound')
     decode_rate=77856768 if hd else 10454400 if large else 5529600
@@ -243,7 +247,7 @@ def parse(v,mode,inverse,geometry=(192,256),max_frames=4,radius=16,directional=F
         ck([o[0] for o in obs]==([2,1,3,4] if t==0 else [2,3,4]),'OBU ordering')
         ck(obs[0][1]==b'','temporal delimiter')
         if t==0:seq(obs[1][1],geometry)
-        typ=hdr(obs[-2][1],qindex);ck(t or typ==0,'first key');ck(mode!='f01' or typ==0,'F01 all key')
+        typ=hdr(obs[-2][1],qindex,levels);ck(t or typ==0,'first key');ck(mode!='f01' or typ==0,'F01 all key')
         if typ:ck(all(s is not None for s in slots[:7]) and slots[0]==t-1,'reference slot')
         ref=decoded[slots[0]] if typ else None
         if (adaptive and not typ) or (adaptive_inter and typ):
@@ -271,10 +275,18 @@ def parse(v,mode,inverse,geometry=(192,256),max_frames=4,radius=16,directional=F
         pool=max(pool,len(active)+1);ck(pool<=(4 if large and max_frames==4 else 10),'buffer pool')
         if typ:slots[0]=t
         else:gen+=1;slots=[t]*8
+        if deblock_level and not edge:
+            rec=deblock.apply(rec,internal,stats.get("partitions"),deblock_level,deblock_chroma,deblock_sharpness)
         if edge:
             planes=[];off=0
             for scale in (1,2,2):
                 pw,ph=W//scale,H//scale;plane=rec[off:off+pw*ph];off+=pw*(1088//scale)
+                planes.append(plane)
+            shown=b"".join(planes)
+            if deblock_level:shown=deblock.apply(shown,geometry,None,deblock_level,deblock_chroma,deblock_sharpness)
+            planes=[];off=0
+            for scale in (1,2,2):
+                pw,ph=W//scale,H//scale;plane=shown[off:off+pw*ph];off+=pw*ph
                 planes.append(plane+plane[-pw:]*(8//scale))
             rec=b"".join(planes)
         decoded.append(rec);frames.append(dict(index=t,type=typ,slots=slots[:],generation=gen,reference_sha256=sha(ref) if typ else None,recon_sha256=sha(rec),stats=stats,packet_bytes=size,ratio=float(F(unc,compressed)),arrival=str(arrival),removal=str(removal),presentation=str(presentation),coeffs=vec))
