@@ -65,6 +65,7 @@ def stream(input_path,out_dir,geometry,gop,native,motion,cubin=None,batch=False,
     need(not adaptive_inter or (cubin is None and (not half or partition_motion) and geometry!=(1920,1080)),"adaptive inter requires aligned CPU GLOBALMV")
     need(not partition_motion or adaptive_inter,"partition motion requires adaptive inter")
     need(not tx_select or adaptive_inter,"TX select requires adaptive inter")
+    need(tx_select in (False,True,2) and not (tx_select==2 and deblock_level),"TX16 requires filter disabled until 16-grid filter integration")
     from deblock import config
     levels=config(deblock_level,deblock_chroma,deblock_sharpness)
     frame=geometry[0]*geometry[1]*3//2;size=input_path.stat().st_size
@@ -110,7 +111,7 @@ def stream(input_path,out_dir,geometry,gop,native,motion,cubin=None,batch=False,
                 number+=1
                 print("GOP",number,"frames",state.index,"/",count,flush=True)
             need(src.read(1)==b"" and state.index==count,"input changed")
-        report=dict(schema="gpu-av1-file-stream-v1",geometry=geometry,frames=count,groups=number,gop=gop,partition_motion=partition_motion,**({"tx_select":True} if tx_select else {}),deblock=levels,adaptive_inter=adaptive_inter,adaptive_partition=adaptive,half_pel=half,radius=radius,rd_zero=rd_zero,directional=directional,
+        report=dict(schema="gpu-av1-file-stream-v1",geometry=geometry,frames=count,groups=number,gop=gop,partition_motion=partition_motion,**({"tx_select":True,**({"tx16":True} if tx_select==2 else {})} if tx_select else {}),deblock=levels,adaptive_inter=adaptive_inter,adaptive_partition=adaptive,half_pel=half,radius=radius,rd_zero=rd_zero,directional=directional,
             input_sha256=ih.hexdigest(),ivf_sha256=vh.hexdigest(),recon_sha256=rh.hexdigest(),
             wall_ms=(time.perf_counter()-start)*1000,level=state.receipt(),
             target_bps=target_bps,scope="bounded closed GOP file stream, repeated sequence header, global 30fps IVF timestamps and conservative resource-availability model; not open-GOP/live")
@@ -124,12 +125,13 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--input",type=Path,required=True);p.add_argument("--out-dir",type=Path,required=True)
     p.add_argument("--geometry",choices=("640x384","1920x1080","1920x1088"),required=True)
-    p.add_argument("--deblock-level",type=int,choices=range(64),default=0);p.add_argument("--deblock-chroma",type=int,choices=range(64),default=0);p.add_argument("--deblock-sharpness",type=int,choices=range(8),default=0);p.add_argument("--tx-select",action="store_true");p.add_argument("--partition-motion",action="store_true");p.add_argument("--adaptive-inter",action="store_true");p.add_argument("--adaptive-partition",action="store_true");p.add_argument("--half-pel",action="store_true");p.add_argument("--qindex",type=int,choices=range(128,241,16),default=128);p.add_argument("--target-bps",type=int);p.add_argument("--directional-intra",action="store_true");p.add_argument("--rd-zero",action="store_true");p.add_argument("--radius",type=int,choices=(16,32),default=16);p.add_argument("--gop",type=int,default=4);p.add_argument("--gpu",action="store_true");p.add_argument("--gpu-residual",action="store_true")
+    p.add_argument("--deblock-level",type=int,choices=range(64),default=0);p.add_argument("--deblock-chroma",type=int,choices=range(64),default=0);p.add_argument("--deblock-sharpness",type=int,choices=range(8),default=0);p.add_argument("--tx-select",action="store_true");p.add_argument("--tx16",action="store_true");p.add_argument("--partition-motion",action="store_true");p.add_argument("--adaptive-inter",action="store_true");p.add_argument("--adaptive-partition",action="store_true");p.add_argument("--half-pel",action="store_true");p.add_argument("--qindex",type=int,choices=range(128,241,16),default=128);p.add_argument("--target-bps",type=int);p.add_argument("--directional-intra",action="store_true");p.add_argument("--rd-zero",action="store_true");p.add_argument("--radius",type=int,choices=(16,32),default=16);p.add_argument("--gop",type=int,default=4);p.add_argument("--gpu",action="store_true");p.add_argument("--gpu-residual",action="store_true")
     a=p.parse_args();geometry=tuple(map(int,a.geometry.split("x")))
     need(os.sched_getaffinity(0)=={0},"CPU0")
     need(not a.gpu_residual or a.gpu,"GPU residual requires GPU")
     need(not a.partition_motion or a.adaptive_inter,"partition motion requires adaptive inter")
-    need(not a.tx_select or a.adaptive_inter,"TX select requires adaptive inter")
+    need(not (a.tx_select or a.tx16) or a.adaptive_inter,"TX select requires adaptive inter")
+    need(not (a.tx16 and a.deblock_level),"TX16 requires filter disabled")
     need(not a.adaptive_partition or (not a.directional_intra and geometry!=(1920,1080)),"adaptive key partition requires aligned geometry and DC intra")
     need(not a.adaptive_inter or (not a.gpu and (not a.half_pel or a.partition_motion) and geometry!=(1920,1080)),"adaptive inter requires aligned CPU GLOBALMV")
     from deblock import config
@@ -139,6 +141,6 @@ def main():
         lib,motion,cubin=build(Path(b)/"build",a.gpu,a.gpu_residual)
         internal=(1920,1088) if geometry==(1920,1080) else geometry
         native=NativeCPU(lib,internal,max_frames=PROFILES[geometry][3],qindex=a.qindex)
-        print(json.dumps(stream(a.input,a.out_dir,geometry,a.gop,native,motion,cubin,a.gpu_residual,a.radius,a.rd_zero,a.directional_intra,a.target_bps,a.half_pel,a.adaptive_partition,a.adaptive_inter,a.deblock_level,a.deblock_chroma,a.deblock_sharpness,a.partition_motion,a.tx_select)),flush=True)
+        print(json.dumps(stream(a.input,a.out_dir,geometry,a.gop,native,motion,cubin,a.gpu_residual,a.radius,a.rd_zero,a.directional_intra,a.target_bps,a.half_pel,a.adaptive_partition,a.adaptive_inter,a.deblock_level,a.deblock_chroma,a.deblock_sharpness,a.partition_motion,2 if a.tx16 else a.tx_select)),flush=True)
     signal.setitimer(signal.ITIMER_REAL,0)
 if __name__=="__main__":main()

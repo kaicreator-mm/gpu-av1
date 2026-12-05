@@ -37,6 +37,7 @@ def execute(raw,keys,native,motion_lib,cubin=None,fast=True,compact=True,batch=F
     need(not adaptive_inter or (cubin is None and (not half or partition_motion) and visible_geometry!=(1920,1080)),"adaptive inter requires aligned CPU GLOBALMV")
     need(not partition_motion or adaptive_inter,"partition motion requires adaptive inter")
     need(not tx_select or adaptive_inter,"TX select requires adaptive inter")
+    need(tx_select in (False,True,2) and not (tx_select==2 and deblock_level),"TX16 requires filter disabled until 16-grid filter integration")
     from deblock import config
     config(deblock_level,deblock_chroma,deblock_sharpness)
     t=time.perf_counter();session=None
@@ -60,7 +61,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--input",required=True,type=Path);p.add_argument("--out-dir",required=True,type=Path)
     p.add_argument("--geometry",choices=("640x384","1920x1088","1920x1080"),required=True)
-    p.add_argument("--deblock-level",type=int,choices=range(64),default=0);p.add_argument("--deblock-chroma",type=int,choices=range(64),default=0);p.add_argument("--deblock-sharpness",type=int,choices=range(8),default=0);p.add_argument("--tx-select",action="store_true");p.add_argument("--partition-motion",action="store_true");p.add_argument("--adaptive-inter",action="store_true");p.add_argument("--adaptive-partition",action="store_true");p.add_argument("--half-pel",action="store_true");p.add_argument("--qindex",type=int,choices=range(128,241,16),default=128);p.add_argument("--directional-intra",action="store_true");p.add_argument("--rd-zero",action="store_true");p.add_argument("--radius",type=int,choices=(16,32),default=16);p.add_argument("--keys",default="0");p.add_argument("--gpu",action="store_true")
+    p.add_argument("--deblock-level",type=int,choices=range(64),default=0);p.add_argument("--deblock-chroma",type=int,choices=range(64),default=0);p.add_argument("--deblock-sharpness",type=int,choices=range(8),default=0);p.add_argument("--tx-select",action="store_true");p.add_argument("--tx16",action="store_true");p.add_argument("--partition-motion",action="store_true");p.add_argument("--adaptive-inter",action="store_true");p.add_argument("--adaptive-partition",action="store_true");p.add_argument("--half-pel",action="store_true");p.add_argument("--qindex",type=int,choices=range(128,241,16),default=128);p.add_argument("--directional-intra",action="store_true");p.add_argument("--rd-zero",action="store_true");p.add_argument("--radius",type=int,choices=(16,32),default=16);p.add_argument("--keys",default="0");p.add_argument("--gpu",action="store_true")
     p.add_argument("--legacy-anchor",action="store_true");p.add_argument("--gpu-residual",action="store_true")
     a=p.parse_args();geom=tuple(map(int,a.geometry.split("x")));nmax=PROFILES[geom][3]
     frame=geom[0]*geom[1]*3//2;size=a.input.stat().st_size
@@ -70,7 +71,8 @@ def main():
     need(os.sched_getaffinity(0)=={0},"pin CPU0")
     need(not a.gpu_residual or (a.gpu and not a.legacy_anchor),"GPU residual requires GPU fast path")
     need(not a.partition_motion or a.adaptive_inter,"partition motion requires adaptive inter")
-    need(not a.tx_select or a.adaptive_inter,"TX select requires adaptive inter")
+    need(not (a.tx_select or a.tx16) or a.adaptive_inter,"TX select requires adaptive inter")
+    need(not (a.tx16 and a.deblock_level),"TX16 requires filter disabled")
     need(not a.adaptive_partition or (not a.directional_intra and geom!=(1920,1080)),"adaptive key partition requires aligned geometry and DC intra")
     need(not a.adaptive_inter or (not a.gpu and (not a.half_pel or a.partition_motion) and geom!=(1920,1080)),"adaptive inter requires aligned CPU GLOBALMV")
     from deblock import config
@@ -81,9 +83,9 @@ def main():
     native,motion,cubin=build(d/"build",a.gpu,a.gpu_residual)
     raw=a.input.read_bytes();need(len(raw)==size,"input changed")
     internal=(1920,1088) if geom==(1920,1080) else geom
-    v,y,l,metrics=execute(raw,keys,NativeCPU(native,internal,max_frames=nmax,qindex=a.qindex),motion,cubin,not a.legacy_anchor,batch=a.gpu_residual,visible_geometry=geom,radius=a.radius,rd_zero=a.rd_zero,directional=a.directional_intra,half=a.half_pel,adaptive=a.adaptive_partition,adaptive_inter=a.adaptive_inter,deblock_level=a.deblock_level,deblock_chroma=a.deblock_chroma,deblock_sharpness=a.deblock_sharpness,partition_motion=a.partition_motion,tx_select=a.tx_select)
+    v,y,l,metrics=execute(raw,keys,NativeCPU(native,internal,max_frames=nmax,qindex=a.qindex),motion,cubin,not a.legacy_anchor,batch=a.gpu_residual,visible_geometry=geom,radius=a.radius,rd_zero=a.rd_zero,directional=a.directional_intra,half=a.half_pel,adaptive=a.adaptive_partition,adaptive_inter=a.adaptive_inter,deblock_level=a.deblock_level,deblock_chroma=a.deblock_chroma,deblock_sharpness=a.deblock_sharpness,partition_motion=a.partition_motion,tx_select=2 if a.tx16 else a.tx_select)
     after=guard.gpu_snapshot(require_idle=False) if a.gpu else None
-    report=dict(partition_motion=a.partition_motion,**({"tx_select":True} if a.tx_select else {}),deblock=[a.deblock_level,a.deblock_chroma,a.deblock_sharpness],adaptive_inter=a.adaptive_inter,adaptive_partition=a.adaptive_partition,half_pel=a.half_pel,qindex=a.qindex,directional=a.directional_intra,rd_zero=a.rd_zero,geometry=geom,keys=keys,frames=size//frame,input_sha256=sha(raw),ivf_sha256=sha(v),recon_sha256=sha(y),
+    report=dict(partition_motion=a.partition_motion,**({"tx_select":True,**({"tx16":True} if a.tx16 else {})} if a.tx_select or a.tx16 else {}),deblock=[a.deblock_level,a.deblock_chroma,a.deblock_sharpness],adaptive_inter=a.adaptive_inter,adaptive_partition=a.adaptive_partition,half_pel=a.half_pel,qindex=a.qindex,directional=a.directional_intra,rd_zero=a.rd_zero,geometry=geom,keys=keys,frames=size//frame,input_sha256=sha(raw),ivf_sha256=sha(v),recon_sha256=sha(y),
                 bytes=len(v),level=l["level"],metrics=metrics,before=before,after=after,scope=scope)
     # Publish only after complete encode and successful device cleanup.
     (d/"output.ivf").write_bytes(v);(d/"recon.yuv").write_bytes(y)

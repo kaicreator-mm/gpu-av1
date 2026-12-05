@@ -1,0 +1,59 @@
+{
+  "base": "2ee557b31458ed92a29d21e52b3555fd094ca8de",
+  "jobs": {
+    "build": "job_01M944NS0Z00R7BZMRT9G167H7",
+    "legacy_smoke": "job_01M944V6MT00V8GCT66S7CFGWY",
+    "legacy_units": "job_01M944REQ100A659S2YZD0N943",
+    "new_units": "job_01M944Q6AR008VT99TPD2BZ7C5",
+    "smoke": "job_01M944R2WV005RRPCD47YB3XWT"
+  },
+  "legacy_tx32_deblock_byte_identical": true,
+  "limits": [
+    "No 16-grid filter",
+    "No independent intra TX or TX8",
+    "No physical GPU",
+    "No native1080 adaptive partial edge",
+    "No separate stream CLI execution",
+    "Actual fixture selects 64 prediction leaves; 32-root syntax covered in unit test",
+    "Bounded portfolio, no exhaustive split masks",
+    "No real-video speed/quality claim"
+  ],
+  "native_compile": true,
+  "ptx": {
+    "arch": "sm70",
+    "bytes": 445147,
+    "sha256": "e2285fb4573ce1a8501ee01d80750581945aef797266c33ffa2572d6649e4a55"
+  },
+  "scope": "aligned CPU inter luma two-level TX tree; bounded portfolio",
+  "smoke": {
+    "bytes": 1571,
+    "dual_decoder_exact": true,
+    "geometry": [
+      640,
+      384
+    ],
+    "input_sha256": "252e0fda8d56f66ae28404b8e3c7934128fc05d0cd696a005d3b1c44db071f70",
+    "ivf_sha256": "f31dfc61de14dbef210926e99b305cd517544da46ccaf80f82840c4d6e4ba4ed",
+    "mixed_depth": 20,
+    "prediction32": 0,
+    "qindex": 160,
+    "recon_sha256": "774c3bb9b401e4562beecaac07af0c0cd5cf6f7e3db346e17ce0a4ebcc070133",
+    "trees": 40,
+    "tx16": 400
+  },
+  "smoke_report_sha256": "b0722f23ab91c299c53b72869f8fbdad6a4bb22dbee2b5662d727ea5f775d396",
+  "syntax": true,
+  "units": {
+    "deblock": 7,
+    "fractional_batch": 4,
+    "inter_partition": 6,
+    "key_partition": 7,
+    "native_deblock": 7,
+    "partition_half": 4,
+    "partition_motion": 5,
+    "subpel": 10,
+    "total": 58,
+    "tx16": 4,
+    "tx_select": 4
+  }
+}

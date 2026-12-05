@@ -98,3 +98,26 @@ filtered LAST consumption before the next frame's own deblocking.
     taskset -c 0 python3 research/g06i/test_tx_select.py --deblock --out /path/fresh --bin-dir /path/pinned-decoders
 
 This is not yet a general smaller/mixed-depth transform edge implementation.
+
+### Independent two-level inter luma TX trees
+
+Use `--adaptive-inter --tx16` on aligned CPU geometries with deblock disabled.
+This is an opt-in extension of TX_MODE_SELECT; `--tx-select` preserves
+the earlier TX64/TX32 behavior. Prediction and motion use the existing
+32-pixel cells; the new transform-size and coefficient context grid uses
+16-pixel cells. The tree supports TX64, TX32 and TX16, including mixed
+depth. For a 64 prediction leaf the bounded RD portfolio considers the
+unsplit root, four TX32, all TX16 and each of four single-quadrant
+refinements; for a 32 prediction leaf it compares TX32 with four TX16.
+Each candidate is scored with actual tree signaling and sequential
+coefficient contexts. DCT_DCT only, sparse coefficient prefix retained.
+The native inverse and projection for TX16 are reused.
+No exhaustive split-mask search, no independent intra TX, no TX8,
+no 16-grid deblock integration, and no physical GPU qualification.
+The new mode rejects nonzero deblock until the finer edge map is supported.
+
+    taskset -c 0 python3 research/g06i/test_tx16.py --native /path/native.so
+    taskset -c 0 python3 research/g06i/test_tx16.py --out /path/fresh --bin-dir /path/pinned-decoders
+
+The synthetic 640x384 fixture actually selects 400 TX16 leaves and 20
+mixed-depth trees, with exact reconstruction in both pinned decoders.

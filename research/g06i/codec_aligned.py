@@ -58,6 +58,7 @@ def encode(raw,keys,native,motion,visible_geometry=None,directional=False,adapti
     need(not adaptive_inter or (not edge and (not motion.half or partition_motion) and motion.search_provider is None),"adaptive inter requires aligned CPU GLOBALMV")
     need(not partition_motion or adaptive_inter,"partition motion requires adaptive inter")
     need(not tx_select or adaptive_inter,"TX select requires adaptive inter")
+    need(tx_select in (False,True,2) and not (tx_select==2 and deblock_level),"TX16 requires filter disabled until 16-grid filter integration")
     w,h=geometry;frame=w*h*3//2;max_frames=PROFILES[geometry][3]
     need(type(raw) is bytes and len(raw)%frame==0 and 2<=len(raw)//frame<=max_frames,"frame count")
     n=len(raw)//frame

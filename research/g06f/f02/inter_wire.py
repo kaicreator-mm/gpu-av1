@@ -36,7 +36,7 @@ def inter_header(qindex=128,levels=(0,0,0,0,0),tx_select=False):
                ("base_q_idx",8,qindex),("delta_coded_YDc",1,0),("delta_coded_UDc",1,0),
                ("delta_coded_UAc",1,0),("using_qmatrix",1,0),("segmentation_enabled",1,0),
                ("delta_q_present",1,0),*prior.filter_fields(levels),
-               ("tx_mode_select",1,int(tx_select)),("reference_select",1,0),("reduced_tx_set",1,1)]
+               ("tx_mode_select",1,int(bool(tx_select))),("reference_select",1,0),("reduced_tx_set",1,1)]
     fields += [(f"is_global[{i}]",1,0) for i in range(7)]
     for name,n,v in fields: b.put(name,n,v)
     return prior.obu(3,b.finish(160)),b.ledger
