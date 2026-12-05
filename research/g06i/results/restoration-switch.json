@@ -1,0 +1,116 @@
+{
+  "base": "0ed1555f5559cff8112b004de1d5199d3dc99c9a",
+  "cumulative_units": 99,
+  "jobs": {
+    "build": "job_01M9497CXH00B95G76BVA1DPGT",
+    "default": "job_01M949ES3D00Q98V9HF2F2ZFQB",
+    "mixed": "job_01M949E8XE00FTERW8H4AYDH41",
+    "regression": "job_01M949918100YDJWJXR2X2337Y",
+    "units": "job_01M949895X00KT03HRM18HQ841"
+  },
+  "limits": [
+    "Luma-only bounded greedy portfolio",
+    "Default sample no SGR chosen; mixed sample test-only lambda=1",
+    "No chroma RD, exhaustive coefficients, or temporal optimization",
+    "Closed GOP stream API not standalone CLI",
+    "No physical GPU/native1080 adaptive partial edge/real-video quality or speed claim"
+  ],
+  "native_compile": true,
+  "new_units": 4,
+  "other_affected_units": 45,
+  "prior_attempts": [
+    "Default fixture lacked actual SGR selection; low-lambda controlled fixture covers all three types.",
+    "Initial stream fixture gop=2 rejected by existing gop>=3; corrected gop=3 for two-frame input."
+  ],
+  "prior_units": 95,
+  "ptx": {
+    "arch": "sm70",
+    "bytes": 445147,
+    "sha256": "e2285fb4573ce1a8501ee01d80750581945aef797266c33ffa2572d6649e4a55"
+  },
+  "rerun_auto_units": 9,
+  "scope": "aligned adaptive CPU luma switchable NONE/Wiener/SGR causal bounded per-unit RD",
+  "smokes": {
+    "default": {
+      "report": {
+        "bytes": 5743,
+        "dual_decoder_exact": true,
+        "filtered_last_verified": true,
+        "frames": 2,
+        "geometry": [
+          640,
+          384
+        ],
+        "input_sha256": "af4209e24a1f61735e3c0ab50f001c37c964e6f780ee559d4d498c49bfca0d88",
+        "ivf_sha256": "b117c35678b577e3b19c1799ed5734f98418c38817d2ae1283f48680c7588fdc",
+        "mode": "switchable",
+        "qindex": 160,
+        "rd_lambda": 384.400826446281,
+        "recon_sha256": "058bcc1593007f2a31d3d8df06b1ea511a96368cff359ac265e85525829cc612",
+        "stream_exact": true,
+        "unit_counts": [
+          {
+            "('sgr', 0, -24, 32)": 0,
+            "('sgr', 10, 0, 32)": 0,
+            "('sgr', 14, -32, 95)": 0,
+            "(0, 0, 0, 0, 0, 8)": 0,
+            "(0, 0, 8, 0, 0, 8)": 0,
+            "(2, -6, 12, 3, -7, 15)": 1,
+            "None": 59
+          },
+          {
+            "('sgr', 0, -24, 32)": 0,
+            "('sgr', 10, 0, 32)": 0,
+            "('sgr', 14, -32, 95)": 0,
+            "(0, 0, 0, 0, 0, 8)": 0,
+            "(0, 0, 8, 0, 0, 8)": 0,
+            "(2, -6, 12, 3, -7, 15)": 0,
+            "None": 60
+          }
+        ]
+      },
+      "report_sha256": "122183a7a9c0769ee5e036d332ebec9512253579849c11ff4a9855024d94be15"
+    },
+    "mixed": {
+      "report": {
+        "bytes": 5995,
+        "dual_decoder_exact": true,
+        "filtered_last_verified": true,
+        "frames": 2,
+        "geometry": [
+          640,
+          384
+        ],
+        "input_sha256": "1aec559937e78c309ca072f105cb451a588edf4488eb92ebf9bc49d578fbc5e5",
+        "ivf_sha256": "1b1ec51a595b21c4bc1f8ef4d7152e8984d38b629758dc0f6cc990f6b38b6973",
+        "mode": "switchable",
+        "qindex": 160,
+        "rd_lambda": 1.0,
+        "recon_sha256": "17b788de56a7b16c398d325215a5d6c319fa773131ac1078f775aa566dc25872",
+        "stream_exact": true,
+        "unit_counts": [
+          {
+            "('sgr', 0, -24, 32)": 14,
+            "('sgr', 10, 0, 32)": 22,
+            "('sgr', 14, -32, 95)": 0,
+            "(0, 0, 0, 0, 0, 8)": 1,
+            "(0, 0, 8, 0, 0, 8)": 13,
+            "(2, -6, 12, 3, -7, 15)": 4,
+            "None": 6
+          },
+          {
+            "('sgr', 0, -24, 32)": 0,
+            "('sgr', 10, 0, 32)": 20,
+            "('sgr', 14, -32, 95)": 0,
+            "(0, 0, 0, 0, 0, 8)": 0,
+            "(0, 0, 8, 0, 0, 8)": 0,
+            "(2, -6, 12, 3, -7, 15)": 20,
+            "None": 20
+          }
+        ]
+      },
+      "report_sha256": "fff33c0d0e601039a14bae5c6c46863648ad96a05c99f08bd31663e7ba02e2a3"
+    }
+  },
+  "syntax": true
+}

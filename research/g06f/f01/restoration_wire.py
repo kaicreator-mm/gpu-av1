@@ -23,7 +23,7 @@ def config(tap):
             need(not 10<=ep<=13 or x0==0,"inactive radius-two coefficient")
             need(ep<14 or x1==95,"inactive radius-one coefficient")
         return tuple(tap)
-    if tap=="auto":return tap
+    if tap in ("auto","switchable"):return tap
     if isinstance(tap,(tuple,list)) and len(tap)==18:
         planes=tuple(config(tap[i:i+6]) for i in (0,6,12))
         need(all(p[0]==p[3]==0 for p in planes[1:]),"chroma outer taps must be zero")
@@ -83,35 +83,39 @@ def read_signed(e,low,high,k,r):
 def is_yuv(tap):return isinstance(tap,(tuple,list)) and len(tap)==18
 def initial():return [list(MID),list(MID)]
 def frame_refs(tap):
+    if tap=="switchable":return [initial(),[-32,31]]
     if is_sgr(tap):return [-32,31]
     return [initial() for _ in range(3)] if is_yuv(tap) else initial()
 def symbol_budget(tap):return (192 if is_yuv(tap) else 64) if tap is not None else 0
-def write_sgr(add,refs,tap):
+def write_sgr(add,refs,tap,flag=True):
     ep,x0,x1=sgr_values(tap)
-    add("use_sgrproj",1,SGR_CDF)
+    if flag:add("use_sgrproj",1,SGR_CDF)
     for b in literal(ep,4):add("lr_sgr_set_bit",b,UNIFORM)
     for i,(scale,v,lo,hi) in enumerate(((SGR_R2_SCALE[ep],x0,-96,32),(SGR_R1_SCALE[ep],x1,-32,96))):
         if scale:
             for b in signed_bits(lo,hi,4,refs[i],v):add("lr_sgr_xqd_bit",b,UNIFORM)
         refs[i]=v
-def read_sgr(e,refs,tap):
-    need(e.read(SGR_CDF)==1,"SGR unit enabled")
+def read_sgr(e,refs,tap,flag=True):
+    if flag:need(e.read(SGR_CDF)==1,"SGR unit enabled")
     ep=read_literal(e,4)
     x0=read_signed(e,-96,32,4,refs[0]) if SGR_R2_SCALE[ep] else 0
     x1=read_signed(e,-32,96,4,refs[1]) if SGR_R1_SCALE[ep] else min(95,128-x0)
-    need((ep,x0,x1)==sgr_values(tap),"SGR profile")
+    choice=("sgr",ep,x0,x1)
+    if tap!="switchable":need((ep,x0,x1)==sgr_values(tap),"SGR profile")
     refs[:]=[x0,x1]
+    return choice
 def write_frame_unit(add,refs,tap):
     if is_sgr(tap):return write_sgr(add,refs,tap)
     if not is_yuv(tap):return write_unit(add,refs,tap)
     for p in range(3):write_unit(add,refs[p],tap[p*6:p*6+6],p!=0)
 def read_frame_unit(e,refs,tap):
+    if tap=="switchable":return read_switchable(e,refs)
     if is_sgr(tap):return read_sgr(e,refs,tap)
     if not is_yuv(tap):return read_unit(e,refs,tap)
     for p in range(3):read_unit(e,refs[p],tap[p*6:p*6+6],p!=0)
-def write_unit(add,refs,tap,chroma=False):
+def write_unit(add,refs,tap,chroma=False,flag=True):
     # Pass order: vertical, horizontal.
-    add("use_wiener",int(tap is not None),CDF)
+    if flag:add("use_wiener",int(tap is not None),CDF)
     if tap is None:return
     for p,values in enumerate(taps(tap)):
         for j,v in enumerate(values):
@@ -120,9 +124,9 @@ def write_unit(add,refs,tap,chroma=False):
             for b in signed_bits(MIN[j],MAX[j]+1,K[j],refs[p][j],v):
                 add("lr_wiener_bit",b,UNIFORM)
             refs[p][j]=v
-def read_unit(e,refs,tap,chroma=False):
-    if tap=="auto":
-        if not e.read(CDF):return None
+def read_unit(e,refs,tap,chroma=False,flag=True):
+    if tap in ("auto","switchable"):
+        if flag and not e.read(CDF):return None
         values=[]
         for p in range(2):
             for j in range(3):
@@ -143,3 +147,24 @@ def read_unit(e,refs,tap,chroma=False):
 # The auto encoder uses these full six-coefficient profiles; decoder
 # consumes actual unit syntax and checks the admitted profile.
 PORTFOLIO=(None,(0,0,0,0,0,8),(0,0,8,0,0,8),(2,-6,12,3,-7,15))
+
+SWITCH_CDF=(9413,22581,32768)
+SWITCH_PORTFOLIO=PORTFOLIO+(("sgr",10,0,32),("sgr",0,-24,32),("sgr",14,-32,95))
+def palette(mode):
+    need(mode in ("auto","switchable"),"restoration selection profile")
+    return SWITCH_PORTFOLIO if mode=="switchable" else PORTFOLIO
+def write_switchable(add,refs,choice):
+    need(choice in SWITCH_PORTFOLIO,"switchable portfolio")
+    typ=0 if choice is None else 2 if is_sgr(choice) else 1
+    add("restoration_type",typ,SWITCH_CDF)
+    if typ==1:write_unit(add,refs[0],choice,flag=False)
+    elif typ==2:write_sgr(add,refs[1],choice,flag=False)
+def read_switchable(e,refs):
+    typ=e.read(SWITCH_CDF)
+    if typ==0:return None
+    choice=read_unit(e,refs[0],"switchable",flag=False) if typ==1 else read_sgr(e,refs[1],"switchable",flag=False)
+    need(choice in SWITCH_PORTFOLIO,"switchable palette")
+    return choice
+def write_selected(add,refs,choice,mode):
+    if mode=="switchable":write_switchable(add,refs,choice)
+    else:write_unit(add,refs,choice)

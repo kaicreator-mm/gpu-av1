@@ -97,7 +97,7 @@ def hdr(b,qindex=128,levels=(0,0,0,0,0),tx_select=False,cdef=None,return_cdef=Fa
     if restoration is not None:
         from restoration_wire import is_yuv,is_sgr
         uv=2 if is_yuv(restoration) else 0
-        for n,v in ((2,3 if is_sgr(restoration) else 2),(2,uv),(2,uv),(1,0)):r.expect(n,v)
+        for n,v in ((2,1 if restoration=="switchable" else 3 if is_sgr(restoration) else 2),(2,uv),(2,uv),(1,0)):r.expect(n,v)
         if uv:r.expect(1,1)
     r.expect(1,int(bool(tx_select and typ)))
     if typ:r.expect(1,0)
@@ -302,7 +302,7 @@ def parse(v,mode,inverse,geometry=(192,256),max_frames=4,radius=16,directional=F
             stats["cdef_params"]=selected_cdef
         if restoration is not None:
             import restoration as lr
-            rec=lr.apply_units(rec,geometry,stats["restoration_units"],pre_cdef) if restoration=="auto" else lr.apply(rec,geometry,restoration,pre_cdef)
+            rec=lr.apply_units(rec,geometry,stats["restoration_units"],pre_cdef,restoration) if restoration in ("auto","switchable") else lr.apply(rec,geometry,restoration,pre_cdef)
         if edge:
             planes=[];off=0
             for scale in (1,2,2):

@@ -53,7 +53,7 @@ def restoration_fields(tap):
     from restoration_wire import config,is_yuv,is_sgr
     config(tap)
     uv=2 if is_yuv(tap) else 0
-    return [("lr_type_y",2,3 if is_sgr(tap) else 2),("lr_type_u",2,uv),("lr_type_v",2,uv),("lr_unit_shift",1,0)]+([("lr_uv_shift",1,1)] if uv else [])
+    return [("lr_type_y",2,1 if tap=="switchable" else 3 if is_sgr(tap) else 2),("lr_type_u",2,uv),("lr_type_v",2,uv),("lr_unit_shift",1,0)]+([("lr_uv_shift",1,1)] if uv else [])
 def header(qindex=128,levels=(0,0,0,0,0),cdef=None,restoration=None):
     need(type(qindex) is int and 121<=qindex<=255,"qctx3 qindex")
     b=Bits()

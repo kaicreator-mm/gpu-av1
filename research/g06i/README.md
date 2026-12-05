@@ -296,3 +296,27 @@ All 16 sets are covered by native/scalar tests; actual 640x384
 three-frame dual-decoder and stream checks cover sets 0 and 14
 in addition to the prior set 10. Fixed luma parameters only.
 Switchable RD, chroma SGR and GPU execution remain unimplemented.
+
+#### Switchable restoration RD
+
+Use `--restoration-auto` for luma restoration with normative
+RESTORE_SWITCHABLE frame type and per-unit NONE/WIENER/SGRPROJ
+ternary syntax. The seven-entry bounded portfolio contains NONE,
+three Wiener kernels, radius-one, radius-two and dual-radius SGR.
+The existing causal RD selector estimates syntax cost from the
+actual static CDF and reference-differential coefficients; Wiener
+and SGR reference states are independent and only the selected
+family is advanced. Reuses immutable native filter outputs,
+stripe context, deferred entropy and independent parser composition.
+The old `--wiener-auto` remains a separate profile.
+
+    taskset -c 0 python3 research/g06i/test_restoration_auto.py --switchable --out /path/fresh --bin-dir /path/pinned-decoders
+    taskset -c 0 python3 research/g06i/test_restoration_auto.py --switchable --test-lambda 1 --out /path/fresh2 --bin-dir /path/pinned-decoders
+
+The default Q160 two-frame fixture selects 119 NONE and one Wiener
+unit; a controlled low-lambda fixture selects 26 NONE, 38 Wiener
+and 56 SGR units without injecting decisions. Both streams match
+both standard decoders and the file-stream API. The low lambda is
+test-only, not a new production default or real-video performance
+result. The bounded portfolio is luma-only; chroma RD, exhaustive
+coefficient optimization, standalone CLI and GPU remain unqualified.
