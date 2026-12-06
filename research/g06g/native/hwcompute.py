@@ -37,7 +37,10 @@ class Variant:
     priority:int=0
 
 BYTE_SSE=Operation("av1.byte_sse",(16,32,64),"exact sum of squared differences of two n*n uint8 planes")
+PROJECT_AC=Operation("av1.project_ac",(16,32,64),"exact sequential 15-basis integer projection")
 VARIANTS=(
+    Variant("cpu.scalar.project_ac",PROJECT_AC.id,"project_ac",(),"bit_exact","reference"),
+    Variant("cpu.avx2.project_ac",PROJECT_AC.id,"project_ac_avx2",("avx2",),"bit_exact","host_candidate",1),
     Variant("cpu.scalar.byte_sse",BYTE_SSE.id,"byte_sse",(),"bit_exact","reference"),
     Variant("cpu.avx2.byte_sse",BYTE_SSE.id,"byte_sse_avx2",("avx2",),"bit_exact","host_candidate",1),
 )
@@ -67,7 +70,7 @@ class Registry:
             if v.id==mode:return v,"explicit_isa_candidate"
         raise RuntimeError("requested exact ISA variant unavailable")
 
-REGISTRY=Registry((BYTE_SSE,),VARIANTS)
+REGISTRY=Registry((BYTE_SSE,PROJECT_AC),VARIANTS)
 
 def discover_cpu(native):
     # CPUID and OS-enabled AVX state are checked by the same binary that
@@ -95,4 +98,5 @@ def discover_cpu(native):
 
 def select(operation,profile,mode):
     if mode=="avx2" and operation==BYTE_SSE:mode="cpu.avx2.byte_sse"
+    if mode=="avx2" and operation==PROJECT_AC:mode="cpu.avx2.project_ac"
     return REGISTRY.select(operation,profile,mode)

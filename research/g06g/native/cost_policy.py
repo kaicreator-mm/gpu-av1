@@ -17,7 +17,7 @@ def identity(native):
     return json.loads(json.dumps(dict(version=VERSION,kind="real_cpu_process",cpu_model=cpu_model,
         profile=native.hw_profile.report(),binary=sha256(Path(native.lib._name).read_bytes()).hexdigest(),
         sources={p.name:sha256(p.read_bytes()).hexdigest() for p in paths},qindex=native.qindex,
-        geometry=native.geometry,sse=native.hw_variant.id,python=platform.python_version(),
+        geometry=native.geometry,sse=native.hw_variant.id,projection=native.hw_projection_variant.id,python=platform.python_version(),
         os=platform.release(),omp_threads=os.environ.get("OMP_NUM_THREADS"),
         omp_bind=os.environ.get("OMP_PROC_BIND"),omp_places=os.environ.get("OMP_PLACES"))))
 

@@ -59,7 +59,7 @@ def execute(raw,keys,native,motion_lib,cubin=None,fast=True,compact=True,batch=F
     previous_affinity=os.sched_getaffinity(0)
     if workers!="1":need(0 in previous_affinity and set(native.hw_profile.affinity)<=previous_affinity,"worker admission affinity changed")
     hw_report=getattr(native,"hardware_report",None)
-    hw_enabled=getattr(native,"hw_mode","reference")!="reference" or getattr(native,"hw_measure",False)
+    hw_enabled=getattr(native,"hw_mode","reference")!="reference" or getattr(native,"hw_measure",False) or os.environ.get("GPU_AV1_CPU_PROJECTION","reference")!="reference"
     hw_before=hw_report() if hw_enabled else None
     try:
         if schedule=="1":

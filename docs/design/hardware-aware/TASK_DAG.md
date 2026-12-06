@@ -140,3 +140,7 @@ Evidence: research/g06i/results/hw-r2-slice08.json. AC host integration passes, 
 - S09 host PASS: cumulative current host integration and exact ledger/IVF/reconstruction against CPU, fresh independent decoders, resource and cleanup tests, unchanged SM70 PTX.
 
 Evidence: research/g06i/results/hw-r2-slice09.json with cumulative receipt hashes. S09 host PASSED; S09 physical PENDING, S09 overall in progress. Offline A-stage implementation admitted by original gate; physical A qualification and default promotion remain blocked. Existing algorithms and default strategies preserved.
+
+## HW-R2 slice 10: A01 scoped CPU SIMD specialization
+
+A01 host scoped pass: exact AVX2 sequential AC projection and fused anchor consumption, 5880 real codec calls, local ABBA 2.21x/3.25x/3.38x TX16/32/64, exact ledger/IVF/reconstruction and fresh dual decoders. Existing reference remains default. Whole-encode single-run timings are not comparable because reference captured snapshots. Evidence: research/g06i/results/hw-r2-slice10.json. Next A02 offline size-specialized SM70 inverse/recon; physical S09/A qualification remains blocked.

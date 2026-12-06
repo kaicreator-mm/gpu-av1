@@ -30,7 +30,7 @@ class NativeCPU:
                 os.environ.get("OMP_NUM_THREADS")=="1" and os.environ.get("OMP_PROC_BIND")=="false"),
                 "native research CPU affinity requires CPU0 or explicit single-threaded worker mode")
         self.lib=C.CDLL(str(Path(library).resolve()))
-        from hwcompute import BYTE_SSE,discover_cpu,select
+        from hwcompute import BYTE_SSE,PROJECT_AC,discover_cpu,select
         mode=hardware_mode if hardware_mode is not None else os.environ.get("GPU_AV1_HW_MODE","reference")
         self.hw_profile=discover_cpu(self.lib)
         self.hw_variant,self.hw_reason=select(BYTE_SSE,self.hw_profile,mode)
@@ -44,7 +44,11 @@ class NativeCPU:
         self.inverse.argtypes=[C.c_void_p,C.c_void_p,C.c_uint,C.c_int];self.inverse.restype=C.c_int
         self.choose=self.lib.choose_dc
         self.choose.argtypes=[I,P,I,P,P];self.choose.restype=C.c_int
-        self.project=self.lib.project_ac
+        projection=os.environ.get("GPU_AV1_CPU_PROJECTION","reference")
+        require(projection in ("reference","avx2"),"projection strategy")
+        self.hw_projection_variant,self.hw_projection_reason=select(PROJECT_AC,self.hw_profile,projection)
+        self.projection_suffix="_avx2" if projection=="avx2" else ""
+        self.project=getattr(self.lib,self.hw_projection_variant.symbol)
         self.project.argtypes=[I,P,P,P,C.POINTER(L),P];self.project.restype=C.c_int
         self.error=self.lib.block_sse
         self.error.argtypes=[I,P,P,C.POINTER(L)];self.error.restype=C.c_int
@@ -206,7 +210,7 @@ class NativeCPU:
             and type(r) is int and r==dc.dc(q,n,self.qindex) for r,q in pairs),"inter anchor candidate domain")
         fn=getattr(self,"_inter_anchor",None)
         if fn is None:
-            fn=self.lib.inter_anchor
+            fn=getattr(self.lib,"inter_anchor"+self.projection_suffix)
             fn.argtypes=[I,C.c_void_p,C.c_void_p,P,I,P,C.POINTER(L),P,C.POINTER(L),C.c_void_p,P]
             fn.restype=C.c_int;self._inter_anchor=fn
         a=bytes(src);b=bytes(pred);rec=C.create_string_buffer(n*n)
@@ -226,7 +230,7 @@ class NativeCPU:
             require(0<=pred<=255 and candidates is None,"intra anchor profile")
             fn=getattr(self,"_intra_anchor",None)
             if fn is None:
-                fn=self.lib.intra_anchor
+                fn=getattr(self.lib,"intra_anchor"+self.projection_suffix)
                 fn.argtypes=[I,C.c_void_p,I,P,P,C.POINTER(L),P,C.POINTER(L),C.c_void_p,P]
                 fn.restype=C.c_int;self._intra_anchor=fn
             levels=self._small()[0] if n==16 else self.levels[n]
@@ -288,7 +292,7 @@ class NativeCPU:
     def hardware_report(self):
         return dict(profile=self.hw_profile.report(),mode=self.hw_mode,
                     variant=self.hw_variant.id,qualification=self.hw_variant.qualification,
-                    reason=self.hw_reason,sse_calls=self.hw_sse_calls,
+                    reason=self.hw_reason,projection_variant=self.hw_projection_variant.id,projection_reason=self.hw_projection_reason,sse_calls=self.hw_sse_calls,
                     sse_host_ns=self.hw_sse_ns if self.hw_measure else None)
 
     def predict_subpel(self,ref,geometry,p,bx,by,vector,visible_height=None):

@@ -23,11 +23,11 @@ OPERATIONS=MappingProxyType({o.method:o for o in (
     Operation("av1.distortion.byte_sse","byte_sse","tx16/32/64",("cpu.scalar.byte_sse","cpu.avx2.byte_sse")),
     Operation("av1.distortion.sse","sse","tx16/32/64",("cpu.native",)),
     Operation("av1.inverse.sparse","sparse_recon","tx32/64; bounded candidates",("cpu.native",)),
-    Operation("av1.anchor.adaptive","adaptive_anchor","tx16/32/64",("cpu.native",)),
-    Operation("av1.anchor.inter","inter_anchor","tx32/64",("cpu.native",)),
+    Operation("av1.anchor.adaptive","adaptive_anchor","tx16/32/64",("cpu.native","cpu.avx2.project_ac")),
+    Operation("av1.anchor.inter","inter_anchor","tx32/64",("cpu.native","cpu.avx2.project_ac")),
     Operation("av1.anchor.dc","select_dc","tx16/32/64",("cpu.native",)),
     Operation("av1.anchor.inter_dc","inter_score","tx32/64",("cpu.native",)),
-    Operation("av1.coefficient.project","project_coeff","tx16/32/64",("cpu.native",)),
+    Operation("av1.coefficient.project","project_coeff","tx16/32/64",("cpu.native","cpu.avx2.project_ac")),
     Operation("av1.motion.partition_search","partition_search","32/64 block; radius16/32",("cpu.native",),"fixed_search_strategy"),
     Operation("av1.prediction.subpel","predict_subpel","bounded reference/plane/block",("cpu.native",)),
     Operation("av1.prediction.partition","predict_partition","bounded reference/plane/block",("cpu.native",)),
@@ -49,6 +49,7 @@ VARIANTS=MappingProxyType({
     "cpu.native":VariantContract("cpu","reference",(),"host","NativeCPU typed ABI and owned buffers"),
     "cpu.scalar.byte_sse":VariantContract("cpu","reference",(),"host","NativeCPU hardware registry"),
     "cpu.avx2.byte_sse":VariantContract("cpu","host_candidate",("avx2",),"host","NativeCPU hardware registry"),
+    "cpu.avx2.project_ac":VariantContract("cpu","host_candidate",("avx2",),"host","NativeCPU projection registry and typed ABI"),
     "cpu.motion":VariantContract("cpu","reference",(),"host","MotionEncoder native search bounds"),
     "cuda.inverse":VariantContract("cuda",FULL.qualification,FULL.requires,FULL.residency,"AdaptiveGPU BufferTransaction"),
     "cuda.compact":VariantContract("cuda",COMPACT.qualification,COMPACT.requires,COMPACT.residency,"AdaptiveGPU BufferTransaction"),
@@ -72,6 +73,10 @@ def admit_variant(variant,owner):
     elif variant.startswith("cpu.") and variant.endswith(".byte_sse"):
         need(owner is not None and owner.hw_variant.id==variant and set(v.requires)<=set(owner.hw_profile.isa),
              "SSE implementation capability")
+
+    elif variant=="cpu.avx2.project_ac":
+        need(owner is not None and owner.hw_projection_variant.id==variant and "avx2" in owner.hw_profile.isa,
+             "projection implementation capability")
 
 class CodecDispatch:
     def __init__(self):
@@ -109,6 +114,7 @@ class CodecNative:
             variant="cuda.inverse" if name=="candidates" and self.gpu_adaptive else "cpu.native"
             if name=="byte_sse":variant=self.native.hw_variant.id
             if name=="score_candidates":variant="cuda.compact"
+            if name in ("adaptive_anchor","inter_anchor","project_coeff") and self.native.hw_projection_variant.id=="cpu.avx2.project_ac":variant=self.native.hw_projection_variant.id
             def invoke(*args,**kwargs):return self.runtime.call(name,variant,fn,*args,owner=self.native,**kwargs)
             self.bound[name]=invoke
         return self.bound[name]

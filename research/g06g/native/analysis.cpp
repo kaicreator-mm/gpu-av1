@@ -67,7 +67,8 @@ extern "C" int choose_inter(int n,const int* src,const int* pred,const int* pair
 }
 
 // Fused exact inter DC score, reconstruction and sequential AC proposal.
-extern "C" int inter_anchor(int n,const unsigned char* src,const unsigned char* pred,
+using ProjectFn=int(*)(int,const int*,const int*,const int*,const I*,int*);
+static int inter_anchor_impl(ProjectFn project,int n,const unsigned char* src,const unsigned char* pred,
     const int* pairs,int count,const int* basis,const I* norms,int* selected,I* error,
     unsigned char* rec,int* ac){
     if(!size_ok(n)||!src||!pred||!pairs||!basis||!norms||!selected||!error||!rec||!ac
@@ -80,13 +81,13 @@ extern "C" int inter_anchor(int n,const unsigned char* src,const unsigned char* 
         recon[i]=std::clamp(b[i]+r,0,255);rec[i]=static_cast<unsigned char>(recon[i]);
         I d=I(a[i])-recon[i];check+=d*d;
     }
-    if(check!=*error||project_ac(n,a,recon,basis,norms,ac))return 3;
+    if(check!=*error||project(n,a,recon,basis,norms,ac))return 3;
     *selected=choice;return 0;
 }
 
 // Adaptive byte-domain anchor; reuse the established exact integer search
 // and projection. No full inverse descriptor or unused intermediate arrays.
-extern "C" int intra_anchor(int n,const unsigned char* src,int pred,
+static int intra_anchor_impl(ProjectFn project,int n,const unsigned char* src,int pred,
     const int* levels,const int* basis,const I* norms,int* selected,I* error,
     unsigned char* rec,int* ac){
     if(!size_ok(n)||!src||!levels||!basis||!norms||!selected||!error||!rec||!ac
@@ -100,8 +101,19 @@ extern "C" int intra_anchor(int n,const unsigned char* src,int pred,
         recon[i]=pixel;rec[i]=static_cast<unsigned char>(pixel);
         I d=I(a[i])-pixel;s+=d*d;
     }
-    if(project_ac(n,a,recon,basis,norms,ac))return 3;
+    if(project(n,a,recon,basis,norms,ac))return 3;
     *selected=q;*error=s;return 0;
+}
+
+extern "C" int inter_anchor(int n,const unsigned char* src,const unsigned char* pred,
+    const int* pairs,int count,const int* basis,const I* norms,int* selected,I* error,
+    unsigned char* rec,int* ac){
+    return inter_anchor_impl(project_ac,n,src,pred,pairs,count,basis,norms,selected,error,rec,ac);
+}
+extern "C" int intra_anchor(int n,const unsigned char* src,int pred,
+    const int* levels,const int* basis,const I* norms,int* selected,I* error,
+    unsigned char* rec,int* ac){
+    return intra_anchor_impl(project_ac,n,src,pred,levels,basis,norms,selected,error,rec,ac);
 }
 
 // Narrow internal codec interface: at most two sparse AC alternatives,
@@ -176,6 +188,53 @@ static I byte_sse_avx2_impl(const unsigned char* a,const unsigned char* b,int co
     alignas(32) int sums[8];_mm256_store_si256(reinterpret_cast<__m256i*>(sums),acc);
     I result=0;for(int v:sums)result+=v;return result;
 }
+// Sequential basis projection: vectorize pixels, never reorder basis updates.
+// |residual| <= 255 + 15*252 = 4035. |basis| <=128.
+// Even the complete dot is <= 4096*4035*128 < INT32_MAX;
+// lane accumulation is safe. Reduce to int64 before multiplying by 32.
+// Signed round-to-nearest ties away from zero is preserved exactly.
+__attribute__((target("avx2")))
+static int project_avx2_impl(int n,const int* src,const int* rec,const int* basis,const I* norms,int* out){
+    const int count=n*n;alignas(32) int residual[4096];
+    const __m256i zero=_mm256_setzero_si256(),maxpix=_mm256_set1_epi32(255);
+    const __m256i lo=_mm256_set1_epi32(-128),hi=_mm256_set1_epi32(127);
+    for(int i=0;i<count;i+=8){
+        auto a=_mm256_loadu_si256(reinterpret_cast<const __m256i*>(src+i));
+        auto b=_mm256_loadu_si256(reinterpret_cast<const __m256i*>(rec+i));
+        auto bad=_mm256_or_si256(_mm256_or_si256(_mm256_cmpgt_epi32(zero,a),_mm256_cmpgt_epi32(a,maxpix)),
+                  _mm256_or_si256(_mm256_cmpgt_epi32(zero,b),_mm256_cmpgt_epi32(b,maxpix)));
+        if(_mm256_movemask_epi8(bad))return 1;
+        _mm256_store_si256(reinterpret_cast<__m256i*>(residual+i),_mm256_sub_epi32(a,b));
+    }
+    for(int k=0;k<15;++k){
+        const int* b=basis+k*count;auto dot=zero,norm=zero;
+        for(int i=0;i<count;i+=8){
+            auto v=_mm256_loadu_si256(reinterpret_cast<const __m256i*>(b+i));
+            if(_mm256_movemask_epi8(_mm256_or_si256(_mm256_cmpgt_epi32(lo,v),_mm256_cmpgt_epi32(v,hi))))return 1;
+            auto r=_mm256_load_si256(reinterpret_cast<const __m256i*>(residual+i));
+            dot=_mm256_add_epi32(dot,_mm256_mullo_epi32(r,v));
+            norm=_mm256_add_epi32(norm,_mm256_mullo_epi32(v,v));
+        }
+        alignas(32) int ds[8],ns[8];
+        _mm256_store_si256(reinterpret_cast<__m256i*>(ds),dot);
+        _mm256_store_si256(reinterpret_cast<__m256i*>(ns),norm);
+        I d=0,m=0;for(int i=0;i<8;++i){d+=ds[i];m+=ns[i];}
+        if(m<=0||m!=norms[k])return 1;
+        I q=std::clamp(ratio(32*d,m),I(-63),I(63));out[k]=int(q);
+        if(q){
+            const auto factor=_mm256_set1_epi32(int(q)),half=_mm256_set1_epi32(16);
+            for(int i=0;i<count;i+=8){
+                auto v=_mm256_loadu_si256(reinterpret_cast<const __m256i*>(b+i));
+                auto prod=_mm256_mullo_epi32(v,factor);
+                auto magnitude=_mm256_srli_epi32(_mm256_add_epi32(_mm256_abs_epi32(prod),half),5);
+                auto delta=_mm256_sign_epi32(magnitude,prod);
+                auto r=_mm256_load_si256(reinterpret_cast<const __m256i*>(residual+i));
+                _mm256_store_si256(reinterpret_cast<__m256i*>(residual+i),_mm256_sub_epi32(r,delta));
+            }
+        }
+    }
+    return 0;
+}
 #else
 #define AV1_HAVE_AVX2_VARIANT 0
 static bool has_avx2(){return false;}
@@ -191,6 +250,27 @@ extern "C" int byte_sse_avx2(int n,const unsigned char* a,const unsigned char* b
 #endif
 }
 
+extern "C" int project_ac_avx2(int n,const int* src,const int* rec,const int* basis,const I* norms,int* out){
+    if(!size_ok(n)||!src||!rec||!basis||!norms||!out)return 1;
+    if(!has_avx2())return 2;
+#if AV1_HAVE_AVX2_VARIANT
+    return project_avx2_impl(n,src,rec,basis,norms,out);
+#else
+    return 2;
+#endif
+}
+extern "C" int intra_anchor_avx2(int n,const unsigned char* src,int pred,
+    const int* levels,const int* basis,const I* norms,int* selected,I* error,
+    unsigned char* rec,int* ac){
+    if(!has_avx2())return 2;
+    return intra_anchor_impl(project_ac_avx2,n,src,pred,levels,basis,norms,selected,error,rec,ac);
+}
+extern "C" int inter_anchor_avx2(int n,const unsigned char* src,const unsigned char* pred,
+    const int* pairs,int count,const int* basis,const I* norms,int* selected,I* error,
+    unsigned char* rec,int* ac){
+    if(!has_avx2())return 2;
+    return inter_anchor_impl(project_ac_avx2,n,src,pred,pairs,count,basis,norms,selected,error,rec,ac);
+}
 extern "C" int sparse_recon(int n,const unsigned char* src,const unsigned char* pred,
     const int* coeff,int count,int* status,I* errors,unsigned char* recon){
     return sparse_recon_q(n,128,src,pred,coeff,count,status,errors,recon);

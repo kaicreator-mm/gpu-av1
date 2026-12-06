@@ -26,13 +26,12 @@
   "next_execution": {
     "stage": "A_offline_and_S09_physical",
     "priority": [
-      "A01",
       "A02",
       "A03",
       "A04",
       "S09"
     ],
-    "instruction": "S09 host passed; begin offline hardware specialization using existing interfaces, prioritize measured hot CPU and SM70 inverse operations. S09 physical remains mandatory; execute existing scheduling comparisons only on idle V100 with resource guard. A05 after A02/A03/A04; no physical A qualification or default promotion until S09 physical passes. Preserve reference strategies and scoped correctness/performance evidence."
+    "instruction": "Implement exact size-specialized SM70 sparse inverse/reconstruction variants (TX16/32 first) with existing scheduler/transport, compare integer error precedence and output, offline compile and host correctness evidence. Keep generic reference and physical S09 gate. A01 host scoped complete; profile before additional CPU specialization. A03/A04 next, A05 after dependencies."
   },
   "tasks": [
     {
@@ -165,9 +164,11 @@
         "S09"
       ],
       "environment": "offline",
-      "status": "pending",
+      "status": "completed",
       "inherited": "HW05 AVX2 SSE already implemented and verified locally; further work deferred",
-      "acceptance": "New CPU variants for measured hot operations, ISA checks and exact parity under S scheduler; benchmark applicability, preserve reference."
+      "acceptance": "New CPU variants for measured hot operations, ISA checks and exact parity under S scheduler; benchmark applicability, preserve reference.",
+      "host_acceptance": "passed_scoped",
+      "progress": "Exact AVX2 AC projection integrated into existing direct projection and fused intra/inter anchors, actual operation registry and ISA guard; 5880 actual anchor calls, exact codec and dual decoders, actual projection ABBA 2.21x/3.25x/3.38x for TX16/32/64. Reuse prior exact AVX2 SSE. Scope host-only, explicit candidate, no whole-codec/default promotion; further CPU hotspots only with evidence."
     },
     {
       "id": "A02",
@@ -253,5 +254,5 @@
       "acceptance": "Usable FFmpeg integration, resource and failure behavior, actual end-to-end delivery evidence and cumulative acceptance."
     }
   ],
-  "latest_receipt": "research/g06i/results/hw-r2-slice09.json"
+  "latest_receipt": "research/g06i/results/hw-r2-slice10.json"
 }

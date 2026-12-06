@@ -926,3 +926,30 @@ no GPU speed/default promotion, no claim of real CUDA arithmetic,
 distinct-core speed, real video or native1080 qualification. Offline
 A-stage work may proceed under HW-R2's original gate; physical
 A qualification remains blocked until actual idle V100 S09 pass.
+
+#### HW-R2 slice 10: A01 exact AVX2 coefficient projection
+
+GPU_AV1_CPU_PROJECTION=avx2 explicitly selects the existing integer
+projection with AVX2 pixel lanes. The default is reference. The
+direct projection and fused intra/inter anchor calls use the same
+selected projection implementation. ISA is checked before dispatch;
+no silent fallback. Sequential basis dependencies, coefficient domain,
+norm checks and signed ties-away rounding are unchanged. The int32
+residual bound is 4035 and complete dot bound is below INT32_MAX;
+reduction and scaled ratio use int64. CPU operation registry and
+synchronous codec dispatch record the actual variant. Old CPU cost
+tables bind the previous native binary and need recalibration.
+
+    taskset -c 0 python3 research/g06i/test_projection_avx2.py --native /path/native.so
+    taskset -c 0 python3 research/g06i/test_projection_avx2.py --native /path/native.so --motion /path/motion.so --out /path/fresh --bin-dir /path/pinned-decoders
+
+Actual 640x384 Q160 I/P, CPU scheduled + codec operation dispatch:
+5880 fused anchors in both arms, exact ledger/IVF 11282 B/recon,
+fresh pinned libaom/dav1d. 8 distinct real snapshots per size,
+3 ABBA sequences, process-time pre-marshalled Native projection
+calls including ctypes overhead: TX16 2.21x, TX32 3.25x, TX64 3.38x.
+Single-run whole-codec wall times 14.76/12.78 s are not a fair
+performance comparison because the reference captures snapshots.
+No default or whole-codec speed promotion. Six new/140 regression
+units, SM70 PTX unchanged. A01 host scoped pass, A02 offline next;
+no physical S09 or A qualification.

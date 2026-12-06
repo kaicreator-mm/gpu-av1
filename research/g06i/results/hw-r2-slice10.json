@@ -1,0 +1,189 @@
+{
+  "affected_regression_units": 140,
+  "artifacts": {
+    "projection.ivf": "a5e7ac75a4a2a443324074fc28f6e29c34987c06be8ba8a78a2afe30c9ba5bb8",
+    "report.json": "bb9a5ee0e41bbb76c963558a6000ad595b24e61d514a32fb863a10870fc7e98d"
+  },
+  "base": "cbed07eb8c03ea293453eccad887a222e5ef6643",
+  "codec": {
+    "avx2_wall_ms": 12783.035423606634,
+    "bytes": 11282,
+    "dual_decoder_exact": true,
+    "ivf_sha256": "a5e7ac75a4a2a443324074fc28f6e29c34987c06be8ba8a78a2afe30c9ba5bb8",
+    "ledger_sha256": "fb08f4a2f2e6becafa6092671b1a72c6ee70c61ed27ab38c76f18af1ff952170",
+    "recon_sha256": "e674c40a4be8837eeec1525e7e85a54113f0dfa7f7539e1d41ff82a0bb96cdb2",
+    "reference_wall_ms": 14757.350768893957
+  },
+  "cumulative_units": 192,
+  "jobs": {
+    "build": "job_01M956B6TM00E9G8MHH3593E0A",
+    "regression": "job_01M956G0QF00M3099JQCQC69P3",
+    "units_smoke_benchmark": "job_01M956DFCM00KM74Y1XHTPFR6K"
+  },
+  "limits": [
+    "Local benchmark on one pinned CPU, 8 distinct real projection snapshots per size, Q160; pre-marshalled inputs, includes ctypes call, process time, 3 ABBA sequences. Not whole-anchor or end-to-end qualification.",
+    "Whole codec timings are a single reference and AVX2 run; reference arm also captured snapshots, so timings not a fair end-to-end performance comparison. No speed or default promotion.",
+    "AVX2 is explicit candidate and checks actual ISA; no unsupported-hardware execution or automatic fallback after failure. Existing default reference preserved.",
+    "A01 projection slice meets scoped host requirements; broader SIMD optimization only if further profiling warrants. A02 not implemented in this slice. No V100 access or physical S09/A qualification.",
+    "Native and cost identity changed; old CPU cost table must be recalibrated before use."
+  ],
+  "native_binary_sha256": "4f60a54a2c42324e05d6dfc0d544a75c76279e631f66a6b3f987cba883722dd9",
+  "native_compile": true,
+  "new_units": 6,
+  "physical_cuda": false,
+  "projection": {
+    "anchor_calls": 5880,
+    "arithmetic": "int32 pixel lanes, exact int64 reduction before scaled division; preserve sequential basis updates and ties-away signed rounding",
+    "bench": [
+      {
+        "calls_per_arm": 1024,
+        "distinct_snapshots": 8,
+        "ratio": 2.2083066440629833,
+        "samples_ns": {
+          "avx2": [
+            4114969,
+            3809380,
+            3824774,
+            3808078,
+            4004936,
+            3805996
+          ],
+          "reference": [
+            8580619,
+            8520457,
+            8310192,
+            8593756,
+            8264883,
+            8338096
+          ]
+        },
+        "size": 16
+      },
+      {
+        "calls_per_arm": 1024,
+        "distinct_snapshots": 8,
+        "ratio": 3.254722326395909,
+        "samples_ns": {
+          "avx2": [
+            11011227,
+            11509175,
+            9568768,
+            9753394,
+            9474681,
+            9581303
+          ],
+          "reference": [
+            32295529,
+            31550072,
+            35869658,
+            31378998,
+            30880772,
+            31253006
+          ]
+        },
+        "size": 32
+      },
+      {
+        "calls_per_arm": 1024,
+        "distinct_snapshots": 8,
+        "ratio": 3.38022322363067,
+        "samples_ns": {
+          "avx2": [
+            36288585,
+            35617758,
+            41134890,
+            36979554,
+            34978220,
+            40864966
+          ],
+          "reference": [
+            124068809,
+            129483306,
+            127005792,
+            123593856,
+            122358467,
+            122193551
+          ]
+        },
+        "size": 64
+      }
+    ],
+    "native_instructions": [
+      "vpmulld"
+    ],
+    "profile": {
+      "affinity": [
+        0
+      ],
+      "caches": [
+        [
+          "1",
+          "Data",
+          "32K",
+          "64",
+          "0-1"
+        ],
+        [
+          "1",
+          "Instruction",
+          "32K",
+          "64",
+          "0-1"
+        ],
+        [
+          "2",
+          "Unified",
+          "1024K",
+          "64",
+          "0-1"
+        ],
+        [
+          "3",
+          "Unified",
+          "33792K",
+          "64",
+          "0-1"
+        ]
+      ],
+      "isa": [
+        "avx2"
+      ],
+      "machine": "x86_64",
+      "numa_nodes": [
+        "node0"
+      ],
+      "schema": "hw-r2.cpu.v1",
+      "topology": [
+        [
+          0,
+          "0",
+          "0"
+        ]
+      ]
+    },
+    "protocol": "3 ABBA sequences, process_time_ns, pre-marshalled actual projection requests, includes ctypes call",
+    "variants": [
+      "cpu.scalar.project_ac",
+      "cpu.avx2.project_ac"
+    ]
+  },
+  "ptx": {
+    "arch": "sm70",
+    "bytes": 988678,
+    "entries": 12,
+    "sha256": "31d62a3d39a71428fc8113f3a582eb76ec07cdbeb507a8d1041523980de47a41"
+  },
+  "revision": "HW-R2",
+  "scope": "A01 exact AVX2 sequential AC projection, used by direct projection and fused intra/inter anchors, actual scheduler operation registration and scoped local performance",
+  "slice": "10",
+  "source_sha256": {
+    "research/g06g/native/analysis.cpp": "6e29d7eb2ff2d52d2fdd7d944098092cd1d9d2e660d54ce441af08e15307974a",
+    "research/g06g/native/backend.py": "e9c2a158291cccb8b5bc1b334331c6093129a91fae739b4d582db9fae9074ed5",
+    "research/g06g/native/codec_dispatch.py": "5e1442cef0a3207908d4b21c706d572bdd04f5cf779dab534aec8262ac975fb8",
+    "research/g06g/native/cost_policy.py": "9ee5bed50dc46396d26c4a6ba3f03f0e2e48d797559ad4ac4723220181dc7885",
+    "research/g06g/native/hwcompute.py": "0de69ba109dc047ae4eb28ed858894028e04b4b00f0938343f2db12404fe052a",
+    "research/g06i/encode_cli.py": "80b452807211b90d6a5b3f2a2e0e30296cee6f3be123d10e375c9c96b8edf3b5",
+    "research/g06i/test_projection_avx2.py": "b09f54f75e74f52b5690851f611d4f5099a7cb3d6f0b9dea4c9d0ea58994a149"
+  },
+  "syntax": true
+}
