@@ -1,0 +1,156 @@
+{
+  "actual_encodes": 4,
+  "artifacts": {
+    "hw-r2-slice21-physical/SHA256SUMS": "c45217fbd8a14d89d7c22d273f56c88b6a95bc188ed2dd69db798e44d4c5bc0c",
+    "hw-r2-slice21-physical/batch32-pred/output.ivf": "09a1ae7cddf0102e15197153ab43b73404769c15a12f83c75e8fbfa097bc895f",
+    "hw-r2-slice21-physical/report.json": "c442889954568c8d661f67383113cb8fb8c784dd69a36e987b5e23bc6945159e"
+  },
+  "attributes": {
+    "coarse32": {
+      "binary_version": 70,
+      "local_bytes_per_thread": 0,
+      "max_threads": 1024,
+      "registers_per_thread": 38,
+      "scratch_bound_per_block": 512,
+      "shared_bytes": 512,
+      "threads": 128
+    },
+    "coarse32_warp": {
+      "binary_version": 70,
+      "local_bytes_per_thread": 0,
+      "max_threads": 1024,
+      "registers_per_thread": 40,
+      "scratch_bound_per_block": 16,
+      "shared_bytes": 16,
+      "threads": 128
+    },
+    "coarse_reduce32": {
+      "binary_version": 70,
+      "local_bytes_per_thread": 0,
+      "max_threads": 1024,
+      "registers_per_thread": 28,
+      "scratch_bound_per_block": 0,
+      "shared_bytes": 0,
+      "threads": 1
+    },
+    "coarse_reduce32_warp": {
+      "binary_version": 70,
+      "local_bytes_per_thread": 0,
+      "max_threads": 1024,
+      "registers_per_thread": 27,
+      "scratch_bound_per_block": 0,
+      "shared_bytes": 0,
+      "threads": 32
+    },
+    "fine32": {
+      "binary_version": 70,
+      "local_bytes_per_thread": 0,
+      "max_threads": 1024,
+      "registers_per_thread": 48,
+      "scratch_bound_per_block": 524,
+      "shared_bytes": 524,
+      "threads": 128
+    },
+    "fine32_warp": {
+      "binary_version": 70,
+      "local_bytes_per_thread": 0,
+      "max_threads": 1024,
+      "registers_per_thread": 56,
+      "scratch_bound_per_block": 32,
+      "shared_bytes": 32,
+      "threads": 128
+    },
+    "predict_fractional": {
+      "binary_version": 70,
+      "local_bytes_per_thread": 0,
+      "max_threads": 1024,
+      "registers_per_thread": 47,
+      "scratch_bound_per_block": 18176,
+      "shared_bytes": 18176,
+      "threads": 128
+    },
+    "predict_fractional_small": {
+      "binary_version": 70,
+      "local_bytes_per_thread": 0,
+      "max_threads": 1024,
+      "registers_per_thread": 46,
+      "scratch_bound_per_block": 9088,
+      "shared_bytes": 9088,
+      "threads": 128
+    }
+  },
+  "case": "batch32-pred",
+  "cubin_sha256": "8c97c4b46f00a2ad16509f013891466133be6b0fbdf1541521f2a72a9b0ca6c2",
+  "cumulative_A03_encodes": 16,
+  "jobs": {
+    "execution": "job_01M95WEXF900KAQGCF626HVBT9",
+    "transfer": "job_01M95WGH4Q00ZE3T74FRFKM3WY"
+  },
+  "limits": [
+    "One bounded ABBA per case, existing event instrumentation, no stable wall speedup. No default promotion.",
+    "No new codec code or codec units; reuse prior 212.",
+    "A04/A05 physical and I01 pending."
+  ],
+  "max_device_plus_scratch": 17091816,
+  "method": "Reduced shared memory alone does not imply faster execution. Preserve exact prior successful cases and resume only interrupted workload; keep actual event and wall timing separate.",
+  "physical_acceptance": "passed_scoped",
+  "physical_cuda": true,
+  "prior_receipt_sha256": "c2abe11b59c2aa0ec1f65ab4cf96c50b6a61396d34278f9558a17678c1f96a8b",
+  "promotion": false,
+  "revision": "HW-R2",
+  "slice": 21,
+  "source": {
+    "head": "fba4973706aeb1493aabd2802594376f74583986",
+    "tree": "daf9d95914837f96ac053d8054661087a5cb8586"
+  },
+  "summary": {
+    "both_candidate_runs_faster": false,
+    "kind": "ABBA_existing_events",
+    "medians": {
+      "candidate": {
+        "prediction_ms": 0.24934400245547295,
+        "reduce_ms": 0.3701759949326515,
+        "score_ms": 2.244096040725708,
+        "wall_ms": 1722.25139150396
+      },
+      "reference": {
+        "prediction_ms": 0.2355199996381998,
+        "reduce_ms": 0.3696639984846115,
+        "score_ms": 2.210304021835327,
+        "wall_ms": 1721.0090795051656
+      }
+    },
+    "promotion": false,
+    "samples": {
+      "candidate": [
+        {
+          "prediction_ms": 0.24883200228214264,
+          "reduce_ms": 0.3696639984846115,
+          "score_ms": 2.2405120134353638,
+          "wall_ms": 1726.2359110027319
+        },
+        {
+          "prediction_ms": 0.24985600262880325,
+          "reduce_ms": 0.37068799138069153,
+          "score_ms": 2.2476800680160522,
+          "wall_ms": 1718.266872005188
+        }
+      ],
+      "reference": [
+        {
+          "prediction_ms": 0.2539520002901554,
+          "reduce_ms": 0.3696639984846115,
+          "score_ms": 2.2272000312805176,
+          "wall_ms": 1723.5120620025555
+        },
+        {
+          "prediction_ms": 0.2170879989862442,
+          "reduce_ms": 0.3696639984846115,
+          "score_ms": 2.1934080123901367,
+          "wall_ms": 1718.5060970077757
+        }
+      ]
+    }
+  },
+  "task": "A03"
+}

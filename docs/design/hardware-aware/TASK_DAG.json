@@ -26,12 +26,11 @@
   "next_execution": {
     "stage": "A_physical_qualification",
     "priority": [
-      "A03",
       "A04",
       "A05",
       "I01"
     ],
-    "instruction": "Complete only batch32-pred actual guarded ABBA after idle; retain three passed Warp groups. Then A04/A05; no promotion or new gate."
+    "instruction": "A03 scoped physical passed. Execute guarded fixed Wiener and SGR A04 comparisons, A05 chain/combined, then I01. Preserve defaults and all prior evidence."
   },
   "tasks": [
     {
@@ -191,12 +190,12 @@
         "S09"
       ],
       "environment": "offline_then_v100",
-      "status": "in_progress",
+      "status": "completed",
       "inherited": "Reuse prior motion and fractional prediction evidence",
       "acceptance": "Hardware-aware prediction, motion search and data reuse using S interfaces; exact or separately qualified strategy, actual codec integration.",
       "host_acceptance": "passed_scoped",
-      "physical_acceptance": "partial",
-      "progress": "Three actual V100 isolated Warp ABBA cases passed exact outputs and dual decoders (12 encodes); narrow prediction batch32-pred blocked before encoding by idle guard, not qualified. No wall improvement established; no promotion."
+      "physical_acceptance": "passed_scoped",
+      "progress": "All four isolated V100 ABBA groups complete (16 actual encodes), exact archived ledger/IVF/recon and dual decoders; narrow prediction shared 18176->9088 B, prediction event 0.236->0.249 ms, wall 1721.01->1722.25 ms. No stable wall benefit or default promotion."
     },
     {
       "id": "A04",
@@ -267,5 +266,5 @@
       "acceptance": "Usable FFmpeg integration, resource and failure behavior, actual end-to-end delivery evidence and cumulative acceptance."
     }
   ],
-  "latest_receipt": "research/g06i/results/hw-r2-slice20.json"
+  "latest_receipt": "research/g06i/results/hw-r2-slice21.json"
 }

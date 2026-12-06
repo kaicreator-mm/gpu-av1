@@ -184,3 +184,7 @@ Added isolated fixed radius16/32 warp and half-pel BatchMotion warp/prediction A
 ## HW-R2 slice 20: A03 partial physical qualification
 
 Actual V100 12 encodes in fixed16-warp, fixed32-warp and batch32-warp isolated ABBA; exact archived ledger/IVF/recon and pinned dual decoders. Device score/reduce improve, wall does not establish benefit. Fourth batch32-pred refused before encoding by idle guard, retry refused after compile due to active training. No bypass/default promotion. Keep A03 partial; only remaining prediction ABBA, then A04/A05. Receipt `research/g06i/results/hw-r2-slice20.json`. Method: preserve per-case evidence across interruptions, recheck idle before CUDA context after CPU compilation, compare whole-path costs rather than kernel-only timing.
+
+## HW-R2 slice 21: A03 physical scoped pass
+
+Resumed only remaining batch32-pred ABBA. Four actual V100 encodes, exact archived 6658 B IVF/ledger/recon, 105 fractional blocks, dual decoders, resources and cleanup. Cumulative 16 A03 encodes across four groups. Prediction shared memory 18176 -> 9088 B; prediction interval 0.236 -> 0.249 ms; wall 1721.01 -> 1722.25 ms. No proven benefit/default promotion. Evidence `research/g06i/results/hw-r2-slice21.json`. Next A04/A05/I01.
