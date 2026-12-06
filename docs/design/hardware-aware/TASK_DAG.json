@@ -29,7 +29,7 @@
       "I02",
       "I03"
     ],
-    "instruction": "Implement and qualify native adaptive GPU GLOBALMV on V100 with bounded resource checks; add native interior TX/edge semantics in scoped increments. Use independent real rate-control holdout and longer clips; no general RD/default promotion. Keep I03 dependency and native libavcodec delivery boundary."
+    "instruction": "Resume same-host native Q208 comparison with strict idle guard, actual native fallback counter and ledger; extend native TX and local motion in scoped increments, evaluate native scheduler candidates/longer real clips. Retain I03 dependency and native libavcodec boundary; no default promotion."
   },
   "tasks": [
     {
@@ -253,7 +253,7 @@
       "status": "in_progress",
       "inherited": "Existing bounded geometry and stream receipts retained",
       "acceptance": "Actual native 1080p/multi-GOP/rate control; standard decoders, real-video quality/RD/throughput and reproducibility.",
-      "progress": "Slice35 native1080 adaptive GLOBALMV inter CPU implementation, same real 2-frame q176/208/224 actual dual decoders and developer key/inter parser exact, bottom NONE all 6 frames. q176/208/224 payload2173560/1244040/820200bps PSNR25.1769/24.8495/24.2548dB; q224 dominates prior fixed q176 prefix1140120bps/23.8585dB in this clip only. Incremental inter q176 +0.00409dB/+0.94% bitrate. 19 tests pass. GPU initially busy, no native adaptive CUDA yet; NEWMV/TX/filter support and independent rate holdout remain.",
+      "progress": "Slice36 native1080 GPU adaptive GLOBALMV baseline compact/event path implemented; real q224 2 frames exact CPU IVF/recon and dual decoders, 12093 compact AC, 7478 launches, 180784B bound and retired frames/context. Same-host Q208 runner implemented but GPU busy refused before encode; explicit fallback counter/ledger pending. Independent real phone resized 8 frames target180kbps feedback +4.13% vs search -0.13%, 7.59/18.42s CPU, dual decoders, seven search trials. Native NEWMV/TX and longer clips remain; 35 tests pass. No default promotion.",
       "physical_acceptance": "partial"
     },
     {
@@ -269,5 +269,5 @@
       "progress": "Slice34 actual V100 ffmpeg_bridge file adapter end-to-end on same real flower input (8 frames/3 GOP): exact normalized input, IVF/recon to CPU bridge, pinned dual decoders and MP4 decoded pixels, all three GPU contexts retired; 36.027s total wall, 30 launches, 16304904B bound. Bounded video-only file adapter, not native libavcodec, formal I03 acceptance retains I02 dependency."
     }
   ],
-  "latest_receipt": "research/g06i/results/hw-r2-slice35.json"
+  "latest_receipt": "research/g06i/results/hw-r2-slice36.json"
 }
