@@ -5,6 +5,7 @@ from unittest.mock import patch
 from encode_cli import NativeCPU,execute,bounded_gpu,guard
 from physical_hw_r2 import FLAGS,CHILD,need,sha,git_identity,decoder_identity,isolated_environment,summary,check_metrics,decode
 from video_qualification import file_sha
+from physical_frontier_check import idle
 
 def plan():
     return dict(case='native-tx16-child',phase='abba',geometry=[1920,1080],frames=2,keys=[0],qindex=208,runs=[dict(arm=a,flags=f.copy()) for a,f in [('reference',FLAGS),('candidate',CHILD),('candidate',CHILD),('reference',FLAGS)]],promotion=False)
@@ -17,11 +18,11 @@ def compare(args):
     out=args.out.resolve();need(not out.exists(),'fresh destination');out.parent.mkdir(parents=True,exist_ok=True)
     scope=bounded_gpu();runs=[];exact=None
     try:
-        before=guard.gpu_snapshot()
+        before=idle()
         with tempfile.TemporaryDirectory(prefix='.native-wave-',dir=out.parent) as t:
             dst=Path(t)/'publish';dst.mkdir()
             for i,run in enumerate(p['runs']):
-                start=guard.gpu_snapshot()
+                start=idle()
                 with patch.dict(os.environ,isolated_environment(os.environ,run['flags']),clear=True):
                     n=NativeCPU(paths[0],(1920,1088),max_frames=4,qindex=208,hardware_mode='reference')
                     v,y,l,m=execute(raw,(0,),n,paths[1],paths[2].read_bytes(),visible_geometry=(1920,1080),adaptive=True,adaptive_inter=True,rd_zero=True,intra_tx=True,tx_select=2,gpu_adaptive=True)
