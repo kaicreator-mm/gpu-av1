@@ -257,6 +257,21 @@ def split_luma(t,native,samples,pred,x,y,ordinal):
         nonzero=any(c["nonzero"] for c in parts),key=tuple(v for c in parts for v in c["key"]),
         dc_q=0,sse_dc=sum(c["sse_dc"] for c in parts),subparts=parts)
 
+class TreeRateDelta:
+    """Reuse only immutable syntax cost inside one prediction evaluation.
+
+    Candidate objects are retained until scoring finishes; ids cannot be reused.
+    Neither causal coefficient rows nor final RDO decisions are cached.
+    """
+    def __init__(self,root_rows):
+        self.root=rate(root_rows)
+        self.cache={}
+    def __call__(self,candidate):
+        k=id(candidate)
+        if k not in self.cache:
+            self.cache[k]=(candidate,rate(candidate["tree_rows"])-self.root)
+        return self.cache[k][1]
+
 def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radius=16,half=False,tx_select=False,intra_tx=False):
     k=size//32;a=t.cell(x,y-1);l=t.cell(x-1,y)
     sc=int(a is not None and a[1])+int(l is not None and l[1])
@@ -343,13 +358,14 @@ def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radi
                 else:rows.extend(tx_split_rows(t,x,y,size,split))
             return rows
         h={(skip,split):headers(skip,split) for skip,split in ((0,False),(1,False),(0,True)) if not split or (tx_select or intra_tx) and size==64};hr={k:rate(r) for k,r in h.items()}
+        tree_delta=TreeRateDelta(tree.symbols(t,2*x,2*y,size,None)[0]) if tx_select==2 else None
         def score(g):
             skip=int(not any(c["nonzero"] for c in g))
             if intra_tx and skip and "subparts" in g[0]:return (float("inf"),float("inf"),float("inf"),())
             split="subparts" in g[0] and not skip
             bits=hr[skip,split]+(0 if skip else sum(c["bits"] for c in g));sse=sum(c["sse"] for c in g)
             if not skip and "tree_rows" in g[0]:
-                bits+=rate(g[0]["tree_rows"])-rate(tree.symbols(t,2*x,2*y,size,None)[0])
+                bits+=tree_delta(g[0])
             return (sse+native.rd_lambda*bits,bits,sse,tuple(c["key"] for c in g))
         group=min(itertools.product(*groups),key=score)
         skip=int(not any(c["nonzero"] for c in group))

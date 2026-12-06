@@ -41,6 +41,20 @@ class Units(unittest.TestCase):
                 def read(self,cdf):
                     r,c=next(self.rows);assert c==cdf;return r["symbol"]
             self.assertEqual(tree.read(Reader(),t,0,0,root),leaves)
+    def test_tree_rate_reuse(self):
+        from unittest.mock import patch
+        t=ap.Trial([],{},G,0,0,1);root=tree.symbols(t,0,0,64,None)[0]
+        split=(None,)*4
+        choices=[dict(tree_rows=tree.symbols(t,0,0,64,s)[0]) for s in ((split,)*4,(split,None,None,None),(None,)*4)]
+        expected=[ap.rate(c["tree_rows"])-ap.rate(root) for c in choices]
+        with patch.object(ap,"rate",wraps=ap.rate) as counted:
+            cost=ap.TreeRateDelta(root)
+            for _ in range(12):self.assertEqual([cost(c) for c in choices],expected)
+            self.assertEqual(counted.call_count,1+len(choices))
+        # Separate evaluation cannot reuse a prior context's syntax cost.
+        t2=ap.Trial([],{},G,0,0,1);other=tree.symbols(t2,0,0,32,None)[0]
+        fresh=ap.TreeRateDelta(other)
+        self.assertEqual(fresh(choices[0]),ap.rate(choices[0]["tree_rows"])-ap.rate(other))
     def test_contexts(self):
         t=ap.Trial([],{},G,0,0,1);local={}
         tree.mark(local,0,0,16,(5,1));tree.mark(local,1,0,16,(1,2))
