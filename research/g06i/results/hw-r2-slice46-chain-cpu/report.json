@@ -1,0 +1,155 @@
+{
+  "adaptive_inter": true,
+  "adaptive_partition": true,
+  "after": null,
+  "before": null,
+  "build_sha256": {
+    "motion": "2534360932f30a6975b1edae6aeab59941e96c9b4fc6f80951bf2f4beebc5248",
+    "native": "3894789a975f48ff914d85ab224814a969fe97ee08d03e0e45373d7c7605cafe"
+  },
+  "bytes": 13434,
+  "flags": {
+    "GPU_AV1_CPU_PROJECTION": "reference",
+    "GPU_AV1_CPU_WORKERS": "1",
+    "GPU_AV1_EXPERIMENTAL_CHILD_WAVES": "0",
+    "GPU_AV1_EXPERIMENTAL_CODEC_OPERATIONS": "0",
+    "GPU_AV1_EXPERIMENTAL_COMPACT_WAVES": "0",
+    "GPU_AV1_EXPERIMENTAL_CPU_SCHEDULER": "0",
+    "GPU_AV1_EXPERIMENTAL_FILTER_CHAIN": "0",
+    "GPU_AV1_EXPERIMENTAL_FRONTIER": "0",
+    "GPU_AV1_EXPERIMENTAL_LOOP_FILTERS": "0",
+    "GPU_AV1_EXPERIMENTAL_MOTION_WARP": "0",
+    "GPU_AV1_EXPERIMENTAL_PRED_SMALL": "0",
+    "GPU_AV1_EXPERIMENTAL_RESIDENT_SOURCE": "0",
+    "GPU_AV1_EXPERIMENTAL_RESOURCE_POLICY": "0",
+    "GPU_AV1_EXPERIMENTAL_SERIAL": "0",
+    "GPU_AV1_EXPERIMENTAL_SMALL_SCORE": "0",
+    "GPU_AV1_EXPERIMENTAL_SMT": "0",
+    "GPU_AV1_HW_MODE": "reference",
+    "GPU_AV1_PROFILE_STAGES": "0",
+    "GPU_AV1_TX_NUMERIC_REUSE": "1"
+  },
+  "frames": 4,
+  "geometry": [
+    1920,
+    1080
+  ],
+  "gpu_adaptive": false,
+  "half_pel": true,
+  "input_sha256": "0aed5919cdebf1fa70d13c9e126600ad67ef183c8e35a1d34f8050597a820daa",
+  "intra_tx": true,
+  "ivf_sha256": "44e91dafd90f2eb380e2712ba796d9d3e13c29f762e965cae1add8b3f67e22e8",
+  "keys": [
+    0
+  ],
+  "ledger_sha256": "088ac386f78f8cacb3b2369f4e2bd2ccc0c7dafadeb597b501473ea9088b727d",
+  "level": {
+    "display_rate": 62208000,
+    "frames": [
+      {
+        "arrival": "833/125000",
+        "index": 0,
+        "packet_bytes": 9996,
+        "presentation": "20387/25344",
+        "removal": "7/9",
+        "slots": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "arrival": "921/125000",
+        "index": 1,
+        "packet_bytes": 1056,
+        "presentation": "106159/126720",
+        "removal": "20387/25344",
+        "slots": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "arrival": "12073/1500000",
+        "index": 2,
+        "packet_bytes": 1021,
+        "presentation": "110383/126720",
+        "removal": "10531/12672",
+        "slots": [
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "arrival": "6677/750000",
+        "index": 3,
+        "packet_bytes": 1281,
+        "presentation": "114607/126720",
+        "removal": "21737/25344",
+        "slots": [
+          3,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "max_decode_rate": 77856768,
+    "peak_buffer_bits": 106832,
+    "peak_pool": 3
+  },
+  "metrics": {
+    "device": null,
+    "search": [],
+    "tx_numeric_reuse": {
+      "ac_avoided": 193640,
+      "ac_computed": 254737,
+      "hits": 122640,
+      "misses": 155476,
+      "peak_entries": 20,
+      "portfolios": 21349,
+      "requests": 278116
+    },
+    "wall_ms": 138865.0746200001
+  },
+  "native_calls": {
+    "dc": 228853,
+    "native_ac": 313008,
+    "native_batches": 172192,
+    "projections": 228853
+  },
+  "partition_motion": true,
+  "promotion": false,
+  "qindex": 208,
+  "rd_zero": true,
+  "recon_sha256": "2c38b9a39d28c6fb6bb03dc137ced28f82456098eeecd475969cd15e21b82e09",
+  "schema": "hw-r2.native-combined-chain.v1",
+  "scope": null,
+  "source": {
+    "head": "116c80a9f774bed081afd80d311f6eb8dbc6d0cf",
+    "tree": "ef04cd5cf47e0491155f678aeae94b69b495e642"
+  },
+  "tx16": true,
+  "tx_select": true
+}
