@@ -1,0 +1,358 @@
+{
+  "actual_encodes": 12,
+  "artifacts": {
+    "hw-r2-slice20-physical/SHA256SUMS": "cc3404343f27ff7192fdabebd442c08946b409fb7bf3b813c0dec514f318a6c1",
+    "hw-r2-slice20-physical/batch32-warp/batch32-warp/output.ivf": "09a1ae7cddf0102e15197153ab43b73404769c15a12f83c75e8fbfa097bc895f",
+    "hw-r2-slice20-physical/batch32-warp/report.json": "b27ad9377fbe568673aac9e6d743f594862d3aae35e30bcb886871bc9fa0a68b",
+    "hw-r2-slice20-physical/fixed16-warp/fixed16-warp/output.ivf": "782de3f2c1894938c408d71ad42360e74554a8c343dcff6c83d64ae6f7ecd31e",
+    "hw-r2-slice20-physical/fixed16-warp/report.json": "4b3adc68c90a9c695c8dd918db88931b15b43855d3d9685af153972f870a8db4",
+    "hw-r2-slice20-physical/fixed32-warp/fixed32-warp/output.ivf": "e59b6a316131c2197fba46a47ed6d66ca93595b68dfc503454ee34fbc39249e3",
+    "hw-r2-slice20-physical/fixed32-warp/report.json": "aec978ebded8dac87a61dcf0b5228a1d03a7c77cfaadea2d48ea69f55f81b341"
+  },
+  "blocked_reason": "Idle guard refused fourth case at 6% utilization, then refused retry before resource context/encoding because another training process used 411 MiB. No takeover or bypass.",
+  "cases": {
+    "batch32-warp": {
+      "attributes": {
+        "coarse32": {
+          "binary_version": 70,
+          "local_bytes_per_thread": 0,
+          "max_threads": 1024,
+          "registers_per_thread": 38,
+          "scratch_bound_per_block": 512,
+          "shared_bytes": 512,
+          "threads": 128
+        },
+        "coarse32_warp": {
+          "binary_version": 70,
+          "local_bytes_per_thread": 0,
+          "max_threads": 1024,
+          "registers_per_thread": 40,
+          "scratch_bound_per_block": 16,
+          "shared_bytes": 16,
+          "threads": 128
+        },
+        "coarse_reduce32": {
+          "binary_version": 70,
+          "local_bytes_per_thread": 0,
+          "max_threads": 1024,
+          "registers_per_thread": 28,
+          "scratch_bound_per_block": 0,
+          "shared_bytes": 0,
+          "threads": 1
+        },
+        "coarse_reduce32_warp": {
+          "binary_version": 70,
+          "local_bytes_per_thread": 0,
+          "max_threads": 1024,
+          "registers_per_thread": 27,
+          "scratch_bound_per_block": 0,
+          "shared_bytes": 0,
+          "threads": 32
+        },
+        "fine32": {
+          "binary_version": 70,
+          "local_bytes_per_thread": 0,
+          "max_threads": 1024,
+          "registers_per_thread": 48,
+          "scratch_bound_per_block": 524,
+          "shared_bytes": 524,
+          "threads": 128
+        },
+        "fine32_warp": {
+          "binary_version": 70,
+          "local_bytes_per_thread": 0,
+          "max_threads": 1024,
+          "registers_per_thread": 56,
+          "scratch_bound_per_block": 32,
+          "shared_bytes": 32,
+          "threads": 128
+        },
+        "predict_fractional": {
+          "binary_version": 70,
+          "local_bytes_per_thread": 0,
+          "max_threads": 1024,
+          "registers_per_thread": 47,
+          "scratch_bound_per_block": 18176,
+          "shared_bytes": 18176,
+          "threads": 128
+        },
+        "predict_fractional_small": {
+          "binary_version": 70,
+          "local_bytes_per_thread": 0,
+          "max_threads": 1024,
+          "registers_per_thread": 46,
+          "scratch_bound_per_block": 9088,
+          "shared_bytes": 9088,
+          "threads": 128
+        }
+      },
+      "fractional_blocks": 105,
+      "ivf_bytes": 6658,
+      "max_device_plus_scratch": 17091816,
+      "summary": {
+        "both_candidate_runs_faster": false,
+        "kind": "ABBA_existing_events",
+        "medians": {
+          "candidate": {
+            "prediction_ms": 0.25292800180613995,
+            "reduce_ms": 0.09523200243711472,
+            "score_ms": 0.7608319967985153,
+            "wall_ms": 1748.9418844998
+          },
+          "reference": {
+            "prediction_ms": 0.23910399712622166,
+            "reduce_ms": 0.3696639984846115,
+            "score_ms": 2.2164480686187744,
+            "wall_ms": 1748.404653997568
+          }
+        },
+        "promotion": false,
+        "samples": {
+          "candidate": [
+            {
+              "prediction_ms": 0.24883200228214264,
+              "reduce_ms": 0.09625600278377533,
+              "score_ms": 0.7577599883079529,
+              "wall_ms": 1750.26810199779
+            },
+            {
+              "prediction_ms": 0.25702400133013725,
+              "reduce_ms": 0.0942080020904541,
+              "score_ms": 0.7639040052890778,
+              "wall_ms": 1747.61566700181
+            }
+          ],
+          "reference": [
+            {
+              "prediction_ms": 0.2672639973461628,
+              "reduce_ms": 0.3696639984846115,
+              "score_ms": 2.228224039077759,
+              "wall_ms": 1748.190035999869
+            },
+            {
+              "prediction_ms": 0.21094399690628052,
+              "reduce_ms": 0.3696639984846115,
+              "score_ms": 2.20467209815979,
+              "wall_ms": 1748.619271995267
+            }
+          ]
+        }
+      }
+    },
+    "fixed16-warp": {
+      "attributes": {
+        "reduce": {
+          "binary_version": 70,
+          "local_bytes_per_thread": 0,
+          "max_threads": 1024,
+          "registers_per_thread": 29,
+          "scratch_bound_per_block": 0,
+          "shared_bytes": 0,
+          "threads": 1
+        },
+        "reduce_warp": {
+          "binary_version": 70,
+          "local_bytes_per_thread": 0,
+          "max_threads": 1024,
+          "registers_per_thread": 27,
+          "scratch_bound_per_block": 0,
+          "shared_bytes": 0,
+          "threads": 32
+        },
+        "score": {
+          "binary_version": 70,
+          "local_bytes_per_thread": 0,
+          "max_threads": 1024,
+          "registers_per_thread": 40,
+          "scratch_bound_per_block": 512,
+          "shared_bytes": 512,
+          "threads": 128
+        },
+        "score_warp": {
+          "binary_version": 70,
+          "local_bytes_per_thread": 0,
+          "max_threads": 1024,
+          "registers_per_thread": 40,
+          "scratch_bound_per_block": 16,
+          "shared_bytes": 16,
+          "threads": 128
+        }
+      },
+      "fractional_blocks": 0,
+      "ivf_bytes": 6421,
+      "max_device_plus_scratch": 9756960,
+      "summary": {
+        "both_candidate_runs_faster": false,
+        "kind": "ABBA_existing_events",
+        "medians": {
+          "candidate": {
+            "reduce_ms": 0.012800000375136733,
+            "score_ms": 0.7613440006971359,
+            "wall_ms": 1709.1079334932147
+          },
+          "reference": {
+            "reduce_ms": 0.14899200573563576,
+            "score_ms": 2.3214080333709717,
+            "wall_ms": 1708.5251665048418
+          }
+        },
+        "promotion": false,
+        "samples": {
+          "candidate": [
+            {
+              "reduce_ms": 0.013312000315636396,
+              "score_ms": 0.7577600181102753,
+              "wall_ms": 1692.0309879933484
+            },
+            {
+              "reduce_ms": 0.01228800043463707,
+              "score_ms": 0.7649279832839966,
+              "wall_ms": 1726.184878993081
+            }
+          ],
+          "reference": [
+            {
+              "reduce_ms": 0.14848000556230545,
+              "score_ms": 2.323456048965454,
+              "wall_ms": 1698.719517007703
+            },
+            {
+              "reduce_ms": 0.14950400590896606,
+              "score_ms": 2.3193600177764893,
+              "wall_ms": 1718.3308160019806
+            }
+          ]
+        }
+      }
+    },
+    "fixed32-warp": {
+      "attributes": {
+        "coarse32": {
+          "binary_version": 70,
+          "local_bytes_per_thread": 0,
+          "max_threads": 1024,
+          "registers_per_thread": 38,
+          "scratch_bound_per_block": 512,
+          "shared_bytes": 512,
+          "threads": 128
+        },
+        "coarse32_warp": {
+          "binary_version": 70,
+          "local_bytes_per_thread": 0,
+          "max_threads": 1024,
+          "registers_per_thread": 40,
+          "scratch_bound_per_block": 16,
+          "shared_bytes": 16,
+          "threads": 128
+        },
+        "coarse_reduce32": {
+          "binary_version": 70,
+          "local_bytes_per_thread": 0,
+          "max_threads": 1024,
+          "registers_per_thread": 28,
+          "scratch_bound_per_block": 0,
+          "shared_bytes": 0,
+          "threads": 1
+        },
+        "coarse_reduce32_warp": {
+          "binary_version": 70,
+          "local_bytes_per_thread": 0,
+          "max_threads": 1024,
+          "registers_per_thread": 27,
+          "scratch_bound_per_block": 0,
+          "shared_bytes": 0,
+          "threads": 32
+        },
+        "fine32": {
+          "binary_version": 70,
+          "local_bytes_per_thread": 0,
+          "max_threads": 1024,
+          "registers_per_thread": 48,
+          "scratch_bound_per_block": 524,
+          "shared_bytes": 524,
+          "threads": 128
+        },
+        "fine32_warp": {
+          "binary_version": 70,
+          "local_bytes_per_thread": 0,
+          "max_threads": 1024,
+          "registers_per_thread": 56,
+          "scratch_bound_per_block": 32,
+          "shared_bytes": 32,
+          "threads": 128
+        }
+      },
+      "fractional_blocks": 0,
+      "ivf_bytes": 6681,
+      "max_device_plus_scratch": 9756960,
+      "summary": {
+        "both_candidate_runs_faster": false,
+        "kind": "ABBA_existing_events",
+        "medians": {
+          "candidate": {
+            "reduce_ms": 0.09113600105047226,
+            "score_ms": 0.7505919933319092,
+            "wall_ms": 1723.4942504946957
+          },
+          "reference": {
+            "reduce_ms": 0.36607999354600906,
+            "score_ms": 2.2205440402030945,
+            "wall_ms": 1716.280161504983
+          }
+        },
+        "promotion": false,
+        "samples": {
+          "candidate": [
+            {
+              "reduce_ms": 0.09113600105047226,
+              "score_ms": 0.7567360103130341,
+              "wall_ms": 1713.2709849975072
+            },
+            {
+              "reduce_ms": 0.09113600105047226,
+              "score_ms": 0.7444479763507843,
+              "wall_ms": 1733.7175159918843
+            }
+          ],
+          "reference": [
+            {
+              "reduce_ms": 0.3665919899940491,
+              "score_ms": 2.228224039077759,
+              "wall_ms": 1716.5955020027468
+            },
+            {
+              "reduce_ms": 0.36556799709796906,
+              "score_ms": 2.21286404132843,
+              "wall_ms": 1715.9648210072191
+            }
+          ]
+        }
+      }
+    }
+  },
+  "cubin_sha256": "8c97c4b46f00a2ad16509f013891466133be6b0fbdf1541521f2a72a9b0ca6c2",
+  "host_and_v100_runner_tests": "5/5 each",
+  "jobs": {
+    "artifact_transfer": "job_01M95WA668009X1QQ18J0RBZDQ",
+    "physical_partial": "job_01M95W4JQ1007H3PA1Z89NN6ZM",
+    "prediction_retry": "job_01M95W8MSS006Z9MHS4GE5NY53",
+    "provision": "job_01M95W1HBQ00S19XVND7KAMWGC"
+  },
+  "limits": [
+    "Single bounded synthetic ABBA per case; existing event instrumentation retained; no stable wall improvement, no default promotion. Loaded prediction kernel attributes alone do not qualify prediction.",
+    "A03 remains pending physical completion; A04/A05 physical and I01 downstream.",
+    "No new codec implementation in this slice; historical 212 unit evidence reused."
+  ],
+  "method": "Compare exact outputs, loaded kernel resources and device intervals alongside full encode wall time. Preserve completed per-case evidence when admission blocks a successor. Compile time is not protected GPU reservation; recheck idle before context and each arm. Do not relax idle guard or infer runtime speed from lower shared memory.",
+  "pending": [
+    "batch32-pred physical ABBA"
+  ],
+  "physical_acceptance": "partial",
+  "physical_cuda": true,
+  "promotion": false,
+  "revision": "HW-R2",
+  "slice": 20,
+  "source_head": "fba4973706aeb1493aabd2802594376f74583986",
+  "source_tree": "daf9d95914837f96ac053d8054661087a5cb8586",
+  "task": "A03"
+}

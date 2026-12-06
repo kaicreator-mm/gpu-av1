@@ -31,7 +31,7 @@
       "A05",
       "I01"
     ],
-    "instruction": "A03 physical runner and CPU references prepared; when V100 idle run four isolated physical_motion_special.py cases with exact clean checkout, pinned decoders and bounded scope. Then A04 fixed Wiener/SGR, A05 chain/combined, I01. A03 physical remains pending; no new default promotion."
+    "instruction": "Complete only batch32-pred actual guarded ABBA after idle; retain three passed Warp groups. Then A04/A05; no promotion or new gate."
   },
   "tasks": [
     {
@@ -195,8 +195,8 @@
       "inherited": "Reuse prior motion and fractional prediction evidence",
       "acceptance": "Hardware-aware prediction, motion search and data reuse using S interfaces; exact or separately qualified strategy, actual codec integration.",
       "host_acceptance": "passed_scoped",
-      "physical_acceptance": "pending",
-      "progress": "Existing fixed motion/BatchMotion: exact SSE warp reductions and parallel lexicographic candidate selection, four-warp fine search, int16 fractional prediction intermediate/zero-phase fast paths. Eight full-frame shared search math cases match independent CPU reference; 1024 interpolation comparisons, managed protocol and 4-frame radius16/32 codec/dual decoder parity. PTX shared score 512->16 B; prediction 18176->9088 B. Physical cost/qualification pending; adaptive partition motion remains CPU. Slice19: isolated fixed radius16/32 warp and half-pel BatchMotion warp/prediction ABBA tool, separate loaded-kernel attributes, 5 new runner contract tests and 3 actual CPU reference encodes exact archived ledger/IVF/recon/dual decoders. V100 occupied; no physical run."
+      "physical_acceptance": "partial",
+      "progress": "Three actual V100 isolated Warp ABBA cases passed exact outputs and dual decoders (12 encodes); narrow prediction batch32-pred blocked before encoding by idle guard, not qualified. No wall improvement established; no promotion."
     },
     {
       "id": "A04",
@@ -267,5 +267,5 @@
       "acceptance": "Usable FFmpeg integration, resource and failure behavior, actual end-to-end delivery evidence and cumulative acceptance."
     }
   ],
-  "latest_receipt": "research/g06i/results/hw-r2-slice19.json"
+  "latest_receipt": "research/g06i/results/hw-r2-slice20.json"
 }

@@ -180,3 +180,7 @@ Actual V100 same-cubin A02 ABBA and separate stage pair, exact archived ledger/I
 ## HW-R2 slice 19: A03 physical comparison preparation
 
 Added isolated fixed radius16/32 warp and half-pel BatchMotion warp/prediction ABBA runner with exact source/decoder pins, existing event timings in all arms, separate loaded-kernel resource probe and managed epoch checks. Five new runner contract tests and six existing runner tests pass. Three actual CPU reference encodes (6421/6681/6658 B, 105 fractional blocks in batch) exact archived ledger/IVF/recon and fresh dual decoders. V100 occupied (13897 MiB, active compute), no physical execution or A03 gate change. Receipt: research/g06i/results/hw-r2-slice19.json. Next four guarded physical cases when idle.
+
+## HW-R2 slice 20: A03 partial physical qualification
+
+Actual V100 12 encodes in fixed16-warp, fixed32-warp and batch32-warp isolated ABBA; exact archived ledger/IVF/recon and pinned dual decoders. Device score/reduce improve, wall does not establish benefit. Fourth batch32-pred refused before encoding by idle guard, retry refused after compile due to active training. No bypass/default promotion. Keep A03 partial; only remaining prediction ABBA, then A04/A05. Receipt `research/g06i/results/hw-r2-slice20.json`. Method: preserve per-case evidence across interruptions, recheck idle before CUDA context after CPU compilation, compare whole-path costs rather than kernel-only timing.
