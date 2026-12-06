@@ -240,7 +240,7 @@
       "status": "pending",
       "inherited": "Historical timing baselines retained",
       "acceptance": "Physical S09 pass and A qualification, same-host stage/ABBA and workload-specific cost selection; bounded resources and exact/strategy contracts.",
-      "progress": "Bounded comparison runner prepared offline; seven post-S09 candidate comparisons, no physical run or acceptance; A03 separate qualification required."
+      "progress": "Offline integration_cost_evidence.py implemented and exercised on 21 hash-verified physical comparisons (13 ABBA, 8 separate instrumented), exact source/cubin, flags, workload, output, bounded resources and retirement. Five unit tests including mutation, tamper and missing-case rejection. Inventory only; A05, A01 physical comparison and actual integrated workload tuning pending. No default promotion."
     },
     {
       "id": "I02",

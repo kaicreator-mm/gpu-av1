@@ -192,3 +192,7 @@ Resumed only remaining batch32-pred ABBA. Four actual V100 encodes, exact archiv
 ## HW-R2 slice 22: A04 physical scoped pass
 
 12 actual V100 encodes, fixed Wiener and SGR ABBA plus separate stage pairs; exact archived ledger/IVF/reconstruction and dual decoders. Wall medians -2.79%/-2.75%, both candidate samples faster in each group; no promotion. Filter launches 62/36 and exact transfer/wait counters; actual conservative scratch 15802368 B vs synthetic 524288 B, total session bound 17392748 B. Fixed receipt checker to separate hardware-derived bound from invariant counters, tested actual artifacts and mutations; no codec change. Receipt `research/g06i/results/hw-r2-slice22.json`. Next A05 then I01.
+
+## I01 offline evidence preparation (parallel with A05)
+
+Implemented `research/g06i/integration_cost_evidence.py` and five tests; consumed 21 actual archived comparisons from slices 16/17/18/20/21/22 (13 ABBA + 8 instrumented), artifact SHA256 and exact source/cubin/flags/workload, output digests, physical resource bounds and retirement verified. Machine-readable inventory `research/g06i/results/hw-r2-i01-offline-evidence.json`. No cross-group multiplication or summation, overlapping intervals retained, no runtime/default change; A01 physical and A05 and integrated workload-specific comparison remain pending. Five tests and syntax pass; this is preparation not I01 qualification.
