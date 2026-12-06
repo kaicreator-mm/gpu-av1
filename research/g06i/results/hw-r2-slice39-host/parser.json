@@ -1,0 +1,45 @@
+{
+  "ivf_sha256": "18dc85b47e6ccd67bc2de1f3106934c9cd2804e6f3d6ff24e3e5e620174d1f98",
+  "exact": true,
+  "frames": [
+    {
+      "index": 0,
+      "partition_splits": 5,
+      "symbols": 46761,
+      "recon_sha256": "780d24a5c87e1f710fab2d5e2e302b023cdc83a4ed53f856d117acfaf90b1a1f",
+      "transform_counts": {
+        "64": 169,
+        "32": 2374,
+        "16": 40
+      }
+    },
+    {
+      "index": 1,
+      "partition_splits": 0,
+      "symbols": 6212,
+      "recon_sha256": "76a940e9e8cf8d34ab0d01147a497ffd223eb344acb73c2b1e5f7a86180d357b",
+      "transform_counts": {
+        "64": 478,
+        "32": 1110,
+        "16": 152
+      },
+      "luma_tx_grid_counts": {
+        "64": 7648,
+        "32": 360,
+        "16": 152
+      },
+      "bottom_luma_tx_grid_counts": {
+        "64": 416,
+        "32": 52,
+        "16": 12
+      },
+      "last_partial_row_counts": {
+        "64": 104,
+        "32": 10,
+        "16": 6
+      },
+      "luma_tx16_leaves": 152,
+      "grid_sha256": "63790b1f6bb099099670f11c96756fc907b8ead57e05457e802d684f85a42e84"
+    }
+  ]
+}

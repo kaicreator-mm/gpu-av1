@@ -1,0 +1,79 @@
+{
+  "adaptive_inter": true,
+  "adaptive_partition": true,
+  "after": null,
+  "before": null,
+  "bytes": 11058,
+  "deblock": [
+    0,
+    0,
+    0
+  ],
+  "directional": false,
+  "frames": 2,
+  "geometry": [
+    1920,
+    1080
+  ],
+  "half_pel": false,
+  "input_sha256": "e7a56ee4b79440705c547783696e3f9e249de844672e0548d34f2550fd1e9eef",
+  "intra_tx": true,
+  "ivf_sha256": "18dc85b47e6ccd67bc2de1f3106934c9cd2804e6f3d6ff24e3e5e620174d1f98",
+  "keys": [
+    0
+  ],
+  "level": {
+    "display_rate": 62208000,
+    "frames": [
+      {
+        "arrival": "833/125000",
+        "index": 0,
+        "packet_bytes": 9996,
+        "presentation": "20387/25344",
+        "removal": "7/9",
+        "slots": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "arrival": "5501/750000",
+        "index": 1,
+        "packet_bytes": 1006,
+        "presentation": "106159/126720",
+        "removal": "20387/25344",
+        "slots": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "max_decode_rate": 77856768,
+    "peak_buffer_bits": 88016,
+    "peak_pool": 2
+  },
+  "metrics": {
+    "device": null,
+    "search": [],
+    "wall_ms": 107102.07660496235
+  },
+  "partition_motion": false,
+  "qindex": 208,
+  "rd_zero": true,
+  "recon_sha256": "5bc6c054256ece1a94189a04e71bf093af4de0815ebf644f4bc1211f470e79eb",
+  "scope": null,
+  "tx16": true,
+  "tx_select": true
+}

@@ -23,14 +23,24 @@ def contexts(t,local,x,y,n):
     return ([neighbor(t,local,x+i,y-1)[1] for i in range(n//16)],
             [neighbor(t,local,x-1,y+j)[1] for j in range(n//16)])
 
+def sign_weights(t,y,n):
+    if t.visible_height is None:return None
+    # Each context cell spans four 4x4 units. The last native1080
+    # cell spans only two visible rows, while above spans full width.
+    k=n//16
+    weights=[4]*k+[min(16,t.visible_height-(y+j)*16)//4 for j in range(k)]
+    ap.ac.need(all(w>0 for w in weights),"visible TX tree context")
+    return weights
+
 def profile(t,local,x,y,n,root):
     a,l=contexts(t,local,x,y,n)
-    if n==root:return ap.profile(n,0,a,l,True)
+    weights=sign_weights(t,y,n)
+    if n==root:return ap.profile(n,0,a,l,True,weights)
     top=max(v[0] for v in a);left=max(v[0] for v in l)
     ctx=1 if not (top or left) else 2+int(max(top,left)>3) if not (top and left) else 4 if max(top,left)<=3 else 5 if min(top,left)<=3 else 6
-    if n==32:return dict(ap.profile(32,0,a,l,True),skip_ctx=ctx,skip_cdf=ap.T["y32_sub_skip"][str(ctx)])
+    if n==32:return dict(ap.profile(32,0,a,l,True,weights),skip_ctx=ctx,skip_cdf=ap.T["y32_sub_skip"][str(ctx)])
     ap.ac.need(n==16,"TX tree coefficient size")
-    sign=sum((v[1]==2)-(v[1]==1) for v in a+l)
+    sign=sum(w*((v[1]==2)-(v[1]==1)) for v,w in zip(a+l,weights or [1]*len(a+l)))
     T=ap.T
     return dict(size=16,skip_ctx=ctx,skip_cdf=T["y16_sub_skip"][str(ctx)],sign_ctx=1 if sign<0 else 2 if sign>0 else 0,
         eob=T["y16_eob"],extra=T["y16_extra"],base_eob=T["y16_base_eob"],base=T["y16_base"],

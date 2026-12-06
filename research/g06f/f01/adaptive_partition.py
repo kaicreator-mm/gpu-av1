@@ -400,7 +400,7 @@ def tx_grid(cells,geometry):
 def encode_frame(raw,index,native,geometry,reference=None,rd_zero=False,partition_motion=False,radius=16,half=False,tx_select=False,restoration=None,intra_tx=False,visible_height=None):
     w,h=geometry
     ac.need(geometry in ((192,256),(640,384),(1920,1088)) and len(raw)==w*h*3//2,"aligned adaptive partition geometry")
-    ac.need(visible_height is None or (geometry==(1920,1088) and visible_height==1080 and not half and tx_select!=2 and restoration is None),"native edge GLOBALMV partition profile")
+    ac.need(visible_height is None or (geometry==(1920,1088) and visible_height==1080 and not half and restoration is None),"native edge GLOBALMV partition profile")
     ac.need(reference is None or (type(reference) is bytes and len(reference)==len(raw) and index>0),"inter partition reference")
     ac.need(not partition_motion or reference is not None,"partition motion requires reference")
     ac.need(not half or partition_motion,"partition half-pel requires motion")
@@ -482,7 +482,7 @@ def parse_key(data,index,inverse,geometry,qindex,reference=None,partition_motion
     from check_wire import Ent
     w,h=geometry;out=[bytearray(w*h),bytearray(w*h//4),bytearray(w*h//4)]
     ac.need(reference is None or (type(reference) is bytes and len(reference)==w*h*3//2 and index>0),"inter partition reference")
-    ac.need(visible_height is None or (geometry==(1920,1088) and visible_height==1080 and not half and tx_select!=2 and restoration is None),"native edge GLOBALMV parser profile")
+    ac.need(visible_height is None or (geometry==(1920,1088) and visible_height==1080 and not half and restoration is None),"native edge GLOBALMV parser profile")
     e=Ent(data);cells={};vectors=[];splits=[];sizes=[];motion=[];tx_splits=[]
     import restoration_wire as rw
     restoration=rw.config(restoration);refs=rw.frame_refs(restoration);units=[]

@@ -22,9 +22,9 @@ class Tests(unittest.TestCase):
         self.assertEqual(t.prediction(0,64,1024,64),80);self.assertEqual(t.prediction(1,32,512,32),80)
     def test_unsupported_edge_profiles(self):
         with self.assertRaisesRegex(RuntimeError,'DC intra'):execute(None,None,None,None,adaptive=True,visible_geometry=(1920,1080),intra_tx=True,directional=True)
-        with self.assertRaisesRegex(RuntimeError,'aligned adaptive backend'):execute(None,None,None,None,adaptive_inter=True,visible_geometry=(1920,1080),tx_select=2)
+        with self.assertRaisesRegex(RuntimeError,'aligned adaptive backend'):execute(None,None,None,None,adaptive_inter=True,visible_geometry=(1920,1080),tx_select=2,half=True)
     def test_native_inter_restricted_modes(self):
-        for kw in (dict(partition_motion=True,half=True),dict(half=True),dict(tx_select=2),dict(deblock_level=8),dict(cubin=b"gpu",adaptive=True),dict(cubin=b"gpu",gpu_adaptive=True,adaptive=True,partition_motion=True,half=True)):
+        for kw in (dict(partition_motion=True,half=True),dict(half=True),dict(tx_select=2,half=True),dict(deblock_level=8),dict(cubin=b"gpu",adaptive=True),dict(cubin=b"gpu",gpu_adaptive=True,adaptive=True,partition_motion=True,half=True)):
             with self.subTest(kw=kw),self.assertRaisesRegex(RuntimeError,"aligned adaptive backend"):
                 execute(None,None,None,None,adaptive_inter=True,visible_geometry=(1920,1080),**kw)
     def test_native_cuda_policy(self):
@@ -64,6 +64,16 @@ class Tests(unittest.TestCase):
         self.assertTrue(pm.legal((256,0),2,31,64,G,32))
         self.assertFalse(pm.native_candidate((256,0),2,31,64,G,32,1080))
         self.assertTrue(pm.native_candidate((256,0),2,31,64,G,32,None))
+    def test_native_tx16_sign_weights(self):
+        import tx_tree as tree
+        t=ap.Trial([],{},G,1,16,1,1080)
+        self.assertEqual(tree.sign_weights(t,64,64),[4,4,4,4,4,4,4,2])
+        self.assertEqual(tree.sign_weights(t,66,32),[4,4,4,2])
+        self.assertEqual(tree.sign_weights(t,67,16),[4,2])
+        local={(4,66):(16,(1,1)),(3,67):(16,(1,2))}
+        self.assertEqual(tree.profile(t,local,4,67,16,64)['sign_ctx'],1)
+        self.assertEqual(tree.profile(ap.Trial([],{},G,1,16,1),local,4,67,16,64)['sign_ctx'],0)
+        with self.assertRaises(RuntimeError):tree.sign_weights(t,68,16)
     def test_weighted_context_signs(self):
         for p,n,step in [(0,64,8),(1,32,4)]:
             for left in (1,2):
