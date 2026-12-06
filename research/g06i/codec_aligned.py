@@ -55,7 +55,7 @@ def encode(raw,keys,native,motion,visible_geometry=None,directional=False,adapti
     import deblock
     levels=deblock.config(deblock_level,deblock_chroma,deblock_sharpness)
     need(not adaptive or (not directional and (not edge or not intra_tx)),"adaptive key partition requires DC intra; native edge TX not admitted")
-    need(not adaptive_inter or (not edge and (not motion.half or partition_motion) and motion.search_provider is None),"adaptive inter requires aligned CPU GLOBALMV")
+    need(not adaptive_inter or ((not motion.half or partition_motion) and motion.search_provider is None and (not edge or (not partition_motion and not tx_select and not deblock_level))),"adaptive inter requires CPU GLOBALMV or admitted aligned motion/TX")
     need(not partition_motion or adaptive_inter,"partition motion requires adaptive inter")
     need(not intra_tx or adaptive,"intra TX requires adaptive key")
     need(not tx_select or adaptive_inter,"TX select requires adaptive inter")
@@ -96,7 +96,7 @@ def encode(raw,keys,native,motion,visible_geometry=None,directional=False,adapti
         else:
             if adaptive_inter:
                 from adaptive_partition import encode_frame
-                tile,y,l=encode_frame(src,i,native,internal,reference,motion.rd_zero,partition_motion,motion.radius,motion.half,tx_select,restoration)
+                tile,y,l=encode_frame(src,i,native,internal,reference,motion.rd_zero,partition_motion,motion.radius,motion.half,tx_select,restoration,visible_height=1080 if edge else None)
             else:tile,y,l=motion.frame(src,reference,i,native,1080 if edge else None)
             header=ih
         # Only fixed, dependency-ready filters participate in one chain.

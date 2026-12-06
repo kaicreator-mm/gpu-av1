@@ -1,4 +1,4 @@
-"""Scoped native 1080 key partition boundary tests, separate from physical validation."""
+"""Scoped native 1080 key and GLOBALMV partition boundary tests."""
 import unittest
 from encode_cli import NativeCPU,execute
 import adaptive_partition as ap
@@ -22,7 +22,16 @@ class Tests(unittest.TestCase):
         self.assertEqual(t.prediction(0,64,1024,64),80);self.assertEqual(t.prediction(1,32,512,32),80)
     def test_unsupported_edge_profiles(self):
         with self.assertRaisesRegex(RuntimeError,'DC intra'):execute(None,None,None,None,adaptive=True,visible_geometry=(1920,1080),intra_tx=True)
-        with self.assertRaisesRegex(RuntimeError,'aligned adaptive backend'):execute(None,None,None,None,adaptive_inter=True,visible_geometry=(1920,1080))
+        with self.assertRaisesRegex(RuntimeError,'aligned adaptive backend'):execute(None,None,None,None,adaptive_inter=True,visible_geometry=(1920,1080),tx_select=True)
+    def test_native_inter_restricted_modes(self):
+        for kw in (dict(partition_motion=True),dict(half=True),dict(tx_select=True),dict(tx_select=2),dict(deblock_level=8),dict(cubin=b"gpu",gpu_adaptive=True,adaptive=True)):
+            with self.subTest(kw=kw),self.assertRaisesRegex(RuntimeError,"aligned adaptive backend"):
+                execute(None,None,None,None,adaptive_inter=True,visible_geometry=(1920,1080),**kw)
+    def test_bottom_inter_profile(self):
+        cells={(x,y):(64,0,[(1,cat)]*3,(0,0)) for x,y,cat in [(2,31,1),(3,31,1),(1,32,2),(1,33,2)]}
+        t=ap.Trial([],cells,G,1,16,1,1080)
+        for p in range(3):self.assertEqual(t.coeff_profile(p,2,32,64,True)['sign_ctx'],1)
+        self.assertIn('tx_type_cdf',t.coeff_profile(0,2,32,32,True))
     def test_weighted_context_signs(self):
         for p,n,step in [(0,64,8),(1,32,4)]:
             for left in (1,2):
