@@ -204,3 +204,7 @@ Implemented `research/g06i/integration_cost_evidence.py` and five tests; consume
 ## HW-R2 slice 24: I01 matched baseline runner
 
 Implemented `research/g06i/integration_hw_r2.py` using 27 archived physical comparisons; 4 complete candidate configurations, common unoptimized GPU baseline per workload, 4 ABBA plus 3 stage plans (22 planned encodes). Serial has no instrumented phase. Four new host tests, five evidence and six runner regressions pass. A01 guarded attempt refused before compile/encoding because GPU occupied; no new physical evidence. Receipt `research/g06i/results/hw-r2-slice24.json`. Method: nominate complete measured configurations, not merged flags or added gains, then compare to matched baseline; preserve defaults.
+
+## HW-R2 slice 25: I02 parallel host video pipeline
+
+V100 occupied, I01 physical pending. Implemented `video_qualification.py`: pinned compressed source, 30-fps YUV420 conversion, native geometry, exact IVF structure and producer receipt, fresh pinned dual decoders, visible-plane SSE/PSNR, payload/container bitrate. Actual CPU fixed q176 native 1920x1080, four frames/two GOPs, 15.722 s, 117840 bps payload, exact reconstruction for simple static synthetic source. Five new tests plus nine regressions pass. Real video, target-rate controller and physical I02 not qualified; I01 dependency unchanged. Receipt `research/g06i/results/hw-r2-slice25.json`.
