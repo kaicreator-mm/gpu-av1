@@ -154,6 +154,43 @@ extern "C" int byte_sse(int n,const unsigned char* a,const unsigned char* b,I* r
     *result=s;return 0;
 }
 
+// AVX2 variant of the exact byte-domain SSE operation. The maximum
+// total is 4096*255^2 < INT32_MAX; signed 16-bit differences and
+// madd_epi16 pairwise squares are exact. No global -mavx2 requirement.
+#if (defined(__x86_64__) || defined(__i386__)) && (defined(__GNUC__) || defined(__clang__))
+#include <immintrin.h>
+#define AV1_HAVE_AVX2_VARIANT 1
+static bool has_avx2(){
+    __builtin_cpu_init();
+    return __builtin_cpu_supports("avx2");
+}
+__attribute__((target("avx2")))
+static I byte_sse_avx2_impl(const unsigned char* a,const unsigned char* b,int count){
+    __m256i acc=_mm256_setzero_si256();
+    for(int i=0;i<count;i+=16){
+        __m256i x=_mm256_cvtepu8_epi16(_mm_loadu_si128(reinterpret_cast<const __m128i*>(a+i)));
+        __m256i y=_mm256_cvtepu8_epi16(_mm_loadu_si128(reinterpret_cast<const __m128i*>(b+i)));
+        __m256i d=_mm256_sub_epi16(x,y);
+        acc=_mm256_add_epi32(acc,_mm256_madd_epi16(d,d));
+    }
+    alignas(32) int sums[8];_mm256_store_si256(reinterpret_cast<__m256i*>(sums),acc);
+    I result=0;for(int v:sums)result+=v;return result;
+}
+#else
+#define AV1_HAVE_AVX2_VARIANT 0
+static bool has_avx2(){return false;}
+#endif
+extern "C" unsigned hw_cpu_features(){return has_avx2()?1u:0u;}
+extern "C" int byte_sse_avx2(int n,const unsigned char* a,const unsigned char* b,I* result){
+    if(!size_ok(n)||!a||!b||!result)return 1;
+    if(!has_avx2())return 2;
+#if AV1_HAVE_AVX2_VARIANT
+    *result=byte_sse_avx2_impl(a,b,n*n);return 0;
+#else
+    return 2;
+#endif
+}
+
 extern "C" int sparse_recon(int n,const unsigned char* src,const unsigned char* pred,
     const int* coeff,int count,int* status,I* errors,unsigned char* recon){
     return sparse_recon_q(n,128,src,pred,coeff,count,status,errors,recon);

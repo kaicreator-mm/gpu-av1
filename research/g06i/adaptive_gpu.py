@@ -4,7 +4,7 @@ Only AC inverse/reconstruction is offloaded. DC anchors, coefficient
 projection, motion, RD, entropy and filters remain on the CPU.
 No speculative prediction, fallback, or per-candidate device allocation.
 """
-import time,struct,os
+import time,struct,os,ctypes as C
 import ac_wire as acwire
 from driver import Device,U,failure_receipt
 import inverse_cli as abi
@@ -36,6 +36,14 @@ class AdaptiveGPU:
             prepare=getattr(d,"prepare_serial_pair",None) if flag=="1" else None
             need(flag!="1" or prepare is not None,"prepared serial driver unavailable")
             self.serial={c:prepare(self.score_kernel,c,64,*self.ps) for c in (1,2)} if prepare else {}
+            timing=os.environ.get("GPU_AV1_PROFILE_STAGES","0")
+            need(timing in ("0","1"),"stage measurement flag")
+            need(timing!="1" or not self.serial,"stage measurement requires event path")
+            self.stage_ns=None
+            if timing=="1":
+                self.start_event=d.event()
+                self.stage_ns={k:0 for k in ("validate_pack","h2d_api","sentinel_api","start_event_api","submit_api","end_event_api","wait_api","d2h_api","unmarshal","device_interval")}
+                self.stage_count=0
         except BaseException as exc:
             self.failed=True;self.close(exc)
 
@@ -93,6 +101,8 @@ class AdaptiveGPU:
             need(n in (16,32,64) and len(src)==len(pred)==n*n,"compact pixels")
             need(type(ordinal) is int and 0<=ordinal<self.native.max_frames*self.native.blocks_per_frame,"compact ordinal")
             need(type(vectors) is list and 1<=len(vectors)<=CAPACITY,"compact batch")
+            measured=self.stage_ns is not None
+            if measured:stamp=time.perf_counter_ns()
             scan=acwire.scan_for(n)
             for v in vectors:
                 acwire.validate_coeff(v,n)
@@ -100,10 +110,30 @@ class AdaptiveGPU:
             count=len(vectors);stride=12+n*n;length=count*stride
             raw=struct.pack("<"+"i"*(2+16*count),n,self.qindex,*(v[p] for v in vectors for p in scan))+bytes(src)+bytes(pred)
             d=self.d;t=time.perf_counter()
+            if measured:self.stage_ns["validate_pack"]+=time.perf_counter_ns()-stamp
             need(len(raw)==8+64*count+2*n*n,"compact input ABI")
             if count in self.serial:
                 data=self.serial[count](raw,length)
                 self.metrics["serial_batches"]+=1
+            elif measured:
+                # Host API elapsed times are exclusive consecutive intervals.
+                # Device events are a separate, overlapping device interval.
+                def timed(key,fn,*args):
+                    start=time.perf_counter_ns();value=fn(*args)
+                    self.stage_ns[key]+=time.perf_counter_ns()-start
+                    return value
+                timed("h2d_api",d.upload,self.ps[0],raw)
+                timed("sentinel_api",d.memset,self.ps[1],255,length)
+                timed("start_event_api",d.record,self.start_event,self.stream)
+                timed("submit_api",d.invoke,self.score_kernel,count,64,[*self.ps,U(count)],self.stream)
+                timed("end_event_api",d.record,self.done,self.stream)
+                timed("wait_api",d.event_sync,self.done)
+                elapsed=C.c_float()
+                d.elapsed(C.byref(elapsed),self.start_event,self.done)
+                need(0<=elapsed.value<float("inf"),"invalid device interval")
+                self.stage_ns["device_interval"]+=round(elapsed.value*1e6)
+                data=timed("d2h_api",d.download,self.ps[1],length)
+                stamp=time.perf_counter_ns()
             else:
                 # Diagnostic injected driver without prepared protocol.
                 d.upload(self.ps[0],raw);d.memset(self.ps[1],255,length)
@@ -123,6 +153,9 @@ class AdaptiveGPU:
                 else:
                     need(0<=sse<=n*n*65025,"compact SSE")
                     out.append(dict(ordinal=ordinal,status="OK",recon=list(data[off+12:off+stride]),sse=sse))
+            if measured:
+                self.stage_ns["unmarshal"]+=time.perf_counter_ns()-stamp
+                self.stage_count+=1
             m=self.metrics;m["batches"]+=1;m["ac"]+=count;m["compact_batches"]+=1;m["compact_ac"]+=count
             m["upload_bytes"]+=len(raw);m["download_bytes"]+=length
             m["wall_ms"]+=(time.perf_counter()-t)*1000;m["by_size"][n]+=count
@@ -143,6 +176,9 @@ class AdaptiveGPU:
             if d is None and hasattr(primary,"failure_receipt"):raise primary
             raise failure_receipt(primary,"adaptive_gpu",errors,quarantined=d is not None and not d.context_destroyed)
         if errors or self.failed:raise RuntimeError("adaptive GPU session failed: "+repr(errors))
+        if self.stage_ns is not None:
+            self.metrics["stage_timing"]=dict(count=self.stage_count,ns=self.stage_ns,
+                device_interval_is_overlapping=True,scope="compact event path; host API times include blocking and instrumentation")
         return dict(profile="adaptive-ac-inverse",**self.metrics,device_bytes=sum(SIZES),
                     scratch_bytes=self.scratch,device_plus_scratch=sum(SIZES)+self.scratch,
                     launches=d.launches,context_destroyed=d.context_destroyed,cleanup_errors=errors)

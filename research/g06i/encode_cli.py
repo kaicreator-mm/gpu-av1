@@ -49,6 +49,9 @@ def execute(raw,keys,native,motion_lib,cubin=None,fast=True,compact=True,batch=F
     from deblock import config
     config(deblock_level,deblock_chroma,deblock_sharpness)
     t=time.perf_counter();session=None
+    hw_report=getattr(native,"hardware_report",None)
+    hw_enabled=getattr(native,"hw_mode","reference")!="reference" or getattr(native,"hw_measure",False)
+    hw_before=hw_report() if hw_enabled else None
     try:
         if gpu_adaptive:
             from adaptive_gpu import AdaptiveGPU
@@ -68,7 +71,13 @@ def execute(raw,keys,native,motion_lib,cubin=None,fast=True,compact=True,batch=F
         if session is not None:session.close(primary)
         raise
     device=session.close() if session is not None else None
-    return v,y,l,dict(wall_ms=(time.perf_counter()-t)*1000,search=m.search_metrics,device=device)
+    result=dict(wall_ms=(time.perf_counter()-t)*1000,search=m.search_metrics,device=device)
+    if hw_before is not None:
+        report=hw_report()
+        report["sse_calls"]-=hw_before["sse_calls"]
+        if report["sse_host_ns"] is not None:report["sse_host_ns"]-=hw_before["sse_host_ns"]
+        result["hardware"]=report
+    return v,y,l,result
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--input",required=True,type=Path);p.add_argument("--out-dir",required=True,type=Path)

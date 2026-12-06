@@ -16,7 +16,7 @@ def require(ok,message):
     if not ok:raise RuntimeError(message)
 
 class NativeCPU:
-    def __init__(self,library,geometry=(192,256),max_frames=4,qindex=128):
+    def __init__(self,library,geometry=(192,256),max_frames=4,qindex=128,hardware_mode=None):
         require(type(max_frames) is int and max_frames in (4,8),"native frame bound")
         self.max_frames=max_frames
         require(geometry in ((192,256),(640,384),(1920,1088)),"native geometry")
@@ -25,6 +25,16 @@ class NativeCPU:
         # Existing E01 OpenMP affinity contract; bounded research invocation only.
         require(os.sched_getaffinity(0)=={0},"native research CPU affinity must be CPU0")
         self.lib=C.CDLL(str(Path(library).resolve()))
+        from hwcompute import BYTE_SSE,discover_cpu,select
+        mode=hardware_mode if hardware_mode is not None else os.environ.get("GPU_AV1_HW_MODE","reference")
+        self.hw_profile=discover_cpu(self.lib)
+        self.hw_variant,self.hw_reason=select(BYTE_SSE,self.hw_profile,mode)
+        self.hw_mode=mode;self.hw_sse_calls=0
+        self.hw_sse_ns=0
+        self.hw_measure=os.environ.get("GPU_AV1_PROFILE_STAGES","0")=="1"
+        self._byte_sse=getattr(self.lib,self.hw_variant.symbol)
+        self._byte_sse.argtypes=[I,C.c_void_p,C.c_void_p,C.POINTER(L)]
+        self._byte_sse.restype=C.c_int
         self.inverse=self.lib.inverse_native
         self.inverse.argtypes=[C.c_void_p,C.c_void_p,C.c_uint,C.c_int];self.inverse.restype=C.c_int
         self.choose=self.lib.choose_dc
@@ -236,13 +246,20 @@ class NativeCPU:
 
     def byte_sse(self,n,src,pred):
         require(n in (16,32,64) and len(src)==len(pred)==n*n,"byte SSE shape")
-        fn=getattr(self,"_byte_sse",None)
-        if fn is None:
-            fn=self.lib.byte_sse;fn.argtypes=[I,C.c_void_p,C.c_void_p,C.POINTER(L)]
-            fn.restype=C.c_int;self._byte_sse=fn
         result=L()
-        require(fn(n,bytes(src),bytes(pred),C.byref(result))==0 and 0<=result.value<=n*n*65025,"byte SSE result")
+        if self.hw_measure:
+            from time import perf_counter_ns
+            start=perf_counter_ns()
+        require(self._byte_sse(n,bytes(src),bytes(pred),C.byref(result))==0 and 0<=result.value<=n*n*65025,"byte SSE result")
+        self.hw_sse_calls+=1
+        if self.hw_measure:self.hw_sse_ns+=perf_counter_ns()-start
         return result.value
+
+    def hardware_report(self):
+        return dict(profile=self.hw_profile.report(),mode=self.hw_mode,
+                    variant=self.hw_variant.id,qualification=self.hw_variant.qualification,
+                    reason=self.hw_reason,sse_calls=self.hw_sse_calls,
+                    sse_host_ns=self.hw_sse_ns if self.hw_measure else None)
 
     def predict_subpel(self,ref,geometry,p,bx,by,vector,visible_height=None):
         from subpel import plane_params

@@ -15,7 +15,8 @@
       "depends_on": [],
       "environment": "offline_then_v100",
       "deliverable": "CPU capabilities, stage timings and reproducible baseline; device trace qualification pending",
-      "status": "pending"
+      "status": "in_progress",
+      "progress": "partial: CPU ISA and affinity; compact host stage and device-event hooks; full topology and physical timeline pending"
     },
     {
       "id": "HW02",
@@ -25,7 +26,8 @@
       ],
       "environment": "offline",
       "deliverable": "pure request identity, ordered commit and reusable G05 invariants; actual task frontier",
-      "status": "pending"
+      "status": "in_progress",
+      "progress": "partial: byte SSE operation semantic contract; candidate identities, dependency frontier and ordered commit migration pending"
     },
     {
       "id": "HW03",
@@ -35,7 +37,8 @@
       ],
       "environment": "offline",
       "deliverable": "scalar/AVX2/SM70 variant requirements, exact vs strategy, evidence scope",
-      "status": "pending"
+      "status": "in_progress",
+      "progress": "partial: extensible exact operation/variant registry; CPU reference and opt-in AVX2; SM70 and measured qualification pending"
     },
     {
       "id": "HW04",
@@ -45,7 +48,8 @@
       ],
       "environment": "offline",
       "deliverable": "actual dispatch, ready frontier and memory bound; measured-cost selection",
-      "status": "pending"
+      "status": "in_progress",
+      "progress": "partial: one operation actual eligibility dispatch; cost model and dependency-safe bounded batch scheduler pending"
     },
     {
       "id": "HW05",
@@ -55,7 +59,8 @@
       ],
       "environment": "offline",
       "deliverable": "SSE/SAD then measured projection/entropy hot spots; exact parity",
-      "status": "pending"
+      "status": "in_progress",
+      "progress": "partial: AVX2 byte SSE, native microbenchmark and full CPU codec parity; further SIMD kernels pending"
     },
     {
       "id": "HW06",
@@ -120,5 +125,6 @@
       "deliverable": "usable integration, reproducibility and cumulative acceptance",
       "status": "pending"
     }
-  ]
+  ],
+  "latest_receipt": "research/g06i/results/hw-r1-slice01.json"
 }

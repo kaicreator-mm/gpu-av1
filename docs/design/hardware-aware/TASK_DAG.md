@@ -24,3 +24,13 @@ Authoritative machine-readable DAG: TASK_DAG.json. Parent #28. Preserve existing
 4. HW10 real 1080p, multi-GOP, RC and video quality; HW11 FFmpeg. Geometry/RC/interface preparation may proceed earlier.
 
 No node is complete merely because a design or emulated GPU test exists. See the versioned execution receipts for partial statuses.
+
+## Slice 01 implementation progress
+
+- HW01: partial: CPU ISA and affinity; compact host stage and device-event hooks; full topology and physical timeline pending.
+- HW02: partial: byte SSE operation semantic contract; candidate identities, dependency frontier and ordered commit migration pending.
+- HW03: partial: extensible exact operation/variant registry; CPU reference and opt-in AVX2; SM70 and measured qualification pending.
+- HW04: partial: one operation actual eligibility dispatch; cost model and dependency-safe bounded batch scheduler pending.
+- HW05: partial: AVX2 byte SSE, native microbenchmark and full CPU codec parity; further SIMD kernels pending.
+
+HW06–HW11 remain pending under HW-R1. Prior validated codec remains baseline, not a new qualification. Evidence: research/g06i/results/hw-r1-slice01.json. Next implement actual pure candidate identities and dependency-ready batching, then SM70 size specialization. Physical V100 timing remains deferred until idle.

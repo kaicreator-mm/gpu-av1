@@ -540,3 +540,34 @@ IVF and reconstruction SHA-256 across arms; require all new compact
 batches use the prepared transaction and no active competing GPU
 process. Do not claim a launch-count reduction or actual speedup
 until the physical comparison succeeds.
+
+### HW-R1 hardware-aware compute architecture
+
+See docs/design/hardware-aware/DESIGN.md and TASK_DAG.json.
+Slice 01 implements an actual CPU byte SSE operation with a small
+extensible registry of exact variants and native runtime AVX2/OS
+capability detection. Reference remains default. Opt in with
+GPU_AV1_HW_MODE=auto (eligible exact ISA candidate, not a tuned
+cost policy) or GPU_AV1_HW_MODE=avx2 (require AVX2).
+No silent fallback after a selected implementation fails.
+GPU_AV1_PROFILE_STAGES=1 enables CPU SSE call timing and compact
+event-path host stages plus device event interval. The device
+interval overlaps host submission/wait; do not add it to host
+stages. Stage measurement and experimental serial mode are
+mutually exclusive. No physical timing delta yet.
+
+    taskset -c 0 python3 research/g06i/test_hwcompute.py --native /path/native.so
+    GPU_AV1_PROFILE_STAGES=1 taskset -c 0 python3 research/g06i/test_hwcompute.py --native /path/native.so --motion /path/motion.so --out /path/fresh --bin-dir /path/pinned-decoders
+    g++ -std=c++17 -O3 research/g06i/bench_hw_sse.cpp -L/path/build -Wl,-rpath,/path/build -l:native.so -o /path/bench_hw_sse
+    taskset -c 0 /path/bench_hw_sse
+
+Actual AVX2 instructions and exact integer SSE are verified on
+the temporary build host. 159 direct pixel cases and full adaptive
+640x384 I/P CPU parity; 11922 SSE calls per path, identical ledger,
+IVF and pixels; fresh pinned libaom/dav1d exact. Native-only
+process-time microbenchmark measures the local operation, not
+whole-encoder acceleration. Full wall time has competing jobs.
+Host-emulated GPU event protocol exercises 5583 transactions;
+emulated event durations are explicitly synthetic. No physical
+GPU access. Registry, scheduler and full hardware topology remain
+partial; subsequent slices implement real dependency-safe batches.

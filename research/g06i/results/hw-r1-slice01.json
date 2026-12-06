@@ -1,0 +1,183 @@
+{
+  "affected_regression_units": 49,
+  "artifacts": {
+    "emulated-report.json": "77555e8144e7e7f71248eb191471d672b2f450798a729f973efcfce27d40b281",
+    "hardware.ivf": "a5e7ac75a4a2a443324074fc28f6e29c34987c06be8ba8a78a2afe30c9ba5bb8",
+    "native-sse.csv": "4e78bfd78333231a4a6711bb5eb1e3c0e3ceacebce6a5d3a254ee4ee41fae944",
+    "report.json": "73b46c001a8768869452e45984c00a8be73afeb9289aef05791dc10721797eb1"
+  },
+  "baseline": "00d4e7719956b5e0ff728048331e5f8604dd28a6",
+  "cpu": {
+    "bytes": 11282,
+    "dual_decoder_exact": true,
+    "frames": 2,
+    "geometry": [
+      640,
+      384
+    ],
+    "input_sha256": "2c4f7b85c50bb68871c8ee60e952cbd5ba99860379dadb0ce15ff37ea6095b7f",
+    "ivf_sha256": "a5e7ac75a4a2a443324074fc28f6e29c34987c06be8ba8a78a2afe30c9ba5bb8",
+    "ledger_sha256": "fb08f4a2f2e6becafa6092671b1a72c6ee70c61ed27ab38c76f18af1ff952170",
+    "physical_cuda": false,
+    "qindex": 160,
+    "recon_sha256": "e674c40a4be8837eeec1525e7e85a54113f0dfa7f7539e1d41ff82a0bb96cdb2",
+    "runs": [
+      {
+        "hardware": {
+          "mode": "reference",
+          "profile": {
+            "affinity": [
+              0
+            ],
+            "isa": [
+              "avx2"
+            ],
+            "machine": "x86_64"
+          },
+          "qualification": "reference",
+          "reason": "explicit_reference",
+          "sse_calls": 11922,
+          "sse_host_ns": 274342576,
+          "variant": "cpu.scalar.byte_sse"
+        },
+        "metrics": {
+          "device": null,
+          "hardware": {
+            "mode": "reference",
+            "profile": {
+              "affinity": [
+                0
+              ],
+              "isa": [
+                "avx2"
+              ],
+              "machine": "x86_64"
+            },
+            "qualification": "reference",
+            "reason": "explicit_reference",
+            "sse_calls": 11922,
+            "sse_host_ns": 274342576,
+            "variant": "cpu.scalar.byte_sse"
+          },
+          "search": [],
+          "wall_ms": 12018.254240043461
+        },
+        "mode": "reference"
+      },
+      {
+        "hardware": {
+          "mode": "auto",
+          "profile": {
+            "affinity": [
+              0
+            ],
+            "isa": [
+              "avx2"
+            ],
+            "machine": "x86_64"
+          },
+          "qualification": "host_candidate",
+          "reason": "eligible_isa_candidate",
+          "sse_calls": 11922,
+          "sse_host_ns": 575573505,
+          "variant": "cpu.avx2.byte_sse"
+        },
+        "metrics": {
+          "device": null,
+          "hardware": {
+            "mode": "auto",
+            "profile": {
+              "affinity": [
+                0
+              ],
+              "isa": [
+                "avx2"
+              ],
+              "machine": "x86_64"
+            },
+            "qualification": "host_candidate",
+            "reason": "eligible_isa_candidate",
+            "sse_calls": 11922,
+            "sse_host_ns": 575573505,
+            "variant": "cpu.avx2.byte_sse"
+          },
+          "search": [],
+          "wall_ms": 24104.83366344124
+        },
+        "mode": "auto"
+      }
+    ]
+  },
+  "cumulative_units": 124,
+  "design_head": "c831fe5b0582eecf828db894bf3197ace9e437ac",
+  "emulated_dispatch": {
+    "ac": 9799,
+    "count": 5583,
+    "device_event_time": "synthetic, not physical",
+    "ledger_sha256": "fb08f4a2f2e6becafa6092671b1a72c6ee70c61ed27ab38c76f18af1ff952170"
+  },
+  "exact_pixel_cases": 159,
+  "jobs": {
+    "build": "job_01M94FYSEH0043NY0NM6MEDH51",
+    "emulated": "job_01M94G5QWX005FGKH3WRZH0BAY",
+    "final_cpu": "job_01M94G5623001KF866S1CWPQF9",
+    "final_units_microbenchmark": "job_01M94G42XK0022YJFXC37HQYF9",
+    "initial_units_smoke": "job_01M94G0XBX00SY7NGMDBK6KP2Y",
+    "regression": "job_01M94G1M1P00G0DTZTRFR29FD0"
+  },
+  "limits": [
+    "No V100 connection, context or device execution in this slice",
+    "AVX2 opt-in candidate only; no measured-cost dispatch or complete ready-frontier scheduler",
+    "CPU profile detects native AVX2 and affinity, not yet full hardware topology",
+    "Host wall timings confounded by competing jobs; native microbenchmark is process time only",
+    "Stage instrumentation currently compact event path only; not full codec timeline; synthetic emulated device interval",
+    "No physical GPU delta, 1080p, real-video, multi-GOP or sanitizer claim"
+  ],
+  "native_compile": true,
+  "native_sse_microbenchmark": {
+    "16": {
+      "calls_per_run": 200000,
+      "means_ms": {
+        "avx2": 4.322,
+        "reference": 18.935000000000002
+      },
+      "speedup": 4.381073577047664
+    },
+    "32": {
+      "calls_per_run": 200000,
+      "means_ms": {
+        "avx2": 14.1375,
+        "reference": 74.7205
+      },
+      "speedup": 5.28526967285588
+    },
+    "64": {
+      "calls_per_run": 200000,
+      "means_ms": {
+        "avx2": 45.188500000000005,
+        "reference": 281.9365
+      },
+      "speedup": 6.239120572712084
+    }
+  },
+  "new_units": 6,
+  "ptx": {
+    "arch": "sm70",
+    "bytes": 625914,
+    "entries": 10,
+    "sha256": "12586ffc5075171657f989802ceda504434e41539700c40db3a4b497ad5c392c"
+  },
+  "revision": "HW-R1",
+  "scope": "CPU capability and exact SSE ISA dispatch, extensible operation/variant registry, compact event timing protocol",
+  "slice": "01",
+  "source_sha256": {
+    "research/g06g/native/analysis.cpp": "44604b5343a62956d2572d1e454c3c81b1a3c75c6bce25e98336076b29ce3452",
+    "research/g06g/native/backend.py": "5ae1d985b9a085121f471f27eccaf73e41d6d7b1bcf5a2eaa9c69a708d84aade",
+    "research/g06g/native/hwcompute.py": "34cb8259a490ae149b29e7ecf0cfee88e6e79e4f70176e00037628528d1742c4",
+    "research/g06i/adaptive_gpu.py": "56c97c807c0f5e40f78da651f9ab5d89298f2ab68feda6bb86e73d37e7ede8ad",
+    "research/g06i/bench_hw_sse.cpp": "5421a1bb36c58fccb5f681d5f4d131440643a84e3a91d819b2a07fede930663e",
+    "research/g06i/encode_cli.py": "5915db32db7d36b7852e81c0949af2b2a856ab9eb3edc7c564e360cf7a75b9bc",
+    "research/g06i/test_hwcompute.py": "1794dd1c0131748c148bea5a8f8457593a5cec84a53d8361564484587aba1cd4"
+  },
+  "syntax": true
+}
