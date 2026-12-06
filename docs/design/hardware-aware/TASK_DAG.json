@@ -16,7 +16,7 @@
       "environment": "offline_then_v100",
       "deliverable": "CPU capabilities, stage timings and reproducible baseline; device trace qualification pending",
       "status": "in_progress",
-      "progress": "partial: CPU ISA and affinity; compact host stage and device-event hooks; full topology and physical timeline pending"
+      "progress": "partial: stage timing supports compact and frontier event paths; physical timeline and topology pending"
     },
     {
       "id": "HW02",
@@ -27,7 +27,7 @@
       "environment": "offline",
       "deliverable": "pure request identity, ordered commit and reusable G05 invariants; actual task frontier",
       "status": "in_progress",
-      "progress": "partial: byte SSE operation semantic contract; candidate identities, dependency frontier and ordered commit migration pending"
+      "progress": "partial: immutable root-plane numeric requests with frame/leaf/qindex/plane/ordinal and exact pixel/coeff snapshots; ordered scoring/commit unchanged; child/cross-leaf dependency graph pending"
     },
     {
       "id": "HW03",
@@ -49,7 +49,7 @@
       "environment": "offline",
       "deliverable": "actual dispatch, ready frontier and memory bound; measured-cost selection",
       "status": "in_progress",
-      "progress": "partial: one operation actual eligibility dispatch; cost model and dependency-safe bounded batch scheduler pending"
+      "progress": "partial: actual bounded ready root-plane batches, max 3 groups/6 candidates; explicit experimental policy, hardware cost model and broader ready frontier pending"
     },
     {
       "id": "HW05",
@@ -81,7 +81,8 @@
       ],
       "environment": "offline_then_v100",
       "deliverable": "batch independent requests; fewer launches, no early commit",
-      "status": "pending"
+      "status": "in_progress",
+      "progress": "partial: mixed-size shared-group CUDA ABI and actual root-plane dispatch, 980 fewer requests in host-emulated I/P; physical execution, SM70 size variants and broader fusion pending"
     },
     {
       "id": "HW08",
@@ -126,5 +127,5 @@
       "status": "pending"
     }
   ],
-  "latest_receipt": "research/g06i/results/hw-r1-slice01.json"
+  "latest_receipt": "research/g06i/results/hw-r1-slice02.json"
 }

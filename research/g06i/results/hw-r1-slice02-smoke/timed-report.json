@@ -1,0 +1,123 @@
+{
+  "bytes": 11282,
+  "dual_decoder_exact": true,
+  "frames": 2,
+  "geometry": [
+    640,
+    384
+  ],
+  "input_sha256": "2c4f7b85c50bb68871c8ee60e952cbd5ba99860379dadb0ce15ff37ea6095b7f",
+  "ivf_sha256": "a5e7ac75a4a2a443324074fc28f6e29c34987c06be8ba8a78a2afe30c9ba5bb8",
+  "ledger_sha256": "fb08f4a2f2e6becafa6092671b1a72c6ee70c61ed27ab38c76f18af1ff952170",
+  "physical_cuda": false,
+  "qindex": 160,
+  "recon_sha256": "e674c40a4be8837eeec1525e7e85a54113f0dfa7f7539e1d41ff82a0bb96cdb2",
+  "runs": [
+    {
+      "metrics": {
+        "device": null,
+        "search": [],
+        "wall_ms": 13087.59730681777
+      },
+      "mode": "cpu"
+    },
+    {
+      "metrics": {
+        "device": {
+          "ac": 9799,
+          "batches": 5583,
+          "by_size": {
+            "16": 6629,
+            "32": 2976,
+            "64": 194
+          },
+          "cleanup_errors": [],
+          "compact_ac": 9799,
+          "compact_batches": 5583,
+          "context_destroyed": true,
+          "dc": 5880,
+          "device_bytes": 114728,
+          "device_plus_scratch": 115240,
+          "download_bytes": 5656660,
+          "launches": 5583,
+          "profile": "adaptive-ac-inverse",
+          "scratch_bytes": 512,
+          "serial_batches": 0,
+          "stage_timing": {
+            "count": 5583,
+            "device_interval_is_overlapping": true,
+            "ns": {
+              "d2h_api": 23916634,
+              "device_interval": 2791500000,
+              "end_event_api": 7584007,
+              "h2d_api": 17880091,
+              "sentinel_api": 14774333,
+              "start_event_api": 3270907,
+              "submit_api": 3767968795,
+              "unmarshal": 70867480,
+              "validate_pack": 327810378,
+              "wait_api": 4449139
+            },
+            "scope": "compact/frontier event path; host API times include blocking and instrumentation"
+          },
+          "upload_bytes": 7215160,
+          "wall_ms": 4121.510874480009
+        },
+        "search": [],
+        "wall_ms": 9337.45366614312
+      },
+      "mode": "serial-groups"
+    },
+    {
+      "metrics": {
+        "device": {
+          "ac": 9799,
+          "batches": 4603,
+          "by_size": {
+            "16": 6629,
+            "32": 2976,
+            "64": 194
+          },
+          "cleanup_errors": [],
+          "compact_ac": 9799,
+          "compact_batches": 4603,
+          "context_destroyed": true,
+          "dc": 5880,
+          "device_bytes": 114728,
+          "device_plus_scratch": 116264,
+          "download_bytes": 5656660,
+          "frontier_ac": 2564,
+          "frontier_batches": 554,
+          "frontier_groups": 1534,
+          "frontier_saved_launches": 980,
+          "launches": 4603,
+          "profile": "adaptive-ac-inverse",
+          "scratch_bytes": 1536,
+          "serial_batches": 0,
+          "stage_timing": {
+            "count": 4603,
+            "device_interval_is_overlapping": true,
+            "ns": {
+              "d2h_api": 20546010,
+              "device_interval": 2301500000,
+              "end_event_api": 6982557,
+              "h2d_api": 15218960,
+              "sentinel_api": 15262489,
+              "start_event_api": 2829716,
+              "submit_api": 4148864912,
+              "unmarshal": 71056847,
+              "validate_pack": 314104169,
+              "wait_api": 3448413
+            },
+            "scope": "compact/frontier event path; host API times include blocking and instrumentation"
+          },
+          "upload_bytes": 7256184,
+          "wall_ms": 4464.512373320758
+        },
+        "search": [],
+        "wall_ms": 9506.467548198998
+      },
+      "mode": "frontier"
+    }
+  ]
+}

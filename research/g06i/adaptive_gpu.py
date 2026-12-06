@@ -27,7 +27,18 @@ class AdaptiveGPU:
             self.stream=d.stream();self.done=d.event()
             self.scratch=max(d.scratch_bound(self.kernel,CAPACITY,64),d.scratch_bound(self.score_kernel,CAPACITY,64))
             d.guard_scratch(self.scratch,sum(SIZES))
-            self.ps=d.reserve(list(SIZES))
+            flag_frontier=os.environ.get("GPU_AV1_EXPERIMENTAL_FRONTIER","0")
+            need(flag_frontier in ("0","1"),"frontier flag")
+            self.frontier_enabled=flag_frontier=="1"
+            self.alloc_sizes=SIZES
+            if self.frontier_enabled:
+                from candidate_frontier import MAX_INPUT,MAX_OUTPUT,MAX_CANDIDATES
+                self.frontier_kernel=d.function("adaptive_frontier")
+                self.scratch=max(self.scratch,d.scratch_bound(self.frontier_kernel,MAX_CANDIDATES,64))
+                self.alloc_sizes=tuple(max(a,b) for a,b in zip(SIZES,(MAX_INPUT,MAX_OUTPUT)))
+                d.guard_scratch(self.scratch,sum(self.alloc_sizes))
+                self.metrics.update(frontier_batches=0,frontier_groups=0,frontier_ac=0,frontier_saved_launches=0)
+            self.ps=d.reserve(list(self.alloc_sizes))
             # The prepared Driver transaction has host-emulated evidence.
             # Keep the physically qualified event path as default until
             # an actual V100 A/B succeeds.
@@ -39,6 +50,7 @@ class AdaptiveGPU:
             timing=os.environ.get("GPU_AV1_PROFILE_STAGES","0")
             need(timing in ("0","1"),"stage measurement flag")
             need(timing!="1" or not self.serial,"stage measurement requires event path")
+            need(not self.frontier_enabled or flag=="0","frontier experimental path excludes prepared serial")
             self.stage_ns=None
             if timing=="1":
                 self.start_event=d.event()
@@ -116,23 +128,7 @@ class AdaptiveGPU:
                 data=self.serial[count](raw,length)
                 self.metrics["serial_batches"]+=1
             elif measured:
-                # Host API elapsed times are exclusive consecutive intervals.
-                # Device events are a separate, overlapping device interval.
-                def timed(key,fn,*args):
-                    start=time.perf_counter_ns();value=fn(*args)
-                    self.stage_ns[key]+=time.perf_counter_ns()-start
-                    return value
-                timed("h2d_api",d.upload,self.ps[0],raw)
-                timed("sentinel_api",d.memset,self.ps[1],255,length)
-                timed("start_event_api",d.record,self.start_event,self.stream)
-                timed("submit_api",d.invoke,self.score_kernel,count,64,[*self.ps,U(count)],self.stream)
-                timed("end_event_api",d.record,self.done,self.stream)
-                timed("wait_api",d.event_sync,self.done)
-                elapsed=C.c_float()
-                d.elapsed(C.byref(elapsed),self.start_event,self.done)
-                need(0<=elapsed.value<float("inf"),"invalid device interval")
-                self.stage_ns["device_interval"]+=round(elapsed.value*1e6)
-                data=timed("d2h_api",d.download,self.ps[1],length)
+                data=self._timed_event(self.score_kernel,count,raw,length)
                 stamp=time.perf_counter_ns()
             else:
                 # Diagnostic injected driver without prepared protocol.
@@ -163,6 +159,74 @@ class AdaptiveGPU:
         except BaseException:
             self.failed=True;raise
 
+    def _timed_event(self,kernel,count,raw,length):
+        # Consecutive host intervals; device event time overlaps host
+        # submit/wait and is not an additional wall-time component.
+        d=self.d
+        def timed(key,fn,*args):
+            start=time.perf_counter_ns();value=fn(*args)
+            self.stage_ns[key]+=time.perf_counter_ns()-start
+            return value
+        timed("h2d_api",d.upload,self.ps[0],raw)
+        timed("sentinel_api",d.memset,self.ps[1],255,length)
+        timed("start_event_api",d.record,self.start_event,self.stream)
+        timed("submit_api",d.invoke,kernel,count,64,[*self.ps,U(count)],self.stream)
+        timed("end_event_api",d.record,self.done,self.stream)
+        timed("wait_api",d.event_sync,self.done)
+        elapsed=C.c_float();d.elapsed(C.byref(elapsed),self.start_event,self.done)
+        need(0<=elapsed.value<float("inf"),"invalid device interval")
+        self.stage_ns["device_interval"]+=round(elapsed.value*1e6)
+        return timed("d2h_api",d.download,self.ps[1],length)
+
+    def score_frontier(self,requests):
+        from candidate_frontier import plan
+        need(self.frontier_enabled and not self.closed and not self.failed,"frontier unavailable")
+        try:
+            need(all(r.qindex==self.qindex and r.ordinal<self.native.max_frames*self.native.blocks_per_frame for r in requests),"frontier quantizer/ordinal")
+            measured=self.stage_ns is not None
+            if measured:stamp=time.perf_counter_ns()
+            raw,length,tickets=plan(requests,acwire.scan_for,acwire.validate_coeff)
+            if len(requests)==1:
+                r=requests[0]
+                return (self.score_candidates(r.size,r.src,r.pred,list(r.vectors),r.ordinal),)
+            d=self.d;t=time.perf_counter();count=len(tickets)
+            if measured:self.stage_ns["validate_pack"]+=time.perf_counter_ns()-stamp
+            need(len(raw)<=self.alloc_sizes[0] and length<=self.alloc_sizes[1],"frontier allocation")
+            if measured:
+                data=self._timed_event(self.frontier_kernel,count,raw,length)
+                stamp=time.perf_counter_ns()
+            else:
+                d.upload(self.ps[0],raw);d.memset(self.ps[1],255,length)
+                d.invoke(self.frontier_kernel,count,64,[*self.ps,U(count)],self.stream)
+                d.record(self.done,self.stream);d.event_sync(self.done)
+                data=d.download(self.ps[1],length)
+            need(len(data)==length,"frontier output ABI")
+            out=[];group=[]
+            for i,ticket in enumerate(tickets):
+                r=ticket.request;n=r.size;off=ticket.offset
+                identity,e,sse=struct.unpack_from("<iii",data,off)
+                need(identity==i and e>=0,"frontier ticket/status")
+                if e:
+                    axis,v=divmod(e-1,64*4096);vec,rem=divmod(v,4096)
+                    stage,op=divmod(rem-1,128);op,comp=divmod(op,2)
+                    need(axis in (0,1) and 0<=vec<n and 2<=stage<=31 and sse==-1,"frontier failure")
+                    group.append(dict(ordinal=r.ordinal,status="NONCONFORMING_ARITHMETIC",axis=("row","column")[axis],vector=vec,stage=stage,operation=op,component=comp))
+                else:
+                    need(0<=sse<=n*n*65025,"frontier SSE")
+                    group.append(dict(ordinal=r.ordinal,status="OK",recon=list(data[off+12:off+12+n*n]),sse=sse))
+                if ticket.local+1==len(r.vectors):out.append(group);group=[]
+                self.metrics["by_size"][n]+=1
+            need(len(out)==len(requests) and not group,"frontier result grouping")
+            if measured:
+                self.stage_ns["unmarshal"]+=time.perf_counter_ns()-stamp
+                self.stage_count+=1
+            m=self.metrics;m["batches"]+=1;m["ac"]+=count;m["compact_batches"]+=1;m["compact_ac"]+=count
+            m["frontier_batches"]+=1;m["frontier_groups"]+=len(requests);m["frontier_ac"]+=count;m["frontier_saved_launches"]+=len(requests)-1
+            m["upload_bytes"]+=len(raw);m["download_bytes"]+=length;m["wall_ms"]+=(time.perf_counter()-t)*1000
+            return tuple(out)
+        except BaseException:
+            self.failed=True;raise
+
     def close(self,primary=None):
         if self.closed:
             if primary is not None:raise primary
@@ -178,7 +242,7 @@ class AdaptiveGPU:
         if errors or self.failed:raise RuntimeError("adaptive GPU session failed: "+repr(errors))
         if self.stage_ns is not None:
             self.metrics["stage_timing"]=dict(count=self.stage_count,ns=self.stage_ns,
-                device_interval_is_overlapping=True,scope="compact event path; host API times include blocking and instrumentation")
-        return dict(profile="adaptive-ac-inverse",**self.metrics,device_bytes=sum(SIZES),
-                    scratch_bytes=self.scratch,device_plus_scratch=sum(SIZES)+self.scratch,
+                device_interval_is_overlapping=True,scope="compact/frontier event path; host API times include blocking and instrumentation")
+        return dict(profile="adaptive-ac-inverse",**self.metrics,device_bytes=sum(self.alloc_sizes),
+                    scratch_bytes=self.scratch,device_plus_scratch=sum(self.alloc_sizes)+self.scratch,
                     launches=d.launches,context_destroyed=d.context_destroyed,cleanup_errors=errors)

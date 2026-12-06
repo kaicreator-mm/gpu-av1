@@ -1,0 +1,66 @@
+{
+  "additional_rerun_hw_units": 6,
+  "affected_regression_units": 55,
+  "artifacts": {
+    "frontier.ivf": "a5e7ac75a4a2a443324074fc28f6e29c34987c06be8ba8a78a2afe30c9ba5bb8",
+    "report.json": "08f44e9812d85519baaa67d5d77b2cdb23db5ce0ada5f6fe2cfb1accb8404d1c",
+    "timed-report.json": "9beb9ff000ecb0f73af623aa0c3687fb39afdf14fdf4d6bc7ea1315723e9e2dc"
+  },
+  "base": "65ebbb764f889d1c4d51ad85f62aa0d38547612d",
+  "cumulative_units": 131,
+  "dispatch": {
+    "ac": 9799,
+    "allocated_bytes": 114728,
+    "merged_ac": 2564,
+    "merged_batches": 554,
+    "merged_groups": 1534,
+    "new_bytes": 12912844,
+    "new_launches": 4603,
+    "old_bytes": 12871820,
+    "old_launches": 5583,
+    "reduction_percent": 17.553286763388865,
+    "saved_launches": 980
+  },
+  "experimental_default": false,
+  "fresh_dual_decoder_exact": true,
+  "ivf_sha256": "a5e7ac75a4a2a443324074fc28f6e29c34987c06be8ba8a78a2afe30c9ba5bb8",
+  "jobs": {
+    "build": "job_01M94XMH2K00J6JH6NJR3YZKQ4",
+    "final_units_timed_smoke": "job_01M94XSKX500287CTEJ6X102R6",
+    "initial_units_smoke": "job_01M94XPGE600J0F7Z0S42XTD4W",
+    "physical_harness_syntax": "job_01M94XTSSS0096HJ85FP40H94X",
+    "regression": "job_01M94XQERA00DDGFX7A013V2DR"
+  },
+  "ledger_sha256": "fb08f4a2f2e6becafa6092671b1a72c6ee70c61ed27ab38c76f18af1ff952170",
+  "limits": [
+    "No connection to V100; device timing and scratch are emulated, not physical evidence",
+    "Single synthetic two-frame fixture; no speed claim; emulated wall time is slower and confounded",
+    "Root-plane frontier only, max 3 groups/6 candidates, within one trial/hypothesis; child transforms retain causal order",
+    "Explicit opt-in; no measured-cost or topology-based dispatch, no full task graph or broad ready queue",
+    "Prepared serial path mutually exclusive; no new standalone CLI/multi-GOP/1080/real video or sanitizer qualification",
+    "Mixed-size CUDA ABI and shared math compile, SM70 size-specialized algorithms still pending"
+  ],
+  "native_compile": true,
+  "new_units": 7,
+  "physical_cuda": false,
+  "ptx": {
+    "arch": "sm70",
+    "bytes": 806973,
+    "entries": 11,
+    "sha256": "d1c20f67805ab4b4909607e2e43bda7633ccc145857a1e2555bd6b7de847f7d0"
+  },
+  "recon_sha256": "e674c40a4be8837eeec1525e7e85a54113f0dfa7f7539e1d41ff82a0bb96cdb2",
+  "revision": "HW-R1",
+  "scope": "bounded independent root-plane frontier with actual codec integration, mixed-size CUDA ABI, host-emulated protocol",
+  "slice": "02",
+  "source_sha256": {
+    "research/g06f/f01/adaptive_partition.py": "bfeff69be6d6970a0a7fee9e1d685380f57a9d88283bc5c3de2dd20916d5cd35",
+    "research/g06g/native/candidate_frontier.py": "340c3b26e8139865781fc36e7fa0dac449852e32ec06a9a1328277c54f0020a3",
+    "research/g06i/adaptive_gpu.py": "0c6aff270e64e8698a69d3c47f9b3887f175d6ef1862821201d5dd9ce1d42916",
+    "research/g06i/batch/adaptive_score.cu": "fbe238d9a9e38761e1eebf86e991dd9f2581cf39737f1eafe2ec492156780269",
+    "research/g06i/compile_ptx.py": "af1cc1271adff76818d13e36fcbb92b2870a3d8846391a74239d5e0c0a7ac849",
+    "research/g06i/physical_frontier_check.py": "358f3320d856328cfc2513573f74723d462ab7268a320011a84ad6fe07264382",
+    "research/g06i/test_candidate_frontier.py": "0bd07a1f6398e3b103f45401227ba68dd45bbf5e1b743dc14fddf8e6895c381f"
+  },
+  "syntax": true
+}

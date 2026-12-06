@@ -87,7 +87,7 @@ class Trial:
             for j in range(n):
                 start=(y+j)*w+x;self.out[p][start:start+n]=self.planes[p][j*n:(j+1)*n]
 
-def candidates(native,src,pred,n,p,x,y,index,ordinal,prof,rd_zero=False):
+def prepare_candidates(native,src,pred,n,p,x,y,index,ordinal,prof,rd_zero=False):
     scan=ac.scan_for(n);count=min(n,32)**2
     pixel_sse=getattr(native,"byte_sse",native.sse)
     pairs=None
@@ -116,8 +116,13 @@ def candidates(native,src,pred,n,p,x,y,index,ordinal,prof,rd_zero=False):
     vectors=[]
     for v in (short,full):
         if v!=anchor and v not in vectors:vectors.append(v)
-    compact=getattr(native,"score_candidates",None)
-    results=(compact(n,src,prediction,vectors,ordinal) if compact else native.candidates([desc(v) for v in vectors])) if vectors else []
+    return dict(src=src,prediction=prediction,n=n,p=p,x=x,y=y,index=index,ordinal=ordinal,prof=prof,rd_zero=rd_zero,
+                anchor=anchor,base=base,vectors=vectors,err=err,q=q,scan=scan,count=count)
+
+def finish_candidates(native,prepared,results):
+    src,prediction,n,p,x,y,index,ordinal,prof,rd_zero,anchor,base,vectors,err,q,scan,count=(
+        prepared[k] for k in ("src","prediction","n","p","x","y","index","ordinal","prof","rd_zero","anchor","base","vectors","err","q","scan","count"))
+    pixel_sse=getattr(native,"byte_sse",native.sse)
     ac.need(len(results)==len(vectors),"candidate count")
     choices=[]
     for v,o in zip([anchor]+vectors,[base]+results):
@@ -134,6 +139,15 @@ def candidates(native,src,pred,n,p,x,y,index,ordinal,prof,rd_zero=False):
             rows=rows,context=ctx,nonzero=False,key=(0,)*16,dc_q=q,sse_dc=err))
     ac.need(choices,"no residual candidate")
     return choices
+
+def candidates(native,src,pred,n,p,x,y,index,ordinal,prof,rd_zero=False):
+    a=prepare_candidates(native,src,pred,n,p,x,y,index,ordinal,prof,rd_zero)
+    compact=getattr(native,"score_candidates",None)
+    vectors=a["vectors"];prediction=a["prediction"]
+    results=(compact(n,src,prediction,vectors,ordinal) if compact else native.candidates(
+        [dict(size=n,qindex=native.qindex,ordinal=ordinal,coeff=v,prediction=prediction) for v in vectors])) if vectors else []
+    return finish_candidates(native,a,results)
+
 
 def inter_mode_rows(x,y,index,info=None,vector=mv.ZERO,radius=16,half=False):
     # All already decoded blocks in this frame are single-LAST GLOBALMV.
@@ -238,7 +252,8 @@ def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radi
             refined=refine_partition(native,search_raw,reference,t.g,x,y,size,v,radius)
             if refined!=v:vectors.append(refined)
     def evaluate(vector):
-        groups=[];preds=[]
+        groups=[];preds=[];prepared=[]
+        frontier=getattr(native,"frontier_enabled",False)
         for p in range(3):
             n=size if not p else size//2;pw=w if not p else w//2
             px=x*(32 if not p else 16);py=y*(32 if not p else 16)
@@ -250,6 +265,9 @@ def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radi
             if tx_select==2 and p==0:
                 import tx_tree as tree
                 prof=tree.profile(t,{},2*x,2*y,n,n)
+            if frontier:
+                prepared.append(prepare_candidates(native,samples,pred,n,p,x,y,i,ordinal+p,prof,rd_zero or tx_select or intra_tx))
+                continue
             groups.append(candidates(native,samples,pred,n,p,x,y,i,ordinal+p,prof,rd_zero or tx_select or intra_tx))
             if tx_select==2 and p==0:
                 groups[0].extend(tree.options(t,native,samples,pred,2*x,2*y,size,ordinal))
@@ -258,6 +276,25 @@ def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radi
                 groups[0].append(itx.candidate(t,native,samples,x,y,ordinal))
             elif tx_select and size==64 and p==0:
                 groups[0].append(split_luma(t,native,samples,pred,x,y,ordinal))
+        if frontier:
+            from candidate_frontier import Request
+            ready=tuple(Request(a["index"],a["x"],a["y"],a["p"],a["ordinal"],a["n"],native.qindex,
+                                bytes(a["src"]),bytes(a["prediction"]),tuple(tuple(v) for v in a["vectors"]))
+                        for a in prepared if a["vectors"])
+            results=native.score_frontier(ready) if ready else ()
+            it=iter(results)
+            for a in prepared:
+                groups.append(finish_candidates(native,a,next(it) if a["vectors"] else []))
+                if a["p"]==0:
+                    samples=a["src"];pred=a["prediction"] if reference is not None else a["prediction"][0]
+                    if tx_select==2:
+                        groups[0].extend(tree.options(t,native,samples,pred,2*x,2*y,size,ordinal))
+                    elif intra_tx and size==64:
+                        import intra_tx as itx
+                        groups[0].append(itx.candidate(t,native,samples,x,y,ordinal))
+                    elif tx_select and size==64:
+                        groups[0].append(split_luma(t,native,samples,pred,x,y,ordinal))
+            ac.need(next(it,None) is None,"extra frontier result")
         def headers(skip,split=False):
             rows=[]
             add(rows,"skip",skip,prior.SKIP[sc],i,x,y,sc)

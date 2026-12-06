@@ -34,3 +34,12 @@ No node is complete merely because a design or emulated GPU test exists. See the
 - HW05: partial: AVX2 byte SSE, native microbenchmark and full CPU codec parity; further SIMD kernels pending.
 
 HW06–HW11 remain pending under HW-R1. Prior validated codec remains baseline, not a new qualification. Evidence: research/g06i/results/hw-r1-slice01.json. Next implement actual pure candidate identities and dependency-ready batching, then SM70 size specialization. Physical V100 timing remains deferred until idle.
+
+## Slice 02 implementation progress
+
+- HW01: partial: stage timing supports compact and frontier event paths; physical timeline and topology pending.
+- HW02: partial: immutable root-plane numeric requests with frame/leaf/qindex/plane/ordinal and exact pixel/coeff snapshots; ordered scoring/commit unchanged; child/cross-leaf dependency graph pending.
+- HW04: partial: actual bounded ready root-plane batches, max 3 groups/6 candidates; explicit experimental policy, hardware cost model and broader ready frontier pending.
+- HW07: partial: mixed-size shared-group CUDA ABI and actual root-plane dispatch, 980 fewer requests in host-emulated I/P; physical execution, SM70 size variants and broader fusion pending.
+
+Evidence: research/g06i/results/hw-r1-slice02.json. HW06 remains pending; HW07 partial runnable slice is allowed before HW06 full acceptance. Next HW06 size-specific sparse kernels, then extend pure inter subtransform readiness and measured-cost policy. Keep physical verification for idle V100.

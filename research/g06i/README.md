@@ -571,3 +571,42 @@ Host-emulated GPU event protocol exercises 5583 transactions;
 emulated event durations are explicitly synthetic. No physical
 GPU access. Registry, scheduler and full hardware topology remain
 partial; subsequent slices implement real dependency-safe batches.
+
+#### HW-R1 slice 02: bounded root-plane candidate frontier
+
+GPU_AV1_EXPERIMENTAL_FRONTIER=1 enables the experimental independent
+root-plane frontier for the adaptive GPU path. Default is unchanged.
+Each immutable request includes frame/leaf/plane/ordinal/quantizer and
+exact source/prediction/coefficient snapshots. The caller only forms
+a frontier inside a single leaf trial and one motion hypothesis.
+The three root plane candidate preparations do not mutate codec
+contexts or reference samples. AC score results are regrouped by
+validated global tickets; original causal scoring/commit and dependent
+child transforms remain ordered. No cross-leaf speculation.
+The new adaptive_frontier entry shares the existing integer
+score_group math, packs one source/prediction per group and a bounded
+offset table, supports at most three groups/six candidates and
+reuses preallocated buffers. Single group retains the original compact
+transaction. Prepared serial mode is mutually exclusive.
+
+    taskset -c 0 python3 research/g06i/test_candidate_frontier.py --native /path/native.so
+    taskset -c 0 python3 research/g06i/test_candidate_frontier.py --native /path/native.so --motion /path/motion.so --out /path/fresh --bin-dir /path/pinned-decoders --timing
+
+On the full 640x384 Q160 I/P fixture, emulated Driver requests fall
+5583 -> 4603 (980 saved, 17.55%), 554 merged batches, 1534 groups,
+2564 AC candidates in merged batches, all 9799 AC candidates retained.
+Transfer increases 41024 bytes from table metadata; allocation
+unchanged at 114728 bytes. Both normal and measured emulation runs
+match CPU ledger/IVF/reconstruction and fresh pinned dual decoders.
+Emulated timings and scratch are not physical GPU performance data;
+the emulated end-to-end timing did not improve. Stage timing works
+with frontier and original event path. A real device interval overlaps
+host API timing; do not add it to the host sum.
+
+Physical qualification on idle V100: existing NVRTC 12.4 library
+environment, OMP_NUM_THREADS=1 OMP_PROC_BIND=true OMP_PLACES=cores,
+generated pinned CDF, fresh output:
+    systemd-run --user --scope -p MemoryMax=2G -p MemorySwapMax=0 -- taskset -c 0 python3 research/g06i/physical_frontier_check.py /path/fresh
+It performs same-cubin uninstrumented ABBA then two instrumented arms.
+No device access was attempted for this slice. Hardware-dependent
+size specialization and larger ready-frontier batching remain open.
