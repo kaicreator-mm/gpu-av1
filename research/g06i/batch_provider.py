@@ -59,6 +59,7 @@ class BatchMotion(ResidentMotion):
     def prepare(self,candidates,visible_height=None):
         need(self.pending and not self.failed and not self.closed,"residual without completed motion")
         try:
+            self.require_resident_pair()
             packed=pack_vectors(candidates,self.geometry,self.radius,self.half)
             need(visible_height is None or (self.geometry==(1920,1088) and visible_height==1080),"visible prediction geometry")
             d=self.d;e=self.events;raw=[];samples=[];predictions=[]
@@ -99,6 +100,7 @@ class BatchMotion(ResidentMotion):
         except BaseException:
             self.failed=True;raise
     def prediction(self,sb,mode,p,n):
+        self.require_resident_pair()
         need(self.half and self.predictions is not None and 0<=sb<self.sb and mode in (0,1)
              and p in (0,1,2) and n==(64 if p==0 else 32),"fractional prediction identity")
         off=(sb*6+mode*3+p)*PRED_STRIDE

@@ -126,3 +126,17 @@ S06: independent pinned CPU score workers, bounded ready waves and exact ordered
 - S09: in_progress: four-arm host integration of exact AC score scheduling on new I/P/I/P Q176 fixture, fresh dual decoders, resource and cleanup pass; 6 new/108 affected units and unchanged offline SM70 PTX. Full host gate remains pending existing operation/interface and reference residency integration; physical gate unchanged.
 
 Evidence: research/g06i/results/hw-r2-slice08.json. AC host integration passes, not full S09 gate. Next finish actual remaining operation/resource and reference residency interfaces; no new algorithm before S09 host pass. Physical gate remains pending.
+
+## HW-R2 slice 09: S09 host acceptance
+
+- S01 host PASS: actual versioned CPU profile, SM70 Driver attribute query and labeled host fixture capability checks; physical attributes pending.
+- S02 host PASS: registered AC ScoreWave and synchronous codec operations, actual variant admission and backend owned layout/resource validation; fixed motion strategy separate from exact numeric semantics.
+- S03 host PASS: immutable root/child waves, ordered contexts, multi-GOP epochs, stale reference rejection and no early publication.
+- S04 host PASS: bounded adaptive source resident buffer plus existing Motion/Batch source/LAST/prediction resident consumers, typed buffers/scratch, actual motion codec and batch protocol with managed epoch, teardown.
+- S05 host PASS: actual bounded CPU/CUDA plans, ordered consumption, synchronous causal operations, failure/cleanup.
+- S06 host PASS: CPU ISA/cache/affinity/paired/worker policies and actual host parity, conservative default; SMT scope only.
+- S07 host PASS: actual existing compact/prepared/frontier/resident/resource combinations in host emulation, resource limits, offline SM70 build.
+- S08 host PASS: actual scoped CPU ABBA cost selection with matching current identity; host stage accounting separates emulated/device/unknown, physical costs pending.
+- S09 host PASS: cumulative current host integration and exact ledger/IVF/reconstruction against CPU, fresh independent decoders, resource and cleanup tests, unchanged SM70 PTX.
+
+Evidence: research/g06i/results/hw-r2-slice09.json with cumulative receipt hashes. S09 host PASSED; S09 physical PENDING, S09 overall in progress. Offline A-stage implementation admitted by original gate; physical A qualification and default promotion remain blocked. Existing algorithms and default strategies preserved.

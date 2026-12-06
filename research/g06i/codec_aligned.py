@@ -80,6 +80,9 @@ def encode(raw,keys,native,motion,visible_geometry=None,directional=False,adapti
         src=raw[i*frame:(i+1)*frame];key=i in keys
         if edge:src=edge_pad(src,geometry)
         reference=None if key else chain.get(i,chain.generation)
+        provider=getattr(motion,"search_provider",None)
+        motion_begin=getattr(provider,"begin_codec_frame",None)
+        if motion_begin:motion_begin(i,key,reference)
         begin=getattr(native,"begin_frame",None)
         if begin:begin(i,key,reference)
         stage=getattr(native,"stage_source",None)
@@ -135,6 +138,8 @@ def encode(raw,keys,native,motion,visible_geometry=None,directional=False,adapti
         slots=chain.publish(i,key,y)
         publish=getattr(native,"publish_frame",None)
         if publish:publish(i,y)
+        motion_publish=getattr(provider,"publish_codec_frame",None)
+        if motion_publish:motion_publish(i,y)
         # Full candidate rows were validated by the existing entropy replay; retain
         # actual selected blocks and compact entropy metadata, not every symbol.
         l["tile"].pop("symbols")

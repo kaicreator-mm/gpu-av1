@@ -18,19 +18,21 @@
     "No ordinary independent-review gates; implementation, tests, fixes, durable receipts; GitHub is source of truth."
   ],
   "stage_gate": {
-    "S09_host": "pending",
+    "S09_host": "passed",
     "S09_physical": "pending",
-    "A_new_implementation": "blocked_until_S09_host_pass",
+    "A_new_implementation": "allowed_offline",
     "A_physical_qualification": "blocked_until_S09_physical_pass"
   },
   "next_execution": {
-    "stage": "S",
+    "stage": "A_offline_and_S09_physical",
     "priority": [
-      "S02",
-      "S04",
+      "A01",
+      "A02",
+      "A03",
+      "A04",
       "S09"
     ],
-    "instruction": "Complete remaining shared operation/resource interfaces for actual existing dense inverse/SSE/motion or filter consumers, reuse resident reference lifecycle from existing motion/batch path with a real consumer, and close S09 host scope against original acceptance. Do not invent new algorithms, unused uploads or generic framework. Physical S09 and distinct-core performance remain separate. No A-stage implementation before host pass."
+    "instruction": "S09 host passed; begin offline hardware specialization using existing interfaces, prioritize measured hot CPU and SM70 inverse operations. S09 physical remains mandatory; execute existing scheduling comparisons only on idle V100 with resource guard. A05 after A02/A03/A04; no physical A qualification or default promotion until S09 physical passes. Preserve reference strategies and scoped correctness/performance evidence."
   },
   "tasks": [
     {
@@ -41,7 +43,9 @@
       "status": "in_progress",
       "inherited": "HW01 CPU ISA/affinity and existing SM70 admission",
       "acceptance": "Versioned CPU topology/ISA and GPU capability/resource profile, explicit unknowns; capability checks in runtime; no GPU access while occupied.",
-      "progress": "partial: actual CPU affinity/ISA/cache/core/package/NUMA; Driver SM70 attribute query code and labeled emulated profile; physical resource discovery and measured topology pending"
+      "progress": "actual versioned CPU profile, SM70 Driver attribute query and labeled host fixture capability checks; physical attributes pending",
+      "host_acceptance": "passed",
+      "physical_acceptance": "pending"
     },
     {
       "id": "S02",
@@ -50,10 +54,11 @@
         "S01"
       ],
       "environment": "offline",
-      "status": "in_progress",
+      "status": "completed",
       "inherited": "HW02/HW03 byte SSE operation and registry",
       "acceptance": "Actual operation contracts for existing CPU and CUDA paths, variant capability/shape/residency/resource/qualification metadata, registry consumed by scheduler; portable reference and exact/strategy separation.",
-      "progress": "AC score operation contract and immutable implementation registry now actually admit all CPU/CUDA score dispatches; dense inverse, SSE and other existing codec operation interfaces remain separate; finish shared contract integration for real consumers"
+      "progress": "registered AC ScoreWave and synchronous codec operations, actual variant admission and backend owned layout/resource validation; fixed motion strategy separate from exact numeric semantics",
+      "host_acceptance": "passed"
     },
     {
       "id": "S03",
@@ -62,10 +67,11 @@
         "S02"
       ],
       "environment": "offline",
-      "status": "in_progress",
+      "status": "completed",
       "inherited": "HW02/HW07 immutable root-plane frontier",
       "acceptance": "Actual codec request identity, reference/trial epochs, ready dependencies and completion/commit rules; independent and dependent cases tested; no early commit.",
-      "progress": "host AC scope integrated across four changing frames and two GOPs; immutable nested trial identities, causal root/child scoring and epoch publication pass; dependent tasks remain serial by design"
+      "progress": "immutable root/child waves, ordered contexts, multi-GOP epochs, stale reference rejection and no early publication",
+      "host_acceptance": "passed"
     },
     {
       "id": "S04",
@@ -78,7 +84,9 @@
       "status": "in_progress",
       "inherited": "Existing compact transport, bounded buffers and G05 lifecycle",
       "acceptance": "Typed layouts and ownership/epoch rules for host/device inputs and resident reference data, bounded allocation/scratch/queue, completion and cleanup; exercise actual paths using existing algorithms.",
-      "progress": "host source-residency+resource combination passes four frames, epoch publication failure retains source, actual resident kernel scratch used; host LAST chain checked, GPU reference/prediction residency of existing motion/batch paths not integrated with adaptive runtime"
+      "progress": "bounded adaptive source resident buffer plus existing Motion/Batch source/LAST/prediction resident consumers, typed buffers/scratch, actual motion codec and batch protocol with managed epoch, teardown",
+      "host_acceptance": "passed",
+      "physical_acceptance": "pending"
     },
     {
       "id": "S05",
@@ -88,10 +96,11 @@
         "S04"
       ],
       "environment": "offline",
-      "status": "in_progress",
+      "status": "completed",
       "inherited": "HW04/HW07 actual bounded root-plane planner",
       "acceptance": "Bounded ready frontier and execution plan, result identity, resource accounting and ordered consumer; actual scheduling of existing operations, failure closed; no generic framework.",
-      "progress": "AC scheduler host integration passes CPU reference/scheduled, CUDA compact prepared serial and resident/resource variants; 4559 waves/11122 groups/21310 AC; no global default change"
+      "progress": "actual bounded CPU/CUDA plans, ordered consumption, synchronous causal operations, failure/cleanup",
+      "host_acceptance": "passed"
     },
     {
       "id": "S06",
@@ -100,10 +109,11 @@
         "S05"
       ],
       "environment": "offline",
-      "status": "in_progress",
+      "status": "completed",
       "inherited": "Reuse prior AVX2 SSE dispatch as candidate algorithm, not a completed scheduler",
       "acceptance": "Runtime capability-aware selection, cache/affinity and bounded batch/thread policy for existing CPU operations; actual codec parity; explicit conservative default.",
-      "progress": "Independent pinned CPU score workers and bounded ready-wave dispatch implemented, separate native/ctypes buffers, physical core first, SMT explicit. Actual one-core/two-logical-CPU ABBA exact: 1632 parallel waves/worker groups, no speed qualification. Distinct-core and workload-specific cost qualification pending; preserve one-worker default."
+      "progress": "CPU ISA/cache/affinity/paired/worker policies and actual host parity, conservative default; SMT scope only",
+      "host_acceptance": "passed"
     },
     {
       "id": "S07",
@@ -115,7 +125,9 @@
       "status": "in_progress",
       "inherited": "HW07 frontier 980 fewer emulated requests; existing compact and prepared Driver paths",
       "acceptance": "Select eligible existing kernels and launch/batch/residency policy using actual bounds, preserve dependencies and resource caps; protocol/compile tests, idle physical comparison required.",
-      "progress": "compact/serial and resident/resource combination tested; 11602 vs 5039 emulated launches on same 4-frame input; physical resource/timing evidence pending"
+      "progress": "actual existing compact/prepared/frontier/resident/resource combinations in host emulation, resource limits, offline SM70 build",
+      "host_acceptance": "passed",
+      "physical_acceptance": "pending"
     },
     {
       "id": "S08",
@@ -128,7 +140,9 @@
       "status": "in_progress",
       "inherited": "HW01 stage hooks; historical timings and local SSE benchmark",
       "acceptance": "Versioned stage/workload evidence and cost-based planning on measured inputs, explicit unknown/stale policy; overlap-aware accounting; actual CPU and idle V100 A/B with separate instrumented runs.",
-      "progress": "recalibrated changed-source/native identity: 32 classes/1024 process-time measurements; 1 class qualifies, 15 actual paired waves, 2247 reference, exact parity; CUDA actual cost and wider scope remain"
+      "progress": "actual scoped CPU ABBA cost selection with matching current identity; host stage accounting separates emulated/device/unknown, physical costs pending",
+      "host_acceptance": "passed",
+      "physical_acceptance": "pending"
     },
     {
       "id": "S09",
@@ -140,7 +154,9 @@
       "status": "in_progress",
       "inherited": "Historical codec and physical receipts are reference evidence only",
       "acceptance": "Host: S01-S08 host criteria, actual policy selection and dependency-safe dispatch, CPU/emulated ledger/IVF/recon exact, fresh dual decoders, resource/failure/cleanup tests and SM70 build. Physical: idle V100 real dispatch, same-host timing, resource and cleanup evidence. Record host/physical independently.",
-      "progress": "in_progress: four-arm host integration of exact AC score scheduling on new I/P/I/P Q176 fixture, fresh dual decoders, resource and cleanup pass; 6 new/108 affected units and unchanged offline SM70 PTX. Full host gate remains pending existing operation/interface and reference residency integration; physical gate unchanged"
+      "progress": "cumulative current host integration and exact ledger/IVF/reconstruction against CPU, fresh independent decoders, resource and cleanup tests, unchanged SM70 PTX",
+      "host_acceptance": "passed",
+      "physical_acceptance": "pending"
     },
     {
       "id": "A01",
@@ -149,7 +165,7 @@
         "S09"
       ],
       "environment": "offline",
-      "status": "deferred",
+      "status": "pending",
       "inherited": "HW05 AVX2 SSE already implemented and verified locally; further work deferred",
       "acceptance": "New CPU variants for measured hot operations, ISA checks and exact parity under S scheduler; benchmark applicability, preserve reference."
     },
@@ -160,7 +176,7 @@
         "S09"
       ],
       "environment": "offline_then_v100",
-      "status": "deferred",
+      "status": "pending",
       "inherited": "HW06 pending; reuse generic inverse and compact kernels",
       "acceptance": "TX16/TX32 sparse integer transform, layout/Warp/ISA specialization as justified; exact error/recon/SSE parity, resource inspection, physical cost evidence."
     },
@@ -171,7 +187,7 @@
         "S09"
       ],
       "environment": "offline_then_v100",
-      "status": "deferred",
+      "status": "pending",
       "inherited": "Reuse prior motion and fractional prediction evidence",
       "acceptance": "Hardware-aware prediction, motion search and data reuse using S interfaces; exact or separately qualified strategy, actual codec integration."
     },
@@ -182,7 +198,7 @@
         "S09"
       ],
       "environment": "offline_then_v100",
-      "status": "deferred",
+      "status": "pending",
       "inherited": "Reuse existing native deblock/CDEF/restoration",
       "acceptance": "Exact deblock/CDEF/restoration operations, causal reference publication, actual codec/standard decoder parity and physical qualification."
     },
@@ -195,7 +211,7 @@
         "A04"
       ],
       "environment": "offline_then_v100",
-      "status": "deferred",
+      "status": "pending",
       "inherited": "Reuse prior fused native anchor and compact score evidence",
       "acceptance": "Fuse eligible candidate evaluation and intermediate reuse with S scheduler; exact or separate strategy qualification, whole critical-path cost."
     },
@@ -237,5 +253,5 @@
       "acceptance": "Usable FFmpeg integration, resource and failure behavior, actual end-to-end delivery evidence and cumulative acceptance."
     }
   ],
-  "latest_receipt": "research/g06i/results/hw-r2-slice08.json"
+  "latest_receipt": "research/g06i/results/hw-r2-slice09.json"
 }

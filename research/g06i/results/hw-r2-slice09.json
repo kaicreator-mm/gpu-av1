@@ -1,0 +1,128 @@
+{
+  "adaptive": {
+    "all_ac": 9803,
+    "bytes": 11541,
+    "dispatches": {
+      "av1.ac_score.direct:cuda.compact": 240,
+      "av1.anchor.adaptive:cpu.native": 5880,
+      "av1.distortion.byte_sse:cpu.scalar.byte_sse": 2156,
+      "av1.filter.cdef:cpu.native": 2,
+      "av1.filter.deblock:cpu.native": 2,
+      "av1.filter.restoration:cpu.native": 2
+    },
+    "dual_decoder_exact": true,
+    "frames": 2,
+    "ivf_sha256": "240100ba591291399cebf4f615ed2682ddcde901812ae6ffbca494f359c94bec",
+    "launches": 2506,
+    "ledger_sha256": "668ba289498570676af058aa5658244934d538adc238c7a64abddf9a148b6774",
+    "qindex": 160,
+    "recon_sha256": "c7fdff1654aac4afd83658068726a7944a73ab25588551c17c34e59cc4823a9a",
+    "scheduled_ac": 9323
+  },
+  "affected_regression_units": 133,
+  "artifacts": {
+    "adaptive.ivf": "240100ba591291399cebf4f615ed2682ddcde901812ae6ffbca494f359c94bec",
+    "motion.ivf": "782de3f2c1894938c408d71ad42360e74554a8c343dcff6c83d64ae6f7ecd31e",
+    "report.json": "641fabe435b511738443a68264b160a52c9108558d3165a70a9d68e39d946498"
+  },
+  "base": "8d268aea562a0ddb0a86747c5b52e2b6be75250c",
+  "cost_identity_match": true,
+  "cumulative_units": 186,
+  "host_criteria": {
+    "S01": "actual versioned CPU profile, SM70 Driver attribute query and labeled host fixture capability checks; physical attributes pending",
+    "S02": "registered AC ScoreWave and synchronous codec operations, actual variant admission and backend owned layout/resource validation; fixed motion strategy separate from exact numeric semantics",
+    "S03": "immutable root/child waves, ordered contexts, multi-GOP epochs, stale reference rejection and no early publication",
+    "S04": "bounded adaptive source resident buffer plus existing Motion/Batch source/LAST/prediction resident consumers, typed buffers/scratch, actual motion codec and batch protocol with managed epoch, teardown",
+    "S05": "actual bounded CPU/CUDA plans, ordered consumption, synchronous causal operations, failure/cleanup",
+    "S06": "CPU ISA/cache/affinity/paired/worker policies and actual host parity, conservative default; SMT scope only",
+    "S07": "actual existing compact/prepared/frontier/resident/resource combinations in host emulation, resource limits, offline SM70 build",
+    "S08": "actual scoped CPU ABBA cost selection with matching current identity; host stage accounting separates emulated/device/unknown, physical costs pending",
+    "S09": "cumulative current host integration and exact ledger/IVF/reconstruction against CPU, fresh independent decoders, resource and cleanup tests, unchanged SM70 PTX"
+  },
+  "host_gate": "passed",
+  "jobs": {
+    "build": "job_01M954STV400QDYVWSENV32BPR",
+    "cost_identity": "job_01M95554HH003XPW7TB0BAW5YX",
+    "final_units_smoke": "job_01M9552DBX005MMG01KFBB6H4E",
+    "initial_smoke": "job_01M954X5FF00EF54RGY9VJ6ZK5",
+    "initial_units": "job_01M954WKYZ0061W8439Y2RFN0B",
+    "regression": "job_01M954XZAK00K7HDFQ4S3DDF1P"
+  },
+  "limits": [
+    "Host pass only: synthetic 640x384 profiles, exact existing algorithms; no V100 access, physical CUDA arithmetic or performance qualification. Batch prediction/propose/reconstruct tested as existing managed protocol, not full physical batch codec or independent emulator arithmetic.",
+    "Synchronous codec dispatch is opt-in; independent AC ScoreWave remains separate actual ready executor. Internal backend calls retain typed validation; not every internal call is separately counted. No global default promotion.",
+    "Motion provider reference lifecycle is in existing motion/batch context, not shared across independent CUDA contexts; no unused adaptive reference upload or new algorithm.",
+    "Distinct-core CPU speed and calibrated physical GPU costs remain unqualified. Existing CPU cost table identity matches current measured wave/native source scope; no new whole-codec speed claim.",
+    "S09 physical gate remains mandatory before physical A qualification/default promotion; S09 overall remains in progress."
+  ],
+  "motion": {
+    "bytes": 6421,
+    "dispatches": {
+      "av1.anchor.dc:cpu.native": 360,
+      "av1.anchor.inter:cpu.native": 720,
+      "av1.coefficient.project:cpu.native": 360,
+      "av1.distortion.byte_sse:cpu.scalar.byte_sse": 350,
+      "av1.distortion.sse:cpu.native": 1440,
+      "av1.inverse.dense:cpu.native": 720,
+      "av1.inverse.sparse:cpu.native": 720,
+      "av1.motion.search:cuda.motion": 2
+    },
+    "dual_decoder_exact": true,
+    "frames": 4,
+    "ivf_sha256": "782de3f2c1894938c408d71ad42360e74554a8c343dcff6c83d64ae6f7ecd31e",
+    "keys": [
+      0,
+      2
+    ],
+    "ledger_sha256": "59634acc3ec6b0a2a5fd109c77058a1db761d3ea0a8290251122a74b70828fbe",
+    "qindex": 176,
+    "recon_sha256": "8df36151043c265ccf0381d5719a6e0a698f991b38904937e396c130544ce33d",
+    "reference": {
+      "active": null,
+      "consumed_pairs": 2,
+      "epoch": {
+        "active": null,
+        "admitted_frontier_groups": 0,
+        "last_epoch": 3,
+        "published": 4
+      },
+      "managed": true,
+      "reference_uploads": 2,
+      "retired": true,
+      "source_uploads": 2
+    }
+  },
+  "native_compile": true,
+  "new_units": 7,
+  "physical_cuda": false,
+  "physical_gate": "pending",
+  "ptx": {
+    "arch": "sm70",
+    "bytes": 988678,
+    "entries": 12,
+    "sha256": "31d62a3d39a71428fc8113f3a582eb76ec07cdbeb507a8d1041523980de47a41"
+  },
+  "reused_receipts": {
+    "hw-r2-slice01.json": "82f538e89726301932e975f0f3f5056472e967f667650ef94e4ecfaca5460d5e",
+    "hw-r2-slice02.json": "79df446f4eb39768acbcd9ecffeb20b8b74bd1f6f4b5c31ef215727003c89b22",
+    "hw-r2-slice03.json": "58fbe54f833c948fd90b3e8db3716c7ffea2671e2d6b035fd37b78921c2432aa",
+    "hw-r2-slice04.json": "a0de66a04daa0ee23e164cc3299e22d84a3ce2d9940e81c1f872048d18640d60",
+    "hw-r2-slice05.json": "16522f7019e9f2f329a48bfcd4867bf6951ed9b75fb344940f6edc920adfcfee",
+    "hw-r2-slice06.json": "c7a4ceb49439019ea696a2930294b228b2c807773b524e815c40ce59b4faa0de",
+    "hw-r2-slice07.json": "ded63ef010fd204e72fcd0527970cbf753dc775f4f324f6097570b3d135d9ff9",
+    "hw-r2-slice08.json": "b1b90e6d4ae4e3dd3e55c683f656fd80d8b83a620be848ba8972c653d179ea21"
+  },
+  "revision": "HW-R2",
+  "scope": "S02/S04/S09 actual existing operation dispatch and managed reference residency; cumulative S09 host acceptance",
+  "slice": "09",
+  "source_sha256": {
+    "research/g06g/native/codec_dispatch.py": "b9ac7f259d429906bdf93da438db692f0c7b695c952c37d12a7ad091b72e5ee6",
+    "research/g06h/h01/resident_motion.py": "229336cb0343e2094107d9803a5c3692b6b201aa5e00c7d1a8428fd24a1af445",
+    "research/g06h/h03/motion_wire.py": "2b3df5435ba6c5c6118fcfce5bd4296c9b3cb89499b53bd0557f29ae8fa0ab61",
+    "research/g06i/batch_provider.py": "a030fd0a3836dcc2d4a6f26fd280167f05a8606799767880e72f4cddfcd4504d",
+    "research/g06i/codec_aligned.py": "c52b806547eae85fadc5d5cc1fd0339b2fea78718b670e6543a4adc4dbc0b332",
+    "research/g06i/encode_cli.py": "225be51facf96b53bd295ff7eb8e94ff56ba211be5373b58da249da4cca4c8c2",
+    "research/g06i/test_codec_dispatch.py": "24f9e9688ef5fd1b1fd23be8ea2460e8bbf344acec34a7ce71e2ddb9ce86ac2d"
+  },
+  "syntax": true
+}

@@ -48,7 +48,7 @@ def execute(raw,keys,native,motion_lib,cubin=None,fast=True,compact=True,batch=F
     need(restoration is None or (adaptive and adaptive_inter and (cubin is None or gpu_adaptive)),"Wiener requires aligned adaptive key/inter")
     from deblock import config
     config(deblock_level,deblock_chroma,deblock_sharpness)
-    t=time.perf_counter();session=None;cpu_scheduler=None
+    t=time.perf_counter();session=None;cpu_scheduler=None;operation_runtime=None
     import os
     schedule=os.environ.get("GPU_AV1_EXPERIMENTAL_CPU_SCHEDULER","0")
     need(schedule in ("0","1"),"CPU scheduler flag")
@@ -79,6 +79,13 @@ def execute(raw,keys,native,motion_lib,cubin=None,fast=True,compact=True,batch=F
                     session=BatchMotion(cubin,native.geometry,native,count,radius,half)
                 else:session=ResidentMotion(cubin,native.geometry,max_batches=count,radius=radius)
         m=MotionEncoder(search_provider=session,fast_anchor=fast,compact=compact and fast,radius=radius,rd_zero=rd_zero,half=half) if session and not gpu_adaptive else MotionEncoder(motion_lib,fast_anchor=fast,compact=compact and fast,radius=radius,rd_zero=rd_zero,half=half)
+        op_flag=os.environ.get("GPU_AV1_EXPERIMENTAL_CODEC_OPERATIONS","0")
+        need(op_flag in ("0","1"),"codec operation flag")
+        if op_flag=="1":
+            from codec_dispatch import CodecDispatch,CodecNative
+            operation_runtime=CodecDispatch()
+            native=CodecNative(native,operation_runtime,gpu_adaptive)
+            m.operation_runtime=operation_runtime
         v,y,l=encode(raw,keys,native,m,visible_geometry,directional,adaptive,adaptive_inter,deblock_level,deblock_chroma,deblock_sharpness,partition_motion,tx_select,cdef_params,restoration,intra_tx)
     except BaseException as primary:
         if session is not None:session.close(primary)
@@ -96,6 +103,7 @@ def execute(raw,keys,native,motion_lib,cubin=None,fast=True,compact=True,batch=F
         if report["sse_host_ns"] is not None:report["sse_host_ns"]-=hw_before["sse_host_ns"]
         result["hardware"]=report
     if cpu_scheduler is not None:result["score_scheduler"]=cpu_scheduler.scheduler_report()
+    if operation_runtime is not None:result["codec_operations"]=operation_runtime.report()
     return v,y,l,result
 def main():
     p=argparse.ArgumentParser(description=__doc__)

@@ -17,6 +17,7 @@ class ResidentMotion:
         self.frame_bytes=self.w*self.h*3//2
         self.sizes=[self.frame_bytes,self.frame_bytes,self.grid*8,self.sb*48]
         self.metrics=[];self.failed=False;self.closed=False;self.d=None
+        self.codec_epoch=None;self.resident_pair=None;self.reference_uploads=0;self.source_uploads=0;self.consumed_pairs=0
         t=time.perf_counter()
         try:
             self.d=Device(cubin);d=self.d
@@ -31,13 +32,48 @@ class ResidentMotion:
             self.close(primary)
             raise
         self.open_ms=(time.perf_counter()-t)*1000
+    def begin_codec_frame(self,index,key,reference):
+        from resource_contract import FrameEpoch,need
+        try:
+            need(not self.closed and not self.failed and self.resident_pair is None and not getattr(self,"pending",False),"motion frame state")
+            if self.codec_epoch is None:
+                self.codec_epoch=FrameEpoch(self.frame_bytes,8 if self.geometry==(640,384) else 4)
+            self.codec_epoch.begin(index,key,reference)
+        except BaseException:self.failed=True;raise
+
+    def publish_codec_frame(self,index,pixels):
+        from resource_contract import need
+        try:
+            need(not self.closed and not self.failed and self.codec_epoch is not None and self.codec_epoch.active is not None
+                 and self.codec_epoch.active[0]==index and not getattr(self,"pending",False),"motion publication state")
+            active=self.codec_epoch.active
+            need((active[1]<0 and self.resident_pair is None) or self.resident_pair==active,"motion reference pair not consumed")
+            self.codec_epoch.publish(index,pixels)
+            if self.resident_pair is not None:self.consumed_pairs+=1
+            self.resident_pair=None
+            # Old prediction data must not survive a new reference publication.
+            if hasattr(self,"predictions"):self.predictions=None
+        except BaseException:self.failed=True;raise
+
+    def require_resident_pair(self):
+        from resource_contract import need
+        if self.codec_epoch is not None:
+            need(not self.failed and not self.closed and self.resident_pair is not None
+                 and self.resident_pair==self.codec_epoch.active,"stale resident motion pair")
+
     def __call__(self,raw,ref,geometry):
         if self.closed or self.failed:raise RuntimeError("motion session unavailable")
         try:
             if geometry!=self.geometry or type(raw) is not bytes or type(ref) is not bytes or len(raw)!=self.frame_bytes or len(ref)!=self.frame_bytes or len(self.metrics)>=self.max_batches:
                 raise ValueError("motion session input or batch bound")
+            if self.codec_epoch is not None:
+                from hashlib import sha256
+                active=self.codec_epoch.active
+                if active is None or active[1]<0 or self.resident_pair is not None or sha256(ref).digest()!=self.codec_epoch.reference_digest:
+                    raise RuntimeError("motion stale or duplicate reference epoch")
             d=self.d;ps=self.ps;e=self.events;t=time.perf_counter()
-            d.upload(ps[0],raw);d.upload(ps[1],ref)
+            d.upload(ps[0],raw);self.source_uploads+=1
+            d.upload(ps[1],ref);self.reference_uploads+=1
             upload=(time.perf_counter()-t)*1000;u=time.perf_counter()
             d.record(e[0],self.stream)
             d.invoke(self.score,self.grid,128,[ps[0],ps[1],ps[2],I(self.w),I(self.h),I(self.radius)],self.stream)
@@ -53,6 +89,7 @@ class ResidentMotion:
             if len(out)!=self.sizes[3]:raise RuntimeError("short GPU motion result")
             self.metrics.append(dict(upload_ms=upload,compute_wait_ms=wait,score_ms=values[0],
                 reduce_ms=values[1],download_ms=download,wall_ms=(time.perf_counter()-t)*1000))
+            if self.codec_epoch is not None:self.resident_pair=self.codec_epoch.active
             return out
         except BaseException:
             self.failed=True
@@ -68,6 +105,8 @@ class ResidentMotion:
             try:errors.extend(d.close())
             except BaseException as exc:errors.append(str(exc))
             if not d.context_destroyed:errors.append("context destruction unconfirmed")
+        if self.codec_epoch is not None and (self.codec_epoch.active is not None or self.resident_pair is not None):
+            errors.append("incomplete motion frame epoch")
         if primary is not None:
             # Preserve structured constructor failure if Device already cleaned itself.
             if d is None and hasattr(primary,"failure_receipt"):raise primary
@@ -76,4 +115,9 @@ class ResidentMotion:
         return dict(open_ms=self.open_ms,close_ms=(time.perf_counter()-t)*1000,
             batches=self.metrics,device_bytes=sum(self.sizes),scratch_bytes=self.scratch,
             device_plus_scratch=sum(self.sizes)+self.scratch,pinned_bytes=0,
-            launches=d.launches,context_destroyed=d.context_destroyed,cleanup_errors=errors)
+            launches=d.launches,context_destroyed=d.context_destroyed,cleanup_errors=errors,
+            reference_residency=dict(managed=self.codec_epoch is not None,
+                epoch=self.codec_epoch.report() if self.codec_epoch else None,
+                source_uploads=self.source_uploads,reference_uploads=self.reference_uploads,
+                consumed_pairs=self.consumed_pairs,active=self.resident_pair,
+                retired=d.context_destroyed))

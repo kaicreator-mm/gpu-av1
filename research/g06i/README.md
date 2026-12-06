@@ -881,3 +881,48 @@ interfaces and actual reference-residency integration, not another
 ordinary review. Existing dense inverse/SSE and motion/filter paths
 remain separate consumers. Physical V100 qualification remains open;
 no A-stage algorithms.
+
+#### HW-R2 slice 09: existing codec operation and reference lifecycle integration
+
+GPU_AV1_EXPERIMENTAL_CODEC_OPERATIONS=1 enables the registered
+synchronous codec operation boundary. Existing dependency-ready
+dense/sparse inverse, direct compact score, distortion, anchor/project,
+motion, prediction and filter methods execute with explicit variant
+metadata and existing resource owners. CUDA capability and allocation
+plus scratch are checked; SSE variant capability is checked against
+the actual hardware registry. Backend typed ABI validation remains
+mandatory. Fixed search strategy is distinct from exact numeric
+semantics. Independent AC ScoreWave remains its bounded executor;
+internal backend calls are not separately counted. Defaults unchanged.
+
+The aligned codec binds ResidentMotion/BatchMotion to each frame epoch.
+Only the exact published LAST may be uploaded for the inter frame;
+existing source/reference buffers remain owned through search,
+prediction and residual consumption. Publication blocks pending batches,
+invalidates previous prediction data, and retires the pair. Managed
+mode prevents stale or duplicate reference upload. Legacy direct
+motion diagnostics remain unmanaged and explicitly labeled.
+No unused upload to adaptive score context.
+
+    taskset -c 0 python3 research/g06i/test_codec_dispatch.py --native /path/native.so --motion /path/motion.so
+    taskset -c 0 python3 research/g06i/test_codec_dispatch.py --native /path/native.so --motion /path/motion.so --out /path/fresh --bin-dir /path/pinned-decoders
+
+Actual four-frame Q176 fixed motion CPU vs host-emulated CUDA motion
+search: exact ledger/IVF 6421 B/recon; two resident source/LAST uploads
+and consumed pairs, four epochs, context cleanup, fresh dual decoders.
+Managed BatchMotion protocol consumes same reference pointers for
+fractional prediction/propose/reconstruct, no reupload; this is
+protocol testing, not physical arithmetic. Two-frame Q160 adaptive
+CPU vs resident score + resource policy + synchronous operations,
+deblock/CDEF/restoration all consumed twice: exact IVF 11541 B/recon/
+ledger and fresh dual decoder. Seven new and 133 regression units;
+final seven units and both complete comparisons rerun after variant
+admission added. SM70 offline PTX unchanged. Existing CPU cost table
+identity matches current native and measured wave source scope.
+
+Cumulative S09 HOST PASS (see slice09 receipt with prior receipt
+hashes and S01-S09 host criteria). S09 physical remains PENDING;
+no GPU speed/default promotion, no claim of real CUDA arithmetic,
+distinct-core speed, real video or native1080 qualification. Offline
+A-stage work may proceed under HW-R2's original gate; physical
+A qualification remains blocked until actual idle V100 S09 pass.

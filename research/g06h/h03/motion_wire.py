@@ -26,6 +26,13 @@ class MotionEncoder:
         self.search.restype=C.c_int
 
     def candidates(self,raw,ref,geometry=(192,256)):
+        runtime=getattr(self,"operation_runtime",None)
+        if runtime is not None:
+            return runtime.call("motion_search","cpu.motion" if self.search_provider is None else "cuda.motion",
+                                self._candidates,raw,ref,geometry,owner=self.search_provider)
+        return self._candidates(raw,ref,geometry)
+
+    def _candidates(self,raw,ref,geometry):
         w,h=geometry;cols,rows=w//64,h//64;count_blocks=cols*rows
         ac.need(geometry in ((192,256),(640,384),(1920,1088)),"motion geometry")
         ac.need(type(raw) is bytes and type(ref) is bytes and len(raw)==len(ref)==w*h*3//2,"motion input")
@@ -97,7 +104,11 @@ class MotionEncoder:
         if self.half:
             from subpel import refine
             candidates=[(mv.ZERO,refine(native,raw,reference,geometry,i%cols,i//cols,c[1],self.radius,visible_height)) if len(c)==2 else c for i,c in enumerate(candidates)]
-        batch=(self.search_provider.prepare(candidates,visible_height) if self.half else self.search_provider.prepare(candidates)) if hasattr(self.search_provider,"prepare") else None
+        batch=None
+        if hasattr(self.search_provider,"prepare"):
+            args=(candidates,visible_height) if self.half else (candidates,)
+            runtime=getattr(self,"operation_runtime",None)
+            batch=runtime.call("motion_batch","cuda.batch",self.search_provider.prepare,*args,owner=self.search_provider) if runtime is not None else self.search_provider.prepare(*args)
         rows=[];blocks=[];out=bytearray(width*height*3//2);committed={}
         above=[[0]*cols for _ in range(3)];ad=[[0]*cols for _ in range(3)];askip=[0]*cols
         for by in range(rows_count):

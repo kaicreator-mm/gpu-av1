@@ -1,0 +1,1884 @@
+{
+  "adaptive": {
+    "dual_decoder_exact": true,
+    "ivf_sha256": "240100ba591291399cebf4f615ed2682ddcde901812ae6ffbca494f359c94bec",
+    "ledger_sha256": "668ba289498570676af058aa5658244934d538adc238c7a64abddf9a148b6774",
+    "recon_sha256": "c7fdff1654aac4afd83658068726a7944a73ab25588551c17c34e59cc4823a9a",
+    "runs": [
+      {
+        "metrics": {
+          "device": null,
+          "search": [],
+          "wall_ms": 12283.962271176279
+        },
+        "mode": "cpu_reference"
+      },
+      {
+        "metrics": {
+          "codec_operations": {
+            "counts": {
+              "av1.ac_score.direct:cuda.compact": 240,
+              "av1.anchor.adaptive:cpu.native": 5880,
+              "av1.distortion.byte_sse:cpu.scalar.byte_sse": 2156,
+              "av1.filter.cdef:cpu.native": 2,
+              "av1.filter.deblock:cpu.native": 2,
+              "av1.filter.restoration:cpu.native": 2
+            },
+            "ordered": true,
+            "schema": "hw-r2.codec-operations.v1",
+            "semantics": {
+              "av1.ac_score.direct": "exact_for_fixed_inputs",
+              "av1.anchor.adaptive": "exact_for_fixed_inputs",
+              "av1.anchor.dc": "exact_for_fixed_inputs",
+              "av1.anchor.inter": "exact_for_fixed_inputs",
+              "av1.anchor.inter_dc": "exact_for_fixed_inputs",
+              "av1.coefficient.project": "exact_for_fixed_inputs",
+              "av1.distortion.byte_sse": "exact_for_fixed_inputs",
+              "av1.distortion.sse": "exact_for_fixed_inputs",
+              "av1.filter.cdef": "exact_for_fixed_inputs",
+              "av1.filter.deblock": "exact_for_fixed_inputs",
+              "av1.filter.restoration": "exact_for_fixed_inputs",
+              "av1.inverse.dc_frame": "exact_for_fixed_inputs",
+              "av1.inverse.dense": "exact_for_fixed_inputs",
+              "av1.inverse.sparse": "exact_for_fixed_inputs",
+              "av1.motion.batch": "exact_for_fixed_inputs",
+              "av1.motion.partition_search": "fixed_search_strategy",
+              "av1.motion.search": "fixed_search_strategy",
+              "av1.prediction.partition": "exact_for_fixed_inputs",
+              "av1.prediction.subpel": "exact_for_fixed_inputs"
+            },
+            "variants": {
+              "cpu.avx2.byte_sse": {
+                "backend": "cpu",
+                "qualification": "host_candidate",
+                "requires": [
+                  "avx2"
+                ],
+                "residency": "host",
+                "resource_owner": "NativeCPU hardware registry"
+              },
+              "cpu.motion": {
+                "backend": "cpu",
+                "qualification": "reference",
+                "requires": [],
+                "residency": "host",
+                "resource_owner": "MotionEncoder native search bounds"
+              },
+              "cpu.native": {
+                "backend": "cpu",
+                "qualification": "reference",
+                "requires": [],
+                "residency": "host",
+                "resource_owner": "NativeCPU typed ABI and owned buffers"
+              },
+              "cpu.scalar.byte_sse": {
+                "backend": "cpu",
+                "qualification": "reference",
+                "requires": [],
+                "residency": "host",
+                "resource_owner": "NativeCPU hardware registry"
+              },
+              "cuda.batch": {
+                "backend": "cuda",
+                "qualification": "physical_scoped",
+                "requires": [
+                  "sm70"
+                ],
+                "residency": "source_last_and_prediction_device",
+                "resource_owner": "BatchMotion allocation/scratch/chunk/epoch"
+              },
+              "cuda.compact": {
+                "backend": "cuda",
+                "qualification": "physical_scoped",
+                "requires": [
+                  "sm70"
+                ],
+                "residency": "host_to_device_to_host",
+                "resource_owner": "AdaptiveGPU BufferTransaction"
+              },
+              "cuda.inverse": {
+                "backend": "cuda",
+                "qualification": "physical_scoped",
+                "requires": [
+                  "sm70"
+                ],
+                "residency": "host_to_device_to_host",
+                "resource_owner": "AdaptiveGPU BufferTransaction"
+              },
+              "cuda.motion": {
+                "backend": "cuda",
+                "qualification": "physical_scoped",
+                "requires": [
+                  "sm70"
+                ],
+                "residency": "source_and_last_device",
+                "resource_owner": "ResidentMotion allocation/scratch/epoch"
+              }
+            }
+          },
+          "device": {
+            "ac": 9803,
+            "batches": 2506,
+            "buffer_transaction": {
+              "cap": 133849088,
+              "capacity_bytes": 114728,
+              "completed": 2506,
+              "failed": false,
+              "generations": 2506,
+              "peak_payload_bytes": 19056,
+              "scratch_bound": 1536,
+              "state": "retired"
+            },
+            "by_size": {
+              "16": 6638,
+              "32": 2971,
+              "64": 194
+            },
+            "cleanup_errors": [],
+            "compact_ac": 9803,
+            "compact_batches": 2506,
+            "context_destroyed": true,
+            "dc": 5880,
+            "device_bytes": 483368,
+            "device_plus_scratch": 484904,
+            "download_bytes": 5653892,
+            "frame_epoch": {
+              "active": null,
+              "admitted_frontier_groups": 5348,
+              "last_epoch": 1,
+              "published": 2
+            },
+            "frontier_ac": 9323,
+            "frontier_batches": 2266,
+            "frontier_groups": 5348,
+            "frontier_saved_launches": 3082,
+            "hardware_profile": {
+              "capabilities": [
+                "sm70"
+              ],
+              "max_threads_per_block": 1024,
+              "max_threads_per_sm": 2048,
+              "physical": false,
+              "schema": "hw-r2.cuda.v1",
+              "shared_bytes_per_block": 49152,
+              "sm_count": 80,
+              "source": "test_fixture",
+              "warp_size": 32
+            },
+            "launches": 2506,
+            "profile": "adaptive-ac-inverse",
+            "resident_source": {
+              "active": null,
+              "capacity": 368640,
+              "failed": false,
+              "groups": 5348,
+              "retired": true,
+              "source_bytes_avoided": 3031040,
+              "upload_bytes": 737280,
+              "upload_host_ns": 15007,
+              "uploads": 2
+            },
+            "score_scheduler": {
+              "candidates": 9323,
+              "child_candidates": 6695,
+              "child_groups": 3768,
+              "child_waves": 1667,
+              "cost_choices": {},
+              "dispatches": {
+                "cuda.sm70.resident_source": 2266
+              },
+              "failed": false,
+              "frontier_pack_count": 2266,
+              "groups": 5348,
+              "limits": {
+                "candidates": 6,
+                "groups": 3,
+                "known_budget_bytes": 133734360,
+                "reason": "sm70_bounded_blocks",
+                "workers": 1
+              },
+              "observations": {
+                "dropped": 0,
+                "identity": {
+                  "artifact": "b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78",
+                  "kind": "emulated_cuda_host",
+                  "policy_version": "hw-r2-s04-v1",
+                  "profile": {
+                    "capabilities": [
+                      "sm70"
+                    ],
+                    "max_threads_per_block": 1024,
+                    "max_threads_per_sm": 2048,
+                    "physical": false,
+                    "schema": "hw-r2.cuda.v1",
+                    "shared_bytes_per_block": 49152,
+                    "sm_count": 80,
+                    "source": "test_fixture",
+                    "warp_size": 32
+                  },
+                  "python": "3.12.3",
+                  "release": "6.8.0-63-generic",
+                  "system": "Linux"
+                },
+                "metric": "dispatch_host_elapsed_ns",
+                "rows": [
+                  {
+                    "count": 41,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 899900,
+                    "min_ns": 333091,
+                    "shape": [
+                      [
+                        16,
+                        1
+                      ]
+                    ],
+                    "total_ns": 20062574
+                  },
+                  {
+                    "count": 6,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 1206357,
+                    "min_ns": 569983,
+                    "shape": [
+                      [
+                        16,
+                        1
+                      ],
+                      [
+                        16,
+                        1
+                      ]
+                    ],
+                    "total_ns": 4976113
+                  },
+                  {
+                    "count": 8,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 3172936,
+                    "min_ns": 1045861,
+                    "shape": [
+                      [
+                        16,
+                        1
+                      ],
+                      [
+                        16,
+                        1
+                      ],
+                      [
+                        16,
+                        1
+                      ]
+                    ],
+                    "total_ns": 13200939
+                  },
+                  {
+                    "count": 3,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 1898031,
+                    "min_ns": 1461258,
+                    "shape": [
+                      [
+                        16,
+                        1
+                      ],
+                      [
+                        16,
+                        1
+                      ],
+                      [
+                        16,
+                        2
+                      ]
+                    ],
+                    "total_ns": 4916030
+                  },
+                  {
+                    "count": 1,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 1672853,
+                    "min_ns": 1672853,
+                    "shape": [
+                      [
+                        16,
+                        1
+                      ],
+                      [
+                        16,
+                        1
+                      ],
+                      [
+                        32,
+                        1
+                      ]
+                    ],
+                    "total_ns": 1672853
+                  },
+                  {
+                    "count": 1,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 1538702,
+                    "min_ns": 1538702,
+                    "shape": [
+                      [
+                        16,
+                        1
+                      ],
+                      [
+                        16,
+                        1
+                      ],
+                      [
+                        32,
+                        2
+                      ]
+                    ],
+                    "total_ns": 1538702
+                  },
+                  {
+                    "count": 12,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 1497901,
+                    "min_ns": 964514,
+                    "shape": [
+                      [
+                        16,
+                        1
+                      ],
+                      [
+                        16,
+                        2
+                      ]
+                    ],
+                    "total_ns": 14850981
+                  },
+                  {
+                    "count": 12,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 1945678,
+                    "min_ns": 1518196,
+                    "shape": [
+                      [
+                        16,
+                        1
+                      ],
+                      [
+                        16,
+                        2
+                      ],
+                      [
+                        16,
+                        1
+                      ]
+                    ],
+                    "total_ns": 19761841
+                  },
+                  {
+                    "count": 39,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 2917997,
+                    "min_ns": 1717223,
+                    "shape": [
+                      [
+                        16,
+                        1
+                      ],
+                      [
+                        16,
+                        2
+                      ],
+                      [
+                        16,
+                        2
+                      ]
+                    ],
+                    "total_ns": 80434960
+                  },
+                  {
+                    "count": 2,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 1861192,
+                    "min_ns": 1775518,
+                    "shape": [
+                      [
+                        16,
+                        1
+                      ],
+                      [
+                        16,
+                        2
+                      ],
+                      [
+                        32,
+                        1
+                      ]
+                    ],
+                    "total_ns": 3636710
+                  },
+                  {
+                    "count": 2,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 2611813,
+                    "min_ns": 2126087,
+                    "shape": [
+                      [
+                        16,
+                        1
+                      ],
+                      [
+                        16,
+                        2
+                      ],
+                      [
+                        32,
+                        2
+                      ]
+                    ],
+                    "total_ns": 4737900
+                  },
+                  {
+                    "count": 1,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 858254,
+                    "min_ns": 858254,
+                    "shape": [
+                      [
+                        16,
+                        1
+                      ],
+                      [
+                        32,
+                        1
+                      ]
+                    ],
+                    "total_ns": 858254
+                  },
+                  {
+                    "count": 2,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 2299034,
+                    "min_ns": 2137824,
+                    "shape": [
+                      [
+                        16,
+                        1
+                      ],
+                      [
+                        32,
+                        1
+                      ],
+                      [
+                        32,
+                        2
+                      ]
+                    ],
+                    "total_ns": 4436858
+                  },
+                  {
+                    "count": 1,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 1981258,
+                    "min_ns": 1981258,
+                    "shape": [
+                      [
+                        16,
+                        1
+                      ],
+                      [
+                        32,
+                        2
+                      ],
+                      [
+                        32,
+                        1
+                      ]
+                    ],
+                    "total_ns": 1981258
+                  },
+                  {
+                    "count": 3,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 2547274,
+                    "min_ns": 2307527,
+                    "shape": [
+                      [
+                        16,
+                        1
+                      ],
+                      [
+                        32,
+                        2
+                      ],
+                      [
+                        32,
+                        2
+                      ]
+                    ],
+                    "total_ns": 7276136
+                  },
+                  {
+                    "count": 317,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 2922357,
+                    "min_ns": 523591,
+                    "shape": [
+                      [
+                        16,
+                        2
+                      ]
+                    ],
+                    "total_ns": 246858738
+                  },
+                  {
+                    "count": 5,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 1423084,
+                    "min_ns": 1022225,
+                    "shape": [
+                      [
+                        16,
+                        2
+                      ],
+                      [
+                        16,
+                        1
+                      ]
+                    ],
+                    "total_ns": 5956207
+                  },
+                  {
+                    "count": 10,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 1747173,
+                    "min_ns": 1415919,
+                    "shape": [
+                      [
+                        16,
+                        2
+                      ],
+                      [
+                        16,
+                        1
+                      ],
+                      [
+                        16,
+                        1
+                      ]
+                    ],
+                    "total_ns": 15866195
+                  },
+                  {
+                    "count": 54,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 3974327,
+                    "min_ns": 1692023,
+                    "shape": [
+                      [
+                        16,
+                        2
+                      ],
+                      [
+                        16,
+                        1
+                      ],
+                      [
+                        16,
+                        2
+                      ]
+                    ],
+                    "total_ns": 124344659
+                  },
+                  {
+                    "count": 6,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 1873697,
+                    "min_ns": 1444196,
+                    "shape": [
+                      [
+                        16,
+                        2
+                      ],
+                      [
+                        16,
+                        1
+                      ],
+                      [
+                        32,
+                        1
+                      ]
+                    ],
+                    "total_ns": 9794057
+                  },
+                  {
+                    "count": 14,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 2795957,
+                    "min_ns": 1240390,
+                    "shape": [
+                      [
+                        16,
+                        2
+                      ],
+                      [
+                        16,
+                        2
+                      ]
+                    ],
+                    "total_ns": 22714291
+                  },
+                  {
+                    "count": 58,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 3187980,
+                    "min_ns": 1639728,
+                    "shape": [
+                      [
+                        16,
+                        2
+                      ],
+                      [
+                        16,
+                        2
+                      ],
+                      [
+                        16,
+                        1
+                      ]
+                    ],
+                    "total_ns": 121306600
+                  },
+                  {
+                    "count": 504,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 43564274,
+                    "min_ns": 1953473,
+                    "shape": [
+                      [
+                        16,
+                        2
+                      ],
+                      [
+                        16,
+                        2
+                      ],
+                      [
+                        16,
+                        2
+                      ]
+                    ],
+                    "total_ns": 1352807325
+                  },
+                  {
+                    "count": 23,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 3275304,
+                    "min_ns": 1806297,
+                    "shape": [
+                      [
+                        16,
+                        2
+                      ],
+                      [
+                        16,
+                        2
+                      ],
+                      [
+                        32,
+                        1
+                      ]
+                    ],
+                    "total_ns": 52259768
+                  },
+                  {
+                    "count": 22,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 4148339,
+                    "min_ns": 2400172,
+                    "shape": [
+                      [
+                        16,
+                        2
+                      ],
+                      [
+                        16,
+                        2
+                      ],
+                      [
+                        32,
+                        2
+                      ]
+                    ],
+                    "total_ns": 62644012
+                  },
+                  {
+                    "count": 4,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 2545935,
+                    "min_ns": 1243106,
+                    "shape": [
+                      [
+                        16,
+                        2
+                      ],
+                      [
+                        32,
+                        1
+                      ]
+                    ],
+                    "total_ns": 6582683
+                  },
+                  {
+                    "count": 21,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 4716028,
+                    "min_ns": 1563239,
+                    "shape": [
+                      [
+                        16,
+                        2
+                      ],
+                      [
+                        32,
+                        1
+                      ],
+                      [
+                        32,
+                        1
+                      ]
+                    ],
+                    "total_ns": 40191436
+                  },
+                  {
+                    "count": 7,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 3247851,
+                    "min_ns": 2271641,
+                    "shape": [
+                      [
+                        16,
+                        2
+                      ],
+                      [
+                        32,
+                        1
+                      ],
+                      [
+                        32,
+                        2
+                      ]
+                    ],
+                    "total_ns": 18694567
+                  },
+                  {
+                    "count": 10,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 2866781,
+                    "min_ns": 2192285,
+                    "shape": [
+                      [
+                        16,
+                        2
+                      ],
+                      [
+                        32,
+                        2
+                      ],
+                      [
+                        32,
+                        1
+                      ]
+                    ],
+                    "total_ns": 25131756
+                  },
+                  {
+                    "count": 10,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 5692433,
+                    "min_ns": 2693310,
+                    "shape": [
+                      [
+                        16,
+                        2
+                      ],
+                      [
+                        32,
+                        2
+                      ],
+                      [
+                        32,
+                        2
+                      ]
+                    ],
+                    "total_ns": 32167299
+                  },
+                  {
+                    "count": 150,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 1208091,
+                    "min_ns": 396544,
+                    "shape": [
+                      [
+                        32,
+                        1
+                      ]
+                    ],
+                    "total_ns": 84794358
+                  },
+                  {
+                    "count": 49,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 1738046,
+                    "min_ns": 716211,
+                    "shape": [
+                      [
+                        32,
+                        1
+                      ],
+                      [
+                        16,
+                        1
+                      ]
+                    ],
+                    "total_ns": 47943618
+                  },
+                  {
+                    "count": 36,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 2844085,
+                    "min_ns": 1232809,
+                    "shape": [
+                      [
+                        32,
+                        1
+                      ],
+                      [
+                        16,
+                        1
+                      ],
+                      [
+                        16,
+                        1
+                      ]
+                    ],
+                    "total_ns": 52172690
+                  },
+                  {
+                    "count": 18,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 3483123,
+                    "min_ns": 1420534,
+                    "shape": [
+                      [
+                        32,
+                        1
+                      ],
+                      [
+                        16,
+                        1
+                      ],
+                      [
+                        16,
+                        2
+                      ]
+                    ],
+                    "total_ns": 33672354
+                  },
+                  {
+                    "count": 12,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 1859921,
+                    "min_ns": 1097407,
+                    "shape": [
+                      [
+                        32,
+                        1
+                      ],
+                      [
+                        16,
+                        2
+                      ]
+                    ],
+                    "total_ns": 16984101
+                  },
+                  {
+                    "count": 7,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 2404318,
+                    "min_ns": 1571905,
+                    "shape": [
+                      [
+                        32,
+                        1
+                      ],
+                      [
+                        16,
+                        2
+                      ],
+                      [
+                        16,
+                        1
+                      ]
+                    ],
+                    "total_ns": 13713540
+                  },
+                  {
+                    "count": 24,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 3974357,
+                    "min_ns": 1883202,
+                    "shape": [
+                      [
+                        32,
+                        1
+                      ],
+                      [
+                        16,
+                        2
+                      ],
+                      [
+                        16,
+                        2
+                      ]
+                    ],
+                    "total_ns": 55714812
+                  },
+                  {
+                    "count": 8,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 1422413,
+                    "min_ns": 943507,
+                    "shape": [
+                      [
+                        32,
+                        1
+                      ],
+                      [
+                        32,
+                        1
+                      ]
+                    ],
+                    "total_ns": 8934937
+                  },
+                  {
+                    "count": 1,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 1404052,
+                    "min_ns": 1404052,
+                    "shape": [
+                      [
+                        32,
+                        1
+                      ],
+                      [
+                        32,
+                        1
+                      ],
+                      [
+                        16,
+                        1
+                      ]
+                    ],
+                    "total_ns": 1404052
+                  },
+                  {
+                    "count": 11,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 2928767,
+                    "min_ns": 1599279,
+                    "shape": [
+                      [
+                        32,
+                        1
+                      ],
+                      [
+                        32,
+                        1
+                      ],
+                      [
+                        16,
+                        2
+                      ]
+                    ],
+                    "total_ns": 22323819
+                  },
+                  {
+                    "count": 14,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 1767838,
+                    "min_ns": 1391802,
+                    "shape": [
+                      [
+                        32,
+                        1
+                      ],
+                      [
+                        32,
+                        1
+                      ],
+                      [
+                        32,
+                        1
+                      ]
+                    ],
+                    "total_ns": 21666564
+                  },
+                  {
+                    "count": 8,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 3756869,
+                    "min_ns": 1890237,
+                    "shape": [
+                      [
+                        32,
+                        1
+                      ],
+                      [
+                        32,
+                        1
+                      ],
+                      [
+                        32,
+                        2
+                      ]
+                    ],
+                    "total_ns": 18571965
+                  },
+                  {
+                    "count": 3,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 1889883,
+                    "min_ns": 1363449,
+                    "shape": [
+                      [
+                        32,
+                        1
+                      ],
+                      [
+                        32,
+                        2
+                      ]
+                    ],
+                    "total_ns": 4799026
+                  },
+                  {
+                    "count": 16,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 4146452,
+                    "min_ns": 2058912,
+                    "shape": [
+                      [
+                        32,
+                        1
+                      ],
+                      [
+                        32,
+                        2
+                      ],
+                      [
+                        16,
+                        2
+                      ]
+                    ],
+                    "total_ns": 40005298
+                  },
+                  {
+                    "count": 18,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 3257618,
+                    "min_ns": 1823965,
+                    "shape": [
+                      [
+                        32,
+                        1
+                      ],
+                      [
+                        32,
+                        2
+                      ],
+                      [
+                        32,
+                        1
+                      ]
+                    ],
+                    "total_ns": 39663091
+                  },
+                  {
+                    "count": 14,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 4657576,
+                    "min_ns": 2440663,
+                    "shape": [
+                      [
+                        32,
+                        1
+                      ],
+                      [
+                        32,
+                        2
+                      ],
+                      [
+                        32,
+                        2
+                      ]
+                    ],
+                    "total_ns": 41411162
+                  },
+                  {
+                    "count": 118,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 1848498,
+                    "min_ns": 758589,
+                    "shape": [
+                      [
+                        32,
+                        2
+                      ]
+                    ],
+                    "total_ns": 121171086
+                  },
+                  {
+                    "count": 39,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 2477819,
+                    "min_ns": 1318882,
+                    "shape": [
+                      [
+                        32,
+                        2
+                      ],
+                      [
+                        16,
+                        1
+                      ]
+                    ],
+                    "total_ns": 60889020
+                  },
+                  {
+                    "count": 43,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 3420954,
+                    "min_ns": 1619160,
+                    "shape": [
+                      [
+                        32,
+                        2
+                      ],
+                      [
+                        16,
+                        1
+                      ],
+                      [
+                        16,
+                        1
+                      ]
+                    ],
+                    "total_ns": 87816531
+                  },
+                  {
+                    "count": 15,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 3531125,
+                    "min_ns": 2215786,
+                    "shape": [
+                      [
+                        32,
+                        2
+                      ],
+                      [
+                        16,
+                        1
+                      ],
+                      [
+                        16,
+                        2
+                      ]
+                    ],
+                    "total_ns": 37830569
+                  },
+                  {
+                    "count": 3,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 2085353,
+                    "min_ns": 1673065,
+                    "shape": [
+                      [
+                        32,
+                        2
+                      ],
+                      [
+                        16,
+                        2
+                      ]
+                    ],
+                    "total_ns": 5713912
+                  },
+                  {
+                    "count": 19,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 3844588,
+                    "min_ns": 2157136,
+                    "shape": [
+                      [
+                        32,
+                        2
+                      ],
+                      [
+                        16,
+                        2
+                      ],
+                      [
+                        16,
+                        1
+                      ]
+                    ],
+                    "total_ns": 47094591
+                  },
+                  {
+                    "count": 240,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 5746766,
+                    "min_ns": 2410256,
+                    "shape": [
+                      [
+                        32,
+                        2
+                      ],
+                      [
+                        16,
+                        2
+                      ],
+                      [
+                        16,
+                        2
+                      ]
+                    ],
+                    "total_ns": 786025703
+                  },
+                  {
+                    "count": 2,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 1792848,
+                    "min_ns": 1522786,
+                    "shape": [
+                      [
+                        32,
+                        2
+                      ],
+                      [
+                        32,
+                        1
+                      ]
+                    ],
+                    "total_ns": 3315634
+                  },
+                  {
+                    "count": 3,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 2376278,
+                    "min_ns": 1992511,
+                    "shape": [
+                      [
+                        32,
+                        2
+                      ],
+                      [
+                        32,
+                        1
+                      ],
+                      [
+                        16,
+                        1
+                      ]
+                    ],
+                    "total_ns": 6404457
+                  },
+                  {
+                    "count": 18,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 3697823,
+                    "min_ns": 2121683,
+                    "shape": [
+                      [
+                        32,
+                        2
+                      ],
+                      [
+                        32,
+                        1
+                      ],
+                      [
+                        16,
+                        2
+                      ]
+                    ],
+                    "total_ns": 46033154
+                  },
+                  {
+                    "count": 26,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 3010386,
+                    "min_ns": 1828081,
+                    "shape": [
+                      [
+                        32,
+                        2
+                      ],
+                      [
+                        32,
+                        1
+                      ],
+                      [
+                        32,
+                        1
+                      ]
+                    ],
+                    "total_ns": 56275684
+                  },
+                  {
+                    "count": 16,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 3406887,
+                    "min_ns": 2319158,
+                    "shape": [
+                      [
+                        32,
+                        2
+                      ],
+                      [
+                        32,
+                        1
+                      ],
+                      [
+                        32,
+                        2
+                      ]
+                    ],
+                    "total_ns": 44381099
+                  },
+                  {
+                    "count": 1,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 1859843,
+                    "min_ns": 1859843,
+                    "shape": [
+                      [
+                        32,
+                        2
+                      ],
+                      [
+                        32,
+                        2
+                      ]
+                    ],
+                    "total_ns": 1859843
+                  },
+                  {
+                    "count": 1,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 2423913,
+                    "min_ns": 2423913,
+                    "shape": [
+                      [
+                        32,
+                        2
+                      ],
+                      [
+                        32,
+                        2
+                      ],
+                      [
+                        16,
+                        1
+                      ]
+                    ],
+                    "total_ns": 2423913
+                  },
+                  {
+                    "count": 6,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 4091817,
+                    "min_ns": 2616928,
+                    "shape": [
+                      [
+                        32,
+                        2
+                      ],
+                      [
+                        32,
+                        2
+                      ],
+                      [
+                        16,
+                        2
+                      ]
+                    ],
+                    "total_ns": 19036749
+                  },
+                  {
+                    "count": 4,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 2666217,
+                    "min_ns": 2522470,
+                    "shape": [
+                      [
+                        32,
+                        2
+                      ],
+                      [
+                        32,
+                        2
+                      ],
+                      [
+                        32,
+                        1
+                      ]
+                    ],
+                    "total_ns": 10320168
+                  },
+                  {
+                    "count": 12,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 7893357,
+                    "min_ns": 3000809,
+                    "shape": [
+                      [
+                        32,
+                        2
+                      ],
+                      [
+                        32,
+                        2
+                      ],
+                      [
+                        32,
+                        2
+                      ]
+                    ],
+                    "total_ns": 45613814
+                  },
+                  {
+                    "count": 2,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 1184052,
+                    "min_ns": 1016057,
+                    "shape": [
+                      [
+                        64,
+                        1
+                      ]
+                    ],
+                    "total_ns": 2200109
+                  },
+                  {
+                    "count": 15,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 1891742,
+                    "min_ns": 1445636,
+                    "shape": [
+                      [
+                        64,
+                        1
+                      ],
+                      [
+                        32,
+                        1
+                      ]
+                    ],
+                    "total_ns": 23634983
+                  },
+                  {
+                    "count": 11,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 2539286,
+                    "min_ns": 1954030,
+                    "shape": [
+                      [
+                        64,
+                        1
+                      ],
+                      [
+                        32,
+                        1
+                      ],
+                      [
+                        32,
+                        1
+                      ]
+                    ],
+                    "total_ns": 24590320
+                  },
+                  {
+                    "count": 1,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 3153187,
+                    "min_ns": 3153187,
+                    "shape": [
+                      [
+                        64,
+                        1
+                      ],
+                      [
+                        32,
+                        1
+                      ],
+                      [
+                        32,
+                        2
+                      ]
+                    ],
+                    "total_ns": 3153187
+                  },
+                  {
+                    "count": 1,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 3715935,
+                    "min_ns": 3715935,
+                    "shape": [
+                      [
+                        64,
+                        1
+                      ],
+                      [
+                        32,
+                        2
+                      ],
+                      [
+                        32,
+                        2
+                      ]
+                    ],
+                    "total_ns": 3715935
+                  },
+                  {
+                    "count": 5,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 2381332,
+                    "min_ns": 1889502,
+                    "shape": [
+                      [
+                        64,
+                        2
+                      ]
+                    ],
+                    "total_ns": 10741564
+                  },
+                  {
+                    "count": 10,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 4820880,
+                    "min_ns": 2505278,
+                    "shape": [
+                      [
+                        64,
+                        2
+                      ],
+                      [
+                        32,
+                        1
+                      ]
+                    ],
+                    "total_ns": 27985975
+                  },
+                  {
+                    "count": 5,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 3377847,
+                    "min_ns": 2893470,
+                    "shape": [
+                      [
+                        64,
+                        2
+                      ],
+                      [
+                        32,
+                        1
+                      ],
+                      [
+                        32,
+                        1
+                      ]
+                    ],
+                    "total_ns": 15559561
+                  },
+                  {
+                    "count": 1,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 4295162,
+                    "min_ns": 4295162,
+                    "shape": [
+                      [
+                        64,
+                        2
+                      ],
+                      [
+                        32,
+                        1
+                      ],
+                      [
+                        32,
+                        2
+                      ]
+                    ],
+                    "total_ns": 4295162
+                  },
+                  {
+                    "count": 1,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 3881635,
+                    "min_ns": 3881635,
+                    "shape": [
+                      [
+                        64,
+                        2
+                      ],
+                      [
+                        32,
+                        2
+                      ],
+                      [
+                        32,
+                        1
+                      ]
+                    ],
+                    "total_ns": 3881635
+                  },
+                  {
+                    "count": 60,
+                    "implementation": "cuda.sm70.resident_source",
+                    "max_ns": 6658677,
+                    "min_ns": 4141134,
+                    "shape": [
+                      [
+                        64,
+                        2
+                      ],
+                      [
+                        32,
+                        2
+                      ],
+                      [
+                        32,
+                        2
+                      ]
+                    ],
+                    "total_ns": 287490811
+                  }
+                ]
+              },
+              "operation": "av1.ac_score.sparse16",
+              "peak_groups": 3,
+              "plan_ns": 587783728,
+              "policy": "cuda_resource",
+              "state": "ready",
+              "waves": 2266
+            },
+            "scratch_bytes": 1536,
+            "serial_batches": 0,
+            "upload_bytes": 5155688,
+            "wall_ms": 4810.171107761562
+          },
+          "search": [],
+          "wall_ms": 10115.089354105294
+        },
+        "mode": "cuda_resident_operations"
+      }
+    ]
+  },
+  "motion": {
+    "dual_decoder_exact": true,
+    "ivf_sha256": "782de3f2c1894938c408d71ad42360e74554a8c343dcff6c83d64ae6f7ecd31e",
+    "ledger_sha256": "59634acc3ec6b0a2a5fd109c77058a1db761d3ea0a8290251122a74b70828fbe",
+    "recon_sha256": "8df36151043c265ccf0381d5719a6e0a698f991b38904937e396c130544ce33d",
+    "runs": [
+      {
+        "metrics": {
+          "device": null,
+          "search": [
+            {
+              "output_sha256": "606deb060cb39fa71f0a5eacc77ed7991bbe33b325a11d70873a9b039e45715d",
+              "reference_sha256": "6914ff91633d871e48443074a63accabc9c2920036401073aef7120f70194a97",
+              "source_sha256": "04bf9d2e8112280eff36140398fa2b718407390d69fa7950df2895fa6692ad24",
+              "wall_ms": 31.27903863787651
+            },
+            {
+              "output_sha256": "0028866d40a993abeac7ef470ea286d5bc59b7357a2b7b1b4d5174567021aaa5",
+              "reference_sha256": "92503ae9b04679dc9fbca281a00aba61f467394cd9183f282d8a5845bc81a7bd",
+              "source_sha256": "408da6e5207f06458bde8363995ac0505bbafcf0d37a5c02ad9455340f375c2f",
+              "wall_ms": 31.69200662523508
+            }
+          ],
+          "wall_ms": 4132.194806821644
+        },
+        "mode": "cpu_reference"
+      },
+      {
+        "metrics": {
+          "codec_operations": {
+            "counts": {
+              "av1.anchor.dc:cpu.native": 360,
+              "av1.anchor.inter:cpu.native": 720,
+              "av1.coefficient.project:cpu.native": 360,
+              "av1.distortion.byte_sse:cpu.scalar.byte_sse": 350,
+              "av1.distortion.sse:cpu.native": 1440,
+              "av1.inverse.dense:cpu.native": 720,
+              "av1.inverse.sparse:cpu.native": 720,
+              "av1.motion.search:cuda.motion": 2
+            },
+            "ordered": true,
+            "schema": "hw-r2.codec-operations.v1",
+            "semantics": {
+              "av1.ac_score.direct": "exact_for_fixed_inputs",
+              "av1.anchor.adaptive": "exact_for_fixed_inputs",
+              "av1.anchor.dc": "exact_for_fixed_inputs",
+              "av1.anchor.inter": "exact_for_fixed_inputs",
+              "av1.anchor.inter_dc": "exact_for_fixed_inputs",
+              "av1.coefficient.project": "exact_for_fixed_inputs",
+              "av1.distortion.byte_sse": "exact_for_fixed_inputs",
+              "av1.distortion.sse": "exact_for_fixed_inputs",
+              "av1.filter.cdef": "exact_for_fixed_inputs",
+              "av1.filter.deblock": "exact_for_fixed_inputs",
+              "av1.filter.restoration": "exact_for_fixed_inputs",
+              "av1.inverse.dc_frame": "exact_for_fixed_inputs",
+              "av1.inverse.dense": "exact_for_fixed_inputs",
+              "av1.inverse.sparse": "exact_for_fixed_inputs",
+              "av1.motion.batch": "exact_for_fixed_inputs",
+              "av1.motion.partition_search": "fixed_search_strategy",
+              "av1.motion.search": "fixed_search_strategy",
+              "av1.prediction.partition": "exact_for_fixed_inputs",
+              "av1.prediction.subpel": "exact_for_fixed_inputs"
+            },
+            "variants": {
+              "cpu.avx2.byte_sse": {
+                "backend": "cpu",
+                "qualification": "host_candidate",
+                "requires": [
+                  "avx2"
+                ],
+                "residency": "host",
+                "resource_owner": "NativeCPU hardware registry"
+              },
+              "cpu.motion": {
+                "backend": "cpu",
+                "qualification": "reference",
+                "requires": [],
+                "residency": "host",
+                "resource_owner": "MotionEncoder native search bounds"
+              },
+              "cpu.native": {
+                "backend": "cpu",
+                "qualification": "reference",
+                "requires": [],
+                "residency": "host",
+                "resource_owner": "NativeCPU typed ABI and owned buffers"
+              },
+              "cpu.scalar.byte_sse": {
+                "backend": "cpu",
+                "qualification": "reference",
+                "requires": [],
+                "residency": "host",
+                "resource_owner": "NativeCPU hardware registry"
+              },
+              "cuda.batch": {
+                "backend": "cuda",
+                "qualification": "physical_scoped",
+                "requires": [
+                  "sm70"
+                ],
+                "residency": "source_last_and_prediction_device",
+                "resource_owner": "BatchMotion allocation/scratch/chunk/epoch"
+              },
+              "cuda.compact": {
+                "backend": "cuda",
+                "qualification": "physical_scoped",
+                "requires": [
+                  "sm70"
+                ],
+                "residency": "host_to_device_to_host",
+                "resource_owner": "AdaptiveGPU BufferTransaction"
+              },
+              "cuda.inverse": {
+                "backend": "cuda",
+                "qualification": "physical_scoped",
+                "requires": [
+                  "sm70"
+                ],
+                "residency": "host_to_device_to_host",
+                "resource_owner": "AdaptiveGPU BufferTransaction"
+              },
+              "cuda.motion": {
+                "backend": "cuda",
+                "qualification": "physical_scoped",
+                "requires": [
+                  "sm70"
+                ],
+                "residency": "source_and_last_device",
+                "resource_owner": "ResidentMotion allocation/scratch/epoch"
+              }
+            }
+          },
+          "device": {
+            "batches": [
+              {
+                "compute_wait_ms": 31.494179740548134,
+                "download_ms": 0.004215165972709656,
+                "reduce_ms": 0.5,
+                "score_ms": 0.5,
+                "upload_ms": 0.04954822361469269,
+                "wall_ms": 31.5767964348197
+              },
+              {
+                "compute_wait_ms": 30.277187004685402,
+                "download_ms": 0.004857778549194336,
+                "reduce_ms": 0.5,
+                "score_ms": 0.5,
+                "upload_ms": 0.010151416063308716,
+                "wall_ms": 30.309095978736877
+              }
+            ],
+            "cleanup_errors": [],
+            "close_ms": 0.007709488272666931,
+            "context_destroyed": true,
+            "device_bytes": 878880,
+            "device_plus_scratch": 9756960,
+            "launches": 4,
+            "open_ms": 0.033482909202575684,
+            "pinned_bytes": 0,
+            "reference_residency": {
+              "active": null,
+              "consumed_pairs": 2,
+              "epoch": {
+                "active": null,
+                "admitted_frontier_groups": 0,
+                "last_epoch": 3,
+                "published": 4
+              },
+              "managed": true,
+              "reference_uploads": 2,
+              "retired": true,
+              "source_uploads": 2
+            },
+            "scratch_bytes": 8878080
+          },
+          "search": [
+            {
+              "output_sha256": "606deb060cb39fa71f0a5eacc77ed7991bbe33b325a11d70873a9b039e45715d",
+              "reference_sha256": "6914ff91633d871e48443074a63accabc9c2920036401073aef7120f70194a97",
+              "source_sha256": "04bf9d2e8112280eff36140398fa2b718407390d69fa7950df2895fa6692ad24",
+              "wall_ms": 32.93171152472496
+            },
+            {
+              "output_sha256": "0028866d40a993abeac7ef470ea286d5bc59b7357a2b7b1b4d5174567021aaa5",
+              "reference_sha256": "92503ae9b04679dc9fbca281a00aba61f467394cd9183f282d8a5845bc81a7bd",
+              "source_sha256": "408da6e5207f06458bde8363995ac0505bbafcf0d37a5c02ad9455340f375c2f",
+              "wall_ms": 31.28447663038969
+            }
+          ],
+          "wall_ms": 4245.487052947283
+        },
+        "mode": "cuda_motion"
+      }
+    ]
+  },
+  "physical_cuda": false
+}
