@@ -1,0 +1,278 @@
+{
+  "adaptive_inter": true,
+  "adaptive_partition": true,
+  "after": {
+    "compute_apps": [],
+    "memory_used_mib": 3,
+    "name": "Tesla V100-SXM2-16GB",
+    "utilization_percent": 8
+  },
+  "before": {
+    "compute_apps": [],
+    "memory_used_mib": 0,
+    "name": "Tesla V100-SXM2-16GB",
+    "utilization_percent": 0
+  },
+  "build_sha256": {
+    "cubin": "1e70bfadd8c046e1983b86f424633fe66f1b63b39af8b911e82895407d723800",
+    "motion": "2534360932f30a6975b1edae6aeab59941e96c9b4fc6f80951bf2f4beebc5248",
+    "native": "3894789a975f48ff914d85ab224814a969fe97ee08d03e0e45373d7c7605cafe"
+  },
+  "bytes": 13418,
+  "flags": {
+    "GPU_AV1_CPU_PROJECTION": "reference",
+    "GPU_AV1_CPU_WORKERS": "1",
+    "GPU_AV1_EXPERIMENTAL_CHILD_WAVES": "1",
+    "GPU_AV1_EXPERIMENTAL_CODEC_OPERATIONS": "0",
+    "GPU_AV1_EXPERIMENTAL_COMPACT_WAVES": "0",
+    "GPU_AV1_EXPERIMENTAL_CPU_SCHEDULER": "0",
+    "GPU_AV1_EXPERIMENTAL_FILTER_CHAIN": "0",
+    "GPU_AV1_EXPERIMENTAL_FRONTIER": "1",
+    "GPU_AV1_EXPERIMENTAL_LOOP_FILTERS": "0",
+    "GPU_AV1_EXPERIMENTAL_MOTION_WARP": "0",
+    "GPU_AV1_EXPERIMENTAL_PRED_SMALL": "0",
+    "GPU_AV1_EXPERIMENTAL_RESIDENT_SOURCE": "0",
+    "GPU_AV1_EXPERIMENTAL_RESOURCE_POLICY": "0",
+    "GPU_AV1_EXPERIMENTAL_SERIAL": "0",
+    "GPU_AV1_EXPERIMENTAL_SMALL_SCORE": "0",
+    "GPU_AV1_EXPERIMENTAL_SMT": "0",
+    "GPU_AV1_HW_MODE": "reference",
+    "GPU_AV1_PROFILE_STAGES": "0",
+    "GPU_AV1_TX_NUMERIC_REUSE": "1",
+    "GPU_AV1_TX_SEARCH": "coarse-error"
+  },
+  "frames": 4,
+  "geometry": [
+    1920,
+    1080
+  ],
+  "gpu_adaptive": true,
+  "half_pel": true,
+  "input_sha256": "0aed5919cdebf1fa70d13c9e126600ad67ef183c8e35a1d34f8050597a820daa",
+  "intra_tx": true,
+  "ivf_sha256": "6ad43e569fb6387679179cb7159b232c2ae8008d30a9f00aaf0deaa86d9d9ed9",
+  "keys": [
+    0
+  ],
+  "ledger_sha256": "bda8b4fecb7bce35dfd833870bed96342d8d5d8c939afb4aa391a6379b9690d3",
+  "level": {
+    "display_rate": 62208000,
+    "frames": [
+      {
+        "arrival": "833/125000",
+        "index": 0,
+        "packet_bytes": 9996,
+        "presentation": "20387/25344",
+        "removal": "7/9",
+        "slots": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "arrival": "5519/750000",
+        "index": 1,
+        "packet_bytes": 1042,
+        "presentation": "106159/126720",
+        "removal": "20387/25344",
+        "slots": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "arrival": "12031/1500000",
+        "index": 2,
+        "packet_bytes": 993,
+        "presentation": "110383/126720",
+        "removal": "10531/12672",
+        "slots": [
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "arrival": "2223/250000",
+        "index": 3,
+        "packet_bytes": 1307,
+        "presentation": "114607/126720",
+        "removal": "21737/25344",
+        "slots": [
+          3,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "max_decode_rate": 77856768,
+    "peak_buffer_bits": 106704,
+    "peak_pool": 3
+  },
+  "metrics": {
+    "device": {
+      "ac": 309844,
+      "batches": 82148,
+      "buffer_transaction": {
+        "cap": 134217728,
+        "capacity_bytes": 114728,
+        "completed": 82148,
+        "failed": false,
+        "generations": 82148,
+        "peak_payload_bytes": 25152,
+        "scratch_bound": 198168,
+        "state": "retired"
+      },
+      "by_size": {
+        "16": 239748,
+        "32": 62918,
+        "64": 7178
+      },
+      "cleanup_errors": [],
+      "compact_ac": 309844,
+      "compact_batches": 82148,
+      "context_destroyed": true,
+      "dc": 217893,
+      "device_bytes": 114728,
+      "device_plus_scratch": 312896,
+      "download_bytes": 158922736,
+      "frame_epoch": {
+        "active": null,
+        "admitted_frontier_groups": 168371,
+        "last_epoch": 3,
+        "published": 4
+      },
+      "frontier_ac": 246317,
+      "frontier_batches": 47392,
+      "frontier_groups": 135406,
+      "frontier_saved_launches": 88014,
+      "hardware_profile": {
+        "async_engines": 2,
+        "capabilities": [
+          "sm70"
+        ],
+        "compute_capability": [
+          7,
+          0
+        ],
+        "l2_bytes": 6291456,
+        "max_threads_per_block": 1024,
+        "max_threads_per_sm": 2048,
+        "physical": true,
+        "schema": "hw-r2.cuda.v1",
+        "shared_bytes_per_block": 49152,
+        "sm_count": 80,
+        "source": "driver_attributes",
+        "warp_size": 32
+      },
+      "launches": 82148,
+      "loop_filters": null,
+      "profile": "adaptive-ac-inverse",
+      "resident_source": null,
+      "score_scheduler": {
+        "candidates": 306367,
+        "child_candidates": 251589,
+        "child_groups": 132277,
+        "child_waves": 59518,
+        "cost_choices": {},
+        "dispatches": {
+          "cuda.sm70.compact": 32965,
+          "cuda.sm70.frontier": 47392
+        },
+        "failed": false,
+        "frontier_pack_count": 47392,
+        "groups": 168371,
+        "limits": null,
+        "observations": null,
+        "operation": "av1.ac_score.sparse16",
+        "peak_groups": 3,
+        "plan_ns": 5908959968,
+        "policy": "cuda_frontier",
+        "state": "ready",
+        "waves": 80357
+      },
+      "scratch_bytes": 198168,
+      "serial_batches": 0,
+      "small_ac": 0,
+      "small_batches": 0,
+      "small_by_size": {
+        "16": 0,
+        "32": 0
+      },
+      "small_generic_ac": 0,
+      "upload_bytes": 203286368,
+      "wall_ms": 12681.168555427575
+    },
+    "motion_prediction_reuse": {
+      "leaves": 7290,
+      "peak_vectors": 1,
+      "plane_hits": 20577,
+      "plane_misses": 0,
+      "plane_requests": 20577,
+      "retained_vectors": 6859
+    },
+    "search": [],
+    "tx_numeric_reuse": {
+      "ac_avoided": 582,
+      "ac_computed": 251589,
+      "hits": 708,
+      "misses": 144516,
+      "peak_entries": 20,
+      "portfolios": 21349,
+      "requests": 145224
+    },
+    "tx_search": {
+      "evaluated_shapes": 25221,
+      "full_shapes": 43249,
+      "portfolios": 21349,
+      "refined64": 3872,
+      "root64": 4380
+    },
+    "wall_ms": 80042.93749202043
+  },
+  "native_calls": {
+    "dc": 217893,
+    "native_ac": 0,
+    "native_batches": 0,
+    "projections": 217893
+  },
+  "partition_motion": true,
+  "promotion": false,
+  "qindex": 208,
+  "rd_zero": true,
+  "recon_sha256": "8242386d889f7b3a39a93b87661a91896c14137532380d0f23ee3ebd4440f896",
+  "schema": "hw-r2.native-combined-chain.v1",
+  "scope": {
+    "cgroup": "/user.slice/user-1000.slice/user@1000.service/app.slice/run-p1651625-i1640052.service",
+    "memory_max": 2147483648,
+    "memory_swap_max": 0
+  },
+  "source": {
+    "head": "28eff58d387b206a2c84c9732e3de624729a3d39",
+    "tree": "cc23383096cc2964a27c06b4d5c0305bd313b62b"
+  },
+  "tx16": true,
+  "tx_select": true
+}
