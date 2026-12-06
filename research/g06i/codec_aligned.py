@@ -54,7 +54,7 @@ def encode(raw,keys,native,motion,visible_geometry=None,directional=False,adapti
     internal=native.geometry;edge=geometry==(1920,1080)
     import deblock
     levels=deblock.config(deblock_level,deblock_chroma,deblock_sharpness)
-    need(not adaptive or (not edge and not directional),"adaptive key partition requires aligned geometry and DC intra")
+    need(not adaptive or (not directional and (not edge or not intra_tx)),"adaptive key partition requires DC intra; native edge TX not admitted")
     need(not adaptive_inter or (not edge and (not motion.half or partition_motion) and motion.search_provider is None),"adaptive inter requires aligned CPU GLOBALMV")
     need(not partition_motion or adaptive_inter,"partition motion requires adaptive inter")
     need(not intra_tx or adaptive,"intra TX requires adaptive key")
@@ -90,7 +90,7 @@ def encode(raw,keys,native,motion,visible_geometry=None,directional=False,adapti
         if key:
             if adaptive:
                 from adaptive_partition import encode_frame
-                tile,y,l=encode_frame(src,i,native,internal,restoration=restoration,intra_tx=intra_tx)
+                tile,y,l=encode_frame(src,i,native,internal,restoration=restoration,intra_tx=intra_tx,visible_height=1080 if edge else None)
             else:tile,y,l=codec.ac.encode_frame(src,i,native,internal,1080 if edge else None,motion if directional else None)
             header=kh
         else:

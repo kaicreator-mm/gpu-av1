@@ -82,8 +82,8 @@ class PartitionTests(unittest.TestCase):
                     expected.append(v)
         self.assertEqual(vec,expected)
     def test_unsupported_combinations(self):
-        for kw in (dict(adaptive=True,directional=True),dict(adaptive=True,visible_geometry=(1920,1080))):
-            with self.assertRaisesRegex(RuntimeError,"aligned geometry"):
+        for kw in (dict(adaptive=True,directional=True),dict(adaptive=True,visible_geometry=(1920,1080),intra_tx=True)):
+            with self.assertRaisesRegex(RuntimeError,"DC intra"):
                 execute(None,None,None,None,**kw)
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--native",type=Path,required=True);p.add_argument("--spec-dir",type=Path,required=True)

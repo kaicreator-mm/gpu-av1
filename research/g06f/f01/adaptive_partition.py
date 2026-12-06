@@ -20,10 +20,12 @@ def rate(rows):
     return sum(map(RATE_BITS.__getitem__,widths))
 def add(rows,field,value,cdf,index,x,y,ctx=0):
     ac.append_symbol(rows,field,value,cdf,index,x,y,-1,ctx)
-def profile(n,p,a,l,inter_frame=False):
+def profile(n,p,a,l,inter_frame=False,sign_weights=None):
     pt=str(int(p!=0));tx=str(n.bit_length()-3)
     ctx=0 if not p else 7+int(any(x[0] or x[1] for x in a))+int(any(x[0] or x[1] for x in l))
-    s=sum((v[1]==2)-(v[1]==1) for v in a+l);sign=1 if s<0 else 2 if s>0 else 0
+    weights=sign_weights if sign_weights is not None else [1]*len(a+l)
+    ac.need(len(weights)==len(a+l) and all(w>0 for w in weights),"DC sign weights")
+    s=sum(w*((v[1]==2)-(v[1]==1)) for v,w in zip(a+l,weights));sign=1 if s<0 else 2 if s>0 else 0
     if n==16:
         return dict(size=n,skip_ctx=ctx,skip_cdf=T["uv16_skip"][str(ctx)],sign_ctx=sign,eob=T["uv16_eob"],
             extra=T["uv16_extra"],base_eob=T["uv16_base_eob"],base=T["uv16_base"],br=T["uv16_br"],offset=T["offset16"])
@@ -35,8 +37,9 @@ def tx_rows(v,p,x,y,index,prof):
     r=ac.encode_txb(v,p,x,y,index,a,l,ad,ld,rows,profile=prof)
     return rows,(r["cul_level"],r["dc_category"])
 class Trial:
-    def __init__(self,out,cells,g,bx,by,index):
+    def __init__(self,out,cells,g,bx,by,index,visible_height=None):
         self.out=out;self.cells=cells;self.g=g;self.bx=bx;self.by=by;self.index=index
+        self.visible_height=visible_height
         self.local={};self.rows=[];self.leaves=[];self.sse=0
         self.planes=[bytearray(n*n) for n in (64,32,32)]
     def cell(self,x,y):
@@ -55,11 +58,21 @@ class Trial:
             return self.planes[p][(y-oy)*n+x-ox]
         return self.out[p][y*w+x]
     def prediction(self,p,x,y,n):
-        side=([self.edge(p,x+i,y-1) for i in range(n)] if y else [])+([self.edge(p,x-1,y+i) for i in range(n)] if x else [])
+        vh=self.visible_height//(1 if p==0 else 2) if self.visible_height is not None else None
+        side=([self.edge(p,x+i,y-1) for i in range(n)] if y else [])+([self.edge(p,x-1,min(y+i,vh-1) if vh is not None else y+i) for i in range(n)] if x else [])
         return (sum(side)+len(side)//2)//len(side) if side else 128
     def contexts(self,p,x,y,k):
         def pair(c):return c[2][p] if c is not None else (0,0)
         return [pair(self.cell(x+i,y-1)) for i in range(k)],[pair(self.cell(x-1,y+i)) for i in range(k)]
+    def coeff_profile(self,p,x,y,size,inter_frame=False):
+        k=size//32;n=size if not p else size//2
+        a,l=self.contexts(p,x,y,k)
+        weights=None
+        if self.visible_height is not None:
+            step=32 if not p else 16;vh=self.visible_height if not p else self.visible_height//2
+            # Above covers the full width. Left covers only visible 4x4 rows.
+            weights=[step//4]*k+[min(step,vh-(y+j)*step)//4 for j in range(k)]
+        return profile(n,p,a,l,inter_frame,weights)
     def commit_leaf(self,x,y,size,skip,group,contexts,vector=mv.ZERO,tx_select=False):
         k=size//32
         for j in range(k):
@@ -261,7 +274,7 @@ def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radi
             preds.append(pred if type(pred) is int else hashlib.sha256(bytes(pred)).hexdigest())
             a,l=t.contexts(p,x,y,k)
             samples=[v for j in range(n) for v in src[p][(py+j)*pw+px:(py+j)*pw+px+n]]
-            prof=profile(n,p,a,l,reference is not None)
+            prof=t.coeff_profile(p,x,y,size,reference is not None)
             if tx_select==2 and p==0:
                 import tx_tree as tree
                 prof=tree.profile(t,{},2*x,2*y,n,n)
@@ -353,11 +366,13 @@ def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radi
             **({"transforms":[dict(x=a*16,y=b*16,size=n,nonzero=[[j,z["coeff"][j]] for j in ac.scan_for(n) if z["coeff"][j]],sse=z["sse"]) for a,b,n,z in c["tree_parts"]]} if "tree_parts" in c else {"transforms":[dict(x=x*32+(k%2)*32,y=y*32+(k//2)*32,size=32,nonzero=[[j,b["coeff"][j]] for j in ac.scan_for(32) if b["coeff"][j]],sse=b["sse"]) for k,b in enumerate(c["subparts"])]} if "subparts" in c else {"nonzero":[[j,c["coeff"][j]] for j in ac.scan_for(size if not p else size//2) if c["coeff"][j]]}),
             sse=c["sse"],sse_dc=c["sse_dc"]) for p,c in enumerate(group)]))
 
-def choose_sb(src,out,cells,g,bx,by,index,native,reference=None,rd_zero=False,search_raw=None,radius=16,half=False,tx_select=False,intra_tx=False):
+def choose_sb(src,out,cells,g,bx,by,index,native,reference=None,rd_zero=False,search_raw=None,radius=16,half=False,tx_select=False,intra_tx=False,visible_height=None):
     ac.need(native.geometry==g,"partition native geometry")
     x,y=2*bx,2*by;trials=[]
-    for split in (False,True):
-        t=Trial(out,cells,g,bx,by,index);t.partition(x,y,64,3 if split else 0)
+    partial=visible_height is not None and (by+1)*64>visible_height
+    # Bottom SB has 56 visible rows: legal NONE, no split/edge TX yet.
+    for split in ((False,) if partial else (False,True)):
+        t=Trial(out,cells,g,bx,by,index,visible_height);t.partition(x,y,64,3 if split else 0)
         if split:
             for j in range(2):
                 for i in range(2):
@@ -375,9 +390,10 @@ def tx_grid(cells,geometry):
     w,h=geometry
     return [cells[x//2,y//2][5][(y%2)*2+x%2][0] for y in range(h//16) for x in range(w//16)]
 
-def encode_frame(raw,index,native,geometry,reference=None,rd_zero=False,partition_motion=False,radius=16,half=False,tx_select=False,restoration=None,intra_tx=False):
+def encode_frame(raw,index,native,geometry,reference=None,rd_zero=False,partition_motion=False,radius=16,half=False,tx_select=False,restoration=None,intra_tx=False,visible_height=None):
     w,h=geometry
     ac.need(geometry in ((192,256),(640,384),(1920,1088)) and len(raw)==w*h*3//2,"aligned adaptive partition geometry")
+    ac.need(visible_height is None or (geometry==(1920,1088) and visible_height==1080 and reference is None and not intra_tx and restoration is None),"native edge key-only partition profile")
     ac.need(reference is None or (type(reference) is bytes and len(reference)==len(raw) and index>0),"inter partition reference")
     ac.need(not partition_motion or reference is not None,"partition motion requires reference")
     ac.need(not half or partition_motion,"partition half-pel requires motion")
@@ -389,7 +405,7 @@ def encode_frame(raw,index,native,geometry,reference=None,rd_zero=False,partitio
     restoration=rw.config(restoration);refs=rw.frame_refs(restoration);pending=[]
     for by in range(h//64):
         for bx in range(w//64):
-            t,costs=choose_sb(src,out,cells,geometry,bx,by,index,native,reference,rd_zero,raw if partition_motion else None,radius,half,tx_select,intra_tx)
+            t,costs=choose_sb(src,out,cells,geometry,bx,by,index,native,reference,rd_zero,raw if partition_motion else None,radius,half,tx_select,intra_tx,visible_height)
             t.commit()
             if restoration in ("auto","switchable"):pending.append(t.rows)
             elif restoration is not None:
@@ -455,10 +471,11 @@ def read_coeff(e,p,prof):
     ac.validate_coeff(v,size)
     return v,(min(total,63),cat)
 
-def parse_key(data,index,inverse,geometry,qindex,reference=None,partition_motion=False,radius=16,half=False,tx_select=False,restoration=None,intra_tx=False):
+def parse_key(data,index,inverse,geometry,qindex,reference=None,partition_motion=False,radius=16,half=False,tx_select=False,restoration=None,intra_tx=False,visible_height=None):
     from check_wire import Ent
     w,h=geometry;out=[bytearray(w*h),bytearray(w*h//4),bytearray(w*h//4)]
     ac.need(reference is None or (type(reference) is bytes and len(reference)==w*h*3//2 and index>0),"inter partition reference")
+    ac.need(visible_height is None or (geometry==(1920,1088) and visible_height==1080 and reference is None and not intra_tx and restoration is None),"native edge key-only parser profile")
     e=Ent(data);cells={};vectors=[];splits=[];sizes=[];motion=[];tx_splits=[]
     import restoration_wire as rw
     restoration=rw.config(restoration);refs=rw.frame_refs(restoration);units=[]
@@ -493,7 +510,7 @@ def parse_key(data,index,inverse,geometry,qindex,reference=None,partition_motion
             n=size if not p else size//2
             a,l=t.contexts(p,x,y,size//32)
             if not ((tx_split or tree_leaves is not None) and p==0):
-                v,c=([0]*min(n,32)**2,(0,0)) if skip else read_coeff(e,p,profile(n,p,a,l,reference is not None))
+                v,c=([0]*min(n,32)**2,(0,0)) if skip else read_coeff(e,p,t.coeff_profile(p,x,y,size,reference is not None))
             px=x*(32 if not p else 16);py=y*(32 if not p else 16)
             if reference is None:pred=[t.prediction(p,px,py,n)]*(n*n)
             elif half and any(v%16 for v in vector):
@@ -526,9 +543,10 @@ def parse_key(data,index,inverse,geometry,qindex,reference=None,partition_motion
         t.commit_leaf(x,y,size,skip,group,contexts,vector,tx_select or intra_tx)
     for by in range(h//64):
         for bx in range(w//64):
-            t=Trial(out,cells,geometry,bx,by,index);x,y=bx*2,by*2
+            t=Trial(out,cells,geometry,bx,by,index,visible_height);x,y=bx*2,by*2
             if restoration is not None:units.append(rw.read_frame_unit(e,refs,restoration))
             z=partition(t,x,y,64);ac.need(z in (0,3),"partition type")
+            ac.need(visible_height is None or (by+1)*64<=visible_height or z==0,"partial SB requires NONE")
             splits.append(z==3)
             if z==3:
                 for j in range(2):

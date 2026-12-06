@@ -1,0 +1,32 @@
+"""Scoped native 1080 key partition boundary tests, separate from physical validation."""
+import unittest
+from encode_cli import NativeCPU,execute
+import adaptive_partition as ap
+import ac_wire as ac
+G=(1920,1088)
+class Tests(unittest.TestCase):
+    def test_bottom_sign_context(self):
+        # Above negative 16 visible 4x4 units, left positive 14 -> negative.
+        cells={(x,y):(64,0,[(1,cat)]*3,(0,0)) for x,y,cat in [(2,31,1),(3,31,1),(1,32,2),(1,33,2)]}
+        t=ap.Trial([],cells,G,1,16,0,1080)
+        for p in range(3):self.assertEqual(t.coeff_profile(p,2,32,64)['sign_ctx'],1)
+        self.assertEqual(ap.Trial([],cells,G,1,16,0).coeff_profile(0,2,32,64)['sign_ctx'],0)
+    def test_bottom_dc_extension(self):
+        out=[bytearray(G[0]*G[1]),bytearray(G[0]*G[1]//4),bytearray(G[0]*G[1]//4)]
+        for p,n in enumerate((64,32,32)):
+            w=G[0] if not p else G[0]//2;vh=1080 if not p else 540
+            for y in range(vh-n,vh):out[p][y*w+n-1]=80
+            for y in range(vh,G[1] if not p else G[1]//2):out[p][y*w+n-1]=240
+            for x in range(n,n*2):out[p][(16*n-1)*w+x]=80
+        t=ap.Trial(out,{},G,1,16,0,1080)
+        self.assertEqual(t.prediction(0,64,1024,64),80);self.assertEqual(t.prediction(1,32,512,32),80)
+    def test_unsupported_edge_profiles(self):
+        with self.assertRaisesRegex(RuntimeError,'DC intra'):execute(None,None,None,None,adaptive=True,visible_geometry=(1920,1080),intra_tx=True)
+        with self.assertRaisesRegex(RuntimeError,'aligned adaptive backend'):execute(None,None,None,None,adaptive_inter=True,visible_geometry=(1920,1080))
+    def test_weighted_context_signs(self):
+        for p,n,step in [(0,64,8),(1,32,4)]:
+            for left in (1,2):
+                a=[(0,3-left)]*2;l=[(0,left)]*2
+                self.assertEqual(ap.profile(n,p,a,l,sign_weights=[step,step,step,step-1])['sign_ctx'],3-left)
+        with self.assertRaises(RuntimeError):ap.profile(64,0,[(0,0)],[(0,0)],sign_weights=[1,0])
+if __name__=='__main__':unittest.main(verbosity=2)
