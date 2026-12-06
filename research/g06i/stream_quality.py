@@ -6,10 +6,12 @@ import argparse,json,math,struct
 from pathlib import Path
 from video_qualification import FPS,PROFILES,need,sha,file_sha,frame_size,ivf_info,quality,run
 from rate_control import RateControl,check
+from rate_search import BoundedSearch
 
 def audit_groups(blob,recon,g,frames,rows,report):
     info=ivf_info(blob,g,frames);size=frame_size(g);pos=32;first=0;accounted=0;rc=None;result=[]
     need(type(report['gop']) is int and 3<=report['gop']<=PROFILES[g] and len(rows)==report['groups']>0,'group contract')
+    mode=report.get('rate_mode','feedback');need(mode in ('feedback','bounded-search') and (mode=='feedback' or report['target_bps'] is not None),'rate mode')
     for i,row in enumerate(rows):
         k=row['frames'];q=check(row['qindex']);need(row['group']==i and row['first']==first and type(k) is int and 2<=k<=report['gop'] and first+k<=frames,'GOP extent')
         # Reconstruct original per-GOP IVF (local timestamps) from published bytes.
@@ -19,12 +21,19 @@ def audit_groups(blob,recon,g,frames,rows,report):
         need(sha(local)==row['ivf_sha256'] and sha(recon[first*size:(first+k)*size])==row['recon_sha256'],'GOP published bytes binding')
         feedback=row['rate_control'];target=report['target_bps']
         if target is not None:
-            if rc is None:rc=RateControl(target,q)
-            need(rc.q==q and feedback==rc.update(bits,k),'actual bit feedback mismatch')
+            if mode=='bounded-search':
+                if rc is None:rc=BoundedSearch(target,report['initial_qindex'],frames)
+                trials=row['rate_trials'];attempts=[(t['qindex'],t['bits']) for t in trials];expected=rc.choose(k,attempts)
+                need(feedback==expected and q==expected['qindex'] and bits==expected['actual_bits'],'bounded search feedback mismatch')
+                selected=[t for t in trials if t['qindex']==q];need(len(selected)==1 and selected[0]['ivf_sha256']==row['ivf_sha256'] and selected[0]['recon_sha256']==row['recon_sha256'] and selected[0]['metrics']==row['metrics'],'selected trial binding')
+            else:
+                need('rate_trials' not in row,'unexpected trials')
+                if rc is None:rc=RateControl(target,q)
+                need(rc.q==q and feedback==rc.update(bits,k),'actual bit feedback mismatch')
         else:
             need(feedback is None and (not result or q==result[0]['qindex']),'fixed q stream')
         accounted+=bits;first+=k;need(row['timing']['frames']==first,'global timing extent')
-        result.append(dict(group=i,first=row['first'],frames=k,qindex=q,actual_bits=bits,feedback=feedback,actual_bps=bits*FPS/k))
+        result.append(dict(**({'trial_count':len(row['rate_trials']),'trials':[{k:t[k] for k in ('qindex','bits','ivf_sha256','recon_sha256')} for t in row['rate_trials']]} if mode=='bounded-search' else {}),group=i,first=row['first'],frames=k,qindex=q,actual_bits=bits,feedback=feedback,actual_bps=bits*FPS/k))
     need(first==frames and pos==len(blob) and accounted==8*(len(blob)-32) and report['level']==rows[-1]['timing'],'global accounting')
     return dict(groups=result,feedback_accounted_bits=accounted,ivf_header_bits=256,feedback_bitrate_bps=accounted*FPS/frames,**info)
 

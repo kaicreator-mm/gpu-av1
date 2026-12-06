@@ -9,6 +9,7 @@ from pathlib import Path
 from encode_cli import build,execute,NativeCPU,PROFILES,need,sha,guard,bounded_gpu
 import check_wire
 from rate_control import RateControl
+from rate_search import BoundedSearch
 
 class Timing:
     def __init__(self,geometry):
@@ -59,7 +60,7 @@ def groups(n,gop):
         need(2<=k<=gop,"short group")
         yield k;n-=k
 
-def stream(input_path,out_dir,geometry,gop,native,motion,cubin=None,batch=False,radius=16,rd_zero=False,directional=False,target_bps=None,half=False,adaptive=False,adaptive_inter=False,deblock_level=0,deblock_chroma=0,deblock_sharpness=0,partition_motion=False,tx_select=False,cdef_params=None,restoration=None,intra_tx=False,gpu_adaptive=False):
+def stream(input_path,out_dir,geometry,gop,native,motion,cubin=None,batch=False,radius=16,rd_zero=False,directional=False,target_bps=None,half=False,adaptive=False,adaptive_inter=False,deblock_level=0,deblock_chroma=0,deblock_sharpness=0,partition_motion=False,tx_select=False,cdef_params=None,restoration=None,intra_tx=False,gpu_adaptive=False,rate_mode="feedback"):
     need(not gpu_adaptive or (cubin is not None and adaptive and adaptive_inter and not batch),"adaptive GPU requires GPU and adaptive key/inter; excludes fixed batch")
     need(not batch or cubin is not None,"GPU residual requires compiled GPU backend")
     need(not adaptive or (not directional and geometry!=(1920,1080)),"adaptive key partition requires aligned geometry and DC intra")
@@ -81,7 +82,9 @@ def stream(input_path,out_dir,geometry,gop,native,motion,cubin=None,batch=False,
     need(size%frame==0 and 2<=count<=0xffffffff,"raw frame count")
     need(3<=gop<=PROFILES[geometry][3],"GOP cap")
     need(not out_dir.exists(),"fresh output directory")
-    rc=RateControl(target_bps,native.qindex) if target_bps is not None else None
+    need(rate_mode in ("feedback","bounded-search") and (rate_mode=="feedback" or target_bps is not None),"rate mode")
+    initial_q=native.qindex
+    rc=(BoundedSearch(target_bps,initial_q,count) if rate_mode=="bounded-search" else RateControl(target_bps,initial_q)) if target_bps is not None else None
     need(rc is None or rc.target<=PROFILES[geometry][1],"target exceeds level bitrate")
     out_dir.parent.mkdir(parents=True,exist_ok=True)
     temp=Path(tempfile.mkdtemp(prefix=".gpu-av1-stream-",dir=out_dir.parent))
@@ -96,9 +99,25 @@ def stream(input_path,out_dir,geometry,gop,native,motion,cubin=None,batch=False,
                 if cubin is not None:
                     if number:time.sleep(2)
                     guard.gpu_snapshot()
-                if rc:native.set_quantizer(rc.q)
-                qindex=native.qindex;group_bits=0
-                v,y,l,m=execute(raw,(0,),native,motion,cubin,batch=batch,visible_geometry=geometry,radius=radius,rd_zero=rd_zero,directional=directional,half=half,adaptive=adaptive,adaptive_inter=adaptive_inter,deblock_level=deblock_level,deblock_chroma=deblock_chroma,deblock_sharpness=deblock_sharpness,partition_motion=partition_motion,tx_select=tx_select,cdef_params=cdef_params,restoration=restoration,intra_tx=intra_tx,gpu_adaptive=gpu_adaptive)
+                trials=[];attempts=[];best=None;feedback=None
+                if rate_mode=="bounded-search":
+                    while True:
+                        qindex=rc.proposal(k,attempts)
+                        if qindex is None:break
+                        if cubin is not None:guard.gpu_snapshot()
+                        native.set_quantizer(qindex)
+                        v,y,l,m=execute(raw,(0,),native,motion,cubin,batch=batch,visible_geometry=geometry,radius=radius,rd_zero=rd_zero,directional=directional,half=half,adaptive=adaptive,adaptive_inter=adaptive_inter,deblock_level=deblock_level,deblock_chroma=deblock_chroma,deblock_sharpness=deblock_sharpness,partition_motion=partition_motion,tx_select=tx_select,cdef_params=cdef_params,restoration=restoration,intra_tx=intra_tx,gpu_adaptive=gpu_adaptive)
+                        bits=(len(v)-32)*8
+                        attempts.append((qindex,bits));trials.append(dict(qindex=qindex,bits=bits,ivf_sha256=sha(v),recon_sha256=sha(y),metrics=m))
+                        rank=(abs(bits-rc.budget(k)),qindex)
+                        if best is None or rank<best[0]:best=(rank,v,y,l,m)
+                    feedback=rc.choose(k,attempts);qindex=feedback["qindex"];_,v,y,l,m=best
+                    native.set_quantizer(qindex)
+                else:
+                    if rc:native.set_quantizer(rc.q)
+                    qindex=native.qindex
+                    v,y,l,m=execute(raw,(0,),native,motion,cubin,batch=batch,visible_geometry=geometry,radius=radius,rd_zero=rd_zero,directional=directional,half=half,adaptive=adaptive,adaptive_inter=adaptive_inter,deblock_level=deblock_level,deblock_chroma=deblock_chroma,deblock_sharpness=deblock_sharpness,partition_motion=partition_motion,tx_select=tx_select,cdef_params=cdef_params,restoration=restoration,intra_tx=intra_tx,gpu_adaptive=gpu_adaptive)
+                group_bits=0
                 need(len(y)==k*frame,"GOP reconstruction")
                 pos=32
                 for i in range(k):
@@ -113,8 +132,9 @@ def stream(input_path,out_dir,geometry,gop,native,motion,cubin=None,batch=False,
                     data=struct.pack("<IQ",n,stamp)+packet;out.write(data);vh.update(data);group_bits+=8*len(data)
                 need(pos==len(v),"trailing GOP bytes")
                 recon.write(y);rh.update(y)
-                feedback=rc.update(group_bits,k) if rc else None
-                log.write(json.dumps(dict(qindex=qindex,rate_control=feedback,group=number,frames=k,first=state.index-k,metrics=m,
+                if rate_mode=="bounded-search":need(feedback["actual_bits"]==group_bits,"selected actual bits")
+                else:feedback=rc.update(group_bits,k) if rc else None
+                log.write(json.dumps(dict(**({"rate_trials":trials} if rate_mode=="bounded-search" else {}),qindex=qindex,rate_control=feedback,group=number,frames=k,first=state.index-k,metrics=m,
                     ivf_sha256=sha(v),recon_sha256=sha(y),timing=state.receipt()))+"\n");log.flush()
                 number+=1
                 print("GOP",number,"frames",state.index,"/",count,flush=True)
@@ -122,7 +142,7 @@ def stream(input_path,out_dir,geometry,gop,native,motion,cubin=None,batch=False,
         report=dict(**({"gpu_adaptive":True} if gpu_adaptive else {}),**({"intra_tx":True} if intra_tx else {}),**({"wiener":restoration} if restoration is not None else {}),**({"cdef":cdef_params} if cdef_params is not None else {}),schema="gpu-av1-file-stream-v1",geometry=geometry,frames=count,groups=number,gop=gop,partition_motion=partition_motion,**({"tx_select":True,**({"tx16":True} if tx_select==2 else {})} if tx_select else {}),deblock=levels,adaptive_inter=adaptive_inter,adaptive_partition=adaptive,half_pel=half,radius=radius,rd_zero=rd_zero,directional=directional,
             input_sha256=ih.hexdigest(),ivf_sha256=vh.hexdigest(),recon_sha256=rh.hexdigest(),
             wall_ms=(time.perf_counter()-start)*1000,level=state.receipt(),
-            target_bps=target_bps,scope="bounded closed GOP file stream, repeated sequence header, global 30fps IVF timestamps and conservative resource-availability model; not open-GOP/live")
+            target_bps=target_bps,**({"rate_mode":rate_mode,"initial_qindex":initial_q} if rate_mode=="bounded-search" else {}),scope="bounded closed GOP file stream, repeated sequence header, global 30fps IVF timestamps and conservative resource-availability model; not open-GOP/live")
         (temp/"report.json").write_text(json.dumps(report,sort_keys=True,indent=2)+"\n")
         os.rename(temp,out_dir)
         return report
@@ -133,7 +153,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--input",type=Path,required=True);p.add_argument("--out-dir",type=Path,required=True)
     p.add_argument("--geometry",choices=("640x384","1920x1080","1920x1088"),required=True)
-    p.add_argument("--deblock-level",type=int,choices=range(64),default=0);p.add_argument("--deblock-chroma",type=int,choices=range(64),default=0);p.add_argument("--deblock-sharpness",type=int,choices=range(8),default=0);cg=p.add_mutually_exclusive_group();cg.add_argument("--cdef",type=int,nargs=5,metavar=("DAMP","Y_PRI","Y_SEC","UV_PRI","UV_SEC"));cg.add_argument("--cdef-auto",action="store_true");wg=p.add_mutually_exclusive_group();wg.add_argument("--wiener",type=int,choices=range(1,47));wg.add_argument("--wiener-auto",action="store_true");wg.add_argument("--restoration-auto",action="store_true");wg.add_argument("--sgr-full",nargs=3,type=int,metavar=("SET","XQD0","XQD1"));wg.add_argument("--sgr",nargs=2,type=int,metavar=("SET","XQD"));wg.add_argument("--wiener-yuv",nargs=18,type=int,metavar="COEFF");wg.add_argument("--wiener-2d",nargs=6,type=int,metavar=("V0","V1","V2","H0","H1","H2"));p.add_argument("--intra-tx",action="store_true");p.add_argument("--tx-select",action="store_true");p.add_argument("--tx16",action="store_true");p.add_argument("--partition-motion",action="store_true");p.add_argument("--adaptive-inter",action="store_true");p.add_argument("--adaptive-partition",action="store_true");p.add_argument("--half-pel",action="store_true");p.add_argument("--qindex",type=int,choices=range(128,241,16),default=128);p.add_argument("--target-bps",type=int);p.add_argument("--directional-intra",action="store_true");p.add_argument("--rd-zero",action="store_true");p.add_argument("--radius",type=int,choices=(16,32),default=16);p.add_argument("--gop",type=int,default=4);p.add_argument("--gpu",action="store_true");p.add_argument("--gpu-residual",action="store_true");p.add_argument("--gpu-adaptive",action="store_true")
+    p.add_argument("--deblock-level",type=int,choices=range(64),default=0);p.add_argument("--deblock-chroma",type=int,choices=range(64),default=0);p.add_argument("--deblock-sharpness",type=int,choices=range(8),default=0);cg=p.add_mutually_exclusive_group();cg.add_argument("--cdef",type=int,nargs=5,metavar=("DAMP","Y_PRI","Y_SEC","UV_PRI","UV_SEC"));cg.add_argument("--cdef-auto",action="store_true");wg=p.add_mutually_exclusive_group();wg.add_argument("--wiener",type=int,choices=range(1,47));wg.add_argument("--wiener-auto",action="store_true");wg.add_argument("--restoration-auto",action="store_true");wg.add_argument("--sgr-full",nargs=3,type=int,metavar=("SET","XQD0","XQD1"));wg.add_argument("--sgr",nargs=2,type=int,metavar=("SET","XQD"));wg.add_argument("--wiener-yuv",nargs=18,type=int,metavar="COEFF");wg.add_argument("--wiener-2d",nargs=6,type=int,metavar=("V0","V1","V2","H0","H1","H2"));p.add_argument("--intra-tx",action="store_true");p.add_argument("--tx-select",action="store_true");p.add_argument("--tx16",action="store_true");p.add_argument("--partition-motion",action="store_true");p.add_argument("--adaptive-inter",action="store_true");p.add_argument("--adaptive-partition",action="store_true");p.add_argument("--half-pel",action="store_true");p.add_argument("--qindex",type=int,choices=range(128,241,16),default=128);p.add_argument("--target-bps",type=int);p.add_argument("--rate-mode",choices=("feedback","bounded-search"),default="feedback");p.add_argument("--directional-intra",action="store_true");p.add_argument("--rd-zero",action="store_true");p.add_argument("--radius",type=int,choices=(16,32),default=16);p.add_argument("--gop",type=int,default=4);p.add_argument("--gpu",action="store_true");p.add_argument("--gpu-residual",action="store_true");p.add_argument("--gpu-adaptive",action="store_true")
     a=p.parse_args();geometry=tuple(map(int,a.geometry.split("x")))
     need(os.sched_getaffinity(0)=={0},"CPU0")
     need(not a.gpu_adaptive or (a.gpu and a.adaptive_partition and a.adaptive_inter and not a.gpu_residual),"adaptive GPU requires GPU and adaptive key/inter; excludes fixed batch")
@@ -149,6 +169,6 @@ def main():
         lib,motion,cubin=build(Path(b)/"build",a.gpu,a.gpu_residual or a.gpu_adaptive)
         internal=(1920,1088) if geometry==(1920,1080) else geometry
         native=NativeCPU(lib,internal,max_frames=PROFILES[geometry][3],qindex=a.qindex)
-        print(json.dumps(stream(a.input,a.out_dir,geometry,a.gop,native,motion,cubin,a.gpu_residual,a.radius,a.rd_zero,a.directional_intra,a.target_bps,a.half_pel,a.adaptive_partition,a.adaptive_inter,a.deblock_level,a.deblock_chroma,a.deblock_sharpness,a.partition_motion,2 if a.tx16 else a.tx_select,"auto" if a.cdef_auto else a.cdef,("sgr",*a.sgr_full) if a.sgr_full is not None else ("sgr",*a.sgr) if a.sgr is not None else "switchable" if a.restoration_auto else "auto" if a.wiener_auto else a.wiener_yuv if a.wiener_yuv is not None else a.wiener_2d if a.wiener_2d is not None else a.wiener,a.intra_tx,a.gpu_adaptive)),flush=True)
+        print(json.dumps(stream(a.input,a.out_dir,geometry,a.gop,native,motion,cubin,a.gpu_residual,a.radius,a.rd_zero,a.directional_intra,a.target_bps,a.half_pel,a.adaptive_partition,a.adaptive_inter,a.deblock_level,a.deblock_chroma,a.deblock_sharpness,a.partition_motion,2 if a.tx16 else a.tx_select,"auto" if a.cdef_auto else a.cdef,("sgr",*a.sgr_full) if a.sgr_full is not None else ("sgr",*a.sgr) if a.sgr is not None else "switchable" if a.restoration_auto else "auto" if a.wiener_auto else a.wiener_yuv if a.wiener_yuv is not None else a.wiener_2d if a.wiener_2d is not None else a.wiener,a.intra_tx,a.gpu_adaptive,a.rate_mode)),flush=True)
     signal.setitimer(signal.ITIMER_REAL,0)
 if __name__=="__main__":main()
