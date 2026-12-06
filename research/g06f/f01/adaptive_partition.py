@@ -272,6 +272,14 @@ class TreeRateDelta:
             self.cache[k]=(candidate,rate(candidate["tree_rows"])-self.root)
         return self.cache[k][1]
 
+def motion_sse_portfolio(vectors,scores):
+    """Lossy preselection, not an RD lower bound. Keep GLOBALMV and one NEWMV."""
+    unique=list(dict.fromkeys(vectors))
+    ac.need(unique and unique[0]==mv.ZERO,"motion portfolio zero")
+    nonzero=unique[1:]
+    ac.need(all(v in scores for v in nonzero),"motion portfolio missing SSE")
+    return [mv.ZERO]+([min(nonzero,key=lambda v:(scores[v],abs(v[0])+abs(v[1]),v))] if nonzero else [])
+
 def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radius=16,half=False,tx_select=False,intra_tx=False):
     k=size//32;a=t.cell(x,y-1);l=t.cell(x-1,y)
     sc=int(a is not None and a[1])+int(l is not None and l[1])
@@ -279,13 +287,20 @@ def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radi
     ordinal=i*native.blocks_per_frame+(t.by*(w//64)+t.bx)*3
     info=pm.stack(t.cell,x,y,size,t.g,radius) if search_raw is not None else None
     vectors=[mv.ZERO];motion_predictions={}
+    motion_prune=getattr(native,"motion_search_stats",None);motion_scores={}
     if info is not None and (t.visible_height is None or y*32+size<=t.visible_height):
         v,_=native.partition_search(search_raw,reference,x,y,size,radius)
         if pm.native_candidate(v,x,y,size,t.g,radius,t.visible_height):vectors.append(v)
         if half:
             from subpel import refine_partition
-            refined=refine_partition(native,search_raw,reference,t.g,x,y,size,v,radius,t.visible_height,motion_predictions)
+            refined=refine_partition(native,search_raw,reference,t.g,x,y,size,v,radius,t.visible_height,motion_predictions,motion_scores if motion_prune is not None else None)
             if refined not in vectors and pm.native_candidate(refined,x,y,size,t.g,radius,t.visible_height,True):vectors.append(refined)
+    if motion_prune is not None and info is not None:
+        motion_prune["leaves"]+=1;motion_prune["full_vectors"]+=len(vectors)
+        motion_prune["distinct_vectors"]+=len(set(vectors))
+        vectors=motion_sse_portfolio(vectors,motion_scores)
+        motion_prune["evaluated_vectors"]+=len(vectors)
+        motion_prune["nonzero_evaluated"]+=len(vectors)-1
     motion_stats=getattr(native,"motion_prediction_stats",None)
     if motion_stats is not None and info is not None:
         motion_stats["leaves"]+=1

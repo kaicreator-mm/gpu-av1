@@ -58,6 +58,29 @@ class Tests(unittest.TestCase):
                 self.assertLessEqual(len(cache),2);self.assertIn(got,cache)
                 for key,planes in cache.items():
                     for p,plane in enumerate(planes):self.assertEqual(plane,bytes(partition_scalar(self.ref,G,p,x,y,size,key)))
+    def test_motion_sse_portfolio(self):
+        z=(0,0);a=(16,-16);b=(4,-4)
+        self.assertEqual(ap.motion_sse_portfolio([z,z],{}),[z])
+        self.assertEqual(ap.motion_sse_portfolio([z,a,b],{a:100,b:90}),[z,b])
+        self.assertEqual(ap.motion_sse_portfolio([z,a,b],{a:90,b:100}),[z,a])
+        self.assertEqual(ap.motion_sse_portfolio([z,a,b],{a:90,b:90}),[z,b])
+        self.assertEqual(ap.motion_sse_portfolio([z,a,a],{a:1}),[z,a])
+        with self.assertRaises(RuntimeError):ap.motion_sse_portfolio([z,a],{})
+    def test_motion_sse_scores(self):
+        for size in (32,64):
+            x=y=4;v=(4,-4);seed=(16,-16);raw=bytearray(self.ref)
+            for p in range(3):
+                off,w,_,px,py,n,_,_=partition_params(G,p,x,y,size,v)
+                a=partition_scalar(self.ref,G,p,x,y,size,v)
+                for j in range(n):raw[off+(py+j)*w+px:off+(py+j)*w+px+n]=bytes(a[j*n:(j+1)*n])
+            scores={};cache={}
+            got=refine_partition(self.n,bytes(raw),self.ref,G,x,y,size,seed,16,predictions=cache,candidate_scores=scores)
+            self.assertEqual(got,v);self.assertEqual(scores[got],0);self.assertEqual(set(scores),{seed,got})
+            self.assertGreater(scores[seed],0)
+            self.assertEqual(ap.motion_sse_portfolio([(0,0),seed,got],scores),[(0,0),v])
+    def test_motion_sse_guard(self):
+        from unittest.mock import patch
+        with patch.dict('os.environ',{'GPU_AV1_MOTION_SEARCH':'sse-best'}),self.assertRaisesRegex(RuntimeError,'motion search'):execute(None,None,self.n,None)
     def test_native_visible_prediction(self):
         g=(1920,1088);n=NativeCPU(LIB,g,max_frames=4,qindex=208)
         # Poison internal padded rows; actual predictor must clamp at 1080/540.

@@ -64,7 +64,7 @@ def partition_params(g,p,x,y,size,v,visible_height=None):
 def partition_scalar(ref,g,p,x,y,size,v,visible_height=None):
     return scalar_params(ref,*partition_params(g,p,x,y,size,v,visible_height))
 
-def refine_partition(native,raw,ref,g,x,y,size,seed,radius,visible_height=None,predictions=None):
+def refine_partition(native,raw,ref,g,x,y,size,seed,radius,visible_height=None,predictions=None,candidate_scores=None):
     from partition_mv import native_candidate
     from mv_contract import ZERO
     source=[]
@@ -96,6 +96,9 @@ def refine_partition(native,raw,ref,g,x,y,size,seed,radius,visible_height=None,p
                 if (current[0]+dy,current[1]+dx)!=ZERO and native_candidate((current[0]+dy,current[1]+dx),x,y,size,g,radius,visible_height,True)]
             if valid:current=min(valid,key=score)
             if current!=ZERO and score(current)<score(best):best=current
+    if candidate_scores is not None:
+        for v in (seed,best):
+            if v!=ZERO:candidate_scores[v]=score(v)[0]
     if predictions is not None:
         for v in (seed,best):
             if v in retained and any(a%16 for a in v):predictions[v]=retained[v]
