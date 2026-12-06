@@ -29,7 +29,7 @@
       "S09",
       "I01"
     ],
-    "instruction": "A01-A05 scoped offline implementations available; close S09 physical with guarded idle V100 existing scheduler baseline comparisons before physical A qualification. Prepare I01 bounded combination matrix and reproducible real inputs offline while GPU occupied; only actual dependency-admitted scope, no physical promotion before gate. Prioritize measured whole critical-path cost, preserve exact reference and conservative defaults. I02/I03 remain downstream."
+    "instruction": "Exact source acquisition blocked current physical execution; tested physical_hw_r2.py supports six S09 comparisons (root, child, resident, resource, operations, serial) and seven post-S09 A/I01 preparation comparisons. Obtain complete exact checkout, generated CDF tables and pinned decoders; run guarded S09 uninstrumented ABBA and separate stage comparisons on idle V100; no A physical runs until S09 physical passed. A03 fixed motion/batch physical qualification remains separate. No acceptance or promotion from dry plans."
   },
   "tasks": [
     {
@@ -151,7 +151,7 @@
       "status": "in_progress",
       "inherited": "Historical codec and physical receipts are reference evidence only",
       "acceptance": "Host: S01-S08 host criteria, actual policy selection and dependency-safe dispatch, CPU/emulated ledger/IVF/recon exact, fresh dual decoders, resource/failure/cleanup tests and SM70 build. Physical: idle V100 real dispatch, same-host timing, resource and cleanup evidence. Record host/physical independently.",
-      "progress": "cumulative current host integration and exact ledger/IVF/reconstruction against CPU, fresh independent decoders, resource and cleanup tests, unchanged SM70 PTX",
+      "progress": "cumulative current host integration and exact ledger/IVF/reconstruction against CPU, fresh independent decoders, resource and cleanup tests, unchanged SM70 PTX; slice15 physical runner prepared and contract-tested, actual V100 idle probe only, source acquisition blocked physical execution.",
       "host_acceptance": "passed",
       "physical_acceptance": "pending"
     },
@@ -239,7 +239,8 @@
       "environment": "v100",
       "status": "pending",
       "inherited": "Historical timing baselines retained",
-      "acceptance": "Physical S09 pass and A qualification, same-host stage/ABBA and workload-specific cost selection; bounded resources and exact/strategy contracts."
+      "acceptance": "Physical S09 pass and A qualification, same-host stage/ABBA and workload-specific cost selection; bounded resources and exact/strategy contracts.",
+      "progress": "Bounded comparison runner prepared offline; seven post-S09 candidate comparisons, no physical run or acceptance; A03 separate qualification required."
     },
     {
       "id": "I02",
@@ -264,5 +265,5 @@
       "acceptance": "Usable FFmpeg integration, resource and failure behavior, actual end-to-end delivery evidence and cumulative acceptance."
     }
   ],
-  "latest_receipt": "research/g06i/results/hw-r2-slice14.json"
+  "latest_receipt": "research/g06i/results/hw-r2-slice15.json"
 }

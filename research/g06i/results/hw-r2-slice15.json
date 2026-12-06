@@ -1,0 +1,55 @@
+{
+  "revision": "HW-R2",
+  "slice": "15",
+  "base": "7a19ef8d42dfa2a00212eb7eacae65304337e14f",
+  "scope": "S09 physical comparison runner and I01 bounded comparison preparation; no physical acceptance",
+  "source_sha256": {
+    "research/g06i/physical_hw_r2.py": "891b84e25a8469048de7855a8685c6c0f44077e7fc924d501106e68f10885252",
+    "research/g06i/test_physical_hw_r2.py": "c55b1627ece47245f24693795af76b90a0ffaba25185fb21862aeb9bbc976832"
+  },
+  "jobs": {
+    "initial_clone": "job_01M95KCN4300HA8F2BA1A1A5WF",
+    "idle_probe": "job_01M95KDJMG00HKQQBMX70DKFT6",
+    "environment_probe": "job_01M95KGJ3J00E8KAPRPZ9D8E91",
+    "remote_ref": "job_01M95KJ5YK00ZAG5H3BQ9QBQDS",
+    "retry_clone": "job_01M95KK0NY00B1NJ8Z96ZYWADD",
+    "archive": "job_01M95KMX14001BY5JCZ2K6VXXF",
+    "local_archive": "job_01M95KNP5K004J9S6K1D43FW2Q",
+    "runner_units": "job_01M95M16910034QJW1TZZSFF5K"
+  },
+  "probes": {
+    "gpu": "Tesla V100-SXM2-16GB",
+    "memory_used_mib": 0,
+    "utilization_percent": 0,
+    "compute_apps": [],
+    "driver": "580.196.07",
+    "physical_execution": false
+  },
+  "runner": {
+    "cases": 13,
+    "s09_cases": 6,
+    "post_s09_cases": 7,
+    "unittest_passed": 6,
+    "syntax_passed": true,
+    "dry_plans": 2,
+    "codec_regression_units": 0,
+    "cumulative_codec_units_reused": 212,
+    "abba_order": [
+      "reference",
+      "candidate",
+      "candidate",
+      "reference"
+    ],
+    "stage_measurement": "separate; prepared serial excluded",
+    "resource_cap_bytes": 134217728,
+    "scope": "existing 115s/2GiB cgroup zero swap and pre-arm idle guards"
+  },
+  "blocker": "Exact branch reference and tree verified; shallow clone, exact API tarball and local git archive did not produce a complete usable source checkout during this turn. V100 idle probes only; no actual encoding, GPU qualification or performance data.",
+  "limits": [
+    "Dependency-free runner contract tests and dry plans only; integration execution with current encoder, pinned decoders and actual V100 not tested.",
+    "No A03 physical motion or prediction comparison in this runner: separate fixed motion/batch qualification remains required.",
+    "A-stage arms require S09 physical gate; I01 tuning acceptance not started; no default promotion.",
+    "Physical comparison runner depends on existing guard, CDF preparation, pinned NVRTC and pinned dual decoder binaries; provision on actual execution host.",
+    "No source or algorithm change to existing codec. No physical gate changed."
+  ]
+}

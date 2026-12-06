@@ -160,3 +160,7 @@ A04 host scoped PASS: existing Deblock/CDEF/Wiener/SGR GPU compute and registere
 ## HW-R2 slice 14: A05 fixed filter resident fusion
 
 A05 host scoped PASS: fixed filter chain reuses three existing frame buffers, immutable pre-CDEF identity and exact final publication. Each two-frame case avoids six full frame uploads (2211840 B), retains all intermediate D2H ledger evidence; explicit waits Wiener 62 -> 6, SGR 36 -> 6, launch counts unchanged. Same-stream ordering, no physical asynchronous proof. Combined AVX2 projection + SM70 small score + resident filters exact ledger/IVF/recon/dual decoders (9280 specialized AC). Six new/137 regression/30 final affected reruns; unchanged 27-entry SM70 PTX. Evidence: research/g06i/results/hw-r2-slice14.json. A05 physical pending. Next guarded S09 physical and offline I01 preparation; no physical promotion.
+
+## HW-R2 slice 15: physical comparison preparation
+
+Added physical_hw_r2.py and six passing dependency-free contract tests. Six S09 cases and seven post-S09 preparation cases, uninstrumented ABBA separated from event instrumentation, exact source/decoder pins, actual consumption/capability/cleanup checks and archived pixel/ledger comparison. V100 idle probe succeeded, but complete exact checkout acquisition failed; no physical encode or new performance evidence. S09 physical and A physical gates unchanged; I01 remains pending. A03 motion/batch needs separate physical qualification. Receipt: research/g06i/results/hw-r2-slice15.json.
