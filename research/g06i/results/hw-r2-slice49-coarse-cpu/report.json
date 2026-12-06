@@ -1,0 +1,171 @@
+{
+  "adaptive_inter": true,
+  "adaptive_partition": true,
+  "after": null,
+  "before": null,
+  "build_sha256": {
+    "motion": "2534360932f30a6975b1edae6aeab59941e96c9b4fc6f80951bf2f4beebc5248",
+    "native": "3894789a975f48ff914d85ab224814a969fe97ee08d03e0e45373d7c7605cafe"
+  },
+  "bytes": 13418,
+  "flags": {
+    "GPU_AV1_CPU_PROJECTION": "reference",
+    "GPU_AV1_CPU_WORKERS": "1",
+    "GPU_AV1_EXPERIMENTAL_CHILD_WAVES": "0",
+    "GPU_AV1_EXPERIMENTAL_CODEC_OPERATIONS": "0",
+    "GPU_AV1_EXPERIMENTAL_COMPACT_WAVES": "0",
+    "GPU_AV1_EXPERIMENTAL_CPU_SCHEDULER": "0",
+    "GPU_AV1_EXPERIMENTAL_FILTER_CHAIN": "0",
+    "GPU_AV1_EXPERIMENTAL_FRONTIER": "0",
+    "GPU_AV1_EXPERIMENTAL_LOOP_FILTERS": "0",
+    "GPU_AV1_EXPERIMENTAL_MOTION_WARP": "0",
+    "GPU_AV1_EXPERIMENTAL_PRED_SMALL": "0",
+    "GPU_AV1_EXPERIMENTAL_RESIDENT_SOURCE": "0",
+    "GPU_AV1_EXPERIMENTAL_RESOURCE_POLICY": "0",
+    "GPU_AV1_EXPERIMENTAL_SERIAL": "0",
+    "GPU_AV1_EXPERIMENTAL_SMALL_SCORE": "0",
+    "GPU_AV1_EXPERIMENTAL_SMT": "0",
+    "GPU_AV1_HW_MODE": "reference",
+    "GPU_AV1_PROFILE_STAGES": "0",
+    "GPU_AV1_TX_NUMERIC_REUSE": "1",
+    "GPU_AV1_TX_SEARCH": "coarse-error"
+  },
+  "frames": 4,
+  "geometry": [
+    1920,
+    1080
+  ],
+  "gpu_adaptive": false,
+  "half_pel": true,
+  "input_sha256": "0aed5919cdebf1fa70d13c9e126600ad67ef183c8e35a1d34f8050597a820daa",
+  "intra_tx": true,
+  "ivf_sha256": "6ad43e569fb6387679179cb7159b232c2ae8008d30a9f00aaf0deaa86d9d9ed9",
+  "keys": [
+    0
+  ],
+  "ledger_sha256": "bda8b4fecb7bce35dfd833870bed96342d8d5d8c939afb4aa391a6379b9690d3",
+  "level": {
+    "display_rate": 62208000,
+    "frames": [
+      {
+        "arrival": "833/125000",
+        "index": 0,
+        "packet_bytes": 9996,
+        "presentation": "20387/25344",
+        "removal": "7/9",
+        "slots": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "arrival": "5519/750000",
+        "index": 1,
+        "packet_bytes": 1042,
+        "presentation": "106159/126720",
+        "removal": "20387/25344",
+        "slots": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "arrival": "12031/1500000",
+        "index": 2,
+        "packet_bytes": 993,
+        "presentation": "110383/126720",
+        "removal": "10531/12672",
+        "slots": [
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "arrival": "2223/250000",
+        "index": 3,
+        "packet_bytes": 1307,
+        "presentation": "114607/126720",
+        "removal": "21737/25344",
+        "slots": [
+          3,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "max_decode_rate": 77856768,
+    "peak_buffer_bits": 106704,
+    "peak_pool": 3
+  },
+  "metrics": {
+    "device": null,
+    "motion_prediction_reuse": {
+      "leaves": 7290,
+      "peak_vectors": 1,
+      "plane_hits": 20577,
+      "plane_misses": 0,
+      "plane_requests": 20577,
+      "retained_vectors": 6859
+    },
+    "search": [],
+    "tx_numeric_reuse": {
+      "ac_avoided": 582,
+      "ac_computed": 251589,
+      "hits": 708,
+      "misses": 144516,
+      "peak_entries": 20,
+      "portfolios": 21349,
+      "requests": 145224
+    },
+    "tx_search": {
+      "evaluated_shapes": 25221,
+      "full_shapes": 43249,
+      "portfolios": 21349,
+      "refined64": 3872,
+      "root64": 4380
+    },
+    "wall_ms": 121334.02206501341
+  },
+  "native_calls": {
+    "dc": 217893,
+    "native_ac": 309844,
+    "native_batches": 170162,
+    "projections": 217893
+  },
+  "partition_motion": true,
+  "promotion": false,
+  "qindex": 208,
+  "rd_zero": true,
+  "recon_sha256": "8242386d889f7b3a39a93b87661a91896c14137532380d0f23ee3ebd4440f896",
+  "schema": "hw-r2.native-combined-chain.v1",
+  "scope": null,
+  "source": {
+    "head": "28eff58d387b206a2c84c9732e3de624729a3d39",
+    "tree": "cc23383096cc2964a27c06b4d5c0305bd313b62b"
+  },
+  "tx16": true,
+  "tx_select": true
+}

@@ -1,0 +1,137 @@
+{
+  "adaptive_inter": true,
+  "adaptive_partition": true,
+  "after": null,
+  "before": null,
+  "bytes": 2371,
+  "deblock": [
+    0,
+    0,
+    0
+  ],
+  "directional": false,
+  "frames": 4,
+  "geometry": [
+    640,
+    384
+  ],
+  "half_pel": true,
+  "input_sha256": "8f51da44440304d382eb4b8bc5ba5a0b20b35e65e48df7c5611d424d2736dba7",
+  "intra_tx": true,
+  "ivf_sha256": "6119edb8ca1767d93af1f8df1d02450b784ed09f32bf5e253dcb34f2d86ea62b",
+  "keys": [
+    0
+  ],
+  "level": {
+    "display_rate": 7372800,
+    "frames": [
+      {
+        "arrival": "481/125000",
+        "index": 0,
+        "packet_bytes": 1443,
+        "presentation": "4363/5445",
+        "removal": "7/9",
+        "slots": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "arrival": "887/187500",
+        "index": 1,
+        "packet_bytes": 331,
+        "presentation": "9089/10890",
+        "removal": "4363/5445",
+        "slots": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "arrival": "27/5000",
+        "index": 2,
+        "packet_bytes": 251,
+        "presentation": "4726/5445",
+        "removal": "499/605",
+        "slots": [
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "arrival": "2291/375000",
+        "index": 3,
+        "packet_bytes": 266,
+        "presentation": "1963/2178",
+        "removal": "4619/5445",
+        "slots": [
+          3,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "max_decode_rate": 10454400,
+    "peak_buffer_bits": 18328,
+    "peak_pool": 3
+  },
+  "metrics": {
+    "device": null,
+    "motion_prediction_reuse": {
+      "leaves": 900,
+      "peak_vectors": 1,
+      "plane_hits": 2616,
+      "plane_misses": 0,
+      "plane_requests": 2616,
+      "retained_vectors": 872
+    },
+    "search": [],
+    "tx_numeric_reuse": {
+      "ac_avoided": 746,
+      "ac_computed": 15028,
+      "hits": 483,
+      "misses": 12388,
+      "peak_entries": 20,
+      "portfolios": 2672,
+      "requests": 12871
+    },
+    "tx_search": {
+      "evaluated_shapes": 2899,
+      "full_shapes": 5352,
+      "portfolios": 2672,
+      "refined64": 227,
+      "root64": 536
+    },
+    "wall_ms": 60074.31260030717
+  },
+  "partition_motion": true,
+  "qindex": 208,
+  "rd_zero": true,
+  "recon_sha256": "20facfaf288ffcda0bec88c3fa7328a82b3e3db5afb9a2d3291a0d00fb0d3cc0",
+  "scope": null,
+  "tx16": true,
+  "tx_select": true
+}

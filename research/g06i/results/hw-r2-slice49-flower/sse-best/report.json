@@ -1,0 +1,144 @@
+{
+  "adaptive_inter": true,
+  "adaptive_partition": true,
+  "after": null,
+  "before": null,
+  "bytes": 2374,
+  "deblock": [
+    0,
+    0,
+    0
+  ],
+  "directional": false,
+  "frames": 4,
+  "geometry": [
+    640,
+    384
+  ],
+  "half_pel": true,
+  "input_sha256": "8f51da44440304d382eb4b8bc5ba5a0b20b35e65e48df7c5611d424d2736dba7",
+  "intra_tx": true,
+  "ivf_sha256": "5fd84fde9a35eb477d6e8bcb8fdfeff2bb7c3d40379e7c01c3c1acfccbda0298",
+  "keys": [
+    0
+  ],
+  "level": {
+    "display_rate": 7372800,
+    "frames": [
+      {
+        "arrival": "481/125000",
+        "index": 0,
+        "packet_bytes": 1443,
+        "presentation": "4363/5445",
+        "removal": "7/9",
+        "slots": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "arrival": "1771/375000",
+        "index": 1,
+        "packet_bytes": 328,
+        "presentation": "9089/10890",
+        "removal": "4363/5445",
+        "slots": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "arrival": "673/125000",
+        "index": 2,
+        "packet_bytes": 248,
+        "presentation": "4726/5445",
+        "removal": "499/605",
+        "slots": [
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "arrival": "1147/187500",
+        "index": 3,
+        "packet_bytes": 275,
+        "presentation": "1963/2178",
+        "removal": "4619/5445",
+        "slots": [
+          3,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "max_decode_rate": 10454400,
+    "peak_buffer_bits": 18352,
+    "peak_pool": 3
+  },
+  "metrics": {
+    "device": null,
+    "motion_prediction_reuse": {
+      "leaves": 900,
+      "peak_vectors": 1,
+      "plane_hits": 2610,
+      "plane_misses": 0,
+      "plane_requests": 2610,
+      "retained_vectors": 870
+    },
+    "motion_search": {
+      "distinct_vectors": 2670,
+      "evaluated_vectors": 1800,
+      "full_vectors": 2670,
+      "leaves": 900,
+      "nonzero_evaluated": 900
+    },
+    "search": [],
+    "tx_numeric_reuse": {
+      "ac_avoided": 495,
+      "ac_computed": 9910,
+      "hits": 327,
+      "misses": 8244,
+      "peak_entries": 20,
+      "portfolios": 1800,
+      "requests": 8571
+    },
+    "tx_search": {
+      "evaluated_shapes": 1947,
+      "full_shapes": 3600,
+      "portfolios": 1800,
+      "refined64": 147,
+      "root64": 360
+    },
+    "wall_ms": 25537.0682310313
+  },
+  "partition_motion": true,
+  "qindex": 208,
+  "rd_zero": true,
+  "recon_sha256": "44888f360ea10263a121b30fbeb4126c915378f13f12a29b17a5cc1fd9d3631b",
+  "scope": null,
+  "tx16": true,
+  "tx_select": true
+}
