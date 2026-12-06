@@ -1,0 +1,73 @@
+{
+  "affected_regression_units": 31,
+  "attempts": [
+    "New test initially caught wrong expected exception type; corrected to RuntimeError",
+    "Initial physical repeat refused residual utilization 8% / no active apps; retained strict idle guard with bounded retry",
+    "Two test-harness retry errors (shell quoting, existing output directory) fixed before final successful run"
+  ],
+  "base": "760049b56d9af602221a2a0558007bea762e115b",
+  "before_profile_sha256": "76efc85b5c7918317a7b5d027f9ed1f7d40009d25544b81cee1d86c16b904fb8",
+  "cumulative_units": 112,
+  "decoder_recon_sha256": "e674c40a4be8837eeec1525e7e85a54113f0dfa7f7539e1d41ff82a0bb96cdb2",
+  "fresh_dual_decoder_exact": true,
+  "ivf_sha256": "a5e7ac75a4a2a443324074fc28f6e29c34987c06be8ba8a78a2afe30c9ba5bb8",
+  "jobs": {
+    "fresh_decoders": "job_01M94C8ZW6006653GAGMH8NA19",
+    "physical": "job_01M94C7QBV0059YDE4X1Y6XGS0",
+    "profile": "job_01M94C1A6A00GT5X7KFZ2AHF1R",
+    "units": "job_01M94C57VB007DWW5AEZ1V0WBJ"
+  },
+  "limits": [
+    "Historical uninstrumented baseline, one current CPU and two GPU timings, single synthetic sample",
+    "Profiling adds overhead, cumulative hotspots overlap",
+    "No launch or transfer reduction; CUDA source unchanged",
+    "No fresh stream/multi-GOP/1080/real video/sanitizer qualification"
+  ],
+  "native_compile": true,
+  "new_units": 3,
+  "profiling": {
+    "after_seconds": 6.960173871999994,
+    "before_seconds": 15.55358559300001,
+    "validation_after": {
+      "calls": 33161,
+      "cumulative_seconds": 0.7087171130000001,
+      "file": "ac_wire.py",
+      "function": "validate_coeff",
+      "line": 71,
+      "self_seconds": 0.40873616700000004
+    },
+    "validation_before": {
+      "calls": 33176,
+      "cumulative_seconds": 6.039325375000001,
+      "file": "ac_wire.py",
+      "function": "validate_coeff",
+      "line": 71,
+      "self_seconds": 2.630973135
+    }
+  },
+  "ptx": {
+    "arch": "sm70",
+    "bytes": 625914,
+    "entries": 10,
+    "sha256": "12586ffc5075171657f989802ceda504434e41539700c40db3a4b497ad5c392c"
+  },
+  "report_sha256": "0be1e87f5f8cee3a311135ef2cf1df33bfd6bc982aaaec867a9a1167b572f991",
+  "scope": "profile-guided host optimization with physical CUDA parity",
+  "source_sha256": {
+    "research/g06f/f01/ac_wire.py": "ab212cfcd15e3f15b544aafe5a5850351c5c2c435b6186113d4b9b13091ba692",
+    "research/g06f/f01/adaptive_partition.py": "ab23ef0b317130ae922d9fcb13d12fe90631ada578a76cae770300454a755352",
+    "research/g06g/native/backend.py": "a3d9e74d32ae90b0c46a4fbca51419fc4468e9c6585499c0b62c86164a949132",
+    "research/g06i/compare_hotpath.py": "06600569173180a7706eea0f18e5489357ac655e717b22ffdc5e78d797156816",
+    "research/g06i/profile_adaptive.py": "1d7c5dcfe6d233e94daac1b20d0c82432b3f6f757df9464039d6d55f8fb3ec64",
+    "research/g06i/test_adaptive_hotpath.py": "fd4f79d117a8dee69dcc04624c72e1827ccf661854cff6870d3a8ee00c2349e8"
+  },
+  "syntax": true,
+  "timing": {
+    "historical_compact_cpu_ms": 9000.693606998539,
+    "historical_compact_gpu_ms": 6056.204018495919,
+    "optimized_cpu_ms": 4968.660158003331,
+    "optimized_gpu_mean_ms": 3872.543001496524,
+    "vs_historical_gpu": 1.5638829617012724,
+    "vs_same_host_cpu": 1.2830484144613032
+  }
+}

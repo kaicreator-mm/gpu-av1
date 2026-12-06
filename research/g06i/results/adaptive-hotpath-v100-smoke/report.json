@@ -1,0 +1,521 @@
+{
+  "after": {
+    "compute_apps": [],
+    "memory_used_mib": 3,
+    "name": "Tesla V100-SXM2-16GB",
+    "utilization_percent": 1
+  },
+  "base": "760049b56d9af602221a2a0558007bea762e115b",
+  "cpu": {
+    "device": null,
+    "search": [],
+    "wall_ms": 4968.660158003331
+  },
+  "cpu_ledger_exact": true,
+  "frames": 2,
+  "geometry": [
+    640,
+    384
+  ],
+  "gpu_runs": [
+    {
+      "device": {
+        "ac": 9799,
+        "batches": 5583,
+        "by_size": {
+          "16": 6629,
+          "32": 2976,
+          "64": 194
+        },
+        "cleanup_errors": [],
+        "compact_ac": 9799,
+        "compact_batches": 5583,
+        "context_destroyed": true,
+        "dc": 5880,
+        "device_bytes": 114728,
+        "device_plus_scratch": 180784,
+        "download_bytes": 5656660,
+        "launches": 5583,
+        "profile": "adaptive-ac-inverse",
+        "scratch_bytes": 66056,
+        "upload_bytes": 7215160,
+        "wall_ms": 686.7375823640032
+      },
+      "search": [],
+      "wall_ms": 3898.9220969961025
+    },
+    {
+      "device": {
+        "ac": 9799,
+        "batches": 5583,
+        "by_size": {
+          "16": 6629,
+          "32": 2976,
+          "64": 194
+        },
+        "cleanup_errors": [],
+        "compact_ac": 9799,
+        "compact_batches": 5583,
+        "context_destroyed": true,
+        "dc": 5880,
+        "device_bytes": 114728,
+        "device_plus_scratch": 180784,
+        "download_bytes": 5656660,
+        "launches": 5583,
+        "profile": "adaptive-ac-inverse",
+        "scratch_bytes": 66056,
+        "upload_bytes": 7215160,
+        "wall_ms": 686.1732057004701
+      },
+      "search": [],
+      "wall_ms": 3846.1639059969457
+    }
+  ],
+  "initial": {
+    "compute_apps": [],
+    "memory_used_mib": 0,
+    "name": "Tesla V100-SXM2-16GB",
+    "utilization_percent": 0
+  },
+  "input_sha256": "2c4f7b85c50bb68871c8ee60e952cbd5ba99860379dadb0ce15ff37ea6095b7f",
+  "ivf_sha256": "a5e7ac75a4a2a443324074fc28f6e29c34987c06be8ba8a78a2afe30c9ba5bb8",
+  "physical_cuda": true,
+  "profile": {
+    "hotspots": [
+      {
+        "calls": 44687,
+        "cumulative_seconds": 0.637298912,
+        "file": "driver.py",
+        "function": "call",
+        "line": 11,
+        "self_seconds": 0.637298912
+      },
+      {
+        "calls": 5880,
+        "cumulative_seconds": 0.6231400970000001,
+        "file": "backend.py",
+        "function": "project_coeff",
+        "line": 126,
+        "self_seconds": 0.6119636190000001
+      },
+      {
+        "calls": 242287,
+        "cumulative_seconds": 0.594903347,
+        "file": "ac_wire.py",
+        "function": "append_symbol",
+        "line": 302,
+        "self_seconds": 0.498899682
+      },
+      {
+        "calls": 4740,
+        "cumulative_seconds": 0.58143862,
+        "file": "backend.py",
+        "function": "inter_score",
+        "line": 149,
+        "self_seconds": 0.457034192
+      },
+      {
+        "calls": 3446520,
+        "cumulative_seconds": 0.41275181000000005,
+        "file": "backend.py",
+        "function": "<genexpr>",
+        "line": 81,
+        "self_seconds": 0.41275181000000005
+      },
+      {
+        "calls": 33161,
+        "cumulative_seconds": 0.7087171130000001,
+        "file": "ac_wire.py",
+        "function": "validate_coeff",
+        "line": 71,
+        "self_seconds": 0.40873616700000004
+      },
+      {
+        "calls": 17482,
+        "cumulative_seconds": 1.6939860070000001,
+        "file": "ac_wire.py",
+        "function": "encode_txb",
+        "line": 323,
+        "self_seconds": 0.30308506900000004
+      },
+      {
+        "calls": 5880,
+        "cumulative_seconds": 0.8244371300000001,
+        "file": "backend.py",
+        "function": "_descriptor",
+        "line": 74,
+        "self_seconds": 0.27786587300000004
+      },
+      {
+        "calls": 5880,
+        "cumulative_seconds": 5.740218153000001,
+        "file": "adaptive_partition.py",
+        "function": "candidates",
+        "line": 84,
+        "self_seconds": 0.22412842500000002
+      },
+      {
+        "calls": 2,
+        "cumulative_seconds": 0.34429807900000003,
+        "file": "ac_wire.py",
+        "function": "entropy",
+        "line": 469,
+        "self_seconds": 0.20555703700000003
+      },
+      {
+        "calls": 5583,
+        "cumulative_seconds": 1.16908145,
+        "file": "adaptive_gpu.py",
+        "function": "score_candidates",
+        "line": 72,
+        "self_seconds": 0.187294015
+      },
+      {
+        "calls": 79348,
+        "cumulative_seconds": 0.283109877,
+        "file": "ac_wire.py",
+        "function": "coeff_base_context",
+        "line": 253,
+        "self_seconds": 0.18413921900000002
+      },
+      {
+        "calls": 122260,
+        "cumulative_seconds": 0.382147911,
+        "file": "~",
+        "function": "<built-in method builtins.sum>",
+        "line": 0,
+        "self_seconds": 0.160203495
+      },
+      {
+        "calls": 351167,
+        "cumulative_seconds": 0.15591956,
+        "file": "adaptive_partition.py",
+        "function": "<genexpr>",
+        "line": 14,
+        "self_seconds": 0.11583359600000001
+      },
+      {
+        "calls": 1004075,
+        "cumulative_seconds": 6.397319627000001,
+        "file": "~",
+        "function": "<built-in method builtins.min>",
+        "line": 0,
+        "self_seconds": 0.10538335200000001
+      },
+      {
+        "calls": 1140,
+        "cumulative_seconds": 0.09009442200000001,
+        "file": "backend.py",
+        "function": "select_dc",
+        "line": 121,
+        "self_seconds": 0.08907788500000001
+      },
+      {
+        "calls": 530576,
+        "cumulative_seconds": 0.121910609,
+        "file": "ac_wire.py",
+        "function": "<genexpr>",
+        "line": 78,
+        "self_seconds": 0.08878446200000001
+      },
+      {
+        "calls": 1019431,
+        "cumulative_seconds": 0.088456634,
+        "file": "~",
+        "function": "<built-in method builtins.len>",
+        "line": 0,
+        "self_seconds": 0.088456634
+      },
+      {
+        "calls": 1062830,
+        "cumulative_seconds": 0.080539779,
+        "file": "~",
+        "function": "<built-in method builtins.abs>",
+        "line": 0,
+        "self_seconds": 0.080539779
+      },
+      {
+        "calls": 23655,
+        "cumulative_seconds": 0.163668124,
+        "file": "adaptive_partition.py",
+        "function": "score",
+        "line": 260,
+        "self_seconds": 0.069853538
+      },
+      {
+        "calls": 8003,
+        "cumulative_seconds": 0.077041524,
+        "file": "backend.py",
+        "function": "byte_sse",
+        "line": 211,
+        "self_seconds": 0.06867559300000001
+      },
+      {
+        "calls": 29580,
+        "cumulative_seconds": 0.111660589,
+        "file": "dc_wire.py",
+        "function": "dc",
+        "line": 13,
+        "self_seconds": 0.068003875
+      },
+      {
+        "calls": 71541,
+        "cumulative_seconds": 0.065668117,
+        "file": "ac_wire.py",
+        "function": "scan_for",
+        "line": 67,
+        "self_seconds": 0.060887908000000004
+      },
+      {
+        "calls": 7680,
+        "cumulative_seconds": 0.059678638000000006,
+        "file": "tx_tree.py",
+        "function": "crop",
+        "line": 76,
+        "self_seconds": 0.059678638000000006
+      },
+      {
+        "calls": 972965,
+        "cumulative_seconds": 0.059359640000000005,
+        "file": "ac_wire.py",
+        "function": "need",
+        "line": 38,
+        "self_seconds": 0.059359640000000005
+      },
+      {
+        "calls": 260355,
+        "cumulative_seconds": 0.072416298,
+        "file": "wire.py",
+        "function": "cutoff",
+        "line": 73,
+        "self_seconds": 0.057390243
+      },
+      {
+        "calls": 600,
+        "cumulative_seconds": 3.6949733750000004,
+        "file": "tx_tree.py",
+        "function": "candidate",
+        "line": 89,
+        "self_seconds": 0.055978268000000005
+      },
+      {
+        "calls": 124749,
+        "cumulative_seconds": 0.065031341,
+        "file": "~",
+        "function": "<built-in method builtins.max>",
+        "line": 0,
+        "self_seconds": 0.050044915
+      },
+      {
+        "calls": 600,
+        "cumulative_seconds": 6.377618157000001,
+        "file": "adaptive_partition.py",
+        "function": "evaluate",
+        "line": 224,
+        "self_seconds": 0.049316144000000006
+      },
+      {
+        "calls": 5880,
+        "cumulative_seconds": 0.082614195,
+        "file": "backend.py",
+        "function": "_dc",
+        "line": 86,
+        "self_seconds": 0.047945467000000005
+      },
+      {
+        "calls": 563737,
+        "cumulative_seconds": 0.044328642,
+        "file": "ac_wire.py",
+        "function": "<genexpr>",
+        "line": 80,
+        "self_seconds": 0.044328642
+      },
+      {
+        "calls": 17482,
+        "cumulative_seconds": 1.736266043,
+        "file": "adaptive_partition.py",
+        "function": "tx_rows",
+        "line": 27,
+        "self_seconds": 0.042280036
+      },
+      {
+        "calls": 328425,
+        "cumulative_seconds": 0.040085964,
+        "file": "~",
+        "function": "<built-in method math.log2>",
+        "line": 0,
+        "self_seconds": 0.040085964
+      },
+      {
+        "calls": 5880,
+        "cumulative_seconds": 0.960781862,
+        "file": "adaptive_gpu.py",
+        "function": "candidates",
+        "line": 37,
+        "self_seconds": 0.037803139
+      },
+      {
+        "calls": 296310,
+        "cumulative_seconds": 0.036292482,
+        "file": "~",
+        "function": "<method 'append' of 'list' objects>",
+        "line": 0,
+        "self_seconds": 0.036292482
+      },
+      {
+        "calls": 5583,
+        "cumulative_seconds": 0.164969324,
+        "file": "driver.py",
+        "function": "invoke",
+        "line": 148,
+        "self_seconds": 0.035853308
+      },
+      {
+        "calls": 2,
+        "cumulative_seconds": 0.036017030000000005,
+        "file": "backend.py",
+        "function": "cdef",
+        "line": 312,
+        "self_seconds": 0.035835929
+      },
+      {
+        "calls": 38723,
+        "cumulative_seconds": 0.03350799,
+        "file": "~",
+        "function": "<built-in method builtins.any>",
+        "line": 0,
+        "self_seconds": 0.03350799
+      },
+      {
+        "calls": 600,
+        "cumulative_seconds": 0.031542793,
+        "file": "adaptive_partition.py",
+        "function": "commit_leaf",
+        "line": 57,
+        "self_seconds": 0.031174467
+      },
+      {
+        "calls": 11171,
+        "cumulative_seconds": 0.039121425,
+        "file": "__init__.py",
+        "function": "create_string_buffer",
+        "line": 52,
+        "self_seconds": 0.030899392
+      },
+      {
+        "calls": 22642,
+        "cumulative_seconds": 0.042791261000000004,
+        "file": "ac_wire.py",
+        "function": "coeff_br_context",
+        "line": 269,
+        "self_seconds": 0.029474209
+      },
+      {
+        "calls": 96365,
+        "cumulative_seconds": 0.024573008,
+        "file": "~",
+        "function": "<built-in method builtins.getattr>",
+        "line": 0,
+        "self_seconds": 0.023223439000000002
+      },
+      {
+        "calls": 86120,
+        "cumulative_seconds": 0.049461317000000005,
+        "file": "ac_wire.py",
+        "function": "<genexpr>",
+        "line": 503,
+        "self_seconds": 0.022635658000000003
+      },
+      {
+        "calls": 20101,
+        "cumulative_seconds": 0.020869089,
+        "file": "~",
+        "function": "<built-in method builtins.sorted>",
+        "line": 0,
+        "self_seconds": 0.020869089
+      },
+      {
+        "calls": 16749,
+        "cumulative_seconds": 0.020843201000000002,
+        "file": "__init__.py",
+        "function": "cast",
+        "line": 613,
+        "self_seconds": 0.020843201000000002
+      },
+      {
+        "calls": 261103,
+        "cumulative_seconds": 0.020688177000000002,
+        "file": "adaptive_partition.py",
+        "function": "<genexpr>",
+        "line": 114,
+        "self_seconds": 0.020688177000000002
+      },
+      {
+        "calls": 150728,
+        "cumulative_seconds": 0.020529547000000002,
+        "file": "~",
+        "function": "<method 'get' of 'dict' objects>",
+        "line": 0,
+        "self_seconds": 0.020529547000000002
+      },
+      {
+        "calls": 3300,
+        "cumulative_seconds": 0.027601812000000003,
+        "file": "adaptive_partition.py",
+        "function": "profile",
+        "line": 17,
+        "self_seconds": 0.019970882000000002
+      },
+      {
+        "calls": 118320,
+        "cumulative_seconds": 0.019601864,
+        "file": "dc_wire.py",
+        "function": "round2",
+        "line": 11,
+        "self_seconds": 0.019601864
+      },
+      {
+        "calls": 600,
+        "cumulative_seconds": 0.019531139000000003,
+        "file": "tx_tree.py",
+        "function": "merge",
+        "line": 79,
+        "self_seconds": 0.019531139000000003
+      }
+    ],
+    "metrics": {
+      "device": {
+        "ac": 9799,
+        "batches": 5583,
+        "by_size": {
+          "16": 6629,
+          "32": 2976,
+          "64": 194
+        },
+        "cleanup_errors": [],
+        "compact_ac": 9799,
+        "compact_batches": 5583,
+        "context_destroyed": true,
+        "dc": 5880,
+        "device_bytes": 114728,
+        "device_plus_scratch": 180784,
+        "download_bytes": 5656660,
+        "launches": 5583,
+        "profile": "adaptive-ac-inverse",
+        "scratch_bytes": 66056,
+        "upload_bytes": 7215160,
+        "wall_ms": 837.3986700753449
+      },
+      "search": [],
+      "wall_ms": 6969.616761009092
+    },
+    "total_seconds": 6.960173871999994
+  },
+  "qindex": 160,
+  "recon_sha256": "e674c40a4be8837eeec1525e7e85a54113f0dfa7f7539e1d41ff82a0bb96cdb2",
+  "scope": {
+    "cgroup": "/user.slice/user-1000.slice/user@1000.service/app.slice/run-p828383-i852796.scope",
+    "memory_max": 2147483648,
+    "memory_swap_max": 0
+  }
+}

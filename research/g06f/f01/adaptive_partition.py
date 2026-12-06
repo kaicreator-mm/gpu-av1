@@ -83,17 +83,18 @@ class Trial:
 
 def candidates(native,src,pred,n,p,x,y,index,ordinal,prof,rd_zero=False):
     scan=ac.scan_for(n);count=min(n,32)**2
+    pixel_sse=getattr(native,"byte_sse",native.sse)
     if type(pred) is int:
         q=native.select_dc(n,src,pred);prediction=[pred]*(n*n)
     else:
         prediction=list(pred);levels=native.inter_table(n)
-        j=bisect_left(levels,(sum(a-b for a,b in zip(src,prediction))/len(src),-10000))
+        j=bisect_left(levels,((sum(src)-sum(prediction))/len(src),-10000))
         pairs=set(levels[max(0,j-2):j+3]+[(0,0)])
         _,_,q,_=native.inter_score(n,src,prediction,pairs)
     anchor=[0]*count;anchor[0]=q
     def desc(v):return dict(size=n,qindex=native.qindex,ordinal=ordinal,coeff=v,prediction=prediction)
     base=native.candidates([desc(anchor)])[0];ac.need(base["status"]=="OK","DC reconstruction")
-    err=native.sse(n,src,base["recon"])
+    err=pixel_sse(n,src,base["recon"])
     full=native.project_coeff(n,src,base["recon"],q);short=[0]*count
     for pos in scan[:5]:short[pos]=full[pos]
     vectors=[]
@@ -106,14 +107,14 @@ def candidates(native,src,pred,n,p,x,y,index,ordinal,prof,rd_zero=False):
     for v,o in zip([anchor]+vectors,[base]+results):
         ac.need(o["ordinal"]==ordinal and o["status"] in ("OK","NONCONFORMING_ARITHMETIC"),"candidate status")
         if o["status"]!="OK":continue
-        s=o["sse"] if "sse" in o else native.sse(n,src,o["recon"])
+        s=o["sse"] if "sse" in o else err if o is base else pixel_sse(n,src,o["recon"])
         if s>err:continue
         rows,ctx=tx_rows(v,p,x,y,index,prof)
         choices.append(dict(coeff=v,recon=o["recon"],sse=s,bits=rate(rows),rows=rows,context=ctx,
             nonzero=any(v),key=tuple(v[pos] for pos in sorted(scan)),dc_q=q,sse_dc=err))
     if rd_zero and not any(not c["nonzero"] for c in choices):
         v=[0]*count;rows,ctx=tx_rows(v,p,x,y,index,prof)
-        choices.append(dict(coeff=v,recon=prediction,sse=native.sse(n,src,prediction),bits=rate(rows),
+        choices.append(dict(coeff=v,recon=prediction,sse=pixel_sse(n,src,prediction),bits=rate(rows),
             rows=rows,context=ctx,nonzero=False,key=(0,)*16,dc_q=q,sse_dc=err))
     ac.need(choices,"no residual candidate")
     return choices

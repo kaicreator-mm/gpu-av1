@@ -69,11 +69,18 @@ def scan_for(size):
     return SCAN if size>=32 else [p//32*16+p%32 for p in SCAN]
 
 def validate_coeff(coeff,size=32):
-    scan=scan_for(size);positions=SCAN_SET if size>=32 else frozenset(scan)
-    need(len(coeff) == min(size,32)**2 and all(type(v) is int for v in coeff), "coefficient shape/type")
-    need(abs(coeff[0]) <= DC_ABS_MAX, "DC magnitude cap")
-    need(all(abs(coeff[p]) <= AC_ABS_MAX for p in scan[1:]), "AC magnitude cap")
-    need(all(v == 0 for p,v in enumerate(coeff) if p not in positions), "outside scan prefix")
+    scan=scan_for(size);length=min(size,32)**2
+    # Keep the strict exact-int contract, including rejection of bool and
+    # floating zero. C-level map/list equality and count avoid per-element
+    # Python generator dispatch on the dense, mostly-zero coefficient array.
+    need(len(coeff)==length and list(map(type,coeff))==[int]*length,"coefficient shape/type")
+    need(abs(coeff[0])<=DC_ABS_MAX,"DC magnitude cap")
+    need(all(abs(coeff[p])<=AC_ABS_MAX for p in scan[1:]),"AC magnitude cap")
+    if type(coeff) in (list,tuple):
+        need(coeff.count(0)+sum(coeff[p]!=0 for p in scan)==length,"outside scan prefix")
+    else:
+        positions=frozenset(scan)
+        need(all(v==0 for p,v in enumerate(coeff) if p not in positions),"outside scan prefix")
 
 
 def try_inverse(size, coeff, prediction, ordinal,qindex=QINDEX):

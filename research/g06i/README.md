@@ -431,3 +431,38 @@ single-sample observations, not a throughput or real-video claim.
 The full inverse diagnostic buffers remain allocated; no claim of
 lower allocation or launch count. Next: dependency-safe batching
 and reducing CPU-side projection/entropy/scheduling costs.
+
+##### Profile-guided host hot-path optimization
+
+On the physical V100 compact AC fixture, cProfile identified repeated
+strict coefficient validation, Python DC pixel clipping and ctypes
+integer pixel arrays as the principal avoidable host costs. Coefficient
+validation now uses C-level type mapping and zero counts, preserving
+exact-int type, shape, coefficient caps and sparse-prefix rejection.
+The DC reconstruction uses a bounded immutable byte translation table;
+adaptive SSE reuses the native byte-domain API and the anchor score.
+Integer sum difference replaces per-pixel subtraction for the same
+inter DC mean. The candidate set, RD comparison and syntax are unchanged.
+
+Baseline profiling at 760049b: 15.554s instrumented, 6.039s cumulative
+validation. Optimized profiling: 6.960s instrumented, 0.709s validation.
+Uninstrumented same-host optimized CPU 4.969s, GPU 3.899s and 3.846s.
+Historical compact GPU mean 6.056s; no claim of a contemporaneous A/B
+baseline. Both physical runs match the archived stream and CPU ledger,
+and fresh libaom/dav1d output matches physical reconstruction.
+The unchanged 9799 AC candidates / 5583 launches / 12871820 bytes
+show this improvement is host-side, not a CUDA launch optimization.
+
+Reproduce with the recorded NVRTC 12.4 environment, CPU0 affinity
+and dedicated 2GiB no-swap scope. Run `profile_adaptive.py` on the
+baseline source (760049b, copy the harness without runtime changes)
+and `compare_hotpath.py` on the optimized source in the same workspace
+with the unchanged compiled CUDA/native artifacts under profile/build.
+The latter writes optimized-confirm. It retries the existing strict
+GPU idle check for residual sampling only; it does not override
+active-process or memory admission. Use fresh output directories.
+
+Next optimize measured remaining projection, inter scoring, symbol
+construction and driver dispatch; preserve decision parity before
+dependency-safe batching. The synthetic two-frame fixture is not a
+real-video throughput benchmark.

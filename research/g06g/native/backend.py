@@ -79,12 +79,16 @@ class NativeCPU:
         require(type(b["coeff"]) is list,"coefficient list");ac.validate_coeff(b["coeff"],n)
         require(type(b["prediction"]) is list and len(b["prediction"])==n*n
             and all(type(x) is int and 0<=x<=255 for x in b["prediction"]),"prediction domain")
+    @staticmethod
+    @lru_cache(maxsize=512)
+    def _dc_lut(r):
+        return bytes(dc.clip(x+r,0,255) for x in range(256))
     def _dc(self,b):
         n=b["size"];q=b["coeff"][0];p=b["prediction"]
         r=dc.dc(q,n,self.qindex);d=dc.clip((-1 if q<0 else 1)*((abs(q*DC[self.qindex])&0xffffff)//(4 if n==64 else 2 if n==32 else 1)),-32768,32767)
         self.calls["dc"]+=1
         return dict(status="OK",ordinal=b["ordinal"],dequant=[d]+[0]*(min(n,32)**2-1),
-                    residual=[r]*(n*n),recon=[dc.clip(x+r,0,255) for x in p])
+                    residual=[r]*(n*n),recon=list(bytes(p).translate(self._dc_lut(r))))
     def candidates(self,descriptors):
         require(type(descriptors) is list and 1<=len(descriptors)<=2,"candidate batch bound")
         for b in descriptors:self._descriptor(b)
