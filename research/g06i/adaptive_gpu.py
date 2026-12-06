@@ -21,7 +21,7 @@ def need(ok,msg):
 
 class AdaptiveGPU:
     def __init__(self,cubin,native):
-        self.native=native;self.d=None;self.failed=False;self.closed=False;self.transaction=None;self.wave=None;self.source_frame=None;self.epoch=FrameEpoch(native.geometry[0]*native.geometry[1]*3//2,native.max_frames)
+        self.native=native;self.d=None;self.failed=False;self.closed=False;self.transaction=None;self.wave=None;self.source_frame=None;self.filters=None;self.epoch=FrameEpoch(native.geometry[0]*native.geometry[1]*3//2,native.max_frames)
         self.metrics=dict(batches=0,ac=0,dc=0,upload_bytes=0,download_bytes=0,
                           wall_ms=0.0,compact_batches=0,compact_ac=0,serial_batches=0,by_size={16:0,32:0,64:0})
         try:
@@ -80,15 +80,25 @@ class AdaptiveGPU:
                     self.scratch=max(self.scratch,d.scratch_bound(f,count,variant.block))
                 d.guard_scratch(self.scratch,sum(self.alloc_sizes)+resident_bytes)
             self.metrics.update(small_batches=0,small_ac=0,small_by_size={16:0,32:0},small_generic_ac=0)
-            self.transaction=BufferTransaction(self.alloc_sizes,self.scratch,CAP-resident_bytes)
+            filter_flag=os.environ.get("GPU_AV1_EXPERIMENTAL_LOOP_FILTERS","0")
+            need(filter_flag in ("0","1"),"loop filter flag")
+            filter_bytes=0
+            if filter_flag=="1":
+                from filter_gpu import FilterGPU
+                self.filters=FilterGPU(self)
+                filter_bytes=sum(self.filters.sizes)
+                self.scratch=max(self.scratch,self.filters.scratch)
+                d.guard_scratch(self.scratch,sum(self.alloc_sizes)+resident_bytes+filter_bytes)
+            self.transaction=BufferTransaction(self.alloc_sizes,self.scratch,CAP-resident_bytes-filter_bytes)
             resource=os.environ.get("GPU_AV1_EXPERIMENTAL_RESOURCE_POLICY","0")
             need(resource in ("0","1") and (resource=="0" or self.mixed_enabled),"resource policy requires frontier")
-            limits=sm70_limits(self.device_profile,max([d.scratch_bound(self.resident_kernel if self.source_frame is not None else self.frontier_kernel,1,64)]+[d.scratch_bound(f,1,v.block) for v,f in self.small_kernels.values()]),sum(self.alloc_sizes)+resident_bytes,CAP) if resource=="1" else None
+            limits=sm70_limits(self.device_profile,max([d.scratch_bound(self.resident_kernel if self.source_frame is not None else self.frontier_kernel,1,64)]+[d.scratch_bound(f,1,v.block) for v,f in self.small_kernels.values()]),sum(self.alloc_sizes)+resident_bytes+filter_bytes,CAP) if resource=="1" else None
             identity=fingerprint(self.device_profile,sha256(cubin).hexdigest(),"physical_cuda_host" if self.device_profile["physical"] else "emulated_cuda_host") if resource=="1" else None
             self.wave=ScoreWave("cuda_resource" if resource=="1" else "cuda_frontier" if self.mixed_enabled else "cuda_compact",
                                 acwire.scan_for,acwire.validate_coeff,self.device_profile,limits,identity,resident=self.source_frame)
             self.ps=d.reserve(list(self.alloc_sizes))
             if self.source_frame is not None:self.source_ptr=d.reserve([resident_bytes])[0]
+            if self.filters is not None:self.filters.allocate()
             # The prepared Driver transaction has host-emulated evidence.
             # Keep the physically qualified event path as default until
             # an actual V100 A/B succeeds.
@@ -112,6 +122,13 @@ class AdaptiveGPU:
 
     def __getattr__(self,name):
         return getattr(self.native,name)
+
+    def deblock(self,*args,**kwargs):
+        return (self.filters or self.native).deblock(*args,**kwargs)
+    def cdef(self,*args,**kwargs):
+        return (self.filters or self.native).cdef(*args,**kwargs)
+    def restoration(self,*args,**kwargs):
+        return (self.filters or self.native).restoration(*args,**kwargs)
 
     def begin_frame(self,index,key,reference):
         need(not self.closed and not self.failed and self.transaction.state=="ready" and self.wave.state=="ready","frame begin unavailable")
@@ -386,8 +403,11 @@ class AdaptiveGPU:
                 device_interval_is_overlapping=True,scope="compact/frontier/resident score event path; host API times include blocking and instrumentation; frame upload separately in resident_source")
         resident=self.source_frame.report() if self.source_frame is not None else None
         if resident:self.metrics["upload_bytes"]+=resident["upload_bytes"]
-        allocated=sum(self.alloc_sizes)+(resident["capacity"] if resident else 0)
-        return dict(profile="adaptive-ac-inverse",**self.metrics,resident_source=resident,hardware_profile=self.device_profile,
+        filters=self.filters.report() if self.filters else None
+        if filters:
+            self.metrics["upload_bytes"]+=filters["upload_bytes"];self.metrics["download_bytes"]+=filters["download_bytes"]
+        allocated=sum(self.alloc_sizes)+(resident["capacity"] if resident else 0)+(filters["bytes"] if filters else 0)
+        return dict(profile="adaptive-ac-inverse",**self.metrics,resident_source=resident,loop_filters=filters,hardware_profile=self.device_profile,
                     buffer_transaction=self.transaction.report(),frame_epoch=self.epoch.report(),score_scheduler=self.wave.report(),device_bytes=allocated,
                     scratch_bytes=self.scratch,device_plus_scratch=allocated+self.scratch,
                     launches=d.launches,context_destroyed=d.context_destroyed,cleanup_errors=errors)

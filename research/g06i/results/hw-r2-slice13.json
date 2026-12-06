@@ -1,0 +1,171 @@
+{
+  "affected_regression_units": 190,
+  "artifacts": {
+    "initial-report.json": "4c4bd9a32e0741480bc1549ec2da322435a831264d7940b01c335fbdcc0c1156",
+    "report.json": "9816f82d31ce32c2c7fca38a06eb9a17818cd0b725388d6f861c9714223c587c",
+    "sgr.ivf": "651b87fc6284a1c76e360c0b60cd02975b30804c4f758bff907ecdd2d5ac2d33",
+    "wiener.ivf": "6a97bc602cad127af377971b7927a054bd1b276a5ad700339305698c3dd7d6f2"
+  },
+  "base": "ef526c7017967fe8644638c54ada33c4fc14ef0a",
+  "codec": {
+    "comparisons": {
+      "sgr": {
+        "all_launches": 2538,
+        "bytes": 11495,
+        "device_bytes": 1590380,
+        "final_filter": {
+          "bytes": 1107012,
+          "calls": {
+            "cdef": 2,
+            "deblock": 2,
+            "restoration": 2
+          },
+          "chunk_blocks": {
+            "cdef": 1024,
+            "copy_chroma": 1024,
+            "deblock": 1024,
+            "sgr_tile": 1024,
+            "wiener_h": 1024,
+            "wiener_tile": 1024
+          },
+          "download_bytes": 2211840,
+          "launches": 36,
+          "scratch": 524288,
+          "upload_bytes": 2950680
+        },
+        "initial_filter_launches": 230,
+        "ivf_sha256": "651b87fc6284a1c76e360c0b60cd02975b30804c4f758bff907ecdd2d5ac2d33",
+        "ledger_sha256": "fcb1e2e9b57ab3b51d6419a69ae02c1db4fabab4e3f8fac4db8a851cb58c433e",
+        "recon_sha256": "a29351ad02eaccaa98d87f7cad71da08687be3fc7eb1fd2f054347d7116d32e4",
+        "score_launches": 2502
+      },
+      "wiener": {
+        "all_launches": 2568,
+        "bytes": 11924,
+        "device_bytes": 1590380,
+        "final_filter": {
+          "bytes": 1107012,
+          "calls": {
+            "cdef": 2,
+            "deblock": 2,
+            "restoration": 2
+          },
+          "chunk_blocks": {
+            "cdef": 1024,
+            "copy_chroma": 1024,
+            "deblock": 1024,
+            "sgr_tile": 1024,
+            "wiener_h": 1024,
+            "wiener_tile": 1024
+          },
+          "download_bytes": 2211840,
+          "launches": 62,
+          "scratch": 524288,
+          "upload_bytes": 2950824
+        },
+        "initial_filter_launches": 218,
+        "ivf_sha256": "6a97bc602cad127af377971b7927a054bd1b276a5ad700339305698c3dd7d6f2",
+        "ledger_sha256": "2af0890367ab3d0215133ee8fe55c8c1a37659245eadee482cdf443ac13b1841",
+        "recon_sha256": "6f5234d48a328b8a365098c66f2764fd9edae08704fa0304b2ee8c4a795eb919",
+        "score_launches": 2506
+      }
+    },
+    "dual_decoder_exact": true,
+    "frames": 2,
+    "geometry": [
+      640,
+      384
+    ],
+    "qindex": 160
+  },
+  "cumulative_units": 206,
+  "jobs": {
+    "compact_address_failure": "job_01M95JBE9H00AZADYRT5K87NBF",
+    "compile": "job_01M95J3ESD00G9B4WTMVZ6ZS5C",
+    "final_units_smoke": "job_01M95JDMKW004W89DA7GSA6VJX",
+    "initial_compile_failure": "job_01M95J2KXP00TS27PGTD8QCSKS",
+    "initial_units_smoke": "job_01M95J98250007ABM7BS4PXCVW",
+    "regression": "job_01M95JC9GB003HDGEJGS84TTZ6",
+    "runtime": "job_01M95J64EQ00QF30XPRVT9WY3H"
+  },
+  "limits": [
+    "Actual host shared math and launch-index emulator, not CUDA physical execution, synchronization, memory behavior or performance. No ptxas resource evidence or device qualification.",
+    "Deblock parallel safety scoped to admitted aligned >=16 pixel edge spacing and original maximum seven-pixel read radius; preserve vertical-before-horizontal. Native visible1080 CPU path remains unchanged.",
+    "Filter operations individually upload input and download output; no fused device residency across stages yet. Extra bounded buffers and scratch guard, no extra context. A05 should remove redundant roundtrips only with actual consumer and exact parity.",
+    "Initial compile cast error fixed. First compact edge-index version failed parity because pixel pointer still used compact task index; corrected to y*stride+x, final five units and both complete encodes plus dual decoders passed.",
+    "All 16 SGR sets and fixed YUV Wiener host parity; adaptive auto/switchable RD still uses existing CPU decision logic; no full auto GPU codec qualification. No default promotion or V100 access. Physical S09 gate unchanged.",
+    "Native binary/source changed, prior exact-scope CPU cost table must be identity-checked and recalibrated if stale. A04 host scoped implementation complete; A05 offline next if prerequisite host scope satisfied."
+  ],
+  "math": {
+    "cdef_cases": 12,
+    "deblock_layout_parameter_cases": 15,
+    "sgr_parameter_sets": 16,
+    "shared_host_device_math": true,
+    "wiener_cases": 6
+  },
+  "native_binary_sha256": "62dd6748b793b7d33e9bf602da9b16124fe67237777bf600a553ae1bc646e9cc",
+  "native_compile": true,
+  "new_units": 5,
+  "physical_cuda": false,
+  "ptx": {
+    "arch": "sm70",
+    "bytes": 1694541,
+    "entries": 27,
+    "resources": {
+      "filter_cdef": {
+        "local": [
+          ".local .align 8 .b8 \t__local_depot29[128];"
+        ],
+        "shared": [
+          ".shared .align 8 .b8 _ZZ11filter_cdefE5costs[64];",
+          ".shared .align 4 .u32 _ZZ11filter_cdefE3dir;",
+          ".shared .align 4 .u32 _ZZ11filter_cdefE3var;"
+        ]
+      },
+      "filter_copy_chroma": {
+        "local": [],
+        "shared": []
+      },
+      "filter_deblock": {
+        "local": [
+          ".local .align 4 .b8 \t__local_depot28[80];"
+        ],
+        "shared": []
+      },
+      "filter_sgr_tile": {
+        "local": [],
+        "shared": [
+          ".shared .align 4 .b8 _ZZ15filter_sgr_tileE1a[800];",
+          ".shared .align 4 .b8 _ZZ15filter_sgr_tileE2bb[800];"
+        ]
+      },
+      "filter_wiener_h": {
+        "local": [],
+        "shared": []
+      },
+      "filter_wiener_tile": {
+        "local": [],
+        "shared": [
+          ".shared .align 2 .b8 _ZZ18filter_wiener_tileE3tmp[448];"
+        ]
+      }
+    },
+    "sha256": "ba17fdee1fcbea41cb136b5a02f610256a9f2f7ae48ebda669cd23786b8dfa82"
+  },
+  "revision": "HW-R2",
+  "scope": "A04 offline exact deblock, CDEF, horizontal/full YUV Wiener, SGR tile algorithms and actual adaptive codec operation dispatch; host arithmetic/protocol",
+  "slice": "13",
+  "source_sha256": {
+    "research/g06g/native/cdef.h": "3d6b2b12912f6b7dd1e4ccf7781eadf946b0fc1826fcfd5919f92206b9e69868",
+    "research/g06g/native/codec_dispatch.py": "b4e6eef6b8a7df7f7beddf8c3db6ab71f05e5dd9d2cbe6f0ed1702766500bf35",
+    "research/g06g/native/deblock.h": "ada1fb65b7a9a5ef57730bada470fb9af8ac473870d605e0af32f73225dff9d1",
+    "research/g06i/adaptive_gpu.py": "70aca2f422f7f1d6665cb3503ac6d576970abd08bc35a9fa2b7ddd1114d296f5",
+    "research/g06i/batch/filter_host.cpp": "613886feb19b66fc242ef9b398d07a64982f4f084afde07ad603be8752e46af5",
+    "research/g06i/batch/filter_math.h": "baae05db88b7d1d62efda3de0e0e6d39c153cacd52e13a3402af7f23d374471f",
+    "research/g06i/compile_ptx.py": "6f1bc9d43c1eebe4a6a3d92324c806de20b3247aa5f60ccc34638405c710ad6a",
+    "research/g06i/encode_cli.py": "872663f0676a60f7b1fe411b6e6284fe867a8b83c0a9bccb5e2d240e984b6c2f",
+    "research/g06i/filter_gpu.py": "a2236546f6ec643e9c516c7ce0911164bee066cded27179231e9edfd14c9c85a",
+    "research/g06i/test_filter_gpu.py": "f31969879fb0eda75cd906c3eaafc78c683667afa37e12ecf82f0685af6ed843"
+  },
+  "syntax": true
+}

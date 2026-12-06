@@ -1020,3 +1020,40 @@ performance. Four new and 151 regression tests. No V100 access,
 no default promotion, no full fractional physical codec evidence.
 Adaptive partition motion remains CPU. A03 host scoped pass,
 physical pending; next A04.
+
+#### HW-R2 slice 13: A04 exact CUDA loop filters
+
+GPU_AV1_EXPERIMENTAL_LOOP_FILTERS=1 enables opt-in adaptive GPU
+Deblock/CDEF/Restoration operations in the existing CUDA context.
+Aligned geometries only; original CPU reference remains default.
+Shared device-compatible native deblock/CDEF helpers, compact edge
+task indexing, independent same-axis samples (minimum 16 spacing,
+maximum seven-pixel read radius), vertical before horizontal.
+CDEF 8x8 direction cost lanes and per-pixel filtering, skip map
+preserved. Wiener 16x8 tile with shared int16 horizontal intermediate
+and exact stripe context; luma horizontal and full YUV coefficients.
+SGR 8x8 tile with shared radius-one/two halo statistics and same
+odd stripe-relative rows, rounding, weights and pre-CDEF context.
+Three owned frame buffers plus map/coefficients; per-kernel chunk
+bound derived from actual scratch attribute and aggregate cap,
+at most 1024 blocks. Each operation synchronizes and validates output
+before reference publication. No new context or default promotion.
+
+    g++ -std=c++17 -O3 -Wall -Wextra -Werror -fPIC -shared research/g06i/batch/filter_host.cpp -o /path/filter.so
+    taskset -c 0 python3 research/g06i/test_filter_gpu.py --native /path/native.so --math /path/filter.so --motion /path/motion.so
+    taskset -c 0 python3 research/g06i/test_filter_gpu.py --native /path/native.so --math /path/filter.so --motion /path/motion.so --out /path/fresh --bin-dir /path/pinned-decoders
+
+Five new tests, 49 filter parameter/layout comparisons (15 deblock,
+12 CDEF, 6 Wiener, 16 SGR), 190 regression tests. Actual 640x384 Q160
+I/P CPU vs host-emulated adaptive score + all loop filters exact
+ledger/IVF/recon and fresh pinned dual decoders. Fixed YUV Wiener
+11924 B, fixed SGR 11495 B; filter calls two each. Initial filter
+launch requests 218/230, final 62/36 after compact edge tasks and
+resource-bounded chunks. Compact edge index-to-pixel bug corrected
+and final units/full codec rerun. SM70 PTX 27 entries, no physical
+timing claim. Each operation still performs its own transfers;
+A05 should fuse actual consumers without changing causal decisions.
+No actual CUDA synchronization or arithmetic evidence, no full
+auto GPU codec qualification. Physical A04/S09 pending, A05 offline
+next. Native binary identity changed; recalibrate stale CPU cost
+tables as needed.

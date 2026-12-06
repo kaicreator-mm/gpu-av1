@@ -20,7 +20,7 @@ def bounded_gpu():
 def cuda_source(batch=False):
     r=HERE.parent
     source=b"\n".join(((r/"g06h/h01/search.cu").read_bytes(),(r/"g06h/h01/motion_warp.h").read_bytes()))
-    if batch:source=b"\n".join(((r/"g06e/inverse.cu").read_bytes(),source,(r/"g06g/native/subpel_math.h").read_bytes(),(HERE/"batch/fractional.cu").read_bytes(),(HERE/"batch/fractional_small.h").read_bytes(),(HERE/"batch/residual.cu").read_bytes(),(HERE/"batch/adaptive_score.cu").read_bytes(),(HERE/"batch/sparse_score.h").read_bytes()))
+    if batch:source=b"\n".join(((r/"g06e/inverse.cu").read_bytes(),source,(r/"g06g/native/subpel_math.h").read_bytes(),(HERE/"batch/fractional.cu").read_bytes(),(HERE/"batch/fractional_small.h").read_bytes(),(HERE/"batch/residual.cu").read_bytes(),(HERE/"batch/adaptive_score.cu").read_bytes(),(HERE/"batch/sparse_score.h").read_bytes(),(r/"g06g/native/deblock.h").read_bytes().replace(b"#pragma once",b""),(r/"g06g/native/cdef.h").read_bytes().replace(b"#pragma once",b""),(HERE/"batch/filter_math.h").read_bytes()))
     return source
 def build(d,gpu=False,batch=False):
     r=HERE.parent;d.mkdir(parents=True,exist_ok=False)
@@ -50,6 +50,8 @@ def execute(raw,keys,native,motion_lib,cubin=None,fast=True,compact=True,batch=F
     config(deblock_level,deblock_chroma,deblock_sharpness)
     t=time.perf_counter();session=None;cpu_scheduler=None;operation_runtime=None
     import os
+    filter_flag=os.environ.get("GPU_AV1_EXPERIMENTAL_LOOP_FILTERS","0")
+    need(filter_flag in ("0","1") and (filter_flag=="0" or gpu_adaptive),"loop filters require adaptive CUDA")
     schedule=os.environ.get("GPU_AV1_EXPERIMENTAL_CPU_SCHEDULER","0")
     need(schedule in ("0","1"),"CPU scheduler flag")
     need(schedule=="0" or (cubin is None and adaptive and adaptive_inter),"CPU scheduler requires adaptive CPU")

@@ -152,3 +152,7 @@ A02 host scoped PASS: TX16/TX32 compact/frontier/resident single-warp exact vari
 ## HW-R2 slice 12: A03 offline motion and prediction specialization
 
 A03 host scoped PASS: exact existing SSE/lexicographic search, warp reduction, parallel fine candidates and narrow fractional prediction with zero-phase fast path. Eight full-frame search comparisons and 1024 interpolation comparisons; 4-frame radius16/32 CPU vs host-emulated exact codec and fresh dual decoders. PTX score shared 512 -> 16 B; prediction 18176 -> 9088 B. Managed resident BatchMotion prediction protocol tested, no physical CUDA/throughput claim, adaptive partition motion remains CPU. Evidence: research/g06i/results/hw-r2-slice12.json. A03 physical pending, S09 physical unchanged. Next A04.
+
+## HW-R2 slice 13: A04 offline exact loop filters
+
+A04 host scoped PASS: existing Deblock/CDEF/Wiener/SGR GPU compute and registered adaptive codec filter operations, bounded resource ownership, two axes ordered, tiled Wiener/SGR intermediate reuse. Final shared-math host protocol exact on 49 layout/parameter comparisons and two fixed two-frame full codec/dual decoder runs; filter requests initial/final 218/62 Wiener and 230/36 SGR. Corrected compact-edge pixel-address defect before final verification. PTX 27 entries. Evidence: research/g06i/results/hw-r2-slice13.json. A04 physical pending; A05 offline fusion next, no physical qualification before S09 physical pass.

@@ -26,10 +26,10 @@
   "next_execution": {
     "stage": "A_offline_and_S09_physical",
     "priority": [
-      "A04",
+      "A05",
       "S09"
     ],
-    "instruction": "A03 offline host scoped pass, physical pending. Implement actual A04 loop-filter specialization with existing reference and typed operations; prioritize common frame filter hot path, no speculative algorithm. A05 only after prerequisite offline implementations and scoped dependency conditions. Preserve S09 physical gate and reference defaults."
+    "instruction": "A02/A03/A04 offline host scoped implementations pass; implement A05 scoped fusion with actual filter resident consumers, reuse existing buffers, keep immutable pre-CDEF stripe context and CPU RD/entropy dependencies. Physical S09 remains pending and mandatory before physical A qualification or promotion. No unbounded generic framework. Recheck CPU cost identity after native changes."
   },
   "tasks": [
     {
@@ -203,9 +203,12 @@
         "S09"
       ],
       "environment": "offline_then_v100",
-      "status": "pending",
+      "status": "in_progress",
       "inherited": "Reuse existing native deblock/CDEF/restoration",
-      "acceptance": "Exact deblock/CDEF/restoration operations, causal reference publication, actual codec/standard decoder parity and physical qualification."
+      "acceptance": "Exact deblock/CDEF/restoration operations, causal reference publication, actual codec/standard decoder parity and physical qualification.",
+      "host_acceptance": "passed_scoped",
+      "physical_acceptance": "pending",
+      "progress": "Existing exact Deblock/CDEF/Wiener/SGR GPU kernels and adaptive codec dispatch; independent edge tasks ordered axes, CDEF direction block, tiled Wiener and SGR statistics. 49 parameter/layout comparisons, two fixed complete two-frame codec/dual decoder exact; compact/bounded chunks reduce filter launches 218->62 and 230->36, no speed claim. 27 SM70 PTX entries. Physical qualification pending."
     },
     {
       "id": "A05",
@@ -258,5 +261,5 @@
       "acceptance": "Usable FFmpeg integration, resource and failure behavior, actual end-to-end delivery evidence and cumulative acceptance."
     }
   ],
-  "latest_receipt": "research/g06i/results/hw-r2-slice12.json"
+  "latest_receipt": "research/g06i/results/hw-r2-slice13.json"
 }

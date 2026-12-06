@@ -31,9 +31,9 @@ OPERATIONS=MappingProxyType({o.method:o for o in (
     Operation("av1.motion.partition_search","partition_search","32/64 block; radius16/32",("cpu.native",),"fixed_search_strategy"),
     Operation("av1.prediction.subpel","predict_subpel","bounded reference/plane/block",("cpu.native",)),
     Operation("av1.prediction.partition","predict_partition","bounded reference/plane/block",("cpu.native",)),
-    Operation("av1.filter.deblock","deblock","bounded frame; ordered filter",("cpu.native",)),
-    Operation("av1.filter.cdef","cdef","bounded frame; ordered filter",("cpu.native",)),
-    Operation("av1.filter.restoration","restoration","bounded frame; ordered filter",("cpu.native",)),
+    Operation("av1.filter.deblock","deblock","bounded frame; ordered filter",("cpu.native","cuda.filter")),
+    Operation("av1.filter.cdef","cdef","bounded frame; ordered filter",("cpu.native","cuda.filter")),
+    Operation("av1.filter.restoration","restoration","bounded frame; ordered filter",("cpu.native","cuda.filter")),
     Operation("av1.motion.search","motion_search","bounded frame; radius16/32",("cpu.motion","cuda.motion"),"fixed_search_strategy"),
     Operation("av1.motion.batch","motion_batch","bounded resident prediction/propose/recon chunks",("cuda.batch",)),
 )})
@@ -53,6 +53,7 @@ VARIANTS=MappingProxyType({
     "cpu.motion":VariantContract("cpu","reference",(),"host","MotionEncoder native search bounds"),
     "cuda.inverse":VariantContract("cuda",FULL.qualification,FULL.requires,FULL.residency,"AdaptiveGPU BufferTransaction"),
     "cuda.compact":VariantContract("cuda",COMPACT.qualification,COMPACT.requires,COMPACT.residency,"AdaptiveGPU BufferTransaction"),
+    "cuda.filter":VariantContract("cuda","host_candidate",("sm70",),"bounded_filter_frame_buffers","AdaptiveGPU FilterGPU ordered chunks"),
     "cuda.motion":VariantContract("cuda","physical_scoped",("sm70",),"source_and_last_device","ResidentMotion allocation/scratch/epoch"),
     "cuda.batch":VariantContract("cuda","physical_scoped",("sm70",),"source_last_and_prediction_device","BatchMotion allocation/scratch/chunk/epoch"),
 })
@@ -61,14 +62,17 @@ def admit_variant(variant,owner):
     v=VARIANTS[variant]
     if v.backend=="cuda":
         need(owner is not None and not owner.closed and not owner.failed,"CUDA operation owner")
-        if variant in ("cuda.inverse","cuda.compact"):
+        if variant=="cuda.filter":
+            need(owner.filters is not None and "sm70" in owner.device_profile["capabilities"] and owner.device_profile["max_threads_per_block"]>=128,"filter variant capability")
+        elif variant in ("cuda.inverse","cuda.compact"):
             eligible(FULL if variant=="cuda.inverse" else COMPACT,owner.device_profile)
         else:
             profile=owner.d.hardware_profile
             need(set(v.requires)<=set(profile["capabilities"]) and profile["max_threads_per_block"]>=128,
                  "motion hardware capability")
         from driver import CAP
-        allocated=sum(owner.alloc_sizes)+(owner.source_frame.capacity if owner.source_frame else 0) if variant in ("cuda.inverse","cuda.compact") else sum(owner.sizes)
+        allocated=sum(owner.alloc_sizes)+(owner.source_frame.capacity if owner.source_frame else 0) if variant in ("cuda.inverse","cuda.compact","cuda.filter") else sum(owner.sizes)
+        if variant in ("cuda.inverse","cuda.compact","cuda.filter") and getattr(owner,"filters",None):allocated+=sum(owner.filters.sizes)
         need(allocated+owner.scratch<=CAP,"codec operation resource bound")
     elif variant.startswith("cpu.") and variant.endswith(".byte_sse"):
         need(owner is not None and owner.hw_variant.id==variant and set(v.requires)<=set(owner.hw_profile.isa),
@@ -114,6 +118,7 @@ class CodecNative:
             variant="cuda.inverse" if name=="candidates" and self.gpu_adaptive else "cpu.native"
             if name=="byte_sse":variant=self.native.hw_variant.id
             if name=="score_candidates":variant="cuda.compact"
+            if name in ("deblock","cdef","restoration") and getattr(self.native,"filters",None) is not None:variant="cuda.filter"
             if name in ("adaptive_anchor","inter_anchor","project_coeff") and self.native.hw_projection_variant.id=="cpu.avx2.project_ac":variant=self.native.hw_projection_variant.id
             def invoke(*args,**kwargs):return self.runtime.call(name,variant,fn,*args,owner=self.native,**kwargs)
             self.bound[name]=invoke
