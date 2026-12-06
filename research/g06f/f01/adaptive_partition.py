@@ -270,7 +270,7 @@ def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radi
                 continue
             groups.append(candidates(native,samples,pred,n,p,x,y,i,ordinal+p,prof,rd_zero or tx_select or intra_tx))
             if tx_select==2 and p==0:
-                groups[0].extend(tree.options(t,native,samples,pred,2*x,2*y,size,ordinal))
+                groups[0].extend(tree.options(t,native,samples,pred,2*x,2*y,size,ordinal,trial=(size,tuple(vector))))
             elif intra_tx and size==64 and p==0:
                 import intra_tx as itx
                 groups[0].append(itx.candidate(t,native,samples,x,y,ordinal))
@@ -295,12 +295,13 @@ def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radi
                 it=iter(results)
                 def consume(a):
                     return next(it) if a["vectors"] else []
-            for a in prepared:
-                groups.append(finish_candidates(native,a,consume(a)))
+            numeric=[consume(a) for a in prepared]
+            for a,values in zip(prepared,numeric):
+                groups.append(finish_candidates(native,a,values))
                 if a["p"]==0:
                     samples=a["src"];pred=a["prediction"] if reference is not None else a["prediction"][0]
                     if tx_select==2:
-                        groups[0].extend(tree.options(t,native,samples,pred,2*x,2*y,size,ordinal))
+                        groups[0].extend(tree.options(t,native,samples,pred,2*x,2*y,size,ordinal,trial=(size,tuple(vector))))
                     elif intra_tx and size==64:
                         import intra_tx as itx
                         groups[0].append(itx.candidate(t,native,samples,x,y,ordinal))

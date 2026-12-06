@@ -13,7 +13,7 @@ def idle():
             time.sleep(1)
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument("out",type=Path);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument("out",type=Path);p.add_argument("--child",action="store_true",help="compare root-only vs root+child waves");a=p.parse_args()
     scope=bounded_gpu();initial=idle()
     a.out.mkdir(parents=True,exist_ok=False)
     lib,motion,cubin=build(a.out/"build",True,True)
@@ -23,9 +23,13 @@ def main():
     opts=dict(adaptive=True,adaptive_inter=True,intra_tx=True,tx_select=2,rd_zero=True,
               deblock_level=32,deblock_chroma=24,deblock_sharpness=2,cdef_params=PARAMS)
     runs=[];expected=None
-    for frontier,timing in ((False,False),(True,False),(True,False),(False,False),(False,True),(True,True)):
+    for newer,timing in ((False,False),(True,False),(True,False),(False,False),(False,True),(True,True)):
         idle()
+        frontier=a.child or newer
+        child=a.child and newer
         with patch.dict(os.environ,{"GPU_AV1_EXPERIMENTAL_FRONTIER":str(int(frontier)),
+                                    "GPU_AV1_EXPERIMENTAL_CHILD_WAVES":str(int(child)),
+                                    "GPU_AV1_EXPERIMENTAL_CPU_SCHEDULER":"0",
                                     "GPU_AV1_EXPERIMENTAL_SERIAL":"0",
                                     "GPU_AV1_PROFILE_STAGES":str(int(timing)),
                                     "GPU_AV1_HW_MODE":"reference"}):
@@ -36,9 +40,10 @@ def main():
         need((sha(v),sha(y))==(prior["ivf_sha256"],prior["recon_sha256"]),"archived exact")
         d=m["device"]
         need(n.calls["native_ac"]==0 and d["ac"]==9799 and d["context_destroyed"],"physical candidate/cleanup")
-        need(d["launches"]==(4603 if frontier else 5583),"physical launch count")
+        need(d["launches"]==(2502 if child else 4603 if frontier else 5583),"physical launch count")
+        if child:need(d["score_scheduler"]["child_candidates"]==6690,"physical child coverage")
         if timing:need(d["stage_timing"]["count"]==d["launches"],"physical stage count")
-        runs.append(dict(frontier=frontier,instrumented=timing,metrics=m))
+        runs.append(dict(frontier=frontier,child=child,instrumented=timing,metrics=m))
         print("RUN",json.dumps(runs[-1]),flush=True)
     r=dict(physical_cuda=True,initial=initial,after=guard.gpu_snapshot(require_idle=False),scope=scope,
            geometry=G,frames=2,qindex=160,input_sha256=sha(raw),ivf_sha256=sha(v),recon_sha256=sha(y),

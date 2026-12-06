@@ -82,3 +82,11 @@ Evidence: research/g06i/results/hw-r2-slice01.json. S01–S04 remain partial. Ne
 - S05: partial: actual bounded execution plan and ready/running/complete/poisoned wave state, policy dispatch, all-result validation and causal consumer; 599 waves/1579 groups/2629 AC in both CPU and GPU frontier paths; general scheduler/residency/cost pending.
 
 Evidence: research/g06i/results/hw-r2-slice02.json. CPU scheduler opt-in and CUDA frontier actual root wave consumption; original compact default remains reference. No physical GPU or new performance qualification. Next extend safe numeric child-transform readiness and residency, remove repeated packing and develop CPU/SM70 policies; S09 gates unchanged.
+
+## HW-R2 slice 03 implementation progress
+
+- S03: partial: fixed inter child numeric readiness within one tree trial and reference epoch; disjoint child bounds, causal RD/entropy context consumption, 1663 child waves/3764 groups/6690 AC; cross-tree/leaf and intra dependencies remain ordered.
+- S05: partial: actual CPU and CUDA root/child wave planning, one mixed ABI pack per dispatch, CPU validation without CUDA serialization; 2262 waves/5343 groups/9319 AC; scheduler plan timing separate from backend; broader scheduling and resource policy pending.
+- S07: partial: existing SM70 frontier consumes prepared child wave batches, host-emulated launches 4603->2502 with unchanged AC set; no hardware-specific resource/cost policy or physical qualification yet.
+
+Evidence: research/g06i/results/hw-r2-slice03.json. Next prioritize S04 residency, S06/S07 hardware policies and S08 cost model. No new algorithm, physical GPU speed claim or S09 pass.

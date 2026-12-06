@@ -1,0 +1,104 @@
+{
+  "affected_regression_units": 81,
+  "artifacts": {
+    "children.ivf": "a5e7ac75a4a2a443324074fc28f6e29c34987c06be8ba8a78a2afe30c9ba5bb8",
+    "report.json": "5ee155ca787fa5d689cf3ebb201c30d7fb81c4f714d007848d75612844fcf1a5"
+  },
+  "base": "4b260535f93c5168d23472f643d1b449e7e81722",
+  "cpu_scheduler": {
+    "frame_epoch": {
+      "active": null,
+      "admitted_frontier_groups": 5343,
+      "last_epoch": 1,
+      "published": 2
+    },
+    "wave": {
+      "candidates": 9319,
+      "child_candidates": 6690,
+      "child_groups": 3764,
+      "child_waves": 1663,
+      "dispatches": {
+        "cpu.reference.ac_score": 5343
+      },
+      "failed": false,
+      "frontier_pack_count": 0,
+      "groups": 5343,
+      "operation": "av1.ac_score.sparse16",
+      "peak_groups": 3,
+      "plan_ns": 606621128,
+      "policy": "cpu_reference",
+      "state": "ready",
+      "waves": 2262
+    }
+  },
+  "cumulative_units": 151,
+  "dispatch": {
+    "all_ac": 9799,
+    "allocation": 114728,
+    "child_bytes": 13003772,
+    "incremental_saved": 2101,
+    "initial_compact": 5583,
+    "root_bytes": 12912844,
+    "root_child": 2502,
+    "root_only": 4603,
+    "scheduled_ac": 9319
+  },
+  "fresh_dual_decoder_exact": true,
+  "gpu_scheduler": {
+    "candidates": 9319,
+    "child_candidates": 6690,
+    "child_groups": 3764,
+    "child_waves": 1663,
+    "dispatches": {
+      "cuda.sm70.compact": 630,
+      "cuda.sm70.frontier": 1632
+    },
+    "failed": false,
+    "frontier_pack_count": 1632,
+    "groups": 5343,
+    "operation": "av1.ac_score.sparse16",
+    "peak_groups": 3,
+    "plan_ns": 836185821,
+    "policy": "cuda_frontier",
+    "state": "ready",
+    "waves": 2262
+  },
+  "ivf_sha256": "a5e7ac75a4a2a443324074fc28f6e29c34987c06be8ba8a78a2afe30c9ba5bb8",
+  "jobs": {
+    "build": "job_01M94ZXP2Q00PGMY20360ZPP8Q",
+    "regression": "job_01M95007KW007DRGJQ2QB05ES1",
+    "smoke": "job_01M94ZZVZX00TDYEQTSEHVFS68",
+    "units": "job_01M94ZZD3900TVTRAN90237C3P"
+  },
+  "ledger_sha256": "fb08f4a2f2e6becafa6092671b1a72c6ee70c61ed27ab38c76f18af1ff952170",
+  "limits": [
+    "One fixed-inter tree trial, chunks up to three disjoint children, no cross-tree/cross-leaf scheduling; causal scoring unchanged",
+    "CPU and CUDA child policies explicit opt-in; compact default unchanged; no CPU parallel or measured-cost policy",
+    "Mixed frontier packed once; singleton compact still validates and packs separately; plan_ns includes admission/packing and lies outside device backend stage timing",
+    "Host emulation wall times and competing CPU jobs are not physical performance evidence; metadata traffic increases",
+    "Physical --child harness syntax only, no V100 access or physical qualification; no new kernel/algorithm, S09 gates pending"
+  ],
+  "native_compile": true,
+  "new_units": 5,
+  "physical_cuda": false,
+  "ptx": {
+    "arch": "sm70",
+    "bytes": 806973,
+    "entries": 11,
+    "sha256": "d1c20f67805ab4b4909607e2e43bda7633ccc145857a1e2555bd6b7de847f7d0"
+  },
+  "recon_sha256": "e674c40a4be8837eeec1525e7e85a54113f0dfa7f7539e1d41ff82a0bb96cdb2",
+  "revision": "HW-R2",
+  "scope": "S03/S05/S07 fixed-inter child numeric waves and single mixed transport packing",
+  "slice": "03",
+  "source_sha256": {
+    "research/g06f/f01/adaptive_partition.py": "5192af5b0de63f579d65f11598e0ef2ea521321052643de76fd8d29eea69a9c6",
+    "research/g06f/f01/tx_tree.py": "b266b89cafe8747af7512e71bd5eab5c1387aeeb7b3e77f549bd3c456447a1d1",
+    "research/g06g/native/candidate_frontier.py": "99b293ef7da8e3237430ef23f8ff0745b6a612e6f7aede06d4d81359cbf3b4e3",
+    "research/g06g/native/score_scheduler.py": "dbd7c7a9434a516c033b7299f4e30e0b87ba1669c7d3cbcf9522336d383afbfc",
+    "research/g06i/adaptive_gpu.py": "6d98c1b39a2945bbbddf02c0882a691f59f99506894834c561b3f8c98e8bae3f",
+    "research/g06i/physical_frontier_check.py": "636cbd7c5cd064b11d9f06075ff0484e4c3d38473804fa2e17221fd3dfcbc2a1",
+    "research/g06i/test_child_waves.py": "f87493cef8959905a60fc31e52207ac31806f79c9d2af4472404477fe36c3cbc"
+  },
+  "syntax": true
+}

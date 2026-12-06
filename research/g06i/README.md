@@ -684,3 +684,34 @@ regression units pass; SM70 PTX unchanged. Host timings are not
 comparable performance evidence; duplicate admission/transport
 packing remains a cost to remove. No new kernels, physical GPU
 execution, measured-cost or S09 acceptance.
+
+#### HW-R2 slice 03: fixed-inter child numeric readiness
+
+With the existing CPU scheduler or CUDA frontier opt-in, set
+GPU_AV1_EXPERIMENTAL_CHILD_WAVES=1. Inter tree candidates have fixed
+prediction; prepare numeric child work in bounded chunks of three,
+admit only disjoint child regions within the same tree/motion trial
+and reference epoch, then compute RD/entropy contexts and mark
+selected results in original depth-first order. Root numeric results
+are consumed before opening a child wave. Intra and cross-tree/leaf
+causal order remains unchanged. Existing algorithms and CUDA source
+are unchanged. Mixed ABI packing moves into the validated plan:
+one serialization per mixed dispatch, none for CPU; singleton
+compact keeps its existing validation and packing. Scheduler plan_ns
+includes admission and packing outside backend stage intervals;
+do not interpret backend stage timing as the entire planner cost.
+
+    taskset -c 0 python3 research/g06i/test_child_waves.py --native /path/native.so
+    taskset -c 0 python3 research/g06i/test_child_waves.py --native /path/native.so --motion /path/motion.so --out /path/fresh --bin-dir /path/pinned-decoders
+
+Full four-arm CPU/reference and host-emulated GPU/root+child I/P
+640x384 Q160 parity; fresh libaom/dav1d exact. Child waves add
+1663 waves/3764 groups/6690 AC. Overall wave coverage 9319 of
+9799 AC candidates; total dispatches 5583 original, 4603 root-only,
+2502 root+child (2101 fewer than root-only). Mixed packs 1632.
+Transfer bytes increase from 12912844 to 13003772; allocated
+device buffers remain 114728 bytes. No physical speed evidence.
+5 new and 81 regression tests passed. Physical idle-V100 root vs
+root+child ABBA and separate stage measurement: use existing
+bounded environment and physical_frontier_check.py /path/fresh --child.
+This harness is syntax-checked only; no physical run this slice.

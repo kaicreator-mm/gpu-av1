@@ -86,30 +86,58 @@ def merge(parts,root,x,y):
 def score(c,native):
     return (c["sse"]+native.rd_lambda*c["bits"],c["bits"],c["sse"],c["key"])
 
-def candidate(t,native,samples,pred,x,y,root,ordinal,shape):
+def candidate(t,native,samples,pred,x,y,root,ordinal,shape,trial=()):
     # Evaluate bounded tree candidates with actual preceding TX coefficient
     # context, then compare the complete syntax+residual rate.
     rows,leaves=symbols(t,x,y,root,shape)
     local={};parts=[]
-    for a,b,n in leaves:
-        prof=profile(t,local,a,b,n,root)
-        src=crop(samples,root,(a-x)*16,(b-y)*16,n)
-        pr=crop(pred,root,(a-x)*16,(b-y)*16,n)
-        cs=ap.candidates(native,src,pr,n,0,a,b,t.index,ordinal,prof,True)
-        c=min(cs,key=lambda c:score(c,native))
-        mark(local,a,b,n,c["context"]);parts.append((a,b,n,c))
+    if getattr(native,"child_waves_enabled",False):
+        # Inter prediction is fixed before this tree trial. Numeric work
+        # does not read local entropy contexts. Only scoring and marking
+        # are causal. Limit each wave to three disjoint child groups.
+        from candidate_frontier import Request
+        ap.ac.need(type(pred) is not int and t.index>0 and bool(trial),"child wave requires fixed inter prediction")
+        for i in range(0,len(leaves),3):
+            prepared=[];ready=[]
+            for a,b,n in leaves[i:i+3]:
+                src=crop(samples,root,(a-x)*16,(b-y)*16,n)
+                pr=crop(pred,root,(a-x)*16,(b-y)*16,n)
+                q=ap.prepare_candidates(native,src,pr,n,0,a,b,t.index,ordinal,None,True)
+                prepared.append(q)
+                if q["vectors"]:
+                    ready.append(Request(t.index,x,y,0,ordinal,n,native.qindex,bytes(src),bytes(pr),
+                        tuple(tuple(v) for v in q["vectors"]),trial=(trial,shape),reference_epoch=t.index-1,
+                        child=(a-x,b-y,root)))
+            ready=tuple(ready)
+            token=native.submit_score_wave(ready) if ready else None
+            it=iter(ready)
+            for q in prepared:
+                a,b,n=q["x"],q["y"],q["n"]
+                q["prof"]=profile(t,local,a,b,n,root)
+                cs=ap.finish_candidates(native,q,native.consume_score_wave(token,next(it)) if q["vectors"] else [])
+                c=min(cs,key=lambda c:score(c,native))
+                mark(local,a,b,n,c["context"]);parts.append((a,b,n,c))
+            ap.ac.need(next(it,None) is None,"extra child result")
+    else:
+        for a,b,n in leaves:
+            prof=profile(t,local,a,b,n,root)
+            src=crop(samples,root,(a-x)*16,(b-y)*16,n)
+            pr=crop(pred,root,(a-x)*16,(b-y)*16,n)
+            cs=ap.candidates(native,src,pr,n,0,a,b,t.index,ordinal,prof,True)
+            c=min(cs,key=lambda c:score(c,native))
+            mark(local,a,b,n,c["context"]);parts.append((a,b,n,c))
     return dict(recon=merge(parts,root,x,y),sse=sum(c["sse"] for _,_,_,c in parts),
         bits=sum(c["bits"] for _,_,_,c in parts),rows=[r for _,_,_,c in parts for r in c["rows"]],
         tree_rows=rows,grid=local,context=(0,0),nonzero=any(c["nonzero"] for _,_,_,c in parts),
         key=tuple(v for _,_,_,c in parts for v in c["key"]),dc_q=0,
         sse_dc=sum(c["sse_dc"] for _,_,_,c in parts),tree_parts=parts)
 
-def options(t,native,samples,pred,x,y,root,ordinal):
+def options(t,native,samples,pred,x,y,root,ordinal,trial=()):
     # Four TX32, all TX16, plus four one-quadrant refinements. A bounded
     # portfolio (not exhaustive 16 masks) keeps normal encode cost down.
     split=(None,)*4
     shapes=[split] if root==32 else [split,(split,)*4]+[tuple(split if i==k else None for i in range(4)) for k in range(4)]
-    return [candidate(t,native,samples,pred,x,y,root,ordinal,s) for s in shapes]
+    return [candidate(t,native,samples,pred,x,y,root,ordinal,s,trial) for s in shapes]
 
 def decode(e,t,inverse,pred,x,y,root,ordinal,qindex,leaves):
     local={};parts=[];vectors=[];sizes=[]

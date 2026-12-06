@@ -26,13 +26,12 @@
   "next_execution": {
     "stage": "S",
     "priority": [
-      "S03",
       "S04",
-      "S05",
       "S06",
-      "S07"
+      "S07",
+      "S08"
     ],
-    "instruction": "Extend common execution plan to safe independent inter child transform numeric work, distinguish context-dependent scoring, reduce duplicate validation/packing, complete bounded residency ownership and actual CPU/SM70 scheduling policies; then S08 measured cost and S09. Preserve stage gates."
+    "instruction": "Prioritize actual bounded data residency/lifetime and CPU/SM70 hardware-specific scheduling policies; add versioned cost observations with conservative unknown policy. Existing same-tree numeric wave is sufficient for the first common scheduler slice; cross-tree reuse can be evaluated later without speculative work. Preserve S09 gates."
   },
   "tasks": [
     {
@@ -67,7 +66,7 @@
       "status": "in_progress",
       "inherited": "HW02/HW07 immutable root-plane frontier",
       "acceptance": "Actual codec request identity, reference/trial epochs, ready dependencies and completion/commit rules; independent and dependent cases tested; no early commit.",
-      "progress": "partial: actual CPU/CUDA root-plane wave with snapshot identity and ordered consumption, next wave/frame publication blocked until complete; child/cross-leaf graph pending"
+      "progress": "partial: fixed inter child numeric readiness within one tree trial and reference epoch; disjoint child bounds, causal RD/entropy context consumption, 1663 child waves/3764 groups/6690 AC; cross-tree/leaf and intra dependencies remain ordered"
     },
     {
       "id": "S04",
@@ -93,7 +92,7 @@
       "status": "in_progress",
       "inherited": "HW04/HW07 actual bounded root-plane planner",
       "acceptance": "Bounded ready frontier and execution plan, result identity, resource accounting and ordered consumer; actual scheduling of existing operations, failure closed; no generic framework.",
-      "progress": "partial: actual bounded execution plan and ready/running/complete/poisoned wave state, policy dispatch, all-result validation and causal consumer; 599 waves/1579 groups/2629 AC in both CPU and GPU frontier paths; general scheduler/residency/cost pending"
+      "progress": "partial: actual CPU and CUDA root/child wave planning, one mixed ABI pack per dispatch, CPU validation without CUDA serialization; 2262 waves/5343 groups/9319 AC; scheduler plan timing separate from backend; broader scheduling and resource policy pending"
     },
     {
       "id": "S06",
@@ -115,7 +114,8 @@
       "environment": "offline_then_v100",
       "status": "in_progress",
       "inherited": "HW07 frontier 980 fewer emulated requests; existing compact and prepared Driver paths",
-      "acceptance": "Select eligible existing kernels and launch/batch/residency policy using actual bounds, preserve dependencies and resource caps; protocol/compile tests, idle physical comparison required."
+      "acceptance": "Select eligible existing kernels and launch/batch/residency policy using actual bounds, preserve dependencies and resource caps; protocol/compile tests, idle physical comparison required.",
+      "progress": "partial: existing SM70 frontier consumes prepared child wave batches, host-emulated launches 4603->2502 with unchanged AC set; no hardware-specific resource/cost policy or physical qualification yet"
     },
     {
       "id": "S08",
@@ -235,5 +235,5 @@
       "acceptance": "Usable FFmpeg integration, resource and failure behavior, actual end-to-end delivery evidence and cumulative acceptance."
     }
   ],
-  "latest_receipt": "research/g06i/results/hw-r2-slice02.json"
+  "latest_receipt": "research/g06i/results/hw-r2-slice03.json"
 }

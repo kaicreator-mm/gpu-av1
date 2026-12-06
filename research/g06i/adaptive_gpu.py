@@ -32,6 +32,9 @@ class AdaptiveGPU:
             flag_frontier=os.environ.get("GPU_AV1_EXPERIMENTAL_FRONTIER","0")
             need(flag_frontier in ("0","1"),"frontier flag")
             self.frontier_enabled=flag_frontier=="1"
+            flag_child=os.environ.get("GPU_AV1_EXPERIMENTAL_CHILD_WAVES","0")
+            need(flag_child in ("0","1") and (flag_child=="0" or self.frontier_enabled),"child wave flag requires frontier")
+            self.child_waves_enabled=flag_child=="1"
             self.alloc_sizes=SIZES
             if self.frontier_enabled:
                 from candidate_frontier import MAX_INPUT,MAX_OUTPUT,MAX_CANDIDATES
@@ -213,7 +216,7 @@ class AdaptiveGPU:
             r=batch.requests[0]
             return (self.score_candidates(r.size,r.src,r.pred,list(r.vectors),r.ordinal),)
         need(batch.implementation==GPU_FRONTIER,"CUDA execution plan")
-        return self._score_frontier(batch.requests)
+        return self._score_frontier(batch.requests,batch.packed)
 
     def submit_score_wave(self,requests):
         need(not self.closed and not self.failed,"score scheduler unavailable")
@@ -235,14 +238,16 @@ class AdaptiveGPU:
         token=self.submit_score_wave(requests)
         return tuple(self.consume_score_wave(token,r) for r in requests)
 
-    def _score_frontier(self,requests):
-        from candidate_frontier import plan
+    def _score_frontier(self,requests,packed):
         need(self.frontier_enabled and not self.closed and not self.failed,"frontier unavailable")
         try:
             need(all(r.qindex==self.qindex and r.ordinal<self.native.max_frames*self.native.blocks_per_frame for r in requests),"frontier quantizer/ordinal")
             measured=self.stage_ns is not None
             if measured:stamp=time.perf_counter_ns()
-            raw,length,tickets=plan(requests,acwire.scan_for,acwire.validate_coeff)
+            need(packed is not None,"missing prepared frontier")
+            raw,length,tickets=packed
+            first=tuple(t.request for t in tickets if t.local==0)
+            need(len(first)==len(requests) and all(a is b for a,b in zip(first,requests)),"prepared frontier identity")
             if len(requests)==1:
                 r=requests[0]
                 return (self.score_candidates(r.size,r.src,r.pred,list(r.vectors),r.ordinal),)

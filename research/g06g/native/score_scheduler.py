@@ -7,7 +7,8 @@ There is no generic task engine, speculative state or algorithm change.
 """
 from dataclasses import dataclass
 from resource_contract import COMPACT,FRONTIER,FULL,eligible,need,FrameEpoch
-from candidate_frontier import plan as pack_frontier
+from candidate_frontier import validate_wave,pack_validated
+from time import perf_counter_ns
 
 OPERATION="av1.ac_score.sparse16"
 CPU_ID="cpu.reference.ac_score"
@@ -34,6 +35,7 @@ IMPLEMENTATIONS={v.id:v for v in (CPU,GPU_COMPACT,GPU_FRONTIER)}
 class Dispatch:
     implementation:ScoreImplementation
     requests:tuple
+    packed:tuple|None=None
 
 def execution_plan(requests,policy,profile=None):
     # The same immutable root-plane request contract is used on CPU/GPU.
@@ -61,13 +63,23 @@ class ScoreWave:
         self.policy=policy;self.scan_for=scan_for;self.validate=validate;self.profile=profile
         self.state="ready";self.generation=0;self.pending=();self.next_index=0
         self.waves=0;self.groups=0;self.candidates=0;self.dispatches={};self.failed=False
-        self.peak_groups=0
+        self.peak_groups=0;self.child_waves=0;self.child_groups=0;self.child_candidates=0;self.pack_count=0;self.plan_ns=0
     def execute(self,requests,dispatch):
         need(self.state=="ready","prior score wave not consumed")
         try:
             # Validate immutable inputs and exact resource contract before any work.
-            pack_frontier(requests,self.scan_for,self.validate)
+            start=perf_counter_ns()
+            validate_wave(requests,self.scan_for,self.validate)
             batches=execution_plan(requests,self.policy,self.profile)
+            prepared=[]
+            for batch in batches:
+                if batch.implementation==GPU_FRONTIER:
+                    packed=pack_validated(batch.requests,self.scan_for,sum(len(r.vectors) for r in batch.requests))
+                    batch=Dispatch(batch.implementation,batch.requests,packed)
+                    self.pack_count+=1
+                prepared.append(batch)
+            self.plan_ns+=perf_counter_ns()-start
+            batches=prepared
             self.generation+=1;self.state="running";results=[]
             for batch in batches:
                 values=dispatch(batch)
@@ -85,6 +97,9 @@ class ScoreWave:
             self.state="complete";self.waves+=1;self.groups+=len(requests)
             self.candidates+=sum(len(r.vectors) for r in requests)
             self.peak_groups=max(self.peak_groups,len(requests))
+            if requests[0].child:
+                self.child_waves+=1;self.child_groups+=len(requests)
+                self.child_candidates+=sum(len(r.vectors) for r in requests)
             return self.generation
         except BaseException:
             self.poison();raise
@@ -107,7 +122,8 @@ class ScoreWave:
         return dict(operation=OPERATION,policy=self.policy,state=self.state,
                     waves=self.waves,groups=self.groups,candidates=self.candidates,
                     dispatches=self.dispatches.copy(),peak_groups=self.peak_groups,
-                    failed=self.failed)
+                    failed=self.failed,child_waves=self.child_waves,child_groups=self.child_groups,
+                    child_candidates=self.child_candidates,frontier_pack_count=self.pack_count,plan_ns=self.plan_ns)
 
 class ScheduledCPU:
     """Opt-in CPU consumer of the same root-plane scheduler."""
@@ -115,6 +131,9 @@ class ScheduledCPU:
     def __init__(self,native):
         import ac_wire as ac
         self.native=native
+        import os
+        flag=os.environ.get("GPU_AV1_EXPERIMENTAL_CHILD_WAVES","0")
+        need(flag in ("0","1"),"child wave flag");self.child_waves_enabled=flag=="1"
         self.epoch=FrameEpoch(native.geometry[0]*native.geometry[1]*3//2,native.max_frames)
         self.wave=ScoreWave("cpu_reference",ac.scan_for,ac.validate_coeff)
     def __getattr__(self,name):return getattr(self.native,name)
