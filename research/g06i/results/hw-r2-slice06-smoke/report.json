@@ -1,0 +1,232 @@
+{
+  "bytes": 11282,
+  "dual_decoder_exact": true,
+  "frames": 2,
+  "geometry": [
+    640,
+    384
+  ],
+  "input_sha256": "2c4f7b85c50bb68871c8ee60e952cbd5ba99860379dadb0ce15ff37ea6095b7f",
+  "ivf_sha256": "a5e7ac75a4a2a443324074fc28f6e29c34987c06be8ba8a78a2afe30c9ba5bb8",
+  "ledger_sha256": "fb08f4a2f2e6becafa6092671b1a72c6ee70c61ed27ab38c76f18af1ff952170",
+  "physical_cuda": false,
+  "qindex": 160,
+  "recon_sha256": "e674c40a4be8837eeec1525e7e85a54113f0dfa7f7539e1d41ff82a0bb96cdb2",
+  "runs": [
+    {
+      "metrics": {
+        "device": null,
+        "search": [],
+        "wall_ms": 13050.789834931493
+      },
+      "mode": "cpu"
+    },
+    {
+      "metrics": {
+        "device": {
+          "ac": 9799,
+          "batches": 2502,
+          "buffer_transaction": {
+            "cap": 134217728,
+            "capacity_bytes": 114728,
+            "completed": 2502,
+            "failed": false,
+            "generations": 2502,
+            "peak_payload_bytes": 25152,
+            "scratch_bound": 1536,
+            "state": "retired"
+          },
+          "by_size": {
+            "16": 6629,
+            "32": 2976,
+            "64": 194
+          },
+          "cleanup_errors": [],
+          "compact_ac": 9799,
+          "compact_batches": 2502,
+          "context_destroyed": true,
+          "dc": 5880,
+          "device_bytes": 114728,
+          "device_plus_scratch": 116264,
+          "download_bytes": 5656660,
+          "frame_epoch": {
+            "active": null,
+            "admitted_frontier_groups": 5343,
+            "last_epoch": 1,
+            "published": 2
+          },
+          "frontier_ac": 8247,
+          "frontier_batches": 1632,
+          "frontier_groups": 4713,
+          "frontier_saved_launches": 3081,
+          "hardware_profile": {
+            "capabilities": [
+              "sm70"
+            ],
+            "max_threads_per_block": 1024,
+            "physical": false,
+            "schema": "hw-r2.cuda.v1",
+            "source": "test_fixture"
+          },
+          "launches": 2502,
+          "profile": "adaptive-ac-inverse",
+          "resident_source": null,
+          "score_scheduler": {
+            "candidates": 9319,
+            "child_candidates": 6690,
+            "child_groups": 3764,
+            "child_waves": 1663,
+            "cost_choices": {},
+            "dispatches": {
+              "cuda.sm70.compact": 630,
+              "cuda.sm70.frontier": 1632
+            },
+            "failed": false,
+            "frontier_pack_count": 1632,
+            "groups": 5343,
+            "limits": null,
+            "observations": null,
+            "operation": "av1.ac_score.sparse16",
+            "peak_groups": 3,
+            "plan_ns": 435223969,
+            "policy": "cuda_frontier",
+            "state": "ready",
+            "waves": 2262
+          },
+          "scratch_bytes": 1536,
+          "serial_batches": 0,
+          "stage_timing": {
+            "count": 2502,
+            "device_interval_is_overlapping": true,
+            "ns": {
+              "d2h_api": 12730971,
+              "device_interval": 1251000000,
+              "end_event_api": 4548937,
+              "h2d_api": 11212214,
+              "sentinel_api": 8174237,
+              "start_event_api": 1826242,
+              "submit_api": 4986569353,
+              "unmarshal": 69270024,
+              "validate_pack": 68639736,
+              "wait_api": 1829921
+            },
+            "scope": "compact/frontier/resident score event path; host API times include blocking and instrumentation; frame upload separately in resident_source"
+          },
+          "upload_bytes": 7347112,
+          "wall_ms": 5233.986217528582
+        },
+        "search": [],
+        "wall_ms": 10646.356237120926
+      },
+      "mode": "inline"
+    },
+    {
+      "metrics": {
+        "device": {
+          "ac": 9799,
+          "batches": 2502,
+          "buffer_transaction": {
+            "cap": 133849088,
+            "capacity_bytes": 114728,
+            "completed": 2502,
+            "failed": false,
+            "generations": 2502,
+            "peak_payload_bytes": 19056,
+            "scratch_bound": 1536,
+            "state": "retired"
+          },
+          "by_size": {
+            "16": 6629,
+            "32": 2976,
+            "64": 194
+          },
+          "cleanup_errors": [],
+          "compact_ac": 9799,
+          "compact_batches": 2502,
+          "context_destroyed": true,
+          "dc": 5880,
+          "device_bytes": 483368,
+          "device_plus_scratch": 484904,
+          "download_bytes": 5656660,
+          "frame_epoch": {
+            "active": null,
+            "admitted_frontier_groups": 5343,
+            "last_epoch": 1,
+            "published": 2
+          },
+          "frontier_ac": 9319,
+          "frontier_batches": 2262,
+          "frontier_groups": 5343,
+          "frontier_saved_launches": 3081,
+          "hardware_profile": {
+            "capabilities": [
+              "sm70"
+            ],
+            "max_threads_per_block": 1024,
+            "physical": false,
+            "schema": "hw-r2.cuda.v1",
+            "source": "test_fixture"
+          },
+          "launches": 2502,
+          "profile": "adaptive-ac-inverse",
+          "resident_source": {
+            "active": null,
+            "capacity": 368640,
+            "failed": false,
+            "groups": 5343,
+            "retired": true,
+            "source_bytes_avoided": 3025920,
+            "upload_bytes": 737280,
+            "upload_host_ns": 15058,
+            "uploads": 2
+          },
+          "score_scheduler": {
+            "candidates": 9319,
+            "child_candidates": 6690,
+            "child_groups": 3764,
+            "child_waves": 1663,
+            "cost_choices": {},
+            "dispatches": {
+              "cuda.sm70.resident_source": 2262
+            },
+            "failed": false,
+            "frontier_pack_count": 2262,
+            "groups": 5343,
+            "limits": null,
+            "observations": null,
+            "operation": "av1.ac_score.sparse16",
+            "peak_groups": 3,
+            "plan_ns": 508944449,
+            "policy": "cuda_frontier",
+            "state": "ready",
+            "waves": 2262
+          },
+          "scratch_bytes": 1536,
+          "serial_batches": 0,
+          "stage_timing": {
+            "count": 2502,
+            "device_interval_is_overlapping": true,
+            "ns": {
+              "d2h_api": 12925891,
+              "device_interval": 1251000000,
+              "end_event_api": 4541425,
+              "h2d_api": 10214420,
+              "sentinel_api": 7921743,
+              "start_event_api": 1916199,
+              "submit_api": 4538515553,
+              "unmarshal": 67398663,
+              "validate_pack": 35958297,
+              "wait_api": 1934515
+            },
+            "scope": "compact/frontier/resident score event path; host API times include blocking and instrumentation; frame upload separately in resident_source"
+          },
+          "upload_bytes": 5150176,
+          "wall_ms": 4789.708781056106
+        },
+        "search": [],
+        "wall_ms": 9984.865742735565
+      },
+      "mode": "resident"
+    }
+  ]
+}

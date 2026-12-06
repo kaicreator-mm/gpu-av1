@@ -6,7 +6,7 @@ A later wave cannot begin before the preceding wave is consumed.
 There is no generic task engine, speculative state or algorithm change.
 """
 from dataclasses import dataclass
-from resource_contract import COMPACT,FRONTIER,FULL,eligible,need,FrameEpoch
+from resource_contract import COMPACT,FRONTIER,FULL,RESIDENT,eligible,need,FrameEpoch
 from candidate_frontier import validate_wave,pack_validated
 from time import perf_counter_ns
 from scheduling_policy import cpu_limits,Limits,Observations,fingerprint
@@ -35,7 +35,8 @@ CPU=ScoreImplementation(CPU_ID,OPERATION,"cpu",(16,32,64),"reference",1,2,"host"
 CPU_PAIRED=ScoreImplementation("cpu.reference.paired_ac_score",OPERATION,"cpu",(16,32,64),"host_candidate",3,6,"host")
 GPU_COMPACT=ScoreImplementation(COMPACT.id,OPERATION,"cuda",(16,32,64),COMPACT.qualification,1,2,COMPACT.residency,COMPACT.requires)
 GPU_FRONTIER=ScoreImplementation(FRONTIER.id,OPERATION,"cuda",(16,32,64),FRONTIER.qualification,3,6,FRONTIER.residency,FRONTIER.requires)
-IMPLEMENTATIONS={v.id:v for v in (CPU,CPU_PAIRED,GPU_COMPACT,GPU_FRONTIER)}
+GPU_RESIDENT=ScoreImplementation(RESIDENT.id,OPERATION,"cuda",(16,32,64),RESIDENT.qualification,3,6,RESIDENT.residency,RESIDENT.requires)
+IMPLEMENTATIONS={v.id:v for v in (CPU,CPU_PAIRED,GPU_COMPACT,GPU_FRONTIER,GPU_RESIDENT)}
 
 @dataclass(frozen=True)
 class Dispatch:
@@ -81,9 +82,9 @@ def execution_plan(requests,policy,profile=None,limits=None):
 
 class ScoreWave:
     """Single bounded dependency-ready wave; no partial result publication."""
-    def __init__(self,policy,scan_for,validate,profile=None,limits=None,identity=None,cost_table=None):
+    def __init__(self,policy,scan_for,validate,profile=None,limits=None,identity=None,cost_table=None,resident=None):
         self.policy=policy;self.scan_for=scan_for;self.validate=validate;self.profile=profile
-        self.limits=limits;self.cost_table=cost_table;self.cost_choices={}
+        self.resident=resident;self.limits=limits;self.cost_table=cost_table;self.cost_choices={}
         self.observations=Observations(identity) if identity is not None else None
         self.state="ready";self.generation=0;self.pending=();self.next_index=0
         self.waves=0;self.groups=0;self.candidates=0;self.dispatches={};self.failed=False
@@ -102,7 +103,13 @@ class ScoreWave:
             batches=execution_plan(requests,policy,self.profile,self.limits)
             prepared=[]
             for batch in batches:
-                if batch.implementation==GPU_FRONTIER:
+                if self.resident is not None:
+                    need(batch.implementation in (GPU_FRONTIER,GPU_COMPACT),"resident policy backend")
+                    eligible(RESIDENT,self.profile,True)
+                    packed=self.resident.pack(batch.requests,self.scan_for,sum(len(r.vectors) for r in batch.requests))
+                    batch=Dispatch(GPU_RESIDENT,batch.requests,packed)
+                    self.pack_count+=1
+                elif batch.implementation==GPU_FRONTIER:
                     packed=pack_validated(batch.requests,self.scan_for,sum(len(r.vectors) for r in batch.requests))
                     batch=Dispatch(batch.implementation,batch.requests,packed)
                     self.pack_count+=1

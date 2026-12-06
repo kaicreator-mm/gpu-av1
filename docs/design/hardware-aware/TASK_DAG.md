@@ -103,3 +103,10 @@ Evidence: research/g06i/results/hw-r2-slice04.json. Resource-aware scheduling no
 ## HW-R2 slice 05 implementation progress
 
 S08: CPU actual matched ABBA calibration and measured-cost selection with conservative fallback. 32 shapes/1024 measurements, 1477 of 1632 multi-group waves covered. No paired shape qualified; preserve reference for all waves. Avoid optimizing call count in isolation. Evidence: research/g06i/results/hw-r2-slice05.json. S04 and S06 remain open; no physical CUDA evidence or S09 gate change.
+
+## HW-R2 slice 06 implementation progress
+
+- S04: partial: actual source-frame device residency consumed by existing score operation, exact crop identity and frame lifetime, one bounded reusable device buffer, 5343 resident groups and net H2D 7347112->5150176 bytes in host emulation; reference/prediction residency and async overlap pending.
+- S07: partial: scheduler dispatches resident transport variant for existing root/child batches and singletons; bounded combined allocation and scratch; existing score arithmetic, physical qualification pending.
+
+Evidence: research/g06i/results/hw-r2-slice06.json. Next S06 independent worker ownership and S09 host integration; retain scope of S04 and physical evidence. No A-stage algorithm.

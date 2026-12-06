@@ -82,6 +82,8 @@ def encode(raw,keys,native,motion,visible_geometry=None,directional=False,adapti
         reference=None if key else chain.get(i,chain.generation)
         begin=getattr(native,"begin_frame",None)
         if begin:begin(i,key,reference)
+        stage=getattr(native,"stage_source",None)
+        if stage:stage(i,src)
         if key:
             if adaptive:
                 from adaptive_partition import encode_frame

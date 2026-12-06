@@ -36,7 +36,10 @@ FRONTIER=ScoreVariant("cuda.sm70.frontier","adaptive_frontier",
     Layout("frontier-sparse16-v1",6*16+3*(8+128+8192),6*(12+4096),3,6),64,("sm70",),"host_candidate")
 FULL=ScoreVariant("cuda.sm70.inverse","inverse_blocks",
     Layout("inverse-dense-v1",2*5123*4,2*9218*4,2,2),64,("sm70",),"physical_scoped")
-SCORE_VARIANTS={v.id:v for v in (COMPACT,FRONTIER,FULL)}
+RESIDENT=ScoreVariant("cuda.sm70.resident_source","adaptive_resident",
+    Layout("resident-source-sparse16-v1",24*6+3*(8+128+4096),6*(12+4096),3,6),64,("sm70",),"host_candidate",
+    residency="frame_source_device_prediction_host")
+SCORE_VARIANTS={v.id:v for v in (COMPACT,FRONTIER,FULL,RESIDENT)}
 
 def eligible(variant,profile,explicit_candidate=False):
     need(SCORE_VARIANTS.get(variant.id)==variant,"unknown score variant")

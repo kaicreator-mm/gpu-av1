@@ -7,8 +7,8 @@ No speculative prediction, fallback, or per-candidate device allocation.
 import time,struct,os,ctypes as C
 import ac_wire as acwire
 from driver import Device,U,failure_receipt,CAP
-from resource_contract import COMPACT,FRONTIER,FULL,BufferTransaction,FrameEpoch,eligible
-from score_scheduler import ScoreWave,GPU_COMPACT,GPU_FRONTIER
+from resource_contract import COMPACT,FRONTIER,FULL,RESIDENT,BufferTransaction,FrameEpoch,eligible
+from score_scheduler import ScoreWave,GPU_COMPACT,GPU_FRONTIER,GPU_RESIDENT
 from scheduling_policy import sm70_limits,fingerprint
 from hashlib import sha256
 import inverse_cli as abi
@@ -21,7 +21,7 @@ def need(ok,msg):
 
 class AdaptiveGPU:
     def __init__(self,cubin,native):
-        self.native=native;self.d=None;self.failed=False;self.closed=False;self.transaction=None;self.wave=None;self.epoch=FrameEpoch(native.geometry[0]*native.geometry[1]*3//2,native.max_frames)
+        self.native=native;self.d=None;self.failed=False;self.closed=False;self.transaction=None;self.wave=None;self.source_frame=None;self.epoch=FrameEpoch(native.geometry[0]*native.geometry[1]*3//2,native.max_frames)
         self.metrics=dict(batches=0,ac=0,dc=0,upload_bytes=0,download_bytes=0,
                           wall_ms=0.0,compact_batches=0,compact_ac=0,serial_batches=0,by_size={16:0,32:0,64:0})
         try:
@@ -52,14 +52,26 @@ class AdaptiveGPU:
             for variant in (FULL,COMPACT):
                 eligible(variant,self.device_profile)
             if self.frontier_enabled:eligible(FRONTIER,self.device_profile,explicit_candidate=True)
-            self.transaction=BufferTransaction(self.alloc_sizes,self.scratch,CAP)
+            resident=os.environ.get("GPU_AV1_EXPERIMENTAL_RESIDENT_SOURCE","0")
+            need(resident in ("0","1") and (resident=="0" or self.frontier_enabled),"resident source requires frontier")
+            resident_bytes=0
+            if resident=="1":
+                from resident_source import SourceFrame
+                self.source_frame=SourceFrame(native.geometry)
+                resident_bytes=self.source_frame.capacity
+                self.resident_kernel=d.function("adaptive_resident")
+                eligible(RESIDENT,self.device_profile,True)
+                self.scratch=max(self.scratch,d.scratch_bound(self.resident_kernel,6,64))
+                d.guard_scratch(self.scratch,sum(self.alloc_sizes)+resident_bytes)
+            self.transaction=BufferTransaction(self.alloc_sizes,self.scratch,CAP-resident_bytes)
             resource=os.environ.get("GPU_AV1_EXPERIMENTAL_RESOURCE_POLICY","0")
             need(resource in ("0","1") and (resource=="0" or self.frontier_enabled),"resource policy requires frontier")
-            limits=sm70_limits(self.device_profile,d.scratch_bound(self.frontier_kernel,1,64),sum(self.alloc_sizes),CAP) if resource=="1" else None
+            limits=sm70_limits(self.device_profile,d.scratch_bound(self.frontier_kernel,1,64),sum(self.alloc_sizes)+resident_bytes,CAP) if resource=="1" else None
             identity=fingerprint(self.device_profile,sha256(cubin).hexdigest(),"physical_cuda_host" if self.device_profile["physical"] else "emulated_cuda_host") if resource=="1" else None
             self.wave=ScoreWave("cuda_resource" if resource=="1" else "cuda_frontier" if self.frontier_enabled else "cuda_compact",
-                                acwire.scan_for,acwire.validate_coeff,self.device_profile,limits,identity)
+                                acwire.scan_for,acwire.validate_coeff,self.device_profile,limits,identity,resident=self.source_frame)
             self.ps=d.reserve(list(self.alloc_sizes))
+            if self.source_frame is not None:self.source_ptr=d.reserve([resident_bytes])[0]
             # The prepared Driver transaction has host-emulated evidence.
             # Keep the physically qualified event path as default until
             # an actual V100 A/B succeeds.
@@ -87,8 +99,17 @@ class AdaptiveGPU:
         need(not self.closed and not self.failed and self.transaction.state=="ready" and self.wave.state=="ready","frame begin unavailable")
         self.epoch.begin(index,key,reference)
 
+    def stage_source(self,index,pixels):
+        if self.source_frame is None:return
+        try:
+            need(not self.closed and not self.failed and self.epoch.active is not None and self.epoch.active[0]==index and self.transaction.state=="ready" and self.wave.state=="ready","resident source stage state")
+            self.source_frame.begin(index,pixels,lambda raw:self.d.upload(self.source_ptr,raw))
+        except BaseException:
+            self.failed=True;self.transaction.poison();raise
+
     def publish_frame(self,index,pixels):
         need(not self.closed and not self.failed and self.transaction.state=="ready" and self.wave.state=="ready","frame publish unavailable")
+        if self.source_frame is not None:self.source_frame.finish(index)
         self.epoch.publish(index,pixels)
 
     def candidates(self,descriptors):
@@ -198,7 +219,7 @@ class AdaptiveGPU:
             if self.transaction is not None:self.transaction.poison()
             raise
 
-    def _timed_event(self,kernel,count,raw,length):
+    def _timed_event(self,kernel,count,raw,length,extra=()):
         # Consecutive host intervals; device event time overlaps host
         # submit/wait and is not an additional wall-time component.
         d=self.d
@@ -209,7 +230,7 @@ class AdaptiveGPU:
         timed("h2d_api",d.upload,self.ps[0],raw)
         timed("sentinel_api",d.memset,self.ps[1],255,length)
         timed("start_event_api",d.record,self.start_event,self.stream)
-        timed("submit_api",d.invoke,kernel,count,64,[*self.ps,U(count)],self.stream)
+        timed("submit_api",d.invoke,kernel,count,64,[*self.ps,U(count),*extra],self.stream)
         timed("end_event_api",d.record,self.done,self.stream)
         timed("wait_api",d.event_sync,self.done)
         elapsed=C.c_float();d.elapsed(C.byref(elapsed),self.start_event,self.done)
@@ -221,8 +242,8 @@ class AdaptiveGPU:
         if batch.implementation==GPU_COMPACT:
             r=batch.requests[0]
             return (self.score_candidates(r.size,r.src,r.pred,list(r.vectors),r.ordinal),)
-        need(batch.implementation==GPU_FRONTIER,"CUDA execution plan")
-        return self._score_frontier(batch.requests,batch.packed)
+        need(batch.implementation in (GPU_FRONTIER,GPU_RESIDENT),"CUDA execution plan")
+        return self._score_frontier(batch.requests,batch.packed,batch.implementation==GPU_RESIDENT)
 
     def submit_score_wave(self,requests):
         need(not self.closed and not self.failed,"score scheduler unavailable")
@@ -244,7 +265,7 @@ class AdaptiveGPU:
         token=self.submit_score_wave(requests)
         return tuple(self.consume_score_wave(token,r) for r in requests)
 
-    def _score_frontier(self,requests,packed):
+    def _score_frontier(self,requests,packed,resident=False):
         need(self.frontier_enabled and not self.closed and not self.failed,"frontier unavailable")
         try:
             need(all(r.qindex==self.qindex and r.ordinal<self.native.max_frames*self.native.blocks_per_frame for r in requests),"frontier quantizer/ordinal")
@@ -254,18 +275,21 @@ class AdaptiveGPU:
             raw,length,tickets=packed
             first=tuple(t.request for t in tickets if t.local==0)
             need(len(first)==len(requests) and all(a is b for a,b in zip(first,requests)),"prepared frontier identity")
-            if len(requests)==1:
+            if len(requests)==1 and not resident:
                 r=requests[0]
                 return (self.score_candidates(r.size,r.src,r.pred,list(r.vectors),r.ordinal),)
             d=self.d;t=time.perf_counter();count=len(tickets)
             if measured:self.stage_ns["validate_pack"]+=time.perf_counter_ns()-stamp
-            token=self.transaction.begin(FRONTIER,raw,length,len(requests),count)
+            variant=RESIDENT if resident else FRONTIER
+            kernel=self.resident_kernel if resident else self.frontier_kernel
+            extra=(self.source_ptr,) if resident else ()
+            token=self.transaction.begin(variant,raw,length,len(requests),count)
             if measured:
-                data=self._timed_event(self.frontier_kernel,count,raw,length)
+                data=self._timed_event(kernel,count,raw,length,extra)
                 stamp=time.perf_counter_ns()
             else:
                 d.upload(self.ps[0],raw);d.memset(self.ps[1],255,length)
-                d.invoke(self.frontier_kernel,count,64,[*self.ps,U(count)],self.stream)
+                d.invoke(kernel,count,64,[*self.ps,U(count),*extra],self.stream)
                 d.record(self.done,self.stream);d.event_sync(self.done)
                 data=d.download(self.ps[1],length)
             need(len(data)==length,"frontier output ABI")
@@ -290,6 +314,7 @@ class AdaptiveGPU:
                 self.stage_count+=1
             self.transaction.complete(token,data)
             m=self.metrics;m["batches"]+=1;m["ac"]+=count;m["compact_batches"]+=1;m["compact_ac"]+=count
+            if resident:self.source_frame.completed(requests)
             m["frontier_batches"]+=1;m["frontier_groups"]+=len(requests);m["frontier_ac"]+=count;m["frontier_saved_launches"]+=len(requests)-1
             m["upload_bytes"]+=len(raw);m["download_bytes"]+=length;m["wall_ms"]+=(time.perf_counter()-t)*1000
             return tuple(out)
@@ -308,6 +333,9 @@ class AdaptiveGPU:
             except BaseException as exc:errors.append(str(exc))
             if not d.context_destroyed:errors.append("context destruction unconfirmed")
         if self.transaction is not None:self.transaction.retire(d is not None and d.context_destroyed)
+        if self.source_frame is not None:
+            self.source_frame.failed|=self.failed
+            self.source_frame.retire(d is not None and d.context_destroyed)
         if primary is not None:
             if d is None and hasattr(primary,"failure_receipt"):raise primary
             raise failure_receipt(primary,"adaptive_gpu",errors,quarantined=d is not None and not d.context_destroyed)
@@ -316,8 +344,11 @@ class AdaptiveGPU:
         if errors or self.failed:raise RuntimeError("adaptive GPU session failed: "+repr(errors))
         if self.stage_ns is not None:
             self.metrics["stage_timing"]=dict(count=self.stage_count,ns=self.stage_ns,
-                device_interval_is_overlapping=True,scope="compact/frontier event path; host API times include blocking and instrumentation")
-        return dict(profile="adaptive-ac-inverse",**self.metrics,hardware_profile=self.device_profile,
-                    buffer_transaction=self.transaction.report(),frame_epoch=self.epoch.report(),score_scheduler=self.wave.report(),device_bytes=sum(self.alloc_sizes),
-                    scratch_bytes=self.scratch,device_plus_scratch=sum(self.alloc_sizes)+self.scratch,
+                device_interval_is_overlapping=True,scope="compact/frontier/resident score event path; host API times include blocking and instrumentation; frame upload separately in resident_source")
+        resident=self.source_frame.report() if self.source_frame is not None else None
+        if resident:self.metrics["upload_bytes"]+=resident["upload_bytes"]
+        allocated=sum(self.alloc_sizes)+(resident["capacity"] if resident else 0)
+        return dict(profile="adaptive-ac-inverse",**self.metrics,resident_source=resident,hardware_profile=self.device_profile,
+                    buffer_transaction=self.transaction.report(),frame_epoch=self.epoch.report(),score_scheduler=self.wave.report(),device_bytes=allocated,
+                    scratch_bytes=self.scratch,device_plus_scratch=allocated+self.scratch,
                     launches=d.launches,context_destroyed=d.context_destroyed,cleanup_errors=errors)

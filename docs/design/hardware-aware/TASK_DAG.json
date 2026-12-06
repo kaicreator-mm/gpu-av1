@@ -26,12 +26,12 @@
   "next_execution": {
     "stage": "S",
     "priority": [
-      "S04",
       "S06",
-      "S07",
+      "S04",
+      "S08",
       "S09"
     ],
-    "instruction": "Implement actual consumer of resident data with bounded ownership/epoch, avoid unused frame uploads; develop independent CPU worker ownership under resource limits and physical-capability validation; integrate S-stage host closure. Do not repeat disproven CPU pair promotion without new evidence. S08 physical CUDA cost and S09 physical remain open."
+    "instruction": "Implement independent CPU worker ownership and bounded parallel dispatch using existing algorithms; qualify actual worker resource policy and integrate S-stage host acceptance. Extend residency/overlap only with real consumer and actual benefit; avoid unused reference upload. Recalibrate changed-source CPU cost table if needed. Physical S09 remains mandatory; no A-stage algorithm before S09 host pass."
   },
   "tasks": [
     {
@@ -79,7 +79,7 @@
       "status": "in_progress",
       "inherited": "Existing compact transport, bounded buffers and G05 lifecycle",
       "acceptance": "Typed layouts and ownership/epoch rules for host/device inputs and resident reference data, bounded allocation/scratch/queue, completion and cleanup; exercise actual paths using existing algorithms.",
-      "progress": "partial: existing bounded pair buffers and immutable group prediction reused for paired Native descriptors; resident frame ownership and asynchronous lifetime still pending"
+      "progress": "partial: actual source-frame device residency consumed by existing score operation, exact crop identity and frame lifetime, one bounded reusable device buffer, 5343 resident groups and net H2D 7347112->5150176 bytes in host emulation; reference/prediction residency and async overlap pending"
     },
     {
       "id": "S05",
@@ -116,7 +116,7 @@
       "status": "in_progress",
       "inherited": "HW07 frontier 980 fewer emulated requests; existing compact and prepared Driver paths",
       "acceptance": "Select eligible existing kernels and launch/batch/residency policy using actual bounds, preserve dependencies and resource caps; protocol/compile tests, idle physical comparison required.",
-      "progress": "partial: opt-in SM70 block/candidate limit based on known SM/Warp/thread/scratch resources; conservative single-group unknown policy; actual fixture split 1/2/3 dispatches; full emulated 2502 launches, physical qualification pending"
+      "progress": "partial: scheduler dispatches resident transport variant for existing root/child batches and singletons; bounded combined allocation and scratch; existing score arithmetic, physical qualification pending"
     },
     {
       "id": "S08",
@@ -237,5 +237,5 @@
       "acceptance": "Usable FFmpeg integration, resource and failure behavior, actual end-to-end delivery evidence and cumulative acceptance."
     }
   ],
-  "latest_receipt": "research/g06i/results/hw-r2-slice05.json"
+  "latest_receipt": "research/g06i/results/hw-r2-slice06.json"
 }

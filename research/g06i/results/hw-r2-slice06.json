@@ -1,0 +1,72 @@
+{
+  "affected_regression_units": 97,
+  "artifacts": {
+    "report.json": "13a3c06d6bd460c1397e0d47e16c23d6311bf4b30392fe06ff226477ab17cfbf",
+    "resident.ivf": "a5e7ac75a4a2a443324074fc28f6e29c34987c06be8ba8a78a2afe30c9ba5bb8"
+  },
+  "base": "538a9d21d66f4808719a28e73767025acd06508c",
+  "cumulative_units": 168,
+  "dispatch": {
+    "all_ac": 9799,
+    "allocated_after": 483368,
+    "allocated_before": 114728,
+    "download": 5656660,
+    "launches": 2502,
+    "net_saved": 2196936,
+    "resident_ac": 9319,
+    "upload_after": 5150176,
+    "upload_before": 7347112
+  },
+  "fresh_dual_decoder_exact": true,
+  "ivf_sha256": "a5e7ac75a4a2a443324074fc28f6e29c34987c06be8ba8a78a2afe30c9ba5bb8",
+  "jobs": {
+    "build": "job_01M951VX6400QJ8S87TFEK8BTZ",
+    "final_units_smoke": "job_01M9521XE8000PBC2HDYJTQTY2",
+    "initial_units_smoke": "job_01M951Y8RN0053MVWFWWTSVBGM",
+    "regression": "job_01M951Z70Z00NQPC4HPYGNDJXT"
+  },
+  "ledger_sha256": "fb08f4a2f2e6becafa6092671b1a72c6ee70c61ed27ab38c76f18af1ff952170",
+  "limits": [
+    "Only source-frame residency for scheduled root/child score operations; predictions and reference frames remain host data and direct dependent path remains inline",
+    "Host exact crop identity validation adds CPU work; transfer reduction is actual protocol accounting, not physical performance",
+    "Synchronous upload and reuse; no asynchronous frame lifetime or overlap claimed; stage event times synthetic in emulation",
+    "SM70 transport entry uses same integer math; offline compile is not physical qualification; --resident physical harness syntax checked only",
+    "CPU cost tables bind changed scheduler sources and need recalibration before reuse; no new algorithm, multiworker or S09 pass"
+  ],
+  "native_compile": true,
+  "new_units": 6,
+  "physical_cuda": false,
+  "ptx": {
+    "arch": "sm70",
+    "bytes": 988678,
+    "entries": 12,
+    "sha256": "31d62a3d39a71428fc8113f3a582eb76ec07cdbeb507a8d1041523980de47a41"
+  },
+  "recon_sha256": "e674c40a4be8837eeec1525e7e85a54113f0dfa7f7539e1d41ff82a0bb96cdb2",
+  "revision": "HW-R2",
+  "scope": "S04 source-frame resident transport consumed by existing integer score algorithm; bounded frame/region identity and lifecycle",
+  "slice": "06",
+  "source_residency": {
+    "active": null,
+    "capacity": 368640,
+    "failed": false,
+    "groups": 5343,
+    "retired": true,
+    "source_bytes_avoided": 3025920,
+    "upload_bytes": 737280,
+    "upload_host_ns": 15058,
+    "uploads": 2
+  },
+  "source_sha256": {
+    "research/g06g/native/resident_source.py": "1ad2543515ade51e7d51d59ad6da9bb41d26770175367d1f829164e523f24336",
+    "research/g06g/native/resource_contract.py": "fb5ff144b6e2302fb36057b71126c25fd0661b1db6e2a6f5f1618fdae4be8fff",
+    "research/g06g/native/score_scheduler.py": "63bb815ac90948c65aac7bddc9ba5487fd0228b4bbc34845a98d34da6960d568",
+    "research/g06i/adaptive_gpu.py": "0ea2f3c197871bf510b1cfb94a6e7d953ca451786c62e6a26cca26130f4c3aed",
+    "research/g06i/batch/adaptive_score.cu": "237af543922c765c2a9ae907b8aa505a776de361f4c86f4afd5229ca7a378694",
+    "research/g06i/codec_aligned.py": "9ed041c28bb841486a73571098aea87e7dbb083030ee7ec2be8ce07ee6833af9",
+    "research/g06i/compile_ptx.py": "4abde0099b8f06ce83c1597ea3a0a9da0884ad9506ca3063de658871570fcb98",
+    "research/g06i/physical_frontier_check.py": "0d4bdad28f8562010020c104a692d040513a418ad9510929c6789dd2441c56a2",
+    "research/g06i/test_resident_source.py": "283ec95c3b3230244de460c07d9d6922c5d955b98df804b00f58e57a9a7de463"
+  },
+  "syntax": true
+}

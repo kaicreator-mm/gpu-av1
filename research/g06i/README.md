@@ -781,3 +781,34 @@ negative result: fewer native invocations alone do not justify policy
 promotion. Evidence is host/workload scoped, not end-to-end speed.
 No new algorithms, device-resident frames, multiworker execution,
 physical GPU cost evidence or S09 pass.
+
+#### HW-R2 slice 06: source-frame resident score transport
+
+GPU_AV1_EXPERIMENTAL_RESIDENT_SOURCE=1 with
+GPU_AV1_EXPERIMENTAL_FRONTIER=1 enables actual source residency
+for the existing scheduled root/child score operation. It uploads
+one exact YUV420 source frame per active epoch to a bounded reusable
+buffer. Each descriptor contains a checked source offset and stride,
+candidate coefficients and host prediction bytes. The CUDA
+adaptive_resident transport entry uses the same score_group integer
+math as compact/frontier. Host source crop identity is checked
+against the immutable request. Frame publication invalidates the
+source epoch; failure poisons reuse, context destruction retires it.
+Direct dependent score operations still use inline input. No unused
+reference uploads or new prediction/transform algorithm.
+
+    taskset -c 0 python3 research/g06i/test_resident_source.py --native /path/native.so
+    taskset -c 0 python3 research/g06i/test_resident_source.py --native /path/native.so --motion /path/motion.so --out /path/fresh --bin-dir /path/pinned-decoders
+
+Full CPU/inline/resident host-emulated 640x384 Q160 I/P parity and
+fresh pinned dual decoder exact. Two source uploads (737280 B),
+5343 groups/9319 AC use resident source. 3025920 B duplicate source
+avoided. H2D including frame uploads and metadata 7347112 -> 5150176 B,
+D2H 5656660 B unchanged, 2502 requests/9799 AC unchanged. Device
+allocation 114728 -> 483368 B. Frame upload host time recorded
+separately from score transaction stages; emulated events synthetic.
+No physical performance claim. Six new and 97 regression units;
+SM70 offline compile 12 entries. Prior cost tables whose source hashes
+change must be recalibrated. No async overlap, reference residency,
+multiworker or S09 pass. Idle V100 physical ABBA and separate timing:
+physical_frontier_check.py /path/fresh --resident (syntax checked only).
