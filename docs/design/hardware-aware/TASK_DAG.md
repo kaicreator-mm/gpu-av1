@@ -264,3 +264,7 @@ Implemented full visible current/reference bounds, integer NEWMV interior and bo
 ## HW-R2 slice 39: native inter TX16 edge tree
 
 Implemented visible-row sign weights for native inter TX64/32/16 tree, existing key TX32 unchanged. Actual same real q208 two-frame CPU exact dual decoders and developer parser; 152 luma TX16 leaves including 12 bottom and 6 last partial grid row. Payload1320240 vs1280640bps, PSNR25.045425 vs25.022968dB, no general RD gain. 42 tests pass. GPU occupied both probes, no physical native NEWMV/TX16 run; no defaults changed. Receipt `research/g06i/results/hw-r2-slice39.json`. Method: weight visible 4x4 sign contexts, verify unchanged key and actual partial-row tree, measure rate and quality together, no performance claim from CPU contention.
+
+## HW-R2 slice 40: native half-pel and physical backlog
+
+Implemented visible-domain half-pel candidate/seed legality and actual 1080/540-row C++ and scalar prediction clamping. Real q208 CPU exact dual decoders/parser, 210 nonzero/174 fractional-luma leaves; payload1263120bps/PSNR24.883247dB vs integer1252800bps/24.862559dB. 38 tests pass including poisoned padding/invalid seed. V100 initially occupied then idle: actual integer NEWMV, TX16, half-pel 3x2 frames exact archived CPU IVF/recon and dual decoders; 106960 compact AC/62987 launches, 180784B bound each, all retired. CPU motion search/interpolation remain delegated. Prioritize actual native launch reduction and longer multi-P chains; no general RD, default or timing promotion. Receipt `research/g06i/results/hw-r2-slice40.json`.
