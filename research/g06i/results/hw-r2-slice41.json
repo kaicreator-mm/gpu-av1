@@ -1,0 +1,95 @@
+{
+  "actual_gpu_ac": 266120,
+  "actual_gpu_encodes": 4,
+  "actual_gpu_frames": 8,
+  "actual_launches": 110718,
+  "artifacts": {
+    "hw-r2-slice41-physical/tx16-abba/SHA256SUMS": "e6c97b7a9ab55fff3e28f57745315ff2ef9f2edaa03b19bdc8d3743ac5a17234",
+    "hw-r2-slice41-physical/tx16-abba/output.ivf": "18dc85b47e6ccd67bc2de1f3106934c9cd2804e6f3d6ff24e3e5e620174d1f98",
+    "hw-r2-slice41-physical/tx16-abba/report.json": "646422047ddf367a6c41035788c4ee58e2e7ecadc9ff04c1f3e227fd515ca646"
+  },
+  "comparison": {
+    "both_candidate_runs_faster": true,
+    "launch_reduction_pct": 50.29206555249067,
+    "reference_receipt_sha256": "ab2128769742ac9219956cdf887b818ec3022bef93780dc3474069f2e92809af",
+    "report_path": "hw-r2-slice41-physical/tx16-abba/report.json",
+    "report_sha256": "646422047ddf367a6c41035788c4ee58e2e7ecadc9ff04c1f3e227fd515ca646",
+    "speedup": 1.0614132633913445,
+    "stats": {
+      "candidate": {
+        "ac": 66530,
+        "child_candidates": 51171,
+        "child_waves": 12284,
+        "dc": 48780,
+        "device_plus_scratch": 312896,
+        "launches": 18381,
+        "median_ms": 16428.209514997434,
+        "native_ac": 0,
+        "projections": 48780,
+        "wall_ms": [
+          16514.99908400001,
+          16341.419945994858
+        ]
+      },
+      "reference": {
+        "ac": 66530,
+        "child_candidates": 0,
+        "child_waves": 0,
+        "dc": 48780,
+        "device_plus_scratch": 180784,
+        "launches": 36978,
+        "median_ms": 17437.11947299016,
+        "native_ac": 0,
+        "projections": 48780,
+        "wall_ms": [
+          17115.458048996516,
+          17758.780896983808
+        ]
+      }
+    },
+    "wall_reduction_pct": 5.785989822203796
+  },
+  "first_abba_abort": {
+    "excluded_from_complete_comparison": true,
+    "launches": 36978,
+    "reason": "strict idle guard refused second arm: 3MiB,10% utilization,no compute apps; no partial output published",
+    "reference_arm_completed": true,
+    "wall_ms": 17142.108654981712
+  },
+  "jobs": {
+    "abba": "job_01M96D13DF00GC9YBM1KZCZYN3",
+    "code_commit": "job_01M96CW91900Y2ZH8NCF6AGQGF",
+    "deployment": "job_01M96CWX1N0043NNSQJAWQ4XH8",
+    "first_abba_aborted": "job_01M96CXSZG005QWD2KD1RSXTNN",
+    "idle_fix": "job_01M96D05KW00YEEMZMPAT3EBYJ",
+    "initial_probe": "job_01M96CPDT600QGWV568S18JPB1",
+    "regressions": "job_01M96CYWPQ00F5TDHFTWAVD4FK",
+    "transfer": "job_01M96D43DE00VNJX11JDMCKERK"
+  },
+  "limits": [
+    "Single native real 2-frame q208 TX16 workload; root+child combined policy vs compact, no root-only attribution or extrapolation.",
+    "No RD change: same candidate set, exact ledger/IVF/recon, fresh dual decoders. Median wall gain observed only in this ABBA.",
+    "Default unchanged; only explicit root/child configuration admitted. Native small-score/resident/filter and other experimental combinations remain excluded.",
+    "CPU projections/DC unchanged (48780 each), motion search and decisions remain CPU. Further profiling needed before claiming precise bottleneck attribution.",
+    "First combined tool call rejected by execution service, no action; first actual ABBA aborted by strict idle guard after one reference. Reused existing bounded idle confirmation without changing thresholds; successful complete ABBA separate.",
+    "Combined longer real multi-P GPU and native libavcodec remain."
+  ],
+  "method": "Reuse bounded root/child numerical waves without changing entropy dependency order. Compare same-host exact native TX16 on pinned source/build/archived CPU input using ABBA, all arms zero native AC fallback, check resources and retire. Record launch and wall reduction separately; keep failed/incomplete ABBA out of performance estimate.",
+  "physical_acceptance": "partial",
+  "plan_check": true,
+  "promotion": false,
+  "revision": "HW-R2",
+  "slice": 41,
+  "source": {
+    "head": "6c5cf467e90e415a921ed54851d7d7653f699fe6",
+    "tree": "750038e1c533081d4accb78b2804d0147a4b6916"
+  },
+  "task": "I02",
+  "tests": {
+    "adaptive_gpu_emulated": 6,
+    "child": 5,
+    "edge": 11,
+    "frontier": 7,
+    "score_scheduler": 7
+  }
+}
