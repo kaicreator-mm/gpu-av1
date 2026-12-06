@@ -750,3 +750,34 @@ launches for fixture SM counts 80/4/2. Both resource arms record
 was slower in the shared host run; no speed claim from these
 confounded timings. No new kernels, physical GPU execution, device
 frame residency or S09 acceptance. Seven new, 86 regression tests.
+
+#### HW-R2 slice 05: measured CPU scheduling cost selection
+
+The opt-in scheduled CPU resource policy can consume a calibrated
+table via GPU_AV1_CPU_COST_TABLE=/path/cost-table.json together with
+GPU_AV1_EXPERIMENTAL_CPU_SCHEDULER=1 and
+GPU_AV1_EXPERIMENTAL_RESOURCE_POLICY=1. Use child waves for the
+calibration workload. The table binds CPU model, profile, binary and
+relevant source hashes, geometry, quantizer, SSE variant, Python/OS
+and OpenMP configuration. Stale, foreign, missing or insufficient
+measurements select reference; errors after dispatch remain fail closed.
+This is CPU-only; emulated CUDA observations cannot qualify a policy.
+
+    taskset -c 0 python3 research/g06i/test_cost_policy.py --native /path/native.so
+    taskset -c 0 python3 research/g06i/test_cost_policy.py --native /path/native.so --motion /path/motion.so --out /path/fresh --bin-dir /path/pinned-decoders
+
+Capture actual codec waves, four distinct coefficient/pixel snapshots
+per size/count shape, two ABBA sequences per snapshot, compare exact
+results, measure complete wave execution and consumption using process
+time. Require at least eight matched samples, reference median >
+1.10*paired median and paired wins in >=75% of samples. Initial
+exact nonzero-count classes were overpartitioned (8 calibrated
+classes/64 covered waves). Final size/count classes cover 1477 of
+1632 multi-group waves, 32 classes, 1024 measurements. No class
+qualified pairing; reference chosen for all 2262 waves (1477 no
+measured advantage, 155 unknown cost, 630 singleton). Exact ledger,
+IVF and reconstruction, fresh pinned libaom/dav1d. This is a useful
+negative result: fewer native invocations alone do not justify policy
+promotion. Evidence is host/workload scoped, not end-to-end speed.
+No new algorithms, device-resident frames, multiworker execution,
+physical GPU cost evidence or S09 pass.

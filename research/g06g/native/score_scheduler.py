@@ -13,6 +13,7 @@ from scheduling_policy import cpu_limits,Limits,Observations,fingerprint
 from dataclasses import asdict
 from hashlib import sha256
 from pathlib import Path
+from cost_policy import CostTable,identity as cost_identity
 
 OPERATION="av1.ac_score.sparse16"
 CPU_ID="cpu.reference.ac_score"
@@ -80,9 +81,10 @@ def execution_plan(requests,policy,profile=None,limits=None):
 
 class ScoreWave:
     """Single bounded dependency-ready wave; no partial result publication."""
-    def __init__(self,policy,scan_for,validate,profile=None,limits=None,identity=None):
+    def __init__(self,policy,scan_for,validate,profile=None,limits=None,identity=None,cost_table=None):
         self.policy=policy;self.scan_for=scan_for;self.validate=validate;self.profile=profile
-        self.limits=limits;self.observations=Observations(identity) if identity is not None else None
+        self.limits=limits;self.cost_table=cost_table;self.cost_choices={}
+        self.observations=Observations(identity) if identity is not None else None
         self.state="ready";self.generation=0;self.pending=();self.next_index=0
         self.waves=0;self.groups=0;self.candidates=0;self.dispatches={};self.failed=False
         self.peak_groups=0;self.child_waves=0;self.child_groups=0;self.child_candidates=0;self.pack_count=0;self.plan_ns=0
@@ -92,7 +94,12 @@ class ScoreWave:
             # Validate immutable inputs and exact resource contract before any work.
             start=perf_counter_ns()
             validate_wave(requests,self.scan_for,self.validate)
-            batches=execution_plan(requests,self.policy,self.profile,self.limits)
+            policy=self.policy
+            if policy=="cpu_measured":
+                need(self.cost_table is not None,"missing cost selector")
+                policy,reason=self.cost_table.choose(requests,self.limits)
+                k=policy+":"+reason;self.cost_choices[k]=self.cost_choices.get(k,0)+1
+            batches=execution_plan(requests,policy,self.profile,self.limits)
             prepared=[]
             for batch in batches:
                 if batch.implementation==GPU_FRONTIER:
@@ -148,7 +155,7 @@ class ScoreWave:
                     dispatches=self.dispatches.copy(),peak_groups=self.peak_groups,
                     failed=self.failed,child_waves=self.child_waves,child_groups=self.child_groups,
                     child_candidates=self.child_candidates,frontier_pack_count=self.pack_count,plan_ns=self.plan_ns,
-                    limits=asdict(self.limits) if self.limits else None,
+                    limits=asdict(self.limits) if self.limits else None,cost_choices=self.cost_choices.copy(),
                     observations=self.observations.report() if self.observations is not None else None)
 
 class ScheduledCPU:
@@ -167,7 +174,15 @@ class ScheduledCPU:
         self.scheduled_native_calls=0
         limits=cpu_limits(native.hw_profile,(len(native.input)+len(native.output))//2) if resource=="1" else None
         identity=fingerprint(native.hw_profile.report(),sha256(Path(native.lib._name).read_bytes()).hexdigest(),"real_cpu_host") if resource=="1" else None
-        self.wave=ScoreWave("cpu_paired" if resource=="1" else "cpu_reference",ac.scan_for,ac.validate_coeff,limits=limits,identity=identity)
+        path=os.environ.get("GPU_AV1_CPU_COST_TABLE")
+        need(path is None or resource=="1","cost table requires resource policy")
+        table=None
+        if path is not None:
+            import json
+            p=Path(path)
+            need(p.stat().st_size<=1024*1024,"cost table size")
+            table=CostTable(json.loads(p.read_text()),cost_identity(native))
+        self.wave=ScoreWave("cpu_measured" if table is not None else "cpu_paired" if resource=="1" else "cpu_reference",ac.scan_for,ac.validate_coeff,limits=limits,identity=identity,cost_table=table)
     def __getattr__(self,name):return getattr(self.native,name)
     def begin_frame(self,index,key,reference):
         need(self.wave.state=="ready","CPU frame begin blocked");self.epoch.begin(index,key,reference)

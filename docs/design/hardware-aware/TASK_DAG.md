@@ -99,3 +99,7 @@ Evidence: research/g06i/results/hw-r2-slice03.json. Next prioritize S04 residenc
 - S08: partial: bounded workload-shape host elapsed observations, profile/artifact/runtime identity, 74 buckets/2262 dispatches per CPU and emulated CUDA resource arm; emulation labeled, no cost-driven automatic selection or calibrated device evidence.
 
 Evidence: research/g06i/results/hw-r2-slice04.json. Resource-aware scheduling now consumes existing CPU/CUDA operations; no calibrated performance claim. S04 device residency and S08 measured-cost selection remain open. Next implement these directly, then S09 host closure. No new algorithms before S09 host pass.
+
+## HW-R2 slice 05 implementation progress
+
+S08: CPU actual matched ABBA calibration and measured-cost selection with conservative fallback. 32 shapes/1024 measurements, 1477 of 1632 multi-group waves covered. No paired shape qualified; preserve reference for all waves. Avoid optimizing call count in isolation. Evidence: research/g06i/results/hw-r2-slice05.json. S04 and S06 remain open; no physical CUDA evidence or S09 gate change.

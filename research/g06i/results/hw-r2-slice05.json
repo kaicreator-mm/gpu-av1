@@ -1,0 +1,67 @@
+{
+  "affected_regression_units": 93,
+  "artifacts": {
+    "cost-table.json": "e89c0dc4ddbd430a1738ad0df5b7b7ab53c99c35102bdf58e8c90959b78a91d2",
+    "initial-cost-table.json": "d4849e7de8aa658eb097c4e275f8c22f7bba8b7ea15ee8c56d84ed180f20c0f0",
+    "measured.ivf": "a5e7ac75a4a2a443324074fc28f6e29c34987c06be8ba8a78a2afe30c9ba5bb8",
+    "report.json": "5b17d4039e7e71dd494f7c6a889cfda59cc0f6ea8269104e5cd4811ea4d5fc30"
+  },
+  "base": "3cc917ca7a2adcf37b21ccafb8e582515156c566",
+  "calibration": {
+    "choices": {
+      "cpu_reference:missing_workload_cost": 155,
+      "cpu_reference:no_measured_advantage": 1477,
+      "cpu_reference:singleton_reference": 630
+    },
+    "final_covered_waves": 1477,
+    "final_shapes": 32,
+    "initial_covered_waves": 64,
+    "initial_shapes": 8,
+    "matched_samples_per_arm_per_shape": 16,
+    "multi_group_waves": 1632,
+    "paired_shapes_qualified": 0,
+    "reference_over_paired_median_ratio": {
+      "max": 1.1012738128483588,
+      "median": 1.0135557938102127,
+      "min": 0.9444731205615712
+    },
+    "singleton_waves": 630,
+    "total_measurements": 1024
+  },
+  "cumulative_units": 162,
+  "fresh_dual_decoder_exact": true,
+  "ivf_sha256": "a5e7ac75a4a2a443324074fc28f6e29c34987c06be8ba8a78a2afe30c9ba5bb8",
+  "jobs": {
+    "build": "job_01M951ATM500CNQ46H14MWTVKW",
+    "final_calibration": "job_01M951F5QK00HBX2Z6055KJ3WS",
+    "initial_calibration": "job_01M951CKAW0077FA8EH5YKAC9R",
+    "regression": "job_01M951DRC200RMZN4J58JDE687"
+  },
+  "ledger_sha256": "fb08f4a2f2e6becafa6092671b1a72c6ee70c61ed27ab38c76f18af1ff952170",
+  "limits": [
+    "Only one host, one fixture, one quantizer and existing scalar byte SSE; process-time wave calibration, not overall throughput or a universal policy",
+    "Identity binds CPU/profile/native binary/source hashes/runtime/quantizer/geometry/SSE/OMP; exact compiler and CUDA driver provenance and physical GPU cost table remain pending",
+    "No paired shape met both margin and consistency gates; actual selector retained reference for all 2262 waves; positive dispatch tested with synthetic cost fixture only",
+    "First calibration overpartitioned exact coefficient-count shapes; final size/count classes improve coverage but do not guarantee content-independent costs",
+    "No device frame residency or multicore execution; no V100 access, new hardware-specific algorithm, or S09 acceptance"
+  ],
+  "native_compile": true,
+  "new_units": 4,
+  "physical_cuda": false,
+  "ptx": {
+    "arch": "sm70",
+    "bytes": 806973,
+    "entries": 11,
+    "sha256": "d1c20f67805ab4b4909607e2e43bda7633ccc145857a1e2555bd6b7de847f7d0"
+  },
+  "recon_sha256": "e674c40a4be8837eeec1525e7e85a54113f0dfa7f7539e1d41ff82a0bb96cdb2",
+  "revision": "HW-R2",
+  "scope": "S08 actual matched CPU process-time calibration and conservative measured-cost scheduling",
+  "slice": "05",
+  "source_sha256": {
+    "research/g06g/native/cost_policy.py": "81cb6ce7f33e997644a33366136fe06213509a4f4e3c5767ffc4ec446a6276c4",
+    "research/g06g/native/score_scheduler.py": "cd2cc5d97e48bc8beb0cfedb804918bdcbe0f1dc97306dc914f610df2d5a927c",
+    "research/g06i/test_cost_policy.py": "386f931ce1f4e03f419467e6b235e35ac83b60e9622112075d33cb4837a6f946"
+  },
+  "syntax": true
+}

@@ -27,11 +27,11 @@
     "stage": "S",
     "priority": [
       "S04",
-      "S08",
       "S06",
-      "S07"
+      "S07",
+      "S09"
     ],
-    "instruction": "Complete bounded residency using existing operations, add calibrated exact-scope cost comparison and conservative unknown/stale selection with real CPU observations; then worker ownership/SM70 resource validation and S09 host integration. Keep physical gate and no-new-algorithms rule."
+    "instruction": "Implement actual consumer of resident data with bounded ownership/epoch, avoid unused frame uploads; develop independent CPU worker ownership under resource limits and physical-capability validation; integrate S-stage host closure. Do not repeat disproven CPU pair promotion without new evidence. S08 physical CUDA cost and S09 physical remain open."
   },
   "tasks": [
     {
@@ -129,7 +129,7 @@
       "status": "in_progress",
       "inherited": "HW01 stage hooks; historical timings and local SSE benchmark",
       "acceptance": "Versioned stage/workload evidence and cost-based planning on measured inputs, explicit unknown/stale policy; overlap-aware accounting; actual CPU and idle V100 A/B with separate instrumented runs.",
-      "progress": "partial: bounded workload-shape host elapsed observations, profile/artifact/runtime identity, 74 buckets/2262 dispatches per CPU and emulated CUDA resource arm; emulation labeled, no cost-driven automatic selection or calibrated device evidence"
+      "progress": "CPU actual matched ABBA calibration and opt-in measured-cost selector with identity/shape/margin/sample guards; 32 classes/1024 process-time observations/1477 covered waves, no paired class qualified; reference selected all 2262 waves. Physical GPU cost/critical path model and wider workload qualification pending"
     },
     {
       "id": "S09",
@@ -237,5 +237,5 @@
       "acceptance": "Usable FFmpeg integration, resource and failure behavior, actual end-to-end delivery evidence and cumulative acceptance."
     }
   ],
-  "latest_receipt": "research/g06i/results/hw-r2-slice04.json"
+  "latest_receipt": "research/g06i/results/hw-r2-slice05.json"
 }
