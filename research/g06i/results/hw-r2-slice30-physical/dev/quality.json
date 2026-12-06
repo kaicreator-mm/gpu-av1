@@ -1,0 +1,250 @@
+{
+  "decoders": {
+    "aomdec": {
+      "recon_sha256": "07ad75a942f73cc1df3d8222b34b30cb902aed462babcf73fd6dedf5965cffdd",
+      "sha256": "5244d38ac0611801c27ed972fffecfeb5fe1fde48636cc5df5035a10258c5e01"
+    },
+    "dav1d": {
+      "recon_sha256": "07ad75a942f73cc1df3d8222b34b30cb902aed462babcf73fd6dedf5965cffdd",
+      "sha256": "f71f507db513c1e84ef78a287b6e6b08152cd03961a37e405b95ebe5eec08ce3"
+    }
+  },
+  "dual_decoder_exact": true,
+  "encode_fps": 0.4619235203360983,
+  "encoder_receipt_sha256": "822e613ef72fce40c3d4b42d006af91aa52fd5720455031cd56e9f5bcb7997d6",
+  "feedback_error_pct": 1.1749999999999927,
+  "groups_receipt_sha256": "2db08dde4fdc2f3b5ebd3e364dc31d3a5dd5b65168714b72d56f980cefc54df2",
+  "input": {
+    "bytes": 2949120,
+    "ffmpeg_version": "ffmpeg version n9.0.1-30-g9258bacca5-20260915 Copyright (c) 2000-2026 the FFmpeg developers",
+    "ffprobe_version": "ffprobe version n9.0.1-30-g9258bacca5-20260915 Copyright (c) 2007-2026 the FFmpeg developers",
+    "filters": [
+      "fps=30"
+    ],
+    "fps": 30,
+    "frames": 8,
+    "geometry": [
+      640,
+      384
+    ],
+    "input_sha256": "8e41d40287913880e2916d706c00a9b6ec9712a0576221e80d598b828fce6d63",
+    "provenance": "synthetic",
+    "resize": false,
+    "schema": "hw-r2.i02.input.v1",
+    "source_sha256": "9380269185234a734ae3d88318c6cabdc27fb85585e540dcd0873d7870aa51dd",
+    "source_stream": {
+      "avg_frame_rate": "30/1",
+      "codec_name": "ffv1",
+      "height": 384,
+      "pix_fmt": "yuv420p",
+      "width": 640
+    }
+  },
+  "ivf_sha256": "33e2f79efe7b7f3de97e7d87e9c56702feeb6eb47adeb2ed0f6fd7b38dc9d085",
+  "producer_device_present": true,
+  "promotion": false,
+  "quality": {
+    "all_samples": {
+      "lossless": false,
+      "mse": 52.225147840711806,
+      "psnr_db": 30.952006827983418,
+      "samples": 2949120,
+      "sse": 154018228
+    },
+    "frame_plane_sse": [
+      [
+        20019073,
+        473959,
+        1655395
+      ],
+      [
+        16763004,
+        442109,
+        1331123
+      ],
+      [
+        15729344,
+        437737,
+        1239682
+      ],
+      [
+        18333834,
+        204524,
+        1179235
+      ],
+      [
+        16586202,
+        186314,
+        1150401
+      ],
+      [
+        16048599,
+        185391,
+        1157692
+      ],
+      [
+        19451089,
+        437786,
+        1637304
+      ],
+      [
+        17618588,
+        402440,
+        1347403
+      ]
+    ],
+    "planes": {
+      "U": {
+        "lossless": false,
+        "mse": 5.6361083984375,
+        "psnr_db": 40.62101023628863,
+        "samples": 491520,
+        "sse": 2770260
+      },
+      "V": {
+        "lossless": false,
+        "mse": 21.765614827473957,
+        "psnr_db": 34.75309421402615,
+        "samples": 491520,
+        "sse": 10698235
+      },
+      "Y": {
+        "lossless": false,
+        "mse": 71.48729095458984,
+        "psnr_db": 29.58851521289063,
+        "samples": 1966080,
+        "sse": 140549733
+      }
+    }
+  },
+  "rate": {
+    "container_bitrate_bps": 122370.0,
+    "duration_seconds": 0.26666666666666666,
+    "feedback_accounted_bits": 32376,
+    "feedback_bitrate_bps": 121410.0,
+    "groups": [
+      {
+        "actual_bits": 11496,
+        "actual_bps": 114960.0,
+        "feedback": {
+          "actual_bits": 11496,
+          "adjusted_target_bits": "12000",
+          "cumulative_bits": 11496,
+          "cumulative_frames": 3,
+          "debt_bits": "-504",
+          "next_qindex": 192,
+          "qindex": 192,
+          "target_bits": "12000"
+        },
+        "first": 0,
+        "frames": 3,
+        "group": 0,
+        "qindex": 192,
+        "trial_count": 3,
+        "trials": [
+          {
+            "bits": 18112,
+            "ivf_sha256": "de88b7a45714953b9ea517e22ec8addaf60d29ea01081514adccc233919ae626",
+            "qindex": 128,
+            "recon_sha256": "a28edc4fcd3530b2ec41519439988df74e9df2191dc617aa2c8821e2be81a6d5"
+          },
+          {
+            "bits": 12664,
+            "ivf_sha256": "bd0a95ae8edf46a74c23b38c398fb3db12ab1bb9ed5ceae720d01352d23fb44d",
+            "qindex": 176,
+            "recon_sha256": "f564838c92f1b403ecb888e0ef2c1c88e913d89a27bff5924672f53b656e5468"
+          },
+          {
+            "bits": 11496,
+            "ivf_sha256": "f1032dec07d5211a8162989c47ae548a8c1aef14ec05f7e62cf600408bb394f3",
+            "qindex": 192,
+            "recon_sha256": "b295c01bd9e794b657de2cf962337efe79a61209c402e490605aa441af6ae402"
+          }
+        ]
+      },
+      {
+        "actual_bits": 12264,
+        "actual_bps": 122640.0,
+        "feedback": {
+          "actual_bits": 12264,
+          "adjusted_target_bits": "61512/5",
+          "cumulative_bits": 23760,
+          "cumulative_frames": 6,
+          "debt_bits": "-240",
+          "next_qindex": 176,
+          "qindex": 176,
+          "target_bits": "12000"
+        },
+        "first": 3,
+        "frames": 3,
+        "group": 1,
+        "qindex": 176,
+        "trial_count": 2,
+        "trials": [
+          {
+            "bits": 10968,
+            "ivf_sha256": "18feca5d270fbfba091e0d3ac8dd992bef51642f825c1d4db167b563e677b41d",
+            "qindex": 192,
+            "recon_sha256": "16d805a401e0b70598593d82403f5b84a73c9360cbf6d2852ad29dfb3e961b05"
+          },
+          {
+            "bits": 12264,
+            "ivf_sha256": "b519a8a6282b62f8a217c59b251e4cb9c9b5234006acad8f034358419765f284",
+            "qindex": 176,
+            "recon_sha256": "e8261809517f2c1c443ec728092aae8db095c32dcb5fb1e9b9bac3cf82b729c4"
+          }
+        ]
+      },
+      {
+        "actual_bits": 8616,
+        "actual_bps": 129240.0,
+        "feedback": {
+          "actual_bits": 8616,
+          "adjusted_target_bits": "8240",
+          "cumulative_bits": 32376,
+          "cumulative_frames": 8,
+          "debt_bits": "376",
+          "next_qindex": 192,
+          "qindex": 192,
+          "target_bits": "8000"
+        },
+        "first": 6,
+        "frames": 2,
+        "group": 2,
+        "qindex": 192,
+        "trial_count": 2,
+        "trials": [
+          {
+            "bits": 9744,
+            "ivf_sha256": "71df63d86f0e2ff0164dd9bf6ee1ba145fd83d3ec4719049c6b7594ce2c46d4e",
+            "qindex": 176,
+            "recon_sha256": "e093cebdba0c8d73e23994235c20ac23c0ef846f76360332276d94255d26cf05"
+          },
+          {
+            "bits": 8616,
+            "ivf_sha256": "ef818af4adacc37d19226bab3bb806b8ca617248d8210d03ae78e4efcf4e4107",
+            "qindex": 192,
+            "recon_sha256": "7f4a4e204b533ac87f37235d417bcc98ab0ab8a2e6ef5b7cfa916e555d5a54ac"
+          }
+        ]
+      }
+    ],
+    "ivf_header_bits": 256,
+    "packet_bytes": [
+      708,
+      387,
+      306,
+      836,
+      379,
+      282,
+      713,
+      340
+    ],
+    "payload_bitrate_bps": 118530.0
+  },
+  "rate_control_qualified": false,
+  "recon_sha256": "07ad75a942f73cc1df3d8222b34b30cb902aed462babcf73fd6dedf5965cffdd",
+  "schema": "hw-r2.i02.stream-quality.v1",
+  "target_bps": 120000,
+  "wall_ms": 17318.88429101673
+}

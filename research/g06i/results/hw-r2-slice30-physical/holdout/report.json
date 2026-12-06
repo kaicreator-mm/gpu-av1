@@ -1,0 +1,39 @@
+{
+  "adaptive_inter": false,
+  "adaptive_partition": false,
+  "deblock": [
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "directional": false,
+  "frames": 8,
+  "geometry": [
+    640,
+    384
+  ],
+  "gop": 3,
+  "groups": 3,
+  "half_pel": false,
+  "initial_qindex": 128,
+  "input_sha256": "214ac7f3b0ee53e4799f82796e2505889a14ee8462c2e72eac38eadb29dd933a",
+  "ivf_sha256": "69762696ae91acfce2a71f7874e8e83ae2ebe0ac01ad5783a0b2530e69f1ef0b",
+  "level": {
+    "buffer_waits": 0,
+    "frames": 8,
+    "last_removal": "5131/5445",
+    "peak_buffer_bits_upper": 31496,
+    "peak_pool": 4
+  },
+  "partition_motion": false,
+  "radius": 16,
+  "rate_mode": "bounded-search",
+  "rd_zero": false,
+  "recon_sha256": "762c6b740c714f160769637a4285d612f7b4714f1c9b1db12ef3c34913bbe443",
+  "schema": "gpu-av1-file-stream-v1",
+  "scope": "bounded closed GOP file stream, repeated sequence header, global 30fps IVF timestamps and conservative resource-availability model; not open-GOP/live",
+  "target_bps": 120000,
+  "wall_ms": 12152.140988997417
+}
