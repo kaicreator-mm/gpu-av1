@@ -176,3 +176,7 @@ Four remaining eligible instrumented pairs passed (root, child, resource, operat
 ## HW-R2 slice 18: A02 physical scoped pass
 
 Actual V100 same-cubin A02 ABBA and separate stage pair, exact archived ledger/IVF/reconstruction and pinned dual decoders, 9295/9799 specialized AC. Physical compact math 1840 cases (1669 exact recon/SSE, 171 exact arithmetic failure identities), generic and small vs independent CPU. Loaded shared 16644 -> 772 B, local 256 -> 0 B/thread, higher registers, 64 -> 32 threads. Device event interval 234.12 -> 187.64 ms; wall median 2673.13 -> 2638.06 ms with overlapping samples. No default promotion; whole-session cap unchanged due to generic fallback. Evidence: research/g06i/results/hw-r2-slice18.json. A02 complete scoped; next A03 physical, then A04/A05/I01.
+
+## HW-R2 slice 19: A03 physical comparison preparation
+
+Added isolated fixed radius16/32 warp and half-pel BatchMotion warp/prediction ABBA runner with exact source/decoder pins, existing event timings in all arms, separate loaded-kernel resource probe and managed epoch checks. Five new runner contract tests and six existing runner tests pass. Three actual CPU reference encodes (6421/6681/6658 B, 105 fractional blocks in batch) exact archived ledger/IVF/recon and fresh dual decoders. V100 occupied (13897 MiB, active compute), no physical execution or A03 gate change. Receipt: research/g06i/results/hw-r2-slice19.json. Next four guarded physical cases when idle.

@@ -1090,3 +1090,24 @@ This is not a single fused kernel, device-only reference or physical
 stream/performance qualification. S09 physical still pending, no
 default promotion; prepare I01 offline and execute guarded actual
 S09 comparisons only when V100 is idle.
+
+#### HW-R2 slice 19: A03 physical comparison runner
+
+physical_motion_special.py supports fixed16-warp, fixed32-warp,
+batch32-warp and batch32-pred. One bounded case per invocation.
+ABBA changes exactly one flag. Existing motion event measurement
+is present in every arm; loaded kernel attributes are collected in a
+separate context before the comparison. No occupancy inference or
+automatic promotion. Exact historical CPU ledger/IVF/recon and
+pinned decoder parity, actual motion/prediction variant and managed
+reference epochs required. Run on the existing <=2 GiB, zero-swap,
+120-second service scope with CPU0 affinity and pinned NVRTC.
+
+    python3 research/g06i/test_physical_motion_special.py
+    python3 research/g06i/physical_motion_special.py --case batch32-pred --dry-plan
+    taskset -c 0 python3 research/g06i/physical_motion_special.py --case fixed16-warp --out /path/fresh --expected-head EXACT_HEAD --bin-dir /path/pinned-decoders --decoder-sha256 AOM_SHA DAV1D_SHA
+
+Use --host-only in place of --case to recreate the three CPU
+references without CUDA. Five new runner tests, six existing runner
+tests and three four-frame CPU encodes passed. V100 occupied; no
+actual candidate GPU qualification in this slice.

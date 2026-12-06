@@ -1,0 +1,87 @@
+{
+  "artifacts": {
+    "batch32-warp.ivf": "09a1ae7cddf0102e15197153ab43b73404769c15a12f83c75e8fbfa097bc895f",
+    "fixed16-warp.ivf": "782de3f2c1894938c408d71ad42360e74554a8c343dcff6c83d64ae6f7ecd31e",
+    "fixed32-warp.ivf": "e59b6a316131c2197fba46a47ed6d66ca93595b68dfc503454ee34fbc39249e3",
+    "report.json": "339af66b255a0651714c75c7709f17b6d50efbd8a7629b64649790c2eb4ef876"
+  },
+  "base": "b8549b084db3e391831ebeb2c93ab028a8b51c11",
+  "blocker": "Shared V100 occupied; no GPU compute started after idle probe.",
+  "cases": [
+    "fixed16-warp",
+    "fixed32-warp",
+    "batch32-warp",
+    "batch32-pred"
+  ],
+  "codec_unit_evidence_reused": 212,
+  "decisions": [
+    "One bounded ABBA per physical invocation; one experimental switch changes in each arm. Same existing ResidentMotion event instrumentation in all arms, not an uninstrumented comparison. Loaded kernel resource probe in separate context before timings. Compare only group-internal wall and stage times.",
+    "Exact archived CPU baseline recreated for all three distinct workloads; batch motion and prediction comparisons reuse same baseline. Pinned decoder binaries, exact clean tracked source, S09 gate, idle and resource lifecycle checks enforced.",
+    "Existing A03 offline math and codec evidence retained; adaptive partition motion remains CPU. No codec algorithm or default changes."
+  ],
+  "dual_decoder_exact": true,
+  "existing_runner_tests": 6,
+  "gpu_probe": {
+    "active_compute_processes": 1,
+    "memory_used_mib": 13897,
+    "name": "Tesla V100-SXM2-16GB",
+    "utilization_percent": 22
+  },
+  "host_codec_runs": 3,
+  "host_frames": 12,
+  "host_results": [
+    {
+      "bytes": 6421,
+      "case": "fixed16-warp",
+      "fractional_blocks": 0,
+      "input_sha256": "3b81546af5cb92c0530828e346753188135381f9e90e180630bad1abeb292bf1",
+      "ivf_sha256": "782de3f2c1894938c408d71ad42360e74554a8c343dcff6c83d64ae6f7ecd31e",
+      "ledger_sha256": "59634acc3ec6b0a2a5fd109c77058a1db761d3ea0a8290251122a74b70828fbe",
+      "recon_sha256": "8df36151043c265ccf0381d5719a6e0a698f991b38904937e396c130544ce33d"
+    },
+    {
+      "bytes": 6681,
+      "case": "fixed32-warp",
+      "fractional_blocks": 0,
+      "input_sha256": "3b81546af5cb92c0530828e346753188135381f9e90e180630bad1abeb292bf1",
+      "ivf_sha256": "e59b6a316131c2197fba46a47ed6d66ca93595b68dfc503454ee34fbc39249e3",
+      "ledger_sha256": "3a734a46828c2dbee5fdaa01ab55fef975bbb0fd2ea7bfb8bc153baf3351574b",
+      "recon_sha256": "05b272867420bdcc641dffd7c45c0b4dae4de1300ba64091f23cf6fdc1f73eb3"
+    },
+    {
+      "bytes": 6658,
+      "case": "batch32-warp",
+      "fractional_blocks": 105,
+      "input_sha256": "3b81546af5cb92c0530828e346753188135381f9e90e180630bad1abeb292bf1",
+      "ivf_sha256": "09a1ae7cddf0102e15197153ab43b73404769c15a12f83c75e8fbfa097bc895f",
+      "ledger_sha256": "fb21ddfbdcbe9983b853dc98a5f5bfefe5c62cbddd2d528e3f659daf49fff596",
+      "recon_sha256": "ddc32fc84ce6648a1a353633ed0f4dbb72da182bd92ac70f22b3b116e691311c"
+    }
+  ],
+  "jobs": {
+    "checkout": "job_01M95RBP6A000RRER3T3G14814",
+    "gpu_probe": "job_01M95RC1AZ00X35A48MWWD75GJ",
+    "host_preflight": "job_01M95RGXDR00MK9VKPSAM4QBEE",
+    "runner_contract_tests": "job_01M95RJ7S400D41S0SXPRFF1E2"
+  },
+  "limits": [
+    "Physical runner resource query, actual variant consumption and physical ABBA execution not yet tested on V100; contract tests use archived physical reference metrics and synthetic modifications, not new CUDA evidence.",
+    "No new GPU performance or physical A03 acceptance. A04 and A05 physical qualifications remain pending. Existing 212 codec units not rerun because no codec code changed."
+  ],
+  "new_runner_tests": 5,
+  "physical_acceptance": "pending",
+  "physical_cuda": false,
+  "revision": "HW-R2",
+  "scope": "Implement isolated physical A03 motion/prediction comparison runner and actual CPU reference preflight; no new GPU execution",
+  "slice": "19",
+  "source": {
+    "head": "1549c0925820a6d238c5ec0d2a6e462aad830bed",
+    "tree": "84686c55f17942482d385abddea083892c40ba14"
+  },
+  "source_sha256": {
+    "research/g06i/physical_motion_special.py": "726042d5bbbd6f9073a1669448e93a66b004c0f8d5e667855e060b233b7c2708",
+    "research/g06i/test_physical_motion_special.py": "7d6910ee76d7f0ad32b88ebf0ead8ade53e39aedadf3d0cd311376574e4524b1"
+  },
+  "syntax": true,
+  "task": "A03"
+}
