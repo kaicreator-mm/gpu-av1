@@ -4,7 +4,8 @@ Only AC inverse/reconstruction is offloaded. DC anchors, coefficient
 projection, motion, RD, entropy and filters remain on the CPU.
 No speculative prediction, fallback, or per-candidate device allocation.
 """
-import time
+import time,struct
+import ac_wire as acwire
 from driver import Device,U,failure_receipt
 import inverse_cli as abi
 
@@ -18,12 +19,13 @@ class AdaptiveGPU:
     def __init__(self,cubin,native):
         self.native=native;self.d=None;self.failed=False;self.closed=False
         self.metrics=dict(batches=0,ac=0,dc=0,upload_bytes=0,download_bytes=0,
-                          wall_ms=0.0,by_size={16:0,32:0,64:0})
+                          wall_ms=0.0,compact_batches=0,compact_ac=0,by_size={16:0,32:0,64:0})
         try:
             self.d=Device(cubin);d=self.d
             self.kernel=d.function("inverse_blocks")
+            self.score_kernel=d.function("adaptive_score")
             self.stream=d.stream();self.done=d.event()
-            self.scratch=d.scratch_bound(self.kernel,CAPACITY,64)
+            self.scratch=max(d.scratch_bound(self.kernel,CAPACITY,64),d.scratch_bound(self.score_kernel,CAPACITY,64))
             d.guard_scratch(self.scratch,sum(SIZES))
             self.ps=d.reserve(list(SIZES))
         except BaseException as exc:
@@ -63,6 +65,45 @@ class AdaptiveGPU:
                 m["wall_ms"]+=(time.perf_counter()-t)*1000
                 for b in ac:m["by_size"][b["size"]]+=1
             need(all(v is not None for v in out),"missing GPU candidate")
+            return out
+        except BaseException:
+            self.failed=True;raise
+
+    def score_candidates(self,n,src,pred,vectors,ordinal):
+        """Sparse same-block group; return only actual recon and device SSE."""
+        need(not self.closed and not self.failed,"adaptive GPU session unavailable")
+        try:
+            need(n in (16,32,64) and len(src)==len(pred)==n*n,"compact pixels")
+            need(type(ordinal) is int and 0<=ordinal<self.native.max_frames*self.native.blocks_per_frame,"compact ordinal")
+            need(type(vectors) is list and 1<=len(vectors)<=CAPACITY,"compact batch")
+            scan=acwire.scan_for(n)
+            for v in vectors:
+                acwire.validate_coeff(v,n)
+                need(any(v[p] for p in scan[1:]),"compact AC only")
+            count=len(vectors);stride=12+n*n;length=count*stride
+            raw=struct.pack("<"+"i"*(2+16*count),n,self.qindex,*(v[p] for v in vectors for p in scan))+bytes(src)+bytes(pred)
+            d=self.d;t=time.perf_counter()
+            need(len(raw)==8+64*count+2*n*n,"compact input ABI")
+            d.upload(self.ps[0],raw);d.memset(self.ps[1],255,length)
+            d.invoke(self.score_kernel,count,64,[*self.ps,U(count)],self.stream)
+            d.record(self.done,self.stream);d.event_sync(self.done)
+            data=d.download(self.ps[1],length)
+            need(len(data)==length,"compact output ABI")
+            out=[]
+            for i in range(count):
+                off=i*stride;ticket,e,sse=struct.unpack_from("<iii",data,off)
+                need(ticket==i and e>=0,"compact ticket/status")
+                if e:
+                    axis,v=divmod(e-1,64*4096);vec,rem=divmod(v,4096)
+                    stage,op=divmod(rem-1,128);op,comp=divmod(op,2)
+                    need(axis in (0,1) and 0<=vec<n and 2<=stage<=31 and sse==-1,"compact failure")
+                    out.append(dict(ordinal=ordinal,status="NONCONFORMING_ARITHMETIC",axis=("row","column")[axis],vector=vec,stage=stage,operation=op,component=comp))
+                else:
+                    need(0<=sse<=n*n*65025,"compact SSE")
+                    out.append(dict(ordinal=ordinal,status="OK",recon=list(data[off+12:off+stride]),sse=sse))
+            m=self.metrics;m["batches"]+=1;m["ac"]+=count;m["compact_batches"]+=1;m["compact_ac"]+=count
+            m["upload_bytes"]+=len(raw);m["download_bytes"]+=length
+            m["wall_ms"]+=(time.perf_counter()-t)*1000;m["by_size"][n]+=count
             return out
         except BaseException:
             self.failed=True;raise

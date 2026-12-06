@@ -20,11 +20,33 @@ class Emulator(FakeDevice):
     def __init__(self,cubin):
         super().__init__(cubin);self.instances.append(self)
     def invoke(self,f,g,b,args,stream):
-        assert f=="inverse_blocks" and 1<=g<=2 and b==64 and args[2].value==g
+        assert f in ("inverse_blocks","adaptive_score") and 1<=g<=2 and b==64 and args[2].value==g
         super().invoke(f,g,b,args,stream)
         if self.broken=="launch":raise RuntimeError("injected dispatch failure")
         inp,out=args[0].value,args[1].value
-        raw=self.content[inp];assert len(raw)==g*abi.IN*4
+        raw=self.content[inp]
+        if f=="adaptive_score":
+            n,q=struct.unpack_from("<ii",raw);stride=12+n*n
+            offset=8+64*g;assert len(raw)==offset+2*n*n
+            src=raw[offset:offset+n*n];pred=raw[offset+n*n:]
+            ds=[]
+            for i in range(g):
+                coeff=[0]*min(n,32)**2
+                for pos,v in zip(ac.scan_for(n),struct.unpack_from("<16i",raw,8+64*i)):coeff[pos]=v
+                ds.append(dict(size=n,qindex=q,ordinal=i,coeff=coeff,prediction=list(pred)))
+            buf=C.create_string_buffer(g*abi.OUT*4)
+            assert self.native.inverse(abi.packed(ds),buf,g,1)==0
+            result=bytearray(g*stride)
+            for i in range(g):
+                ticket,e=struct.unpack_from("<ii",buf.raw,i*abi.OUT*4)
+                rec=struct.unpack_from("<"+"i"*(n*n),buf.raw,(i*abi.OUT+5122)*4)
+                sse=sum((a-b)**2 for a,b in zip(src,rec)) if not e else -1
+                struct.pack_into("<iii",result,i*stride,ticket,e,sse)
+                if not e:result[i*stride+12:(i+1)*stride]=bytes(rec)
+            if self.broken=="identity":struct.pack_into("<i",result,0,999)
+            if self.broken=="sse":struct.pack_into("<i",result,8,-2)
+            self.content[out]=bytes(result);return
+        assert len(raw)==g*abi.IN*4
         buf=C.create_string_buffer(g*abi.OUT*4)
         assert self.native.inverse(raw,buf,g,1)==0
         result=bytearray(buf.raw)
@@ -58,6 +80,28 @@ class Units(unittest.TestCase):
         self.assertEqual(m["download_bytes"],5*abi.OUT*4)
         self.assertEqual(len(d.d.buffers),2);self.assertTrue(m["context_destroyed"])
         self.assertLessEqual(m["device_plus_scratch"],128*1024*1024)
+    def test_compact_score(self):
+        d=gpu.AdaptiveGPU(b"fake",self.n)
+        uploaded=downloaded=0
+        for n in (16,32,64):
+            a=descriptor(n,160,7);b=dict(a,coeff=a["coeff"][:]);b["coeff"][ac.scan_for(n)[1]]=-7
+            pred=a["prediction"];src=[(i*17)%256 for i in range(n*n)]
+            expect=self.n.candidates([a,b])
+            got=d.score_candidates(n,src,pred,[a["coeff"],b["coeff"]],7)
+            for x,y in zip(got,expect):
+                self.assertEqual(x["recon"],y["recon"])
+                self.assertEqual(x["sse"],self.n.sse(n,src,y["recon"]))
+            uploaded+=8+128+2*n*n;downloaded+=2*(12+n*n)
+        m=d.close();self.assertEqual(m["compact_ac"],6);self.assertEqual(m["compact_batches"],3)
+        self.assertEqual(m["upload_bytes"],uploaded);self.assertEqual(m["download_bytes"],downloaded)
+    def test_compact_fail_closed(self):
+        a=descriptor(16,160,0)
+        for kind in ("identity","short","launch","sse"):
+            Emulator.broken=kind;d=gpu.AdaptiveGPU(b"fake",self.n)
+            with self.assertRaises(RuntimeError):d.score_candidates(16,a["prediction"],a["prediction"],[a["coeff"]],0)
+            self.assertTrue(d.failed)
+            with self.assertRaises(RuntimeError):d.close()
+            self.assertTrue(d.d.context_destroyed)
     def test_dc_no_launch(self):
         d=gpu.AdaptiveGPU(b"fake",self.n)
         a=[descriptor(64,160,0,True)]
@@ -91,6 +135,7 @@ def smoke(lib,motion,out,bin_dir):
     need(c==l,"decision ledger exact")
     d=m["device"];need(d["ac"]>0 and all(d["by_size"].values()),"actual mixed-size AC dispatch")
     need(n.calls["native_ac"]==0,"no AC fallback through native candidate API")
+    need(d["compact_ac"]==d["ac"],"all adaptive AC use compact path")
     rec,_,_=check_wire.parse(a,"motion",lambda b:cpu.candidates([b])[0],G,max_frames=8,qindex=160,**{k:v for k,v in opts.items() if k!="rd_zero"})
     need(rec==b,"parser")
     f=out/"adaptive.ivf";f.write_bytes(a)

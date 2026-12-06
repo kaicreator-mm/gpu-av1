@@ -99,13 +99,14 @@ def candidates(native,src,pred,n,p,x,y,index,ordinal,prof,rd_zero=False):
     vectors=[]
     for v in (short,full):
         if v!=anchor and v not in vectors:vectors.append(v)
-    results=native.candidates([desc(v) for v in vectors]) if vectors else []
+    compact=getattr(native,"score_candidates",None)
+    results=(compact(n,src,prediction,vectors,ordinal) if compact else native.candidates([desc(v) for v in vectors])) if vectors else []
     ac.need(len(results)==len(vectors),"candidate count")
     choices=[]
     for v,o in zip([anchor]+vectors,[base]+results):
         ac.need(o["ordinal"]==ordinal and o["status"] in ("OK","NONCONFORMING_ARITHMETIC"),"candidate status")
         if o["status"]!="OK":continue
-        s=native.sse(n,src,o["recon"])
+        s=o["sse"] if "sse" in o else native.sse(n,src,o["recon"])
         if s>err:continue
         rows,ctx=tx_rows(v,p,x,y,index,prof)
         choices.append(dict(coeff=v,recon=o["recon"],sse=s,bits=rate(rows),rows=rows,context=ctx,

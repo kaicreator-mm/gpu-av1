@@ -404,3 +404,30 @@ evidence. Actual timings: CPU 7.894s, hybrid 8.787s, file stream
 is slower, so compact transport, device-side SSE and dependency-
 safe batching are the priority. The standalone CLI and broader
 real-video/native1080 qualification remain open.
+
+##### Compact AC scoring (adaptive path)
+
+Adaptive candidate groups now send one shared source and prediction
+byte plane, plus sixteen signed sparse coefficients per candidate.
+The CUDA `adaptive_score` kernel reuses normative inverse DCT
+arithmetic and returns a ticket, arithmetic status, exact pixel SSE
+and byte reconstruction, with no dequant/residual matrices transferred.
+Legacy full inverse descriptors remain available for diagnostic use.
+The ordered CPU scheduler, candidate set, syntax and RD tie-breaking
+are unchanged. Launch count is unchanged: this optimization addresses
+transport and host marshaling, not dependency-safe batching.
+
+    taskset -c 0 python3 test_adaptive_gpu.py --native /path/native.so
+    systemd-run --user --scope -p MemoryMax=2G -p MemorySwapMax=0 -- taskset -c 0 python3 physical_adaptive_compact_check.py /path/fresh
+
+The 640x384 Q160 I/P fixture, on the same V100 host as the prior
+validation, retains all 9799 AC candidates and 5583 launches.
+Cumulative transport falls from 562109836 bytes
+to 12871820 bytes; fresh physical reconstruction and both standard
+decoders are byte exact. Two optimized encode runs are 6.066 and
+6.046 seconds versus one same-host CPU run of 9.001 seconds and
+the historical full-ABI GPU run of 8.787 seconds. These are bounded
+single-sample observations, not a throughput or real-video claim.
+The full inverse diagnostic buffers remain allocated; no claim of
+lower allocation or launch count. Next: dependency-safe batching
+and reducing CPU-side projection/entropy/scheduling costs.
