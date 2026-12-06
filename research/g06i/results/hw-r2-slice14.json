@@ -1,0 +1,261 @@
+{
+  "affected_regression_units": 137,
+  "artifacts": {
+    "report.json": "d7cacbdc31edf30136bd4eab1c6cca3f88ec9d5a56e83b795ca835dfca5cbf57",
+    "sgr.ivf": "651b87fc6284a1c76e360c0b60cd02975b30804c4f758bff907ecdd2d5ac2d33",
+    "wiener.ivf": "6a97bc602cad127af377971b7927a054bd1b276a5ad700339305698c3dd7d6f2"
+  },
+  "base": "a7407e7cee87abc9fd03efa43ff55df1d725f2e3",
+  "codec": {
+    "comparisons": {
+      "sgr": [
+        {
+          "all_download_bytes": 7866624,
+          "all_launches": 2538,
+          "all_upload_bytes": 8104344,
+          "anchor_calls": 0,
+          "bytes": 11495,
+          "filter": {
+            "bytes": 1107012,
+            "calls": {
+              "cdef": 2,
+              "deblock": 2,
+              "restoration": 2
+            },
+            "chain_active": false,
+            "chain_enabled": false,
+            "chain_frames": 0,
+            "chunk_blocks": {
+              "cdef": 1024,
+              "copy_chroma": 1024,
+              "deblock": 1024,
+              "sgr_tile": 1024,
+              "wiener_h": 1024,
+              "wiener_tile": 1024
+            },
+            "download_bytes": 2211840,
+            "launches": 36,
+            "publication_pending": false,
+            "reused_uploads": 0,
+            "saved_upload_bytes": 0,
+            "scratch": 524288,
+            "stage_waits": 36,
+            "upload_bytes": 2950680
+          },
+          "ivf_sha256": "651b87fc6284a1c76e360c0b60cd02975b30804c4f758bff907ecdd2d5ac2d33",
+          "ledger_sha256": "fcb1e2e9b57ab3b51d6419a69ae02c1db4fabab4e3f8fac4db8a851cb58c433e",
+          "mode": "independent",
+          "recon_sha256": "a29351ad02eaccaa98d87f7cad71da08687be3fc7eb1fd2f054347d7116d32e4",
+          "score_launches": 2502,
+          "small_ac": 0
+        },
+        {
+          "all_download_bytes": 7866624,
+          "all_launches": 2538,
+          "all_upload_bytes": 5892504,
+          "anchor_calls": 0,
+          "bytes": 11495,
+          "filter": {
+            "bytes": 1107012,
+            "calls": {
+              "cdef": 2,
+              "deblock": 2,
+              "restoration": 2
+            },
+            "chain_active": false,
+            "chain_enabled": true,
+            "chain_frames": 2,
+            "chunk_blocks": {
+              "cdef": 1024,
+              "copy_chroma": 1024,
+              "deblock": 1024,
+              "sgr_tile": 1024,
+              "wiener_h": 1024,
+              "wiener_tile": 1024
+            },
+            "download_bytes": 2211840,
+            "launches": 36,
+            "publication_pending": false,
+            "reused_uploads": 6,
+            "saved_upload_bytes": 2211840,
+            "scratch": 524288,
+            "stage_waits": 6,
+            "upload_bytes": 738840
+          },
+          "ivf_sha256": "651b87fc6284a1c76e360c0b60cd02975b30804c4f758bff907ecdd2d5ac2d33",
+          "ledger_sha256": "fcb1e2e9b57ab3b51d6419a69ae02c1db4fabab4e3f8fac4db8a851cb58c433e",
+          "mode": "chain",
+          "recon_sha256": "a29351ad02eaccaa98d87f7cad71da08687be3fc7eb1fd2f054347d7116d32e4",
+          "score_launches": 2502,
+          "small_ac": 0
+        }
+      ],
+      "wiener": [
+        {
+          "all_download_bytes": 7877912,
+          "all_launches": 2568,
+          "all_upload_bytes": 8121368,
+          "anchor_calls": 0,
+          "bytes": 11924,
+          "filter": {
+            "bytes": 1107012,
+            "calls": {
+              "cdef": 2,
+              "deblock": 2,
+              "restoration": 2
+            },
+            "chain_active": false,
+            "chain_enabled": false,
+            "chain_frames": 0,
+            "chunk_blocks": {
+              "cdef": 1024,
+              "copy_chroma": 1024,
+              "deblock": 1024,
+              "sgr_tile": 1024,
+              "wiener_h": 1024,
+              "wiener_tile": 1024
+            },
+            "download_bytes": 2211840,
+            "launches": 62,
+            "publication_pending": false,
+            "reused_uploads": 0,
+            "saved_upload_bytes": 0,
+            "scratch": 524288,
+            "stage_waits": 62,
+            "upload_bytes": 2950824
+          },
+          "ivf_sha256": "6a97bc602cad127af377971b7927a054bd1b276a5ad700339305698c3dd7d6f2",
+          "ledger_sha256": "2af0890367ab3d0215133ee8fe55c8c1a37659245eadee482cdf443ac13b1841",
+          "mode": "independent",
+          "recon_sha256": "6f5234d48a328b8a365098c66f2764fd9edae08704fa0304b2ee8c4a795eb919",
+          "score_launches": 2506,
+          "small_ac": 0
+        },
+        {
+          "all_download_bytes": 7877912,
+          "all_launches": 2568,
+          "all_upload_bytes": 5909528,
+          "anchor_calls": 0,
+          "bytes": 11924,
+          "filter": {
+            "bytes": 1107012,
+            "calls": {
+              "cdef": 2,
+              "deblock": 2,
+              "restoration": 2
+            },
+            "chain_active": false,
+            "chain_enabled": true,
+            "chain_frames": 2,
+            "chunk_blocks": {
+              "cdef": 1024,
+              "copy_chroma": 1024,
+              "deblock": 1024,
+              "sgr_tile": 1024,
+              "wiener_h": 1024,
+              "wiener_tile": 1024
+            },
+            "download_bytes": 2211840,
+            "launches": 62,
+            "publication_pending": false,
+            "reused_uploads": 6,
+            "saved_upload_bytes": 2211840,
+            "scratch": 524288,
+            "stage_waits": 6,
+            "upload_bytes": 738984
+          },
+          "ivf_sha256": "6a97bc602cad127af377971b7927a054bd1b276a5ad700339305698c3dd7d6f2",
+          "ledger_sha256": "2af0890367ab3d0215133ee8fe55c8c1a37659245eadee482cdf443ac13b1841",
+          "mode": "chain",
+          "recon_sha256": "6f5234d48a328b8a365098c66f2764fd9edae08704fa0304b2ee8c4a795eb919",
+          "score_launches": 2506,
+          "small_ac": 0
+        },
+        {
+          "all_download_bytes": 7877912,
+          "all_launches": 2568,
+          "all_upload_bytes": 5909528,
+          "anchor_calls": 5880,
+          "bytes": 11924,
+          "filter": {
+            "bytes": 1107012,
+            "calls": {
+              "cdef": 2,
+              "deblock": 2,
+              "restoration": 2
+            },
+            "chain_active": false,
+            "chain_enabled": true,
+            "chain_frames": 2,
+            "chunk_blocks": {
+              "cdef": 1024,
+              "copy_chroma": 1024,
+              "deblock": 1024,
+              "sgr_tile": 1024,
+              "wiener_h": 1024,
+              "wiener_tile": 1024
+            },
+            "download_bytes": 2211840,
+            "launches": 62,
+            "publication_pending": false,
+            "reused_uploads": 6,
+            "saved_upload_bytes": 2211840,
+            "scratch": 524288,
+            "stage_waits": 6,
+            "upload_bytes": 738984
+          },
+          "ivf_sha256": "6a97bc602cad127af377971b7927a054bd1b276a5ad700339305698c3dd7d6f2",
+          "ledger_sha256": "2af0890367ab3d0215133ee8fe55c8c1a37659245eadee482cdf443ac13b1841",
+          "mode": "combined",
+          "recon_sha256": "6f5234d48a328b8a365098c66f2764fd9edae08704fa0304b2ee8c4a795eb919",
+          "score_launches": 2506,
+          "small_ac": 9280
+        }
+      ]
+    },
+    "dual_decoder_exact": true,
+    "frames": 2,
+    "geometry": [
+      640,
+      384
+    ],
+    "qindex": 160
+  },
+  "cumulative_units": 212,
+  "final_affected_rerun_units": 30,
+  "jobs": {
+    "build": "job_01M95JXEA800P463S4WJT86XJG",
+    "final_regression": "job_01M95K4HKY00PRHMX43FRV1X2D",
+    "final_units_smoke": "job_01M95K3TH000ZM0G1Y32HK8YD6",
+    "initial_units_smoke": "job_01M95JZW3600A1TF4N20FWAQH9",
+    "regression": "job_01M95K17P2007D09P7Y2A99BCM"
+  },
+  "limits": [
+    "Fixed aligned filter chains only; auto and switchable portfolios retain independent host-visible candidate operations. No RD/entropy strategy change.",
+    "All intermediate host downloads retained for existing pixel SHA256 ledger; H2D and explicit stage waits reduced, not full device-only reference or single fused kernel.",
+    "Same CUDA stream preserves axis/stripe order, stage waits before output; host emulator does not execute physical asynchronous work or verify actual stream behavior or throughput.",
+    "Combination uses actual AVX2 CPU arithmetic and shared host A02/A04 math; no physical CUDA execution. A03 remains existing separate fixed motion/batch path, not a fused adaptive motion GPU path.",
+    "Reference defaults unchanged, no physical S09/A acceptance, no I01 performance promotion. Physical A05 critical-path cost pending. No new device allocations; failed chain and final publication identity are fail-closed."
+  ],
+  "native_compile": true,
+  "new_units": 6,
+  "physical_cuda": false,
+  "ptx": {
+    "arch": "sm70",
+    "bytes": 1694541,
+    "entries": 27,
+    "sha256": "ba17fdee1fcbea41cb136b5a02f610256a9f2f7ae48ebda669cd23786b8dfa82",
+    "unchanged": true
+  },
+  "revision": "HW-R2",
+  "scope": "A05 offline fixed filter resident fusion, same-stream ordered per-stage execution, existing AVX2/SM70 sparse score combination",
+  "slice": "14",
+  "source_sha256": {
+    "research/g06i/adaptive_gpu.py": "fe4485e440abeac8672a91cd1e0691eded05a9fc366518107ea8418f17fabcdd",
+    "research/g06i/codec_aligned.py": "55d7d2c70d862bbb42bda0c964b67bb2da599c3b4e4f41a48a767afaf64d81a8",
+    "research/g06i/encode_cli.py": "fe2df3907874fe34575eb5f17853b24a5b779de243be625dcd21d771c2386e6c",
+    "research/g06i/filter_gpu.py": "62635c96c9633c14f9e910d78e4fc615fd3f50a228d89480fb70ce0af9596179",
+    "research/g06i/test_filter_chain.py": "af0deb2c830f436785bcc174a7b3c637367922c1f5af1bd25cc308e843c9a6bd"
+  },
+  "syntax": true
+}

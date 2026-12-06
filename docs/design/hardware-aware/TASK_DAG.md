@@ -156,3 +156,7 @@ A03 host scoped PASS: exact existing SSE/lexicographic search, warp reduction, p
 ## HW-R2 slice 13: A04 offline exact loop filters
 
 A04 host scoped PASS: existing Deblock/CDEF/Wiener/SGR GPU compute and registered adaptive codec filter operations, bounded resource ownership, two axes ordered, tiled Wiener/SGR intermediate reuse. Final shared-math host protocol exact on 49 layout/parameter comparisons and two fixed two-frame full codec/dual decoder runs; filter requests initial/final 218/62 Wiener and 230/36 SGR. Corrected compact-edge pixel-address defect before final verification. PTX 27 entries. Evidence: research/g06i/results/hw-r2-slice13.json. A04 physical pending; A05 offline fusion next, no physical qualification before S09 physical pass.
+
+## HW-R2 slice 14: A05 fixed filter resident fusion
+
+A05 host scoped PASS: fixed filter chain reuses three existing frame buffers, immutable pre-CDEF identity and exact final publication. Each two-frame case avoids six full frame uploads (2211840 B), retains all intermediate D2H ledger evidence; explicit waits Wiener 62 -> 6, SGR 36 -> 6, launch counts unchanged. Same-stream ordering, no physical asynchronous proof. Combined AVX2 projection + SM70 small score + resident filters exact ledger/IVF/recon/dual decoders (9280 specialized AC). Six new/137 regression/30 final affected reruns; unchanged 27-entry SM70 PTX. Evidence: research/g06i/results/hw-r2-slice14.json. A05 physical pending. Next guarded S09 physical and offline I01 preparation; no physical promotion.

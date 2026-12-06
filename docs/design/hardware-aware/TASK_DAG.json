@@ -26,10 +26,10 @@
   "next_execution": {
     "stage": "A_offline_and_S09_physical",
     "priority": [
-      "A05",
-      "S09"
+      "S09",
+      "I01"
     ],
-    "instruction": "A02/A03/A04 offline host scoped implementations pass; implement A05 scoped fusion with actual filter resident consumers, reuse existing buffers, keep immutable pre-CDEF stripe context and CPU RD/entropy dependencies. Physical S09 remains pending and mandatory before physical A qualification or promotion. No unbounded generic framework. Recheck CPU cost identity after native changes."
+    "instruction": "A01-A05 scoped offline implementations available; close S09 physical with guarded idle V100 existing scheduler baseline comparisons before physical A qualification. Prepare I01 bounded combination matrix and reproducible real inputs offline while GPU occupied; only actual dependency-admitted scope, no physical promotion before gate. Prioritize measured whole critical-path cost, preserve exact reference and conservative defaults. I02/I03 remain downstream."
   },
   "tasks": [
     {
@@ -219,9 +219,12 @@
         "A04"
       ],
       "environment": "offline_then_v100",
-      "status": "pending",
+      "status": "in_progress",
       "inherited": "Reuse prior fused native anchor and compact score evidence",
-      "acceptance": "Fuse eligible candidate evaluation and intermediate reuse with S scheduler; exact or separate strategy qualification, whole critical-path cost."
+      "acceptance": "Fuse eligible candidate evaluation and intermediate reuse with S scheduler; exact or separate strategy qualification, whole critical-path cost.",
+      "host_acceptance": "passed_scoped",
+      "physical_acceptance": "pending",
+      "progress": "Fixed filter resident chain reuses 3 owned frame buffers; exact pre-CDEF and final publication identities, stage-only waits, 6 avoided full frame uploads/2211840 B per two-frame run, Wiener waits 62->6 and SGR 36->6. Existing AVX2 projection + small SM70 score + resident filter chain exact full codec/dual decoders; 9280 specialized AC. Existing A02/A03/A04 candidate math reused; physical critical-path cost and qualification pending."
     },
     {
       "id": "I01",
@@ -261,5 +264,5 @@
       "acceptance": "Usable FFmpeg integration, resource and failure behavior, actual end-to-end delivery evidence and cumulative acceptance."
     }
   ],
-  "latest_receipt": "research/g06i/results/hw-r2-slice13.json"
+  "latest_receipt": "research/g06i/results/hw-r2-slice14.json"
 }

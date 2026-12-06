@@ -52,6 +52,8 @@ def execute(raw,keys,native,motion_lib,cubin=None,fast=True,compact=True,batch=F
     import os
     filter_flag=os.environ.get("GPU_AV1_EXPERIMENTAL_LOOP_FILTERS","0")
     need(filter_flag in ("0","1") and (filter_flag=="0" or gpu_adaptive),"loop filters require adaptive CUDA")
+    chain_flag=os.environ.get("GPU_AV1_EXPERIMENTAL_FILTER_CHAIN","0")
+    need(chain_flag in ("0","1") and (chain_flag=="0" or filter_flag=="1"),"filter chain requires GPU filters")
     schedule=os.environ.get("GPU_AV1_EXPERIMENTAL_CPU_SCHEDULER","0")
     need(schedule in ("0","1"),"CPU scheduler flag")
     need(schedule=="0" or (cubin is None and adaptive and adaptive_inter),"CPU scheduler requires adaptive CPU")

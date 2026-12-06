@@ -99,6 +99,11 @@ def encode(raw,keys,native,motion,visible_geometry=None,directional=False,adapti
                 tile,y,l=encode_frame(src,i,native,internal,reference,motion.rd_zero,partition_motion,motion.radius,motion.half,tx_select,restoration)
             else:tile,y,l=motion.frame(src,reference,i,native,1080 if edge else None)
             header=ih
+        # Only fixed, dependency-ready filters participate in one chain.
+        # Auto portfolios retain the independent host-visible operations.
+        stages=tuple(name for name,enabled in (("deblock",bool(deblock_level)),("cdef",cdef_params is not None),("restoration",restoration is not None)) if enabled)
+        start_chain=getattr(native,"begin_filter_chain",None)
+        chain_active=bool(start_chain and not edge and len(stages)>=2 and cdef_params!="auto" and restoration not in ("auto","switchable") and start_chain(i,y,geometry,stages))
         if deblock_level:
             splits=[b["split"] for b in l["blocks"]] if (key and adaptive) or (not key and adaptive_inter) else None
             visible=visible_pixels(y) if edge else y
@@ -131,6 +136,7 @@ def encode(raw,keys,native,motion,visible_geometry=None,directional=False,adapti
             else:y=native.restoration(y,geometry,restoration,pre_cdef)
             l["restoration"]=dict(tap=restoration,**extra,pre_filter_sha256=before,post_filter_sha256=codec.inter.sha(y),
                 reference_sha256=codec.inter.sha(y))
+        if chain_active:native.finish_filter_chain(i,y)
         shown=visible_pixels(y) if edge else y
         if edge:y=edge_pad(shown,geometry)
         packet=codec.prior.obu(2,b"")+(seq if i==0 else b"")+header+tile

@@ -123,6 +123,14 @@ class AdaptiveGPU:
     def __getattr__(self,name):
         return getattr(self.native,name)
 
+    def begin_filter_chain(self,index,raw,geometry,stages):
+        if self.filters is not None and self.filters.chain_enabled:
+            self.filters.begin_chain(index,raw,geometry,stages);return True
+        return False
+
+    def finish_filter_chain(self,index,pixels):
+        self.filters.finish_chain(index,pixels)
+
     def deblock(self,*args,**kwargs):
         return (self.filters or self.native).deblock(*args,**kwargs)
     def cdef(self,*args,**kwargs):
@@ -144,7 +152,9 @@ class AdaptiveGPU:
 
     def publish_frame(self,index,pixels):
         need(not self.closed and not self.failed and self.transaction.state=="ready" and self.wave.state=="ready","frame publish unavailable")
+        if self.filters is not None:self.filters.admit_publication(index,pixels)
         self.epoch.publish(index,pixels)
+        if self.filters is not None:self.filters.retire_publication()
         if self.source_frame is not None:
             try:self.source_frame.finish(index)
             except BaseException:
@@ -392,6 +402,9 @@ class AdaptiveGPU:
         if self.source_frame is not None:
             self.source_frame.failed|=self.failed
             self.source_frame.retire(d is not None and d.context_destroyed)
+        if self.filters is not None:
+            if self.filters.chain is not None or self.filters.publication is not None:errors.append("incomplete filter chain")
+            self.filters.retire()
         if primary is not None:
             if d is None and hasattr(primary,"failure_receipt"):raise primary
             raise failure_receipt(primary,"adaptive_gpu",errors,quarantined=d is not None and not d.context_destroyed)

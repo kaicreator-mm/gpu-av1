@@ -1057,3 +1057,36 @@ No actual CUDA synchronization or arithmetic evidence, no full
 auto GPU codec qualification. Physical A04/S09 pending, A05 offline
 next. Native binary identity changed; recalibrate stale CPU cost
 tables as needed.
+
+#### HW-R2 slice 14: A05 fixed filter resident chain
+
+GPU_AV1_EXPERIMENTAL_FILTER_CHAIN=1 requires explicit adaptive CUDA
+loop filters. Only fixed aligned frame filter sequences of at least
+two stages enter a chain; auto/switchable keep the existing independent
+portfolio path. Exact immutable host input identity binds each stage
+to completed device buffer content. CDEF uses the existing input and
+a distinct output; Restoration retains immutable pre-CDEF and uses
+the third owned frame buffer (read-only alias allowed for no-op CDEF).
+No extra device allocations. Same-stream ordered chunks wait only
+at stage output; all existing intermediate host pixel hashes retained.
+Exact final result identity must be published before retirement.
+Any invalid order/input/publication or launch failure poisons the
+session; close clears host chain identities and releases the context.
+
+    taskset -c 0 python3 research/g06i/test_filter_chain.py --native /path/native.so --filter /path/filter.so --small /path/small.so --motion /path/motion.so
+    taskset -c 0 python3 research/g06i/test_filter_chain.py --native /path/native.so --filter /path/filter.so --small /path/small.so --motion /path/motion.so --out /path/fresh --bin-dir /path/pinned-decoders
+
+Actual shared-math host-emulated two-frame 640x384 Q160 I/P with
+fixed YUV Wiener or SGR: exact prior CPU ledger/IVF/recon, fresh
+dual decoders; 11924/11495 B. Wiener H2D 2950824 -> 738984 B,
+SGR 2950680 -> 738840 B; both save 2211840 B (six full frames).
+D2H 2211840 B unchanged; filter launch requests 62/36 unchanged;
+explicit stage waits 62/36 -> 6. Three owned frame buffers unchanged.
+Combined actual CPU AVX2 projection and shared-host-math SM70 small
+score (9280 specialized AC) with resident/resource scheduler and
+filter chain retains exact Wiener result. Six new, 137 regression
+and 30 final affected reruns; unchanged 27-entry offline SM70 PTX.
+This is not a single fused kernel, device-only reference or physical
+stream/performance qualification. S09 physical still pending, no
+default promotion; prepare I01 offline and execute guarded actual
+S09 comparisons only when V100 is idle.
