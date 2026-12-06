@@ -715,3 +715,38 @@ device buffers remain 114728 bytes. No physical speed evidence.
 root+child ABBA and separate stage measurement: use existing
 bounded environment and physical_frontier_check.py /path/fresh --child.
 This harness is syntax-checked only; no physical run this slice.
+
+#### HW-R2 slice 04: bounded resource policies and observations
+
+GPU_AV1_EXPERIMENTAL_RESOURCE_POLICY=1 selects an explicit candidate
+policy on the existing scheduled CPU or CUDA frontier path. CPU
+checks known L2 and affinity, uses one quarter of the smallest
+reported L2 as known native ABI working-set budget, and pairs
+independent candidates across groups when two records fit. It
+reuses existing native pair buffers and group prediction lists.
+The existing native instance is single worker; no thread safety
+or full-cache-fit claim. SM70 policy bounds mixed dispatch by
+known SM count, Warp/thread resources and scratch budget, with
+conservative singleton dispatch for unknown/insufficient resources.
+A one-block-per-SM upper limit is not a measured occupancy model.
+Existing resource guards remain mandatory.
+
+The resource policy records bounded host elapsed times by actual
+dispatch size/count, associated with hardware/profile, artifact hash,
+policy version and runtime. Emulated CUDA data is explicitly labeled;
+neither it nor this one CPU arm is a calibrated cost-selection table.
+No automatic measured-cost promotion or fallback after failure.
+
+    taskset -c 0 python3 research/g06i/test_resource_policy.py --native /path/native.so
+    taskset -c 0 python3 research/g06i/test_resource_policy.py --native /path/native.so --motion /path/motion.so --out /path/fresh --bin-dir /path/pinned-decoders
+
+Four-arm 640x384 Q160 I/P CPU reference/resource and host-emulated
+GPU reference/resource parity; fresh pinned dual decoder exact.
+Actual CPU scheduled Native calls 5343 -> 4999, all Native calls
+5583 -> 5239; 9319 scheduled AC unchanged. Emulated GPU 2502
+launches/9799 AC unchanged. Resource split tests produce 1/2/3
+launches for fixture SM counts 80/4/2. Both resource arms record
+74 workload buckets/2262 dispatches. CPU paired arm wall time
+was slower in the shared host run; no speed claim from these
+confounded timings. No new kernels, physical GPU execution, device
+frame residency or S09 acceptance. Seven new, 86 regression tests.

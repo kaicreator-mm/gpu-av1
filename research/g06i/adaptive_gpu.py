@@ -9,6 +9,8 @@ import ac_wire as acwire
 from driver import Device,U,failure_receipt,CAP
 from resource_contract import COMPACT,FRONTIER,FULL,BufferTransaction,FrameEpoch,eligible
 from score_scheduler import ScoreWave,GPU_COMPACT,GPU_FRONTIER
+from scheduling_policy import sm70_limits,fingerprint
+from hashlib import sha256
 import inverse_cli as abi
 
 CAPACITY=2
@@ -51,8 +53,12 @@ class AdaptiveGPU:
                 eligible(variant,self.device_profile)
             if self.frontier_enabled:eligible(FRONTIER,self.device_profile,explicit_candidate=True)
             self.transaction=BufferTransaction(self.alloc_sizes,self.scratch,CAP)
-            self.wave=ScoreWave("cuda_frontier" if self.frontier_enabled else "cuda_compact",
-                                acwire.scan_for,acwire.validate_coeff,self.device_profile)
+            resource=os.environ.get("GPU_AV1_EXPERIMENTAL_RESOURCE_POLICY","0")
+            need(resource in ("0","1") and (resource=="0" or self.frontier_enabled),"resource policy requires frontier")
+            limits=sm70_limits(self.device_profile,d.scratch_bound(self.frontier_kernel,1,64),sum(self.alloc_sizes),CAP) if resource=="1" else None
+            identity=fingerprint(self.device_profile,sha256(cubin).hexdigest(),"physical_cuda_host" if self.device_profile["physical"] else "emulated_cuda_host") if resource=="1" else None
+            self.wave=ScoreWave("cuda_resource" if resource=="1" else "cuda_frontier" if self.frontier_enabled else "cuda_compact",
+                                acwire.scan_for,acwire.validate_coeff,self.device_profile,limits,identity)
             self.ps=d.reserve(list(self.alloc_sizes))
             # The prepared Driver transaction has host-emulated evidence.
             # Keep the physically qualified event path as default until

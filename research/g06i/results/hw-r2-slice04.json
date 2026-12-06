@@ -1,0 +1,75 @@
+{
+  "affected_regression_units": 86,
+  "artifacts": {
+    "report.json": "7aefdbf356aa7b03ca3d09de0e8b28e44c528e6f4d62474f3ebd59a5aaba25e3",
+    "resource.ivf": "a5e7ac75a4a2a443324074fc28f6e29c34987c06be8ba8a78a2afe30c9ba5bb8"
+  },
+  "base": "a89d53d7382775c6275ef849c124ab5819632e8e",
+  "cpu": {
+    "all_native_calls_after": 5239,
+    "all_native_calls_before": 5583,
+    "limits": {
+      "candidates": 2,
+      "groups": 3,
+      "known_budget_bytes": 262144,
+      "reason": "l2_budget_native_pairs",
+      "workers": 1
+    },
+    "observed_dispatches": 2262,
+    "observed_shapes": 74,
+    "scheduled_calls_after": 4999,
+    "scheduled_calls_before": 5343
+  },
+  "cuda": {
+    "all_ac": 9799,
+    "fixture_profile": true,
+    "launches": 2502,
+    "limits": {
+      "candidates": 6,
+      "groups": 3,
+      "known_budget_bytes": 134103000,
+      "reason": "sm70_bounded_blocks",
+      "workers": 1
+    },
+    "observed_dispatches": 2262,
+    "observed_shapes": 74
+  },
+  "cumulative_units": 158,
+  "fresh_dual_decoder_exact": true,
+  "ivf_sha256": "a5e7ac75a4a2a443324074fc28f6e29c34987c06be8ba8a78a2afe30c9ba5bb8",
+  "jobs": {
+    "build": "job_01M950JMZV00QV5TG6C8EN1MP8",
+    "regression": "job_01M950PDVQ00RMR1KCACS5XNAE",
+    "smoke": "job_01M950P0V600MV3RTPG7NA95B4",
+    "units": "job_01M950NG6500VD0300SENFPFGD"
+  },
+  "ledger_sha256": "fb08f4a2f2e6becafa6092671b1a72c6ee70c61ed27ab38c76f18af1ff952170",
+  "limits": [
+    "CPU remains single worker under existing affinity and shared native buffer contract; L2 fraction is conservative known ABI planning budget, not measured full working set",
+    "SM70 resource policy is explicit candidate, tested with emulated attributes only; one-block-per-SM limit is not occupancy or tuned optimum",
+    "Observation identity includes profile, artifact hash, policy version and runtime OS/Python; observations are host elapsed time by size/count, not calibrated device cost or a complete reusable cost table; exact compiler/driver/source/workload provenance and measured-cost selection still pending",
+    "Four-arm host wall times confounded by competing jobs; paired CPU arm slower in this run, no speed claim; GPU emulation timing is not hardware performance",
+    "Existing buffers and per-group prediction reused; no device frame residency or asynchronous lifetime implementation; S04 remains partial",
+    "No V100 access or new algorithm; S09 gates pending"
+  ],
+  "native_compile": true,
+  "new_units": 7,
+  "physical_cuda": false,
+  "ptx": {
+    "arch": "sm70",
+    "bytes": 806973,
+    "entries": 11,
+    "sha256": "d1c20f67805ab4b4909607e2e43bda7633ccc145857a1e2555bd6b7de847f7d0"
+  },
+  "recon_sha256": "e674c40a4be8837eeec1525e7e85a54113f0dfa7f7539e1d41ff82a0bb96cdb2",
+  "revision": "HW-R2",
+  "scope": "S06/S07 resource-aware CPU pairing and SM70 bounded batching policies; S08 workload-specific observations; existing buffer reuse",
+  "slice": "04",
+  "source_sha256": {
+    "research/g06g/native/scheduling_policy.py": "38710ada605186f9781354f46cab358fed58f2fd707831e20b8c5f1e8d585e47",
+    "research/g06g/native/score_scheduler.py": "1e6179ee8632a905828739400494e7992f5978e4730c4031f8b51162be464cf8",
+    "research/g06i/adaptive_gpu.py": "e04b23c3aad51a7f6a930322a0574401a88b10b51382fde83a2d3434633a4881",
+    "research/g06i/test_resource_policy.py": "5cf7395a9f217562b5d98c8810d9bd7c06a0826db43cd0bf455d75d3776fdee4"
+  },
+  "syntax": true
+}

@@ -27,11 +27,11 @@
     "stage": "S",
     "priority": [
       "S04",
+      "S08",
       "S06",
-      "S07",
-      "S08"
+      "S07"
     ],
-    "instruction": "Prioritize actual bounded data residency/lifetime and CPU/SM70 hardware-specific scheduling policies; add versioned cost observations with conservative unknown policy. Existing same-tree numeric wave is sufficient for the first common scheduler slice; cross-tree reuse can be evaluated later without speculative work. Preserve S09 gates."
+    "instruction": "Complete bounded residency using existing operations, add calibrated exact-scope cost comparison and conservative unknown/stale selection with real CPU observations; then worker ownership/SM70 resource validation and S09 host integration. Keep physical gate and no-new-algorithms rule."
   },
   "tasks": [
     {
@@ -79,7 +79,7 @@
       "status": "in_progress",
       "inherited": "Existing compact transport, bounded buffers and G05 lifecycle",
       "acceptance": "Typed layouts and ownership/epoch rules for host/device inputs and resident reference data, bounded allocation/scratch/queue, completion and cleanup; exercise actual paths using existing algorithms.",
-      "progress": "partial: actual bounded synchronous pair-buffer transaction and ownership checks, poison/retire and validated completion; device resident frame/async lifetime pending"
+      "progress": "partial: existing bounded pair buffers and immutable group prediction reused for paired Native descriptors; resident frame ownership and asynchronous lifetime still pending"
     },
     {
       "id": "S05",
@@ -101,9 +101,10 @@
         "S05"
       ],
       "environment": "offline",
-      "status": "pending",
+      "status": "in_progress",
       "inherited": "Reuse prior AVX2 SSE dispatch as candidate algorithm, not a completed scheduler",
-      "acceptance": "Runtime capability-aware selection, cache/affinity and bounded batch/thread policy for existing CPU operations; actual codec parity; explicit conservative default."
+      "acceptance": "Runtime capability-aware selection, cache/affinity and bounded batch/thread policy for existing CPU operations; actual codec parity; explicit conservative default.",
+      "progress": "partial: actual L2/affinity-aware CPU pairing using existing two-candidate ABI and single worker; 5343->4999 scheduled native calls, 5583->5239 total native calls; multiworker resource ownership and measured policy qualification pending"
     },
     {
       "id": "S07",
@@ -115,7 +116,7 @@
       "status": "in_progress",
       "inherited": "HW07 frontier 980 fewer emulated requests; existing compact and prepared Driver paths",
       "acceptance": "Select eligible existing kernels and launch/batch/residency policy using actual bounds, preserve dependencies and resource caps; protocol/compile tests, idle physical comparison required.",
-      "progress": "partial: existing SM70 frontier consumes prepared child wave batches, host-emulated launches 4603->2502 with unchanged AC set; no hardware-specific resource/cost policy or physical qualification yet"
+      "progress": "partial: opt-in SM70 block/candidate limit based on known SM/Warp/thread/scratch resources; conservative single-group unknown policy; actual fixture split 1/2/3 dispatches; full emulated 2502 launches, physical qualification pending"
     },
     {
       "id": "S08",
@@ -127,7 +128,8 @@
       "environment": "offline_then_v100",
       "status": "in_progress",
       "inherited": "HW01 stage hooks; historical timings and local SSE benchmark",
-      "acceptance": "Versioned stage/workload evidence and cost-based planning on measured inputs, explicit unknown/stale policy; overlap-aware accounting; actual CPU and idle V100 A/B with separate instrumented runs."
+      "acceptance": "Versioned stage/workload evidence and cost-based planning on measured inputs, explicit unknown/stale policy; overlap-aware accounting; actual CPU and idle V100 A/B with separate instrumented runs.",
+      "progress": "partial: bounded workload-shape host elapsed observations, profile/artifact/runtime identity, 74 buckets/2262 dispatches per CPU and emulated CUDA resource arm; emulation labeled, no cost-driven automatic selection or calibrated device evidence"
     },
     {
       "id": "S09",
@@ -235,5 +237,5 @@
       "acceptance": "Usable FFmpeg integration, resource and failure behavior, actual end-to-end delivery evidence and cumulative acceptance."
     }
   ],
-  "latest_receipt": "research/g06i/results/hw-r2-slice03.json"
+  "latest_receipt": "research/g06i/results/hw-r2-slice04.json"
 }

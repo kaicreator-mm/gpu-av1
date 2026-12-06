@@ -1,0 +1,3246 @@
+{
+  "bytes": 11282,
+  "dual_decoder_exact": true,
+  "frames": 2,
+  "geometry": [
+    640,
+    384
+  ],
+  "input_sha256": "2c4f7b85c50bb68871c8ee60e952cbd5ba99860379dadb0ce15ff37ea6095b7f",
+  "ivf_sha256": "a5e7ac75a4a2a443324074fc28f6e29c34987c06be8ba8a78a2afe30c9ba5bb8",
+  "ledger_sha256": "fb08f4a2f2e6becafa6092671b1a72c6ee70c61ed27ab38c76f18af1ff952170",
+  "physical_cuda": false,
+  "qindex": 160,
+  "recon_sha256": "e674c40a4be8837eeec1525e7e85a54113f0dfa7f7539e1d41ff82a0bb96cdb2",
+  "runs": [
+    {
+      "metrics": {
+        "device": null,
+        "score_scheduler": {
+          "all_native_calls": 5583,
+          "frame_epoch": {
+            "active": null,
+            "admitted_frontier_groups": 5343,
+            "last_epoch": 1,
+            "published": 2
+          },
+          "scheduled_native_calls": 5343,
+          "wave": {
+            "candidates": 9319,
+            "child_candidates": 6690,
+            "child_groups": 3764,
+            "child_waves": 1663,
+            "dispatches": {
+              "cpu.reference.ac_score": 5343
+            },
+            "failed": false,
+            "frontier_pack_count": 0,
+            "groups": 5343,
+            "limits": null,
+            "observations": null,
+            "operation": "av1.ac_score.sparse16",
+            "peak_groups": 3,
+            "plan_ns": 367935148,
+            "policy": "cpu_reference",
+            "state": "ready",
+            "waves": 2262
+          }
+        },
+        "search": [],
+        "wall_ms": 15044.204901903868
+      },
+      "mode": "cpu_reference_policy"
+    },
+    {
+      "metrics": {
+        "device": null,
+        "score_scheduler": {
+          "all_native_calls": 5239,
+          "frame_epoch": {
+            "active": null,
+            "admitted_frontier_groups": 5343,
+            "last_epoch": 1,
+            "published": 2
+          },
+          "scheduled_native_calls": 4999,
+          "wave": {
+            "candidates": 9319,
+            "child_candidates": 6690,
+            "child_groups": 3764,
+            "child_waves": 1663,
+            "dispatches": {
+              "cpu.reference.paired_ac_score": 2262
+            },
+            "failed": false,
+            "frontier_pack_count": 0,
+            "groups": 5343,
+            "limits": {
+              "candidates": 2,
+              "groups": 3,
+              "known_budget_bytes": 262144,
+              "reason": "l2_budget_native_pairs",
+              "workers": 1
+            },
+            "observations": {
+              "dropped": 0,
+              "identity": {
+                "artifact": "291144613902805e6651a6fac1bd2ae2ea4676e16df7d75a119b2e144b35bd62",
+                "kind": "real_cpu_host",
+                "policy_version": "hw-r2-s04-v1",
+                "profile": {
+                  "affinity": [
+                    0
+                  ],
+                  "caches": [
+                    [
+                      "1",
+                      "Data",
+                      "32K",
+                      "64",
+                      "0-1"
+                    ],
+                    [
+                      "1",
+                      "Instruction",
+                      "32K",
+                      "64",
+                      "0-1"
+                    ],
+                    [
+                      "2",
+                      "Unified",
+                      "1024K",
+                      "64",
+                      "0-1"
+                    ],
+                    [
+                      "3",
+                      "Unified",
+                      "33792K",
+                      "64",
+                      "0-1"
+                    ]
+                  ],
+                  "isa": [
+                    "avx2"
+                  ],
+                  "machine": "x86_64",
+                  "numa_nodes": [
+                    "node0"
+                  ],
+                  "schema": "hw-r2.cpu.v1",
+                  "topology": [
+                    [
+                      0,
+                      "0",
+                      "0"
+                    ]
+                  ]
+                },
+                "python": "3.12.3",
+                "release": "6.8.0-63-generic",
+                "system": "Linux"
+              },
+              "metric": "dispatch_host_elapsed_ns",
+              "rows": [
+                {
+                  "count": 44,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 4975166,
+                  "min_ns": 498700,
+                  "shape": [
+                    [
+                      16,
+                      1
+                    ]
+                  ],
+                  "total_ns": 82434886
+                },
+                {
+                  "count": 7,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 3633426,
+                  "min_ns": 1217352,
+                  "shape": [
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      16,
+                      1
+                    ]
+                  ],
+                  "total_ns": 17840020
+                },
+                {
+                  "count": 8,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 7401195,
+                  "min_ns": 2077317,
+                  "shape": [
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      16,
+                      1
+                    ]
+                  ],
+                  "total_ns": 38172047
+                },
+                {
+                  "count": 3,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 7234931,
+                  "min_ns": 2262092,
+                  "shape": [
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      16,
+                      2
+                    ]
+                  ],
+                  "total_ns": 13794550
+                },
+                {
+                  "count": 1,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 3911316,
+                  "min_ns": 3911316,
+                  "shape": [
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      32,
+                      1
+                    ]
+                  ],
+                  "total_ns": 3911316
+                },
+                {
+                  "count": 1,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 6724286,
+                  "min_ns": 6724286,
+                  "shape": [
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      32,
+                      2
+                    ]
+                  ],
+                  "total_ns": 6724286
+                },
+                {
+                  "count": 12,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 7178766,
+                  "min_ns": 3577634,
+                  "shape": [
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      16,
+                      2
+                    ]
+                  ],
+                  "total_ns": 56014612
+                },
+                {
+                  "count": 15,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 13474971,
+                  "min_ns": 2300131,
+                  "shape": [
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      16,
+                      1
+                    ]
+                  ],
+                  "total_ns": 85625494
+                },
+                {
+                  "count": 39,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 9728888,
+                  "min_ns": 2956632,
+                  "shape": [
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      16,
+                      2
+                    ]
+                  ],
+                  "total_ns": 256558087
+                },
+                {
+                  "count": 2,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 7010870,
+                  "min_ns": 6932102,
+                  "shape": [
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      32,
+                      1
+                    ]
+                  ],
+                  "total_ns": 13942972
+                },
+                {
+                  "count": 2,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 8615639,
+                  "min_ns": 5538796,
+                  "shape": [
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      32,
+                      2
+                    ]
+                  ],
+                  "total_ns": 14154435
+                },
+                {
+                  "count": 1,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 3509841,
+                  "min_ns": 3509841,
+                  "shape": [
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      32,
+                      1
+                    ]
+                  ],
+                  "total_ns": 3509841
+                },
+                {
+                  "count": 2,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 5113064,
+                  "min_ns": 4940378,
+                  "shape": [
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      32,
+                      2
+                    ]
+                  ],
+                  "total_ns": 10053442
+                },
+                {
+                  "count": 1,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 5069951,
+                  "min_ns": 5069951,
+                  "shape": [
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      32,
+                      1
+                    ]
+                  ],
+                  "total_ns": 5069951
+                },
+                {
+                  "count": 3,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 8045494,
+                  "min_ns": 5861683,
+                  "shape": [
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      32,
+                      2
+                    ]
+                  ],
+                  "total_ns": 20344460
+                },
+                {
+                  "count": 315,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 8190040,
+                  "min_ns": 1022602,
+                  "shape": [
+                    [
+                      16,
+                      2
+                    ]
+                  ],
+                  "total_ns": 940343111
+                },
+                {
+                  "count": 5,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 5854963,
+                  "min_ns": 1914590,
+                  "shape": [
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      16,
+                      1
+                    ]
+                  ],
+                  "total_ns": 15919518
+                },
+                {
+                  "count": 10,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 9039490,
+                  "min_ns": 4240066,
+                  "shape": [
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      16,
+                      1
+                    ]
+                  ],
+                  "total_ns": 58383848
+                },
+                {
+                  "count": 54,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 13632527,
+                  "min_ns": 2797267,
+                  "shape": [
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      16,
+                      2
+                    ]
+                  ],
+                  "total_ns": 378419337
+                },
+                {
+                  "count": 6,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 7143421,
+                  "min_ns": 4538774,
+                  "shape": [
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      32,
+                      1
+                    ]
+                  ],
+                  "total_ns": 35350940
+                },
+                {
+                  "count": 13,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 8335594,
+                  "min_ns": 2220837,
+                  "shape": [
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      16,
+                      2
+                    ]
+                  ],
+                  "total_ns": 72760452
+                },
+                {
+                  "count": 55,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 22398948,
+                  "min_ns": 3141425,
+                  "shape": [
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      16,
+                      1
+                    ]
+                  ],
+                  "total_ns": 425181796
+                },
+                {
+                  "count": 504,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 91178503,
+                  "min_ns": 3383152,
+                  "shape": [
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      16,
+                      2
+                    ]
+                  ],
+                  "total_ns": 4297468064
+                },
+                {
+                  "count": 24,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 17762157,
+                  "min_ns": 4869631,
+                  "shape": [
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      32,
+                      1
+                    ]
+                  ],
+                  "total_ns": 178750544
+                },
+                {
+                  "count": 21,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 15769305,
+                  "min_ns": 5290972,
+                  "shape": [
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      32,
+                      2
+                    ]
+                  ],
+                  "total_ns": 187174190
+                },
+                {
+                  "count": 4,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 4449524,
+                  "min_ns": 2095770,
+                  "shape": [
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      32,
+                      1
+                    ]
+                  ],
+                  "total_ns": 12658969
+                },
+                {
+                  "count": 19,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 11083281,
+                  "min_ns": 2981874,
+                  "shape": [
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      32,
+                      1
+                    ]
+                  ],
+                  "total_ns": 125187005
+                },
+                {
+                  "count": 7,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 17547729,
+                  "min_ns": 3699627,
+                  "shape": [
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      32,
+                      2
+                    ]
+                  ],
+                  "total_ns": 69987338
+                },
+                {
+                  "count": 13,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 16504459,
+                  "min_ns": 5720178,
+                  "shape": [
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      32,
+                      1
+                    ]
+                  ],
+                  "total_ns": 117155155
+                },
+                {
+                  "count": 9,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 20060547,
+                  "min_ns": 8100644,
+                  "shape": [
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      32,
+                      2
+                    ]
+                  ],
+                  "total_ns": 91643415
+                },
+                {
+                  "count": 142,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 6896892,
+                  "min_ns": 697729,
+                  "shape": [
+                    [
+                      32,
+                      1
+                    ]
+                  ],
+                  "total_ns": 268618567
+                },
+                {
+                  "count": 48,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 6577860,
+                  "min_ns": 1323428,
+                  "shape": [
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      16,
+                      1
+                    ]
+                  ],
+                  "total_ns": 163695796
+                },
+                {
+                  "count": 36,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 11719870,
+                  "min_ns": 2100573,
+                  "shape": [
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      16,
+                      1
+                    ]
+                  ],
+                  "total_ns": 180893079
+                },
+                {
+                  "count": 18,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 11088192,
+                  "min_ns": 2759021,
+                  "shape": [
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      16,
+                      2
+                    ]
+                  ],
+                  "total_ns": 111902712
+                },
+                {
+                  "count": 11,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 7101613,
+                  "min_ns": 3963784,
+                  "shape": [
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      16,
+                      2
+                    ]
+                  ],
+                  "total_ns": 53477332
+                },
+                {
+                  "count": 6,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 7067942,
+                  "min_ns": 2399808,
+                  "shape": [
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      16,
+                      1
+                    ]
+                  ],
+                  "total_ns": 28373538
+                },
+                {
+                  "count": 24,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 11943144,
+                  "min_ns": 3053687,
+                  "shape": [
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      16,
+                      2
+                    ]
+                  ],
+                  "total_ns": 175207867
+                },
+                {
+                  "count": 8,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 3871708,
+                  "min_ns": 1462620,
+                  "shape": [
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      32,
+                      1
+                    ]
+                  ],
+                  "total_ns": 19045206
+                },
+                {
+                  "count": 1,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 4538381,
+                  "min_ns": 4538381,
+                  "shape": [
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      16,
+                      1
+                    ]
+                  ],
+                  "total_ns": 4538381
+                },
+                {
+                  "count": 12,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 8753186,
+                  "min_ns": 2602454,
+                  "shape": [
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      16,
+                      2
+                    ]
+                  ],
+                  "total_ns": 68085801
+                },
+                {
+                  "count": 16,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 8710731,
+                  "min_ns": 4279800,
+                  "shape": [
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      32,
+                      1
+                    ]
+                  ],
+                  "total_ns": 89807225
+                },
+                {
+                  "count": 8,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 7795225,
+                  "min_ns": 3054991,
+                  "shape": [
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      32,
+                      2
+                    ]
+                  ],
+                  "total_ns": 49106357
+                },
+                {
+                  "count": 3,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 6656600,
+                  "min_ns": 4614244,
+                  "shape": [
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      32,
+                      2
+                    ]
+                  ],
+                  "total_ns": 17759737
+                },
+                {
+                  "count": 15,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 16198948,
+                  "min_ns": 5378052,
+                  "shape": [
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      16,
+                      2
+                    ]
+                  ],
+                  "total_ns": 128092439
+                },
+                {
+                  "count": 18,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 14664673,
+                  "min_ns": 5180610,
+                  "shape": [
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      32,
+                      1
+                    ]
+                  ],
+                  "total_ns": 157010113
+                },
+                {
+                  "count": 12,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 12685178,
+                  "min_ns": 5757967,
+                  "shape": [
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      32,
+                      2
+                    ]
+                  ],
+                  "total_ns": 118609013
+                },
+                {
+                  "count": 122,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 11028749,
+                  "min_ns": 1440560,
+                  "shape": [
+                    [
+                      32,
+                      2
+                    ]
+                  ],
+                  "total_ns": 447298806
+                },
+                {
+                  "count": 41,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 10293592,
+                  "min_ns": 2367598,
+                  "shape": [
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      16,
+                      1
+                    ]
+                  ],
+                  "total_ns": 207808971
+                },
+                {
+                  "count": 43,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 15404729,
+                  "min_ns": 2884601,
+                  "shape": [
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      16,
+                      1
+                    ]
+                  ],
+                  "total_ns": 302812559
+                },
+                {
+                  "count": 15,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 9823728,
+                  "min_ns": 5166079,
+                  "shape": [
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      16,
+                      2
+                    ]
+                  ],
+                  "total_ns": 101374076
+                },
+                {
+                  "count": 2,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 5342929,
+                  "min_ns": 4604312,
+                  "shape": [
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      16,
+                      2
+                    ]
+                  ],
+                  "total_ns": 9947241
+                },
+                {
+                  "count": 20,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 12150725,
+                  "min_ns": 5190243,
+                  "shape": [
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      16,
+                      1
+                    ]
+                  ],
+                  "total_ns": 169569979
+                },
+                {
+                  "count": 240,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 18197532,
+                  "min_ns": 5626075,
+                  "shape": [
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      16,
+                      2
+                    ]
+                  ],
+                  "total_ns": 2098049136
+                },
+                {
+                  "count": 2,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 7140097,
+                  "min_ns": 4606643,
+                  "shape": [
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      32,
+                      1
+                    ]
+                  ],
+                  "total_ns": 11746740
+                },
+                {
+                  "count": 2,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 7203938,
+                  "min_ns": 3446569,
+                  "shape": [
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      16,
+                      1
+                    ]
+                  ],
+                  "total_ns": 10650507
+                },
+                {
+                  "count": 16,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 10073316,
+                  "min_ns": 5527119,
+                  "shape": [
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      16,
+                      2
+                    ]
+                  ],
+                  "total_ns": 119048548
+                },
+                {
+                  "count": 20,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 12622102,
+                  "min_ns": 2990049,
+                  "shape": [
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      32,
+                      1
+                    ]
+                  ],
+                  "total_ns": 154045607
+                },
+                {
+                  "count": 16,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 15533506,
+                  "min_ns": 6015301,
+                  "shape": [
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      32,
+                      2
+                    ]
+                  ],
+                  "total_ns": 148356356
+                },
+                {
+                  "count": 1,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 7091587,
+                  "min_ns": 7091587,
+                  "shape": [
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      32,
+                      2
+                    ]
+                  ],
+                  "total_ns": 7091587
+                },
+                {
+                  "count": 2,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 8392583,
+                  "min_ns": 5719302,
+                  "shape": [
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      16,
+                      1
+                    ]
+                  ],
+                  "total_ns": 14111885
+                },
+                {
+                  "count": 8,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 10263532,
+                  "min_ns": 5835681,
+                  "shape": [
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      16,
+                      2
+                    ]
+                  ],
+                  "total_ns": 65782878
+                },
+                {
+                  "count": 10,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 11940490,
+                  "min_ns": 6006678,
+                  "shape": [
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      32,
+                      1
+                    ]
+                  ],
+                  "total_ns": 90206599
+                },
+                {
+                  "count": 12,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 16978009,
+                  "min_ns": 6781986,
+                  "shape": [
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      32,
+                      2
+                    ]
+                  ],
+                  "total_ns": 120842015
+                },
+                {
+                  "count": 2,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 3568573,
+                  "min_ns": 3476883,
+                  "shape": [
+                    [
+                      64,
+                      1
+                    ]
+                  ],
+                  "total_ns": 7045456
+                },
+                {
+                  "count": 15,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 10603017,
+                  "min_ns": 2324573,
+                  "shape": [
+                    [
+                      64,
+                      1
+                    ],
+                    [
+                      32,
+                      1
+                    ]
+                  ],
+                  "total_ns": 95177054
+                },
+                {
+                  "count": 11,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 14223831,
+                  "min_ns": 5139676,
+                  "shape": [
+                    [
+                      64,
+                      1
+                    ],
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      32,
+                      1
+                    ]
+                  ],
+                  "total_ns": 93983906
+                },
+                {
+                  "count": 1,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 9795010,
+                  "min_ns": 9795010,
+                  "shape": [
+                    [
+                      64,
+                      1
+                    ],
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      32,
+                      2
+                    ]
+                  ],
+                  "total_ns": 9795010
+                },
+                {
+                  "count": 1,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 14809237,
+                  "min_ns": 14809237,
+                  "shape": [
+                    [
+                      64,
+                      1
+                    ],
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      32,
+                      2
+                    ]
+                  ],
+                  "total_ns": 14809237
+                },
+                {
+                  "count": 5,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 7547075,
+                  "min_ns": 3063736,
+                  "shape": [
+                    [
+                      64,
+                      2
+                    ]
+                  ],
+                  "total_ns": 27941614
+                },
+                {
+                  "count": 10,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 15171153,
+                  "min_ns": 5664855,
+                  "shape": [
+                    [
+                      64,
+                      2
+                    ],
+                    [
+                      32,
+                      1
+                    ]
+                  ],
+                  "total_ns": 85645056
+                },
+                {
+                  "count": 5,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 15806890,
+                  "min_ns": 8801097,
+                  "shape": [
+                    [
+                      64,
+                      2
+                    ],
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      32,
+                      1
+                    ]
+                  ],
+                  "total_ns": 54955000
+                },
+                {
+                  "count": 1,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 9448607,
+                  "min_ns": 9448607,
+                  "shape": [
+                    [
+                      64,
+                      2
+                    ],
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      32,
+                      2
+                    ]
+                  ],
+                  "total_ns": 9448607
+                },
+                {
+                  "count": 1,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 15669622,
+                  "min_ns": 15669622,
+                  "shape": [
+                    [
+                      64,
+                      2
+                    ],
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      32,
+                      1
+                    ]
+                  ],
+                  "total_ns": 15669622
+                },
+                {
+                  "count": 60,
+                  "implementation": "cpu.reference.paired_ac_score",
+                  "max_ns": 30791709,
+                  "min_ns": 8227904,
+                  "shape": [
+                    [
+                      64,
+                      2
+                    ],
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      32,
+                      2
+                    ]
+                  ],
+                  "total_ns": 878660993
+                }
+              ]
+            },
+            "operation": "av1.ac_score.sparse16",
+            "peak_groups": 3,
+            "plan_ns": 660797530,
+            "policy": "cpu_paired",
+            "state": "ready",
+            "waves": 2262
+          }
+        },
+        "search": [],
+        "wall_ms": 26114.595116116107
+      },
+      "mode": "cpu_resource"
+    },
+    {
+      "metrics": {
+        "device": {
+          "ac": 9799,
+          "batches": 2502,
+          "buffer_transaction": {
+            "cap": 134217728,
+            "capacity_bytes": 114728,
+            "completed": 2502,
+            "failed": false,
+            "generations": 2502,
+            "peak_payload_bytes": 25152,
+            "scratch_bound": 1536,
+            "state": "retired"
+          },
+          "by_size": {
+            "16": 6629,
+            "32": 2976,
+            "64": 194
+          },
+          "cleanup_errors": [],
+          "compact_ac": 9799,
+          "compact_batches": 2502,
+          "context_destroyed": true,
+          "dc": 5880,
+          "device_bytes": 114728,
+          "device_plus_scratch": 116264,
+          "download_bytes": 5656660,
+          "frame_epoch": {
+            "active": null,
+            "admitted_frontier_groups": 5343,
+            "last_epoch": 1,
+            "published": 2
+          },
+          "frontier_ac": 8247,
+          "frontier_batches": 1632,
+          "frontier_groups": 4713,
+          "frontier_saved_launches": 3081,
+          "hardware_profile": {
+            "capabilities": [
+              "sm70"
+            ],
+            "max_threads_per_block": 1024,
+            "max_threads_per_sm": 2048,
+            "physical": false,
+            "schema": "hw-r2.cuda.v1",
+            "shared_bytes_per_block": 49152,
+            "sm_count": 80,
+            "source": "test_fixture",
+            "warp_size": 32
+          },
+          "launches": 2502,
+          "profile": "adaptive-ac-inverse",
+          "score_scheduler": {
+            "candidates": 9319,
+            "child_candidates": 6690,
+            "child_groups": 3764,
+            "child_waves": 1663,
+            "dispatches": {
+              "cuda.sm70.compact": 630,
+              "cuda.sm70.frontier": 1632
+            },
+            "failed": false,
+            "frontier_pack_count": 1632,
+            "groups": 5343,
+            "limits": null,
+            "observations": null,
+            "operation": "av1.ac_score.sparse16",
+            "peak_groups": 3,
+            "plan_ns": 917331420,
+            "policy": "cuda_frontier",
+            "state": "ready",
+            "waves": 2262
+          },
+          "scratch_bytes": 1536,
+          "serial_batches": 0,
+          "upload_bytes": 7347112,
+          "wall_ms": 12824.117437005043
+        },
+        "search": [],
+        "wall_ms": 24435.652845539153
+      },
+      "mode": "gpu_reference_policy"
+    },
+    {
+      "metrics": {
+        "device": {
+          "ac": 9799,
+          "batches": 2502,
+          "buffer_transaction": {
+            "cap": 134217728,
+            "capacity_bytes": 114728,
+            "completed": 2502,
+            "failed": false,
+            "generations": 2502,
+            "peak_payload_bytes": 25152,
+            "scratch_bound": 1536,
+            "state": "retired"
+          },
+          "by_size": {
+            "16": 6629,
+            "32": 2976,
+            "64": 194
+          },
+          "cleanup_errors": [],
+          "compact_ac": 9799,
+          "compact_batches": 2502,
+          "context_destroyed": true,
+          "dc": 5880,
+          "device_bytes": 114728,
+          "device_plus_scratch": 116264,
+          "download_bytes": 5656660,
+          "frame_epoch": {
+            "active": null,
+            "admitted_frontier_groups": 5343,
+            "last_epoch": 1,
+            "published": 2
+          },
+          "frontier_ac": 8247,
+          "frontier_batches": 1632,
+          "frontier_groups": 4713,
+          "frontier_saved_launches": 3081,
+          "hardware_profile": {
+            "capabilities": [
+              "sm70"
+            ],
+            "max_threads_per_block": 1024,
+            "max_threads_per_sm": 2048,
+            "physical": false,
+            "schema": "hw-r2.cuda.v1",
+            "shared_bytes_per_block": 49152,
+            "sm_count": 80,
+            "source": "test_fixture",
+            "warp_size": 32
+          },
+          "launches": 2502,
+          "profile": "adaptive-ac-inverse",
+          "score_scheduler": {
+            "candidates": 9319,
+            "child_candidates": 6690,
+            "child_groups": 3764,
+            "child_waves": 1663,
+            "dispatches": {
+              "cuda.sm70.compact": 630,
+              "cuda.sm70.frontier": 1632
+            },
+            "failed": false,
+            "frontier_pack_count": 1632,
+            "groups": 5343,
+            "limits": {
+              "candidates": 6,
+              "groups": 3,
+              "known_budget_bytes": 134103000,
+              "reason": "sm70_bounded_blocks",
+              "workers": 1
+            },
+            "observations": {
+              "dropped": 0,
+              "identity": {
+                "artifact": "b5d54c39e66671c9731b9f471e585d8262cd4f54963f0c93082d8dcf334d4c78",
+                "kind": "emulated_cuda_host",
+                "policy_version": "hw-r2-s04-v1",
+                "profile": {
+                  "capabilities": [
+                    "sm70"
+                  ],
+                  "max_threads_per_block": 1024,
+                  "max_threads_per_sm": 2048,
+                  "physical": false,
+                  "schema": "hw-r2.cuda.v1",
+                  "shared_bytes_per_block": 49152,
+                  "sm_count": 80,
+                  "source": "test_fixture",
+                  "warp_size": 32
+                },
+                "python": "3.12.3",
+                "release": "6.8.0-63-generic",
+                "system": "Linux"
+              },
+              "metric": "dispatch_host_elapsed_ns",
+              "rows": [
+                {
+                  "count": 44,
+                  "implementation": "cuda.sm70.compact",
+                  "max_ns": 2390624,
+                  "min_ns": 331258,
+                  "shape": [
+                    [
+                      16,
+                      1
+                    ]
+                  ],
+                  "total_ns": 32059769
+                },
+                {
+                  "count": 315,
+                  "implementation": "cuda.sm70.compact",
+                  "max_ns": 4755868,
+                  "min_ns": 555101,
+                  "shape": [
+                    [
+                      16,
+                      2
+                    ]
+                  ],
+                  "total_ns": 394530513
+                },
+                {
+                  "count": 142,
+                  "implementation": "cuda.sm70.compact",
+                  "max_ns": 2320491,
+                  "min_ns": 407904,
+                  "shape": [
+                    [
+                      32,
+                      1
+                    ]
+                  ],
+                  "total_ns": 132805469
+                },
+                {
+                  "count": 122,
+                  "implementation": "cuda.sm70.compact",
+                  "max_ns": 14009103,
+                  "min_ns": 844685,
+                  "shape": [
+                    [
+                      32,
+                      2
+                    ]
+                  ],
+                  "total_ns": 226074993
+                },
+                {
+                  "count": 2,
+                  "implementation": "cuda.sm70.compact",
+                  "max_ns": 2122776,
+                  "min_ns": 1080269,
+                  "shape": [
+                    [
+                      64,
+                      1
+                    ]
+                  ],
+                  "total_ns": 3203045
+                },
+                {
+                  "count": 5,
+                  "implementation": "cuda.sm70.compact",
+                  "max_ns": 4395772,
+                  "min_ns": 3753122,
+                  "shape": [
+                    [
+                      64,
+                      2
+                    ]
+                  ],
+                  "total_ns": 20368573
+                },
+                {
+                  "count": 7,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 1867948,
+                  "min_ns": 762087,
+                  "shape": [
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      16,
+                      1
+                    ]
+                  ],
+                  "total_ns": 8907102
+                },
+                {
+                  "count": 8,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 2917804,
+                  "min_ns": 1672522,
+                  "shape": [
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      16,
+                      1
+                    ]
+                  ],
+                  "total_ns": 16147875
+                },
+                {
+                  "count": 3,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 5205098,
+                  "min_ns": 2386026,
+                  "shape": [
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      16,
+                      2
+                    ]
+                  ],
+                  "total_ns": 10085568
+                },
+                {
+                  "count": 1,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 2146749,
+                  "min_ns": 2146749,
+                  "shape": [
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      32,
+                      1
+                    ]
+                  ],
+                  "total_ns": 2146749
+                },
+                {
+                  "count": 1,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 2603453,
+                  "min_ns": 2603453,
+                  "shape": [
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      32,
+                      2
+                    ]
+                  ],
+                  "total_ns": 2603453
+                },
+                {
+                  "count": 12,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 2823395,
+                  "min_ns": 1161093,
+                  "shape": [
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      16,
+                      2
+                    ]
+                  ],
+                  "total_ns": 21390765
+                },
+                {
+                  "count": 15,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 3282526,
+                  "min_ns": 1398401,
+                  "shape": [
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      16,
+                      1
+                    ]
+                  ],
+                  "total_ns": 37142377
+                },
+                {
+                  "count": 39,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 6301925,
+                  "min_ns": 1672543,
+                  "shape": [
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      16,
+                      2
+                    ]
+                  ],
+                  "total_ns": 131864871
+                },
+                {
+                  "count": 2,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 2321850,
+                  "min_ns": 2263404,
+                  "shape": [
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      32,
+                      1
+                    ]
+                  ],
+                  "total_ns": 4585254
+                },
+                {
+                  "count": 2,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 4384572,
+                  "min_ns": 3074279,
+                  "shape": [
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      32,
+                      2
+                    ]
+                  ],
+                  "total_ns": 7458851
+                },
+                {
+                  "count": 1,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 1310213,
+                  "min_ns": 1310213,
+                  "shape": [
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      32,
+                      1
+                    ]
+                  ],
+                  "total_ns": 1310213
+                },
+                {
+                  "count": 2,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 3167341,
+                  "min_ns": 2175795,
+                  "shape": [
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      32,
+                      2
+                    ]
+                  ],
+                  "total_ns": 5343136
+                },
+                {
+                  "count": 1,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 3409806,
+                  "min_ns": 3409806,
+                  "shape": [
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      32,
+                      1
+                    ]
+                  ],
+                  "total_ns": 3409806
+                },
+                {
+                  "count": 3,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 8565633,
+                  "min_ns": 2093329,
+                  "shape": [
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      32,
+                      2
+                    ]
+                  ],
+                  "total_ns": 15895459
+                },
+                {
+                  "count": 5,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 14667732,
+                  "min_ns": 1127630,
+                  "shape": [
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      16,
+                      1
+                    ]
+                  ],
+                  "total_ns": 20208022
+                },
+                {
+                  "count": 10,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 3491573,
+                  "min_ns": 2550630,
+                  "shape": [
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      16,
+                      1
+                    ]
+                  ],
+                  "total_ns": 29723722
+                },
+                {
+                  "count": 54,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 10503359,
+                  "min_ns": 1638992,
+                  "shape": [
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      16,
+                      2
+                    ]
+                  ],
+                  "total_ns": 176937325
+                },
+                {
+                  "count": 6,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 3958783,
+                  "min_ns": 2021552,
+                  "shape": [
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      32,
+                      1
+                    ]
+                  ],
+                  "total_ns": 15858902
+                },
+                {
+                  "count": 13,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 4043483,
+                  "min_ns": 1269214,
+                  "shape": [
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      16,
+                      2
+                    ]
+                  ],
+                  "total_ns": 29324523
+                },
+                {
+                  "count": 55,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 9046658,
+                  "min_ns": 1492803,
+                  "shape": [
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      16,
+                      1
+                    ]
+                  ],
+                  "total_ns": 167570281
+                },
+                {
+                  "count": 504,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 83804702,
+                  "min_ns": 1884351,
+                  "shape": [
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      16,
+                      2
+                    ]
+                  ],
+                  "total_ns": 2128655633
+                },
+                {
+                  "count": 24,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 5826481,
+                  "min_ns": 1650040,
+                  "shape": [
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      32,
+                      1
+                    ]
+                  ],
+                  "total_ns": 79957545
+                },
+                {
+                  "count": 21,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 12107330,
+                  "min_ns": 2577912,
+                  "shape": [
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      32,
+                      2
+                    ]
+                  ],
+                  "total_ns": 103681128
+                },
+                {
+                  "count": 4,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 2393791,
+                  "min_ns": 1608416,
+                  "shape": [
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      32,
+                      1
+                    ]
+                  ],
+                  "total_ns": 8239208
+                },
+                {
+                  "count": 19,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 7780739,
+                  "min_ns": 1591591,
+                  "shape": [
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      32,
+                      1
+                    ]
+                  ],
+                  "total_ns": 57946312
+                },
+                {
+                  "count": 7,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 5060249,
+                  "min_ns": 3491133,
+                  "shape": [
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      32,
+                      2
+                    ]
+                  ],
+                  "total_ns": 29632389
+                },
+                {
+                  "count": 13,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 5459684,
+                  "min_ns": 1933467,
+                  "shape": [
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      32,
+                      1
+                    ]
+                  ],
+                  "total_ns": 48669071
+                },
+                {
+                  "count": 9,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 10535927,
+                  "min_ns": 3177590,
+                  "shape": [
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      32,
+                      2
+                    ]
+                  ],
+                  "total_ns": 57659215
+                },
+                {
+                  "count": 48,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 2238424,
+                  "min_ns": 741669,
+                  "shape": [
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      16,
+                      1
+                    ]
+                  ],
+                  "total_ns": 67858425
+                },
+                {
+                  "count": 36,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 5307894,
+                  "min_ns": 1177951,
+                  "shape": [
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      16,
+                      1
+                    ]
+                  ],
+                  "total_ns": 77671462
+                },
+                {
+                  "count": 18,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 4827079,
+                  "min_ns": 1568475,
+                  "shape": [
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      16,
+                      2
+                    ]
+                  ],
+                  "total_ns": 51838631
+                },
+                {
+                  "count": 11,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 2751601,
+                  "min_ns": 1150629,
+                  "shape": [
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      16,
+                      2
+                    ]
+                  ],
+                  "total_ns": 20096809
+                },
+                {
+                  "count": 6,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 3466728,
+                  "min_ns": 1466608,
+                  "shape": [
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      16,
+                      1
+                    ]
+                  ],
+                  "total_ns": 13377608
+                },
+                {
+                  "count": 24,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 17904641,
+                  "min_ns": 1714814,
+                  "shape": [
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      16,
+                      2
+                    ]
+                  ],
+                  "total_ns": 90572865
+                },
+                {
+                  "count": 8,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 3614087,
+                  "min_ns": 920905,
+                  "shape": [
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      32,
+                      1
+                    ]
+                  ],
+                  "total_ns": 13662366
+                },
+                {
+                  "count": 1,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 2159015,
+                  "min_ns": 2159015,
+                  "shape": [
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      16,
+                      1
+                    ]
+                  ],
+                  "total_ns": 2159015
+                },
+                {
+                  "count": 12,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 4035545,
+                  "min_ns": 2037035,
+                  "shape": [
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      16,
+                      2
+                    ]
+                  ],
+                  "total_ns": 34768455
+                },
+                {
+                  "count": 16,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 7098602,
+                  "min_ns": 1334253,
+                  "shape": [
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      32,
+                      1
+                    ]
+                  ],
+                  "total_ns": 39379959
+                },
+                {
+                  "count": 8,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 6887066,
+                  "min_ns": 1859303,
+                  "shape": [
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      32,
+                      2
+                    ]
+                  ],
+                  "total_ns": 28756475
+                },
+                {
+                  "count": 3,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 2567621,
+                  "min_ns": 1308319,
+                  "shape": [
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      32,
+                      2
+                    ]
+                  ],
+                  "total_ns": 6306532
+                },
+                {
+                  "count": 15,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 7102816,
+                  "min_ns": 2011778,
+                  "shape": [
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      16,
+                      2
+                    ]
+                  ],
+                  "total_ns": 60391548
+                },
+                {
+                  "count": 18,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 6696323,
+                  "min_ns": 1998798,
+                  "shape": [
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      32,
+                      1
+                    ]
+                  ],
+                  "total_ns": 67783339
+                },
+                {
+                  "count": 12,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 6771870,
+                  "min_ns": 2367133,
+                  "shape": [
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      32,
+                      2
+                    ]
+                  ],
+                  "total_ns": 58889190
+                },
+                {
+                  "count": 41,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 6443757,
+                  "min_ns": 1201925,
+                  "shape": [
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      16,
+                      1
+                    ]
+                  ],
+                  "total_ns": 100559609
+                },
+                {
+                  "count": 43,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 10041529,
+                  "min_ns": 1772818,
+                  "shape": [
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      16,
+                      1
+                    ]
+                  ],
+                  "total_ns": 148014357
+                },
+                {
+                  "count": 15,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 9060815,
+                  "min_ns": 2232863,
+                  "shape": [
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      16,
+                      1
+                    ],
+                    [
+                      16,
+                      2
+                    ]
+                  ],
+                  "total_ns": 67259760
+                },
+                {
+                  "count": 2,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 4210646,
+                  "min_ns": 4147623,
+                  "shape": [
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      16,
+                      2
+                    ]
+                  ],
+                  "total_ns": 8358269
+                },
+                {
+                  "count": 20,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 13826995,
+                  "min_ns": 2064687,
+                  "shape": [
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      16,
+                      1
+                    ]
+                  ],
+                  "total_ns": 92458371
+                },
+                {
+                  "count": 240,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 13604124,
+                  "min_ns": 2227870,
+                  "shape": [
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      16,
+                      2
+                    ],
+                    [
+                      16,
+                      2
+                    ]
+                  ],
+                  "total_ns": 1384879663
+                },
+                {
+                  "count": 2,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 2829041,
+                  "min_ns": 2698550,
+                  "shape": [
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      32,
+                      1
+                    ]
+                  ],
+                  "total_ns": 5527591
+                },
+                {
+                  "count": 2,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 4445773,
+                  "min_ns": 4190305,
+                  "shape": [
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      16,
+                      1
+                    ]
+                  ],
+                  "total_ns": 8636078
+                },
+                {
+                  "count": 16,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 6654475,
+                  "min_ns": 2327162,
+                  "shape": [
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      16,
+                      2
+                    ]
+                  ],
+                  "total_ns": 65526234
+                },
+                {
+                  "count": 20,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 4654440,
+                  "min_ns": 1778516,
+                  "shape": [
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      32,
+                      1
+                    ]
+                  ],
+                  "total_ns": 65954230
+                },
+                {
+                  "count": 16,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 5760774,
+                  "min_ns": 2248548,
+                  "shape": [
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      32,
+                      2
+                    ]
+                  ],
+                  "total_ns": 72771594
+                },
+                {
+                  "count": 1,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 2092209,
+                  "min_ns": 2092209,
+                  "shape": [
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      32,
+                      2
+                    ]
+                  ],
+                  "total_ns": 2092209
+                },
+                {
+                  "count": 2,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 4880214,
+                  "min_ns": 4264813,
+                  "shape": [
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      16,
+                      1
+                    ]
+                  ],
+                  "total_ns": 9145027
+                },
+                {
+                  "count": 8,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 7206522,
+                  "min_ns": 3367886,
+                  "shape": [
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      16,
+                      2
+                    ]
+                  ],
+                  "total_ns": 45183034
+                },
+                {
+                  "count": 10,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 6858884,
+                  "min_ns": 2363494,
+                  "shape": [
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      32,
+                      1
+                    ]
+                  ],
+                  "total_ns": 44092564
+                },
+                {
+                  "count": 12,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 12129054,
+                  "min_ns": 3039868,
+                  "shape": [
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      32,
+                      2
+                    ]
+                  ],
+                  "total_ns": 83701169
+                },
+                {
+                  "count": 15,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 4125387,
+                  "min_ns": 1432863,
+                  "shape": [
+                    [
+                      64,
+                      1
+                    ],
+                    [
+                      32,
+                      1
+                    ]
+                  ],
+                  "total_ns": 38878482
+                },
+                {
+                  "count": 11,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 4388631,
+                  "min_ns": 1997001,
+                  "shape": [
+                    [
+                      64,
+                      1
+                    ],
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      32,
+                      1
+                    ]
+                  ],
+                  "total_ns": 36540524
+                },
+                {
+                  "count": 1,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 4936008,
+                  "min_ns": 4936008,
+                  "shape": [
+                    [
+                      64,
+                      1
+                    ],
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      32,
+                      2
+                    ]
+                  ],
+                  "total_ns": 4936008
+                },
+                {
+                  "count": 1,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 6288045,
+                  "min_ns": 6288045,
+                  "shape": [
+                    [
+                      64,
+                      1
+                    ],
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      32,
+                      2
+                    ]
+                  ],
+                  "total_ns": 6288045
+                },
+                {
+                  "count": 10,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 9653725,
+                  "min_ns": 2482097,
+                  "shape": [
+                    [
+                      64,
+                      2
+                    ],
+                    [
+                      32,
+                      1
+                    ]
+                  ],
+                  "total_ns": 46674933
+                },
+                {
+                  "count": 5,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 6914286,
+                  "min_ns": 3074141,
+                  "shape": [
+                    [
+                      64,
+                      2
+                    ],
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      32,
+                      1
+                    ]
+                  ],
+                  "total_ns": 28526435
+                },
+                {
+                  "count": 1,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 6456597,
+                  "min_ns": 6456597,
+                  "shape": [
+                    [
+                      64,
+                      2
+                    ],
+                    [
+                      32,
+                      1
+                    ],
+                    [
+                      32,
+                      2
+                    ]
+                  ],
+                  "total_ns": 6456597
+                },
+                {
+                  "count": 1,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 7571087,
+                  "min_ns": 7571087,
+                  "shape": [
+                    [
+                      64,
+                      2
+                    ],
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      32,
+                      1
+                    ]
+                  ],
+                  "total_ns": 7571087
+                },
+                {
+                  "count": 60,
+                  "implementation": "cuda.sm70.frontier",
+                  "max_ns": 15807670,
+                  "min_ns": 8130335,
+                  "shape": [
+                    [
+                      64,
+                      2
+                    ],
+                    [
+                      32,
+                      2
+                    ],
+                    [
+                      32,
+                      2
+                    ]
+                  ],
+                  "total_ns": 614390033
+                }
+              ]
+            },
+            "operation": "av1.ac_score.sparse16",
+            "peak_groups": 3,
+            "plan_ns": 693330368,
+            "policy": "cuda_resource",
+            "state": "ready",
+            "waves": 2262
+          },
+          "scratch_bytes": 1536,
+          "serial_batches": 0,
+          "upload_bytes": 7347112,
+          "wall_ms": 8018.036206252873
+        },
+        "search": [],
+        "wall_ms": 17072.261936031282
+      },
+      "mode": "gpu_resource"
+    }
+  ]
+}

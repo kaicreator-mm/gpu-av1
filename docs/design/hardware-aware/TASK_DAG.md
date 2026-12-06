@@ -90,3 +90,12 @@ Evidence: research/g06i/results/hw-r2-slice02.json. CPU scheduler opt-in and CUD
 - S07: partial: existing SM70 frontier consumes prepared child wave batches, host-emulated launches 4603->2502 with unchanged AC set; no hardware-specific resource/cost policy or physical qualification yet.
 
 Evidence: research/g06i/results/hw-r2-slice03.json. Next prioritize S04 residency, S06/S07 hardware policies and S08 cost model. No new algorithm, physical GPU speed claim or S09 pass.
+
+## HW-R2 slice 04 implementation progress
+
+- S04: partial: existing bounded pair buffers and immutable group prediction reused for paired Native descriptors; resident frame ownership and asynchronous lifetime still pending.
+- S06: partial: actual L2/affinity-aware CPU pairing using existing two-candidate ABI and single worker; 5343->4999 scheduled native calls, 5583->5239 total native calls; multiworker resource ownership and measured policy qualification pending.
+- S07: partial: opt-in SM70 block/candidate limit based on known SM/Warp/thread/scratch resources; conservative single-group unknown policy; actual fixture split 1/2/3 dispatches; full emulated 2502 launches, physical qualification pending.
+- S08: partial: bounded workload-shape host elapsed observations, profile/artifact/runtime identity, 74 buckets/2262 dispatches per CPU and emulated CUDA resource arm; emulation labeled, no cost-driven automatic selection or calibrated device evidence.
+
+Evidence: research/g06i/results/hw-r2-slice04.json. Resource-aware scheduling now consumes existing CPU/CUDA operations; no calibrated performance claim. S04 device residency and S08 measured-cost selection remain open. Next implement these directly, then S09 host closure. No new algorithms before S09 host pass.
