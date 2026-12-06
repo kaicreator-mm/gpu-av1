@@ -212,3 +212,7 @@ V100 occupied, I01 physical pending. Implemented `video_qualification.py`: pinne
 ## HW-R2 slice 26: I02 rate feedback actual host evidence
 
 Recovered slice25 into GitHub. Added `stream_quality.py` with actual per-GOP byte reconstruction/accounting, feedback replay and pinned dual-decoder/quality metrics. Actual matched synthetic motion 640x384 eight frames/three closed GOPs, fixed Q128 vs target 120000 bps feedback Q128/144/160. Measured feedback-accounted bitrate 186330 -> 166770 bps, target missed +38.975%; both decoders exact. Four tests and five regressions pass. Existing controller unchanged, no rate-control acceptance or GPU claim. Method: quantify controller failure against actual target before improvement; distinguish packet/container rates. Receipt `research/g06i/results/hw-r2-slice26.json`.
+
+## HW-R2 slice 27: I01 partial physical
+
+16 actual V100 encodes: A01 isolated projection ABBA/stages (6), I01 plain child ABBA/stages and serial ABBA (10). Exact pinned source per case, same cubin, exact archived IVF/ledger/recon, dual decoders and retirement. Wall -1.13% projection, -8.29% child, -2.76% serial; child launches 5583 -> 2502. No cross-window winner or default promotion. Four Wiener/SGR plans remain. Receipt `research/g06i/results/hw-r2-slice27.json`.

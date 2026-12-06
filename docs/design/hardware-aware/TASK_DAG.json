@@ -30,7 +30,7 @@
       "I02",
       "I03"
     ],
-    "instruction": "Execute only remaining a01-projection ABBA/stages and seven I01 matched baseline plans on guarded idle V100, using exact source and pinned decoders. Compare whole-workload performance, resource cap and exact outputs; no default promotion before applicable evidence."
+    "instruction": "Resume remaining I01 Wiener combined and SGR chain ABBA/stages (12 encodes), preserve completed projection and plain receipts. Then workload-specific cost selection. I02 parallel host control improvement may proceed while GPU busy."
   },
   "tasks": [
     {
@@ -241,7 +241,7 @@
       "status": "in_progress",
       "inherited": "Historical timing baselines retained",
       "acceptance": "Physical S09 pass and A qualification, same-host stage/ABBA and workload-specific cost selection; bounded resources and exact/strategy contracts.",
-      "progress": "I01 matched common baseline runner implemented, 4 new tests and 11 regression tests pass. Four complete historical candidate configurations nominated (plain child/serial, Wiener combined, SGR chain), 7 executable plans/22 planned actual encodes. A01 isolated same-host 6 runs and integrated physical execution pending; active GPU guard refused A01 before compile/encoding. No defaults changed."
+      "progress": "Slice27: isolated A01 AVX2 same-host ABBA/stages (6 actual encodes; 5880 anchor calls; -1.13% wall), I01 plain child ABBA/stages and plain serial ABBA (10 encodes; -8.29%/-2.76% wall), all exact output/dual decoders and bounded cleanup. Four Wiener/SGR plans, 12 encodes remaining; no default promotion or cross-window winner."
     },
     {
       "id": "I02",
@@ -267,5 +267,5 @@
       "acceptance": "Usable FFmpeg integration, resource and failure behavior, actual end-to-end delivery evidence and cumulative acceptance."
     }
   ],
-  "latest_receipt": "research/g06i/results/hw-r2-slice26.json"
+  "latest_receipt": "research/g06i/results/hw-r2-slice27.json"
 }
