@@ -6,6 +6,7 @@ A later wave cannot begin before the preceding wave is consumed.
 There is no generic task engine, speculative state or algorithm change.
 """
 from dataclasses import dataclass
+from types import MappingProxyType
 from resource_contract import COMPACT,FRONTIER,FULL,RESIDENT,eligible,need,FrameEpoch
 from candidate_frontier import validate_wave,pack_validated
 from time import perf_counter_ns
@@ -15,7 +16,18 @@ from hashlib import sha256
 from pathlib import Path
 from cost_policy import CostTable,identity as cost_identity
 
-OPERATION="av1.ac_score.sparse16"
+@dataclass(frozen=True)
+class OperationContract:
+    id:str
+    sizes:tuple
+    precision:str
+    max_groups:int
+    max_candidates:int
+    dependency:str
+
+AC_SCORE=OperationContract("av1.ac_score.sparse16",(16,32,64),"integer_exact",3,6,
+                           "fixed_prediction_numeric_before_context_commit")
+OPERATION=AC_SCORE.id
 CPU_ID="cpu.reference.ac_score"
 
 @dataclass(frozen=True)
@@ -37,7 +49,17 @@ CPU_PAIRED=ScoreImplementation("cpu.reference.paired_ac_score",OPERATION,"cpu",(
 GPU_COMPACT=ScoreImplementation(COMPACT.id,OPERATION,"cuda",(16,32,64),COMPACT.qualification,1,2,COMPACT.residency,COMPACT.requires)
 GPU_FRONTIER=ScoreImplementation(FRONTIER.id,OPERATION,"cuda",(16,32,64),FRONTIER.qualification,3,6,FRONTIER.residency,FRONTIER.requires)
 GPU_RESIDENT=ScoreImplementation(RESIDENT.id,OPERATION,"cuda",(16,32,64),RESIDENT.qualification,3,6,RESIDENT.residency,RESIDENT.requires)
-IMPLEMENTATIONS={v.id:v for v in (CPU,CPU_PAIRED,CPU_PARALLEL,GPU_COMPACT,GPU_FRONTIER,GPU_RESIDENT)}
+IMPLEMENTATIONS=MappingProxyType({v.id:v for v in (CPU,CPU_PAIRED,CPU_PARALLEL,GPU_COMPACT,GPU_FRONTIER,GPU_RESIDENT)})
+
+def admit_dispatch(batch):
+    v=batch.implementation
+    need(IMPLEMENTATIONS.get(v.id)==v and v.operation==AC_SCORE.id and v.correctness=="bit_exact",
+         "unregistered or non-exact score implementation")
+    need(1<=len(batch.requests)<=min(v.max_groups,AC_SCORE.max_groups)
+         and all(r.size in v.sizes and r.size in AC_SCORE.sizes for r in batch.requests)
+         and sum(len(r.vectors) for r in batch.requests)<=min(v.max_candidates,AC_SCORE.max_candidates),
+         "operation/implementation bounds")
+    return batch
 
 @dataclass(frozen=True)
 class Dispatch:
@@ -81,7 +103,7 @@ def execution_plan(requests,policy,profile=None,limits=None):
                       for i in range(0,len(requests),variant.max_groups))
     need(all(sum(len(r.vectors) for r in b.requests)<=b.implementation.max_candidates for b in batches),
          "execution plan candidate bound")
-    return batches
+    return tuple(admit_dispatch(b) for b in batches)
 
 class ScoreWave:
     """Single bounded dependency-ready wave; no partial result publication."""
@@ -116,7 +138,7 @@ class ScoreWave:
                     packed=pack_validated(batch.requests,self.scan_for,sum(len(r.vectors) for r in batch.requests))
                     batch=Dispatch(batch.implementation,batch.requests,packed)
                     self.pack_count+=1
-                prepared.append(batch)
+                prepared.append(admit_dispatch(batch))
             self.plan_ns+=perf_counter_ns()-start
             batches=prepared
             self.generation+=1;self.state="running";results=[]

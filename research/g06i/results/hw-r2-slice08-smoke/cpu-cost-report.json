@@ -1,0 +1,280 @@
+{
+  "calibrated_shapes": 32,
+  "dual_decoder_exact": true,
+  "frames": 2,
+  "geometry": [
+    640,
+    384
+  ],
+  "input_sha256": "2c4f7b85c50bb68871c8ee60e952cbd5ba99860379dadb0ce15ff37ea6095b7f",
+  "ivf_sha256": "a5e7ac75a4a2a443324074fc28f6e29c34987c06be8ba8a78a2afe30c9ba5bb8",
+  "ledger_sha256": "fb08f4a2f2e6becafa6092671b1a72c6ee70c61ed27ab38c76f18af1ff952170",
+  "measured": {
+    "device": null,
+    "score_scheduler": {
+      "all_native_calls": 5568,
+      "frame_epoch": {
+        "active": null,
+        "admitted_frontier_groups": 5343,
+        "last_epoch": 1,
+        "published": 2
+      },
+      "scheduled_native_calls": 5328,
+      "wave": {
+        "candidates": 9319,
+        "child_candidates": 6690,
+        "child_groups": 3764,
+        "child_waves": 1663,
+        "cost_choices": {
+          "cpu_paired:measured_margin": 15,
+          "cpu_reference:missing_workload_cost": 155,
+          "cpu_reference:no_measured_advantage": 1462,
+          "cpu_reference:singleton_reference": 630
+        },
+        "dispatches": {
+          "cpu.reference.ac_score": 5298,
+          "cpu.reference.paired_ac_score": 15
+        },
+        "failed": false,
+        "frontier_pack_count": 0,
+        "groups": 5343,
+        "limits": {
+          "candidates": 2,
+          "groups": 3,
+          "known_budget_bytes": 262144,
+          "reason": "l2_budget_native_pairs",
+          "workers": 1
+        },
+        "observations": {
+          "dropped": 0,
+          "identity": {
+            "artifact": "e719db6f20e023fe5c0152894119497263958a77ee110e06d1207741e63692a9",
+            "kind": "real_cpu_host",
+            "policy_version": "hw-r2-s04-v1",
+            "profile": {
+              "affinity": [
+                0
+              ],
+              "caches": [
+                [
+                  "1",
+                  "Data",
+                  "32K",
+                  "64",
+                  "0-1"
+                ],
+                [
+                  "1",
+                  "Instruction",
+                  "32K",
+                  "64",
+                  "0-1"
+                ],
+                [
+                  "2",
+                  "Unified",
+                  "1024K",
+                  "64",
+                  "0-1"
+                ],
+                [
+                  "3",
+                  "Unified",
+                  "33792K",
+                  "64",
+                  "0-1"
+                ]
+              ],
+              "isa": [
+                "avx2"
+              ],
+              "machine": "x86_64",
+              "numa_nodes": [
+                "node0"
+              ],
+              "schema": "hw-r2.cpu.v1",
+              "topology": [
+                [
+                  0,
+                  "0",
+                  "0"
+                ]
+              ]
+            },
+            "python": "3.12.3",
+            "release": "6.8.0-63-generic",
+            "system": "Linux"
+          },
+          "metric": "dispatch_host_elapsed_ns",
+          "rows": [
+            {
+              "count": 605,
+              "implementation": "cpu.reference.ac_score",
+              "max_ns": 5320499,
+              "min_ns": 388866,
+              "shape": [
+                [
+                  16,
+                  1
+                ]
+              ],
+              "total_ns": 597004542
+            },
+            {
+              "count": 2982,
+              "implementation": "cpu.reference.ac_score",
+              "max_ns": 9750078,
+              "min_ns": 903903,
+              "shape": [
+                [
+                  16,
+                  2
+                ]
+              ],
+              "total_ns": 5841913163
+            },
+            {
+              "count": 702,
+              "implementation": "cpu.reference.ac_score",
+              "max_ns": 4735594,
+              "min_ns": 645009,
+              "shape": [
+                [
+                  32,
+                  1
+                ]
+              ],
+              "total_ns": 922767149
+            },
+            {
+              "count": 897,
+              "implementation": "cpu.reference.ac_score",
+              "max_ns": 19288311,
+              "min_ns": 1426223,
+              "shape": [
+                [
+                  32,
+                  2
+                ]
+              ],
+              "total_ns": 2765697466
+            },
+            {
+              "count": 30,
+              "implementation": "cpu.reference.ac_score",
+              "max_ns": 6527267,
+              "min_ns": 1482549,
+              "shape": [
+                [
+                  64,
+                  1
+                ]
+              ],
+              "total_ns": 76448865
+            },
+            {
+              "count": 82,
+              "implementation": "cpu.reference.ac_score",
+              "max_ns": 15527663,
+              "min_ns": 2824514,
+              "shape": [
+                [
+                  64,
+                  2
+                ]
+              ],
+              "total_ns": 564500516
+            },
+            {
+              "count": 15,
+              "implementation": "cpu.reference.paired_ac_score",
+              "max_ns": 6534080,
+              "min_ns": 2221675,
+              "shape": [
+                [
+                  16,
+                  1
+                ],
+                [
+                  16,
+                  2
+                ],
+                [
+                  16,
+                  1
+                ]
+              ],
+              "total_ns": 50066624
+            }
+          ]
+        },
+        "operation": "av1.ac_score.sparse16",
+        "peak_groups": 3,
+        "plan_ns": 707370060,
+        "policy": "cpu_measured",
+        "state": "ready",
+        "waves": 2262
+      },
+      "worker_plan": {
+        "buffer_bytes": 0,
+        "cpus": [
+          0
+        ],
+        "reason": "explicit_reference",
+        "smt_experimental": false
+      },
+      "workers": null
+    },
+    "search": [],
+    "wall_ms": 20635.797738097608
+  },
+  "paired_shapes": 1,
+  "physical_cuda": false,
+  "qindex": 160,
+  "recon_sha256": "e674c40a4be8837eeec1525e7e85a54113f0dfa7f7539e1d41ff82a0bb96cdb2",
+  "reference": {
+    "device": null,
+    "score_scheduler": {
+      "all_native_calls": 5583,
+      "frame_epoch": {
+        "active": null,
+        "admitted_frontier_groups": 5343,
+        "last_epoch": 1,
+        "published": 2
+      },
+      "scheduled_native_calls": 5343,
+      "wave": {
+        "candidates": 9319,
+        "child_candidates": 6690,
+        "child_groups": 3764,
+        "child_waves": 1663,
+        "cost_choices": {},
+        "dispatches": {
+          "cpu.reference.ac_score": 5343
+        },
+        "failed": false,
+        "frontier_pack_count": 0,
+        "groups": 5343,
+        "limits": null,
+        "observations": null,
+        "operation": "av1.ac_score.sparse16",
+        "peak_groups": 3,
+        "plan_ns": 906882986,
+        "policy": "cpu_reference",
+        "state": "ready",
+        "waves": 2262
+      },
+      "worker_plan": {
+        "buffer_bytes": 0,
+        "cpus": [
+          0
+        ],
+        "reason": "explicit_reference",
+        "smt_experimental": false
+      },
+      "workers": null
+    },
+    "search": [],
+    "wall_ms": 28917.597490362823
+  }
+}

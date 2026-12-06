@@ -846,3 +846,38 @@ Five new and 103 regression units, 30 affected reruns after final
 guard changes; SM70 PTX unchanged. CPU cost identities change with
 worker/scheduler/native code; recalibrate old tables.
 No V100 access, new algorithm or S09 acceptance.
+
+#### HW-R2 slice 08: integrated scheduling policies
+
+GPU_AV1_EXPERIMENTAL_COMPACT_WAVES=1 admits the existing compact
+transport to the common ready-wave scheduler (exclusive with mixed
+frontier). It can use prepared serial without event timing. Existing
+default path unchanged. Resident+resource policy uses the actual
+resident kernel scratch bound. Common AC Score operation registration
+is enforced in the execution plan; nested trial identities must be
+immutable. Failed frame publication cannot retire the staged source.
+
+    taskset -c 0 python3 research/g06i/test_hw_r2_integration.py --native /path/native.so
+    taskset -c 0 python3 research/g06i/test_hw_r2_integration.py --native /path/native.so --motion /path/motion.so --out /path/fresh --bin-dir /path/pinned-decoders
+
+Four distinct synthetic 640x384 frames, Q176, keys 0/2: CPU reference,
+CPU scheduled, host-emulated compact prepared serial and host-emulated
+resident/resource exact ledger, IVF and recon; fresh pinned dual
+decoders exact. 4559 waves/11122 groups/21310 scheduled AC out of
+22270 total; 11602 vs 5039 requests; H2D 15199760 vs 10836448 B
+including 4 source uploads, D2H 13675240 B unchanged. No physical
+timing claim. Six new and 108 regression units; PTX unchanged.
+
+CPU cost calibration rerun after source/binary changes with original
+Q160 two-frame fixture: 32 classes, 1024 process-time measurements,
+one shape [[16,1],[16,2],[16,1]] meets margin and stability; 15
+actual paired choices and 2247 reference choices. Native scheduled
+calls 5343 -> 5328. This is opt-in and scoped; no overall speed or
+default promotion. Cost identity additionally binds actual ac_wire
+and inverse_cli sources.
+
+Full S09 host acceptance still pending remaining common operation
+interfaces and actual reference-residency integration, not another
+ordinary review. Existing dense inverse/SSE and motion/filter paths
+remain separate consumers. Physical V100 qualification remains open;
+no A-stage algorithms.

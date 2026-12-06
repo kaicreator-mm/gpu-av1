@@ -26,14 +26,11 @@
   "next_execution": {
     "stage": "S",
     "priority": [
-      "S09",
-      "S01",
       "S02",
       "S04",
-      "S07",
-      "S08"
+      "S09"
     ],
-    "instruction": "Converge on S09 host cumulative integration of existing operation contracts, CPU and SM70 policy variants, resident transport and lifecycle. Close host scope only when actual criteria pass; do not require speculative new algorithms. Keep distinct-core and physical V100 cost/resource qualification open; recalibrate stale CPU cost tables and compare existing physical paths only when idle."
+    "instruction": "Complete remaining shared operation/resource interfaces for actual existing dense inverse/SSE/motion or filter consumers, reuse resident reference lifecycle from existing motion/batch path with a real consumer, and close S09 host scope against original acceptance. Do not invent new algorithms, unused uploads or generic framework. Physical S09 and distinct-core performance remain separate. No A-stage implementation before host pass."
   },
   "tasks": [
     {
@@ -56,7 +53,7 @@
       "status": "in_progress",
       "inherited": "HW02/HW03 byte SSE operation and registry",
       "acceptance": "Actual operation contracts for existing CPU and CUDA paths, variant capability/shape/residency/resource/qualification metadata, registry consumed by scheduler; portable reference and exact/strategy separation.",
-      "progress": "partial: shared exact AC score operation and CPU reference/CUDA compact/frontier implementation metadata consumed by bounded execution planner; byte SSE registry retained; additional operation contracts pending"
+      "progress": "AC score operation contract and immutable implementation registry now actually admit all CPU/CUDA score dispatches; dense inverse, SSE and other existing codec operation interfaces remain separate; finish shared contract integration for real consumers"
     },
     {
       "id": "S03",
@@ -68,7 +65,7 @@
       "status": "in_progress",
       "inherited": "HW02/HW07 immutable root-plane frontier",
       "acceptance": "Actual codec request identity, reference/trial epochs, ready dependencies and completion/commit rules; independent and dependent cases tested; no early commit.",
-      "progress": "partial: fixed inter child numeric readiness within one tree trial and reference epoch; disjoint child bounds, causal RD/entropy context consumption, 1663 child waves/3764 groups/6690 AC; cross-tree/leaf and intra dependencies remain ordered"
+      "progress": "host AC scope integrated across four changing frames and two GOPs; immutable nested trial identities, causal root/child scoring and epoch publication pass; dependent tasks remain serial by design"
     },
     {
       "id": "S04",
@@ -81,7 +78,7 @@
       "status": "in_progress",
       "inherited": "Existing compact transport, bounded buffers and G05 lifecycle",
       "acceptance": "Typed layouts and ownership/epoch rules for host/device inputs and resident reference data, bounded allocation/scratch/queue, completion and cleanup; exercise actual paths using existing algorithms.",
-      "progress": "partial: actual source-frame device residency consumed by existing score operation, exact crop identity and frame lifetime, one bounded reusable device buffer, 5343 resident groups and net H2D 7347112->5150176 bytes in host emulation; reference/prediction residency and async overlap pending"
+      "progress": "host source-residency+resource combination passes four frames, epoch publication failure retains source, actual resident kernel scratch used; host LAST chain checked, GPU reference/prediction residency of existing motion/batch paths not integrated with adaptive runtime"
     },
     {
       "id": "S05",
@@ -94,7 +91,7 @@
       "status": "in_progress",
       "inherited": "HW04/HW07 actual bounded root-plane planner",
       "acceptance": "Bounded ready frontier and execution plan, result identity, resource accounting and ordered consumer; actual scheduling of existing operations, failure closed; no generic framework.",
-      "progress": "partial: actual CPU and CUDA root/child wave planning, one mixed ABI pack per dispatch, CPU validation without CUDA serialization; 2262 waves/5343 groups/9319 AC; scheduler plan timing separate from backend; broader scheduling and resource policy pending"
+      "progress": "AC scheduler host integration passes CPU reference/scheduled, CUDA compact prepared serial and resident/resource variants; 4559 waves/11122 groups/21310 AC; no global default change"
     },
     {
       "id": "S06",
@@ -118,7 +115,7 @@
       "status": "in_progress",
       "inherited": "HW07 frontier 980 fewer emulated requests; existing compact and prepared Driver paths",
       "acceptance": "Select eligible existing kernels and launch/batch/residency policy using actual bounds, preserve dependencies and resource caps; protocol/compile tests, idle physical comparison required.",
-      "progress": "partial: scheduler dispatches resident transport variant for existing root/child batches and singletons; bounded combined allocation and scratch; existing score arithmetic, physical qualification pending"
+      "progress": "compact/serial and resident/resource combination tested; 11602 vs 5039 emulated launches on same 4-frame input; physical resource/timing evidence pending"
     },
     {
       "id": "S08",
@@ -131,7 +128,7 @@
       "status": "in_progress",
       "inherited": "HW01 stage hooks; historical timings and local SSE benchmark",
       "acceptance": "Versioned stage/workload evidence and cost-based planning on measured inputs, explicit unknown/stale policy; overlap-aware accounting; actual CPU and idle V100 A/B with separate instrumented runs.",
-      "progress": "CPU actual matched ABBA calibration and opt-in measured-cost selector with identity/shape/margin/sample guards; 32 classes/1024 process-time observations/1477 covered waves, no paired class qualified; reference selected all 2262 waves. Physical GPU cost/critical path model and wider workload qualification pending"
+      "progress": "recalibrated changed-source/native identity: 32 classes/1024 process-time measurements; 1 class qualifies, 15 actual paired waves, 2247 reference, exact parity; CUDA actual cost and wider scope remain"
     },
     {
       "id": "S09",
@@ -140,9 +137,10 @@
         "S08"
       ],
       "environment": "offline_then_v100",
-      "status": "pending",
+      "status": "in_progress",
       "inherited": "Historical codec and physical receipts are reference evidence only",
-      "acceptance": "Host: S01-S08 host criteria, actual policy selection and dependency-safe dispatch, CPU/emulated ledger/IVF/recon exact, fresh dual decoders, resource/failure/cleanup tests and SM70 build. Physical: idle V100 real dispatch, same-host timing, resource and cleanup evidence. Record host/physical independently."
+      "acceptance": "Host: S01-S08 host criteria, actual policy selection and dependency-safe dispatch, CPU/emulated ledger/IVF/recon exact, fresh dual decoders, resource/failure/cleanup tests and SM70 build. Physical: idle V100 real dispatch, same-host timing, resource and cleanup evidence. Record host/physical independently.",
+      "progress": "in_progress: four-arm host integration of exact AC score scheduling on new I/P/I/P Q176 fixture, fresh dual decoders, resource and cleanup pass; 6 new/108 affected units and unchanged offline SM70 PTX. Full host gate remains pending existing operation/interface and reference residency integration; physical gate unchanged"
     },
     {
       "id": "A01",
@@ -239,5 +237,5 @@
       "acceptance": "Usable FFmpeg integration, resource and failure behavior, actual end-to-end delivery evidence and cumulative acceptance."
     }
   ],
-  "latest_receipt": "research/g06i/results/hw-r2-slice07.json"
+  "latest_receipt": "research/g06i/results/hw-r2-slice08.json"
 }

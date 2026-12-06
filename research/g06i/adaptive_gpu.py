@@ -33,12 +33,15 @@ class AdaptiveGPU:
             d.guard_scratch(self.scratch,sum(SIZES))
             flag_frontier=os.environ.get("GPU_AV1_EXPERIMENTAL_FRONTIER","0")
             need(flag_frontier in ("0","1"),"frontier flag")
-            self.frontier_enabled=flag_frontier=="1"
+            self.mixed_enabled=flag_frontier=="1"
+            flag_compact=os.environ.get("GPU_AV1_EXPERIMENTAL_COMPACT_WAVES","0")
+            need(flag_compact in ("0","1") and not (flag_compact=="1" and self.mixed_enabled),"exclusive compact/frontier wave policy")
+            self.frontier_enabled=self.mixed_enabled or flag_compact=="1"
             flag_child=os.environ.get("GPU_AV1_EXPERIMENTAL_CHILD_WAVES","0")
             need(flag_child in ("0","1") and (flag_child=="0" or self.frontier_enabled),"child wave flag requires frontier")
             self.child_waves_enabled=flag_child=="1"
             self.alloc_sizes=SIZES
-            if self.frontier_enabled:
+            if self.mixed_enabled:
                 from candidate_frontier import MAX_INPUT,MAX_OUTPUT,MAX_CANDIDATES
                 self.frontier_kernel=d.function("adaptive_frontier")
                 self.scratch=max(self.scratch,d.scratch_bound(self.frontier_kernel,MAX_CANDIDATES,64))
@@ -51,9 +54,9 @@ class AdaptiveGPU:
             need(self.device_profile is not None,"missing driver resource profile")
             for variant in (FULL,COMPACT):
                 eligible(variant,self.device_profile)
-            if self.frontier_enabled:eligible(FRONTIER,self.device_profile,explicit_candidate=True)
+            if self.mixed_enabled:eligible(FRONTIER,self.device_profile,explicit_candidate=True)
             resident=os.environ.get("GPU_AV1_EXPERIMENTAL_RESIDENT_SOURCE","0")
-            need(resident in ("0","1") and (resident=="0" or self.frontier_enabled),"resident source requires frontier")
+            need(resident in ("0","1") and (resident=="0" or self.mixed_enabled),"resident source requires frontier")
             resident_bytes=0
             if resident=="1":
                 from resident_source import SourceFrame
@@ -65,10 +68,10 @@ class AdaptiveGPU:
                 d.guard_scratch(self.scratch,sum(self.alloc_sizes)+resident_bytes)
             self.transaction=BufferTransaction(self.alloc_sizes,self.scratch,CAP-resident_bytes)
             resource=os.environ.get("GPU_AV1_EXPERIMENTAL_RESOURCE_POLICY","0")
-            need(resource in ("0","1") and (resource=="0" or self.frontier_enabled),"resource policy requires frontier")
-            limits=sm70_limits(self.device_profile,d.scratch_bound(self.frontier_kernel,1,64),sum(self.alloc_sizes)+resident_bytes,CAP) if resource=="1" else None
+            need(resource in ("0","1") and (resource=="0" or self.mixed_enabled),"resource policy requires frontier")
+            limits=sm70_limits(self.device_profile,d.scratch_bound(self.resident_kernel if self.source_frame is not None else self.frontier_kernel,1,64),sum(self.alloc_sizes)+resident_bytes,CAP) if resource=="1" else None
             identity=fingerprint(self.device_profile,sha256(cubin).hexdigest(),"physical_cuda_host" if self.device_profile["physical"] else "emulated_cuda_host") if resource=="1" else None
-            self.wave=ScoreWave("cuda_resource" if resource=="1" else "cuda_frontier" if self.frontier_enabled else "cuda_compact",
+            self.wave=ScoreWave("cuda_resource" if resource=="1" else "cuda_frontier" if self.mixed_enabled else "cuda_compact",
                                 acwire.scan_for,acwire.validate_coeff,self.device_profile,limits,identity,resident=self.source_frame)
             self.ps=d.reserve(list(self.alloc_sizes))
             if self.source_frame is not None:self.source_ptr=d.reserve([resident_bytes])[0]
@@ -83,7 +86,7 @@ class AdaptiveGPU:
             timing=os.environ.get("GPU_AV1_PROFILE_STAGES","0")
             need(timing in ("0","1"),"stage measurement flag")
             need(timing!="1" or not self.serial,"stage measurement requires event path")
-            need(not self.frontier_enabled or flag=="0","frontier experimental path excludes prepared serial")
+            need(not self.mixed_enabled or flag=="0","frontier experimental path excludes prepared serial")
             self.stage_ns=None
             if timing=="1":
                 self.start_event=d.event()
@@ -109,8 +112,11 @@ class AdaptiveGPU:
 
     def publish_frame(self,index,pixels):
         need(not self.closed and not self.failed and self.transaction.state=="ready" and self.wave.state=="ready","frame publish unavailable")
-        if self.source_frame is not None:self.source_frame.finish(index)
         self.epoch.publish(index,pixels)
+        if self.source_frame is not None:
+            try:self.source_frame.finish(index)
+            except BaseException:
+                self.failed=True;self.transaction.poison();raise
 
     def candidates(self,descriptors):
         need(not self.closed and not self.failed,"adaptive GPU session unavailable")
@@ -266,7 +272,7 @@ class AdaptiveGPU:
         return tuple(self.consume_score_wave(token,r) for r in requests)
 
     def _score_frontier(self,requests,packed,resident=False):
-        need(self.frontier_enabled and not self.closed and not self.failed,"frontier unavailable")
+        need(self.mixed_enabled and not self.closed and not self.failed,"frontier unavailable")
         try:
             need(all(r.qindex==self.qindex and r.ordinal<self.native.max_frames*self.native.blocks_per_frame for r in requests),"frontier quantizer/ordinal")
             measured=self.stage_ns is not None

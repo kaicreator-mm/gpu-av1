@@ -114,3 +114,15 @@ Evidence: research/g06i/results/hw-r2-slice06.json. Next S06 independent worker 
 ## HW-R2 slice 07 implementation progress
 
 S06: independent pinned CPU score workers, bounded ready waves and exact ordered publication; distinct physical cores preferred, SMT explicit. Actual 1-core/2-logical-CPU ABBA exact, 1632 parallel waves, no speed qualification. Evidence: research/g06i/results/hw-r2-slice07.json. Next converge S09 host integration using existing variants; keep remaining physical and cost gates explicit. No A-stage algorithms.
+
+## HW-R2 slice 08 host integration progress
+
+- S02: AC score operation contract and immutable implementation registry now actually admit all CPU/CUDA score dispatches; dense inverse, SSE and other existing codec operation interfaces remain separate; finish shared contract integration for real consumers.
+- S03: host AC scope integrated across four changing frames and two GOPs; immutable nested trial identities, causal root/child scoring and epoch publication pass; dependent tasks remain serial by design.
+- S04: host source-residency+resource combination passes four frames, epoch publication failure retains source, actual resident kernel scratch used; host LAST chain checked, GPU reference/prediction residency of existing motion/batch paths not integrated with adaptive runtime.
+- S05: AC scheduler host integration passes CPU reference/scheduled, CUDA compact prepared serial and resident/resource variants; 4559 waves/11122 groups/21310 AC; no global default change.
+- S07: compact/serial and resident/resource combination tested; 11602 vs 5039 emulated launches on same 4-frame input; physical resource/timing evidence pending.
+- S08: recalibrated changed-source/native identity: 32 classes/1024 process-time measurements; 1 class qualifies, 15 actual paired waves, 2247 reference, exact parity; CUDA actual cost and wider scope remain.
+- S09: in_progress: four-arm host integration of exact AC score scheduling on new I/P/I/P Q176 fixture, fresh dual decoders, resource and cleanup pass; 6 new/108 affected units and unchanged offline SM70 PTX. Full host gate remains pending existing operation/interface and reference residency integration; physical gate unchanged.
+
+Evidence: research/g06i/results/hw-r2-slice08.json. AC host integration passes, not full S09 gate. Next finish actual remaining operation/resource and reference residency interfaces; no new algorithm before S09 host pass. Physical gate remains pending.

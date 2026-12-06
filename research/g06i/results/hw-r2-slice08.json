@@ -1,0 +1,180 @@
+{
+  "affected_regression_units": 108,
+  "artifacts": {
+    "cpu-cost-cost-table.json": "2f81f06066d0459042f7194ce9476d0d407b79d185a65dfb21f4dd6c8ea6a732",
+    "cpu-cost-measured.ivf": "a5e7ac75a4a2a443324074fc28f6e29c34987c06be8ba8a78a2afe30c9ba5bb8",
+    "cpu-cost-report.json": "3235054eb8647e931046e33b771be8ad27459fce8124f7006a95197d126a2024",
+    "integrated.ivf": "1ad5d106d3a6e19349127f487b487278d1c05a4ea35c6a5f523e9430f539c84c",
+    "report.json": "df89ac38012002ec855c65ec44c52f7956d33ef68d8fddab394ee230cb536018"
+  },
+  "base": "cf2e87b6d13abb994a7d279c9055e3b60ace457b",
+  "compiler": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+  "cpu_recalibration": {
+    "choices": {
+      "cpu_paired:measured_margin": 15,
+      "cpu_reference:missing_workload_cost": 155,
+      "cpu_reference:no_measured_advantage": 1462,
+      "cpu_reference:singleton_reference": 630
+    },
+    "dual_decoder_exact": true,
+    "identity": {
+      "binary": "e719db6f20e023fe5c0152894119497263958a77ee110e06d1207741e63692a9",
+      "cpu_model": "Intel(R) Xeon(R) Platinum",
+      "geometry": [
+        640,
+        384
+      ],
+      "kind": "real_cpu_process",
+      "omp_bind": "true",
+      "omp_places": "cores",
+      "omp_threads": "1",
+      "os": "6.8.0-63-generic",
+      "profile": {
+        "affinity": [
+          0
+        ],
+        "caches": [
+          [
+            "1",
+            "Data",
+            "32K",
+            "64",
+            "0-1"
+          ],
+          [
+            "1",
+            "Instruction",
+            "32K",
+            "64",
+            "0-1"
+          ],
+          [
+            "2",
+            "Unified",
+            "1024K",
+            "64",
+            "0-1"
+          ],
+          [
+            "3",
+            "Unified",
+            "33792K",
+            "64",
+            "0-1"
+          ]
+        ],
+        "isa": [
+          "avx2"
+        ],
+        "machine": "x86_64",
+        "numa_nodes": [
+          "node0"
+        ],
+        "schema": "hw-r2.cpu.v1",
+        "topology": [
+          [
+            0,
+            "0",
+            "0"
+          ]
+        ]
+      },
+      "python": "3.12.3",
+      "qindex": 160,
+      "sources": {
+        "ac_wire.py": "91309b26aafadcdd8fe0b0d15a71e1c18da94583d771c7756a66c79796875531",
+        "backend.py": "7612ea9b83584cb9f6da93e266a1cb225c430cad2ded039aad01797a3e53c5a6",
+        "candidate_frontier.py": "ef9796bab98ed7c10c437836282dfaf8dc21d6f7f77a3bd6604af3b629062267",
+        "cost_policy.py": "eed868f27c6c53f86f4c43913f35dc821329ad0ef06ccc845b9208d36d7c615e",
+        "cpu_workers.py": "8e3e4ebe6bb1d8567958700da02aa5ab474893b3f6a741c597f432705f33ad3f",
+        "inverse_cli.py": "c8c54db8c53c1f8573ab1db8b197f35a897f27b2e32bd908f60a800c146d79b9",
+        "resource_contract.py": "fb5ff144b6e2302fb36057b71126c25fd0661b1db6e2a6f5f1618fdae4be8fff",
+        "scheduling_policy.py": "38710ada605186f9781354f46cab358fed58f2fd707831e20b8c5f1e8d585e47",
+        "score_scheduler.py": "82bc5a878f228fab319398ec49caeb03b691c96e123873cb39b4b836d74c876b"
+      },
+      "sse": "cpu.scalar.byte_sse",
+      "version": "hw-r2-cpu-cost-v3"
+    },
+    "measured_calls": 5328,
+    "measurements": 1024,
+    "paired_shapes": 1,
+    "paired_waves": 15,
+    "reference_calls": 5343,
+    "reference_waves": 2247,
+    "shapes": 32
+  },
+  "cumulative_units": 179,
+  "host_gate": "pending_remaining_contracts",
+  "integration": {
+    "all_ac": 22270,
+    "allocation_after": 483368,
+    "allocation_before": 114728,
+    "bytes": 19072,
+    "download": 13675240,
+    "dual_decoder_exact": true,
+    "frames": 4,
+    "geometry": [
+      640,
+      384
+    ],
+    "groups": 11122,
+    "ivf_sha256": "1ad5d106d3a6e19349127f487b487278d1c05a4ea35c6a5f523e9430f539c84c",
+    "keys": [
+      0,
+      2
+    ],
+    "ledger_sha256": "56a5fade0a284f9a1696dff1254699b1572a02b9c98bf153fe3ab305c63a783d",
+    "qindex": 176,
+    "recon_sha256": "7ccdde20e83b6d9b7f140ab923c7581588f8399bf6d7ba86eff9a856b2347a76",
+    "resident": {
+      "active": null,
+      "capacity": 368640,
+      "failed": false,
+      "groups": 11122,
+      "retired": true,
+      "source_bytes_avoided": 6349312,
+      "upload_bytes": 1474560,
+      "upload_host_ns": 45717,
+      "uploads": 4
+    },
+    "resident_launches": 5039,
+    "scheduled_ac": 21310,
+    "serial_launches": 11602,
+    "upload_after": 10836448,
+    "upload_before": 15199760,
+    "waves": 4559
+  },
+  "jobs": {
+    "build": "job_01M9540TW10097SG48663XJ9HA",
+    "cost_recalibration": "job_01M9547HM800SJTBZ79R73GQEP",
+    "integration": "job_01M9543MHK00RCDK6YB9TET2BB",
+    "regression": "job_01M954573R00GAKJ0M90PRDQCG"
+  },
+  "limits": [
+    "Integrated AC score scope passes; not complete S09 host acceptance. Existing dense inverse, byte SSE and motion/filter paths retain separate interfaces; remaining common operation/resource contract integration must be scoped to actual consumers.",
+    "Source residency exercised through four distinct frames and two GOPs; filtered LAST reference is bounded and checked in host codec chain; GPU reference/prediction residency remains separate in existing motion/batch paths, not integrated with adaptive score runtime. No new unused upload or async overlap.",
+    "Emulated CUDA measurements label host elapsed and synthetic device events; no physical cost or speed evidence.",
+    "CPU calibration uses single-host process-time ABBA on two-frame Q160 fixture, one qualified shape/15 waves; not a default promotion, no general acceleration claim. Shared-host contention remains.",
+    "No distinct-core CPU performance qualification, V100 access, specialized A-stage algorithm, S09 physical or host pass."
+  ],
+  "native_compile": true,
+  "new_units": 6,
+  "physical_cuda": false,
+  "ptx": {
+    "arch": "sm70",
+    "bytes": 988678,
+    "entries": 12,
+    "sha256": "31d62a3d39a71428fc8113f3a582eb76ec07cdbeb507a8d1041523980de47a41"
+  },
+  "revision": "HW-R2",
+  "scope": "S09 host integration slice: unified registered AC score dispatch including compact prepared serial, resident+resource policy, changing 4-frame two-GOP fixture and exact-scope CPU cost recalibration",
+  "slice": "08",
+  "source_sha256": {
+    "research/g06g/native/candidate_frontier.py": "ef9796bab98ed7c10c437836282dfaf8dc21d6f7f77a3bd6604af3b629062267",
+    "research/g06g/native/cost_policy.py": "eed868f27c6c53f86f4c43913f35dc821329ad0ef06ccc845b9208d36d7c615e",
+    "research/g06g/native/score_scheduler.py": "82bc5a878f228fab319398ec49caeb03b691c96e123873cb39b4b836d74c876b",
+    "research/g06i/adaptive_gpu.py": "f5c4dcd8f14993c3c86798ac2cfc14506fab123bba961bcc599b467449b5fa7d",
+    "research/g06i/test_hw_r2_integration.py": "7357919b721c576aa2d0a03da356bf6bbeb8a7f320621c51c648620fdaf588ad"
+  },
+  "syntax": true
+}

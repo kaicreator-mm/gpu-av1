@@ -5,11 +5,13 @@ from hashlib import sha256
 from resource_contract import need
 from statistics import median
 
-VERSION="hw-r2-cpu-cost-v2"
+VERSION="hw-r2-cpu-cost-v3"
 def identity(native):
     paths=[Path(__file__),Path(__file__).with_name("score_scheduler.py"),
            Path(__file__).with_name("scheduling_policy.py"),Path(__file__).with_name("backend.py"),
            Path(__file__).with_name("cpu_workers.py"),Path(__file__).with_name("candidate_frontier.py"),Path(__file__).with_name("resource_contract.py")]
+    import ac_wire,inverse_cli
+    paths.extend((Path(ac_wire.__file__),Path(inverse_cli.__file__)))
     cpuinfo=Path("/proc/cpuinfo").read_text()
     cpu_model=next((l.split(":",1)[1].strip() for l in cpuinfo.splitlines() if l.startswith("model name")),"unknown")
     return json.loads(json.dumps(dict(version=VERSION,kind="real_cpu_process",cpu_model=cpu_model,
