@@ -26,12 +26,11 @@
   "next_execution": {
     "stage": "A_offline_and_S09_physical",
     "priority": [
-      "A02",
       "A03",
       "A04",
       "S09"
     ],
-    "instruction": "Implement exact size-specialized SM70 sparse inverse/reconstruction variants (TX16/32 first) with existing scheduler/transport, compare integer error precedence and output, offline compile and host correctness evidence. Keep generic reference and physical S09 gate. A01 host scoped complete; profile before additional CPU specialization. A03/A04 next, A05 after dependencies."
+    "instruction": "A02 host scoped complete, physical pending. Implement A03 existing prediction/motion hot path specialization with exact strategy, then A04 loop-filter specialization; A05 only after prerequisites. Preserve generic references, physical S09 gate, and no default promotion before actual physical qualification."
   },
   "tasks": [
     {
@@ -177,9 +176,12 @@
         "S09"
       ],
       "environment": "offline_then_v100",
-      "status": "pending",
+      "status": "in_progress",
       "inherited": "HW06 pending; reuse generic inverse and compact kernels",
-      "acceptance": "TX16/TX32 sparse integer transform, layout/Warp/ISA specialization as justified; exact error/recon/SSE parity, resource inspection, physical cost evidence."
+      "acceptance": "TX16/TX32 sparse integer transform, layout/Warp/ISA specialization as justified; exact error/recon/SSE parity, resource inspection, physical cost evidence.",
+      "host_acceptance": "passed_scoped",
+      "physical_acceptance": "pending",
+      "progress": "TX16/TX32 exact sparse single-warp variants integrated in compact/frontier/resident; 1840 shared host arithmetic cases including 171 exact errors, full codec/dual decoder parity, 9295/9799 AC on specialized path; 16644->772 B PTX static shared, 64->32 threads, no new submissions/transfer. Physical resource/cost evidence pending."
     },
     {
       "id": "A03",
@@ -254,5 +256,5 @@
       "acceptance": "Usable FFmpeg integration, resource and failure behavior, actual end-to-end delivery evidence and cumulative acceptance."
     }
   ],
-  "latest_receipt": "research/g06i/results/hw-r2-slice10.json"
+  "latest_receipt": "research/g06i/results/hw-r2-slice11.json"
 }

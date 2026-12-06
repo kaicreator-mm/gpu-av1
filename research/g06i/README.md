@@ -953,3 +953,36 @@ performance comparison because the reference captures snapshots.
 No default or whole-codec speed promotion. Six new/140 regression
 units, SM70 PTX unchanged. A01 host scoped pass, A02 offline next;
 no physical S09 or A qualification.
+
+#### HW-R2 slice 11: A02 sparse single-warp inverse score
+
+GPU_AV1_EXPERIMENTAL_SMALL_SCORE=1 explicitly enables TX16/TX32
+specialized compact/frontier/resident score variants. All sparse16
+coefficients lie in rows 0..4. Only those five rows are stored;
+zero-dequantized rows skip the exact transform. Column inputs
+restore omitted rows as zeros. Shared normative transform, rounding,
+clamping and first arithmetic-error order are unchanged. A full
+32-lane warp reduces SSE via shuffle with inactive TX16 lanes
+contributing zero. Entire batches containing TX64 use the existing
+generic variant, preserving order, launch count and wire layout.
+Prepared serial is excluded. Generic default unchanged.
+
+    g++ -std=c++17 -O3 -fPIC -shared -fopenmp research/g06i/batch/sparse_score_host.cpp -o /path/small.so
+    taskset -c 0 python3 research/g06i/test_sparse_score.py --native /path/native.so --math /path/small.so
+    taskset -c 0 python3 research/g06i/test_sparse_score.py --native /path/native.so --math /path/small.so --motion /path/motion.so --out /path/fresh --bin-dir /path/pinned-decoders
+
+Shared actual row/column host math vs dense reference: 1840 cases,
+1669 success and 171 matching arithmetic errors. Full CPU/generic/
+specialized host-emulated 640x384 Q160 I/P exact ledger, IVF 11282 B,
+reconstruction and fresh pinned dual decoders. 2390 specialized
+batches, 9295 AC (6629 TX16, 2666 TX32); 504 AC remain generic.
+2502 launches/9799 AC, H2D 5150176 B and D2H 5656660 B unchanged.
+Offline SM70 PTX 15 entries: static shared 16644 -> 772 B,
+local array 256 -> 128 B, one warp instead of two; shuffle emitted.
+These declarations are not actual register counts, spill metrics,
+occupancy or performance. Host comparator does not execute CUDA
+barriers/shuffle. Five new/140 regression tests passed.
+A02 host scoped implementation passed, physical qualification pending.
+After S09 physical passes, idle-V100 same-cubin ABBA:
+physical_frontier_check.py /path/fresh --small (syntax checked only).
+No V100 access or default promotion.

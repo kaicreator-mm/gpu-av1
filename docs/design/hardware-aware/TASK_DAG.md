@@ -144,3 +144,7 @@ Evidence: research/g06i/results/hw-r2-slice09.json with cumulative receipt hashe
 ## HW-R2 slice 10: A01 scoped CPU SIMD specialization
 
 A01 host scoped pass: exact AVX2 sequential AC projection and fused anchor consumption, 5880 real codec calls, local ABBA 2.21x/3.25x/3.38x TX16/32/64, exact ledger/IVF/reconstruction and fresh dual decoders. Existing reference remains default. Whole-encode single-run timings are not comparable because reference captured snapshots. Evidence: research/g06i/results/hw-r2-slice10.json. Next A02 offline size-specialized SM70 inverse/recon; physical S09/A qualification remains blocked.
+
+## HW-R2 slice 11: A02 offline sparse inverse specialization
+
+A02 host scoped PASS: TX16/TX32 compact/frontier/resident single-warp exact variants; 1840 shared arithmetic comparisons (171 exact errors), complete codec/dual decoder parity; 9295/9799 AC specialized and 2502 launches unchanged. PTX static shared 16644 -> 772 B, local array 256 -> 128 B; no actual occupancy or performance claim. Mixed TX64 batches retain generic reference. Evidence: research/g06i/results/hw-r2-slice11.json. A02 physical pending, S09 physical gate unchanged. Next A03 offline.

@@ -39,7 +39,10 @@ FULL=ScoreVariant("cuda.sm70.inverse","inverse_blocks",
 RESIDENT=ScoreVariant("cuda.sm70.resident_source","adaptive_resident",
     Layout("resident-source-sparse16-v1",24*6+3*(8+128+4096),6*(12+4096),3,6),64,("sm70",),"host_candidate",
     residency="frame_source_device_prediction_host")
-SCORE_VARIANTS={v.id:v for v in (COMPACT,FRONTIER,FULL,RESIDENT)}
+SMALL_COMPACT=ScoreVariant("cuda.sm70.compact_small","adaptive_score_small",COMPACT.layout,32,("sm70",),"host_candidate")
+SMALL_FRONTIER=ScoreVariant("cuda.sm70.frontier_small","adaptive_frontier_small",FRONTIER.layout,32,("sm70",),"host_candidate")
+SMALL_RESIDENT=ScoreVariant("cuda.sm70.resident_small","adaptive_resident_small",RESIDENT.layout,32,("sm70",),"host_candidate",residency=RESIDENT.residency)
+SCORE_VARIANTS={v.id:v for v in (COMPACT,FRONTIER,FULL,RESIDENT,SMALL_COMPACT,SMALL_FRONTIER,SMALL_RESIDENT)}
 
 def eligible(variant,profile,explicit_candidate=False):
     need(SCORE_VARIANTS.get(variant.id)==variant,"unknown score variant")

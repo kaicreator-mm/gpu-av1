@@ -7,7 +7,7 @@ No speculative prediction, fallback, or per-candidate device allocation.
 import time,struct,os,ctypes as C
 import ac_wire as acwire
 from driver import Device,U,failure_receipt,CAP
-from resource_contract import COMPACT,FRONTIER,FULL,RESIDENT,BufferTransaction,FrameEpoch,eligible
+from resource_contract import COMPACT,FRONTIER,FULL,RESIDENT,SMALL_COMPACT,SMALL_FRONTIER,SMALL_RESIDENT,BufferTransaction,FrameEpoch,eligible
 from score_scheduler import ScoreWave,GPU_COMPACT,GPU_FRONTIER,GPU_RESIDENT
 from scheduling_policy import sm70_limits,fingerprint
 from hashlib import sha256
@@ -66,10 +66,24 @@ class AdaptiveGPU:
                 eligible(RESIDENT,self.device_profile,True)
                 self.scratch=max(self.scratch,d.scratch_bound(self.resident_kernel,6,64))
                 d.guard_scratch(self.scratch,sum(self.alloc_sizes)+resident_bytes)
+            small=os.environ.get("GPU_AV1_EXPERIMENTAL_SMALL_SCORE","0")
+            need(small in ("0","1"),"small score flag")
+            self.small_kernels={}
+            if small=="1":
+                variants=[(COMPACT,SMALL_COMPACT,2)]
+                if self.mixed_enabled:variants.append((FRONTIER,SMALL_FRONTIER,6))
+                if self.source_frame is not None:variants.append((RESIDENT,SMALL_RESIDENT,6))
+                for base,variant,count in variants:
+                    eligible(variant,self.device_profile,True)
+                    f=d.function(variant.symbol)
+                    self.small_kernels[base.id]=(variant,f)
+                    self.scratch=max(self.scratch,d.scratch_bound(f,count,variant.block))
+                d.guard_scratch(self.scratch,sum(self.alloc_sizes)+resident_bytes)
+            self.metrics.update(small_batches=0,small_ac=0,small_by_size={16:0,32:0},small_generic_ac=0)
             self.transaction=BufferTransaction(self.alloc_sizes,self.scratch,CAP-resident_bytes)
             resource=os.environ.get("GPU_AV1_EXPERIMENTAL_RESOURCE_POLICY","0")
             need(resource in ("0","1") and (resource=="0" or self.mixed_enabled),"resource policy requires frontier")
-            limits=sm70_limits(self.device_profile,d.scratch_bound(self.resident_kernel if self.source_frame is not None else self.frontier_kernel,1,64),sum(self.alloc_sizes)+resident_bytes,CAP) if resource=="1" else None
+            limits=sm70_limits(self.device_profile,max([d.scratch_bound(self.resident_kernel if self.source_frame is not None else self.frontier_kernel,1,64)]+[d.scratch_bound(f,1,v.block) for v,f in self.small_kernels.values()]),sum(self.alloc_sizes)+resident_bytes,CAP) if resource=="1" else None
             identity=fingerprint(self.device_profile,sha256(cubin).hexdigest(),"physical_cuda_host" if self.device_profile["physical"] else "emulated_cuda_host") if resource=="1" else None
             self.wave=ScoreWave("cuda_resource" if resource=="1" else "cuda_frontier" if self.mixed_enabled else "cuda_compact",
                                 acwire.scan_for,acwire.validate_coeff,self.device_profile,limits,identity,resident=self.source_frame)
@@ -87,6 +101,7 @@ class AdaptiveGPU:
             need(timing in ("0","1"),"stage measurement flag")
             need(timing!="1" or not self.serial,"stage measurement requires event path")
             need(not self.mixed_enabled or flag=="0","frontier experimental path excludes prepared serial")
+            need(not self.small_kernels or flag=="0","small score excludes prepared serial")
             self.stage_ns=None
             if timing=="1":
                 self.start_event=d.event()
@@ -168,6 +183,19 @@ class AdaptiveGPU:
             if self.transaction is not None:self.transaction.poison()
             raise
 
+    def _score_variant(self,base,kernel,sizes):
+        if base.id in self.small_kernels and all(n in (16,32) for n in sizes):
+            return self.small_kernels[base.id]
+        return base,kernel
+
+    def _count_small(self,variant,sizes):
+        if not self.small_kernels:return
+        m=self.metrics
+        if variant.block==32:
+            m["small_batches"]+=1;m["small_ac"]+=len(sizes)
+            for n in sizes:m["small_by_size"][n]+=1
+        else:m["small_generic_ac"]+=len(sizes)
+
     def score_candidates(self,n,src,pred,vectors,ordinal):
         """Sparse same-block group; return only actual recon and device SSE."""
         need(not self.closed and not self.failed,"adaptive GPU session unavailable")
@@ -186,17 +214,18 @@ class AdaptiveGPU:
             d=self.d;t=time.perf_counter()
             if measured:self.stage_ns["validate_pack"]+=time.perf_counter_ns()-stamp
             need(len(raw)==8+64*count+2*n*n,"compact input ABI")
-            token=self.transaction.begin(COMPACT,raw,length,1,count)
+            variant,kernel=self._score_variant(COMPACT,self.score_kernel,[n]*count)
+            token=self.transaction.begin(variant,raw,length,1,count)
             if count in self.serial:
                 data=self.serial[count](raw,length)
                 self.metrics["serial_batches"]+=1
             elif measured:
-                data=self._timed_event(self.score_kernel,count,raw,length)
+                data=self._timed_event(kernel,count,raw,length,block=variant.block)
                 stamp=time.perf_counter_ns()
             else:
                 # Diagnostic injected driver without prepared protocol.
                 d.upload(self.ps[0],raw);d.memset(self.ps[1],255,length)
-                d.invoke(self.score_kernel,count,64,[*self.ps,U(count)],self.stream)
+                d.invoke(kernel,count,variant.block,[*self.ps,U(count)],self.stream)
                 d.record(self.done,self.stream);d.event_sync(self.done)
                 data=d.download(self.ps[1],length)
             need(len(data)==length,"compact output ABI")
@@ -216,6 +245,7 @@ class AdaptiveGPU:
                 self.stage_ns["unmarshal"]+=time.perf_counter_ns()-stamp
                 self.stage_count+=1
             self.transaction.complete(token,data)
+            self._count_small(variant,[n]*count)
             m=self.metrics;m["batches"]+=1;m["ac"]+=count;m["compact_batches"]+=1;m["compact_ac"]+=count
             m["upload_bytes"]+=len(raw);m["download_bytes"]+=length
             m["wall_ms"]+=(time.perf_counter()-t)*1000;m["by_size"][n]+=count
@@ -225,7 +255,7 @@ class AdaptiveGPU:
             if self.transaction is not None:self.transaction.poison()
             raise
 
-    def _timed_event(self,kernel,count,raw,length,extra=()):
+    def _timed_event(self,kernel,count,raw,length,extra=(),block=64):
         # Consecutive host intervals; device event time overlaps host
         # submit/wait and is not an additional wall-time component.
         d=self.d
@@ -236,7 +266,7 @@ class AdaptiveGPU:
         timed("h2d_api",d.upload,self.ps[0],raw)
         timed("sentinel_api",d.memset,self.ps[1],255,length)
         timed("start_event_api",d.record,self.start_event,self.stream)
-        timed("submit_api",d.invoke,kernel,count,64,[*self.ps,U(count),*extra],self.stream)
+        timed("submit_api",d.invoke,kernel,count,block,[*self.ps,U(count),*extra],self.stream)
         timed("end_event_api",d.record,self.done,self.stream)
         timed("wait_api",d.event_sync,self.done)
         elapsed=C.c_float();d.elapsed(C.byref(elapsed),self.start_event,self.done)
@@ -288,14 +318,16 @@ class AdaptiveGPU:
             if measured:self.stage_ns["validate_pack"]+=time.perf_counter_ns()-stamp
             variant=RESIDENT if resident else FRONTIER
             kernel=self.resident_kernel if resident else self.frontier_kernel
+            sizes=[ticket.request.size for ticket in tickets]
+            variant,kernel=self._score_variant(variant,kernel,sizes)
             extra=(self.source_ptr,) if resident else ()
             token=self.transaction.begin(variant,raw,length,len(requests),count)
             if measured:
-                data=self._timed_event(kernel,count,raw,length,extra)
+                data=self._timed_event(kernel,count,raw,length,extra,variant.block)
                 stamp=time.perf_counter_ns()
             else:
                 d.upload(self.ps[0],raw);d.memset(self.ps[1],255,length)
-                d.invoke(kernel,count,64,[*self.ps,U(count),*extra],self.stream)
+                d.invoke(kernel,count,variant.block,[*self.ps,U(count),*extra],self.stream)
                 d.record(self.done,self.stream);d.event_sync(self.done)
                 data=d.download(self.ps[1],length)
             need(len(data)==length,"frontier output ABI")
@@ -320,6 +352,7 @@ class AdaptiveGPU:
                 self.stage_count+=1
             self.transaction.complete(token,data)
             m=self.metrics;m["batches"]+=1;m["ac"]+=count;m["compact_batches"]+=1;m["compact_ac"]+=count
+            self._count_small(variant,sizes)
             if resident:self.source_frame.completed(requests)
             m["frontier_batches"]+=1;m["frontier_groups"]+=len(requests);m["frontier_ac"]+=count;m["frontier_saved_launches"]+=len(requests)-1
             m["upload_bytes"]+=len(raw);m["download_bytes"]+=length;m["wall_ms"]+=(time.perf_counter()-t)*1000

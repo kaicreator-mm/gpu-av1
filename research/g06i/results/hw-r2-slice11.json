@@ -1,0 +1,156 @@
+{
+  "affected_regression_units": 140,
+  "artifacts": {
+    "report.json": "a1b57621deabc5b274a662abd4610b05e91f693be1cb6f1fa51eab8ad0426f95",
+    "small.ivf": "a5e7ac75a4a2a443324074fc28f6e29c34987c06be8ba8a78a2afe30c9ba5bb8"
+  },
+  "base": "84394544be61ed34859baba82c037e156b2f9cf9",
+  "cumulative_units": 197,
+  "dispatch": {
+    "all_ac": 9799,
+    "allocation": 483368,
+    "download": 5656660,
+    "generic_ac": 504,
+    "launches": 2502,
+    "specialized_ac": 9295,
+    "specialized_batches": 2390,
+    "specialized_by_size": {
+      "16": 6629,
+      "32": 2666
+    },
+    "upload": 5150176
+  },
+  "fresh_dual_decoder_exact": true,
+  "ivf_sha256": "a5e7ac75a4a2a443324074fc28f6e29c34987c06be8ba8a78a2afe30c9ba5bb8",
+  "jobs": {
+    "build": "job_01M956Y7ET00VTFZ4GP59Q7D6G",
+    "regression": "job_01M95737M500XAX6FDKCQWY0VE",
+    "resource_inspection": "job_01M9573J1J00XFEQ6DYWTVX2AV",
+    "units_smoke": "job_01M9571338000MJTCM8ZX63TRS"
+  },
+  "ledger_sha256": "fb08f4a2f2e6becafa6092671b1a72c6ee70c61ed27ab38c76f18af1ff952170",
+  "limits": [
+    "Host comparator executes shared row/column math, not actual CUDA barriers, warp shuffle, occupancy or device arithmetic. Native reference shares normative transform; independent decoder verifies resulting bitstream.",
+    "Whole batch uses generic kernel if any TX64 candidate, preserving launch and wire counts; generic residual 504 AC includes 194 TX64 and 310 TX32. No performance evidence for splitting batches.",
+    "Static PTX declarations are not ptxas register counts, actual local memory spills, occupancy or physical throughput. Session scratch guard still accounts for generic maximum.",
+    "Explicit GPU_AV1_EXPERIMENTAL_SMALL_SCORE candidate, prepared serial excluded; no default promotion. Physical --small harness syntax checked only; run after S09 physical pass.",
+    "A02 host scoped implementation complete, physical acceptance pending; no V100 access. S09 physical gate unchanged. A03 next."
+  ],
+  "math": {
+    "arithmetic_error": 171,
+    "cases": 1840,
+    "exact_error_precedence": true,
+    "shared_row_column_source": true,
+    "success": 1669
+  },
+  "native_compile": true,
+  "new_units": 5,
+  "physical_cuda": false,
+  "ptx": {
+    "arch": "sm70",
+    "bytes": 1576007,
+    "entries": 15,
+    "resources": {
+      "adaptive_frontier": {
+        "block_threads": 64,
+        "local_array_bytes": 256,
+        "ptx_local": [
+          ".local .align 4 .b8 \t__local_depot17[256];"
+        ],
+        "ptx_shared": [
+          ".shared .align 4 .b8 _ZZ17adaptive_frontierE6matrix[16384];",
+          ".shared .align 4 .b8 _ZZ17adaptive_frontierE6errors[256];",
+          ".shared .align 4 .u32 _ZZ17adaptive_frontierE7failure;"
+        ],
+        "shared_bytes": 16644,
+        "static_shuffle_instructions": 0
+      },
+      "adaptive_frontier_small": {
+        "block_threads": 32,
+        "local_array_bytes": 128,
+        "ptx_local": [
+          ".local .align 8 .b8 \t__local_depot20[128];"
+        ],
+        "ptx_shared": [
+          ".shared .align 4 .b8 _ZZ23adaptive_frontier_smallE6matrix[640];",
+          ".shared .align 4 .b8 _ZZ23adaptive_frontier_smallE6errors[128];",
+          ".shared .align 4 .u32 _ZZ23adaptive_frontier_smallE7failure;"
+        ],
+        "shared_bytes": 772,
+        "static_shuffle_instructions": 10
+      },
+      "adaptive_resident": {
+        "block_threads": 64,
+        "local_array_bytes": 256,
+        "ptx_local": [
+          ".local .align 4 .b8 \t__local_depot18[256];"
+        ],
+        "ptx_shared": [
+          ".shared .align 4 .b8 _ZZ17adaptive_residentE6matrix[16384];",
+          ".shared .align 4 .b8 _ZZ17adaptive_residentE6errors[256];",
+          ".shared .align 4 .u32 _ZZ17adaptive_residentE7failure;"
+        ],
+        "shared_bytes": 16644,
+        "static_shuffle_instructions": 0
+      },
+      "adaptive_resident_small": {
+        "block_threads": 32,
+        "local_array_bytes": 128,
+        "ptx_local": [
+          ".local .align 8 .b8 \t__local_depot21[128];"
+        ],
+        "ptx_shared": [
+          ".shared .align 4 .b8 _ZZ23adaptive_resident_smallE6matrix[640];",
+          ".shared .align 4 .b8 _ZZ23adaptive_resident_smallE6errors[128];",
+          ".shared .align 4 .u32 _ZZ23adaptive_resident_smallE7failure;"
+        ],
+        "shared_bytes": 772,
+        "static_shuffle_instructions": 10
+      },
+      "adaptive_score": {
+        "block_threads": 64,
+        "local_array_bytes": 256,
+        "ptx_local": [
+          ".local .align 4 .b8 \t__local_depot16[256];"
+        ],
+        "ptx_shared": [
+          ".shared .align 4 .b8 _ZZ14adaptive_scoreE6matrix[16384];",
+          ".shared .align 4 .b8 _ZZ14adaptive_scoreE6errors[256];",
+          ".shared .align 4 .u32 _ZZ14adaptive_scoreE7failure;"
+        ],
+        "shared_bytes": 16644,
+        "static_shuffle_instructions": 0
+      },
+      "adaptive_score_small": {
+        "block_threads": 32,
+        "local_array_bytes": 128,
+        "ptx_local": [
+          ".local .align 8 .b8 \t__local_depot19[128];"
+        ],
+        "ptx_shared": [
+          ".shared .align 4 .b8 _ZZ20adaptive_score_smallE6matrix[640];",
+          ".shared .align 4 .b8 _ZZ20adaptive_score_smallE6errors[128];",
+          ".shared .align 4 .u32 _ZZ20adaptive_score_smallE7failure;"
+        ],
+        "shared_bytes": 772,
+        "static_shuffle_instructions": 10
+      }
+    },
+    "sha256": "51ba4097cc8a624d2815e7d9f511efbe9db2e3baa1ada50b99272d43ca1682d3"
+  },
+  "recon_sha256": "e674c40a4be8837eeec1525e7e85a54113f0dfa7f7539e1d41ff82a0bb96cdb2",
+  "revision": "HW-R2",
+  "scope": "A02 offline TX16/TX32 sparse exact inverse/reconstruction specialization, compact/frontier/resident single-warp variants and host shared arithmetic",
+  "slice": "11",
+  "source_sha256": {
+    "research/g06g/native/resource_contract.py": "6338ed7635c89735d429bb6456fc3419b3fc8812e846d922055dcd93db4c0bb7",
+    "research/g06i/adaptive_gpu.py": "dbac86d4b0921f5adfaecf7cc221d2bfb09d21db8656b6f5f6757e0990d906ca",
+    "research/g06i/batch/sparse_score.h": "85fde624ab5529aa2ae7176fdea4b5ff83f109020be96de3ace480b0b81ba133",
+    "research/g06i/batch/sparse_score_host.cpp": "c922bc9c2a132b92f7014726d1e871bcb96e762a76b49ffc38d8d6654b265a3d",
+    "research/g06i/compile_ptx.py": "bfa8c0749a804f174bae28d5436c01989549e6bc3aa02e3ce60ff94bd4c65724",
+    "research/g06i/encode_cli.py": "907117d101791b545a986fb9243ec3cb32e8229195516c476768c3d2e6557310",
+    "research/g06i/physical_frontier_check.py": "67ae2614cab09cef4601a21869ef3ede81e7ebefc16f4c2b9a3a993ee0d57ae5",
+    "research/g06i/test_sparse_score.py": "561e64562940ccac7f378a9db2458189c42e760b9676f104f94ea1d785deac6a"
+  },
+  "syntax": true
+}
