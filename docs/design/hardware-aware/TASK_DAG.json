@@ -26,11 +26,10 @@
   "next_execution": {
     "stage": "integration",
     "priority": [
-      "I01",
       "I02",
       "I03"
     ],
-    "instruction": "Resume remaining I01 Wiener combined and SGR chain ABBA/stages (12 encodes), preserve completed projection and plain receipts. Then workload-specific cost selection. I02 parallel host control improvement may proceed while GPU busy."
+    "instruction": "I01 scoped complete; I02 actual real-video/native1080p/multi-GOP and target-rate quality qualification, improve control based on measured error; retain I03 dependency and production defaults."
   },
   "tasks": [
     {
@@ -238,10 +237,11 @@
         "A05"
       ],
       "environment": "v100",
-      "status": "in_progress",
+      "status": "completed",
       "inherited": "Historical timing baselines retained",
       "acceptance": "Physical S09 pass and A qualification, same-host stage/ABBA and workload-specific cost selection; bounded resources and exact/strategy contracts.",
-      "progress": "Slice27: isolated A01 AVX2 same-host ABBA/stages (6 actual encodes; 5880 anchor calls; -1.13% wall), I01 plain child ABBA/stages and plain serial ABBA (10 encodes; -8.29%/-2.76% wall), all exact output/dual decoders and bounded cleanup. Four Wiener/SGR plans, 12 encodes remaining; no default promotion or cross-window winner."
+      "progress": "28 actual encodes / 9 groups across slices27/28, exact outputs/dual decoders and resource retirement. Same-baseline projection -1.13%, child -8.29%, serial -2.76%, Wiener combined -7.14%, SGR chain -4.15%. Explicit exact-fixture evidence selection module, budget-aware candidate ordering and reference fallback; 6 selection tests, 5 evidence +4 runner regressions. No production default promotion or direct cross-window winner.",
+      "physical_acceptance": "passed_scoped"
     },
     {
       "id": "I02",
@@ -267,5 +267,5 @@
       "acceptance": "Usable FFmpeg integration, resource and failure behavior, actual end-to-end delivery evidence and cumulative acceptance."
     }
   ],
-  "latest_receipt": "research/g06i/results/hw-r2-slice27.json"
+  "latest_receipt": "research/g06i/results/hw-r2-slice28.json"
 }

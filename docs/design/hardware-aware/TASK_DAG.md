@@ -216,3 +216,7 @@ Recovered slice25 into GitHub. Added `stream_quality.py` with actual per-GOP byt
 ## HW-R2 slice 27: I01 partial physical
 
 16 actual V100 encodes: A01 isolated projection ABBA/stages (6), I01 plain child ABBA/stages and serial ABBA (10). Exact pinned source per case, same cubin, exact archived IVF/ledger/recon, dual decoders and retirement. Wall -1.13% projection, -8.29% child, -2.76% serial; child launches 5583 -> 2502. No cross-window winner or default promotion. Four Wiener/SGR plans remain. Receipt `research/g06i/results/hw-r2-slice27.json`.
+
+## HW-R2 slice 28: I01 scoped completion
+
+12 actual V100 Wiener/SGR integrated encodes complete; cumulative 28 across nine groups. Wiener -7.14% and SGR -4.15% wall vs own matched baseline, exact codec/dual decoders and bounded resource retirement. 36 historical physical comparison groups consumed. Explicit `integration_selection.py` uses exact measured input/source/cubin, workload, budget, paired stage receipt and conservative within-ABBA improvement; unknown scope or insufficient evidence keeps reference, never grants execution admission/default promotion. Six selection tests and nine regressions pass. I01 scoped complete; I02 next, real video and target-rate qualification outstanding.
