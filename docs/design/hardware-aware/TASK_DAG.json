@@ -29,7 +29,7 @@
       "I02",
       "I03"
     ],
-    "instruction": "Qualify latest exact syntax-rate and motion prediction reuse on native combined CUDA against recovered original four-frame CPU reference; measure actual reuse and scoped small-score/host cost. Prioritize cost reduction and bounded multi-GOP real encoding, then I03 native libavcodec delivery. No default profile promotion."
+    "instruction": "Prioritize candidate search reduction with explicit RD and time comparisons on representative real multi-P workloads, including motion candidate cost and bounded multi-GOP. Small-score native exact but marginal inconsistent performance: no default promotion. Latest combined CUDA parity closed; I03 native libavcodec boundary remains."
   },
   "tasks": [
     {
@@ -253,7 +253,7 @@
       "status": "in_progress",
       "inherited": "Existing bounded geometry and stream receipts retained",
       "acceptance": "Actual native 1080p/multi-GOP/rate control; standard decoders, real-video quality/RD/throughput and reproducibility.",
-      "progress": "Slice46 bounded half-pel prediction reuse implemented, 34 tests pass, actual native two-frame CPU exact archived Slice40 IVF/recon and dual decoders. Recovered original Slice44 full four-frame CPU reference on V100 host, 138865.075ms, exact full ledger/IVF/recon/quality and candidate counts vs actual GPU96573.218ms; 313008 AC, 228853 DC/projections,122640 hits,193640 avoided AC. Complete original combined CPU/GPU parity closed; new Slice45/46 combined GPU and representative optimization evidence pending. No controlled speedup claim or default profile change.",
+      "progress": "Slice47 latest syntax-rate+motion prediction reuse actual native q208 four-frame CUDA exact recovered CPU ledger/IVF/recon/quality, dual decoders,95.364s,313008 AC/83134 launches,0 CPU AC fallback,20577/20577 RDO interpolated planes reused (6859 vectors/7290 leaf evaluations), peak1 of2,312896B bound and retired. Explicit native small-score root+child+reuse ABBA 44465 AC/13021 launches each,41440 specialized/3025 generic, median13187.53->13088.49ms (~0.75%), not both candidates faster; exact full ledger/dual decoders/zero fallback, no promotion. 47 test executions (36 distinct) +2 plan checks. Next prioritize actual candidate search reduction and bounded longer multi-GOP, retain I03 boundary.",
       "physical_acceptance": "partial"
     },
     {
@@ -269,5 +269,5 @@
       "progress": "Slice34 actual V100 ffmpeg_bridge file adapter end-to-end on same real flower input (8 frames/3 GOP): exact normalized input, IVF/recon to CPU bridge, pinned dual decoders and MP4 decoded pixels, all three GPU contexts retired; 36.027s total wall, 30 launches, 16304904B bound. Bounded video-only file adapter, not native libavcodec, formal I03 acceptance retains I02 dependency."
     }
   ],
-  "latest_receipt": "research/g06i/results/hw-r2-slice46.json"
+  "latest_receipt": "research/g06i/results/hw-r2-slice47.json"
 }

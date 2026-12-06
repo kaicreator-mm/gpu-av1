@@ -1,0 +1,351 @@
+{
+  "actual_gpu_ac": 490868,
+  "actual_gpu_encodes": 5,
+  "actual_gpu_frames": 12,
+  "actual_launches": 135218,
+  "artifacts": {
+    "hw-r2-slice47-combined/SHA256SUMS": "29ddfb02a0925d67bfcdddf0f497a7f81272468052cdcc9a9369e6ebe8b3cf2c",
+    "hw-r2-slice47-combined/output.ivf": "44e91dafd90f2eb380e2712ba796d9d3e13c29f762e965cae1add8b3f67e22e8",
+    "hw-r2-slice47-combined/quality.json": "10a0665df69d0f0310dd8cfe0a4a2d77e9ec214fae3641df74ea20c983061626",
+    "hw-r2-slice47-combined/report.json": "6082e5afe8973dcc79963b7e8a63fbd5b30291cb12e2518693a79b4ec24d7506",
+    "hw-r2-slice47-small-abba/SHA256SUMS": "1abd424b97c4e6c5d9d2ac21bcb4cc9438b5c918c69ad981c70c066686447072",
+    "hw-r2-slice47-small-abba/output.ivf": "18dc85b47e6ccd67bc2de1f3106934c9cd2804e6f3d6ff24e3e5e620174d1f98",
+    "hw-r2-slice47-small-abba/report.json": "bd43d06016e225aa186cc6d9892109ac591fe796e55fe2f64afdc69354143ae9"
+  },
+  "combined": {
+    "cpu_reference_report_sha256": "c2e3856e4debadfefc831225fe07c418154e62403133150b68adcf3da4852270",
+    "ivf_exact": true,
+    "ledger_exact": true,
+    "ledger_sha256": "088ac386f78f8cacb3b2369f4e2bd2ccc0c7dafadeb597b501473ea9088b727d",
+    "metrics": {
+      "device": {
+        "ac": 313008,
+        "batches": 83134,
+        "buffer_transaction": {
+          "cap": 134217728,
+          "capacity_bytes": 114728,
+          "completed": 83134,
+          "failed": false,
+          "generations": 83134,
+          "peak_payload_bytes": 25152,
+          "scratch_bound": 198168,
+          "state": "retired"
+        },
+        "by_size": {
+          "16": 242905,
+          "32": 62923,
+          "64": 7180
+        },
+        "cleanup_errors": [],
+        "compact_ac": 313008,
+        "compact_batches": 83134,
+        "context_destroyed": true,
+        "dc": 228853,
+        "device_bytes": 114728,
+        "device_plus_scratch": 312896,
+        "download_bytes": 159782208,
+        "frame_epoch": {
+          "active": null,
+          "admitted_frontier_groups": 170401,
+          "last_epoch": 3,
+          "published": 4
+        },
+        "frontier_ac": 248944,
+        "frontier_batches": 48005,
+        "frontier_groups": 137063,
+        "frontier_saved_launches": 89058,
+        "hardware_profile": {
+          "async_engines": 2,
+          "capabilities": [
+            "sm70"
+          ],
+          "compute_capability": [
+            7,
+            0
+          ],
+          "l2_bytes": 6291456,
+          "max_threads_per_block": 1024,
+          "max_threads_per_sm": 2048,
+          "physical": true,
+          "schema": "hw-r2.cuda.v1",
+          "shared_bytes_per_block": 49152,
+          "sm_count": 80,
+          "source": "driver_attributes",
+          "warp_size": 32
+        },
+        "launches": 83134,
+        "loop_filters": null,
+        "profile": "adaptive-ac-inverse",
+        "resident_source": null,
+        "score_scheduler": {
+          "candidates": 309531,
+          "child_candidates": 254737,
+          "child_groups": 134301,
+          "child_waves": 60501,
+          "cost_choices": {},
+          "dispatches": {
+            "cuda.sm70.compact": 33338,
+            "cuda.sm70.frontier": 48005
+          },
+          "failed": false,
+          "frontier_pack_count": 48005,
+          "groups": 170401,
+          "limits": null,
+          "observations": null,
+          "operation": "av1.ac_score.sparse16",
+          "peak_groups": 3,
+          "plan_ns": 6011256545,
+          "policy": "cuda_frontier",
+          "state": "ready",
+          "waves": 81343
+        },
+        "scratch_bytes": 198168,
+        "serial_batches": 0,
+        "small_ac": 0,
+        "small_batches": 0,
+        "small_by_size": {
+          "16": 0,
+          "32": 0
+        },
+        "small_generic_ac": 0,
+        "upload_bytes": 204586496,
+        "wall_ms": 12797.220366599504
+      },
+      "motion_prediction_reuse": {
+        "leaves": 7290,
+        "peak_vectors": 1,
+        "plane_hits": 20577,
+        "plane_misses": 0,
+        "plane_requests": 20577,
+        "retained_vectors": 6859
+      },
+      "search": [],
+      "tx_numeric_reuse": {
+        "ac_avoided": 193640,
+        "ac_computed": 254737,
+        "hits": 122640,
+        "misses": 155476,
+        "peak_entries": 20,
+        "portfolios": 21349,
+        "requests": 278116
+      },
+      "wall_ms": 95363.5820359923
+    },
+    "native_calls": {
+      "dc": 228853,
+      "native_ac": 0,
+      "native_batches": 0,
+      "projections": 228853
+    },
+    "prior_gpu_report_sha256": "29c83ddbcdc0b23b075f78f813df15a26d01a2b2599f6d81cde34b66692fe2c7",
+    "quality": {
+      "decoders": {
+        "aomdec": {
+          "recon_sha256": "2c38b9a39d28c6fb6bb03dc137ced28f82456098eeecd475969cd15e21b82e09",
+          "sha256": "5244d38ac0611801c27ed972fffecfeb5fe1fde48636cc5df5035a10258c5e01"
+        },
+        "dav1d": {
+          "recon_sha256": "2c38b9a39d28c6fb6bb03dc137ced28f82456098eeecd475969cd15e21b82e09",
+          "sha256": "f71f507db513c1e84ef78a287b6e6b08152cd03961a37e405b95ebe5eec08ce3"
+        }
+      },
+      "dual_decoder_exact": true,
+      "encode_fps": 0.04194473314236784,
+      "encoder_receipt_sha256": "6082e5afe8973dcc79963b7e8a63fbd5b30291cb12e2518693a79b4ec24d7506",
+      "input": {
+        "bytes": 12441600,
+        "ffmpeg_version": "ffmpeg version n9.0.1-30-g9258bacca5-20260915 Copyright (c) 2000-2026 the FFmpeg developers",
+        "ffprobe_version": "ffprobe version n9.0.1-30-g9258bacca5-20260915 Copyright (c) 2007-2026 the FFmpeg developers",
+        "filters": [
+          "fps=30"
+        ],
+        "fps": 30,
+        "frames": 4,
+        "geometry": [
+          1920,
+          1080
+        ],
+        "input_sha256": "0aed5919cdebf1fa70d13c9e126600ad67ef183c8e35a1d34f8050597a820daa",
+        "provenance": "real_video",
+        "resize": false,
+        "schema": "hw-r2.i02.input.v1",
+        "source_sha256": "5f4455bec917bce657ccc6a8ead87e806a6264f9272042f1dbcbe6d7bc75195c",
+        "source_stream": {
+          "avg_frame_rate": "31050000/1034749",
+          "codec_name": "h264",
+          "height": 1080,
+          "pix_fmt": "yuv420p",
+          "width": 1920
+        }
+      },
+      "ivf_sha256": "44e91dafd90f2eb380e2712ba796d9d3e13c29f762e965cae1add8b3f67e22e8",
+      "keys": [
+        0
+      ],
+      "physical_cuda": true,
+      "promotion": false,
+      "qindex": 208,
+      "quality": {
+        "all_samples": {
+          "lossless": false,
+          "mse": 203.97476176697532,
+          "psnr_db": 25.03503926301868,
+          "samples": 12441600,
+          "sse": 2537772396
+        },
+        "frame_plane_sse": [
+          [
+            608878942,
+            7707358,
+            6468757
+          ],
+          [
+            620737607,
+            7803697,
+            6426361
+          ],
+          [
+            623877950,
+            7795303,
+            6438763
+          ],
+          [
+            627429932,
+            7791941,
+            6415785
+          ]
+        ],
+        "planes": {
+          "U": {
+            "lossless": false,
+            "mse": 14.997250675154321,
+            "psnr_db": 36.37068710215394,
+            "samples": 2073600,
+            "sse": 31098299
+          },
+          "V": {
+            "lossless": false,
+            "mse": 12.417855902777777,
+            "psnr_db": 37.190337448966446,
+            "samples": 2073600,
+            "sse": 25749666
+          },
+          "Y": {
+            "lossless": false,
+            "mse": 299.1083660059799,
+            "psnr_db": 23.37251800529937,
+            "samples": 8294400,
+            "sse": 2480924431
+          }
+        }
+      },
+      "rate": {
+        "container_bitrate_bps": 806040.0,
+        "duration_seconds": 0.13333333333333333,
+        "packet_bytes": [
+          9996,
+          1056,
+          1021,
+          1281
+        ],
+        "payload_bitrate_bps": 801240.0
+      },
+      "rate_control_qualified": false,
+      "recon_sha256": "2c38b9a39d28c6fb6bb03dc137ced28f82456098eeecd475969cd15e21b82e09",
+      "schema": "hw-r2.i02.fixed-q.v1",
+      "wall_ms": 95363.5820359923
+    },
+    "recon_exact": true,
+    "report_sha256": "6082e5afe8973dcc79963b7e8a63fbd5b30291cb12e2518693a79b4ec24d7506",
+    "scope": "latest syntax-rate and prediction reuse exact original CPU reference; separate-time GPU timings not controlled comparison",
+    "source": {
+      "head": "f40a3cc3cf84c90c1f2c1fa588bc35c8201d7487",
+      "tree": "519e495380a25eeae68036709d48ccc76db3b3c3"
+    }
+  },
+  "jobs": {
+    "combined_deploy": "job_01M96H7YK600PRQMQ98WFQBWRE",
+    "combined_gpu": "job_01M96H968V00H5W9YT51NWTBW1",
+    "combined_transfer": "job_01M96HCVYC00F14WAW8BHHFWBY",
+    "counting_tests_commit": "job_01M96H710D000J6EWERRYSSQP4",
+    "probe": "job_01M96H5ZBN00FKHZZ6CAVBF9N1",
+    "small_abba": "job_01M96HEW2Z009G1Z37H36Y010P",
+    "small_deploy": "job_01M96HDZ3R00A65AQA2N92E36G",
+    "small_tests_commit": "job_01M96HBK4W00BBDJW8YMPCCQ8H",
+    "small_transfer": "job_01M96HH2WC00AVB87PE6YHG1D2"
+  },
+  "limits": [
+    "Latest combined four-frame CUDA exact prior CPU reference, not controlled same-source CPU timing or repeated performance comparison. 20577/20577 RDO interpolated plane requests reused, not search-stage hit rate. Motion still CPU delegated.",
+    "Native small-score only explicit root+child configuration, actual two-frame TX16 Q208 ABBA with numeric reuse fixed. Small median improvement, candidates do not consistently beat reference; no default promotion or general speedup.",
+    "No longer multi-GOP or candidate pruning or native libavcodec claim. No GPU motion search acceleration."
+  ],
+  "method": "Instrument actual consumer reuse rather than inferred cache work; recover exact combined ledger across pure implementation changes. Isolate small kernel choice with root/child and numeric reuse fixed, count actual dispatch, use complete ABBA and avoid promoting marginal or inconsistent wall gains.",
+  "physical_acceptance": "partial",
+  "promotion": false,
+  "revision": "HW-R2",
+  "slice": 47,
+  "small": {
+    "both_candidate_runs_faster": false,
+    "ledger_exact": true,
+    "promotion": false,
+    "report_sha256": "bd43d06016e225aa186cc6d9892109ac591fe796e55fe2f64afdc69354143ae9",
+    "specialized_fraction": 0.9319689643539862,
+    "stats": {
+      "candidate": {
+        "ac": 44465,
+        "generic_ac": 3025,
+        "launches": 13021,
+        "median_ms": 13088.48771401972,
+        "native_ac": 0,
+        "resource_bound": 312896,
+        "small_ac": 41440,
+        "small_by_size": {
+          "16": 29149,
+          "32": 12291
+        },
+        "wall_ms": [
+          13085.030759015353,
+          13091.944669024087
+        ]
+      },
+      "reference": {
+        "ac": 44465,
+        "generic_ac": 0,
+        "launches": 13021,
+        "median_ms": 13187.531935516745,
+        "native_ac": 0,
+        "resource_bound": 312896,
+        "small_ac": 0,
+        "small_by_size": {
+          "16": 0,
+          "32": 0
+        },
+        "wall_ms": [
+          13053.577797021717,
+          13321.486074011773
+        ]
+      }
+    },
+    "wall_reduction_pct": 0.7510444105942038
+  },
+  "source": {
+    "head": "8f2a370982ad3fe43cb5ee8b5b67f02ad46551fc",
+    "tree": "da8c3439c195f9745e9f9a941f12c2510edab130"
+  },
+  "task": "I02",
+  "tests": {
+    "distinct_unit_tests": 36,
+    "motion_counting": {
+      "edge": 11,
+      "half": 7,
+      "inter": 6
+    },
+    "small_admission": {
+      "child": 5,
+      "edge": 11,
+      "frontier": 7,
+      "plan_checks": 2
+    },
+    "unit_executions": 47
+  }
+}
