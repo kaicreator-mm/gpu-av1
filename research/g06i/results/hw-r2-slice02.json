@@ -1,0 +1,84 @@
+{
+  "affected_regression_units": 74,
+  "artifacts": {
+    "report.json": "12597bffc5a4f308de5b2d842b020d32041b3d92d2756e1cc20e7ee59616b081",
+    "scheduled.ivf": "a5e7ac75a4a2a443324074fc28f6e29c34987c06be8ba8a78a2afe30c9ba5bb8"
+  },
+  "base": "46118ac8d2c9679c6c72ec672e916e87b20d2e6c",
+  "compact_launches": 5583,
+  "cpu_scheduler": {
+    "frame_epoch": {
+      "active": null,
+      "admitted_frontier_groups": 1579,
+      "last_epoch": 1,
+      "published": 2
+    },
+    "wave": {
+      "candidates": 2629,
+      "dispatches": {
+        "cpu.reference.ac_score": 1579
+      },
+      "failed": false,
+      "groups": 1579,
+      "operation": "av1.ac_score.sparse16",
+      "peak_groups": 3,
+      "policy": "cpu_reference",
+      "state": "ready",
+      "waves": 599
+    }
+  },
+  "cumulative_units": 146,
+  "fresh_dual_decoder_exact": true,
+  "frontier_launches": 4603,
+  "gpu_scheduler": {
+    "candidates": 2629,
+    "dispatches": {
+      "cuda.sm70.compact": 45,
+      "cuda.sm70.frontier": 554
+    },
+    "failed": false,
+    "groups": 1579,
+    "operation": "av1.ac_score.sparse16",
+    "peak_groups": 3,
+    "policy": "cuda_frontier",
+    "state": "ready",
+    "waves": 599
+  },
+  "ivf_sha256": "a5e7ac75a4a2a443324074fc28f6e29c34987c06be8ba8a78a2afe30c9ba5bb8",
+  "jobs": {
+    "build": "job_01M94ZDP4T00ES73MRFC94H256",
+    "regression": "job_01M94ZGC7A0026RPPY0NZK5NQE",
+    "smoke": "job_01M94ZG0AA00CP8GT1T5N2A0DR",
+    "units": "job_01M94ZFEYZ002CRVTB9YXN4YPZ"
+  },
+  "ledger_sha256": "fb08f4a2f2e6becafa6092671b1a72c6ee70c61ed27ab38c76f18af1ff952170",
+  "limits": [
+    "Single root-plane bounded wave; dependent luma children and cross-leaf tasks retain existing serial path",
+    "Common CUDA compact policy tested in operation units and used for single-group frontier plans; default full-encode compact path is unchanged and bypasses new wave scheduler",
+    "CPU scheduled path explicitly opt-in, fixed conservative single-group policy; no measured-cost, multi-core or topology-based policy yet",
+    "Wave admission currently repeats some transport validation/packing; host timings confounded, no speed claim",
+    "No V100 access, physical qualification, new hardware algorithm, general dependency graph, resident frames, or S09 pass"
+  ],
+  "native_compile": true,
+  "new_units": 7,
+  "physical_cuda": false,
+  "ptx": {
+    "arch": "sm70",
+    "bytes": 806973,
+    "entries": 11,
+    "sha256": "d1c20f67805ab4b4909607e2e43bda7633ccc145857a1e2555bd6b7de847f7d0"
+  },
+  "recon_sha256": "e674c40a4be8837eeec1525e7e85a54113f0dfa7f7539e1d41ff82a0bb96cdb2",
+  "revision": "HW-R2",
+  "scope": "S02/S03/S05 common exact AC score operation, bounded execution plan, ready wave and ordered consumption, actual CPU opt-in and CUDA frontier consumers",
+  "slice": "02",
+  "source_sha256": {
+    "research/g06f/f01/adaptive_partition.py": "40ce423106e13d31fdd298206cdb0befd5c23c18ad0c0e64d4eb5fc736cb2de4",
+    "research/g06g/native/score_scheduler.py": "43140a3ef662379d8082774792ffd2ca621b9c502eac370bb837ee4463d2973e",
+    "research/g06i/adaptive_gpu.py": "d160c0d23e1c99cb08611169255881dbb4379ea82eac87ea5b6f3182d04a83eb",
+    "research/g06i/encode_cli.py": "76bdd58e595ac5a6c86e544d5e246644279f858035b71a2c4745042ba3243a61",
+    "research/g06i/test_score_scheduler.py": "87abb5b4a34aec1bf0a9a3992742a6d5f53d88687992310f1a0a1f4dc4b1285d"
+  },
+  "syntax": true,
+  "total_ac": 9799
+}

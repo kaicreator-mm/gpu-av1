@@ -48,11 +48,19 @@ def execute(raw,keys,native,motion_lib,cubin=None,fast=True,compact=True,batch=F
     need(restoration is None or (adaptive and adaptive_inter and (cubin is None or gpu_adaptive)),"Wiener requires aligned adaptive key/inter")
     from deblock import config
     config(deblock_level,deblock_chroma,deblock_sharpness)
-    t=time.perf_counter();session=None
+    t=time.perf_counter();session=None;cpu_scheduler=None
+    import os
+    schedule=os.environ.get("GPU_AV1_EXPERIMENTAL_CPU_SCHEDULER","0")
+    need(schedule in ("0","1"),"CPU scheduler flag")
+    need(schedule=="0" or (cubin is None and adaptive and adaptive_inter),"CPU scheduler requires adaptive CPU")
+
     hw_report=getattr(native,"hardware_report",None)
     hw_enabled=getattr(native,"hw_mode","reference")!="reference" or getattr(native,"hw_measure",False)
     hw_before=hw_report() if hw_enabled else None
     try:
+        if schedule=="1":
+            from score_scheduler import ScheduledCPU
+            cpu_scheduler=ScheduledCPU(native);native=cpu_scheduler
         if gpu_adaptive:
             from adaptive_gpu import AdaptiveGPU
             session=AdaptiveGPU(cubin,native)
@@ -77,6 +85,7 @@ def execute(raw,keys,native,motion_lib,cubin=None,fast=True,compact=True,batch=F
         report["sse_calls"]-=hw_before["sse_calls"]
         if report["sse_host_ns"] is not None:report["sse_host_ns"]-=hw_before["sse_host_ns"]
         result["hardware"]=report
+    if cpu_scheduler is not None:result["score_scheduler"]=cpu_scheduler.scheduler_report()
     return v,y,l,result
 def main():
     p=argparse.ArgumentParser(description=__doc__)

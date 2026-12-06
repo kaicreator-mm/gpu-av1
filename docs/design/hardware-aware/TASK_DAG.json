@@ -26,12 +26,13 @@
   "next_execution": {
     "stage": "S",
     "priority": [
-      "S02",
       "S03",
       "S04",
-      "S05"
+      "S05",
+      "S06",
+      "S07"
     ],
-    "instruction": "Unify existing CPU/CUDA operation admission and ready execution plan, extend safe dependencies and buffer/residency lifecycle; then common scheduler, CPU and SM70 policy, cost evidence. S09 host/physical gates unchanged."
+    "instruction": "Extend common execution plan to safe independent inter child transform numeric work, distinguish context-dependent scoring, reduce duplicate validation/packing, complete bounded residency ownership and actual CPU/SM70 scheduling policies; then S08 measured cost and S09. Preserve stage gates."
   },
   "tasks": [
     {
@@ -54,7 +55,7 @@
       "status": "in_progress",
       "inherited": "HW02/HW03 byte SSE operation and registry",
       "acceptance": "Actual operation contracts for existing CPU and CUDA paths, variant capability/shape/residency/resource/qualification metadata, registry consumed by scheduler; portable reference and exact/strategy separation.",
-      "progress": "partial: existing full/compact/frontier score variant layout/capability/qualification contracts consumed by AdaptiveGPU; unified CPU/CUDA operation registry and policy pending"
+      "progress": "partial: shared exact AC score operation and CPU reference/CUDA compact/frontier implementation metadata consumed by bounded execution planner; byte SSE registry retained; additional operation contracts pending"
     },
     {
       "id": "S03",
@@ -66,7 +67,7 @@
       "status": "in_progress",
       "inherited": "HW02/HW07 immutable root-plane frontier",
       "acceptance": "Actual codec request identity, reference/trial epochs, ready dependencies and completion/commit rules; independent and dependent cases tested; no early commit.",
-      "progress": "partial: actual filtered reference publication and next-frame digest check; immutable frontier trial/reference epoch admission; general child/cross-leaf readiness pending"
+      "progress": "partial: actual CPU/CUDA root-plane wave with snapshot identity and ordered consumption, next wave/frame publication blocked until complete; child/cross-leaf graph pending"
     },
     {
       "id": "S04",
@@ -91,7 +92,8 @@
       "environment": "offline",
       "status": "in_progress",
       "inherited": "HW04/HW07 actual bounded root-plane planner",
-      "acceptance": "Bounded ready frontier and execution plan, result identity, resource accounting and ordered consumer; actual scheduling of existing operations, failure closed; no generic framework."
+      "acceptance": "Bounded ready frontier and execution plan, result identity, resource accounting and ordered consumer; actual scheduling of existing operations, failure closed; no generic framework.",
+      "progress": "partial: actual bounded execution plan and ready/running/complete/poisoned wave state, policy dispatch, all-result validation and causal consumer; 599 waves/1579 groups/2629 AC in both CPU and GPU frontier paths; general scheduler/residency/cost pending"
     },
     {
       "id": "S06",
@@ -233,5 +235,5 @@
       "acceptance": "Usable FFmpeg integration, resource and failure behavior, actual end-to-end delivery evidence and cumulative acceptance."
     }
   ],
-  "latest_receipt": "research/g06i/results/hw-r2-slice01.json"
+  "latest_receipt": "research/g06i/results/hw-r2-slice02.json"
 }

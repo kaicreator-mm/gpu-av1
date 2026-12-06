@@ -282,10 +282,21 @@ def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radi
                                 bytes(a["src"]),bytes(a["prediction"]),tuple(tuple(v) for v in a["vectors"]),
                                 trial=(size,tuple(vector)),reference_epoch=i-1 if reference is not None else -1)
                         for a in prepared if a["vectors"])
-            results=native.score_frontier(ready) if ready else ()
-            it=iter(results)
+            # A complete numeric wave must be consumed in original plane
+            # order. Dependent luma children still use the original path.
+            submit=getattr(native,"submit_score_wave",None)
+            if submit and ready:
+                token=submit(ready)
+                pending=iter(ready)
+                def consume(a):
+                    return native.consume_score_wave(token,next(pending)) if a["vectors"] else []
+            else:
+                results=native.score_frontier(ready) if ready else ()
+                it=iter(results)
+                def consume(a):
+                    return next(it) if a["vectors"] else []
             for a in prepared:
-                groups.append(finish_candidates(native,a,next(it) if a["vectors"] else []))
+                groups.append(finish_candidates(native,a,consume(a)))
                 if a["p"]==0:
                     samples=a["src"];pred=a["prediction"] if reference is not None else a["prediction"][0]
                     if tx_select==2:
@@ -295,7 +306,7 @@ def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radi
                         groups[0].append(itx.candidate(t,native,samples,x,y,ordinal))
                     elif tx_select and size==64:
                         groups[0].append(split_luma(t,native,samples,pred,x,y,ordinal))
-            ac.need(next(it,None) is None,"extra frontier result")
+            ac.need(next(pending if submit and ready else it,None) is None,"extra frontier result")
         def headers(skip,split=False):
             rows=[]
             add(rows,"skip",skip,prior.SKIP[sc],i,x,y,sc)

@@ -74,3 +74,11 @@ S01–S04 host-capable work first, then S05, S06/S07, S08 and integrated S09. Ex
 - S04: partial: actual bounded synchronous pair-buffer transaction and ownership checks, poison/retire and validated completion; device resident frame/async lifetime pending.
 
 Evidence: research/g06i/results/hw-r2-slice01.json. S01–S04 remain partial. Next unify existing operation admission and build actual bounded execution plan/ready scheduler S05; do not introduce A-stage algorithms. Both S09 gates remain pending.
+
+## HW-R2 slice 02 implementation progress
+
+- S02: partial: shared exact AC score operation and CPU reference/CUDA compact/frontier implementation metadata consumed by bounded execution planner; byte SSE registry retained; additional operation contracts pending.
+- S03: partial: actual CPU/CUDA root-plane wave with snapshot identity and ordered consumption, next wave/frame publication blocked until complete; child/cross-leaf graph pending.
+- S05: partial: actual bounded execution plan and ready/running/complete/poisoned wave state, policy dispatch, all-result validation and causal consumer; 599 waves/1579 groups/2629 AC in both CPU and GPU frontier paths; general scheduler/residency/cost pending.
+
+Evidence: research/g06i/results/hw-r2-slice02.json. CPU scheduler opt-in and CUDA frontier actual root wave consumption; original compact default remains reference. No physical GPU or new performance qualification. Next extend safe numeric child-transform readiness and residency, remove repeated packing and develop CPU/SM70 policies; S09 gates unchanged.

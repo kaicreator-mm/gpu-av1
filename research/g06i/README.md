@@ -654,3 +654,33 @@ match historical evidence and fresh pinned dual decoders. 8 new
 units, 66 affected regression units and 2 cleanup fault injections;
 27 affected units rerun after final frame integration. No V100
 connection, new CUDA algorithm, measured speedup or S09 pass.
+
+#### HW-R2 slice 02: shared AC score execution plan
+
+score_scheduler.py defines the exact sparse16 AC score operation,
+CPU reference and existing CUDA compact/frontier implementations,
+bounded ready waves and execution policy selection. A wave validates
+immutable root-plane requests, dispatches all work, checks result
+identity/shape/status, then admits ordered consumption by the codec.
+A failed wave publishes no partial results, and a later wave or
+frame publication cannot precede consumption. Child transforms
+retain their causal path. The existing CUDA frontier switch uses
+the shared wave, including compact dispatch for singleton waves;
+default compact encode retains the original reference path.
+GPU_AV1_EXPERIMENTAL_CPU_SCHEDULER=1 enables the CPU wave for
+adaptive CPU key/inter encoding. It is opt-in, not a speed policy.
+
+    taskset -c 0 python3 research/g06i/test_score_scheduler.py --native /path/native.so
+    taskset -c 0 python3 research/g06i/test_score_scheduler.py --native /path/native.so --motion /path/motion.so --out /path/fresh --bin-dir /path/pinned-decoders
+
+Actual CPU reference/scheduled and host-emulated CUDA compact/frontier
+640x384 Q160 I/P: identical ledger, IVF and reconstruction, fresh
+pinned aomdec/dav1d exact. CPU scheduled and CUDA frontier each
+consume 599 waves/1579 groups/2629 AC candidates, peak three groups.
+CPU dispatches 1579 groups; CUDA dispatches 554 frontier and 45
+compact waves. Whole-codec CUDA counts remain 5583/4603 requests and
+9799 AC; no incremental launch reduction beyond R1. 7 new and 74
+regression units pass; SM70 PTX unchanged. Host timings are not
+comparable performance evidence; duplicate admission/transport
+packing remains a cost to remove. No new kernels, physical GPU
+execution, measured-cost or S09 acceptance.

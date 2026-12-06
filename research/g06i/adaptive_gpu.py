@@ -8,6 +8,7 @@ import time,struct,os,ctypes as C
 import ac_wire as acwire
 from driver import Device,U,failure_receipt,CAP
 from resource_contract import COMPACT,FRONTIER,FULL,BufferTransaction,FrameEpoch,eligible
+from score_scheduler import ScoreWave,GPU_COMPACT,GPU_FRONTIER
 import inverse_cli as abi
 
 CAPACITY=2
@@ -18,7 +19,7 @@ def need(ok,msg):
 
 class AdaptiveGPU:
     def __init__(self,cubin,native):
-        self.native=native;self.d=None;self.failed=False;self.closed=False;self.transaction=None;self.epoch=FrameEpoch(native.geometry[0]*native.geometry[1]*3//2,native.max_frames)
+        self.native=native;self.d=None;self.failed=False;self.closed=False;self.transaction=None;self.wave=None;self.epoch=FrameEpoch(native.geometry[0]*native.geometry[1]*3//2,native.max_frames)
         self.metrics=dict(batches=0,ac=0,dc=0,upload_bytes=0,download_bytes=0,
                           wall_ms=0.0,compact_batches=0,compact_ac=0,serial_batches=0,by_size={16:0,32:0,64:0})
         try:
@@ -47,6 +48,8 @@ class AdaptiveGPU:
                 eligible(variant,self.device_profile)
             if self.frontier_enabled:eligible(FRONTIER,self.device_profile,explicit_candidate=True)
             self.transaction=BufferTransaction(self.alloc_sizes,self.scratch,CAP)
+            self.wave=ScoreWave("cuda_frontier" if self.frontier_enabled else "cuda_compact",
+                                acwire.scan_for,acwire.validate_coeff,self.device_profile)
             self.ps=d.reserve(list(self.alloc_sizes))
             # The prepared Driver transaction has host-emulated evidence.
             # Keep the physically qualified event path as default until
@@ -72,11 +75,11 @@ class AdaptiveGPU:
         return getattr(self.native,name)
 
     def begin_frame(self,index,key,reference):
-        need(not self.closed and not self.failed and self.transaction.state=="ready","frame begin unavailable")
+        need(not self.closed and not self.failed and self.transaction.state=="ready" and self.wave.state=="ready","frame begin unavailable")
         self.epoch.begin(index,key,reference)
 
     def publish_frame(self,index,pixels):
-        need(not self.closed and not self.failed and self.transaction.state=="ready","frame publish unavailable")
+        need(not self.closed and not self.failed and self.transaction.state=="ready" and self.wave.state=="ready","frame publish unavailable")
         self.epoch.publish(index,pixels)
 
     def candidates(self,descriptors):
@@ -205,7 +208,34 @@ class AdaptiveGPU:
         self.stage_ns["device_interval"]+=round(elapsed.value*1e6)
         return timed("d2h_api",d.download,self.ps[1],length)
 
+    def _dispatch_wave(self,batch):
+        if batch.implementation==GPU_COMPACT:
+            r=batch.requests[0]
+            return (self.score_candidates(r.size,r.src,r.pred,list(r.vectors),r.ordinal),)
+        need(batch.implementation==GPU_FRONTIER,"CUDA execution plan")
+        return self._score_frontier(batch.requests)
+
+    def submit_score_wave(self,requests):
+        need(not self.closed and not self.failed,"score scheduler unavailable")
+        try:
+            need(all(r.qindex==self.qindex and 0<=r.ordinal<self.native.max_frames*self.native.blocks_per_frame for r in requests),"frontier quantizer/ordinal")
+            self.epoch.admit(requests)
+            return self.wave.execute(requests,self._dispatch_wave)
+        except BaseException:
+            self.failed=True;self.wave.poison();self.transaction.poison();raise
+
+    def consume_score_wave(self,token,request):
+        need(not self.closed and not self.failed,"score scheduler unavailable")
+        try:return self.wave.consume(token,request)
+        except BaseException:
+            self.failed=True;self.transaction.poison();raise
+
     def score_frontier(self,requests):
+        need(self.frontier_enabled,"frontier unavailable")
+        token=self.submit_score_wave(requests)
+        return tuple(self.consume_score_wave(token,r) for r in requests)
+
+    def _score_frontier(self,requests):
         from candidate_frontier import plan
         need(self.frontier_enabled and not self.closed and not self.failed,"frontier unavailable")
         try:
@@ -213,7 +243,6 @@ class AdaptiveGPU:
             measured=self.stage_ns is not None
             if measured:stamp=time.perf_counter_ns()
             raw,length,tickets=plan(requests,acwire.scan_for,acwire.validate_coeff)
-            self.epoch.admit(requests)
             if len(requests)==1:
                 r=requests[0]
                 return (self.score_candidates(r.size,r.src,r.pred,list(r.vectors),r.ordinal),)
@@ -272,11 +301,12 @@ class AdaptiveGPU:
             if d is None and hasattr(primary,"failure_receipt"):raise primary
             raise failure_receipt(primary,"adaptive_gpu",errors,quarantined=d is not None and not d.context_destroyed)
         if self.epoch.active is not None:errors.append("incomplete frame epoch")
+        if self.wave is not None and self.wave.state!="ready":errors.append("incomplete score wave")
         if errors or self.failed:raise RuntimeError("adaptive GPU session failed: "+repr(errors))
         if self.stage_ns is not None:
             self.metrics["stage_timing"]=dict(count=self.stage_count,ns=self.stage_ns,
                 device_interval_is_overlapping=True,scope="compact/frontier event path; host API times include blocking and instrumentation")
         return dict(profile="adaptive-ac-inverse",**self.metrics,hardware_profile=self.device_profile,
-                    buffer_transaction=self.transaction.report(),frame_epoch=self.epoch.report(),device_bytes=sum(self.alloc_sizes),
+                    buffer_transaction=self.transaction.report(),frame_epoch=self.epoch.report(),score_scheduler=self.wave.report(),device_bytes=sum(self.alloc_sizes),
                     scratch_bytes=self.scratch,device_plus_scratch=sum(self.alloc_sizes)+self.scratch,
                     launches=d.launches,context_destroyed=d.context_destroyed,cleanup_errors=errors)
