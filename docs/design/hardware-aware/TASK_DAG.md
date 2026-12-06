@@ -276,3 +276,7 @@ Explicit native root/child wave policy admitted without changing default. Actual
 ## HW-R2 slice 42: native TX16 AVX2 projection and stage profile
 
 Root+child fixed, isolated AVX2 same-host q208 real TX16 ABBA exact archived CPU/ledger/IVF/recon and fresh dual decoders. Median16226.83->16104.47ms (-0.754%), both candidates faster, 48780 projections and zero CPU AC fallback each. Separate stage pair inclusive anchor2623.91->2368.37ms (-9.74%), CUDA event1726.05/1734.09ms and scheduler planning1257.17/1269.05ms; overlapping times not additive. Six GPU encodes/12 frames,399180 AC/110286 launches,312896B bound each, all retired. Six projection tests/four plan checks pass. No default/general performance promotion. Prioritize repeated TX-tree numeric work and scoped small-score/longer multi-P. Receipt `research/g06i/results/hw-r2-slice42.json`.
+
+## HW-R2 slice 43: bounded TX-tree numerical reuse
+
+Implemented opt-in numerical cache for one fixed inter prediction portfolio, max20 unique children; recompute causal entropy/RD per occurrence. Native real Q208 TX16 root+child ABBA exact ledger/IVF/recon and dual decoders, zero native AC fallback, 14280 anchor hits/22065 AC avoided. Anchor48780->34500, AC66530->44465, launches18381->13021, median16323.30->13212.86ms (-19.05%,1.2354x),312896B bound unchanged. Four physical arms/8 frames,221990 AC/62804 launches, all retired; 38 tests pass. No default promotion/general speedup or host RSS attribution. Next longer combined multi-P GPU and scoped small-score. Receipt `research/g06i/results/hw-r2-slice43.json`.

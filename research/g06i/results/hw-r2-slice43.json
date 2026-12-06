@@ -1,0 +1,91 @@
+{
+  "actual_gpu_ac": 221990,
+  "actual_gpu_encodes": 4,
+  "actual_gpu_frames": 8,
+  "actual_launches": 62804,
+  "artifacts": {
+    "hw-r2-slice43-physical/reuse-abba/SHA256SUMS": "7932bdb36d04e9d2b0d6cee6d1125c665d0612d220bc0552c30f64e4760e5708",
+    "hw-r2-slice43-physical/reuse-abba/output.ivf": "18dc85b47e6ccd67bc2de1f3106934c9cd2804e6f3d6ff24e3e5e620174d1f98",
+    "hw-r2-slice43-physical/reuse-abba/report.json": "9221126ae57148bc893f9d952667e933d42188234c576d056a856a81f3289c46"
+  },
+  "comparison": {
+    "ac_reduction_pct": 33.165489252968584,
+    "anchor_reduction_pct": 29.274292742927432,
+    "both_candidate_runs_faster": true,
+    "launch_reduction_pct": 29.16054621620151,
+    "reference_receipt_sha256": "ab2128769742ac9219956cdf887b818ec3022bef93780dc3474069f2e92809af",
+    "report_path": "hw-r2-slice43-physical/reuse-abba/report.json",
+    "report_sha256": "9221126ae57148bc893f9d952667e933d42188234c576d056a856a81f3289c46",
+    "reuse": {
+      "ac_avoided": 22065,
+      "ac_computed": 29106,
+      "hits": 14280,
+      "misses": 17880,
+      "peak_entries": 20,
+      "portfolios": 2430,
+      "requests": 32160
+    },
+    "speedup": 1.2354100705511464,
+    "stats": {
+      "candidate": {
+        "ac": 44465,
+        "anchor": 34500,
+        "child_candidates": 29106,
+        "device_plus_scratch": 312896,
+        "launches": 13021,
+        "median_ms": 13212.86342899839,
+        "native_ac": 0,
+        "wall_ms": [
+          13262.016030988889,
+          13163.71082700789
+        ]
+      },
+      "reference": {
+        "ac": 66530,
+        "anchor": 48780,
+        "child_candidates": 51171,
+        "device_plus_scratch": 312896,
+        "launches": 18381,
+        "median_ms": 16323.304541001562,
+        "native_ac": 0,
+        "wall_ms": [
+          16231.562587985536,
+          16415.046494017588
+        ]
+      }
+    },
+    "wall_reduction_pct": 19.055217062147168
+  },
+  "jobs": {
+    "abba": "job_01M96FB7VV00Q125N5Q00EN28C",
+    "commit_deploy": "job_01M96FAB560053JVM088RPYK96",
+    "host_tests": "job_01M96F9FSH00RQTHKVDKGGGGGB",
+    "initial_probe": "job_01M96F62TN00F4CADD33Y8ZZ92",
+    "regressions": "job_01M96FBPAB00ZKGX45PH1Z25BG",
+    "transfer": "job_01M96FE2HX003838HRX595TXEY"
+  },
+  "limits": [
+    "Opt-in numerical cache lifetime one fixed inter prediction portfolio, at most 20 entries; no cross-root/epoch/MV/quantizer or entropy/RD decision cache. Direct inter TX16 only; CPU scheduler/codec-operation registry combinations excluded.",
+    "Single native real Q208 two-frame root+child workload; four-arm exact comparison and scoped performance gain, not general qualification. CPU and emulated child local portfolio parity tested; longer combined multi-P physical GPU still pending.",
+    "Device resource bound unchanged; host cache entry bound established, no isolated host RSS comparison.",
+    "No default promotion; no motion acceleration or native libavcodec delivery claim."
+  ],
+  "method": "Identify repeated pure numerical work by fixed prediction and child geometry; cache only prepared anchor/coefficients and numeric reconstruction, recompute causal entropy rows and RD for every tree occurrence. Bound lifetime/capacity, test portfolio isolation and child-wave exactness, verify actual work reduction and full ledger/IVF/recon in same-host ABBA with dual decoders.",
+  "physical_acceptance": "partial",
+  "promotion": false,
+  "revision": "HW-R2",
+  "slice": 43,
+  "source": {
+    "head": "b057ce246615d5f2cd2f9013a5c1ea754f2f0748",
+    "tree": "a845e48400e5c863aad2bbd2a19410b6d0d5728e"
+  },
+  "task": "I02",
+  "tests": {
+    "adaptive_gpu_emulated": 6,
+    "child": 5,
+    "edge": 11,
+    "frontier": 7,
+    "reuse": 5,
+    "tx16": 4
+  }
+}
