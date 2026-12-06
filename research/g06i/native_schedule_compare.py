@@ -8,8 +8,9 @@ from video_qualification import file_sha
 from physical_frontier_check import idle
 
 def plan(case='child',phase='abba'):
-    need(case in ('child','projection') and phase in ('abba','stages'),'comparison profile')
-    a,b=(FLAGS,CHILD) if case=='child' else (CHILD,dict(CHILD,GPU_AV1_CPU_PROJECTION='avx2'))
+    need(case in ('child','projection','reuse') and phase in ('abba','stages'),'comparison profile')
+    a,b=(FLAGS,CHILD) if case=='child' else (CHILD,dict(CHILD,GPU_AV1_CPU_PROJECTION='avx2')) if case=='projection' else (CHILD,dict(CHILD,GPU_AV1_TX_NUMERIC_REUSE='1'))
+    if case=='reuse':a=dict(a,GPU_AV1_TX_NUMERIC_REUSE='0')
     order=[('reference',a),('candidate',b)]
     if phase=='abba':order += [('candidate',b),('reference',a)]
     return dict(case='native-tx16-'+case,phase=phase,geometry=[1920,1080],frames=2,keys=[0],qindex=208,runs=[dict(arm=name,flags=dict(f,GPU_AV1_PROFILE_STAGES=str(int(phase=='stages')))) for name,f in order],promotion=False)
@@ -44,12 +45,18 @@ def compare(args):
                 need(v==expected and sha(y)==ref['recon_sha256'] and n.calls['native_ac']==0,'exact CPU parity/no AC fallback')
                 # Native experiment uses the direct fused anchor, not codec dispatch.
                 # Check all device metrics; verify actual chosen anchor separately.
-                check_metrics(p,dict(run,flags=dict(run['flags'],GPU_AV1_CPU_PROJECTION='reference')),m,66530)
+                stats=m.get('tx_numeric_reuse')
+                enabled=run['flags'].get('GPU_AV1_TX_NUMERIC_REUSE','0')=='1'
+                need((stats is not None)==enabled,'reuse admission')
+                if enabled:
+                    need(stats['requests']==stats['hits']+stats['misses'] and stats['hits']>0 and stats['ac_avoided']>0 and stats['peak_entries']<=20,'reuse coverage')
+                avoided=stats['ac_avoided'] if enabled else 0;hits=stats['hits'] if enabled else 0
+                check_metrics(p,dict(run,flags=dict(run['flags'],GPU_AV1_CPU_PROJECTION='reference')),m,66530-avoided)
                 expected_projection=run['flags']['GPU_AV1_CPU_PROJECTION']
-                need(n.projection_suffix==('_avx2' if expected_projection=='avx2' else '') and n.calls['projections']==48780 and n.calls['dc']==48780,'actual anchor variant/count')
+                need(n.projection_suffix==('_avx2' if expected_projection=='avx2' else '') and n.calls['projections']==48780-hits and n.calls['dc']==48780-hits,'actual anchor variant/count')
                 if expected_projection=='avx2':need(m['hardware']['projection_variant']=='cpu.avx2.project_ac','AVX2 ISA variant')
                 if args.phase=='stages':
-                    need(sum(z['count'] for z in n.anchor_stats.values())==48780,'profiled anchor coverage');m['anchor_profile']=dict(by_size=n.anchor_stats,scope='inclusive host anchor call; not exclusive kernel time')
+                    need(sum(z['count'] for z in n.anchor_stats.values())==48780-hits,'profiled anchor coverage');m['anchor_profile']=dict(by_size=n.anchor_stats,scope='inclusive host anchor call; not exclusive kernel time')
                 d=m['device'];need(d['buffer_transaction']['state']=='retired','transaction retired')
                 if exact is None:exact=(v,y,l)
                 need(exact==(v,y,l),'ABBA exact ledger/reconstruction');after=guard.gpu_snapshot(require_idle=False)
@@ -62,4 +69,4 @@ def compare(args):
     finally:signal.setitimer(signal.ITIMER_REAL,0)
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--case',choices=('child','projection'),default='child');p.add_argument('--phase',choices=('abba','stages'),default='abba');p.add_argument('--input-dir',type=Path,required=True);p.add_argument('--reference',type=Path,required=True);p.add_argument('--build-dir',type=Path,required=True);p.add_argument('--build-sha256',nargs=3,required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--expected-head',required=True);p.add_argument('--bin-dir',type=Path,required=True);p.add_argument('--decoder-sha256',nargs=2,required=True);compare(p.parse_args())
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--case',choices=('child','projection','reuse'),default='child');p.add_argument('--phase',choices=('abba','stages'),default='abba');p.add_argument('--input-dir',type=Path,required=True);p.add_argument('--reference',type=Path,required=True);p.add_argument('--build-dir',type=Path,required=True);p.add_argument('--build-sha256',nargs=3,required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--expected-head',required=True);p.add_argument('--bin-dir',type=Path,required=True);p.add_argument('--decoder-sha256',nargs=2,required=True);compare(p.parse_args())

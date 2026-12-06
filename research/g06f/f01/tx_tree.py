@@ -96,12 +96,52 @@ def merge(parts,root,x,y):
 def score(c,native):
     return (c["sse"]+native.rd_lambda*c["bits"],c["bits"],c["sse"],c["key"])
 
-def candidate(t,native,samples,pred,x,y,root,ordinal,shape,trial=()):
+def candidate(t,native,samples,pred,x,y,root,ordinal,shape,trial=(),reuse=None):
     # Evaluate bounded tree candidates with actual preceding TX coefficient
     # context, then compare the complete syntax+residual rate.
     rows,leaves=symbols(t,x,y,root,shape)
     local={};parts=[]
-    if getattr(native,"child_waves_enabled",False):
+    if reuse is not None:
+        # Cache lifetime is exactly one options() call: same source, fixed
+        # inter prediction, QIndex, ordinal and root. Never cache rows,
+        # entropy context, chosen coefficients or RD decisions.
+        cache,stats=reuse
+        from candidate_frontier import Request
+        wave=getattr(native,"child_waves_enabled",False)
+        for i in range(0,len(leaves),3 if wave else 1):
+            work=[];ready=[]
+            for a,b,n in leaves[i:i+(3 if wave else 1)]:
+                key=(a,b,n);stats["requests"]+=1
+                if key in cache:
+                    q,values=cache[key];stats["hits"]+=1;stats["ac_avoided"]+=len(q["vectors"])
+                    work.append((key,q,values,None));continue
+                src=crop(samples,root,(a-x)*16,(b-y)*16,n)
+                pr=crop(pred,root,(a-x)*16,(b-y)*16,n)
+                q=ap.prepare_candidates(native,src,pr,n,0,a,b,t.index,ordinal,None,True)
+                request=None
+                if wave and q["vectors"]:
+                    request=Request(t.index,x,y,0,ordinal,n,native.qindex,bytes(src),bytes(pr),
+                        tuple(tuple(v) for v in q["vectors"]),trial=(trial,shape),reference_epoch=t.index-1,child=(a-x,b-y,root))
+                    ready.append(request)
+                work.append((key,q,None,request));stats["misses"]+=1;stats["ac_computed"]+=len(q["vectors"])
+            token=native.submit_score_wave(tuple(ready)) if ready else None
+            for key,q,values,request in work:
+                a,b,n=key
+                if values is None:
+                    if not q["vectors"]:values=[]
+                    elif wave:values=native.consume_score_wave(token,request)
+                    else:
+                        compact=getattr(native,"score_candidates",None)
+                        values=compact(n,q["src"],q["prediction"],q["vectors"],ordinal) if compact else native.candidates([dict(size=n,qindex=native.qindex,ordinal=ordinal,coeff=v,prediction=q["prediction"]) for v in q["vectors"]])
+                    cache[key]=(q,values)
+                    ap.ac.need(len(cache)<=20,"TX numeric cache cap")
+                    stats["peak_entries"]=max(stats["peak_entries"],len(cache))
+                # Recompute context-dependent rows and score in original
+                # depth-first order, even on a cache hit.
+                prepared=dict(q,prof=profile(t,local,a,b,n,root))
+                c=min(ap.finish_candidates(native,prepared,values),key=lambda c:score(c,native))
+                mark(local,a,b,n,c["context"]);parts.append((a,b,n,c))
+    elif getattr(native,"child_waves_enabled",False):
         # Inter prediction is fixed before this tree trial. Numeric work
         # does not read local entropy contexts. Only scoring and marking
         # are causal. Limit each wave to three disjoint child groups.
@@ -147,7 +187,13 @@ def options(t,native,samples,pred,x,y,root,ordinal,trial=()):
     # portfolio (not exhaustive 16 masks) keeps normal encode cost down.
     split=(None,)*4
     shapes=[split] if root==32 else [split,(split,)*4]+[tuple(split if i==k else None for i in range(4)) for k in range(4)]
-    return [candidate(t,native,samples,pred,x,y,root,ordinal,s,trial) for s in shapes]
+    stats=getattr(native,"tx_numeric_reuse",None)
+    reuse=None
+    if stats is not None:
+        ap.ac.need(type(pred) is not int and t.index>0,"TX numeric reuse fixed inter only")
+        stats["portfolios"]+=1
+        reuse=({},stats)
+    return [candidate(t,native,samples,pred,x,y,root,ordinal,s,trial,reuse) for s in shapes]
 
 def decode(e,t,inverse,pred,x,y,root,ordinal,qindex,leaves):
     local={};parts=[];vectors=[];sizes=[]
