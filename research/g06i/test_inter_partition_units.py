@@ -80,7 +80,7 @@ class InterPartitionTests(unittest.TestCase):
                     expected.append(v)
         self.assertEqual(vec,expected)
     def test_invalid_combinations(self):
-        for kw in (dict(half=True),dict(visible_geometry=(1920,1080),partition_motion=True),dict(cubin=b"gpu")):
+        for kw in (dict(half=True),dict(visible_geometry=(1920,1080),partition_motion=True,half=True),dict(cubin=b"gpu")):
             with self.assertRaisesRegex(RuntimeError,"aligned adaptive backend"):
                 execute(None,None,None,None,adaptive_inter=True,**kw)
 if __name__=="__main__":

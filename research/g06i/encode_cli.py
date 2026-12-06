@@ -35,7 +35,7 @@ def execute(raw,keys,native,motion_lib,cubin=None,fast=True,compact=True,batch=F
     need(not gpu_adaptive or (cubin is not None and adaptive and adaptive_inter and not batch),"adaptive GPU requires GPU and adaptive key/inter; excludes fixed batch")
     need(not batch or cubin is not None,"GPU residual requires compiled GPU backend")
     need(not adaptive or not directional,"adaptive key partition requires DC intra; native edge TX not admitted")
-    need(not adaptive_inter or ((cubin is None or gpu_adaptive) and (not half or partition_motion) and (visible_geometry!=(1920,1080) or ((cubin is None or gpu_adaptive) and not partition_motion and tx_select!=2 and not deblock_level))),"adaptive inter requires aligned adaptive backend")
+    need(not adaptive_inter or ((cubin is None or gpu_adaptive) and (not half or partition_motion) and (visible_geometry!=(1920,1080) or ((cubin is None or gpu_adaptive) and not half and tx_select!=2 and not deblock_level))),"adaptive inter requires aligned adaptive backend")
     need(not partition_motion or adaptive_inter,"partition motion requires adaptive inter")
     need(not intra_tx or adaptive,"intra TX requires adaptive key")
     need(not tx_select or adaptive_inter,"TX select requires adaptive inter")
@@ -126,7 +126,7 @@ def main():
     need(not a.partition_motion or a.adaptive_inter,"partition motion requires adaptive inter")
     need(not (a.tx_select or a.tx16) or a.adaptive_inter,"TX select requires adaptive inter")
     need(not a.adaptive_partition or not a.directional_intra,"adaptive key partition requires DC intra; native edge TX not admitted")
-    need(not a.adaptive_inter or ((not a.gpu or a.gpu_adaptive) and (not a.half_pel or a.partition_motion) and (geom!=(1920,1080) or ((not a.gpu or a.gpu_adaptive) and not a.partition_motion and not a.tx16 and not a.deblock_level))),"adaptive inter requires aligned adaptive backend")
+    need(not a.adaptive_inter or ((not a.gpu or a.gpu_adaptive) and (not a.half_pel or a.partition_motion) and (geom!=(1920,1080) or ((not a.gpu or a.gpu_adaptive) and not a.half_pel and not a.tx16 and not a.deblock_level))),"adaptive inter requires aligned adaptive backend")
     from deblock import config
     config(a.deblock_level,a.deblock_chroma,a.deblock_sharpness)
     scope=bounded_gpu() if a.gpu else None

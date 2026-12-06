@@ -24,7 +24,7 @@ class Tests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError,'DC intra'):execute(None,None,None,None,adaptive=True,visible_geometry=(1920,1080),intra_tx=True,directional=True)
         with self.assertRaisesRegex(RuntimeError,'aligned adaptive backend'):execute(None,None,None,None,adaptive_inter=True,visible_geometry=(1920,1080),tx_select=2)
     def test_native_inter_restricted_modes(self):
-        for kw in (dict(partition_motion=True),dict(half=True),dict(tx_select=2),dict(deblock_level=8),dict(cubin=b"gpu",adaptive=True),dict(cubin=b"gpu",gpu_adaptive=True,adaptive=True,partition_motion=True)):
+        for kw in (dict(partition_motion=True,half=True),dict(half=True),dict(tx_select=2),dict(deblock_level=8),dict(cubin=b"gpu",adaptive=True),dict(cubin=b"gpu",gpu_adaptive=True,adaptive=True,partition_motion=True,half=True)):
             with self.subTest(kw=kw),self.assertRaisesRegex(RuntimeError,"aligned adaptive backend"):
                 execute(None,None,None,None,adaptive_inter=True,visible_geometry=(1920,1080),**kw)
     def test_native_cuda_policy(self):
@@ -56,6 +56,14 @@ class Tests(unittest.TestCase):
             parts=[{'recon':[80]*1024},{'recon':[80]*1024},{'recon':[80]*768+[240]*256}]
             self.assertEqual(itx.predict(t,2,32,0,1,parts),80)
             self.assertEqual(itx.predict(t,2,32,1,1,parts),80)
+    def test_native_motion_candidate_visible_bounds(self):
+        import partition_mv as pm
+        self.assertTrue(pm.native_candidate((16,16),2,2,64,G,16,1080))
+        self.assertTrue(pm.native_candidate((0,16),2,30,64,G,16,1080))
+        self.assertFalse(pm.native_candidate((0,16),2,32,64,G,16,1080))
+        self.assertTrue(pm.legal((256,0),2,31,64,G,32))
+        self.assertFalse(pm.native_candidate((256,0),2,31,64,G,32,1080))
+        self.assertTrue(pm.native_candidate((256,0),2,31,64,G,32,None))
     def test_weighted_context_signs(self):
         for p,n,step in [(0,64,8),(1,32,4)]:
             for left in (1,2):

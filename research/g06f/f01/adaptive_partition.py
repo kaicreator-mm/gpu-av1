@@ -264,9 +264,9 @@ def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radi
     ordinal=i*native.blocks_per_frame+(t.by*(w//64)+t.bx)*3
     info=pm.stack(t.cell,x,y,size,t.g,radius) if search_raw is not None else None
     vectors=[mv.ZERO]
-    if info is not None:
+    if info is not None and (t.visible_height is None or y*32+size<=t.visible_height):
         v,_=native.partition_search(search_raw,reference,x,y,size,radius)
-        vectors.append(v)
+        if pm.native_candidate(v,x,y,size,t.g,radius,t.visible_height):vectors.append(v)
         if half:
             from subpel import refine_partition
             refined=refine_partition(native,search_raw,reference,t.g,x,y,size,v,radius)
@@ -400,7 +400,7 @@ def tx_grid(cells,geometry):
 def encode_frame(raw,index,native,geometry,reference=None,rd_zero=False,partition_motion=False,radius=16,half=False,tx_select=False,restoration=None,intra_tx=False,visible_height=None):
     w,h=geometry
     ac.need(geometry in ((192,256),(640,384),(1920,1088)) and len(raw)==w*h*3//2,"aligned adaptive partition geometry")
-    ac.need(visible_height is None or (geometry==(1920,1088) and visible_height==1080 and not partition_motion and not half and tx_select!=2 and restoration is None),"native edge GLOBALMV partition profile")
+    ac.need(visible_height is None or (geometry==(1920,1088) and visible_height==1080 and not half and tx_select!=2 and restoration is None),"native edge GLOBALMV partition profile")
     ac.need(reference is None or (type(reference) is bytes and len(reference)==len(raw) and index>0),"inter partition reference")
     ac.need(not partition_motion or reference is not None,"partition motion requires reference")
     ac.need(not half or partition_motion,"partition half-pel requires motion")
@@ -482,7 +482,7 @@ def parse_key(data,index,inverse,geometry,qindex,reference=None,partition_motion
     from check_wire import Ent
     w,h=geometry;out=[bytearray(w*h),bytearray(w*h//4),bytearray(w*h//4)]
     ac.need(reference is None or (type(reference) is bytes and len(reference)==w*h*3//2 and index>0),"inter partition reference")
-    ac.need(visible_height is None or (geometry==(1920,1088) and visible_height==1080 and not partition_motion and not half and tx_select!=2 and restoration is None),"native edge GLOBALMV parser profile")
+    ac.need(visible_height is None or (geometry==(1920,1088) and visible_height==1080 and not half and tx_select!=2 and restoration is None),"native edge GLOBALMV parser profile")
     e=Ent(data);cells={};vectors=[];splits=[];sizes=[];motion=[];tx_splits=[]
     import restoration_wire as rw
     restoration=rw.config(restoration);refs=rw.frame_refs(restoration);units=[]
@@ -500,7 +500,7 @@ def parse_key(data,index,inverse,geometry,qindex,reference=None,partition_motion
                 info=pm.stack(t.cell,x,y,size,geometry,radius)
                 for r,cdf in inter_mode_rows(x,y,index)[:4]:e.expect(cdf,r["symbol"])
                 vector=pm.read(e,info,radius,half)
-                ac.need(pm.legal(vector,x,y,size,geometry,radius,half),"partition MV domain")
+                ac.need(pm.legal(vector,x,y,size,geometry,radius,half) and (vector==mv.ZERO or t.visible_height is None or pm.native_candidate(vector,x,y,size,geometry,radius,t.visible_height)),"partition MV domain")
                 motion.append(dict(x=x*32,y=y*32,size=size,mv=list(vector),pred_mv=list(info["pred"]),new_ctx=info["new_ctx"]))
             else:
                 for r,cdf in inter_mode_rows(x,y,index):e.expect(cdf,r["symbol"])

@@ -9,6 +9,10 @@ def legal(v,x,y,size,g,radius,half=False):
     return (type(v) is tuple and len(v)==2 and all(type(a) is int and abs(a)<=radius*8 and a%(4 if half else 16)==0 for a in v)
         and 0<=x*256+v[1]<=8*(w-size) and 0<=y*256+v[0]<=8*(h-size))
 
+def native_candidate(v,x,y,size,g,radius,visible_height):
+    """Conservative native profile: full visible current and reference blocks."""
+    return legal(v,x,y,size,g,radius) and (visible_height is None or (y*32+size<=visible_height and y*256+v[0]<=8*(visible_height-size)))
+
 def stack(cell,x,y,size,g,radius):
     mv.need(size in (32,64) and radius in (16,32),"partition MV profile")
     w,h=g;mx,my=x*8,y*8;k=size//4
