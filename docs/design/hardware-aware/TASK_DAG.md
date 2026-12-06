@@ -256,3 +256,7 @@ Admitted native1080 GPU GLOBALMV adaptive key/inter using baseline compact/event
 ## HW-R2 slice 37: same-host native comparison and TX32 edge selection
 
 Actual native q208 CPU/CUDA same host exact ledger/IVF/recon, native AC fallback zero, 12146 GPU AC/7652 launches, 180784B bound, 7018.54/4964.11ms single pair. Implemented native TX64->TX32 key and GLOBALMV inter, visible-row DC sign contexts and intra left extension. Real two-frame CPU/CUDA exact dual decoders; developer parser 336/11 TX splits incl bottom27/2, no bottom partition split. PSNR25.02297 vs24.84953dB, payload1280640 vs1244040bps, no equal-rate/general RD claim. 36 tests pass. TX16/local motion/native scheduler/longer footage remain, no defaults changed. Receipt `research/g06i/results/hw-r2-slice37.json`.
+
+## HW-R2 slice 38: native integer NEWMV and multi-P chain
+
+Implemented full visible current/reference bounds, integer NEWMV interior and bottom GLOBALMV; native half-pel/TX16 remain restricted. Same real q208 two-frame CPU exact dual decoders and parser 78 nonzero leaves (42 32x32), 1252800bps/24.86256dB vs baseline1244040bps/24.84953. Four-frame one-GOP actual CPU NEWMV+TX32 combined, 3 consecutive P frames, exact dual decoders/parser, 784320bps/24.96571dB. 46 tests pass after fixing boundary test fixture. GPU deployment SCP disconnected, later GPU occupied; no physical run. No general RD/default claim. Receipt `research/g06i/results/hw-r2-slice38.json`. Method: visible bounds first, isolated then combined multi-P validation, fail closed shared GPU.

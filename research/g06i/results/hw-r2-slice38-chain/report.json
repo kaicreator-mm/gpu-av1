@@ -1,0 +1,112 @@
+{
+  "adaptive_inter": true,
+  "adaptive_partition": true,
+  "after": null,
+  "before": null,
+  "bytes": 13152,
+  "deblock": [
+    0,
+    0,
+    0
+  ],
+  "directional": false,
+  "frames": 4,
+  "geometry": [
+    1920,
+    1080
+  ],
+  "half_pel": false,
+  "input_sha256": "0aed5919cdebf1fa70d13c9e126600ad67ef183c8e35a1d34f8050597a820daa",
+  "intra_tx": true,
+  "ivf_sha256": "838aefa849f6ecbe81c28f98fe531695eb31822d9a21d20c863a16625a7ff249",
+  "keys": [
+    0
+  ],
+  "level": {
+    "display_rate": 62208000,
+    "frames": [
+      {
+        "arrival": "833/125000",
+        "index": 0,
+        "packet_bytes": 9996,
+        "presentation": "20387/25344",
+        "removal": "7/9",
+        "slots": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "arrival": "10727/1500000",
+        "index": 1,
+        "packet_bytes": 731,
+        "presentation": "106159/126720",
+        "removal": "20387/25344",
+        "slots": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "arrival": "11809/1500000",
+        "index": 2,
+        "packet_bytes": 1082,
+        "presentation": "110383/126720",
+        "removal": "10531/12672",
+        "slots": [
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "arrival": "817/93750",
+        "index": 3,
+        "packet_bytes": 1263,
+        "presentation": "114607/126720",
+        "removal": "21737/25344",
+        "slots": [
+          3,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "max_decode_rate": 77856768,
+    "peak_buffer_bits": 104576,
+    "peak_pool": 3
+  },
+  "metrics": {
+    "device": null,
+    "search": [],
+    "wall_ms": 108292.57625993341
+  },
+  "partition_motion": true,
+  "qindex": 208,
+  "rd_zero": true,
+  "recon_sha256": "b89a13b07dc65386b58052b790bcab4a29c5c3ecdfa4a27b503aa31107b09b5c",
+  "scope": null,
+  "tx_select": true
+}
