@@ -466,3 +466,27 @@ Next optimize measured remaining projection, inter scoring, symbol
 construction and driver dispatch; preserve decision parity before
 dependency-safe batching. The synthetic two-frame fixture is not a
 real-video throughput benchmark.
+
+##### Fused adaptive anchor
+
+The native adaptive_anchor interface fuses DC selection, reconstruction,
+exact SSE and sequential AC projection for 16/32/64 intra and inter
+blocks. Intra uses the established exhaustive DC selector and inter
+reuses the existing byte-domain inter_anchor, now including TX16.
+The original candidate APIs remain for diagnostic and compatibility
+use. Fused GPU sessions preserve DC/projection accounting, fail closed
+and send exactly the same AC candidates to CUDA.
+
+Run test_adaptive_hotpath.py against the rebuilt native library for
+180 deterministic intra/inter comparisons at Q128/Q160/Q240.
+For physical A/B, run physical_fused_anchor_check.py in the existing
+NVRTC 12.4 environment, CPU0 affinity and 2 GiB no-swap scope, with
+a fresh output directory. It alternates old and fused GPU paths on
+one native library and cubin, disabling only fused dispatch for the
+old path. CPU old/fused: 5.142/3.990 s. GPU old/fused means:
+3.950/2.723 s (two runs each, ABBA order). All decisions, IVF,
+reconstructed pixels and 9799 AC/5583 launch counts are identical.
+Fresh pinned libaom/dav1d output is exact. Instrumented fused
+profile is 5.112s; driver calls and entropy symbol construction
+are now the largest self-time hotspots. No change in CUDA source,
+transport or launch counts, and no real-video throughput claim.

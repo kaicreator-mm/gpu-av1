@@ -84,18 +84,28 @@ class Trial:
 def candidates(native,src,pred,n,p,x,y,index,ordinal,prof,rd_zero=False):
     scan=ac.scan_for(n);count=min(n,32)**2
     pixel_sse=getattr(native,"byte_sse",native.sse)
+    pairs=None
     if type(pred) is int:
-        q=native.select_dc(n,src,pred);prediction=[pred]*(n*n)
+        prediction=[pred]*(n*n)
     else:
         prediction=list(pred);levels=native.inter_table(n)
         j=bisect_left(levels,((sum(src)-sum(prediction))/len(src),-10000))
         pairs=set(levels[max(0,j-2):j+3]+[(0,0)])
-        _,_,q,_=native.inter_score(n,src,prediction,pairs)
+    fused=getattr(native,"adaptive_anchor",None)
+    if fused:
+        err,q,rec,full=fused(n,src,pred if pairs is None else prediction,pairs,ordinal)
+        base=dict(status="OK",ordinal=ordinal,recon=rec,sse=err)
+    else:
+        if pairs is None:q=native.select_dc(n,src,pred)
+        else:_,_,q,_=native.inter_score(n,src,prediction,pairs)
+        v=[0]*count;v[0]=q
+        base=native.candidates([dict(size=n,qindex=native.qindex,ordinal=ordinal,coeff=v,prediction=prediction)])[0]
+        ac.need(base["status"]=="OK","DC reconstruction")
+        err=pixel_sse(n,src,base["recon"])
+        full=native.project_coeff(n,src,base["recon"],q)
     anchor=[0]*count;anchor[0]=q
     def desc(v):return dict(size=n,qindex=native.qindex,ordinal=ordinal,coeff=v,prediction=prediction)
-    base=native.candidates([desc(anchor)])[0];ac.need(base["status"]=="OK","DC reconstruction")
-    err=pixel_sse(n,src,base["recon"])
-    full=native.project_coeff(n,src,base["recon"],q);short=[0]*count
+    short=[0]*count
     for pos in scan[:5]:short[pos]=full[pos]
     vectors=[]
     for v in (short,full):

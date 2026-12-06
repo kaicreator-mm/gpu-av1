@@ -160,7 +160,7 @@ class NativeCPU:
         return (error.value,abs(q),q,r)
 
     def inter_anchor(self,n,src,pred,candidates):
-        require(n in (32,64) and len(src)==len(pred)==n*n,"inter anchor shape")
+        require(n in (16,32,64) and len(src)==len(pred)==n*n,"inter anchor shape")
         pairs=sorted(candidates)
         require(1<=len(pairs)<=6 and all(type(q) is int and -1023<=q<=1023
             and type(r) is int and r==dc.dc(q,n,self.qindex) for r,q in pairs),"inter anchor candidate domain")
@@ -170,14 +170,40 @@ class NativeCPU:
             fn.argtypes=[I,C.c_void_p,C.c_void_p,P,I,P,C.POINTER(L),P,C.POINTER(L),C.c_void_p,P]
             fn.restype=C.c_int;self._inter_anchor=fn
         a=bytes(src);b=bytes(pred);rec=C.create_string_buffer(n*n)
-        choice=I(-1);error=L();out=(I*15)();basis,norm=self.basis[n]
+        choice=I(-1);error=L();out=(I*15)();basis,norm=self._small()[1] if n==16 else self.basis[n]
         require(fn(n,a,b,(I*(2*len(pairs)))(*(v for pair in pairs for v in pair)),len(pairs),
             basis,norm,C.byref(choice),C.byref(error),rec,out)==0,"inter anchor failure")
         require(0<=choice.value<len(pairs),"inter anchor result identity")
-        q=pairs[choice.value][1];coeff=[0]*1024;coeff[0]=q
-        for pos,value in zip(ac.SCAN[1:],out):coeff[pos]=value
-        ac.validate_coeff(coeff)
+        q=pairs[choice.value][1];coeff=[0]*min(n,32)**2;coeff[0]=q
+        for pos,value in zip(ac.scan_for(n)[1:],out):coeff[pos]=value
+        ac.validate_coeff(coeff,n)
         return error.value,q,list(rec.raw),coeff
+
+    def adaptive_anchor(self,n,src,pred,candidates,ordinal):
+        require(type(n) is int and n in (16,32,64) and len(src)==n*n,"anchor shape")
+        require(type(ordinal) is int and 0<=ordinal<self.max_frames*self.blocks_per_frame,"anchor ordinal")
+        if type(pred) is int:
+            require(0<=pred<=255 and candidates is None,"intra anchor profile")
+            fn=getattr(self,"_intra_anchor",None)
+            if fn is None:
+                fn=self.lib.intra_anchor
+                fn.argtypes=[I,C.c_void_p,I,P,P,C.POINTER(L),P,C.POINTER(L),C.c_void_p,P]
+                fn.restype=C.c_int;self._intra_anchor=fn
+            levels=self._small()[0] if n==16 else self.levels[n]
+            basis,norm=self._small()[1] if n==16 else self.basis[n]
+            q=I();err=L();rec=C.create_string_buffer(n*n);out=(I*15)()
+            require(fn(n,bytes(src),pred,levels,basis,norm,C.byref(q),C.byref(err),rec,out)==0,"intra anchor failure")
+            require(-1023<=q.value<=1023 and 0<=err.value<=n*n*65025,"intra anchor result")
+            full=[0]*min(n,32)**2;full[0]=q.value
+            for pos,v in zip(ac.scan_for(n)[1:],out):full[pos]=v
+            ac.validate_coeff(full,n)
+            result=err.value,q.value,list(rec.raw),full
+        else:
+            require(candidates is not None,"inter anchor candidates")
+            result=self.inter_anchor(n,src,pred,candidates)
+            require(0<=result[0]<=n*n*65025,"inter anchor result")
+        self.calls["dc"]+=1;self.calls["projections"]+=1
+        return result
 
     def sparse_recon(self,n,src,pred,vectors,ordinal):
         require(type(n) is int and n in (32,64) and len(src)==len(pred)==n*n,"sparse shape")

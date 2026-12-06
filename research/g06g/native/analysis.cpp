@@ -84,6 +84,26 @@ extern "C" int inter_anchor(int n,const unsigned char* src,const unsigned char* 
     *selected=choice;return 0;
 }
 
+// Adaptive byte-domain anchor; reuse the established exact integer search
+// and projection. No full inverse descriptor or unused intermediate arrays.
+extern "C" int intra_anchor(int n,const unsigned char* src,int pred,
+    const int* levels,const int* basis,const I* norms,int* selected,I* error,
+    unsigned char* rec,int* ac){
+    if(!size_ok(n)||!src||!levels||!basis||!norms||!selected||!error||!rec||!ac
+       ||pred<0||pred>255)return 1;
+    int a[4096],recon[4096],q=0;
+    for(int i=0;i<n*n;++i)a[i]=src[i];
+    if(choose_dc(n,a,pred,levels,&q)||q<-1023||q>1023)return 2;
+    const int pixel=std::clamp(pred+levels[q+1023],0,255);
+    I s=0;
+    for(int i=0;i<n*n;++i){
+        recon[i]=pixel;rec[i]=static_cast<unsigned char>(pixel);
+        I d=I(a[i])-pixel;s+=d*d;
+    }
+    if(project_ac(n,a,recon,basis,norms,ac))return 3;
+    *selected=q;*error=s;return 0;
+}
+
 // Narrow internal codec interface: at most two sparse AC alternatives,
 // one shared prediction and source. Reuse the normative E01 inverse,
 // preserve ticket/error location, return only consumed pixels and SSE.

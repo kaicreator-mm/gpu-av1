@@ -69,6 +69,15 @@ class AdaptiveGPU:
         except BaseException:
             self.failed=True;raise
 
+    def adaptive_anchor(self,n,src,pred,candidates,ordinal):
+        need(not self.closed and not self.failed,"adaptive GPU session unavailable")
+        try:
+            result=self.native.adaptive_anchor(n,src,pred,candidates,ordinal)
+            self.metrics["dc"]+=1
+            return result
+        except BaseException:
+            self.failed=True;raise
+
     def score_candidates(self,n,src,pred,vectors,ordinal):
         """Sparse same-block group; return only actual recon and device SSE."""
         need(not self.closed and not self.failed,"adaptive GPU session unavailable")

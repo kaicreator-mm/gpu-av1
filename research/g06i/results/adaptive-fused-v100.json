@@ -1,0 +1,49 @@
+{
+  "affected_regression_units": 34,
+  "base": "b43f67ab95c0d01fae14aa2a4345a22432770430",
+  "cumulative_units": 114,
+  "decoder_recon_sha256": "e674c40a4be8837eeec1525e7e85a54113f0dfa7f7539e1d41ff82a0bb96cdb2",
+  "fresh_dual_decoder_exact": true,
+  "ivf_sha256": "a5e7ac75a4a2a443324074fc28f6e29c34987c06be8ba8a78a2afe30c9ba5bb8",
+  "jobs": {
+    "build": "job_01M94CH1KQ00VVJN10BWAAATEE",
+    "fresh_decoders": "job_01M94CNAZF001832QYDDMRN099",
+    "physical": "job_01M94CJR2400VT9J2R7ET1V6Z1",
+    "units": "job_01M94CHHE600F7FQSTNH7FGABZ"
+  },
+  "limits": [
+    "One synthetic two-frame fixture, two GPU runs per arm, one CPU run per arm",
+    "Old arm disables fused dispatch on the same library and cubin",
+    "No launch/transport reduction, CUDA source unchanged",
+    "No fresh stream/multi-GOP/1080/real video/sanitizer qualification"
+  ],
+  "native_compile": true,
+  "new_units": 2,
+  "ptx": {
+    "arch": "sm70",
+    "bytes": 625914,
+    "entries": 10,
+    "sha256": "12586ffc5075171657f989802ceda504434e41539700c40db3a4b497ad5c392c"
+  },
+  "report_sha256": "97d0fd24b18d1d76391bc6d73d94817cd20e03d251a3bf88074c06c6dd5cfb76",
+  "scope": "fused native adaptive anchor, physical same-host ABBA GPU comparison",
+  "source_sha256": {
+    "research/g06f/f01/adaptive_partition.py": "9b81e379adab3c99157e058fce1f3569dca9b4f1bb0400742fe55abdccf7c4de",
+    "research/g06g/native/analysis.cpp": "23020b666958d1b2921ccf0b2b86b88bc4cc84f549b615856a2806e9381da79d",
+    "research/g06g/native/backend.py": "83672f776925c23106ae8fd15a3c28d6c5ed55eaa5bf3b1776c7f6c06048157f",
+    "research/g06i/adaptive_gpu.py": "d8b1a5c8d1be1320854d12d6e758f3e5483389869a55f9323d5a26e0bd815f05",
+    "research/g06i/physical_fused_anchor_check.py": "f8d0f38ac6b05030ac8c960508270eeb403535a8e2626adb9a16a8b47453da49",
+    "research/g06i/test_adaptive_hotpath.py": "4ce05c467e9121f1a786003e16043a245a3ba8738b5d7ea4d139d8b2cb17fda7"
+  },
+  "syntax": true,
+  "timing": {
+    "cpu_speedup": 1.2885801181729726,
+    "gpu_speedup": 1.4505631687442757,
+    "means_ms": {
+      "cpu-fused": 3990.44108200178,
+      "cpu-old": 5142.003041008138,
+      "gpu-fused": 2722.954213997582,
+      "gpu-old": 3949.8170930019114
+    }
+  }
+}

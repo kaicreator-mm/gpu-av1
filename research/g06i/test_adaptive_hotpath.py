@@ -33,6 +33,34 @@ class Units(unittest.TestCase):
                 r=dc.dc(q,n,160)
                 self.assertEqual(out["recon"],[dc.clip(x+r,0,255) for x in p])
                 self.assertEqual(out["residual"],[r]*len(p))
+    def test_fused_anchor_exact(self):
+        from bisect import bisect_left
+        rng=random.Random(44)
+        for qindex in (128,160,240):
+            self.n.set_quantizer(qindex)
+            for n in (16,32,64):
+                for case in range(5):
+                    src=[rng.randrange(256) for _ in range(n*n)]
+                    for pred in (0,128,255,[rng.randrange(256) for _ in src]):
+                        pairs=None
+                        if type(pred) is int:
+                            q=self.n.select_dc(n,src,pred);prediction=[pred]*len(src)
+                        else:
+                            prediction=pred;levels=self.n.inter_table(n)
+                            j=bisect_left(levels,((sum(src)-sum(pred))/len(src),-10000))
+                            pairs=set(levels[max(0,j-2):j+3]+[(0,0)])
+                            _,_,q,_=self.n.inter_score(n,src,pred,pairs)
+                        v=[0]*min(n,32)**2;v[0]=q
+                        b=dict(size=n,qindex=qindex,ordinal=0,coeff=v,prediction=prediction)
+                        rec=self.n.candidates([b])[0]["recon"]
+                        expected=(self.n.sse(n,src,rec),q,rec,self.n.project_coeff(n,src,rec,q))
+                        self.assertEqual(self.n.adaptive_anchor(n,src,pred,pairs,0),expected)
+        self.n.set_quantizer(160)
+    def test_fused_anchor_rejects_invalid(self):
+        src=[128]*256
+        for args in ((16,src,256,None,0),(16,src,128,[(0,0)],0),(16,src,128,None,-1),
+                     (16,src[:-1],128,None,0),(16,src,src,[(1,0)],0),(16,src,src,None,0)):
+            with self.assertRaises(RuntimeError):self.n.adaptive_anchor(*args)
     def test_byte_sse(self):
         rng=random.Random(43)
         for n in (16,32,64):
