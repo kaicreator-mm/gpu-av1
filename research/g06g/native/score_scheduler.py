@@ -32,11 +32,12 @@ class ScoreImplementation:
     correctness:str="bit_exact"
 
 CPU=ScoreImplementation(CPU_ID,OPERATION,"cpu",(16,32,64),"reference",1,2,"host")
+CPU_PARALLEL=ScoreImplementation("cpu.reference.parallel_ac_score",OPERATION,"cpu",(16,32,64),"host_candidate",3,6,"host")
 CPU_PAIRED=ScoreImplementation("cpu.reference.paired_ac_score",OPERATION,"cpu",(16,32,64),"host_candidate",3,6,"host")
 GPU_COMPACT=ScoreImplementation(COMPACT.id,OPERATION,"cuda",(16,32,64),COMPACT.qualification,1,2,COMPACT.residency,COMPACT.requires)
 GPU_FRONTIER=ScoreImplementation(FRONTIER.id,OPERATION,"cuda",(16,32,64),FRONTIER.qualification,3,6,FRONTIER.residency,FRONTIER.requires)
 GPU_RESIDENT=ScoreImplementation(RESIDENT.id,OPERATION,"cuda",(16,32,64),RESIDENT.qualification,3,6,RESIDENT.residency,RESIDENT.requires)
-IMPLEMENTATIONS={v.id:v for v in (CPU,CPU_PAIRED,GPU_COMPACT,GPU_FRONTIER,GPU_RESIDENT)}
+IMPLEMENTATIONS={v.id:v for v in (CPU,CPU_PAIRED,CPU_PARALLEL,GPU_COMPACT,GPU_FRONTIER,GPU_RESIDENT)}
 
 @dataclass(frozen=True)
 class Dispatch:
@@ -49,6 +50,8 @@ def execution_plan(requests,policy,profile=None,limits=None):
     # pack_frontier validates shape, coefficients, epoch and byte bounds.
     if policy=="cpu_reference":
         variant=CPU
+    elif policy=="cpu_parallel":
+        variant=CPU_PARALLEL if len(requests)>1 else CPU
     elif policy=="cpu_paired":
         need(limits is not None,"CPU policy limits")
         variant=CPU_PAIRED if limits.groups>1 else CPU
@@ -189,13 +192,27 @@ class ScheduledCPU:
             p=Path(path)
             need(p.stat().st_size<=1024*1024,"cost table size")
             table=CostTable(json.loads(p.read_text()),cost_identity(native))
-        self.wave=ScoreWave("cpu_measured" if table is not None else "cpu_paired" if resource=="1" else "cpu_reference",ac.scan_for,ac.validate_coeff,limits=limits,identity=identity,cost_table=table)
+        from cpu_workers import CPUWorkers,worker_plan
+        requested=os.environ.get("GPU_AV1_CPU_WORKERS","1");smt=os.environ.get("GPU_AV1_EXPERIMENTAL_SMT","0")
+        need(requested in ("1","2","3") and smt in ("0","1"),"CPU worker configuration")
+        need(requested=="1" or (resource=="0" and path is None),"worker policy excludes pairing/cost table")
+        self.worker_plan=worker_plan(native.hw_profile,int(requested),len(native.input)+len(native.output),smt=="1")
+        self.workers=None
+        policy="cpu_measured" if table is not None else "cpu_paired" if resource=="1" else "cpu_parallel" if len(self.worker_plan.cpus)>1 else "cpu_reference"
+        self.wave=ScoreWave(policy,ac.scan_for,ac.validate_coeff,limits=limits,identity=identity,cost_table=table)
+        if len(self.worker_plan.cpus)>1:self.workers=CPUWorkers(native,self.worker_plan)
     def __getattr__(self,name):return getattr(self.native,name)
     def begin_frame(self,index,key,reference):
         need(self.wave.state=="ready","CPU frame begin blocked");self.epoch.begin(index,key,reference)
     def publish_frame(self,index,pixels):
         need(self.wave.state=="ready","CPU frame publish blocked");self.epoch.publish(index,pixels)
     def _dispatch(self,batch):
+        if batch.implementation==CPU_PARALLEL:
+            need(self.workers is not None,"CPU workers unavailable")
+            before=self.native.calls["native_batches"]
+            result=self.workers.dispatch(batch.requests)
+            self.scheduled_native_calls+=self.native.calls["native_batches"]-before
+            return result
         need(batch.implementation in (CPU,CPU_PAIRED),"CPU execution plan")
         # Flatten immutable groups into the existing two-candidate native
         # ABI; preserve order and return values to their original owners.
@@ -218,9 +235,14 @@ class ScheduledCPU:
             need(all(r.qindex==self.qindex and 0<=r.ordinal<self.max_frames*self.blocks_per_frame for r in requests),"CPU score quantizer/ordinal")
             self.epoch.admit(requests)
             return self.wave.execute(requests,self._dispatch)
-        except BaseException:self.wave.poison();raise
-    def consume_score_wave(self,token,request):return self.wave.consume(token,request)
+        except BaseException:self.wave.poison();self.close();raise
+    def consume_score_wave(self,token,request):
+        try:return self.wave.consume(token,request)
+        except BaseException:self.close();raise
+    def close(self):
+        if self.workers is not None:self.workers.close()
     def scheduler_report(self):
         need(self.wave.state=="ready" and self.epoch.active is None,"incomplete CPU scheduler")
         return dict(wave=self.wave.report(),frame_epoch=self.epoch.report(),scheduled_native_calls=self.scheduled_native_calls,
-                    all_native_calls=self.native.calls["native_batches"]-self.native_calls_before)
+                    all_native_calls=self.native.calls["native_batches"]-self.native_calls_before,
+                    worker_plan=asdict(self.worker_plan),workers=self.workers.report() if self.workers else None)

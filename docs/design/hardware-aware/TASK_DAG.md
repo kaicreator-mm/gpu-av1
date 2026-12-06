@@ -110,3 +110,7 @@ S08: CPU actual matched ABBA calibration and measured-cost selection with conser
 - S07: partial: scheduler dispatches resident transport variant for existing root/child batches and singletons; bounded combined allocation and scratch; existing score arithmetic, physical qualification pending.
 
 Evidence: research/g06i/results/hw-r2-slice06.json. Next S06 independent worker ownership and S09 host integration; retain scope of S04 and physical evidence. No A-stage algorithm.
+
+## HW-R2 slice 07 implementation progress
+
+S06: independent pinned CPU score workers, bounded ready waves and exact ordered publication; distinct physical cores preferred, SMT explicit. Actual 1-core/2-logical-CPU ABBA exact, 1632 parallel waves, no speed qualification. Evidence: research/g06i/results/hw-r2-slice07.json. Next converge S09 host integration using existing variants; keep remaining physical and cost gates explicit. No A-stage algorithms.

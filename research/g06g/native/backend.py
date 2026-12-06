@@ -23,7 +23,12 @@ class NativeCPU:
         self.geometry=geometry
         self.blocks_per_frame=geometry[0]//64*(geometry[1]//64)*3
         # Existing E01 OpenMP affinity contract; bounded research invocation only.
-        require(os.sched_getaffinity(0)=={0},"native research CPU affinity must be CPU0")
+        affinity=os.sched_getaffinity(0)
+        workers=os.environ.get("GPU_AV1_CPU_WORKERS","1")
+        require(workers in ("1","2","3"),"CPU worker count")
+        require(affinity=={0} or (workers!="1" and 0 in affinity and
+                os.environ.get("OMP_NUM_THREADS")=="1" and os.environ.get("OMP_PROC_BIND")=="false"),
+                "native research CPU affinity requires CPU0 or explicit single-threaded worker mode")
         self.lib=C.CDLL(str(Path(library).resolve()))
         from hwcompute import BYTE_SSE,discover_cpu,select
         mode=hardware_mode if hardware_mode is not None else os.environ.get("GPU_AV1_HW_MODE","reference")
@@ -49,6 +54,31 @@ class NativeCPU:
         self.input=C.create_string_buffer(2*abi.IN*4)
         self.output=C.create_string_buffer(2*abi.OUT*4)
         self.calls={"native_batches":0,"native_ac":0,"dc":0,"projections":0}
+    def score_worker(self,cpu):
+        """Only the exact score operations, independent mutable buffers."""
+        require(os.sched_getaffinity(0)=={cpu} and cpu in self.hw_profile.affinity,"worker affinity")
+        # No shared mutable quantizer tables/counters or ctypes bindings;
+        # only the loaded code is shared.
+        w=object.__new__(NativeCPU)
+        for k in ("geometry","blocks_per_frame","max_frames","qindex","hw_measure"):
+            setattr(w,k,getattr(self,k))
+        w.lib=C.CDLL(self.lib._name)
+        w._byte_sse=getattr(w.lib,self.hw_variant.symbol)
+        w._byte_sse.argtypes=[I,C.c_void_p,C.c_void_p,C.POINTER(L)];w._byte_sse.restype=C.c_int
+        from hwcompute import discover_cpu
+        profile=discover_cpu(w.lib)
+        require(set(self.hw_variant.requires)<=set(profile.isa),"worker ISA")
+        fn=w.lib.inverse_native_on_cpu
+        fn.argtypes=[C.c_void_p,C.c_void_p,C.c_uint,C.c_int];fn.restype=C.c_int
+        def inverse(a,b,count,threads):
+            require(threads==1 and os.sched_getaffinity(0)=={cpu},"worker execution affinity")
+            return fn(a,b,count,cpu)
+        w.inverse=inverse
+        w.input=C.create_string_buffer(2*abi.IN*4);w.output=C.create_string_buffer(2*abi.OUT*4)
+        w.calls={"native_batches":0,"native_ac":0,"dc":0,"projections":0}
+        w.hw_sse_calls=0;w.hw_sse_ns=0
+        return w
+
     @staticmethod
     @lru_cache(maxsize=8)
     def _quant_tables(qindex):

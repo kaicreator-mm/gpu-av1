@@ -1,0 +1,78 @@
+{
+  "affected_regression_units": 103,
+  "artifacts": {
+    "initial-report.json": "3b88665221965864b0e6491d63d06c02efc5ac429ca6b309e297fe6c6f91aacd",
+    "report.json": "a0f0d1d47190dce8fc0d14951857639163787b41bf62dbb80c5f8a9d8098c5c7",
+    "workers.ivf": "a5e7ac75a4a2a443324074fc28f6e29c34987c06be8ba8a78a2afe30c9ba5bb8"
+  },
+  "base": "59c763425a9483472d31e0638a9da5d130627b9b",
+  "cumulative_units": 173,
+  "final_affected_rerun_units": 30,
+  "fresh_dual_decoder_exact": true,
+  "ivf_sha256": "a5e7ac75a4a2a443324074fc28f6e29c34987c06be8ba8a78a2afe30c9ba5bb8",
+  "jobs": {
+    "build": "job_01M952ZZP6004J0FSH6AQDBERQ",
+    "final_regression": "job_01M9538ADS00K2ZFF3Q96CY818",
+    "final_units_smoke": "job_01M9535E9100XS015MQX43A6WN",
+    "initial_units_smoke": "job_01M9531Z7V006EGQFSDAD82Q5T",
+    "regression": "job_01M953345E00QWYV0PH6R7FZHH"
+  },
+  "ledger_sha256": "fb08f4a2f2e6becafa6092671b1a72c6ee70c61ed27ab38c76f18af1ff952170",
+  "limits": [
+    "Actual two logical CPUs share one physical core; no distinct-physical-core or V100 CPU topology qualification",
+    "Initial ABBA overlapped own regression, final ABBA removed that overlap but shared host is not isolated; no general performance claim",
+    "Single existing Native score instance per worker, at most three including codec main; bounded synchronous ready wave, no unbounded or nested pool",
+    "Only explicit worker policy, SMT additionally explicit; no cost-based parallel promotion; stale cost table identity rejected after source/binary changes",
+    "No new algorithm, CUDA source math or device qualification; S09 host and physical gates remain pending"
+  ],
+  "native_compile": true,
+  "new_units": 5,
+  "performance": {
+    "final_ratio": 0.954073139814699,
+    "initial_ratio": 1.2516759553604686,
+    "metric": "whole_encode_wall_ns",
+    "promote": false,
+    "protocol": "ABBA",
+    "reference_mean_ns": 12334724265.5,
+    "smt_mean_ns": 12928489180.5
+  },
+  "physical_cuda": false,
+  "ptx": {
+    "arch": "sm70",
+    "bytes": 988678,
+    "entries": 12,
+    "sha256": "31d62a3d39a71428fc8113f3a582eb76ec07cdbeb507a8d1041523980de47a41"
+  },
+  "recon_sha256": "e674c40a4be8837eeec1525e7e85a54113f0dfa7f7539e1d41ff82a0bb96cdb2",
+  "revision": "HW-R2",
+  "scope": "S06 independent pinned CPU score workers using shared exact inverse implementation; bounded ready-wave parallel execution and cleanup",
+  "slice": "07",
+  "source_sha256": {
+    "research/g06e/inverse.cu": "48bf3c242ee0a4ae2646eb593bfa40263ef3947b8afe98fd893bb97a6a5661db",
+    "research/g06g/native/backend.py": "7612ea9b83584cb9f6da93e266a1cb225c430cad2ded039aad01797a3e53c5a6",
+    "research/g06g/native/cost_policy.py": "67a8aac1efea22ceefa328f36b74a4237a0595510e1f649ddbd5d07fe3dad9c8",
+    "research/g06g/native/cpu_workers.py": "8e3e4ebe6bb1d8567958700da02aa5ab474893b3f6a741c597f432705f33ad3f",
+    "research/g06g/native/score_scheduler.py": "d752c454fad792650abba76c3d0125655e7c87f42f882914c3ad4b3fb4b113bc",
+    "research/g06i/encode_cli.py": "8923a6baf83a3e3749f8b21e552ca800a3515d5e692e32a6eaf48d27cc98872b",
+    "research/g06i/test_cpu_workers.py": "4f8d72e6f86898d5599deaecb743ef0ed6b95103381486d4337c78ef37a2e885"
+  },
+  "syntax": true,
+  "worker_scope": {
+    "affinity": [
+      0,
+      1
+    ],
+    "all_native_calls": 5583,
+    "extra_buffer_budget_bytes": 1048576,
+    "extra_buffer_bytes": 114728,
+    "logical_cpus": 2,
+    "main_parallel_groups": 3081,
+    "max_workers": 3,
+    "parallel_waves": 1632,
+    "physical_cores": 1,
+    "policy": "explicit_smt_candidate",
+    "scheduled_ac": 9319,
+    "scheduled_waves": 2262,
+    "worker_groups": 1632
+  }
+}

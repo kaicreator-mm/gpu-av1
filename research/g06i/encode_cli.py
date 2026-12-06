@@ -54,11 +54,16 @@ def execute(raw,keys,native,motion_lib,cubin=None,fast=True,compact=True,batch=F
     need(schedule in ("0","1"),"CPU scheduler flag")
     need(schedule=="0" or (cubin is None and adaptive and adaptive_inter),"CPU scheduler requires adaptive CPU")
 
+    workers=os.environ.get("GPU_AV1_CPU_WORKERS","1")
+    need(workers in ("1","2","3") and (workers=="1" or schedule=="1"),"CPU workers require scheduled CPU")
+    previous_affinity=os.sched_getaffinity(0)
+    if workers!="1":need(0 in previous_affinity and set(native.hw_profile.affinity)<=previous_affinity,"worker admission affinity changed")
     hw_report=getattr(native,"hardware_report",None)
     hw_enabled=getattr(native,"hw_mode","reference")!="reference" or getattr(native,"hw_measure",False)
     hw_before=hw_report() if hw_enabled else None
     try:
         if schedule=="1":
+            if workers!="1":os.sched_setaffinity(0,{0})
             from score_scheduler import ScheduledCPU
             cpu_scheduler=ScheduledCPU(native);native=cpu_scheduler
         if gpu_adaptive:
@@ -78,6 +83,11 @@ def execute(raw,keys,native,motion_lib,cubin=None,fast=True,compact=True,batch=F
     except BaseException as primary:
         if session is not None:session.close(primary)
         raise
+    finally:
+        try:
+            if cpu_scheduler is not None:cpu_scheduler.close()
+        finally:
+            if workers!="1":os.sched_setaffinity(0,previous_affinity)
     device=session.close() if session is not None else None
     result=dict(wall_ms=(time.perf_counter()-t)*1000,search=m.search_metrics,device=device)
     if hw_before is not None:
@@ -98,7 +108,7 @@ def main():
     need(size%frame==0 and 2<=size//frame<=nmax,"input bounded raw YUV420 size")
     keys=tuple(map(int,a.keys.split(",")))
     need(keys and keys[0]==0 and list(keys)==sorted(set(keys)) and all(0<=i<size//frame for i in keys),"key schedule")
-    need(os.sched_getaffinity(0)=={0},"pin CPU0")
+    need(os.sched_getaffinity(0)=={0} or (os.environ.get("GPU_AV1_CPU_WORKERS","1") in ("2","3") and not a.gpu and 0 in os.sched_getaffinity(0)),"pin CPU0 or explicit CPU workers")
     need(not a.gpu_adaptive or (a.gpu and a.adaptive_partition and a.adaptive_inter and not a.gpu_residual),"adaptive GPU requires GPU and adaptive key/inter; excludes fixed batch")
     need(not a.gpu_residual or (a.gpu and not a.legacy_anchor),"GPU residual requires GPU fast path")
     need(not a.partition_motion or a.adaptive_inter,"partition motion requires adaptive inter")

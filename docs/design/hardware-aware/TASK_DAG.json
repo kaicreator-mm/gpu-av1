@@ -26,12 +26,14 @@
   "next_execution": {
     "stage": "S",
     "priority": [
-      "S06",
+      "S09",
+      "S01",
+      "S02",
       "S04",
-      "S08",
-      "S09"
+      "S07",
+      "S08"
     ],
-    "instruction": "Implement independent CPU worker ownership and bounded parallel dispatch using existing algorithms; qualify actual worker resource policy and integrate S-stage host acceptance. Extend residency/overlap only with real consumer and actual benefit; avoid unused reference upload. Recalibrate changed-source CPU cost table if needed. Physical S09 remains mandatory; no A-stage algorithm before S09 host pass."
+    "instruction": "Converge on S09 host cumulative integration of existing operation contracts, CPU and SM70 policy variants, resident transport and lifecycle. Close host scope only when actual criteria pass; do not require speculative new algorithms. Keep distinct-core and physical V100 cost/resource qualification open; recalibrate stale CPU cost tables and compare existing physical paths only when idle."
   },
   "tasks": [
     {
@@ -104,7 +106,7 @@
       "status": "in_progress",
       "inherited": "Reuse prior AVX2 SSE dispatch as candidate algorithm, not a completed scheduler",
       "acceptance": "Runtime capability-aware selection, cache/affinity and bounded batch/thread policy for existing CPU operations; actual codec parity; explicit conservative default.",
-      "progress": "partial: actual L2/affinity-aware CPU pairing using existing two-candidate ABI and single worker; 5343->4999 scheduled native calls, 5583->5239 total native calls; multiworker resource ownership and measured policy qualification pending"
+      "progress": "Independent pinned CPU score workers and bounded ready-wave dispatch implemented, separate native/ctypes buffers, physical core first, SMT explicit. Actual one-core/two-logical-CPU ABBA exact: 1632 parallel waves/worker groups, no speed qualification. Distinct-core and workload-specific cost qualification pending; preserve one-worker default."
     },
     {
       "id": "S07",
@@ -237,5 +239,5 @@
       "acceptance": "Usable FFmpeg integration, resource and failure behavior, actual end-to-end delivery evidence and cumulative acceptance."
     }
   ],
-  "latest_receipt": "research/g06i/results/hw-r2-slice06.json"
+  "latest_receipt": "research/g06i/results/hw-r2-slice07.json"
 }

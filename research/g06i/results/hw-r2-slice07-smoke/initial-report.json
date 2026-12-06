@@ -1,0 +1,518 @@
+{
+  "bytes": 11282,
+  "dual_decoder_exact": true,
+  "frames": 2,
+  "geometry": [
+    640,
+    384
+  ],
+  "input_sha256": "2c4f7b85c50bb68871c8ee60e952cbd5ba99860379dadb0ce15ff37ea6095b7f",
+  "ivf_sha256": "a5e7ac75a4a2a443324074fc28f6e29c34987c06be8ba8a78a2afe30c9ba5bb8",
+  "ledger_sha256": "fb08f4a2f2e6becafa6092671b1a72c6ee70c61ed27ab38c76f18af1ff952170",
+  "physical_cuda": false,
+  "qindex": 160,
+  "ratio": 1.2516759553604686,
+  "recon_sha256": "e674c40a4be8837eeec1525e7e85a54113f0dfa7f7539e1d41ff82a0bb96cdb2",
+  "runs": [
+    {
+      "elapsed_ns": 13496044333,
+      "metrics": {
+        "device": null,
+        "hardware": {
+          "mode": "reference",
+          "profile": {
+            "affinity": [
+              0,
+              1
+            ],
+            "caches": [
+              [
+                "1",
+                "Data",
+                "32K",
+                "64",
+                "0-1"
+              ],
+              [
+                "1",
+                "Instruction",
+                "32K",
+                "64",
+                "0-1"
+              ],
+              [
+                "2",
+                "Unified",
+                "1024K",
+                "64",
+                "0-1"
+              ],
+              [
+                "3",
+                "Unified",
+                "33792K",
+                "64",
+                "0-1"
+              ]
+            ],
+            "isa": [
+              "avx2"
+            ],
+            "machine": "x86_64",
+            "numa_nodes": [
+              "node0"
+            ],
+            "schema": "hw-r2.cpu.v1",
+            "topology": [
+              [
+                0,
+                "0",
+                "0"
+              ],
+              [
+                1,
+                "0",
+                "0"
+              ]
+            ]
+          },
+          "qualification": "reference",
+          "reason": "explicit_reference",
+          "sse_calls": 11922,
+          "sse_host_ns": 253764374,
+          "variant": "cpu.scalar.byte_sse"
+        },
+        "score_scheduler": {
+          "all_native_calls": 5583,
+          "frame_epoch": {
+            "active": null,
+            "admitted_frontier_groups": 5343,
+            "last_epoch": 1,
+            "published": 2
+          },
+          "scheduled_native_calls": 5343,
+          "wave": {
+            "candidates": 9319,
+            "child_candidates": 6690,
+            "child_groups": 3764,
+            "child_waves": 1663,
+            "cost_choices": {},
+            "dispatches": {
+              "cpu.reference.ac_score": 5343
+            },
+            "failed": false,
+            "frontier_pack_count": 0,
+            "groups": 5343,
+            "limits": null,
+            "observations": null,
+            "operation": "av1.ac_score.sparse16",
+            "peak_groups": 3,
+            "plan_ns": 332389407,
+            "policy": "cpu_reference",
+            "state": "ready",
+            "waves": 2262
+          },
+          "worker_plan": {
+            "buffer_bytes": 0,
+            "cpus": [
+              0
+            ],
+            "reason": "explicit_reference",
+            "smt_experimental": false
+          },
+          "workers": null
+        },
+        "search": [],
+        "wall_ms": 13490.077467635274
+      },
+      "process_ns": 13339051231,
+      "workers": 1
+    },
+    {
+      "elapsed_ns": 12609059288,
+      "metrics": {
+        "device": null,
+        "hardware": {
+          "mode": "reference",
+          "profile": {
+            "affinity": [
+              0,
+              1
+            ],
+            "caches": [
+              [
+                "1",
+                "Data",
+                "32K",
+                "64",
+                "0-1"
+              ],
+              [
+                "1",
+                "Instruction",
+                "32K",
+                "64",
+                "0-1"
+              ],
+              [
+                "2",
+                "Unified",
+                "1024K",
+                "64",
+                "0-1"
+              ],
+              [
+                "3",
+                "Unified",
+                "33792K",
+                "64",
+                "0-1"
+              ]
+            ],
+            "isa": [
+              "avx2"
+            ],
+            "machine": "x86_64",
+            "numa_nodes": [
+              "node0"
+            ],
+            "schema": "hw-r2.cpu.v1",
+            "topology": [
+              [
+                0,
+                "0",
+                "0"
+              ],
+              [
+                1,
+                "0",
+                "0"
+              ]
+            ]
+          },
+          "qualification": "reference",
+          "reason": "explicit_reference",
+          "sse_calls": 11922,
+          "sse_host_ns": 407974868,
+          "variant": "cpu.scalar.byte_sse"
+        },
+        "score_scheduler": {
+          "all_native_calls": 5583,
+          "frame_epoch": {
+            "active": null,
+            "admitted_frontier_groups": 5343,
+            "last_epoch": 1,
+            "published": 2
+          },
+          "scheduled_native_calls": 5343,
+          "wave": {
+            "candidates": 9319,
+            "child_candidates": 6690,
+            "child_groups": 3764,
+            "child_waves": 1663,
+            "cost_choices": {},
+            "dispatches": {
+              "cpu.reference.ac_score": 630,
+              "cpu.reference.parallel_ac_score": 1632
+            },
+            "failed": false,
+            "frontier_pack_count": 0,
+            "groups": 5343,
+            "limits": null,
+            "observations": null,
+            "operation": "av1.ac_score.sparse16",
+            "peak_groups": 3,
+            "plan_ns": 295477684,
+            "policy": "cpu_parallel",
+            "state": "ready",
+            "waves": 2262
+          },
+          "worker_plan": {
+            "buffer_bytes": 114728,
+            "cpus": [
+              0,
+              1
+            ],
+            "reason": "explicit_smt_candidate",
+            "smt_experimental": true
+          },
+          "workers": {
+            "closed": true,
+            "groups_by_cpu": {
+              "0": 3081,
+              "1": 1632
+            },
+            "main_groups": 3081,
+            "peak_pending": 1,
+            "plan": {
+              "buffer_bytes": 114728,
+              "cpus": [
+                0,
+                1
+              ],
+              "reason": "explicit_smt_candidate",
+              "smt_experimental": true
+            },
+            "waves": 1632,
+            "worker_groups": 1632,
+            "worker_jobs": 1632
+          }
+        },
+        "search": [],
+        "wall_ms": 12608.911148272455
+      },
+      "process_ns": 13175709992,
+      "workers": 2
+    },
+    {
+      "elapsed_ns": 19298185834,
+      "metrics": {
+        "device": null,
+        "hardware": {
+          "mode": "reference",
+          "profile": {
+            "affinity": [
+              0,
+              1
+            ],
+            "caches": [
+              [
+                "1",
+                "Data",
+                "32K",
+                "64",
+                "0-1"
+              ],
+              [
+                "1",
+                "Instruction",
+                "32K",
+                "64",
+                "0-1"
+              ],
+              [
+                "2",
+                "Unified",
+                "1024K",
+                "64",
+                "0-1"
+              ],
+              [
+                "3",
+                "Unified",
+                "33792K",
+                "64",
+                "0-1"
+              ]
+            ],
+            "isa": [
+              "avx2"
+            ],
+            "machine": "x86_64",
+            "numa_nodes": [
+              "node0"
+            ],
+            "schema": "hw-r2.cpu.v1",
+            "topology": [
+              [
+                0,
+                "0",
+                "0"
+              ],
+              [
+                1,
+                "0",
+                "0"
+              ]
+            ]
+          },
+          "qualification": "reference",
+          "reason": "explicit_reference",
+          "sse_calls": 11922,
+          "sse_host_ns": 571391203,
+          "variant": "cpu.scalar.byte_sse"
+        },
+        "score_scheduler": {
+          "all_native_calls": 5583,
+          "frame_epoch": {
+            "active": null,
+            "admitted_frontier_groups": 5343,
+            "last_epoch": 1,
+            "published": 2
+          },
+          "scheduled_native_calls": 5343,
+          "wave": {
+            "candidates": 9319,
+            "child_candidates": 6690,
+            "child_groups": 3764,
+            "child_waves": 1663,
+            "cost_choices": {},
+            "dispatches": {
+              "cpu.reference.ac_score": 630,
+              "cpu.reference.parallel_ac_score": 1632
+            },
+            "failed": false,
+            "frontier_pack_count": 0,
+            "groups": 5343,
+            "limits": null,
+            "observations": null,
+            "operation": "av1.ac_score.sparse16",
+            "peak_groups": 3,
+            "plan_ns": 509092577,
+            "policy": "cpu_parallel",
+            "state": "ready",
+            "waves": 2262
+          },
+          "worker_plan": {
+            "buffer_bytes": 114728,
+            "cpus": [
+              0,
+              1
+            ],
+            "reason": "explicit_smt_candidate",
+            "smt_experimental": true
+          },
+          "workers": {
+            "closed": true,
+            "groups_by_cpu": {
+              "0": 3081,
+              "1": 1632
+            },
+            "main_groups": 3081,
+            "peak_pending": 1,
+            "plan": {
+              "buffer_bytes": 114728,
+              "cpus": [
+                0,
+                1
+              ],
+              "reason": "explicit_smt_candidate",
+              "smt_experimental": true
+            },
+            "waves": 1632,
+            "worker_groups": 1632,
+            "worker_jobs": 1632
+          }
+        },
+        "search": [],
+        "wall_ms": 19291.979417204857
+      },
+      "process_ns": 14609236816,
+      "workers": 2
+    },
+    {
+      "elapsed_ns": 26441487188,
+      "metrics": {
+        "device": null,
+        "hardware": {
+          "mode": "reference",
+          "profile": {
+            "affinity": [
+              0,
+              1
+            ],
+            "caches": [
+              [
+                "1",
+                "Data",
+                "32K",
+                "64",
+                "0-1"
+              ],
+              [
+                "1",
+                "Instruction",
+                "32K",
+                "64",
+                "0-1"
+              ],
+              [
+                "2",
+                "Unified",
+                "1024K",
+                "64",
+                "0-1"
+              ],
+              [
+                "3",
+                "Unified",
+                "33792K",
+                "64",
+                "0-1"
+              ]
+            ],
+            "isa": [
+              "avx2"
+            ],
+            "machine": "x86_64",
+            "numa_nodes": [
+              "node0"
+            ],
+            "schema": "hw-r2.cpu.v1",
+            "topology": [
+              [
+                0,
+                "0",
+                "0"
+              ],
+              [
+                1,
+                "0",
+                "0"
+              ]
+            ]
+          },
+          "qualification": "reference",
+          "reason": "explicit_reference",
+          "sse_calls": 11922,
+          "sse_host_ns": 603425540,
+          "variant": "cpu.scalar.byte_sse"
+        },
+        "score_scheduler": {
+          "all_native_calls": 5583,
+          "frame_epoch": {
+            "active": null,
+            "admitted_frontier_groups": 5343,
+            "last_epoch": 1,
+            "published": 2
+          },
+          "scheduled_native_calls": 5343,
+          "wave": {
+            "candidates": 9319,
+            "child_candidates": 6690,
+            "child_groups": 3764,
+            "child_waves": 1663,
+            "cost_choices": {},
+            "dispatches": {
+              "cpu.reference.ac_score": 5343
+            },
+            "failed": false,
+            "frontier_pack_count": 0,
+            "groups": 5343,
+            "limits": null,
+            "observations": null,
+            "operation": "av1.ac_score.sparse16",
+            "peak_groups": 3,
+            "plan_ns": 731343377,
+            "policy": "cpu_reference",
+            "state": "ready",
+            "waves": 2262
+          },
+          "worker_plan": {
+            "buffer_bytes": 0,
+            "cpus": [
+              0
+            ],
+            "reason": "explicit_reference",
+            "smt_experimental": false
+          },
+          "workers": null
+        },
+        "search": [],
+        "wall_ms": 26433.211026713252
+      },
+      "process_ns": 13221951647,
+      "workers": 1
+    }
+  ]
+}

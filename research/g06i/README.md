@@ -812,3 +812,37 @@ SM70 offline compile 12 entries. Prior cost tables whose source hashes
 change must be recalibrated. No async overlap, reference residency,
 multiworker or S09 pass. Idle V100 physical ABBA and separate timing:
 physical_frontier_check.py /path/fresh --resident (syntax checked only).
+
+#### HW-R2 slice 07: bounded CPU worker runtime
+
+GPU_AV1_CPU_WORKERS=2 (or 3) and
+GPU_AV1_EXPERIMENTAL_CPU_SCHEDULER=1 explicitly enable candidate
+CPU worker scheduling. Use actual admitted CPU affinity including
+CPU0, OMP_NUM_THREADS=1 OMP_PROC_BIND=false, and no resource pairing
+or CPU cost table in the same session. The main codec thread pins
+to CPU0 for execution, then restores the original affinity.
+Independent score workers have private Native input/output buffers,
+ctypes bindings and counters; same exact inverse_one math and SSE.
+At most three threads including the main thread; additional buffer
+budget 1 MiB; one bounded ready wave, wait for all jobs and validate
+before publication. Fail closed on stale quantizer/affinity or worker
+failure; drain and join on failure. Prefer distinct physical cores;
+GPU_AV1_EXPERIMENTAL_SMT=1 is required to admit sibling logical CPUs.
+No default promotion. On single-core hosts without SMT opt-in,
+the explicit worker request uses the conservative reference plan.
+
+    OMP_NUM_THREADS=1 OMP_PROC_BIND=false OMP_PLACES=cores taskset -c 0,1 python3 research/g06i/test_cpu_workers.py --native /path/native.so
+    OMP_NUM_THREADS=1 OMP_PROC_BIND=false OMP_PLACES=cores taskset -c 0,1 python3 research/g06i/test_cpu_workers.py --native /path/native.so --motion /path/motion.so --out /path/fresh --bin-dir /path/pinned-decoders
+
+The current temporary build host exposes two SMT siblings on one
+physical core. ABBA 640x384 Q160 I/P exact decisions, IVF and recon,
+fresh pinned dual decoder; 2262 waves/9319 scheduled AC, 1632 actual
+parallel waves/worker groups; 5583 total native calls unchanged.
+Extra pair-buffer allocation 114728 B. Initial ABBA overlaps own
+regression, final ABBA no own regression overlap: single worker
+12.33 s vs two SMT workers 12.93 s mean wall. Shared host and one
+core, no distinct-core performance evidence or speed promotion.
+Five new and 103 regression units, 30 affected reruns after final
+guard changes; SM70 PTX unchanged. CPU cost identities change with
+worker/scheduler/native code; recalibrate old tables.
+No V100 access, new algorithm or S09 acceptance.
