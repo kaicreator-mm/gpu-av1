@@ -260,3 +260,7 @@ Actual native q208 CPU/CUDA same host exact ledger/IVF/recon, native AC fallback
 ## HW-R2 slice 38: native integer NEWMV and multi-P chain
 
 Implemented full visible current/reference bounds, integer NEWMV interior and bottom GLOBALMV; native half-pel/TX16 remain restricted. Same real q208 two-frame CPU exact dual decoders and parser 78 nonzero leaves (42 32x32), 1252800bps/24.86256dB vs baseline1244040bps/24.84953. Four-frame one-GOP actual CPU NEWMV+TX32 combined, 3 consecutive P frames, exact dual decoders/parser, 784320bps/24.96571dB. 46 tests pass after fixing boundary test fixture. GPU deployment SCP disconnected, later GPU occupied; no physical run. No general RD/default claim. Receipt `research/g06i/results/hw-r2-slice38.json`. Method: visible bounds first, isolated then combined multi-P validation, fail closed shared GPU.
+
+## HW-R2 slice 39: native inter TX16 edge tree
+
+Implemented visible-row sign weights for native inter TX64/32/16 tree, existing key TX32 unchanged. Actual same real q208 two-frame CPU exact dual decoders and developer parser; 152 luma TX16 leaves including 12 bottom and 6 last partial grid row. Payload1320240 vs1280640bps, PSNR25.045425 vs25.022968dB, no general RD gain. 42 tests pass. GPU occupied both probes, no physical native NEWMV/TX16 run; no defaults changed. Receipt `research/g06i/results/hw-r2-slice39.json`. Method: weight visible 4x4 sign contexts, verify unchanged key and actual partial-row tree, measure rate and quality together, no performance claim from CPU contention.
