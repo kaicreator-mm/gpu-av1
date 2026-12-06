@@ -104,7 +104,11 @@ def stream(input_path,out_dir,geometry,gop,native,motion,cubin=None,batch=False,
                     while True:
                         qindex=rc.proposal(k,attempts)
                         if qindex is None:break
-                        if cubin is not None:guard.gpu_snapshot()
+                        # The first trial already passed the group idle guard.
+                        # Later trials retire a context just like later GOPs.
+                        if cubin is not None and attempts:
+                            time.sleep(2)
+                            guard.gpu_snapshot()
                         native.set_quantizer(qindex)
                         v,y,l,m=execute(raw,(0,),native,motion,cubin,batch=batch,visible_geometry=geometry,radius=radius,rd_zero=rd_zero,directional=directional,half=half,adaptive=adaptive,adaptive_inter=adaptive_inter,deblock_level=deblock_level,deblock_chroma=deblock_chroma,deblock_sharpness=deblock_sharpness,partition_motion=partition_motion,tx_select=tx_select,cdef_params=cdef_params,restoration=restoration,intra_tx=intra_tx,gpu_adaptive=gpu_adaptive)
                         bits=(len(v)-32)*8
