@@ -21,6 +21,7 @@ def need(ok,msg):
 
 def native_adaptive_policy(geometry,env):
     # Explicit native root/child experiment; default compact/event unchanged.
+    # Small-score may be compared only on explicit root/child waves.
     # Other combinations remain excluded.
     if geometry==(1920,1088):
         flags=("GPU_AV1_EXPERIMENTAL_FRONTIER","GPU_AV1_EXPERIMENTAL_COMPACT_WAVES",
@@ -29,7 +30,7 @@ def native_adaptive_policy(geometry,env):
                "GPU_AV1_EXPERIMENTAL_FILTER_CHAIN","GPU_AV1_EXPERIMENTAL_RESOURCE_POLICY",
                "GPU_AV1_EXPERIMENTAL_SERIAL","GPU_AV1_EXPERIMENTAL_CODEC_OPERATIONS")
         allowed=tuple(env.get(f,"0") for f in flags)
-        need(allowed in (("0",)*len(flags), ("1","0","0")+("0",)*(len(flags)-3), ("1","0","1")+("0",)*(len(flags)-3)),"native adaptive requires baseline CUDA compact/event or explicit root/child waves")
+        need(allowed in (("0",)*len(flags), ("1","0","0")+("0",)*(len(flags)-3), ("1","0","1")+("0",)*(len(flags)-3), ("1","0","1","0","1")+("0",)*(len(flags)-5)),"native adaptive requires baseline CUDA compact/event or explicit root/child waves")
 
 class AdaptiveGPU:
     def __init__(self,cubin,native):

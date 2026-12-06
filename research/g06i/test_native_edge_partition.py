@@ -33,6 +33,9 @@ class Tests(unittest.TestCase):
         native_adaptive_policy(G,{"GPU_AV1_EXPERIMENTAL_FRONTIER":"1"})
         native_adaptive_policy(G,{"GPU_AV1_EXPERIMENTAL_FRONTIER":"1","GPU_AV1_EXPERIMENTAL_CHILD_WAVES":"1"})
         with self.assertRaises(RuntimeError):native_adaptive_policy(G,{"GPU_AV1_EXPERIMENTAL_FRONTIER":"1","GPU_AV1_EXPERIMENTAL_RESIDENT_SOURCE":"1"})
+        native_adaptive_policy(G,{"GPU_AV1_EXPERIMENTAL_FRONTIER":"1","GPU_AV1_EXPERIMENTAL_CHILD_WAVES":"1","GPU_AV1_EXPERIMENTAL_SMALL_SCORE":"1"})
+        with self.assertRaises(RuntimeError):native_adaptive_policy(G,{"GPU_AV1_EXPERIMENTAL_FRONTIER":"1","GPU_AV1_EXPERIMENTAL_SMALL_SCORE":"1"})
+        with self.assertRaises(RuntimeError):native_adaptive_policy(G,{"GPU_AV1_EXPERIMENTAL_FRONTIER":"1","GPU_AV1_EXPERIMENTAL_CHILD_WAVES":"1","GPU_AV1_EXPERIMENTAL_SMALL_SCORE":"1","GPU_AV1_EXPERIMENTAL_SERIAL":"1"})
         for f in ("COMPACT_WAVES","CHILD_WAVES","RESIDENT_SOURCE","SMALL_SCORE","LOOP_FILTERS","FILTER_CHAIN","RESOURCE_POLICY","SERIAL","CODEC_OPERATIONS"):
             env={"GPU_AV1_EXPERIMENTAL_"+f:"1"}
             with self.subTest(f=f),self.assertRaisesRegex(RuntimeError,"baseline CUDA compact/event"):

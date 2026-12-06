@@ -8,9 +8,12 @@ from video_qualification import file_sha
 from physical_frontier_check import idle
 
 def plan(case='child',phase='abba'):
-    need(case in ('child','projection','reuse') and phase in ('abba','stages'),'comparison profile')
+    need(case in ('child','projection','reuse','small') and phase in ('abba','stages'),'comparison profile')
     a,b=(FLAGS,CHILD) if case=='child' else (CHILD,dict(CHILD,GPU_AV1_CPU_PROJECTION='avx2')) if case=='projection' else (CHILD,dict(CHILD,GPU_AV1_TX_NUMERIC_REUSE='1'))
     if case=='reuse':a=dict(a,GPU_AV1_TX_NUMERIC_REUSE='0')
+    if case=='small':
+        a=dict(CHILD,GPU_AV1_TX_NUMERIC_REUSE='1')
+        b=dict(a,GPU_AV1_EXPERIMENTAL_SMALL_SCORE='1')
     order=[('reference',a),('candidate',b)]
     if phase=='abba':order += [('candidate',b),('reference',a)]
     return dict(case='native-tx16-'+case,phase=phase,geometry=[1920,1080],frames=2,keys=[0],qindex=208,runs=[dict(arm=name,flags=dict(f,GPU_AV1_PROFILE_STAGES=str(int(phase=='stages')))) for name,f in order],promotion=False)
@@ -69,4 +72,4 @@ def compare(args):
     finally:signal.setitimer(signal.ITIMER_REAL,0)
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--case',choices=('child','projection','reuse'),default='child');p.add_argument('--phase',choices=('abba','stages'),default='abba');p.add_argument('--input-dir',type=Path,required=True);p.add_argument('--reference',type=Path,required=True);p.add_argument('--build-dir',type=Path,required=True);p.add_argument('--build-sha256',nargs=3,required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--expected-head',required=True);p.add_argument('--bin-dir',type=Path,required=True);p.add_argument('--decoder-sha256',nargs=2,required=True);compare(p.parse_args())
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--case',choices=('child','projection','reuse','small'),default='child');p.add_argument('--phase',choices=('abba','stages'),default='abba');p.add_argument('--input-dir',type=Path,required=True);p.add_argument('--reference',type=Path,required=True);p.add_argument('--build-dir',type=Path,required=True);p.add_argument('--build-sha256',nargs=3,required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--expected-head',required=True);p.add_argument('--bin-dir',type=Path,required=True);p.add_argument('--decoder-sha256',nargs=2,required=True);compare(p.parse_args())
