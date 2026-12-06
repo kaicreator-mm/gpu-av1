@@ -1,45 +1,67 @@
-# Hardware-aware implementation Task DAG R1
+# Hardware-aware implementation Task DAG HW-R2
 
-Authoritative machine-readable DAG: TASK_DAG.json. Parent #28. Preserve existing mainline work. Dependencies apply to full-node completion; runnable slices and preparations can overlap. No extra review gate.
+Parent #28. Active DAG: TASK_DAG.json. Replaces HW-R1 execution order; archived HW-R1 in history/HW-R1/. Inherits 131 effective units and both slice receipts; no new runtime qualification claimed.
 
-| Task | Dependencies | Environment | Acceptance |
+## Stage S — scheduling first
+
+| Task | Dependencies | Status | Acceptance |
 |---|---|---|---|
-| HW01 Hardware profile and stage measurement | — | offline_then_v100 | CPU capabilities, stage timings and reproducible baseline; device trace qualification pending |
-| HW02 AV1 operation and dependency contracts | HW01 | offline | pure request identity, ordered commit and reusable G05 invariants; actual task frontier |
-| HW03 Algorithm registry and qualification | HW02 | offline | scalar/AVX2/SM70 variant requirements, exact vs strategy, evidence scope |
-| HW04 Hardware-aware bounded scheduler and cost model | HW03 | offline | actual dispatch, ready frontier and memory bound; measured-cost selection |
-| HW05 CPU SIMD and native algorithm specialization | HW03 | offline | SSE/SAD then measured projection/entropy hot spots; exact parity |
-| HW06 SM70 sparse transform and Warp specialization | HW03 | offline_then_v100 | size-specific TX16/32 first, exact integer semantics, compile/resource inspection |
-| HW07 SM70 dependency-safe batching and fusion | HW04, HW06 | offline_then_v100 | batch independent requests; fewer launches, no early commit |
-| HW08 Resident frame data and asynchronous pipeline | HW07 | offline_then_v100 | bounded device memory, epochs, transfer/overlap and cleanup |
-| HW09 Physical V100 qualification and tuning boundaries | HW01, HW05, HW08 | v100 | prepared transaction delta, baseline and each substantive variant; ABBA and timeline |
-| HW10 Native 1080p, real video, quality and throughput | HW09 | v100 | actual geometry/multi-GOP, RC, standard decoder, quality and speed |
-| HW11 FFmpeg integration and delivery | HW10 | offline_then_v100 | usable integration, reproducibility and cumulative acceptance |
+| S01 Hardware capability and resource model | — | in_progress | Versioned CPU topology/ISA and GPU capability/resource profile, explicit unknowns; capability checks in runtime; no GPU access while occupied. |
+| S02 Unified operation and algorithm interfaces | S01 | in_progress | Actual operation contracts for existing CPU and CUDA paths, variant capability/shape/residency/resource/qualification metadata, registry consumed by scheduler; portable reference and exact/strategy separation. |
+| S03 AV1 compute dependencies and ordered commit | S02 | in_progress | Actual codec request identity, reference/trial epochs, ready dependencies and completion/commit rules; independent and dependent cases tested; no early commit. |
+| S04 Data layout, residency and memory lifecycle | S01, S02 | in_progress | Typed layouts and ownership/epoch rules for host/device inputs and resident reference data, bounded allocation/scratch/queue, completion and cleanup; exercise actual paths using existing algorithms. |
+| S05 Common AV1 compute scheduler | S03, S04 | in_progress | Bounded ready frontier and execution plan, result identity, resource accounting and ordered consumer; actual scheduling of existing operations, failure closed; no generic framework. |
+| S06 CPU-specific scheduling policy | S05 | pending | Runtime capability-aware selection, cache/affinity and bounded batch/thread policy for existing CPU operations; actual codec parity; explicit conservative default. |
+| S07 SM70-specific scheduling policy | S05 | in_progress | Select eligible existing kernels and launch/batch/residency policy using actual bounds, preserve dependencies and resource caps; protocol/compile tests, idle physical comparison required. |
+| S08 Measurement and scheduling cost model | S06, S07 | in_progress | Versioned stage/workload evidence and cost-based planning on measured inputs, explicit unknown/stale policy; overlap-aware accounting; actual CPU and idle V100 A/B with separate instrumented runs. |
+| S09 Integrated scheduler qualification with existing algorithms | S08 | pending | Host: S01-S08 host criteria, actual policy selection and dependency-safe dispatch, CPU/emulated ledger/IVF/recon exact, fresh dual decoders, resource/failure/cleanup tests and SM70 build. Physical: idle V100 real dispatch, same-host timing, resource and cleanup evidence. Record host/physical independently. |
 
-## Execution order
+## Stage A — hardware-specific AV1 algorithms (after S09 host acceptance)
 
-1. First vertical slice HW01–05: runtime CPU capability detection, exact byte SSE operation registry and dispatch, AVX2 implementation, CPU codec parity; stage measurement hooks.
-2. In parallel offline: HW02 ready frontier, HW06 SM70 sparse variants and HW07 bounded batching; maintain deterministic reference commit.
-3. HW08 residency; when GPU idle perform incremental HW09 evidence including previous prepared transaction. Do not wait for every offline node before testing a useful slice.
-4. HW10 real 1080p, multi-GOP, RC and video quality; HW11 FFmpeg. Geometry/RC/interface preparation may proceed earlier.
+| Task | Dependencies | Status | Acceptance |
+|---|---|---|---|
+| A01 CPU SIMD and native algorithm specialization | S09 | deferred | New CPU variants for measured hot operations, ISA checks and exact parity under S scheduler; benchmark applicability, preserve reference. |
+| A02 SM70 inverse transform and reconstruction specialization | S09 | deferred | TX16/TX32 sparse integer transform, layout/Warp/ISA specialization as justified; exact error/recon/SSE parity, resource inspection, physical cost evidence. |
+| A03 SM70 prediction and motion search specialization | S09 | deferred | Hardware-aware prediction, motion search and data reuse using S interfaces; exact or separately qualified strategy, actual codec integration. |
+| A04 SM70 loop filter specialization | S09 | deferred | Exact deblock/CDEF/restoration operations, causal reference publication, actual codec/standard decoder parity and physical qualification. |
+| A05 Hardware-specific fused algorithms | A02, A03, A04 | deferred | Fuse eligible candidate evaluation and intermediate reuse with S scheduler; exact or separate strategy qualification, whole critical-path cost. |
 
-No node is complete merely because a design or emulated GPU test exists. See the versioned execution receipts for partial statuses.
+## Stage I — integration and delivery
 
-## Slice 01 implementation progress
+| Task | Dependencies | Status | Acceptance |
+|---|---|---|---|
+| I01 Scheduler and algorithm combination tuning | A01, A02, A03, A04, A05 | pending | Physical S09 pass and A qualification, same-host stage/ABBA and workload-specific cost selection; bounded resources and exact/strategy contracts. |
+| I02 Real video and native 1080p qualification | I01 | pending | Actual native 1080p/multi-GOP/rate control; standard decoders, real-video quality/RD/throughput and reproducibility. |
+| I03 FFmpeg integration and cumulative delivery | I02 | pending | Usable FFmpeg integration, resource and failure behavior, actual end-to-end delivery evidence and cumulative acceptance. |
 
-- HW01: partial: CPU ISA and affinity; compact host stage and device-event hooks; full topology and physical timeline pending.
-- HW02: partial: byte SSE operation semantic contract; candidate identities, dependency frontier and ordered commit migration pending.
-- HW03: partial: extensible exact operation/variant registry; CPU reference and opt-in AVX2; SM70 and measured qualification pending.
-- HW04: partial: one operation actual eligibility dispatch; cost model and dependency-safe bounded batch scheduler pending.
-- HW05: partial: AVX2 byte SSE, native microbenchmark and full CPU codec parity; further SIMD kernels pending.
+## Execution rules and stage boundary
 
-HW06–HW11 remain pending under HW-R1. Prior validated codec remains baseline, not a new qualification. Evidence: research/g06i/results/hw-r1-slice01.json. Next implement actual pure candidate identities and dependency-ready batching, then SM70 size specialization. Physical V100 timing remains deferred until idle.
+- Scheduling-first: S01-S09 before new A-stage algorithm implementation; use existing algorithms in S stage.
+- S01-S08 host criteria and S09 host acceptance permit offline A-stage work while V100 is busy. S09 physical acceptance remains mandatory before physical A qualification or default promotion; do not mark S09 complete until both pass.
+- Dependencies govern acceptance; runnable slices within S stage can overlap, but no A-stage new implementation before S09 host pass. S04 and S03 can progress in parallel; S06/S07 independently after S05. I-stage delivery preparation may reuse existing assets without beginning A implementation or claiming acceptance.
+- No fabricated measured costs or physical evidence; unknown costs use conservative policy; retain explicit opt-in and fail-closed resource/idle guards.
+- No ordinary independent-review gates; implementation, tests, fixes, durable receipts; GitHub is source of truth.
 
-## Slice 02 implementation progress
+## Immediate implementation
 
-- HW01: partial: stage timing supports compact and frontier event paths; physical timeline and topology pending.
-- HW02: partial: immutable root-plane numeric requests with frame/leaf/qindex/plane/ordinal and exact pixel/coeff snapshots; ordered scoring/commit unchanged; child/cross-leaf dependency graph pending.
-- HW04: partial: actual bounded ready root-plane batches, max 3 groups/6 candidates; explicit experimental policy, hardware cost model and broader ready frontier pending.
-- HW07: partial: mixed-size shared-group CUDA ABI and actual root-plane dispatch, 980 fewer requests in host-emulated I/P; physical execution, SM70 size variants and broader fusion pending.
+S01–S04 host-capable work first, then S05, S06/S07, S08 and integrated S09. Existing native/AVX2, generic CUDA compact/frontier and prepared transaction are inputs for scheduling validation. New TX16/TX32 Warp/sparse specializations and other new algorithms wait for S09 host acceptance. V100 unavailable: no GPU access, continue S host work. Physical qualification explicitly remains open.
 
-Evidence: research/g06i/results/hw-r1-slice02.json. HW06 remains pending; HW07 partial runnable slice is allowed before HW06 full acceptance. Next HW06 size-specific sparse kernels, then extend pure inter subtransform readiness and measured-cost policy. Keep physical verification for idle V100.
+## Inheritance by task
+
+- S01: HW01 CPU ISA/affinity and existing SM70 admission.
+- S02: HW02/HW03 byte SSE operation and registry.
+- S03: HW02/HW07 immutable root-plane frontier.
+- S04: Existing compact transport, bounded buffers and G05 lifecycle.
+- S05: HW04/HW07 actual bounded root-plane planner.
+- S06: Reuse prior AVX2 SSE dispatch as candidate algorithm, not a completed scheduler.
+- S07: HW07 frontier 980 fewer emulated requests; existing compact and prepared Driver paths.
+- S08: HW01 stage hooks; historical timings and local SSE benchmark.
+- S09: Historical codec and physical receipts are reference evidence only.
+- A01: HW05 AVX2 SSE already implemented and verified locally; further work deferred.
+- A02: HW06 pending; reuse generic inverse and compact kernels.
+- A03: Reuse prior motion and fractional prediction evidence.
+- A04: Reuse existing native deblock/CDEF/restoration.
+- A05: Reuse prior fused native anchor and compact score evidence.
+- I01: Historical timing baselines retained.
+- I02: Existing bounded geometry and stream receipts retained.
+- I03: Existing integration preparation retained.

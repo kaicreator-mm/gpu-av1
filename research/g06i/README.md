@@ -610,3 +610,16 @@ generated pinned CDF, fresh output:
 It performs same-cubin uninstrumented ABBA then two instrumented arms.
 No device access was attempted for this slice. Hardware-dependent
 size specialization and larger ready-frontier batching remain open.
+
+#### HW-R2 active implementation order
+
+HW-R2 replaces the HW-R1 task order; retain all valid R1 slices and
+their scoped evidence. The active design and machine-readable DAG are
+docs/design/hardware-aware/DESIGN.md and TASK_DAG.json. First complete
+S01-S09 scheduling using existing operations/kernels; do not introduce
+new hardware-specific AV1 algorithms until S09 host acceptance.
+S09 physical acceptance is separately required before physical A-stage
+qualification or promotion of GPU policies. Stage A then specializes
+CPU/SM70 algorithms (including encoder reconstruction); stage I
+integrates, tunes and delivers. Existing default and opt-in guards
+remain unchanged. Historical R1 task IDs are not active work queues.

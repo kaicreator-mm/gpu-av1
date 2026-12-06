@@ -1,131 +1,232 @@
 {
-  "revision": "HW-R1",
+  "revision": "HW-R2",
   "parent_issue": 28,
-  "baseline": "00d4e7719956b5e0ff728048331e5f8604dd28a6",
-  "rules": [
-    "Dependencies are implementation/acceptance evidence, not extra review gates",
-    "Start bounded vertical slices before completing broader nodes; nodes close only on full criteria",
-    "HW09 device validation may run incrementally when idle; no GPU use while occupied",
-    "HW10 geometry/RC and HW11 interface preparation can run in parallel without claiming final qualification"
+  "supersedes": "HW-R1",
+  "baseline": "af1896e8b29bb382a491ed66effb7f6de3628971",
+  "baseline_tree": "dc38b402e0700a8992c7edd6babc9ea056a0cab0",
+  "historical_dag": "history/HW-R1/TASK_DAG.json",
+  "inherited_receipts": [
+    "research/g06i/results/hw-r1-slice01.json",
+    "research/g06i/results/hw-r1-slice02.json"
   ],
+  "inherited_effective_units": 131,
+  "rules": [
+    "Scheduling-first: S01-S09 before new A-stage algorithm implementation; use existing algorithms in S stage.",
+    "S01-S08 host criteria and S09 host acceptance permit offline A-stage work while V100 is busy. S09 physical acceptance remains mandatory before physical A qualification or default promotion; do not mark S09 complete until both pass.",
+    "Dependencies govern acceptance; runnable slices within S stage can overlap, but no A-stage new implementation before S09 host pass. S04 and S03 can progress in parallel; S06/S07 independently after S05. I-stage delivery preparation may reuse existing assets without beginning A implementation or claiming acceptance.",
+    "No fabricated measured costs or physical evidence; unknown costs use conservative policy; retain explicit opt-in and fail-closed resource/idle guards.",
+    "No ordinary independent-review gates; implementation, tests, fixes, durable receipts; GitHub is source of truth."
+  ],
+  "stage_gate": {
+    "S09_host": "pending",
+    "S09_physical": "pending",
+    "A_new_implementation": "blocked_until_S09_host_pass",
+    "A_physical_qualification": "blocked_until_S09_physical_pass"
+  },
+  "next_execution": {
+    "stage": "S",
+    "priority": [
+      "S01",
+      "S02",
+      "S03",
+      "S04"
+    ],
+    "instruction": "Complete hardware/resource and operation contracts, actual codec dependencies, memory lifecycle, then S05 and hardware policies using existing algorithms."
+  },
   "tasks": [
     {
-      "id": "HW01",
-      "title": "Hardware profile and stage measurement",
+      "id": "S01",
+      "title": "Hardware capability and resource model",
       "depends_on": [],
       "environment": "offline_then_v100",
-      "deliverable": "CPU capabilities, stage timings and reproducible baseline; device trace qualification pending",
       "status": "in_progress",
-      "progress": "partial: stage timing supports compact and frontier event paths; physical timeline and topology pending"
+      "inherited": "HW01 CPU ISA/affinity and existing SM70 admission",
+      "acceptance": "Versioned CPU topology/ISA and GPU capability/resource profile, explicit unknowns; capability checks in runtime; no GPU access while occupied."
     },
     {
-      "id": "HW02",
-      "title": "AV1 operation and dependency contracts",
+      "id": "S02",
+      "title": "Unified operation and algorithm interfaces",
       "depends_on": [
-        "HW01"
+        "S01"
       ],
       "environment": "offline",
-      "deliverable": "pure request identity, ordered commit and reusable G05 invariants; actual task frontier",
       "status": "in_progress",
-      "progress": "partial: immutable root-plane numeric requests with frame/leaf/qindex/plane/ordinal and exact pixel/coeff snapshots; ordered scoring/commit unchanged; child/cross-leaf dependency graph pending"
+      "inherited": "HW02/HW03 byte SSE operation and registry",
+      "acceptance": "Actual operation contracts for existing CPU and CUDA paths, variant capability/shape/residency/resource/qualification metadata, registry consumed by scheduler; portable reference and exact/strategy separation."
     },
     {
-      "id": "HW03",
-      "title": "Algorithm registry and qualification",
+      "id": "S03",
+      "title": "AV1 compute dependencies and ordered commit",
       "depends_on": [
-        "HW02"
+        "S02"
       ],
       "environment": "offline",
-      "deliverable": "scalar/AVX2/SM70 variant requirements, exact vs strategy, evidence scope",
       "status": "in_progress",
-      "progress": "partial: extensible exact operation/variant registry; CPU reference and opt-in AVX2; SM70 and measured qualification pending"
+      "inherited": "HW02/HW07 immutable root-plane frontier",
+      "acceptance": "Actual codec request identity, reference/trial epochs, ready dependencies and completion/commit rules; independent and dependent cases tested; no early commit."
     },
     {
-      "id": "HW04",
-      "title": "Hardware-aware bounded scheduler and cost model",
+      "id": "S04",
+      "title": "Data layout, residency and memory lifecycle",
       "depends_on": [
-        "HW03"
+        "S01",
+        "S02"
+      ],
+      "environment": "offline_then_v100",
+      "status": "in_progress",
+      "inherited": "Existing compact transport, bounded buffers and G05 lifecycle",
+      "acceptance": "Typed layouts and ownership/epoch rules for host/device inputs and resident reference data, bounded allocation/scratch/queue, completion and cleanup; exercise actual paths using existing algorithms."
+    },
+    {
+      "id": "S05",
+      "title": "Common AV1 compute scheduler",
+      "depends_on": [
+        "S03",
+        "S04"
       ],
       "environment": "offline",
-      "deliverable": "actual dispatch, ready frontier and memory bound; measured-cost selection",
       "status": "in_progress",
-      "progress": "partial: actual bounded ready root-plane batches, max 3 groups/6 candidates; explicit experimental policy, hardware cost model and broader ready frontier pending"
+      "inherited": "HW04/HW07 actual bounded root-plane planner",
+      "acceptance": "Bounded ready frontier and execution plan, result identity, resource accounting and ordered consumer; actual scheduling of existing operations, failure closed; no generic framework."
     },
     {
-      "id": "HW05",
+      "id": "S06",
+      "title": "CPU-specific scheduling policy",
+      "depends_on": [
+        "S05"
+      ],
+      "environment": "offline",
+      "status": "pending",
+      "inherited": "Reuse prior AVX2 SSE dispatch as candidate algorithm, not a completed scheduler",
+      "acceptance": "Runtime capability-aware selection, cache/affinity and bounded batch/thread policy for existing CPU operations; actual codec parity; explicit conservative default."
+    },
+    {
+      "id": "S07",
+      "title": "SM70-specific scheduling policy",
+      "depends_on": [
+        "S05"
+      ],
+      "environment": "offline_then_v100",
+      "status": "in_progress",
+      "inherited": "HW07 frontier 980 fewer emulated requests; existing compact and prepared Driver paths",
+      "acceptance": "Select eligible existing kernels and launch/batch/residency policy using actual bounds, preserve dependencies and resource caps; protocol/compile tests, idle physical comparison required."
+    },
+    {
+      "id": "S08",
+      "title": "Measurement and scheduling cost model",
+      "depends_on": [
+        "S06",
+        "S07"
+      ],
+      "environment": "offline_then_v100",
+      "status": "in_progress",
+      "inherited": "HW01 stage hooks; historical timings and local SSE benchmark",
+      "acceptance": "Versioned stage/workload evidence and cost-based planning on measured inputs, explicit unknown/stale policy; overlap-aware accounting; actual CPU and idle V100 A/B with separate instrumented runs."
+    },
+    {
+      "id": "S09",
+      "title": "Integrated scheduler qualification with existing algorithms",
+      "depends_on": [
+        "S08"
+      ],
+      "environment": "offline_then_v100",
+      "status": "pending",
+      "inherited": "Historical codec and physical receipts are reference evidence only",
+      "acceptance": "Host: S01-S08 host criteria, actual policy selection and dependency-safe dispatch, CPU/emulated ledger/IVF/recon exact, fresh dual decoders, resource/failure/cleanup tests and SM70 build. Physical: idle V100 real dispatch, same-host timing, resource and cleanup evidence. Record host/physical independently."
+    },
+    {
+      "id": "A01",
       "title": "CPU SIMD and native algorithm specialization",
       "depends_on": [
-        "HW03"
+        "S09"
       ],
       "environment": "offline",
-      "deliverable": "SSE/SAD then measured projection/entropy hot spots; exact parity",
-      "status": "in_progress",
-      "progress": "partial: AVX2 byte SSE, native microbenchmark and full CPU codec parity; further SIMD kernels pending"
+      "status": "deferred",
+      "inherited": "HW05 AVX2 SSE already implemented and verified locally; further work deferred",
+      "acceptance": "New CPU variants for measured hot operations, ISA checks and exact parity under S scheduler; benchmark applicability, preserve reference."
     },
     {
-      "id": "HW06",
-      "title": "SM70 sparse transform and Warp specialization",
+      "id": "A02",
+      "title": "SM70 inverse transform and reconstruction specialization",
       "depends_on": [
-        "HW03"
+        "S09"
       ],
       "environment": "offline_then_v100",
-      "deliverable": "size-specific TX16/32 first, exact integer semantics, compile/resource inspection",
-      "status": "pending"
+      "status": "deferred",
+      "inherited": "HW06 pending; reuse generic inverse and compact kernels",
+      "acceptance": "TX16/TX32 sparse integer transform, layout/Warp/ISA specialization as justified; exact error/recon/SSE parity, resource inspection, physical cost evidence."
     },
     {
-      "id": "HW07",
-      "title": "SM70 dependency-safe batching and fusion",
+      "id": "A03",
+      "title": "SM70 prediction and motion search specialization",
       "depends_on": [
-        "HW04",
-        "HW06"
+        "S09"
       ],
       "environment": "offline_then_v100",
-      "deliverable": "batch independent requests; fewer launches, no early commit",
-      "status": "in_progress",
-      "progress": "partial: mixed-size shared-group CUDA ABI and actual root-plane dispatch, 980 fewer requests in host-emulated I/P; physical execution, SM70 size variants and broader fusion pending"
+      "status": "deferred",
+      "inherited": "Reuse prior motion and fractional prediction evidence",
+      "acceptance": "Hardware-aware prediction, motion search and data reuse using S interfaces; exact or separately qualified strategy, actual codec integration."
     },
     {
-      "id": "HW08",
-      "title": "Resident frame data and asynchronous pipeline",
+      "id": "A04",
+      "title": "SM70 loop filter specialization",
       "depends_on": [
-        "HW07"
+        "S09"
       ],
       "environment": "offline_then_v100",
-      "deliverable": "bounded device memory, epochs, transfer/overlap and cleanup",
-      "status": "pending"
+      "status": "deferred",
+      "inherited": "Reuse existing native deblock/CDEF/restoration",
+      "acceptance": "Exact deblock/CDEF/restoration operations, causal reference publication, actual codec/standard decoder parity and physical qualification."
     },
     {
-      "id": "HW09",
-      "title": "Physical V100 qualification and tuning boundaries",
+      "id": "A05",
+      "title": "Hardware-specific fused algorithms",
       "depends_on": [
-        "HW01",
-        "HW05",
-        "HW08"
+        "A02",
+        "A03",
+        "A04"
+      ],
+      "environment": "offline_then_v100",
+      "status": "deferred",
+      "inherited": "Reuse prior fused native anchor and compact score evidence",
+      "acceptance": "Fuse eligible candidate evaluation and intermediate reuse with S scheduler; exact or separate strategy qualification, whole critical-path cost."
+    },
+    {
+      "id": "I01",
+      "title": "Scheduler and algorithm combination tuning",
+      "depends_on": [
+        "A01",
+        "A02",
+        "A03",
+        "A04",
+        "A05"
       ],
       "environment": "v100",
-      "deliverable": "prepared transaction delta, baseline and each substantive variant; ABBA and timeline",
-      "status": "pending"
+      "status": "pending",
+      "inherited": "Historical timing baselines retained",
+      "acceptance": "Physical S09 pass and A qualification, same-host stage/ABBA and workload-specific cost selection; bounded resources and exact/strategy contracts."
     },
     {
-      "id": "HW10",
-      "title": "Native 1080p, real video, quality and throughput",
+      "id": "I02",
+      "title": "Real video and native 1080p qualification",
       "depends_on": [
-        "HW09"
+        "I01"
       ],
       "environment": "v100",
-      "deliverable": "actual geometry/multi-GOP, RC, standard decoder, quality and speed",
-      "status": "pending"
+      "status": "pending",
+      "inherited": "Existing bounded geometry and stream receipts retained",
+      "acceptance": "Actual native 1080p/multi-GOP/rate control; standard decoders, real-video quality/RD/throughput and reproducibility."
     },
     {
-      "id": "HW11",
-      "title": "FFmpeg integration and delivery",
+      "id": "I03",
+      "title": "FFmpeg integration and cumulative delivery",
       "depends_on": [
-        "HW10"
+        "I02"
       ],
       "environment": "offline_then_v100",
-      "deliverable": "usable integration, reproducibility and cumulative acceptance",
-      "status": "pending"
+      "status": "pending",
+      "inherited": "Existing integration preparation retained",
+      "acceptance": "Usable FFmpeg integration, resource and failure behavior, actual end-to-end delivery evidence and cumulative acceptance."
     }
-  ],
-  "latest_receipt": "research/g06i/results/hw-r1-slice02.json"
+  ]
 }
