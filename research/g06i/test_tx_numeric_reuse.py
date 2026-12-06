@@ -24,6 +24,25 @@ class Units(unittest.TestCase):
             if root==64:self.assertGreater(r['ac_avoided'],0)
             return r
         finally:del native.tx_numeric_reuse
+    def test_coarse_error_shapes(self):
+        from tx_tree import refinement_shapes
+        def coarse(errors):return dict(tree_parts=[(0,0,32,dict(sse=s*1024)) for s in errors])
+        split=(None,)*4
+        self.assertEqual(refinement_shapes(coarse([0,63,1,0])),[])
+        self.assertEqual(refinement_shapes(coarse([64,64,2,0])),[(split,None,None,None)])
+        self.assertEqual(refinement_shapes(coarse([64,81,2,0])),[(None,split,None,None)])
+        self.assertEqual(refinement_shapes(coarse([64,81,64,0])),[(split,)*4])
+    def test_coarse_error_portfolio(self):
+        t=ap.Trial([],{},G,0,0,1);src=pixels(64);pred=[128]*4096
+        self.n.tx_numeric_reuse=stats()
+        full=tree.options(t,self.n,src,pred,0,0,64,0,(64,(0,0)))
+        self.n.tx_numeric_reuse=stats();self.n.tx_prune_stats=dict(portfolios=0,full_shapes=0,evaluated_shapes=0,root64=0,refined64=0)
+        pruned=tree.options(t,self.n,src,pred,0,0,64,0,(64,(0,0)))
+        self.assertEqual(pruned[0],full[0]);self.assertTrue(all(c in full for c in pruned));self.assertLessEqual(len(pruned),2)
+        self.assertEqual(self.n.tx_prune_stats['evaluated_shapes'],len(pruned));self.assertEqual(self.n.tx_prune_stats['full_shapes'],6)
+        self.assertLess(self.n.tx_numeric_reuse['requests'],48)
+    def test_coarse_error_guard(self):
+        with patch.dict('os.environ',{'GPU_AV1_TX_SEARCH':'coarse-error'}),self.assertRaisesRegex(RuntimeError,'TX search'):execute(None,None,self.n,None)
     def test_cpu_exact(self):self.compare(self.n)
     def test_root32(self):self.compare(self.n,32)
     def test_child_wave_exact(self):

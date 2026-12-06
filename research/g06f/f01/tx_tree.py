@@ -182,6 +182,22 @@ def candidate(t,native,samples,pred,x,y,root,ordinal,shape,trial=(),reuse=None):
         key=tuple(v for _,_,_,c in parts for v in c["key"]),dc_q=0,
         sse_dc=sum(c["sse_dc"] for _,_,_,c in parts),tree_parts=parts)
 
+def refinement_shapes(coarse):
+    """Experimental lossy search: refine high-error TX32 quadrants.
+
+    Threshold is 64 squared luma levels per pixel; not a proven RD bound.
+    Always keep coarse; at most one additional shape. Stable raster ties.
+    """
+    split=(None,)*4
+    parts=coarse["tree_parts"]
+    ap.ac.need(len(parts)==4 and all(n==32 for _,_,n,_ in parts),"coarse TX32 partition")
+    errors=[c["sse"] for _,_,_,c in parts]
+    hot=[i for i,s in enumerate(errors) if s>=64*32*32]
+    if len(hot)>=3:return [(split,)*4]
+    if not hot:return []
+    k=max(hot,key=lambda i:errors[i])
+    return [tuple(split if i==k else None for i in range(4))]
+
 def options(t,native,samples,pred,x,y,root,ordinal,trial=()):
     # Four TX32, all TX16, plus four one-quadrant refinements. A bounded
     # portfolio (not exhaustive 16 masks) keeps normal encode cost down.
@@ -193,7 +209,14 @@ def options(t,native,samples,pred,x,y,root,ordinal,trial=()):
         ap.ac.need(type(pred) is not int and t.index>0,"TX numeric reuse fixed inter only")
         stats["portfolios"]+=1
         reuse=({},stats)
-    return [candidate(t,native,samples,pred,x,y,root,ordinal,s,trial,reuse) for s in shapes]
+    prune=getattr(native,"tx_prune_stats",None)
+    if prune is None:return [candidate(t,native,samples,pred,x,y,root,ordinal,s,trial,reuse) for s in shapes]
+    prune["portfolios"]+=1;prune["full_shapes"]+=len(shapes)
+    coarse=candidate(t,native,samples,pred,x,y,root,ordinal,shapes[0],trial,reuse)
+    rest=refinement_shapes(coarse) if root==64 else []
+    prune["evaluated_shapes"]+=1+len(rest)
+    if root==64:prune["root64"]+=1;prune["refined64"]+=bool(rest)
+    return [coarse]+[candidate(t,native,samples,pred,x,y,root,ordinal,s,trial,reuse) for s in rest]
 
 def decode(e,t,inverse,pred,x,y,root,ordinal,qindex,leaves):
     local={};parts=[];vectors=[];sizes=[]
