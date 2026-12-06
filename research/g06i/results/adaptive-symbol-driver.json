@@ -1,0 +1,105 @@
+{
+  "affected_regression_units": 49,
+  "attempts": [
+    "Stale inter-partition error-message assertion corrected to current backend contract",
+    "Microbenchmark initial missing module path import corrected",
+    "V100 admission refused due to active unrelated training; no physical execution"
+  ],
+  "base": "1fc7ada5a9b76bfd097b16be5e5949652ad5bc3b",
+  "cumulative_units": 118,
+  "decoder_recon_sha256": "e674c40a4be8837eeec1525e7e85a54113f0dfa7f7539e1d41ff82a0bb96cdb2",
+  "experimental_serial_default": false,
+  "fresh_dual_decoder_exact": true,
+  "host_reports_sha256": {
+    "new1": "0ecd3e5c0fc851cb89d8ae9176bccfb7b95ca3cedf5213dd05eec2b20817b3bc",
+    "new2": "7720b4ecdf5618bb61ffa728f8275e67e19f6ef79b5643149dec4eb2b77453c1",
+    "old1": "41af16da12d1576206bb2e6ae14b9e53e71903fa7755080d0dc924d4f19f15da",
+    "old2": "4346a0fc2efd9d8ed7885f781fc3173d8e31ee6a33fd2f78de7dafb9a744c404",
+    "serial": "09102c6b9107553419f368b10302d85d386134e0c34fe02bdbf716f1d3209ae8"
+  },
+  "host_serial": {
+    "frames": 2,
+    "geometry": [
+      640,
+      384
+    ],
+    "input_sha256": "2c4f7b85c50bb68871c8ee60e952cbd5ba99860379dadb0ce15ff37ea6095b7f",
+    "ivf_sha256": "a5e7ac75a4a2a443324074fc28f6e29c34987c06be8ba8a78a2afe30c9ba5bb8",
+    "ledger_sha256": "fb08f4a2f2e6becafa6092671b1a72c6ee70c61ed27ab38c76f18af1ff952170",
+    "metrics": {
+      "device": {
+        "ac": 9799,
+        "batches": 5583,
+        "by_size": {
+          "16": 6629,
+          "32": 2976,
+          "64": 194
+        },
+        "cleanup_errors": [],
+        "compact_ac": 9799,
+        "compact_batches": 5583,
+        "context_destroyed": true,
+        "dc": 5880,
+        "device_bytes": 114728,
+        "device_plus_scratch": 115240,
+        "download_bytes": 5656660,
+        "launches": 5583,
+        "profile": "adaptive-ac-inverse",
+        "scratch_bytes": 512,
+        "serial_batches": 5583,
+        "upload_bytes": 7215160,
+        "wall_ms": 4364.105527289212
+      },
+      "search": [],
+      "wall_ms": 9722.736583091319
+    },
+    "mode": "emulated-serial",
+    "physical_cuda": false,
+    "qindex": 160,
+    "recon_sha256": "e674c40a4be8837eeec1525e7e85a54113f0dfa7f7539e1d41ff82a0bb96cdb2"
+  },
+  "ivf_sha256": "a5e7ac75a4a2a443324074fc28f6e29c34987c06be8ba8a78a2afe30c9ba5bb8",
+  "jobs": {
+    "build": "job_01M94DS51J00JJZKDYCH74C594",
+    "host_cpu_abba": "job_01M94DXXS3006VGFDW75R1JBFE",
+    "host_serial_and_decoders": "job_01M94E0N3H006RK58HYCYNFD52",
+    "micro": "job_01M94E21RZ00RDHZM84E69ECJH",
+    "physical_admission_refused": "job_01M94DVYYJ00V2XC6SRHWY45BC",
+    "regression": "job_01M94DYBW200CT9P4998N9AS1Y"
+  },
+  "ledger_sha256": "fb08f4a2f2e6becafa6092671b1a72c6ee70c61ed27ab38c76f18af1ff952170",
+  "limits": [
+    "Host microbenchmark only, no end-to-end performance claim; CPU ABBA competing jobs",
+    "Serial Driver protocol emulated only, V100 occupied; physically qualified event path remains default",
+    "No reduction in launches/transport or change in CUDA source",
+    "No multi-GOP/1080/real-video/sanitizer qualification"
+  ],
+  "micro_sha256": "62aad64d7288b665d6e8ddc397846324bac4023aa31a345e1066733e0eddd319",
+  "microbenchmark": {
+    "new_process_seconds": 1.4881698240000003,
+    "old_process_seconds": 2.456527655,
+    "speedup": 1.6507038480307201
+  },
+  "native_compile": true,
+  "new_units": 4,
+  "physical_cuda_delta": false,
+  "ptx": {
+    "arch": "sm70",
+    "bytes": 625914,
+    "entries": 10,
+    "sha256": "12586ffc5075171657f989802ceda504434e41539700c40db3a4b497ad5c392c"
+  },
+  "scope": "host symbol hot-path optimization and experimental prepared serial Driver transaction; physical delta blocked",
+  "source_sha256": {
+    "research/g06b/driver.py": "d3da6740e811f3777b24be008d0a873d96925d8d63199715526a7a6974b45418",
+    "research/g06f/f01/ac_wire.py": "91309b26aafadcdd8fe0b0d15a71e1c18da94583d771c7756a66c79796875531",
+    "research/g06f/f01/adaptive_partition.py": "b79179c79131d66b9572c783a81efffef8135bd88e4a7ede4f3787148d56b47f",
+    "research/g06i/adaptive_gpu.py": "2a4909b22b10d86f18e64040ae7699efd4e05e79f0b8f12a6cf543d859d171c4",
+    "research/g06i/bench_symbol_hotpath.py": "fbbbd5523498ec77da3542c04670b2128ddb5f54e3fac07c6be859044fa9555d",
+    "research/g06i/host_symbol_driver_check.py": "eeaa3f7648432846bf0e3b7932724ec6fd49ec504684b3f145f9427864ca5611",
+    "research/g06i/physical_symbol_driver_check.py": "ff3ad75d6b13bdb49e9b82e7000fdbd95fd515c97502c51eebcb6d3d148f8180",
+    "research/g06i/test_inter_partition_units.py": "16d83b6f8ea13d91d4737653cac0fa5154838f83d01fe5f3dc1f7a5376e738f3",
+    "research/g06i/test_symbol_driver.py": "273f1b729643ce1fd7c3809cf130ec271b18e75b1ca91fe0ed368bff03f42c45"
+  },
+  "syntax": true
+}

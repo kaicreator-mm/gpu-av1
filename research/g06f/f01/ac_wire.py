@@ -301,8 +301,11 @@ def dc_sign_context(plane, x, above_dc, left_dc,visible_h4=None):
 
 def append_symbol(rows, field, symbol, cdf, frame, x, y, plane=-1,
                   context=0, scan_ordinal=-1, position=-1, level=-1):
-    need(0 <= int(symbol) < len(cdf), f"{field} symbol {symbol} outside CDF alphabet {len(cdf)}")
-    need(cdf and cdf[-1] == 32768, f"{field} CDF missing terminal 32768")
+    v=int(symbol)
+    if not 0 <= v < len(cdf):
+        raise RuntimeError(f"{field} symbol {symbol} outside CDF alphabet {len(cdf)}")
+    if not cdf or cdf[-1]!=32768:
+        raise RuntimeError(f"{field} CDF missing terminal 32768")
     rows.append((
         {
             "frame": frame,
@@ -310,7 +313,7 @@ def append_symbol(rows, field, symbol, cdf, frame, x, y, plane=-1,
             "y": y,
             "plane": plane,
             "field": field,
-            "symbol": int(symbol),
+            "symbol": v,
             "context": int(context),
             "scan_ordinal": int(scan_ordinal),
             "position": int(position),
@@ -326,13 +329,13 @@ def encode_txb(coeff, plane, x, y, frame, above_level, left_level, above_dc, lef
     validate_coeff(coeff,tx_size)
     scan=scan_for(tx_size)
     tx_context = tx_size.bit_length()-3
-    all_zero = not any(coeff)
-    skip_ctx = txb_skip_context(plane, x, above_level, left_level, above_dc, left_dc)
-    if plane == 0:
-        skip_cdf = CDF["txb_skip"]["y_ctx0"]
+    eob = next((i+1 for i in range(len(scan)-1,-1,-1) if coeff[scan[i]]),0)
+    all_zero = eob==0
+    if profile is not None:
+        skip_ctx,skip_cdf=profile["skip_ctx"],profile["skip_cdf"]
     else:
-        skip_cdf = CDF["txb_skip"][f"uv_ctx{skip_ctx}"]
-    if profile is not None:skip_ctx,skip_cdf=profile["skip_ctx"],profile["skip_cdf"]
+        skip_ctx=txb_skip_context(plane,x,above_level,left_level,above_dc,left_dc)
+        skip_cdf=CDF["txb_skip"]["y_ctx0" if plane==0 else f"uv_ctx{skip_ctx}"]
     append_symbol(rows, "all_zero", int(all_zero), skip_cdf, frame, x, y,
                   plane, skip_ctx)
     if all_zero:
@@ -344,7 +347,6 @@ def encode_txb(coeff, plane, x, y, frame, above_level, left_level, above_dc, lef
 
     if profile is not None and "tx_type_cdf" in profile:
         append_symbol(rows,"inter_tx_type",1,profile["tx_type_cdf"],frame,x,y,plane,3)
-    eob = max((i + 1 for i, position in enumerate(scan) if coeff[position] != 0), default=0)
     need(1 <= eob <= 16, "EOB outside bounded prefix")
     eob_pt = eob if eob < 2 else (eob - 1).bit_length() + 1
     append_symbol(rows, "eob_pt_256" if tx_size==16 else "eob_pt_1024", eob_pt - 1, profile["eob"] if profile is not None else CDF["eob_pt_1024"][str(ptype)],
@@ -388,10 +390,10 @@ def encode_txb(coeff, plane, x, y, frame, above_level, left_level, above_dc, lef
             level = symbol
 
         if level > 2:
+            context = coeff_br_context(position, quant)
+            cdf = profile["br"][str(context)] if profile is not None else CDF["coeff_br"][str(ptype)][str(context)]
             for _ in range(4):
-                context = coeff_br_context(position, quant)
                 br_symbol = min(max(magnitude - level, 0), 3)
-                cdf = profile["br"][str(context)] if profile is not None else CDF["coeff_br"][str(ptype)][str(context)]
                 append_symbol(rows, "coeff_br", br_symbol, cdf, frame, x, y,
                               plane, context, scan_ordinal, position, level)
                 level += br_symbol

@@ -1,0 +1,41 @@
+{
+  "frames": 2,
+  "geometry": [
+    640,
+    384
+  ],
+  "input_sha256": "2c4f7b85c50bb68871c8ee60e952cbd5ba99860379dadb0ce15ff37ea6095b7f",
+  "ivf_sha256": "a5e7ac75a4a2a443324074fc28f6e29c34987c06be8ba8a78a2afe30c9ba5bb8",
+  "ledger_sha256": "fb08f4a2f2e6becafa6092671b1a72c6ee70c61ed27ab38c76f18af1ff952170",
+  "metrics": {
+    "device": {
+      "ac": 9799,
+      "batches": 5583,
+      "by_size": {
+        "16": 6629,
+        "32": 2976,
+        "64": 194
+      },
+      "cleanup_errors": [],
+      "compact_ac": 9799,
+      "compact_batches": 5583,
+      "context_destroyed": true,
+      "dc": 5880,
+      "device_bytes": 114728,
+      "device_plus_scratch": 115240,
+      "download_bytes": 5656660,
+      "launches": 5583,
+      "profile": "adaptive-ac-inverse",
+      "scratch_bytes": 512,
+      "serial_batches": 5583,
+      "upload_bytes": 7215160,
+      "wall_ms": 4364.105527289212
+    },
+    "search": [],
+    "wall_ms": 9722.736583091319
+  },
+  "mode": "emulated-serial",
+  "physical_cuda": false,
+  "qindex": 160,
+  "recon_sha256": "e674c40a4be8837eeec1525e7e85a54113f0dfa7f7539e1d41ff82a0bb96cdb2"
+}

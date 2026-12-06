@@ -1,0 +1,31 @@
+{
+  "cases": 400,
+  "means": {
+    "new": 1.4881698240000003,
+    "old": 2.456527655
+  },
+  "metric": "CPU process time, excludes descheduling; microbenchmark only",
+  "repeats": 15,
+  "runs": [
+    {
+      "mode": "old",
+      "process_seconds": 2.156771557,
+      "rate_sum": 1011526.7926447911
+    },
+    {
+      "mode": "new",
+      "process_seconds": 1.515352161,
+      "rate_sum": 1011526.7926447911
+    },
+    {
+      "mode": "new",
+      "process_seconds": 1.4609874870000006,
+      "rate_sum": 1011526.7926447911
+    },
+    {
+      "mode": "old",
+      "process_seconds": 2.756283753,
+      "rate_sum": 1011526.7926447911
+    }
+  ]
+}

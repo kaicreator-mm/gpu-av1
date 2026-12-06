@@ -10,8 +10,14 @@ import wire as prior
 T=json.loads(Path(__file__).with_name("partition_cdf.json").read_text())
 ac.need(T["schema"]=="gpu-av1-partition-cdf-v1" and T["spec_commit"]==ac.CDF["spec_commit"],"CDF pin")
 C=ac.CDF
+# Same double values and accumulation order as the scalar log2 formula.
+RATE_BITS=(float("inf"),)+tuple(-math.log2(w/32768) for w in range(1,32769))
 def rate(rows):
-    return sum(-math.log2((cdf[r["symbol"]]-(cdf[r["symbol"]-1] if r["symbol"] else 0))/32768) for r,cdf in rows)
+    # Preserve Python's sum implementation (including compensated summation
+    # on Python 3.12+) and exact per-symbol doubles.
+    widths=[cdf[r["symbol"]]-(cdf[r["symbol"]-1] if r["symbol"] else 0) for r,cdf in rows]
+    ac.need(min(widths,default=1)>0 and max(widths,default=1)<=32768,"rate probability")
+    return sum(map(RATE_BITS.__getitem__,widths))
 def add(rows,field,value,cdf,index,x,y,ctx=0):
     ac.append_symbol(rows,field,value,cdf,index,x,y,-1,ctx)
 def profile(n,p,a,l,inter_frame=False):

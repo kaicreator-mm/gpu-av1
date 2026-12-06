@@ -4,7 +4,7 @@ Only AC inverse/reconstruction is offloaded. DC anchors, coefficient
 projection, motion, RD, entropy and filters remain on the CPU.
 No speculative prediction, fallback, or per-candidate device allocation.
 """
-import time,struct
+import time,struct,os
 import ac_wire as acwire
 from driver import Device,U,failure_receipt
 import inverse_cli as abi
@@ -19,7 +19,7 @@ class AdaptiveGPU:
     def __init__(self,cubin,native):
         self.native=native;self.d=None;self.failed=False;self.closed=False
         self.metrics=dict(batches=0,ac=0,dc=0,upload_bytes=0,download_bytes=0,
-                          wall_ms=0.0,compact_batches=0,compact_ac=0,by_size={16:0,32:0,64:0})
+                          wall_ms=0.0,compact_batches=0,compact_ac=0,serial_batches=0,by_size={16:0,32:0,64:0})
         try:
             self.d=Device(cubin);d=self.d
             self.kernel=d.function("inverse_blocks")
@@ -28,6 +28,14 @@ class AdaptiveGPU:
             self.scratch=max(d.scratch_bound(self.kernel,CAPACITY,64),d.scratch_bound(self.score_kernel,CAPACITY,64))
             d.guard_scratch(self.scratch,sum(SIZES))
             self.ps=d.reserve(list(SIZES))
+            # The prepared Driver transaction has host-emulated evidence.
+            # Keep the physically qualified event path as default until
+            # an actual V100 A/B succeeds.
+            flag=os.environ.get("GPU_AV1_EXPERIMENTAL_SERIAL","0")
+            need(flag in ("0","1"),"experimental serial flag")
+            prepare=getattr(d,"prepare_serial_pair",None) if flag=="1" else None
+            need(flag!="1" or prepare is not None,"prepared serial driver unavailable")
+            self.serial={c:prepare(self.score_kernel,c,64,*self.ps) for c in (1,2)} if prepare else {}
         except BaseException as exc:
             self.failed=True;self.close(exc)
 
@@ -93,10 +101,15 @@ class AdaptiveGPU:
             raw=struct.pack("<"+"i"*(2+16*count),n,self.qindex,*(v[p] for v in vectors for p in scan))+bytes(src)+bytes(pred)
             d=self.d;t=time.perf_counter()
             need(len(raw)==8+64*count+2*n*n,"compact input ABI")
-            d.upload(self.ps[0],raw);d.memset(self.ps[1],255,length)
-            d.invoke(self.score_kernel,count,64,[*self.ps,U(count)],self.stream)
-            d.record(self.done,self.stream);d.event_sync(self.done)
-            data=d.download(self.ps[1],length)
+            if count in self.serial:
+                data=self.serial[count](raw,length)
+                self.metrics["serial_batches"]+=1
+            else:
+                # Diagnostic injected driver without prepared protocol.
+                d.upload(self.ps[0],raw);d.memset(self.ps[1],255,length)
+                d.invoke(self.score_kernel,count,64,[*self.ps,U(count)],self.stream)
+                d.record(self.done,self.stream);d.event_sync(self.done)
+                data=d.download(self.ps[1],length)
             need(len(data)==length,"compact output ABI")
             out=[]
             for i in range(count):

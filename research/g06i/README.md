@@ -490,3 +490,53 @@ Fresh pinned libaom/dav1d output is exact. Instrumented fused
 profile is 5.112s; driver calls and entropy symbol construction
 are now the largest self-time hotspots. No change in CUDA source,
 transport or launch counts, and no real-video throughput claim.
+
+##### Symbol hot path and prepared serial Driver transaction
+
+The exact symbol metadata is preserved, but success-path string
+formatting, redundant skip-context lookup, dense EOB detection and
+repeated BR context calculations are avoided. Static CDF rate
+lookup uses the same double values and Python sum semantics.
+Invalid rate widths are rejected. A 400-case deterministic old/new
+symbol comparison covers five transform/plane profiles.
+
+The experimental prepared compact Driver transaction caches the
+fixed one/two-candidate launch arguments and scratch attributes,
+retains ownership/cap checks and the output sentinel, and orders
+H2D, memset, launch and blocking D2H on the legacy default stream.
+It avoids per-dispatch attribute queries and explicit event record/
+synchronize. The physical CUDA event-based path remains the default
+until V100 qualification. Enable only for validation with
+`GPU_AV1_EXPERIMENTAL_SERIAL=1`; failure is not silently converted
+to a different dispatch path. The full inverse diagnostic API is
+unchanged. Launch count and transferred bytes are unchanged.
+
+Reproduce the host symbol parity and microbenchmark with the old
+source alongside the generated pinned CDF table:
+
+    git show 1fc7ada5a9b76bfd097b16be5e5949652ad5bc3b:research/g06f/f01/ac_wire.py > research/g06f/f01/old_ac_wire_temp.py
+    taskset -c 0 python3 research/g06i/test_symbol_driver.py --native /path/native.so --old-ac research/g06f/f01/old_ac_wire_temp.py
+    taskset -c 0 python3 research/g06i/bench_symbol_hotpath.py --old-ac research/g06f/f01/old_ac_wire_temp.py --out /path/micro.json
+
+Use host_symbol_driver_check.py for a full CPU or emulated-serial
+fixture. The host CPU ABBA runs have competing jobs and therefore
+are parity evidence, not reliable end-to-end timing comparisons.
+The isolated-process-time symbol microbenchmark (6000 transforms
+per run, two runs per arm) measured 2.457s old / 1.488s new.
+The CPU-emulated serial path completes all 5583 transactions,
+9799 candidates, exact ledger/IVF/reconstruction, fresh pinned
+aomdec/dav1d parity. This is not physical CUDA performance evidence.
+
+The V100 admission check rejected active MT-Pruning training
+(13333 MiB, 22% utilization), so no device execution was attempted
+for this delta. Physical A/B reproduction: copy
+physical_symbol_driver_check.py into the baseline 1fc7ada and new
+source trees, with generated pinned CDF in both. In the existing
+NVRTC 12.4 environment and 2GiB no-swap CPU0 scope, run the script
+against a shared fresh root in order old1 --build, new1, new2, old2;
+use old-profile --profile and new-profile --profile for hotspots.
+The new labels enable the experimental serial path. Compare ledger,
+IVF and reconstruction SHA-256 across arms; require all new compact
+batches use the prepared transaction and no active competing GPU
+process. Do not claim a launch-count reduction or actual speedup
+until the physical comparison succeeds.

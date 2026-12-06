@@ -150,6 +150,38 @@ class Device:
         self.guard_scratch(self.scratch_bound(f,grid,block))
         a=(V*len(args))(*(C.cast(C.byref(x),V) for x in args))
         self.launch(f,grid,1,1,block,1,1,0,stream,a,None);self.launches+=1;self.node_executions+=1
+    def prepare_serial_pair(self,f,grid,block,inp,out):
+        """Fixed single-context transaction on the legacy default stream.
+
+        H2D, memset, launch, blocking D2H use the same stream order.
+        D2H completion replaces explicit event record/synchronize; keep
+        output sentinel and strict cap/ownership checks. Cached params
+        and scratch attributes are valid for this fixed module/launch.
+        """
+        if self.closed or grid not in (1,2) or block!=64 or inp is out:
+            raise ValueError("serial pair launch profile")
+        def capacity(ptr):
+            return next((n for p,n in self.buffers if p is ptr),0)
+        ic,oc=capacity(inp),capacity(out)
+        if not ic or not oc:raise ValueError("serial pair buffer ownership")
+        scratch=self.scratch_bound(f,grid,block);self.guard_scratch(scratch)
+        args=[inp,out,U(grid)]
+        params=(V*len(args))(*(C.cast(C.byref(x),V) for x in args))
+        def execute(raw,length):
+            if self.closed or capacity(inp)!=ic or capacity(out)!=oc:
+                raise RuntimeError("serial pair allocation no longer valid")
+            if type(raw) is not bytes or not 0<len(raw)<=ic or type(length) is not int or not 0<length<=oc:
+                raise ValueError("serial pair transfer bounds")
+            self.guard_scratch(scratch)
+            # The args list keeps all ctypes argument storage alive.
+            if args[2].value!=grid:raise RuntimeError("serial pair launch identity")
+            self.upload(inp,raw)
+            self.memset(out,255,length)
+            self.launch(f,grid,1,1,block,1,1,0,None,params,None)
+            self.launches+=1;self.node_executions+=1
+            return self.download(out,length)
+        return execute
+
     def compute(self,name,inputs,outsize,count,block,grid,extra=(),repeats=3):
         if count<=0 or repeats not in (0,3):raise ValueError('work/repeat bound')
         f=self.function(name);self.guard_scratch(self.scratch_bound(f,grid,block),sum(map(len,inputs))+outsize)
