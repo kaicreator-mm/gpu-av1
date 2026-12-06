@@ -1,0 +1,183 @@
+{
+  "ab_median_wall_ms": {
+    "candidate": 2638.0559009921853,
+    "change_percent": -1.3119875001072812,
+    "reference": 2673.12699300237
+  },
+  "artifacts": {
+    "abba.json": "0c65d6fb2a9239293c112b0393e6177bf9bdbd8388071af1837d5806cd00e8ee",
+    "math.json": "e4bdfeafa96c4d16be0d46302ae9d0f5625ddc43c706149006762f53d393bb3e",
+    "output.ivf": "a5e7ac75a4a2a443324074fc28f6e29c34987c06be8ba8a78a2afe30c9ba5bb8",
+    "stages.json": "9c2683f25cd9e553ec2ef7707d57e8668421cd7482882005e8dae785458e3933"
+  },
+  "codec_runs": {
+    "abba": [
+      {
+        "arm": "reference",
+        "backend_ms": 422.86445798526984,
+        "launches": 2502,
+        "small_ac": 0,
+        "wall_ms": 2700.86701400578
+      },
+      {
+        "arm": "candidate",
+        "backend_ms": 380.88275289919693,
+        "launches": 2502,
+        "small_ac": 9295,
+        "wall_ms": 2650.5422169866506
+      },
+      {
+        "arm": "candidate",
+        "backend_ms": 378.86730339960195,
+        "launches": 2502,
+        "small_ac": 9295,
+        "wall_ms": 2625.56958499772
+      },
+      {
+        "arm": "reference",
+        "backend_ms": 413.73216517968103,
+        "launches": 2502,
+        "small_ac": 0,
+        "wall_ms": 2645.38697199896
+      }
+    ],
+    "stages": [
+      {
+        "arm": "reference",
+        "backend_ms": 467.43369090836495,
+        "launches": 2502,
+        "plan_ms": 226.642178,
+        "small_ac": 0,
+        "stage_ms": {
+          "d2h_api": 52.590435,
+          "device_interval": 234.124224,
+          "end_event_api": 7.484969,
+          "h2d_api": 61.972416,
+          "sentinel_api": 15.765151,
+          "start_event_api": 9.578803,
+          "submit_api": 61.57158,
+          "unmarshal": 33.504137,
+          "validate_pack": 14.975699,
+          "wait_api": 172.255747
+        },
+        "wall_ms": 2752.880054002162
+      },
+      {
+        "arm": "candidate",
+        "backend_ms": 419.5433589920867,
+        "launches": 2502,
+        "plan_ms": 226.026315,
+        "small_ac": 9295,
+        "stage_ms": {
+          "d2h_api": 50.542714,
+          "device_interval": 187.642848,
+          "end_event_api": 7.221329,
+          "h2d_api": 60.123802,
+          "sentinel_api": 15.475389,
+          "start_event_api": 9.439722,
+          "submit_api": 59.997283,
+          "unmarshal": 33.074305,
+          "validate_pack": 15.246419,
+          "wait_api": 128.003863
+        },
+        "wall_ms": 2675.654098013183
+      }
+    ]
+  },
+  "codec_source": {
+    "head": "50320a7369b6c36cfbbf1723e04d5fef981d820f",
+    "tree": "2b3a7e1e4622bafbe35e2826bb862de70da19a94"
+  },
+  "cubin_sha256": "8c97c4b46f00a2ad16509f013891466133be6b0fbdf1541521f2a72a9b0ca6c2",
+  "dual_decoder_exact": true,
+  "instrumented_device_interval_ms": {
+    "candidate": 187.642848,
+    "change_percent": -19.853296342372506,
+    "reference": 234.124224
+  },
+  "jobs": {
+    "checkout": "job_01M95QNHN5002D5QC0X75Q79H9",
+    "codec": "job_01M95QWNKZ00C2CP4CW5EBTXY6",
+    "failed_launch": "job_01M95QTKAK00BEZMM74XGTF0T2",
+    "math": "job_01M95QZH1X002VRN60QG1HHEHR",
+    "math_source": "job_01M95QVTWH00KWB76J1D6S3VXD",
+    "transfer": "job_01M95QQVP100E4GT8KJE7PW8J2"
+  },
+  "limits": [
+    "Physical exact compact arithmetic vs independent CPU generic and GPU generic on 1840 generated cases; frontier/resident exercised in actual codec; all six loaded kernel resources queried.",
+    "One synthetic ABBA group, candidate/reference ranges overlap; no stable overall speed claim or default promotion.",
+    "Device event interval overlaps host waits. Small kernels use more registers per thread; no occupancy claim. Whole-session resource bound unchanged because generic fallback remains.",
+    "Initial systemd relative script path failed before encoding; fixed with absolute path and rerun. No new codec units; existing 212 reused. A03/A04/A05 and I01 downstream."
+  ],
+  "math_cases": 1840,
+  "math_errors": 171,
+  "math_launches": 3680,
+  "math_ok": 1669,
+  "math_source": {
+    "head": "b30d2fe22159a3114870d08573077bebdbbb396a",
+    "tree": "2a03068f35ce99ff8a3ff334b8e8e8aa06e9a9bd"
+  },
+  "new_physical_codec_runs": 6,
+  "physical_acceptance": "passed_scoped",
+  "physical_cuda": true,
+  "previous_receipt_sha256": "033cb0644e832f9c906e158f64a57c7169e94ad5d406cd76a2a43791bafcdce7",
+  "resource_attributes": {
+    "adaptive_frontier": {
+      "binary_version": 70,
+      "local_bytes_per_thread": 256,
+      "max_threads": 896,
+      "registers_per_thread": 66,
+      "scratch_bound_per_block": 33028,
+      "shared_bytes": 16644,
+      "threads": 64
+    },
+    "adaptive_frontier_small": {
+      "binary_version": 70,
+      "local_bytes_per_thread": 0,
+      "max_threads": 512,
+      "registers_per_thread": 100,
+      "scratch_bound_per_block": 772,
+      "shared_bytes": 772,
+      "threads": 32
+    },
+    "adaptive_resident": {
+      "binary_version": 70,
+      "local_bytes_per_thread": 256,
+      "max_threads": 896,
+      "registers_per_thread": 66,
+      "scratch_bound_per_block": 33028,
+      "shared_bytes": 16644,
+      "threads": 64
+    },
+    "adaptive_resident_small": {
+      "binary_version": 70,
+      "local_bytes_per_thread": 0,
+      "max_threads": 512,
+      "registers_per_thread": 109,
+      "scratch_bound_per_block": 772,
+      "shared_bytes": 772,
+      "threads": 32
+    },
+    "adaptive_score": {
+      "binary_version": 70,
+      "local_bytes_per_thread": 256,
+      "max_threads": 1024,
+      "registers_per_thread": 55,
+      "scratch_bound_per_block": 33028,
+      "shared_bytes": 16644,
+      "threads": 64
+    },
+    "adaptive_score_small": {
+      "binary_version": 70,
+      "local_bytes_per_thread": 0,
+      "max_threads": 640,
+      "registers_per_thread": 93,
+      "scratch_bound_per_block": 772,
+      "shared_bytes": 772,
+      "threads": 32
+    }
+  },
+  "revision": "HW-R2",
+  "slice": "18",
+  "task": "A02"
+}

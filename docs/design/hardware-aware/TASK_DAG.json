@@ -26,13 +26,12 @@
   "next_execution": {
     "stage": "A_physical_qualification",
     "priority": [
-      "A02",
       "A03",
       "A04",
       "A05",
       "I01"
     ],
-    "instruction": "Run guarded actual A02 small-score ABBA and separate stages, A03 fixed/BatchMotion warp and narrow prediction, A04 fixed Wiener/SGR, then A05 chain and combination after A02-A04 qualification. S09 existing-algorithm physical scope passed; no default promotion without workload-specific evidence. I02/I03 downstream."
+    "instruction": "A02 physical scoped passed. Next actual existing fixed motion/BatchMotion warp and narrow prediction isolated ABBA, exact parity and loaded kernel attributes; then A04 filters, A05 chain/combined and I01. Preserve all reference algorithms and defaults; no occupancy or stable overall speed claim from single synthetic ABBA."
   },
   "tasks": [
     {
@@ -178,12 +177,12 @@
         "S09"
       ],
       "environment": "offline_then_v100",
-      "status": "in_progress",
+      "status": "completed",
       "inherited": "HW06 pending; reuse generic inverse and compact kernels",
       "acceptance": "TX16/TX32 sparse integer transform, layout/Warp/ISA specialization as justified; exact error/recon/SSE parity, resource inspection, physical cost evidence.",
       "host_acceptance": "passed_scoped",
-      "physical_acceptance": "pending",
-      "progress": "TX16/TX32 exact sparse single-warp variants integrated in compact/frontier/resident; 1840 shared host arithmetic cases including 171 exact errors, full codec/dual decoder parity, 9295/9799 AC on specialized path; 16644->772 B PTX static shared, 64->32 threads, no new submissions/transfer. Physical resource/cost evidence pending."
+      "physical_acceptance": "passed_scoped",
+      "progress": "Actual V100 same-cubin ABBA and separate stage pair, exact archived ledger/IVF/recon and pinned dual decoders, 9295/9799 AC specialized (TX16 6629, TX32 2666). 1840 physical compact arithmetic cases, 1669 exact recon/SSE and 171 exact arithmetic error identities, generic and small vs CPU. Loaded shared 16644->772 B, local 256->0 B/thread, registers increase; 64->32 threads. GPU event interval 234.12->187.64 ms, wall median 2673.13->2638.06 ms, ranges overlap, no default promotion. Generic fallback retains session bound."
     },
     {
       "id": "A03",
@@ -268,5 +267,5 @@
       "acceptance": "Usable FFmpeg integration, resource and failure behavior, actual end-to-end delivery evidence and cumulative acceptance."
     }
   ],
-  "latest_receipt": "research/g06i/results/hw-r2-slice17.json"
+  "latest_receipt": "research/g06i/results/hw-r2-slice18.json"
 }

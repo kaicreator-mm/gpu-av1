@@ -172,3 +172,7 @@ Restored truncated slice15 runner by normal Git commit 6efa95c; exact checkout/d
 ## HW-R2 slice 17: S09 physical scoped completion
 
 Four remaining eligible instrumented pairs passed (root, child, resource, operations). Existing fixed motion radius16 and half-pel BatchMotion radius32 actual 4-frame I/P/I/P CPU/GPU exact ledger, IVF (6421/6658 B), recon and fresh dual decoders, each four published epochs and two consumed source/LAST pairs; four prediction/propose/recon chunks and 105 fractional blocks. Cumulative 36 actual physical codec runs, six ABBA and five instrumented groups. S04/S08/S09 physical scoped pass. S09 host and physical complete, actual A qualification allowed. No default promotion, new A algorithms disabled in S09. Evidence: research/g06i/results/hw-r2-slice17.json. Next A02, A03, A04, A05, I01.
+
+## HW-R2 slice 18: A02 physical scoped pass
+
+Actual V100 same-cubin A02 ABBA and separate stage pair, exact archived ledger/IVF/reconstruction and pinned dual decoders, 9295/9799 specialized AC. Physical compact math 1840 cases (1669 exact recon/SSE, 171 exact arithmetic failure identities), generic and small vs independent CPU. Loaded shared 16644 -> 772 B, local 256 -> 0 B/thread, higher registers, 64 -> 32 threads. Device event interval 234.12 -> 187.64 ms; wall median 2673.13 -> 2638.06 ms with overlapping samples. No default promotion; whole-session cap unchanged due to generic fallback. Evidence: research/g06i/results/hw-r2-slice18.json. A02 complete scoped; next A03 physical, then A04/A05/I01.

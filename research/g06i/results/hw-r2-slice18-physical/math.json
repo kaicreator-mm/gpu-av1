@@ -1,0 +1,115 @@
+{
+  "after": {
+    "compute_apps": [],
+    "memory_used_mib": 3,
+    "name": "Tesla V100-SXM2-16GB",
+    "utilization_percent": 21
+  },
+  "attributes": {
+    "adaptive_frontier": {
+      "binary_version": 70,
+      "local_bytes_per_thread": 256,
+      "max_threads": 896,
+      "registers_per_thread": 66,
+      "scratch_bound_per_block": 33028,
+      "shared_bytes": 16644,
+      "threads": 64
+    },
+    "adaptive_frontier_small": {
+      "binary_version": 70,
+      "local_bytes_per_thread": 0,
+      "max_threads": 512,
+      "registers_per_thread": 100,
+      "scratch_bound_per_block": 772,
+      "shared_bytes": 772,
+      "threads": 32
+    },
+    "adaptive_resident": {
+      "binary_version": 70,
+      "local_bytes_per_thread": 256,
+      "max_threads": 896,
+      "registers_per_thread": 66,
+      "scratch_bound_per_block": 33028,
+      "shared_bytes": 16644,
+      "threads": 64
+    },
+    "adaptive_resident_small": {
+      "binary_version": 70,
+      "local_bytes_per_thread": 0,
+      "max_threads": 512,
+      "registers_per_thread": 109,
+      "scratch_bound_per_block": 772,
+      "shared_bytes": 772,
+      "threads": 32
+    },
+    "adaptive_score": {
+      "binary_version": 70,
+      "local_bytes_per_thread": 256,
+      "max_threads": 1024,
+      "registers_per_thread": 55,
+      "scratch_bound_per_block": 33028,
+      "shared_bytes": 16644,
+      "threads": 64
+    },
+    "adaptive_score_small": {
+      "binary_version": 70,
+      "local_bytes_per_thread": 0,
+      "max_threads": 640,
+      "registers_per_thread": 93,
+      "scratch_bound_per_block": 772,
+      "shared_bytes": 772,
+      "threads": 32
+    }
+  },
+  "before": {
+    "compute_apps": [],
+    "memory_used_mib": 0,
+    "name": "Tesla V100-SXM2-16GB",
+    "utilization_percent": 0
+  },
+  "cleanup_errors": [],
+  "context_destroyed": true,
+  "counts": {
+    "16": {
+      "error": 116,
+      "ok": 804
+    },
+    "32": {
+      "error": 55,
+      "ok": 865
+    }
+  },
+  "cubin_sha256": "8c97c4b46f00a2ad16509f013891466133be6b0fbdf1541521f2a72a9b0ca6c2",
+  "launches": 3680,
+  "physical_cuda": true,
+  "profile": {
+    "async_engines": 2,
+    "capabilities": [
+      "sm70"
+    ],
+    "compute_capability": [
+      7,
+      0
+    ],
+    "l2_bytes": 6291456,
+    "max_threads_per_block": 1024,
+    "max_threads_per_sm": 2048,
+    "physical": true,
+    "schema": "hw-r2.cuda.v1",
+    "shared_bytes_per_block": 49152,
+    "sm_count": 80,
+    "source": "driver_attributes",
+    "warp_size": 32
+  },
+  "scope": {
+    "cgroup": "/user.slice/user-1000.slice/user@1000.service/app.slice/run-p1386578-i1399594.service",
+    "memory_max": 2147483648,
+    "memory_swap_max": 0
+  },
+  "scratch_peak_bound": 36184,
+  "script_sha256": "3f52cee28e1303f2219c52a6823ea8d1615f2b47923acffcc82b52a4d3a299a2",
+  "source": {
+    "head": "b30d2fe22159a3114870d08573077bebdbbb396a",
+    "tree": "2a03068f35ce99ff8a3ff334b8e8e8aa06e9a9bd"
+  }
+}
