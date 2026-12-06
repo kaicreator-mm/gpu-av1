@@ -1,0 +1,195 @@
+{
+  "affected_regression_units": 151,
+  "artifacts": {
+    "motion-16.ivf": "782de3f2c1894938c408d71ad42360e74554a8c343dcff6c83d64ae6f7ecd31e",
+    "motion-32.ivf": "e59b6a316131c2197fba46a47ed6d66ca93595b68dfc503454ee34fbc39249e3",
+    "report.json": "08eae9fd8e54ac5cb8658f610abb9285b265ac504a0944f40f8fb89dbfaf9581"
+  },
+  "base": "cec1cc0a219396e3087c0fa08d7d8ed19307f461",
+  "codec": {
+    "bytes_by_radius": {
+      "16": 6421,
+      "32": 6681
+    },
+    "dual_decoder_exact": true,
+    "frames": 4,
+    "geometry": [
+      640,
+      384
+    ],
+    "keys": [
+      0,
+      2
+    ],
+    "qindex": 176,
+    "radii": [
+      16,
+      32
+    ],
+    "runs": [
+      {
+        "ivf_sha256": "782de3f2c1894938c408d71ad42360e74554a8c343dcff6c83d64ae6f7ecd31e",
+        "ledger_sha256": "59634acc3ec6b0a2a5fd109c77058a1db761d3ea0a8290251122a74b70828fbe",
+        "mode": "cpu",
+        "radius": 16,
+        "recon_sha256": "8df36151043c265ccf0381d5719a6e0a698f991b38904937e396c130544ce33d"
+      },
+      {
+        "ivf_sha256": "782de3f2c1894938c408d71ad42360e74554a8c343dcff6c83d64ae6f7ecd31e",
+        "ledger_sha256": "59634acc3ec6b0a2a5fd109c77058a1db761d3ea0a8290251122a74b70828fbe",
+        "mode": "warp",
+        "radius": 16,
+        "recon_sha256": "8df36151043c265ccf0381d5719a6e0a698f991b38904937e396c130544ce33d"
+      },
+      {
+        "ivf_sha256": "e59b6a316131c2197fba46a47ed6d66ca93595b68dfc503454ee34fbc39249e3",
+        "ledger_sha256": "3a734a46828c2dbee5fdaa01ab55fef975bbb0fd2ea7bfb8bc153baf3351574b",
+        "mode": "cpu",
+        "radius": 32,
+        "recon_sha256": "05b272867420bdcc641dffd7c45c0b4dae4de1300ba64091f23cf6fdc1f73eb3"
+      },
+      {
+        "ivf_sha256": "e59b6a316131c2197fba46a47ed6d66ca93595b68dfc503454ee34fbc39249e3",
+        "ledger_sha256": "3a734a46828c2dbee5fdaa01ab55fef975bbb0fd2ea7bfb8bc153baf3351574b",
+        "mode": "warp",
+        "radius": 32,
+        "recon_sha256": "05b272867420bdcc641dffd7c45c0b4dae4de1300ba64091f23cf6fdc1f73eb3"
+      }
+    ]
+  },
+  "cumulative_units": 201,
+  "jobs": {
+    "compile": "job_01M95H3AGC00JR0P5XH3Q5TB7W",
+    "initial_build": "job_01M95H2K5G00DZYG334FZZXPFW",
+    "regression_a": "job_01M95H7C2600BGWE4C6E9EH0TP",
+    "regression_b": "job_01M95H7QGR0009ERPRRA8Q31TG",
+    "resource_inspection": "job_01M95HA7HM00SEVRBK3M64YWRX",
+    "units_smoke": "job_01M95H59X100WJCM7T7K1C2Y22"
+  },
+  "limits": [
+    "Host arithmetic comparator does not execute actual Warp shuffle/barriers or physical CUDA memory transactions. PTX declarations and static instruction sites do not establish ptxas resources or throughput.",
+    "Motion uses exact SSE, not SAD. DP4A not implemented; no claimed packed-byte instruction benefit. Existing fixed-motion GPU and BatchMotion paths consume these variants; adaptive partition motion remains CPU.",
+    "Fractional prediction uses original rounding/taps and short intermediate, tests shared math for all phases; managed BatchMotion protocol exercises actual host prediction comparator and resident pointer lifetime, not full CUDA residual arithmetic or full fractional GPU codec.",
+    "The two opt-in flags preserve existing defaults and existing hardware/ownership guards; no performance/default promotion. Physical qualification requires S09 physical pass first.",
+    "Initial compile failed due to source concatenation newline syntax; corrected before successful final 21-entry compile and tests."
+  ],
+  "math": {
+    "boundary_positions": 2,
+    "phases": 256,
+    "prediction_cases": 1024,
+    "prediction_reference": "existing shared interpolation math",
+    "prediction_sizes": [
+      32,
+      64
+    ],
+    "search_cases": 8,
+    "search_geometry": [
+      192,
+      256
+    ],
+    "search_reference": "independent existing top2.cpp search_top2/search_hier32",
+    "shared_host_device_source": true
+  },
+  "native_compile": true,
+  "new_units": 4,
+  "physical_cuda": false,
+  "ptx": {
+    "arch": "sm70",
+    "bytes": 1621416,
+    "entries": 21,
+    "resources": {
+      "coarse32": {
+        "barrier_instructions": 8,
+        "shared": [
+          ".shared .align 4 .b8 _ZZ8coarse32E4sums[512];"
+        ],
+        "shuffle_instructions": 0
+      },
+      "coarse32_warp": {
+        "barrier_instructions": 1,
+        "shared": [],
+        "shared_module_decl_bytes": 16,
+        "shuffle_instructions": 5
+      },
+      "coarse_reduce32": {
+        "barrier_instructions": 0,
+        "shared": [],
+        "shuffle_instructions": 0
+      },
+      "coarse_reduce32_warp": {
+        "barrier_instructions": 0,
+        "shared": [],
+        "shuffle_instructions": 15
+      },
+      "fine32": {
+        "barrier_instructions": 10,
+        "shared": [
+          ".shared .align 4 .b8 _ZZ6fine32E4sums[512];",
+          ".shared .align 4 .u32 _ZZ6fine32E2bx;",
+          ".shared .align 4 .u32 _ZZ6fine32E2by;",
+          ".shared .align 4 .u32 _ZZ6fine32E4best;"
+        ],
+        "shuffle_instructions": 0
+      },
+      "fine32_warp": {
+        "barrier_instructions": 1,
+        "shared": [
+          ".shared .align 8 .b8 _ZZ11fine32_warpE4keys[32];"
+        ],
+        "shuffle_instructions": 5
+      },
+      "predict_fractional": {
+        "barrier_instructions": 1,
+        "shared": [
+          ".shared .align 4 .b8 _ZZ18predict_fractionalE3tmp[18176];"
+        ],
+        "shuffle_instructions": 0
+      },
+      "predict_fractional_small": {
+        "barrier_instructions": 10,
+        "shared": [
+          ".shared .align 2 .b8 _ZZ24predict_fractional_smallE3tmp[9088];"
+        ],
+        "shuffle_instructions": 0
+      },
+      "reduce": {
+        "barrier_instructions": 0,
+        "shared": [],
+        "shuffle_instructions": 0
+      },
+      "reduce_warp": {
+        "barrier_instructions": 0,
+        "shared": [],
+        "shuffle_instructions": 15
+      },
+      "score": {
+        "barrier_instructions": 8,
+        "shared": [
+          ".shared .align 4 .b8 _ZZ5scoreE4sums[512];"
+        ],
+        "shuffle_instructions": 0
+      },
+      "score_warp": {
+        "barrier_instructions": 1,
+        "shared": [],
+        "shared_module_decl_bytes": 16,
+        "shuffle_instructions": 5
+      }
+    },
+    "sha256": "a6e751dd1a68d308e76e2d2b27790c26278d09f80b2d8b769a71f85d3b74752f"
+  },
+  "revision": "HW-R2",
+  "scope": "A03 offline exact all-plane motion SSE/warp reduction and parallel candidate ranking; narrow fractional interpolation intermediates; existing resident motion/batch integration",
+  "slice": "12",
+  "source_sha256": {
+    "research/g06h/h01/motion_warp.h": "32e8178cf504fef7db3dea9c014f4ad81df1613e4c0a1c8b70b089d3aea11881",
+    "research/g06h/h01/resident_motion.py": "7a20b71acc6d7144ceb5456a3ea2e7438aae217be3b941f8c9c143915b63a002",
+    "research/g06i/batch/fractional_small.h": "59ffbc83887938f6d8881d4c0a6668fb8d99251c99881280fb4f947e748683e0",
+    "research/g06i/batch/motion_special_host.cpp": "31d1866459822e16a45018ecbd7bc9f61493f5a83c3b941658be51e04f40aa56",
+    "research/g06i/batch_provider.py": "e958aba3de0878e9bd56588517e510f813672cb5e592a18ed2957259e187c5a1",
+    "research/g06i/compile_ptx.py": "ed225ee9b4a1467ed067334c81273bd7ea212470fe5541588475a2f6eb7f66e1",
+    "research/g06i/encode_cli.py": "e6ab949f0d2084245bc188fde24faa4710ffd72db596a0b470e37685e2cf1086",
+    "research/g06i/test_motion_special.py": "56a7ffd1564f835b75f1e8f74469e87849077a5c1f3c624a2498b6df4e0ff4ea"
+  },
+  "syntax": true
+}

@@ -19,8 +19,8 @@ def bounded_gpu():
     return scope
 def cuda_source(batch=False):
     r=HERE.parent
-    source=(r/"g06h/h01/search.cu").read_bytes()
-    if batch:source=b"\n".join(((r/"g06e/inverse.cu").read_bytes(),source,(r/"g06g/native/subpel_math.h").read_bytes(),(HERE/"batch/fractional.cu").read_bytes(),(HERE/"batch/residual.cu").read_bytes(),(HERE/"batch/adaptive_score.cu").read_bytes(),(HERE/"batch/sparse_score.h").read_bytes()))
+    source=b"\n".join(((r/"g06h/h01/search.cu").read_bytes(),(r/"g06h/h01/motion_warp.h").read_bytes()))
+    if batch:source=b"\n".join(((r/"g06e/inverse.cu").read_bytes(),source,(r/"g06g/native/subpel_math.h").read_bytes(),(HERE/"batch/fractional.cu").read_bytes(),(HERE/"batch/fractional_small.h").read_bytes(),(HERE/"batch/residual.cu").read_bytes(),(HERE/"batch/adaptive_score.cu").read_bytes(),(HERE/"batch/sparse_score.h").read_bytes()))
     return source
 def build(d,gpu=False,batch=False):
     r=HERE.parent;d.mkdir(parents=True,exist_ok=False)

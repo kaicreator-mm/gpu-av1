@@ -1,7 +1,7 @@
 """Frame-independent candidate analysis on resident CUDA, ordered CPU entropy.
 Batches 32 SB, no speculative reference generation or context-dependent RD.
 """
-import struct,ctypes as C,time
+import struct,ctypes as C,time,os
 from resident_motion import ResidentMotion
 from driver import I,F,D
 import mv_contract as mv
@@ -38,8 +38,14 @@ class BatchMotion(ResidentMotion):
             b=b"".join(bytes(native.basis[n][0]) for n in (64,32))
             norm=b"".join(bytes(native.basis[n][1]) for n in (64,32))
             sizes=[len(t),len(b),len(norm),self.lanes*3*RS]
+            flag=os.environ.get("GPU_AV1_EXPERIMENTAL_PRED_SMALL","0")
+            need(flag in ("0","1") and (flag=="0" or half),"small prediction requires half")
+            self.small_prediction=flag=="1"
             if half:
-                self.prediction_kernel=d.function("predict_fractional")
+                if self.small_prediction:
+                    profile=d.hardware_profile
+                    need("sm70" in profile["capabilities"] and profile["max_threads_per_block"]>=128,"small prediction capability")
+                self.prediction_kernel=d.function("predict_fractional_small" if self.small_prediction else "predict_fractional")
                 sizes.extend([self.sb*8,self.lanes*PRED_STRIDE])
             scratch=max(d.scratch_bound(self.propose,self.lanes,128),
                         d.scratch_bound(self.reconstruct,2*self.lanes,64),self.scratch)
@@ -144,4 +150,5 @@ class BatchMotion(ResidentMotion):
             primary=RuntimeError("unconsumed residual batch")
         result=super().close(primary)
         result["residual"]=self.residual_metrics
+        result["prediction_variant"]="small" if self.small_prediction else "reference"
         return result

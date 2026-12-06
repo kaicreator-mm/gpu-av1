@@ -148,3 +148,7 @@ A01 host scoped pass: exact AVX2 sequential AC projection and fused anchor consu
 ## HW-R2 slice 11: A02 offline sparse inverse specialization
 
 A02 host scoped PASS: TX16/TX32 compact/frontier/resident single-warp exact variants; 1840 shared arithmetic comparisons (171 exact errors), complete codec/dual decoder parity; 9295/9799 AC specialized and 2502 launches unchanged. PTX static shared 16644 -> 772 B, local array 256 -> 128 B; no actual occupancy or performance claim. Mixed TX64 batches retain generic reference. Evidence: research/g06i/results/hw-r2-slice11.json. A02 physical pending, S09 physical gate unchanged. Next A03 offline.
+
+## HW-R2 slice 12: A03 offline motion and prediction specialization
+
+A03 host scoped PASS: exact existing SSE/lexicographic search, warp reduction, parallel fine candidates and narrow fractional prediction with zero-phase fast path. Eight full-frame search comparisons and 1024 interpolation comparisons; 4-frame radius16/32 CPU vs host-emulated exact codec and fresh dual decoders. PTX score shared 512 -> 16 B; prediction 18176 -> 9088 B. Managed resident BatchMotion prediction protocol tested, no physical CUDA/throughput claim, adaptive partition motion remains CPU. Evidence: research/g06i/results/hw-r2-slice12.json. A03 physical pending, S09 physical unchanged. Next A04.

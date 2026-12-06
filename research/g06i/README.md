@@ -986,3 +986,37 @@ A02 host scoped implementation passed, physical qualification pending.
 After S09 physical passes, idle-V100 same-cubin ABBA:
 physical_frontier_check.py /path/fresh --small (syntax checked only).
 No V100 access or default promotion.
+
+#### HW-R2 slice 12: A03 exact motion Warp and narrow prediction
+
+GPU_AV1_EXPERIMENTAL_MOTION_WARP=1 selects existing all-plane SSE
+search with warp reduction, 32-thread lexicographic candidate
+selection and four-warp fine32 search. Same 17x17 coarse positions,
+fine positions, boundary handling, zero/nonzero distinction and
+tie key (SSE, Manhattan distance, dy, dx). Requires SM70 and 32-lane
+warp. 128 threads for score/fine, 32 for reduce. No DP4A or SAD
+replacement. Existing reference defaults retained. GPU_AV1_EXPERIMENTAL_PRED_SMALL=1
+selects the same fractional interpolation with int16 horizontal
+intermediate and identity-phase shortcuts in half-pel BatchMotion.
+The signed intermediate is bounded by 8160; vertical accumulation
+fits int32. Original taps, two rounding stages and clipping retained.
+Existing resident source/LAST buffers and chunk protocol unchanged.
+
+    g++ -std=c++17 -O3 -Wall -Wextra -Werror -fPIC -shared research/g06i/batch/motion_special_host.cpp -o /path/special.so
+    taskset -c 0 python3 research/g06i/test_motion_special.py --native /path/native.so --special /path/special.so --motion /path/motion.so
+    taskset -c 0 python3 research/g06i/test_motion_special.py --native /path/native.so --special /path/special.so --motion /path/motion.so --out /path/fresh --bin-dir /path/pinned-decoders
+
+Eight full-frame 192x256 search comparisons with independent existing
+top2/hier32 CPU reference, including equal/extreme/random pixel pairs.
+1024 interpolation comparisons across 32/64 sizes, all 256 phases
+and two boundary positions. Managed BatchMotion prediction protocol
+uses actual shared host math, not CUDA residual arithmetic. Four-frame
+640x384 Q176 I/P/I/P fixed motion CPU vs shared-math host-emulated
+GPU radius16/32 exact ledger/IVF/recon and fresh dual decoders:
+6421/6681 B, 4/6 launch requests, two consumed reference pairs.
+SM70 PTX 21 entries; score shared 512 -> 16 B, fine 524 -> 32 B,
+prediction 18176 -> 9088 B. Static resources are not measured GPU
+performance. Four new and 151 regression tests. No V100 access,
+no default promotion, no full fractional physical codec evidence.
+Adaptive partition motion remains CPU. A03 host scoped pass,
+physical pending; next A04.

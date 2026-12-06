@@ -3,7 +3,7 @@ Only a completed search returns bytes; any failure poisons the session.
 The caller must hold the encoded stream until successful context teardown.
 """
 import ctypes as C
-import time
+import time,os
 from driver import Device,I,F,failure_receipt
 
 class ResidentMotion:
@@ -21,9 +21,16 @@ class ResidentMotion:
         t=time.perf_counter()
         try:
             self.d=Device(cubin);d=self.d
-            self.stream=d.stream();self.score=d.function("coarse32" if radius==32 else "score");self.reduce=d.function("coarse_reduce32" if radius==32 else "reduce")
-            self.fine=d.function("fine32") if radius==32 else None
-            self.scratch=max(d.scratch_bound(self.score,self.grid,128),d.scratch_bound(self.reduce,self.sb,1))
+            flag=os.environ.get("GPU_AV1_EXPERIMENTAL_MOTION_WARP","0")
+            if flag not in ("0","1"):raise ValueError("motion warp flag")
+            self.warp_motion=flag=="1";suffix="_warp" if self.warp_motion else ""
+            if self.warp_motion:
+                profile=d.hardware_profile
+                if "sm70" not in profile["capabilities"] or profile["max_threads_per_block"]<128 or profile.get("warp_size")!=32:raise RuntimeError("motion warp capability")
+            self.reduce_block=32 if self.warp_motion else 1
+            self.stream=d.stream();self.score=d.function(("coarse32" if radius==32 else "score")+suffix);self.reduce=d.function(("coarse_reduce32" if radius==32 else "reduce")+suffix)
+            self.fine=d.function("fine32"+suffix) if radius==32 else None
+            self.scratch=max(d.scratch_bound(self.score,self.grid,128),d.scratch_bound(self.reduce,self.sb,self.reduce_block))
             if self.fine:self.scratch=max(self.scratch,d.scratch_bound(self.fine,self.sb,128))
             d.guard_scratch(self.scratch,sum(self.sizes))
             self.ps=d.reserve(self.sizes);self.events=[d.event() for _ in range(3)]
@@ -78,7 +85,7 @@ class ResidentMotion:
             d.record(e[0],self.stream)
             d.invoke(self.score,self.grid,128,[ps[0],ps[1],ps[2],I(self.w),I(self.h),I(self.radius)],self.stream)
             d.record(e[1],self.stream)
-            d.invoke(self.reduce,self.sb,1,[ps[2],ps[3],I(self.radius)],self.stream)
+            d.invoke(self.reduce,self.sb,self.reduce_block,[ps[2],ps[3],I(self.radius)],self.stream)
             if self.fine:d.invoke(self.fine,self.sb,128,[ps[0],ps[1],ps[3],I(self.w),I(self.h)],self.stream)
             d.record(e[2],self.stream);d.event_sync(e[2])
             wait=(time.perf_counter()-u)*1000
@@ -112,7 +119,7 @@ class ResidentMotion:
             if d is None and hasattr(primary,"failure_receipt"):raise primary
             raise failure_receipt(primary,"resident_motion",errors,quarantined=d is not None and not d.context_destroyed)
         if errors or self.failed:raise RuntimeError("motion session failed: "+repr(errors))
-        return dict(open_ms=self.open_ms,close_ms=(time.perf_counter()-t)*1000,
+        return dict(motion_variant="warp" if self.warp_motion else "reference",open_ms=self.open_ms,close_ms=(time.perf_counter()-t)*1000,
             batches=self.metrics,device_bytes=sum(self.sizes),scratch_bytes=self.scratch,
             device_plus_scratch=sum(self.sizes)+self.scratch,pinned_bytes=0,
             launches=d.launches,context_destroyed=d.context_destroyed,cleanup_errors=errors,
