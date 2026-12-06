@@ -24,12 +24,13 @@
     "A_physical_qualification": "allowed"
   },
   "next_execution": {
-    "stage": "A_physical_qualification",
+    "stage": "integration",
     "priority": [
-      "A05",
-      "I01"
+      "I01",
+      "I02",
+      "I03"
     ],
-    "instruction": "A04 scoped physical passed. Next fixed Wiener/SGR chain and combined isolated ABBA/stages; use actual scratch-bound invariant checker, then I01. Preserve defaults."
+    "instruction": "A05 physical scoped passed. I01 same-host A01 projection comparison and workload-specific integrated tuning, then real video/native1080p and FFmpeg. Preserve defaults; no aggregation across different configurations."
   },
   "tasks": [
     {
@@ -219,12 +220,12 @@
         "A04"
       ],
       "environment": "offline_then_v100",
-      "status": "in_progress",
+      "status": "completed",
       "inherited": "Reuse prior fused native anchor and compact score evidence",
       "acceptance": "Fuse eligible candidate evaluation and intermediate reuse with S scheduler; exact or separate strategy qualification, whole critical-path cost.",
       "host_acceptance": "passed_scoped",
-      "physical_acceptance": "pending",
-      "progress": "Fixed filter resident chain reuses 3 owned frame buffers; exact pre-CDEF and final publication identities, stage-only waits, 6 avoided full frame uploads/2211840 B per two-frame run, Wiener waits 62->6 and SGR 36->6. Existing AVX2 projection + small SM70 score + resident filter chain exact full codec/dual decoders; 9280 specialized AC. Existing A02/A03/A04 candidate math reused; physical critical-path cost and qualification pending."
+      "physical_acceptance": "passed_scoped",
+      "progress": "18 actual V100 encodes, fixed Wiener/SGR chain and combined ABBA/stages, exact archived ledger/IVF/recon, dual decoders. Six avoided uploads/2211840 B, waits 62/36->6, session bound 17392748 B unchanged vs independent GPU filters. Wall -0.57%/-1.02%/combined -4.27%; no default promotion."
     },
     {
       "id": "I01",
@@ -240,7 +241,7 @@
       "status": "pending",
       "inherited": "Historical timing baselines retained",
       "acceptance": "Physical S09 pass and A qualification, same-host stage/ABBA and workload-specific cost selection; bounded resources and exact/strategy contracts.",
-      "progress": "Offline integration_cost_evidence.py implemented and exercised on 21 hash-verified physical comparisons (13 ABBA, 8 separate instrumented), exact source/cubin, flags, workload, output, bounded resources and retirement. Five unit tests including mutation, tamper and missing-case rejection. Inventory only; A05, A01 physical comparison and actual integrated workload tuning pending. No default promotion."
+      "progress": "Offline inventory extended to A05: 27 actual groups, 16 ABBA and 11 instrumented. Pending A01 same-host comparison and integrated workload-specific tuning."
     },
     {
       "id": "I02",
@@ -265,5 +266,5 @@
       "acceptance": "Usable FFmpeg integration, resource and failure behavior, actual end-to-end delivery evidence and cumulative acceptance."
     }
   ],
-  "latest_receipt": "research/g06i/results/hw-r2-slice22.json"
+  "latest_receipt": "research/g06i/results/hw-r2-slice23.json"
 }

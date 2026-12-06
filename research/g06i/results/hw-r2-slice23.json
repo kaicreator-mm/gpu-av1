@@ -1,0 +1,537 @@
+{
+  "actual_encodes": 18,
+  "artifacts": {
+    "hw-r2-slice23-physical/combined-abba/SHA256SUMS": "a35933c86c0061a5157f0999bfdbee1160554042f6b7f008c135f8a63f045c43",
+    "hw-r2-slice23-physical/combined-abba/output.ivf": "6a97bc602cad127af377971b7927a054bd1b276a5ad700339305698c3dd7d6f2",
+    "hw-r2-slice23-physical/combined-abba/report.json": "9bb699252c30bdae990aa21127cb40c3c551c7d93e0372aaac9de2524694ff2c",
+    "hw-r2-slice23-physical/combined-stages/SHA256SUMS": "35081088d1bff1e4f789bd194bc61bc0613834d5a4ce61db55c06d4223723d5b",
+    "hw-r2-slice23-physical/combined-stages/output.ivf": "6a97bc602cad127af377971b7927a054bd1b276a5ad700339305698c3dd7d6f2",
+    "hw-r2-slice23-physical/combined-stages/report.json": "52d8e1d164540a8622266eda8bbbc0bab2f77f2906daf34f0725000bbb7d8eb6",
+    "hw-r2-slice23-physical/sgr-chain-abba/SHA256SUMS": "fb44491a158b57ba787846946908b77bcc3bf6804860855d4c0a811c07d5d2cc",
+    "hw-r2-slice23-physical/sgr-chain-abba/output.ivf": "651b87fc6284a1c76e360c0b60cd02975b30804c4f758bff907ecdd2d5ac2d33",
+    "hw-r2-slice23-physical/sgr-chain-abba/report.json": "e695b55a4bbfb3db4d8d00309ad9a8d42667013fd2564aca522691875f9ba5f4",
+    "hw-r2-slice23-physical/sgr-chain-stages/SHA256SUMS": "b7b09764212108332fe136285818be05b9d4e9020c8eaa5b471bd371d09c7758",
+    "hw-r2-slice23-physical/sgr-chain-stages/output.ivf": "651b87fc6284a1c76e360c0b60cd02975b30804c4f758bff907ecdd2d5ac2d33",
+    "hw-r2-slice23-physical/sgr-chain-stages/report.json": "2105c8eb62cb5bf5f0ce93b78d33ff94839fa07440cfc1d38a706a51e67ad60e",
+    "hw-r2-slice23-physical/wiener-chain-abba/SHA256SUMS": "80782767b828c2017a3b3072393e3a1a7f13b14edf787e76ccbc8523f4c3d28f",
+    "hw-r2-slice23-physical/wiener-chain-abba/output.ivf": "6a97bc602cad127af377971b7927a054bd1b276a5ad700339305698c3dd7d6f2",
+    "hw-r2-slice23-physical/wiener-chain-abba/report.json": "85eda7e68853d3c126d087a1072c165aeae339f91b31796bc653693ddc0689c4",
+    "hw-r2-slice23-physical/wiener-chain-stages/SHA256SUMS": "979c3ed8feabccda32e105946b78700f2d42da99cbee3e8194120efaa865ed27",
+    "hw-r2-slice23-physical/wiener-chain-stages/output.ivf": "6a97bc602cad127af377971b7927a054bd1b276a5ad700339305698c3dd7d6f2",
+    "hw-r2-slice23-physical/wiener-chain-stages/report.json": "e48aac8b47d06ab340b2aac92847840e4d61584fda65268e969221e2a94f897a"
+  },
+  "cubin_sha256": "8c97c4b46f00a2ad16509f013891466133be6b0fbdf1541521f2a72a9b0ca6c2",
+  "groups": {
+    "combined-abba": {
+      "max_device_plus_scratch": 17392748,
+      "summary": {
+        "both_candidate_runs_faster": true,
+        "kind": "uninstrumented_ABBA",
+        "median_ratio": 1.0446604789302618,
+        "promotion": false,
+        "wall_ms": {
+          "candidate": [
+            2569.7993589856196,
+            2629.995080991648
+          ],
+          "reference": [
+            2718.1523100007325,
+            2713.867440004833
+          ]
+        }
+      },
+      "validation": {
+        "case": "a05-combined",
+        "invariant_counter_parity": true,
+        "phase": "abba",
+        "physical_scratch_budget_checked": true,
+        "promotion": false,
+        "runs": [
+          {
+            "arm": "reference",
+            "filters": null,
+            "wall_ms": 2718.1523100007325
+          },
+          {
+            "arm": "candidate",
+            "filters": {
+              "bytes": 1107012,
+              "calls": {
+                "cdef": 2,
+                "deblock": 2,
+                "restoration": 2
+              },
+              "chain_active": false,
+              "chain_enabled": true,
+              "chain_frames": 2,
+              "download_bytes": 2211840,
+              "launches": 62,
+              "publication_pending": false,
+              "reused_uploads": 6,
+              "saved_upload_bytes": 2211840,
+              "scratch": 15802368,
+              "stage_waits": 6,
+              "upload_bytes": 738984
+            },
+            "wall_ms": 2569.7993589856196
+          },
+          {
+            "arm": "candidate",
+            "filters": {
+              "bytes": 1107012,
+              "calls": {
+                "cdef": 2,
+                "deblock": 2,
+                "restoration": 2
+              },
+              "chain_active": false,
+              "chain_enabled": true,
+              "chain_frames": 2,
+              "download_bytes": 2211840,
+              "launches": 62,
+              "publication_pending": false,
+              "reused_uploads": 6,
+              "saved_upload_bytes": 2211840,
+              "scratch": 15802368,
+              "stage_waits": 6,
+              "upload_bytes": 738984
+            },
+            "wall_ms": 2629.995080991648
+          },
+          {
+            "arm": "reference",
+            "filters": null,
+            "wall_ms": 2713.867440004833
+          }
+        ]
+      }
+    },
+    "combined-stages": {
+      "max_device_plus_scratch": 17392748,
+      "summary": {
+        "kind": "instrumented_only",
+        "promotion": false
+      },
+      "validation": {
+        "case": "a05-combined",
+        "invariant_counter_parity": true,
+        "phase": "stages",
+        "physical_scratch_budget_checked": true,
+        "promotion": false,
+        "runs": [
+          {
+            "arm": "reference",
+            "filters": null,
+            "wall_ms": 2769.058342993958
+          },
+          {
+            "arm": "candidate",
+            "filters": {
+              "bytes": 1107012,
+              "calls": {
+                "cdef": 2,
+                "deblock": 2,
+                "restoration": 2
+              },
+              "chain_active": false,
+              "chain_enabled": true,
+              "chain_frames": 2,
+              "download_bytes": 2211840,
+              "launches": 62,
+              "publication_pending": false,
+              "reused_uploads": 6,
+              "saved_upload_bytes": 2211840,
+              "scratch": 15802368,
+              "stage_waits": 6,
+              "upload_bytes": 738984
+            },
+            "wall_ms": 2622.829797997838
+          }
+        ]
+      }
+    },
+    "sgr-chain-abba": {
+      "max_device_plus_scratch": 17392748,
+      "summary": {
+        "both_candidate_runs_faster": true,
+        "kind": "uninstrumented_ABBA",
+        "median_ratio": 1.0103472827267552,
+        "promotion": false,
+        "wall_ms": {
+          "candidate": [
+            2632.463813992217,
+            2641.9501999916974
+          ],
+          "reference": [
+            2659.0099110035226,
+            2669.9799560010433
+          ]
+        }
+      },
+      "validation": {
+        "case": "a05-sgr-chain",
+        "invariant_counter_parity": true,
+        "phase": "abba",
+        "physical_scratch_budget_checked": true,
+        "promotion": false,
+        "runs": [
+          {
+            "arm": "reference",
+            "filters": {
+              "bytes": 1107012,
+              "calls": {
+                "cdef": 2,
+                "deblock": 2,
+                "restoration": 2
+              },
+              "chain_active": false,
+              "chain_enabled": false,
+              "chain_frames": 0,
+              "download_bytes": 2211840,
+              "launches": 36,
+              "publication_pending": false,
+              "reused_uploads": 0,
+              "saved_upload_bytes": 0,
+              "scratch": 15802368,
+              "stage_waits": 36,
+              "upload_bytes": 2950680
+            },
+            "wall_ms": 2659.0099110035226
+          },
+          {
+            "arm": "candidate",
+            "filters": {
+              "bytes": 1107012,
+              "calls": {
+                "cdef": 2,
+                "deblock": 2,
+                "restoration": 2
+              },
+              "chain_active": false,
+              "chain_enabled": true,
+              "chain_frames": 2,
+              "download_bytes": 2211840,
+              "launches": 36,
+              "publication_pending": false,
+              "reused_uploads": 6,
+              "saved_upload_bytes": 2211840,
+              "scratch": 15802368,
+              "stage_waits": 6,
+              "upload_bytes": 738840
+            },
+            "wall_ms": 2632.463813992217
+          },
+          {
+            "arm": "candidate",
+            "filters": {
+              "bytes": 1107012,
+              "calls": {
+                "cdef": 2,
+                "deblock": 2,
+                "restoration": 2
+              },
+              "chain_active": false,
+              "chain_enabled": true,
+              "chain_frames": 2,
+              "download_bytes": 2211840,
+              "launches": 36,
+              "publication_pending": false,
+              "reused_uploads": 6,
+              "saved_upload_bytes": 2211840,
+              "scratch": 15802368,
+              "stage_waits": 6,
+              "upload_bytes": 738840
+            },
+            "wall_ms": 2641.9501999916974
+          },
+          {
+            "arm": "reference",
+            "filters": {
+              "bytes": 1107012,
+              "calls": {
+                "cdef": 2,
+                "deblock": 2,
+                "restoration": 2
+              },
+              "chain_active": false,
+              "chain_enabled": false,
+              "chain_frames": 0,
+              "download_bytes": 2211840,
+              "launches": 36,
+              "publication_pending": false,
+              "reused_uploads": 0,
+              "saved_upload_bytes": 0,
+              "scratch": 15802368,
+              "stage_waits": 36,
+              "upload_bytes": 2950680
+            },
+            "wall_ms": 2669.9799560010433
+          }
+        ]
+      }
+    },
+    "sgr-chain-stages": {
+      "max_device_plus_scratch": 17392748,
+      "summary": {
+        "kind": "instrumented_only",
+        "promotion": false
+      },
+      "validation": {
+        "case": "a05-sgr-chain",
+        "invariant_counter_parity": true,
+        "phase": "stages",
+        "physical_scratch_budget_checked": true,
+        "promotion": false,
+        "runs": [
+          {
+            "arm": "reference",
+            "filters": {
+              "bytes": 1107012,
+              "calls": {
+                "cdef": 2,
+                "deblock": 2,
+                "restoration": 2
+              },
+              "chain_active": false,
+              "chain_enabled": false,
+              "chain_frames": 0,
+              "download_bytes": 2211840,
+              "launches": 36,
+              "publication_pending": false,
+              "reused_uploads": 0,
+              "saved_upload_bytes": 0,
+              "scratch": 15802368,
+              "stage_waits": 36,
+              "upload_bytes": 2950680
+            },
+            "wall_ms": 2716.19865600951
+          },
+          {
+            "arm": "candidate",
+            "filters": {
+              "bytes": 1107012,
+              "calls": {
+                "cdef": 2,
+                "deblock": 2,
+                "restoration": 2
+              },
+              "chain_active": false,
+              "chain_enabled": true,
+              "chain_frames": 2,
+              "download_bytes": 2211840,
+              "launches": 36,
+              "publication_pending": false,
+              "reused_uploads": 6,
+              "saved_upload_bytes": 2211840,
+              "scratch": 15802368,
+              "stage_waits": 6,
+              "upload_bytes": 738840
+            },
+            "wall_ms": 2684.053931996459
+          }
+        ]
+      }
+    },
+    "wiener-chain-abba": {
+      "max_device_plus_scratch": 17392748,
+      "summary": {
+        "both_candidate_runs_faster": false,
+        "kind": "uninstrumented_ABBA",
+        "median_ratio": 1.0057347198947968,
+        "promotion": false,
+        "wall_ms": {
+          "candidate": [
+            2636.9884950108826,
+            2684.3313860008493
+          ],
+          "reference": [
+            2697.0705690036993,
+            2654.7655909962486
+          ]
+        }
+      },
+      "validation": {
+        "case": "a05-wiener-chain",
+        "invariant_counter_parity": true,
+        "phase": "abba",
+        "physical_scratch_budget_checked": true,
+        "promotion": false,
+        "runs": [
+          {
+            "arm": "reference",
+            "filters": {
+              "bytes": 1107012,
+              "calls": {
+                "cdef": 2,
+                "deblock": 2,
+                "restoration": 2
+              },
+              "chain_active": false,
+              "chain_enabled": false,
+              "chain_frames": 0,
+              "download_bytes": 2211840,
+              "launches": 62,
+              "publication_pending": false,
+              "reused_uploads": 0,
+              "saved_upload_bytes": 0,
+              "scratch": 15802368,
+              "stage_waits": 62,
+              "upload_bytes": 2950824
+            },
+            "wall_ms": 2697.0705690036993
+          },
+          {
+            "arm": "candidate",
+            "filters": {
+              "bytes": 1107012,
+              "calls": {
+                "cdef": 2,
+                "deblock": 2,
+                "restoration": 2
+              },
+              "chain_active": false,
+              "chain_enabled": true,
+              "chain_frames": 2,
+              "download_bytes": 2211840,
+              "launches": 62,
+              "publication_pending": false,
+              "reused_uploads": 6,
+              "saved_upload_bytes": 2211840,
+              "scratch": 15802368,
+              "stage_waits": 6,
+              "upload_bytes": 738984
+            },
+            "wall_ms": 2636.9884950108826
+          },
+          {
+            "arm": "candidate",
+            "filters": {
+              "bytes": 1107012,
+              "calls": {
+                "cdef": 2,
+                "deblock": 2,
+                "restoration": 2
+              },
+              "chain_active": false,
+              "chain_enabled": true,
+              "chain_frames": 2,
+              "download_bytes": 2211840,
+              "launches": 62,
+              "publication_pending": false,
+              "reused_uploads": 6,
+              "saved_upload_bytes": 2211840,
+              "scratch": 15802368,
+              "stage_waits": 6,
+              "upload_bytes": 738984
+            },
+            "wall_ms": 2684.3313860008493
+          },
+          {
+            "arm": "reference",
+            "filters": {
+              "bytes": 1107012,
+              "calls": {
+                "cdef": 2,
+                "deblock": 2,
+                "restoration": 2
+              },
+              "chain_active": false,
+              "chain_enabled": false,
+              "chain_frames": 0,
+              "download_bytes": 2211840,
+              "launches": 62,
+              "publication_pending": false,
+              "reused_uploads": 0,
+              "saved_upload_bytes": 0,
+              "scratch": 15802368,
+              "stage_waits": 62,
+              "upload_bytes": 2950824
+            },
+            "wall_ms": 2654.7655909962486
+          }
+        ]
+      }
+    },
+    "wiener-chain-stages": {
+      "max_device_plus_scratch": 17392748,
+      "summary": {
+        "kind": "instrumented_only",
+        "promotion": false
+      },
+      "validation": {
+        "case": "a05-wiener-chain",
+        "invariant_counter_parity": true,
+        "phase": "stages",
+        "physical_scratch_budget_checked": true,
+        "promotion": false,
+        "runs": [
+          {
+            "arm": "reference",
+            "filters": {
+              "bytes": 1107012,
+              "calls": {
+                "cdef": 2,
+                "deblock": 2,
+                "restoration": 2
+              },
+              "chain_active": false,
+              "chain_enabled": false,
+              "chain_frames": 0,
+              "download_bytes": 2211840,
+              "launches": 62,
+              "publication_pending": false,
+              "reused_uploads": 0,
+              "saved_upload_bytes": 0,
+              "scratch": 15802368,
+              "stage_waits": 62,
+              "upload_bytes": 2950824
+            },
+            "wall_ms": 2731.0777620004956
+          },
+          {
+            "arm": "candidate",
+            "filters": {
+              "bytes": 1107012,
+              "calls": {
+                "cdef": 2,
+                "deblock": 2,
+                "restoration": 2
+              },
+              "chain_active": false,
+              "chain_enabled": true,
+              "chain_frames": 2,
+              "download_bytes": 2211840,
+              "launches": 62,
+              "publication_pending": false,
+              "reused_uploads": 6,
+              "saved_upload_bytes": 2211840,
+              "scratch": 15802368,
+              "stage_waits": 6,
+              "upload_bytes": 738984
+            },
+            "wall_ms": 2691.1906370078214
+          }
+        ]
+      }
+    }
+  },
+  "jobs": {
+    "execution": "job_01M95XJ3HR002XZPK7QZDPSG3H",
+    "transfer": "job_01M95XST4200DZE031R2HY9A5Y"
+  },
+  "limits": [
+    "Fixed synthetic two-frame 640x384 Q160; one ABBA and stage pair per configuration; no default promotion.",
+    "Combined comparison changes multiple flags, cannot attribute all benefit to fusion or add isolated gains.",
+    "Host ledger still downloads intermediate outputs; no single fused kernel or device-only reconstruction.",
+    "No new codec code; prior 212 units retained."
+  ],
+  "method": "Qualify exact fused pipeline by output parity, actual upload/wait reductions and resource retirement, then compare complete workload wall time independently. Separate single-flag chain benefit from combined benefit.",
+  "physical_acceptance": "passed_scoped",
+  "physical_cuda": true,
+  "promotion": false,
+  "revision": "HW-R2",
+  "slice": 23,
+  "source_head": "fba4973706aeb1493aabd2802594376f74583986",
+  "source_tree": "daf9d95914837f96ac053d8054661087a5cb8586",
+  "task": "A05"
+}

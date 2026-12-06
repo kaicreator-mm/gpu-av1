@@ -12,7 +12,7 @@ from pathlib import Path
 
 RESULTS = Path(__file__).resolve().parent / 'results'
 CAP = 128 * 1024 * 1024
-SLICES = (16, 17, 18, 20, 21, 22)
+SLICES = (16, 17, 18, 20, 21, 22, 23)
 EXPECTED = {
     16: {'s09-root:abba', 's09-child:abba', 's09-resident:abba', 's09-resource:abba', 's09-operations:abba', 's09-serial:abba', 's09-resident:stages'},
     17: {'s09-child:stages', 's09-operations:stages', 's09-resource:stages', 's09-root:stages'},
@@ -20,6 +20,7 @@ EXPECTED = {
     20: {'fixed16-warp:abba', 'fixed32-warp:abba', 'batch32-warp:abba'},
     21: {'batch32-pred:abba'},
     22: {'a04-wiener:abba', 'a04-wiener:stages', 'a04-sgr:abba', 'a04-sgr:stages'},
+    23: {'a05-wiener-chain:abba', 'a05-wiener-chain:stages', 'a05-sgr-chain:abba', 'a05-sgr-chain:stages', 'a05-combined:abba', 'a05-combined:stages'},
 }
 
 def need(ok, msg):
@@ -118,7 +119,7 @@ def load(root=RESULTS):
             row=comparison(r,parent,rel,h);ident=row['case']+':'+row['phase'];need(ident not in seen,'duplicate comparison');seen.add(ident);out.append(row)
         need(seen==EXPECTED[n],f'slice {n} completeness: {seen}')
     need(len({(x['case'],x['phase']) for x in out})==len(out),'duplicate cross-slice case')
-    return dict(schema='hw-r2.i01.offline-evidence.v1',parent_sha256=pins,observations=sorted(out,key=lambda x:(x['case'],x['phase'])),missing=['a01-projection physical ABBA/stages','a05-wiener-chain ABBA/stages','a05-sgr-chain ABBA/stages','a05-combined ABBA/stages','I01 integrated workload-specific comparison','I02 real video/native1080p'],policy='reference defaults unchanged; no cross-group speed aggregation; stage intervals overlap; single ABBA exploratory',new_physical_runs=0,physical_acceptance=False,promotion=False)
+    return dict(schema='hw-r2.i01.offline-evidence.v1',parent_sha256=pins,observations=sorted(out,key=lambda x:(x['case'],x['phase'])),missing=['a01-projection physical ABBA/stages','I01 integrated workload-specific comparison','I02 real video/native1080p'],policy='reference defaults unchanged; no cross-group speed aggregation; stage intervals overlap; single ABBA exploratory',new_physical_runs=0,physical_acceptance=False,promotion=False)
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',type=Path,required=True);a=p.parse_args();r=load();a.output.write_text(json.dumps(r,sort_keys=True,indent=2)+'\n');print('observations',len(r['observations']));

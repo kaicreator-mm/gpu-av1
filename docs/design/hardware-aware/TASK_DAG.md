@@ -196,3 +196,7 @@ Resumed only remaining batch32-pred ABBA. Four actual V100 encodes, exact archiv
 ## I01 offline evidence preparation (parallel with A05)
 
 Implemented `research/g06i/integration_cost_evidence.py` and five tests; consumed 21 actual archived comparisons from slices 16/17/18/20/21/22 (13 ABBA + 8 instrumented), artifact SHA256 and exact source/cubin/flags/workload, output digests, physical resource bounds and retirement verified. Machine-readable inventory `research/g06i/results/hw-r2-i01-offline-evidence.json`. No cross-group multiplication or summation, overlapping intervals retained, no runtime/default change; A01 physical and A05 and integrated workload-specific comparison remain pending. Five tests and syntax pass; this is preparation not I01 qualification.
+
+## HW-R2 slice 23: A05 physical scoped pass
+
+18 actual V100 encodes across Wiener/SGR fixed chain and combined ABBA/stage pairs; exact ledger/IVF/reconstruction, dual decoders and six receipt checks. Upload savings 2211840 B, waits 62/36 -> 6, unchanged filter session bound 17392748 B. Wall reductions 0.57%/1.02%/4.27% respectively; combined changes multiple flags and is not additive. No default promotion. Receipt `research/g06i/results/hw-r2-slice23.json`. I01 inventory extended; next same-host projection and integrated tuning.

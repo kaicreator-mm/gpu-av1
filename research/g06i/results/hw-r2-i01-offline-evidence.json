@@ -1,9 +1,6 @@
 {
   "missing": [
     "a01-projection physical ABBA/stages",
-    "a05-wiener-chain ABBA/stages",
-    "a05-sgr-chain ABBA/stages",
-    "a05-combined ABBA/stages",
     "I01 integrated workload-specific comparison",
     "I02 real video/native1080p"
   ],
@@ -785,6 +782,876 @@
             "scratch_bound_bytes": 198168,
             "upload_bytes": 5170544,
             "wall_ms": 2763.1050790078007
+          }
+        ]
+      },
+      "source": {
+        "head": "fba4973706aeb1493aabd2802594376f74583986",
+        "tree": "daf9d95914837f96ac053d8054661087a5cb8586"
+      },
+      "wall_reduction_pct": null,
+      "workload": {
+        "frames": 2,
+        "geometry": [
+          640,
+          384
+        ],
+        "keys": [
+          0
+        ],
+        "kind": "adaptive",
+        "qindex": 160,
+        "workload": "wiener"
+      }
+    },
+    {
+      "artifact": "hw-r2-slice23-physical/combined-abba/report.json",
+      "artifact_sha256": "9bb699252c30bdae990aa21127cb40c3c551c7d93e0372aaac9de2524694ff2c",
+      "case": "a05-combined",
+      "cubin_sha256": "8c97c4b46f00a2ad16509f013891466133be6b0fbdf1541521f2a72a9b0ca6c2",
+      "eligible_for_default": false,
+      "flags": {
+        "candidate": {
+          "GPU_AV1_CPU_PROJECTION": "avx2",
+          "GPU_AV1_CPU_WORKERS": "1",
+          "GPU_AV1_EXPERIMENTAL_CHILD_WAVES": "1",
+          "GPU_AV1_EXPERIMENTAL_CODEC_OPERATIONS": "1",
+          "GPU_AV1_EXPERIMENTAL_COMPACT_WAVES": "0",
+          "GPU_AV1_EXPERIMENTAL_CPU_SCHEDULER": "0",
+          "GPU_AV1_EXPERIMENTAL_FILTER_CHAIN": "1",
+          "GPU_AV1_EXPERIMENTAL_FRONTIER": "1",
+          "GPU_AV1_EXPERIMENTAL_LOOP_FILTERS": "1",
+          "GPU_AV1_EXPERIMENTAL_MOTION_WARP": "0",
+          "GPU_AV1_EXPERIMENTAL_PRED_SMALL": "0",
+          "GPU_AV1_EXPERIMENTAL_RESIDENT_SOURCE": "1",
+          "GPU_AV1_EXPERIMENTAL_RESOURCE_POLICY": "1",
+          "GPU_AV1_EXPERIMENTAL_SERIAL": "0",
+          "GPU_AV1_EXPERIMENTAL_SMALL_SCORE": "1",
+          "GPU_AV1_EXPERIMENTAL_SMT": "0",
+          "GPU_AV1_HW_MODE": "reference",
+          "GPU_AV1_PROFILE_STAGES": "0"
+        },
+        "reference": {
+          "GPU_AV1_CPU_PROJECTION": "reference",
+          "GPU_AV1_CPU_WORKERS": "1",
+          "GPU_AV1_EXPERIMENTAL_CHILD_WAVES": "1",
+          "GPU_AV1_EXPERIMENTAL_CODEC_OPERATIONS": "1",
+          "GPU_AV1_EXPERIMENTAL_COMPACT_WAVES": "0",
+          "GPU_AV1_EXPERIMENTAL_CPU_SCHEDULER": "0",
+          "GPU_AV1_EXPERIMENTAL_FILTER_CHAIN": "0",
+          "GPU_AV1_EXPERIMENTAL_FRONTIER": "1",
+          "GPU_AV1_EXPERIMENTAL_LOOP_FILTERS": "0",
+          "GPU_AV1_EXPERIMENTAL_MOTION_WARP": "0",
+          "GPU_AV1_EXPERIMENTAL_PRED_SMALL": "0",
+          "GPU_AV1_EXPERIMENTAL_RESIDENT_SOURCE": "1",
+          "GPU_AV1_EXPERIMENTAL_RESOURCE_POLICY": "1",
+          "GPU_AV1_EXPERIMENTAL_SERIAL": "0",
+          "GPU_AV1_EXPERIMENTAL_SMALL_SCORE": "0",
+          "GPU_AV1_EXPERIMENTAL_SMT": "0",
+          "GPU_AV1_HW_MODE": "reference",
+          "GPU_AV1_PROFILE_STAGES": "0"
+        }
+      },
+      "median_wall_ms": {
+        "candidate": 2599.897219988634,
+        "reference": 2716.009875002783
+      },
+      "observation": "candidate_samples_faster",
+      "output": {
+        "input_sha256": "2c4f7b85c50bb68871c8ee60e952cbd5ba99860379dadb0ce15ff37ea6095b7f",
+        "ivf_sha256": "6a97bc602cad127af377971b7927a054bd1b276a5ad700339305698c3dd7d6f2",
+        "ledger_sha256": "2af0890367ab3d0215133ee8fe55c8c1a37659245eadee482cdf443ac13b1841",
+        "recon_sha256": "6f5234d48a328b8a365098c66f2764fd9edae08704fa0304b2ee8c4a795eb919"
+      },
+      "phase": "abba",
+      "protocol": "uninstrumented_ABBA",
+      "samples": {
+        "candidate": [
+          {
+            "device_bytes": 1590380,
+            "device_plus_scratch": 17392748,
+            "download_bytes": 7877912,
+            "filter": {
+              "download_bytes": 2211840,
+              "launches": 62,
+              "saved_upload_bytes": 2211840,
+              "scratch": 15802368,
+              "stage_waits": 6,
+              "upload_bytes": 738984
+            },
+            "launches": 2568,
+            "scratch_bound_bytes": 15802368,
+            "upload_bytes": 5909528,
+            "wall_ms": 2569.7993589856196
+          },
+          {
+            "device_bytes": 1590380,
+            "device_plus_scratch": 17392748,
+            "download_bytes": 7877912,
+            "filter": {
+              "download_bytes": 2211840,
+              "launches": 62,
+              "saved_upload_bytes": 2211840,
+              "scratch": 15802368,
+              "stage_waits": 6,
+              "upload_bytes": 738984
+            },
+            "launches": 2568,
+            "scratch_bound_bytes": 15802368,
+            "upload_bytes": 5909528,
+            "wall_ms": 2629.995080991648
+          }
+        ],
+        "reference": [
+          {
+            "device_bytes": 483368,
+            "device_plus_scratch": 681536,
+            "download_bytes": 5666072,
+            "launches": 2506,
+            "scratch_bound_bytes": 198168,
+            "upload_bytes": 5170544,
+            "wall_ms": 2718.1523100007325
+          },
+          {
+            "device_bytes": 483368,
+            "device_plus_scratch": 681536,
+            "download_bytes": 5666072,
+            "launches": 2506,
+            "scratch_bound_bytes": 198168,
+            "upload_bytes": 5170544,
+            "wall_ms": 2713.867440004833
+          }
+        ]
+      },
+      "source": {
+        "head": "fba4973706aeb1493aabd2802594376f74583986",
+        "tree": "daf9d95914837f96ac053d8054661087a5cb8586"
+      },
+      "wall_reduction_pct": 4.275119029676944,
+      "workload": {
+        "frames": 2,
+        "geometry": [
+          640,
+          384
+        ],
+        "keys": [
+          0
+        ],
+        "kind": "adaptive",
+        "qindex": 160,
+        "workload": "wiener"
+      }
+    },
+    {
+      "artifact": "hw-r2-slice23-physical/combined-stages/report.json",
+      "artifact_sha256": "52d8e1d164540a8622266eda8bbbc0bab2f77f2906daf34f0725000bbb7d8eb6",
+      "case": "a05-combined",
+      "cubin_sha256": "8c97c4b46f00a2ad16509f013891466133be6b0fbdf1541521f2a72a9b0ca6c2",
+      "eligible_for_default": false,
+      "flags": {
+        "candidate": {
+          "GPU_AV1_CPU_PROJECTION": "avx2",
+          "GPU_AV1_CPU_WORKERS": "1",
+          "GPU_AV1_EXPERIMENTAL_CHILD_WAVES": "1",
+          "GPU_AV1_EXPERIMENTAL_CODEC_OPERATIONS": "1",
+          "GPU_AV1_EXPERIMENTAL_COMPACT_WAVES": "0",
+          "GPU_AV1_EXPERIMENTAL_CPU_SCHEDULER": "0",
+          "GPU_AV1_EXPERIMENTAL_FILTER_CHAIN": "1",
+          "GPU_AV1_EXPERIMENTAL_FRONTIER": "1",
+          "GPU_AV1_EXPERIMENTAL_LOOP_FILTERS": "1",
+          "GPU_AV1_EXPERIMENTAL_MOTION_WARP": "0",
+          "GPU_AV1_EXPERIMENTAL_PRED_SMALL": "0",
+          "GPU_AV1_EXPERIMENTAL_RESIDENT_SOURCE": "1",
+          "GPU_AV1_EXPERIMENTAL_RESOURCE_POLICY": "1",
+          "GPU_AV1_EXPERIMENTAL_SERIAL": "0",
+          "GPU_AV1_EXPERIMENTAL_SMALL_SCORE": "1",
+          "GPU_AV1_EXPERIMENTAL_SMT": "0",
+          "GPU_AV1_HW_MODE": "reference",
+          "GPU_AV1_PROFILE_STAGES": "1"
+        },
+        "reference": {
+          "GPU_AV1_CPU_PROJECTION": "reference",
+          "GPU_AV1_CPU_WORKERS": "1",
+          "GPU_AV1_EXPERIMENTAL_CHILD_WAVES": "1",
+          "GPU_AV1_EXPERIMENTAL_CODEC_OPERATIONS": "1",
+          "GPU_AV1_EXPERIMENTAL_COMPACT_WAVES": "0",
+          "GPU_AV1_EXPERIMENTAL_CPU_SCHEDULER": "0",
+          "GPU_AV1_EXPERIMENTAL_FILTER_CHAIN": "0",
+          "GPU_AV1_EXPERIMENTAL_FRONTIER": "1",
+          "GPU_AV1_EXPERIMENTAL_LOOP_FILTERS": "0",
+          "GPU_AV1_EXPERIMENTAL_MOTION_WARP": "0",
+          "GPU_AV1_EXPERIMENTAL_PRED_SMALL": "0",
+          "GPU_AV1_EXPERIMENTAL_RESIDENT_SOURCE": "1",
+          "GPU_AV1_EXPERIMENTAL_RESOURCE_POLICY": "1",
+          "GPU_AV1_EXPERIMENTAL_SERIAL": "0",
+          "GPU_AV1_EXPERIMENTAL_SMALL_SCORE": "0",
+          "GPU_AV1_EXPERIMENTAL_SMT": "0",
+          "GPU_AV1_HW_MODE": "reference",
+          "GPU_AV1_PROFILE_STAGES": "1"
+        }
+      },
+      "median_wall_ms": {
+        "candidate": 2622.829797997838,
+        "reference": 2769.058342993958
+      },
+      "observation": "diagnostic_only",
+      "output": {
+        "input_sha256": "2c4f7b85c50bb68871c8ee60e952cbd5ba99860379dadb0ce15ff37ea6095b7f",
+        "ivf_sha256": "6a97bc602cad127af377971b7927a054bd1b276a5ad700339305698c3dd7d6f2",
+        "ledger_sha256": "2af0890367ab3d0215133ee8fe55c8c1a37659245eadee482cdf443ac13b1841",
+        "recon_sha256": "6f5234d48a328b8a365098c66f2764fd9edae08704fa0304b2ee8c4a795eb919"
+      },
+      "phase": "stages",
+      "protocol": "instrumented_only",
+      "samples": {
+        "candidate": [
+          {
+            "device_bytes": 1590380,
+            "device_plus_scratch": 17392748,
+            "download_bytes": 7877912,
+            "filter": {
+              "download_bytes": 2211840,
+              "launches": 62,
+              "saved_upload_bytes": 2211840,
+              "scratch": 15802368,
+              "stage_waits": 6,
+              "upload_bytes": 738984
+            },
+            "launches": 2568,
+            "overlapping_stage_ns": {
+              "d2h_api": 49699832,
+              "device_interval": 188912672,
+              "end_event_api": 7312332,
+              "h2d_api": 59705028,
+              "sentinel_api": 15108528,
+              "start_event_api": 9647129,
+              "submit_api": 60121443,
+              "unmarshal": 32541173,
+              "validate_pack": 15160844,
+              "wait_api": 128940665
+            },
+            "scratch_bound_bytes": 15802368,
+            "upload_bytes": 5909528,
+            "wall_ms": 2622.829797997838
+          }
+        ],
+        "reference": [
+          {
+            "device_bytes": 483368,
+            "device_plus_scratch": 681536,
+            "download_bytes": 5666072,
+            "launches": 2506,
+            "overlapping_stage_ns": {
+              "d2h_api": 52465224,
+              "device_interval": 233952288,
+              "end_event_api": 7303323,
+              "h2d_api": 62699181,
+              "sentinel_api": 15535123,
+              "start_event_api": 9642373,
+              "submit_api": 60481652,
+              "unmarshal": 32405270,
+              "validate_pack": 15194100,
+              "wait_api": 173613438
+            },
+            "scratch_bound_bytes": 198168,
+            "upload_bytes": 5170544,
+            "wall_ms": 2769.058342993958
+          }
+        ]
+      },
+      "source": {
+        "head": "fba4973706aeb1493aabd2802594376f74583986",
+        "tree": "daf9d95914837f96ac053d8054661087a5cb8586"
+      },
+      "wall_reduction_pct": null,
+      "workload": {
+        "frames": 2,
+        "geometry": [
+          640,
+          384
+        ],
+        "keys": [
+          0
+        ],
+        "kind": "adaptive",
+        "qindex": 160,
+        "workload": "wiener"
+      }
+    },
+    {
+      "artifact": "hw-r2-slice23-physical/sgr-chain-abba/report.json",
+      "artifact_sha256": "e695b55a4bbfb3db4d8d00309ad9a8d42667013fd2564aca522691875f9ba5f4",
+      "case": "a05-sgr-chain",
+      "cubin_sha256": "8c97c4b46f00a2ad16509f013891466133be6b0fbdf1541521f2a72a9b0ca6c2",
+      "eligible_for_default": false,
+      "flags": {
+        "candidate": {
+          "GPU_AV1_CPU_PROJECTION": "reference",
+          "GPU_AV1_CPU_WORKERS": "1",
+          "GPU_AV1_EXPERIMENTAL_CHILD_WAVES": "1",
+          "GPU_AV1_EXPERIMENTAL_CODEC_OPERATIONS": "1",
+          "GPU_AV1_EXPERIMENTAL_COMPACT_WAVES": "0",
+          "GPU_AV1_EXPERIMENTAL_CPU_SCHEDULER": "0",
+          "GPU_AV1_EXPERIMENTAL_FILTER_CHAIN": "1",
+          "GPU_AV1_EXPERIMENTAL_FRONTIER": "1",
+          "GPU_AV1_EXPERIMENTAL_LOOP_FILTERS": "1",
+          "GPU_AV1_EXPERIMENTAL_MOTION_WARP": "0",
+          "GPU_AV1_EXPERIMENTAL_PRED_SMALL": "0",
+          "GPU_AV1_EXPERIMENTAL_RESIDENT_SOURCE": "1",
+          "GPU_AV1_EXPERIMENTAL_RESOURCE_POLICY": "1",
+          "GPU_AV1_EXPERIMENTAL_SERIAL": "0",
+          "GPU_AV1_EXPERIMENTAL_SMALL_SCORE": "0",
+          "GPU_AV1_EXPERIMENTAL_SMT": "0",
+          "GPU_AV1_HW_MODE": "reference",
+          "GPU_AV1_PROFILE_STAGES": "0"
+        },
+        "reference": {
+          "GPU_AV1_CPU_PROJECTION": "reference",
+          "GPU_AV1_CPU_WORKERS": "1",
+          "GPU_AV1_EXPERIMENTAL_CHILD_WAVES": "1",
+          "GPU_AV1_EXPERIMENTAL_CODEC_OPERATIONS": "1",
+          "GPU_AV1_EXPERIMENTAL_COMPACT_WAVES": "0",
+          "GPU_AV1_EXPERIMENTAL_CPU_SCHEDULER": "0",
+          "GPU_AV1_EXPERIMENTAL_FILTER_CHAIN": "0",
+          "GPU_AV1_EXPERIMENTAL_FRONTIER": "1",
+          "GPU_AV1_EXPERIMENTAL_LOOP_FILTERS": "1",
+          "GPU_AV1_EXPERIMENTAL_MOTION_WARP": "0",
+          "GPU_AV1_EXPERIMENTAL_PRED_SMALL": "0",
+          "GPU_AV1_EXPERIMENTAL_RESIDENT_SOURCE": "1",
+          "GPU_AV1_EXPERIMENTAL_RESOURCE_POLICY": "1",
+          "GPU_AV1_EXPERIMENTAL_SERIAL": "0",
+          "GPU_AV1_EXPERIMENTAL_SMALL_SCORE": "0",
+          "GPU_AV1_EXPERIMENTAL_SMT": "0",
+          "GPU_AV1_HW_MODE": "reference",
+          "GPU_AV1_PROFILE_STAGES": "0"
+        }
+      },
+      "median_wall_ms": {
+        "candidate": 2637.2070069919573,
+        "reference": 2664.494933502283
+      },
+      "observation": "candidate_samples_faster",
+      "output": {
+        "input_sha256": "2c4f7b85c50bb68871c8ee60e952cbd5ba99860379dadb0ce15ff37ea6095b7f",
+        "ivf_sha256": "651b87fc6284a1c76e360c0b60cd02975b30804c4f758bff907ecdd2d5ac2d33",
+        "ledger_sha256": "fcb1e2e9b57ab3b51d6419a69ae02c1db4fabab4e3f8fac4db8a851cb58c433e",
+        "recon_sha256": "a29351ad02eaccaa98d87f7cad71da08687be3fc7eb1fd2f054347d7116d32e4"
+      },
+      "phase": "abba",
+      "protocol": "uninstrumented_ABBA",
+      "samples": {
+        "candidate": [
+          {
+            "device_bytes": 1590380,
+            "device_plus_scratch": 17392748,
+            "download_bytes": 7866624,
+            "filter": {
+              "download_bytes": 2211840,
+              "launches": 36,
+              "saved_upload_bytes": 2211840,
+              "scratch": 15802368,
+              "stage_waits": 6,
+              "upload_bytes": 738840
+            },
+            "launches": 2538,
+            "scratch_bound_bytes": 15802368,
+            "upload_bytes": 5892504,
+            "wall_ms": 2632.463813992217
+          },
+          {
+            "device_bytes": 1590380,
+            "device_plus_scratch": 17392748,
+            "download_bytes": 7866624,
+            "filter": {
+              "download_bytes": 2211840,
+              "launches": 36,
+              "saved_upload_bytes": 2211840,
+              "scratch": 15802368,
+              "stage_waits": 6,
+              "upload_bytes": 738840
+            },
+            "launches": 2538,
+            "scratch_bound_bytes": 15802368,
+            "upload_bytes": 5892504,
+            "wall_ms": 2641.9501999916974
+          }
+        ],
+        "reference": [
+          {
+            "device_bytes": 1590380,
+            "device_plus_scratch": 17392748,
+            "download_bytes": 7866624,
+            "filter": {
+              "download_bytes": 2211840,
+              "launches": 36,
+              "saved_upload_bytes": 0,
+              "scratch": 15802368,
+              "stage_waits": 36,
+              "upload_bytes": 2950680
+            },
+            "launches": 2538,
+            "scratch_bound_bytes": 15802368,
+            "upload_bytes": 8104344,
+            "wall_ms": 2659.0099110035226
+          },
+          {
+            "device_bytes": 1590380,
+            "device_plus_scratch": 17392748,
+            "download_bytes": 7866624,
+            "filter": {
+              "download_bytes": 2211840,
+              "launches": 36,
+              "saved_upload_bytes": 0,
+              "scratch": 15802368,
+              "stage_waits": 36,
+              "upload_bytes": 2950680
+            },
+            "launches": 2538,
+            "scratch_bound_bytes": 15802368,
+            "upload_bytes": 8104344,
+            "wall_ms": 2669.9799560010433
+          }
+        ]
+      },
+      "source": {
+        "head": "fba4973706aeb1493aabd2802594376f74583986",
+        "tree": "daf9d95914837f96ac053d8054661087a5cb8586"
+      },
+      "wall_reduction_pct": 1.0241312966002725,
+      "workload": {
+        "frames": 2,
+        "geometry": [
+          640,
+          384
+        ],
+        "keys": [
+          0
+        ],
+        "kind": "adaptive",
+        "qindex": 160,
+        "workload": "sgr"
+      }
+    },
+    {
+      "artifact": "hw-r2-slice23-physical/sgr-chain-stages/report.json",
+      "artifact_sha256": "2105c8eb62cb5bf5f0ce93b78d33ff94839fa07440cfc1d38a706a51e67ad60e",
+      "case": "a05-sgr-chain",
+      "cubin_sha256": "8c97c4b46f00a2ad16509f013891466133be6b0fbdf1541521f2a72a9b0ca6c2",
+      "eligible_for_default": false,
+      "flags": {
+        "candidate": {
+          "GPU_AV1_CPU_PROJECTION": "reference",
+          "GPU_AV1_CPU_WORKERS": "1",
+          "GPU_AV1_EXPERIMENTAL_CHILD_WAVES": "1",
+          "GPU_AV1_EXPERIMENTAL_CODEC_OPERATIONS": "1",
+          "GPU_AV1_EXPERIMENTAL_COMPACT_WAVES": "0",
+          "GPU_AV1_EXPERIMENTAL_CPU_SCHEDULER": "0",
+          "GPU_AV1_EXPERIMENTAL_FILTER_CHAIN": "1",
+          "GPU_AV1_EXPERIMENTAL_FRONTIER": "1",
+          "GPU_AV1_EXPERIMENTAL_LOOP_FILTERS": "1",
+          "GPU_AV1_EXPERIMENTAL_MOTION_WARP": "0",
+          "GPU_AV1_EXPERIMENTAL_PRED_SMALL": "0",
+          "GPU_AV1_EXPERIMENTAL_RESIDENT_SOURCE": "1",
+          "GPU_AV1_EXPERIMENTAL_RESOURCE_POLICY": "1",
+          "GPU_AV1_EXPERIMENTAL_SERIAL": "0",
+          "GPU_AV1_EXPERIMENTAL_SMALL_SCORE": "0",
+          "GPU_AV1_EXPERIMENTAL_SMT": "0",
+          "GPU_AV1_HW_MODE": "reference",
+          "GPU_AV1_PROFILE_STAGES": "1"
+        },
+        "reference": {
+          "GPU_AV1_CPU_PROJECTION": "reference",
+          "GPU_AV1_CPU_WORKERS": "1",
+          "GPU_AV1_EXPERIMENTAL_CHILD_WAVES": "1",
+          "GPU_AV1_EXPERIMENTAL_CODEC_OPERATIONS": "1",
+          "GPU_AV1_EXPERIMENTAL_COMPACT_WAVES": "0",
+          "GPU_AV1_EXPERIMENTAL_CPU_SCHEDULER": "0",
+          "GPU_AV1_EXPERIMENTAL_FILTER_CHAIN": "0",
+          "GPU_AV1_EXPERIMENTAL_FRONTIER": "1",
+          "GPU_AV1_EXPERIMENTAL_LOOP_FILTERS": "1",
+          "GPU_AV1_EXPERIMENTAL_MOTION_WARP": "0",
+          "GPU_AV1_EXPERIMENTAL_PRED_SMALL": "0",
+          "GPU_AV1_EXPERIMENTAL_RESIDENT_SOURCE": "1",
+          "GPU_AV1_EXPERIMENTAL_RESOURCE_POLICY": "1",
+          "GPU_AV1_EXPERIMENTAL_SERIAL": "0",
+          "GPU_AV1_EXPERIMENTAL_SMALL_SCORE": "0",
+          "GPU_AV1_EXPERIMENTAL_SMT": "0",
+          "GPU_AV1_HW_MODE": "reference",
+          "GPU_AV1_PROFILE_STAGES": "1"
+        }
+      },
+      "median_wall_ms": {
+        "candidate": 2684.053931996459,
+        "reference": 2716.19865600951
+      },
+      "observation": "diagnostic_only",
+      "output": {
+        "input_sha256": "2c4f7b85c50bb68871c8ee60e952cbd5ba99860379dadb0ce15ff37ea6095b7f",
+        "ivf_sha256": "651b87fc6284a1c76e360c0b60cd02975b30804c4f758bff907ecdd2d5ac2d33",
+        "ledger_sha256": "fcb1e2e9b57ab3b51d6419a69ae02c1db4fabab4e3f8fac4db8a851cb58c433e",
+        "recon_sha256": "a29351ad02eaccaa98d87f7cad71da08687be3fc7eb1fd2f054347d7116d32e4"
+      },
+      "phase": "stages",
+      "protocol": "instrumented_only",
+      "samples": {
+        "candidate": [
+          {
+            "device_bytes": 1590380,
+            "device_plus_scratch": 17392748,
+            "download_bytes": 7866624,
+            "filter": {
+              "download_bytes": 2211840,
+              "launches": 36,
+              "saved_upload_bytes": 2211840,
+              "scratch": 15802368,
+              "stage_waits": 6,
+              "upload_bytes": 738840
+            },
+            "launches": 2538,
+            "overlapping_stage_ns": {
+              "d2h_api": 50829955,
+              "device_interval": 234020928,
+              "end_event_api": 7074470,
+              "h2d_api": 60353550,
+              "sentinel_api": 15525761,
+              "start_event_api": 9487995,
+              "submit_api": 61453517,
+              "unmarshal": 32836597,
+              "validate_pack": 15360011,
+              "wait_api": 172876600
+            },
+            "scratch_bound_bytes": 15802368,
+            "upload_bytes": 5892504,
+            "wall_ms": 2684.053931996459
+          }
+        ],
+        "reference": [
+          {
+            "device_bytes": 1590380,
+            "device_plus_scratch": 17392748,
+            "download_bytes": 7866624,
+            "filter": {
+              "download_bytes": 2211840,
+              "launches": 36,
+              "saved_upload_bytes": 0,
+              "scratch": 15802368,
+              "stage_waits": 36,
+              "upload_bytes": 2950680
+            },
+            "launches": 2538,
+            "overlapping_stage_ns": {
+              "d2h_api": 53001743,
+              "device_interval": 233563264,
+              "end_event_api": 7293897,
+              "h2d_api": 63101819,
+              "sentinel_api": 15213178,
+              "start_event_api": 9458069,
+              "submit_api": 61133494,
+              "unmarshal": 32873629,
+              "validate_pack": 15189088,
+              "wait_api": 172615115
+            },
+            "scratch_bound_bytes": 15802368,
+            "upload_bytes": 8104344,
+            "wall_ms": 2716.19865600951
+          }
+        ]
+      },
+      "source": {
+        "head": "fba4973706aeb1493aabd2802594376f74583986",
+        "tree": "daf9d95914837f96ac053d8054661087a5cb8586"
+      },
+      "wall_reduction_pct": null,
+      "workload": {
+        "frames": 2,
+        "geometry": [
+          640,
+          384
+        ],
+        "keys": [
+          0
+        ],
+        "kind": "adaptive",
+        "qindex": 160,
+        "workload": "sgr"
+      }
+    },
+    {
+      "artifact": "hw-r2-slice23-physical/wiener-chain-abba/report.json",
+      "artifact_sha256": "85eda7e68853d3c126d087a1072c165aeae339f91b31796bc653693ddc0689c4",
+      "case": "a05-wiener-chain",
+      "cubin_sha256": "8c97c4b46f00a2ad16509f013891466133be6b0fbdf1541521f2a72a9b0ca6c2",
+      "eligible_for_default": false,
+      "flags": {
+        "candidate": {
+          "GPU_AV1_CPU_PROJECTION": "reference",
+          "GPU_AV1_CPU_WORKERS": "1",
+          "GPU_AV1_EXPERIMENTAL_CHILD_WAVES": "1",
+          "GPU_AV1_EXPERIMENTAL_CODEC_OPERATIONS": "1",
+          "GPU_AV1_EXPERIMENTAL_COMPACT_WAVES": "0",
+          "GPU_AV1_EXPERIMENTAL_CPU_SCHEDULER": "0",
+          "GPU_AV1_EXPERIMENTAL_FILTER_CHAIN": "1",
+          "GPU_AV1_EXPERIMENTAL_FRONTIER": "1",
+          "GPU_AV1_EXPERIMENTAL_LOOP_FILTERS": "1",
+          "GPU_AV1_EXPERIMENTAL_MOTION_WARP": "0",
+          "GPU_AV1_EXPERIMENTAL_PRED_SMALL": "0",
+          "GPU_AV1_EXPERIMENTAL_RESIDENT_SOURCE": "1",
+          "GPU_AV1_EXPERIMENTAL_RESOURCE_POLICY": "1",
+          "GPU_AV1_EXPERIMENTAL_SERIAL": "0",
+          "GPU_AV1_EXPERIMENTAL_SMALL_SCORE": "0",
+          "GPU_AV1_EXPERIMENTAL_SMT": "0",
+          "GPU_AV1_HW_MODE": "reference",
+          "GPU_AV1_PROFILE_STAGES": "0"
+        },
+        "reference": {
+          "GPU_AV1_CPU_PROJECTION": "reference",
+          "GPU_AV1_CPU_WORKERS": "1",
+          "GPU_AV1_EXPERIMENTAL_CHILD_WAVES": "1",
+          "GPU_AV1_EXPERIMENTAL_CODEC_OPERATIONS": "1",
+          "GPU_AV1_EXPERIMENTAL_COMPACT_WAVES": "0",
+          "GPU_AV1_EXPERIMENTAL_CPU_SCHEDULER": "0",
+          "GPU_AV1_EXPERIMENTAL_FILTER_CHAIN": "0",
+          "GPU_AV1_EXPERIMENTAL_FRONTIER": "1",
+          "GPU_AV1_EXPERIMENTAL_LOOP_FILTERS": "1",
+          "GPU_AV1_EXPERIMENTAL_MOTION_WARP": "0",
+          "GPU_AV1_EXPERIMENTAL_PRED_SMALL": "0",
+          "GPU_AV1_EXPERIMENTAL_RESIDENT_SOURCE": "1",
+          "GPU_AV1_EXPERIMENTAL_RESOURCE_POLICY": "1",
+          "GPU_AV1_EXPERIMENTAL_SERIAL": "0",
+          "GPU_AV1_EXPERIMENTAL_SMALL_SCORE": "0",
+          "GPU_AV1_EXPERIMENTAL_SMT": "0",
+          "GPU_AV1_HW_MODE": "reference",
+          "GPU_AV1_PROFILE_STAGES": "0"
+        }
+      },
+      "median_wall_ms": {
+        "candidate": 2660.659940505866,
+        "reference": 2675.918079999974
+      },
+      "observation": "overlap_or_tie",
+      "output": {
+        "input_sha256": "2c4f7b85c50bb68871c8ee60e952cbd5ba99860379dadb0ce15ff37ea6095b7f",
+        "ivf_sha256": "6a97bc602cad127af377971b7927a054bd1b276a5ad700339305698c3dd7d6f2",
+        "ledger_sha256": "2af0890367ab3d0215133ee8fe55c8c1a37659245eadee482cdf443ac13b1841",
+        "recon_sha256": "6f5234d48a328b8a365098c66f2764fd9edae08704fa0304b2ee8c4a795eb919"
+      },
+      "phase": "abba",
+      "protocol": "uninstrumented_ABBA",
+      "samples": {
+        "candidate": [
+          {
+            "device_bytes": 1590380,
+            "device_plus_scratch": 17392748,
+            "download_bytes": 7877912,
+            "filter": {
+              "download_bytes": 2211840,
+              "launches": 62,
+              "saved_upload_bytes": 2211840,
+              "scratch": 15802368,
+              "stage_waits": 6,
+              "upload_bytes": 738984
+            },
+            "launches": 2568,
+            "scratch_bound_bytes": 15802368,
+            "upload_bytes": 5909528,
+            "wall_ms": 2636.9884950108826
+          },
+          {
+            "device_bytes": 1590380,
+            "device_plus_scratch": 17392748,
+            "download_bytes": 7877912,
+            "filter": {
+              "download_bytes": 2211840,
+              "launches": 62,
+              "saved_upload_bytes": 2211840,
+              "scratch": 15802368,
+              "stage_waits": 6,
+              "upload_bytes": 738984
+            },
+            "launches": 2568,
+            "scratch_bound_bytes": 15802368,
+            "upload_bytes": 5909528,
+            "wall_ms": 2684.3313860008493
+          }
+        ],
+        "reference": [
+          {
+            "device_bytes": 1590380,
+            "device_plus_scratch": 17392748,
+            "download_bytes": 7877912,
+            "filter": {
+              "download_bytes": 2211840,
+              "launches": 62,
+              "saved_upload_bytes": 0,
+              "scratch": 15802368,
+              "stage_waits": 62,
+              "upload_bytes": 2950824
+            },
+            "launches": 2568,
+            "scratch_bound_bytes": 15802368,
+            "upload_bytes": 8121368,
+            "wall_ms": 2697.0705690036993
+          },
+          {
+            "device_bytes": 1590380,
+            "device_plus_scratch": 17392748,
+            "download_bytes": 7877912,
+            "filter": {
+              "download_bytes": 2211840,
+              "launches": 62,
+              "saved_upload_bytes": 0,
+              "scratch": 15802368,
+              "stage_waits": 62,
+              "upload_bytes": 2950824
+            },
+            "launches": 2568,
+            "scratch_bound_bytes": 15802368,
+            "upload_bytes": 8121368,
+            "wall_ms": 2654.7655909962486
+          }
+        ]
+      },
+      "source": {
+        "head": "fba4973706aeb1493aabd2802594376f74583986",
+        "tree": "daf9d95914837f96ac053d8054661087a5cb8586"
+      },
+      "wall_reduction_pct": 0.5702020404940167,
+      "workload": {
+        "frames": 2,
+        "geometry": [
+          640,
+          384
+        ],
+        "keys": [
+          0
+        ],
+        "kind": "adaptive",
+        "qindex": 160,
+        "workload": "wiener"
+      }
+    },
+    {
+      "artifact": "hw-r2-slice23-physical/wiener-chain-stages/report.json",
+      "artifact_sha256": "e48aac8b47d06ab340b2aac92847840e4d61584fda65268e969221e2a94f897a",
+      "case": "a05-wiener-chain",
+      "cubin_sha256": "8c97c4b46f00a2ad16509f013891466133be6b0fbdf1541521f2a72a9b0ca6c2",
+      "eligible_for_default": false,
+      "flags": {
+        "candidate": {
+          "GPU_AV1_CPU_PROJECTION": "reference",
+          "GPU_AV1_CPU_WORKERS": "1",
+          "GPU_AV1_EXPERIMENTAL_CHILD_WAVES": "1",
+          "GPU_AV1_EXPERIMENTAL_CODEC_OPERATIONS": "1",
+          "GPU_AV1_EXPERIMENTAL_COMPACT_WAVES": "0",
+          "GPU_AV1_EXPERIMENTAL_CPU_SCHEDULER": "0",
+          "GPU_AV1_EXPERIMENTAL_FILTER_CHAIN": "1",
+          "GPU_AV1_EXPERIMENTAL_FRONTIER": "1",
+          "GPU_AV1_EXPERIMENTAL_LOOP_FILTERS": "1",
+          "GPU_AV1_EXPERIMENTAL_MOTION_WARP": "0",
+          "GPU_AV1_EXPERIMENTAL_PRED_SMALL": "0",
+          "GPU_AV1_EXPERIMENTAL_RESIDENT_SOURCE": "1",
+          "GPU_AV1_EXPERIMENTAL_RESOURCE_POLICY": "1",
+          "GPU_AV1_EXPERIMENTAL_SERIAL": "0",
+          "GPU_AV1_EXPERIMENTAL_SMALL_SCORE": "0",
+          "GPU_AV1_EXPERIMENTAL_SMT": "0",
+          "GPU_AV1_HW_MODE": "reference",
+          "GPU_AV1_PROFILE_STAGES": "1"
+        },
+        "reference": {
+          "GPU_AV1_CPU_PROJECTION": "reference",
+          "GPU_AV1_CPU_WORKERS": "1",
+          "GPU_AV1_EXPERIMENTAL_CHILD_WAVES": "1",
+          "GPU_AV1_EXPERIMENTAL_CODEC_OPERATIONS": "1",
+          "GPU_AV1_EXPERIMENTAL_COMPACT_WAVES": "0",
+          "GPU_AV1_EXPERIMENTAL_CPU_SCHEDULER": "0",
+          "GPU_AV1_EXPERIMENTAL_FILTER_CHAIN": "0",
+          "GPU_AV1_EXPERIMENTAL_FRONTIER": "1",
+          "GPU_AV1_EXPERIMENTAL_LOOP_FILTERS": "1",
+          "GPU_AV1_EXPERIMENTAL_MOTION_WARP": "0",
+          "GPU_AV1_EXPERIMENTAL_PRED_SMALL": "0",
+          "GPU_AV1_EXPERIMENTAL_RESIDENT_SOURCE": "1",
+          "GPU_AV1_EXPERIMENTAL_RESOURCE_POLICY": "1",
+          "GPU_AV1_EXPERIMENTAL_SERIAL": "0",
+          "GPU_AV1_EXPERIMENTAL_SMALL_SCORE": "0",
+          "GPU_AV1_EXPERIMENTAL_SMT": "0",
+          "GPU_AV1_HW_MODE": "reference",
+          "GPU_AV1_PROFILE_STAGES": "1"
+        }
+      },
+      "median_wall_ms": {
+        "candidate": 2691.1906370078214,
+        "reference": 2731.0777620004956
+      },
+      "observation": "diagnostic_only",
+      "output": {
+        "input_sha256": "2c4f7b85c50bb68871c8ee60e952cbd5ba99860379dadb0ce15ff37ea6095b7f",
+        "ivf_sha256": "6a97bc602cad127af377971b7927a054bd1b276a5ad700339305698c3dd7d6f2",
+        "ledger_sha256": "2af0890367ab3d0215133ee8fe55c8c1a37659245eadee482cdf443ac13b1841",
+        "recon_sha256": "6f5234d48a328b8a365098c66f2764fd9edae08704fa0304b2ee8c4a795eb919"
+      },
+      "phase": "stages",
+      "protocol": "instrumented_only",
+      "samples": {
+        "candidate": [
+          {
+            "device_bytes": 1590380,
+            "device_plus_scratch": 17392748,
+            "download_bytes": 7877912,
+            "filter": {
+              "download_bytes": 2211840,
+              "launches": 62,
+              "saved_upload_bytes": 2211840,
+              "scratch": 15802368,
+              "stage_waits": 6,
+              "upload_bytes": 738984
+            },
+            "launches": 2568,
+            "overlapping_stage_ns": {
+              "d2h_api": 49809229,
+              "device_interval": 234378432,
+              "end_event_api": 7216278,
+              "h2d_api": 57536794,
+              "sentinel_api": 15614698,
+              "start_event_api": 9500316,
+              "submit_api": 60537012,
+              "unmarshal": 32479518,
+              "validate_pack": 15055085,
+              "wait_api": 173695651
+            },
+            "scratch_bound_bytes": 15802368,
+            "upload_bytes": 5909528,
+            "wall_ms": 2691.1906370078214
+          }
+        ],
+        "reference": [
+          {
+            "device_bytes": 1590380,
+            "device_plus_scratch": 17392748,
+            "download_bytes": 7877912,
+            "filter": {
+              "download_bytes": 2211840,
+              "launches": 62,
+              "saved_upload_bytes": 0,
+              "scratch": 15802368,
+              "stage_waits": 62,
+              "upload_bytes": 2950824
+            },
+            "launches": 2568,
+            "overlapping_stage_ns": {
+              "d2h_api": 52323338,
+              "device_interval": 235160576,
+              "end_event_api": 7279806,
+              "h2d_api": 61194146,
+              "sentinel_api": 15605673,
+              "start_event_api": 9525234,
+              "submit_api": 61418442,
+              "unmarshal": 32698753,
+              "validate_pack": 14923724,
+              "wait_api": 173396261
+            },
+            "scratch_bound_bytes": 15802368,
+            "upload_bytes": 8121368,
+            "wall_ms": 2731.0777620004956
           }
         ]
       },
@@ -2682,7 +3549,8 @@
     "hw-r2-slice18.json": "f914f04aac36c812fd2fb627c17db5d3d215ac168b9fe658aecf5f974ee53b12",
     "hw-r2-slice20.json": "c2abe11b59c2aa0ec1f65ab4cf96c50b6a61396d34278f9558a17678c1f96a8b",
     "hw-r2-slice21.json": "bc8e5d0774a8373e262d49879ff9a18e4c19faf4fb07e7199de080d8d9d84e14",
-    "hw-r2-slice22.json": "4a5261c33f6456a1d2463b67a835a66341001cc47b72749d609a20f6b7820dd6"
+    "hw-r2-slice22.json": "4a5261c33f6456a1d2463b67a835a66341001cc47b72749d609a20f6b7820dd6",
+    "hw-r2-slice23.json": "88c8603dd653e95a4c11172a7c2e27d4c574d4e741777ab286442f2a4a5b1686"
   },
   "physical_acceptance": false,
   "policy": "reference defaults unchanged; no cross-group speed aggregation; stage intervals overlap; single ABBA exploratory",
