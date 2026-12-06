@@ -253,7 +253,7 @@
       "status": "pending",
       "inherited": "Existing bounded geometry and stream receipts retained",
       "acceptance": "Actual native 1080p/multi-GOP/rate control; standard decoders, real-video quality/RD/throughput and reproducibility.",
-      "progress": "Parallel host preparation: video_qualification.py input/quality evaluator, actual native visible 1920x1080 four-frame/two-GOP CPU fixed-q176 encode from hash-pinned synthetic FFV1, fresh dual decoders exact, 5 new tests plus 9 regressions pass. No real video, rate-control or physical acceptance; I01 prerequisite retained."
+      "progress": "Parallel host: Slice25 committed native 1080p input/quality smoke. Slice26 stream_quality.py audits final IVF per-GOP bytes, feedback and actual dual decoder/quality; two actual 640x384 8-frame three-GOP CPU streams fixed Q128 vs feedback 128/144/160, rate 186330->166770 bps, target120000 missed +38.975%. 4 new tests +5 video regressions passed. Reuse existing controller; improve based on actual short-sequence miss, then real/longer video and physical qualification. I01 dependency retained."
     },
     {
       "id": "I03",
@@ -267,5 +267,5 @@
       "acceptance": "Usable FFmpeg integration, resource and failure behavior, actual end-to-end delivery evidence and cumulative acceptance."
     }
   ],
-  "latest_receipt": "research/g06i/results/hw-r2-slice25.json"
+  "latest_receipt": "research/g06i/results/hw-r2-slice26.json"
 }

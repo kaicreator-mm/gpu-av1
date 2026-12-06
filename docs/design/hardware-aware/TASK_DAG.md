@@ -208,3 +208,7 @@ Implemented `research/g06i/integration_hw_r2.py` using 27 archived physical comp
 ## HW-R2 slice 25: I02 parallel host video pipeline
 
 V100 occupied, I01 physical pending. Implemented `video_qualification.py`: pinned compressed source, 30-fps YUV420 conversion, native geometry, exact IVF structure and producer receipt, fresh pinned dual decoders, visible-plane SSE/PSNR, payload/container bitrate. Actual CPU fixed q176 native 1920x1080, four frames/two GOPs, 15.722 s, 117840 bps payload, exact reconstruction for simple static synthetic source. Five new tests plus nine regressions pass. Real video, target-rate controller and physical I02 not qualified; I01 dependency unchanged. Receipt `research/g06i/results/hw-r2-slice25.json`.
+
+## HW-R2 slice 26: I02 rate feedback actual host evidence
+
+Recovered slice25 into GitHub. Added `stream_quality.py` with actual per-GOP byte reconstruction/accounting, feedback replay and pinned dual-decoder/quality metrics. Actual matched synthetic motion 640x384 eight frames/three closed GOPs, fixed Q128 vs target 120000 bps feedback Q128/144/160. Measured feedback-accounted bitrate 186330 -> 166770 bps, target missed +38.975%; both decoders exact. Four tests and five regressions pass. Existing controller unchanged, no rate-control acceptance or GPU claim. Method: quantify controller failure against actual target before improvement; distinguish packet/container rates. Receipt `research/g06i/results/hw-r2-slice26.json`.
