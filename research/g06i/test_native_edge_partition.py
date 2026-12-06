@@ -21,10 +21,10 @@ class Tests(unittest.TestCase):
         t=ap.Trial(out,{},G,1,16,0,1080)
         self.assertEqual(t.prediction(0,64,1024,64),80);self.assertEqual(t.prediction(1,32,512,32),80)
     def test_unsupported_edge_profiles(self):
-        with self.assertRaisesRegex(RuntimeError,'DC intra'):execute(None,None,None,None,adaptive=True,visible_geometry=(1920,1080),intra_tx=True)
-        with self.assertRaisesRegex(RuntimeError,'aligned adaptive backend'):execute(None,None,None,None,adaptive_inter=True,visible_geometry=(1920,1080),tx_select=True)
+        with self.assertRaisesRegex(RuntimeError,'DC intra'):execute(None,None,None,None,adaptive=True,visible_geometry=(1920,1080),intra_tx=True,directional=True)
+        with self.assertRaisesRegex(RuntimeError,'aligned adaptive backend'):execute(None,None,None,None,adaptive_inter=True,visible_geometry=(1920,1080),tx_select=2)
     def test_native_inter_restricted_modes(self):
-        for kw in (dict(partition_motion=True),dict(half=True),dict(tx_select=True),dict(tx_select=2),dict(deblock_level=8),dict(cubin=b"gpu",adaptive=True),dict(cubin=b"gpu",gpu_adaptive=True,adaptive=True,partition_motion=True)):
+        for kw in (dict(partition_motion=True),dict(half=True),dict(tx_select=2),dict(deblock_level=8),dict(cubin=b"gpu",adaptive=True),dict(cubin=b"gpu",gpu_adaptive=True,adaptive=True,partition_motion=True)):
             with self.subTest(kw=kw),self.assertRaisesRegex(RuntimeError,"aligned adaptive backend"):
                 execute(None,None,None,None,adaptive_inter=True,visible_geometry=(1920,1080),**kw)
     def test_native_cuda_policy(self):
@@ -40,6 +40,22 @@ class Tests(unittest.TestCase):
         t=ap.Trial([],cells,G,1,16,1,1080)
         for p in range(3):self.assertEqual(t.coeff_profile(p,2,32,64,True)['sign_ctx'],1)
         self.assertIn('tx_type_cdf',t.coeff_profile(0,2,32,32,True))
+    def test_bottom_tx32_context(self):
+        import intra_tx as itx
+        t=ap.Trial([],{},G,1,16,0,1080)
+        self.assertEqual(ap.sub_sign_weights(t,32),[8,8]);self.assertEqual(ap.sub_sign_weights(t,33),[8,6])
+        local={(2,32):(1,1),(1,33):(1,2)}
+        self.assertEqual(ap.sub_tx_profile(t,2,33,local)['sign_ctx'],1)
+        self.assertEqual(itx.profile(t,2,33,local)['sign_ctx'],1)
+        self.assertNotIn('tx_type_cdf',itx.profile(t,2,33,local))
+    def test_bottom_tx32_prediction(self):
+        import intra_tx as itx
+        from unittest.mock import patch
+        t=ap.Trial([],{},G,1,16,0,1080)
+        with patch.object(t,'edge',side_effect=lambda p,x,y:80 if y<1080 else 240):
+            parts=[{'recon':[80]*1024},{'recon':[80]*1024},{'recon':[80]*768+[240]*256}]
+            self.assertEqual(itx.predict(t,2,32,0,1,parts),80)
+            self.assertEqual(itx.predict(t,2,32,1,1,parts),80)
     def test_weighted_context_signs(self):
         for p,n,step in [(0,64,8),(1,32,4)]:
             for left in (1,2):

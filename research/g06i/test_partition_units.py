@@ -82,7 +82,7 @@ class PartitionTests(unittest.TestCase):
                     expected.append(v)
         self.assertEqual(vec,expected)
     def test_unsupported_combinations(self):
-        for kw in (dict(adaptive=True,directional=True),dict(adaptive=True,visible_geometry=(1920,1080),intra_tx=True)):
+        for kw in (dict(adaptive=True,directional=True),dict(adaptive=True,visible_geometry=(1920,1080),intra_tx=True,directional=True)):
             with self.assertRaisesRegex(RuntimeError,"DC intra"):
                 execute(None,None,None,None,**kw)
 if __name__=="__main__":

@@ -40,7 +40,7 @@ class Units(unittest.TestCase):
         self.assertTrue(any(b["size"]==64 and "transforms" in b["planes"][0] for b in leaves))
     def test_guard(self):
         with self.assertRaises(RuntimeError):execute(None,None,None,None,tx_select=True)
-        with self.assertRaises(RuntimeError):execute(None,None,None,None,adaptive_inter=True,tx_select=True,visible_geometry=(1920,1080))
+        with self.assertRaises(RuntimeError):execute(None,None,None,None,adaptive_inter=True,tx_select=2,visible_geometry=(1920,1080))
 
 def smoke(out,bin_dir,filtered=False):
     out.mkdir(parents=True,exist_ok=False)

@@ -54,8 +54,8 @@ def encode(raw,keys,native,motion,visible_geometry=None,directional=False,adapti
     internal=native.geometry;edge=geometry==(1920,1080)
     import deblock
     levels=deblock.config(deblock_level,deblock_chroma,deblock_sharpness)
-    need(not adaptive or (not directional and (not edge or not intra_tx)),"adaptive key partition requires DC intra; native edge TX not admitted")
-    need(not adaptive_inter or ((not motion.half or partition_motion) and motion.search_provider is None and (not edge or (not partition_motion and not tx_select and not deblock_level))),"adaptive inter requires CPU GLOBALMV or admitted aligned motion/TX")
+    need(not adaptive or not directional,"adaptive key partition requires DC intra; native edge TX not admitted")
+    need(not adaptive_inter or ((not motion.half or partition_motion) and motion.search_provider is None and (not edge or (not partition_motion and tx_select!=2 and not deblock_level))),"adaptive inter requires CPU GLOBALMV or admitted aligned motion/TX")
     need(not partition_motion or adaptive_inter,"partition motion requires adaptive inter")
     need(not intra_tx or adaptive,"intra TX requires adaptive key")
     need(not tx_select or adaptive_inter,"TX select requires adaptive inter")

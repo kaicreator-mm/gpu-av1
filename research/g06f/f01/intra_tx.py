@@ -26,7 +26,7 @@ def read_depth(e,t,x,y,size):
 
 def profile(t,x,y,local):
     a,l=ap.sub_contexts(t,x,y,local)
-    p=ap.sub_profile(a,l)
+    p=ap.sub_profile(a,l,ap.sub_sign_weights(t,y))
     # TX32 intra always uses DCT_DCT; no inter_tx_type symbol.
     p.pop("tx_type_cdf",None)
     return p
@@ -34,8 +34,9 @@ def profile(t,x,y,local):
 def predict(t,x,y,i,j,parts):
     px=(x+i)*32;py=(y+j)*32
     top=(parts[i]["recon"][-32:] if j else [t.edge(0,px+k,py-1) for k in range(32)] if py else [])
-    left=([parts[j*2]["recon"][k*32+31] for k in range(32)] if i else
-          [t.edge(0,px-1,py+k) for k in range(32)] if px else [])
+    last=min(31,t.visible_height-py-1) if t.visible_height is not None else 31
+    left=([parts[j*2]["recon"][min(k,last)*32+31] for k in range(32)] if i else
+          [t.edge(0,px-1,py+min(k,last)) for k in range(32)] if px else [])
     values=top+left
     return (sum(values)+len(values)//2)//len(values) if values else 128
 

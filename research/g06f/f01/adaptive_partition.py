@@ -214,10 +214,10 @@ def read_tx_split(e,t,x,y,size):
         for r,cdf in tx_split_rows(t,x,y,size,True)[1:]:e.expect(cdf,r["symbol"])
     return bool(split)
 
-def sub_profile(a,l):
+def sub_profile(a,l,sign_weights=None):
     top=a[0][0];left=l[0][0]
     ctx=1 if not (top or left) else 2+int(max(top,left)>3) if not (top and left) else 4 if max(top,left)<=3 else 5 if min(top,left)<=3 else 6
-    return dict(profile(32,0,a,l,True),skip_ctx=ctx,skip_cdf=T["y32_sub_skip"][str(ctx)])
+    return dict(profile(32,0,a,l,True,sign_weights),skip_ctx=ctx,skip_cdf=T["y32_sub_skip"][str(ctx)])
 
 def sub_contexts(t,x,y,local):
     def get(a,b):
@@ -225,6 +225,13 @@ def sub_contexts(t,x,y,local):
         c=t.cell(a,b)
         return c[2][0] if c is not None else (0,0)
     return [get(x,y-1)],[get(x-1,y)]
+
+def sub_sign_weights(t,y):
+    # TX32 covers 8 4x4 columns; the bottom TX32 has 6 visible rows.
+    return None if t.visible_height is None else [8,min(32,t.visible_height-y*32)//4]
+
+def sub_tx_profile(t,x,y,local):
+    return sub_profile(*sub_contexts(t,x,y,local),sub_sign_weights(t,y))
 
 def quadrant(v,i,j):
     return [a for r in range(32) for a in v[(j*32+r)*64+i*32:(j*32+r)*64+i*32+32]]
@@ -241,7 +248,7 @@ def split_luma(t,native,samples,pred,x,y,ordinal):
     for j in range(2):
         for i in range(2):
             a,b=x+i,y+j
-            prof=sub_profile(*sub_contexts(t,a,b,local))
+            prof=sub_tx_profile(t,a,b,local)
             choices=candidates(native,quadrant(samples,i,j),quadrant(pred,i,j),32,0,a,b,t.index,ordinal,prof,True)
             c=min(choices,key=lambda c:(c["sse"]+native.rd_lambda*c["bits"],c["bits"],c["sse"],c["key"]))
             local[a,b]=c["context"];parts.append(c)
@@ -393,7 +400,7 @@ def tx_grid(cells,geometry):
 def encode_frame(raw,index,native,geometry,reference=None,rd_zero=False,partition_motion=False,radius=16,half=False,tx_select=False,restoration=None,intra_tx=False,visible_height=None):
     w,h=geometry
     ac.need(geometry in ((192,256),(640,384),(1920,1088)) and len(raw)==w*h*3//2,"aligned adaptive partition geometry")
-    ac.need(visible_height is None or (geometry==(1920,1088) and visible_height==1080 and not partition_motion and not half and not tx_select and not intra_tx and restoration is None),"native edge GLOBALMV partition profile")
+    ac.need(visible_height is None or (geometry==(1920,1088) and visible_height==1080 and not partition_motion and not half and tx_select!=2 and restoration is None),"native edge GLOBALMV partition profile")
     ac.need(reference is None or (type(reference) is bytes and len(reference)==len(raw) and index>0),"inter partition reference")
     ac.need(not partition_motion or reference is not None,"partition motion requires reference")
     ac.need(not half or partition_motion,"partition half-pel requires motion")
@@ -475,7 +482,7 @@ def parse_key(data,index,inverse,geometry,qindex,reference=None,partition_motion
     from check_wire import Ent
     w,h=geometry;out=[bytearray(w*h),bytearray(w*h//4),bytearray(w*h//4)]
     ac.need(reference is None or (type(reference) is bytes and len(reference)==w*h*3//2 and index>0),"inter partition reference")
-    ac.need(visible_height is None or (geometry==(1920,1088) and visible_height==1080 and not partition_motion and not half and not tx_select and not intra_tx and restoration is None),"native edge GLOBALMV parser profile")
+    ac.need(visible_height is None or (geometry==(1920,1088) and visible_height==1080 and not partition_motion and not half and tx_select!=2 and restoration is None),"native edge GLOBALMV parser profile")
     e=Ent(data);cells={};vectors=[];splits=[];sizes=[];motion=[];tx_splits=[]
     import restoration_wire as rw
     restoration=rw.config(restoration);refs=rw.frame_refs(restoration);units=[]
@@ -531,7 +538,7 @@ def parse_key(data,index,inverse,geometry,qindex,reference=None,partition_motion
                 for j in range(2):
                     for i in range(2):
                         a,b=x+i,y+j
-                        v,c=read_coeff(e,0,sub_profile(*sub_contexts(t,a,b,local)))
+                        v,c=read_coeff(e,0,sub_tx_profile(t,a,b,local))
                         r=inverse(dict(size=32,qindex=qindex,ordinal=ordinal,coeff=v,prediction=quadrant(pred,i,j)))
                         ac.need(r["status"]=="OK" and len(r["recon"])==1024,"TX32 inverse")
                         local[a,b]=c;parts.append(r);vectors.append(v);sizes.append(32)
