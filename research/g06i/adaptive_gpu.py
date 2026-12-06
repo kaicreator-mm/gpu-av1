@@ -20,15 +20,16 @@ def need(ok,msg):
     if not ok:raise RuntimeError(msg)
 
 def native_adaptive_policy(geometry,env):
-    # Admit only the existing bounded compact/event path at native1080.
-    # Other configurations have physical evidence at smaller geometries only.
+    # Explicit native root/child experiment; default compact/event unchanged.
+    # Other combinations remain excluded.
     if geometry==(1920,1088):
         flags=("GPU_AV1_EXPERIMENTAL_FRONTIER","GPU_AV1_EXPERIMENTAL_COMPACT_WAVES",
                "GPU_AV1_EXPERIMENTAL_CHILD_WAVES","GPU_AV1_EXPERIMENTAL_RESIDENT_SOURCE",
                "GPU_AV1_EXPERIMENTAL_SMALL_SCORE","GPU_AV1_EXPERIMENTAL_LOOP_FILTERS",
                "GPU_AV1_EXPERIMENTAL_FILTER_CHAIN","GPU_AV1_EXPERIMENTAL_RESOURCE_POLICY",
                "GPU_AV1_EXPERIMENTAL_SERIAL","GPU_AV1_EXPERIMENTAL_CODEC_OPERATIONS")
-        need(all(env.get(f,"0")=="0" for f in flags),"native adaptive requires baseline CUDA compact/event policy")
+        allowed=tuple(env.get(f,"0") for f in flags)
+        need(allowed in (("0",)*len(flags), ("1","0","0")+("0",)*(len(flags)-3), ("1","0","1")+("0",)*(len(flags)-3)),"native adaptive requires baseline CUDA compact/event or explicit root/child waves")
 
 class AdaptiveGPU:
     def __init__(self,cubin,native):
