@@ -1,0 +1,34 @@
+{
+  "schema": "hw-r2.i02.real-video-corpus.v1",
+  "purpose": "Independent real-footage qualification; do not tune on both clips and claim a holdout.",
+  "sources": [
+    {
+      "id": "pedestrian_area",
+      "role": "development",
+      "author": "Taurus Media Technik",
+      "license": "CC0-1.0",
+      "page": "https://commons.wikimedia.org/wiki/File:Video_Codec_Test_pedestrian_area_1080p25.y4m.webm",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/a/ae/Video_Codec_Test_pedestrian_area_1080p25.y4m.webm",
+      "bytes": 11215394,
+      "sha1": "51e89a672896e45cca17aa46cd223630a6266e26",
+      "width": 1920,
+      "height": 1080,
+      "description": "Pedestrians, low static camera, high depth of field"
+    },
+    {
+      "id": "rush_hour",
+      "role": "holdout",
+      "author": "Taurus Media Technik",
+      "license": "CC0-1.0",
+      "page": "https://commons.wikimedia.org/wiki/File:Video_Codec_Test_rush_hour_1080p25.y4m.webm",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/a/a3/Video_Codec_Test_rush_hour_1080p25.y4m.webm",
+      "bytes": 14122530,
+      "sha1": "a80ae4df93bc2b24004ca1f850e4b1e3e666a603",
+      "width": 1920,
+      "height": 1080,
+      "description": "Road traffic, static camera, high depth of field"
+    }
+  ],
+  "normalization": {"fps": 30, "pixel_format": "yuv420p", "native_geometry": [1920, 1080], "native_frames": 4, "small_geometry": [640, 384], "small_frames": 8, "note": "WebM originals are already compressed. Source-to-recon quality uses decoded source pixels, not original uncompressed camera footage. Native 1080p never scales. Small path explicitly resizes to the admitted geometry."},
+  "qualification": "not acquired, not qualified; require complete pinned file, actual encode and dual decoder receipts before any claim"
+}

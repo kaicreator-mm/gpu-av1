@@ -29,7 +29,7 @@
       "I02",
       "I03"
     ],
-    "instruction": "I01 scoped complete; I02 actual real-video/native1080p/multi-GOP and target-rate quality qualification, improve control based on measured error; retain I03 dependency and production defaults."
+    "instruction": "Improve existing feedback controller with bounded explicit candidate and actual short-sequence error validation; acquire pinned public clips via available access and test real-video/native1080p, keep holdout separate; I03 dependency retained."
   },
   "tasks": [
     {
@@ -250,10 +250,11 @@
         "I01"
       ],
       "environment": "v100",
-      "status": "pending",
+      "status": "in_progress",
       "inherited": "Existing bounded geometry and stream receipts retained",
       "acceptance": "Actual native 1080p/multi-GOP/rate control; standard decoders, real-video quality/RD/throughput and reproducibility.",
-      "progress": "Parallel host: Slice25 committed native 1080p input/quality smoke. Slice26 stream_quality.py audits final IVF per-GOP bytes, feedback and actual dual decoder/quality; two actual 640x384 8-frame three-GOP CPU streams fixed Q128 vs feedback 128/144/160, rate 186330->166770 bps, target120000 missed +38.975%. 4 new tests +5 video regressions passed. Reuse existing controller; improve based on actual short-sequence miss, then real/longer video and physical qualification. I01 dependency retained."
+      "progress": "Slice29: actual V100 native visible1080p q176 fixed 4 frames/2 GOPs and 640x384 target120000 8 frames/3 GOP feedback, both exact CPU IVF/recon and pinned dual decoders, resource retirement; feedback identical +38.975% target miss. Public CC0 pedestrian_area development and rush_hour holdout pinned corpus and bounded acquisition tool, 3 tests+5 regressions; download HTTP429/Xiph timeout, no real clip acquired. Real footage and improved target control outstanding; no default promotion.",
+      "physical_acceptance": "partial"
     },
     {
       "id": "I03",
@@ -267,5 +268,5 @@
       "acceptance": "Usable FFmpeg integration, resource and failure behavior, actual end-to-end delivery evidence and cumulative acceptance."
     }
   ],
-  "latest_receipt": "research/g06i/results/hw-r2-slice28.json"
+  "latest_receipt": "research/g06i/results/hw-r2-slice29.json"
 }

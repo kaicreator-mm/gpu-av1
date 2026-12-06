@@ -220,3 +220,7 @@ Recovered slice25 into GitHub. Added `stream_quality.py` with actual per-GOP byt
 ## HW-R2 slice 28: I01 scoped completion
 
 12 actual V100 Wiener/SGR integrated encodes complete; cumulative 28 across nine groups. Wiener -7.14% and SGR -4.15% wall vs own matched baseline, exact codec/dual decoders and bounded resource retirement. 36 historical physical comparison groups consumed. Explicit `integration_selection.py` uses exact measured input/source/cubin, workload, budget, paired stage receipt and conservative within-ABBA improvement; unknown scope or insufficient evidence keeps reference, never grants execution admission/default promotion. Six selection tests and nine regressions pass. I01 scoped complete; I02 next, real video and target-rate qualification outstanding.
+
+## HW-R2 slice 29: I02 partial physical native1080 and feedback
+
+Actual V100 synthetic fixed native1080 q176 four frames/two GOPs, exact CPU IVF/recon and dual decoders, 4966.56 ms, bound 85677432 B/68 launches. Actual 640x384 feedback 8 frames/three GOPs target120000, exact CPU IVF/recon and feedback 128/144/160, 166770 bps (+38.975%), 6845.56 ms including idle checks; max bound16304904 B, all sessions retired. No cross-host speedup claim. Added pinned CC0 real corpus manifest and bounded acquisition/verification tool, three tests and five regressions pass, Commons HTTP429/Xiph timeout; real sources not acquired. I02 partial, controller improvement and real corpus remain. Receipt `research/g06i/results/hw-r2-slice29.json`.
