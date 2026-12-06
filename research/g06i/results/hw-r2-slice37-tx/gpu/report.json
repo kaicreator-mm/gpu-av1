@@ -1,0 +1,178 @@
+{
+  "adaptive_inter": true,
+  "adaptive_partition": true,
+  "after": {
+    "compute_apps": [],
+    "memory_used_mib": 3,
+    "name": "Tesla V100-SXM2-16GB",
+    "utilization_percent": 17
+  },
+  "before": {
+    "compute_apps": [],
+    "memory_used_mib": 0,
+    "name": "Tesla V100-SXM2-16GB",
+    "utilization_percent": 0
+  },
+  "bytes": 10728,
+  "deblock": [
+    0,
+    0,
+    0
+  ],
+  "directional": false,
+  "frames": 2,
+  "geometry": [
+    1920,
+    1080
+  ],
+  "gpu_adaptive": true,
+  "half_pel": false,
+  "input_sha256": "e7a56ee4b79440705c547783696e3f9e249de844672e0548d34f2550fd1e9eef",
+  "intra_tx": true,
+  "ivf_sha256": "4850b0a3ae68f7235cf6a8082e176ac2f85b4b9214d7f487026275a74397fdab",
+  "keys": [
+    0
+  ],
+  "level": {
+    "display_rate": 62208000,
+    "frames": [
+      {
+        "arrival": "833/125000",
+        "index": 0,
+        "packet_bytes": 9996,
+        "presentation": "20387/25344",
+        "removal": "7/9",
+        "slots": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "arrival": "667/93750",
+        "index": 1,
+        "packet_bytes": 676,
+        "presentation": "106159/126720",
+        "removal": "20387/25344",
+        "slots": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "max_decode_rate": 77856768,
+    "peak_buffer_bits": 85376,
+    "peak_pool": 2
+  },
+  "metrics": {
+    "device": {
+      "ac": 18202,
+      "batches": 11093,
+      "buffer_transaction": {
+        "cap": 134217728,
+        "capacity_bytes": 114728,
+        "completed": 11093,
+        "failed": false,
+        "generations": 11093,
+        "peak_payload_bytes": 16544,
+        "scratch_bound": 66056,
+        "state": "retired"
+      },
+      "by_size": {
+        "16": 2886,
+        "32": 13708,
+        "64": 1608
+      },
+      "cleanup_errors": [],
+      "compact_ac": 18202,
+      "compact_batches": 11093,
+      "context_destroyed": true,
+      "dc": 18660,
+      "device_bytes": 114728,
+      "device_plus_scratch": 180784,
+      "download_bytes": 21580600,
+      "frame_epoch": {
+        "active": null,
+        "admitted_frontier_groups": 0,
+        "last_epoch": 1,
+        "published": 2
+      },
+      "hardware_profile": {
+        "async_engines": 2,
+        "capabilities": [
+          "sm70"
+        ],
+        "compute_capability": [
+          7,
+          0
+        ],
+        "l2_bytes": 6291456,
+        "max_threads_per_block": 1024,
+        "max_threads_per_sm": 2048,
+        "physical": true,
+        "schema": "hw-r2.cuda.v1",
+        "shared_bytes_per_block": 49152,
+        "sm_count": 80,
+        "source": "driver_attributes",
+        "warp_size": 32
+      },
+      "launches": 11093,
+      "loop_filters": null,
+      "profile": "adaptive-ac-inverse",
+      "resident_source": null,
+      "score_scheduler": {
+        "candidates": 0,
+        "child_candidates": 0,
+        "child_groups": 0,
+        "child_waves": 0,
+        "cost_choices": {},
+        "dispatches": {},
+        "failed": false,
+        "frontier_pack_count": 0,
+        "groups": 0,
+        "limits": null,
+        "observations": null,
+        "operation": "av1.ac_score.sparse16",
+        "peak_groups": 0,
+        "plan_ns": 0,
+        "policy": "cuda_compact",
+        "state": "ready",
+        "waves": 0
+      },
+      "scratch_bytes": 66056,
+      "serial_batches": 0,
+      "small_ac": 0,
+      "small_batches": 0,
+      "small_by_size": {
+        "16": 0,
+        "32": 0
+      },
+      "small_generic_ac": 0,
+      "upload_bytes": 26237736,
+      "wall_ms": 1810.3728186979424
+    },
+    "search": [],
+    "wall_ms": 7096.475377999013
+  },
+  "partition_motion": false,
+  "qindex": 208,
+  "rd_zero": true,
+  "recon_sha256": "eaca90d2869df8a8a0736949b8305c8114494aa5dec36c968da40d9a3019e37d",
+  "scope": {
+    "cgroup": "/user.slice/user-1000.slice/user@1000.service/app.slice/run-p1616290-i1636906.service",
+    "memory_max": 2147483648,
+    "memory_swap_max": 0
+  },
+  "tx_select": true
+}

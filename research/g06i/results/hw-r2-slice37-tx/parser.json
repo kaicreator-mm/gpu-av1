@@ -1,0 +1,24 @@
+{
+  "ivf_sha256": "4850b0a3ae68f7235cf6a8082e176ac2f85b4b9214d7f487026275a74397fdab",
+  "exact": true,
+  "frames": [
+    {
+      "index": 0,
+      "partition_splits": 5,
+      "tx_splits": 336,
+      "bottom_tx_splits": 27,
+      "bottom_partition_splits": 0,
+      "symbols": 46761,
+      "recon_sha256": "780d24a5c87e1f710fab2d5e2e302b023cdc83a4ed53f856d117acfaf90b1a1f"
+    },
+    {
+      "index": 1,
+      "partition_splits": 0,
+      "tx_splits": 11,
+      "bottom_tx_splits": 2,
+      "bottom_partition_splits": 0,
+      "symbols": 4841,
+      "recon_sha256": "77c295e648d4eebcc62e66589ca8ca1e74c370f250b6a88c7d868f1637b1211e"
+    }
+  ]
+}

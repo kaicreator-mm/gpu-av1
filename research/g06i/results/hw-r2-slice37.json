@@ -1,0 +1,784 @@
+{
+  "artifacts": {
+    "hw-r2-slice37-physical/q208/SHA256SUMS": "7829c1e039741bd9400f437e273f079c44e59b219d9fdf61bf1010e7c8afa868",
+    "hw-r2-slice37-physical/q208/output.ivf": "33ad5332ffcb42a22b2cbdea35df19e46d5733b3d849a816e6843bda898e22be",
+    "hw-r2-slice37-physical/q208/quality.json": "3b3f90c6a62567d7b411f1715310c0247bac9307f93d6803b3d7f66a77d132f5",
+    "hw-r2-slice37-physical/q208/report.json": "0d7d9442c6abf082b92c1e0aa35d0d5876b89fc36559134469623ec2fb9f2d16",
+    "hw-r2-slice37-tx/cpu/output.ivf": "4850b0a3ae68f7235cf6a8082e176ac2f85b4b9214d7f487026275a74397fdab",
+    "hw-r2-slice37-tx/cpu/quality.json": "ba9ebdcf4f4446008344f2e003a26a75dc7ab65e848df6312baa1cfb4f60f190",
+    "hw-r2-slice37-tx/cpu/report.json": "cdc98847c80aa9afd58f0d7d7c47e74a33549e05235e6d867bef22f65cd808aa",
+    "hw-r2-slice37-tx/gpu/SHA256SUMS": "f277dbd7439e7e906284989766de0111d1f3e9a82358edc46400eda15e11b9a1",
+    "hw-r2-slice37-tx/gpu/output.ivf": "4850b0a3ae68f7235cf6a8082e176ac2f85b4b9214d7f487026275a74397fdab",
+    "hw-r2-slice37-tx/gpu/quality.json": "7061233f17cafa787224e60b8ec8c9328272cc7e1dec83670a7e575a1640da9b",
+    "hw-r2-slice37-tx/gpu/report.json": "684721068309242e1b569420c499701f4bb011c953d844efbdbb68c8db475018",
+    "hw-r2-slice37-tx/parser.json": "0a8d80f2b51328b54370d8d9d17f0aa98d43791c9e529e8f28da5b3d1950579e"
+  },
+  "jobs": {
+    "cpu_tx": "job_01M96A9R6V007TN61SYB98XQSH",
+    "gpu_tx": "job_01M96AENAQ005MV2A5B7757MJY",
+    "same_host": "job_01M96A7H2R00KD7K8AS8GEFDJN",
+    "tests_parser_commit": "job_01M96ADC770033HK2EZN0KN0G4"
+  },
+  "limits": [
+    "Single same-host CPU/CUDA baseline comparison, not repeated performance qualification.",
+    "Native TX64 to TX32 only, actual bottom TX32 split admitted; bottom SB partition NONE, TX16 tree, NEWMV, filtering and experimental native scheduling remain excluded.",
+    "Two frames of same real phone source at q208; +0.1734dB and +2.94% bitrate, not equal-rate or general RD. TX CPU/GPU timings from different hosts.",
+    "TX CLI reports compact AC dispatch but does not independently count native AC fallback; explicit zero count is for same-host baseline.",
+    "No default change; I02/I03 still incomplete."
+  ],
+  "method": "Complete interrupted exact same-host comparison before broader performance claims; add visible-row TX32 sign weights and clamp intra left samples for both encoder and parser. Validate actual edge TX symbols with independent standard decoders and parser, measure rate and quality jointly, preserve baseline and unqualified mode guards.",
+  "physical_acceptance": "partial",
+  "promotion": false,
+  "revision": "HW-R2",
+  "same_host": {
+    "quality": {
+      "decoders": {
+        "aomdec": {
+          "recon_sha256": "e2fee3048fc32ec845a900c7b269aab5b0509b67edc4294a79bec524ff40e788",
+          "sha256": "5244d38ac0611801c27ed972fffecfeb5fe1fde48636cc5df5035a10258c5e01"
+        },
+        "dav1d": {
+          "recon_sha256": "e2fee3048fc32ec845a900c7b269aab5b0509b67edc4294a79bec524ff40e788",
+          "sha256": "f71f507db513c1e84ef78a287b6e6b08152cd03961a37e405b95ebe5eec08ce3"
+        }
+      },
+      "dual_decoder_exact": true,
+      "encode_fps": 0.40289204532032996,
+      "encoder_receipt_sha256": "0d7d9442c6abf082b92c1e0aa35d0d5876b89fc36559134469623ec2fb9f2d16",
+      "input": {
+        "bytes": 6220800,
+        "ffmpeg_version": "ffmpeg version n9.0.1-30-g9258bacca5-20260915 Copyright (c) 2000-2026 the FFmpeg developers",
+        "ffprobe_version": "ffprobe version n9.0.1-30-g9258bacca5-20260915 Copyright (c) 2007-2026 the FFmpeg developers",
+        "filters": [
+          "fps=30"
+        ],
+        "fps": 30,
+        "frames": 2,
+        "geometry": [
+          1920,
+          1080
+        ],
+        "input_sha256": "e7a56ee4b79440705c547783696e3f9e249de844672e0548d34f2550fd1e9eef",
+        "provenance": "real_video",
+        "resize": false,
+        "schema": "hw-r2.i02.input.v1",
+        "source_sha256": "5f4455bec917bce657ccc6a8ead87e806a6264f9272042f1dbcbe6d7bc75195c",
+        "source_stream": {
+          "avg_frame_rate": "31050000/1034749",
+          "codec_name": "h264",
+          "height": 1080,
+          "pix_fmt": "yuv420p",
+          "width": 1920
+        }
+      },
+      "ivf_sha256": "33ad5332ffcb42a22b2cbdea35df19e46d5733b3d849a816e6843bda898e22be",
+      "keys": [
+        0
+      ],
+      "physical_cuda": true,
+      "promotion": false,
+      "qindex": 208,
+      "quality": {
+        "all_samples": {
+          "lossless": false,
+          "mse": 212.87646733539094,
+          "psnr_db": 24.849527063401556,
+          "samples": 6220800,
+          "sse": 1324261928
+        },
+        "frame_plane_sse": [
+          [
+            636700741,
+            7365950,
+            5806703
+          ],
+          [
+            662111984,
+            6957467,
+            5319083
+          ]
+        ],
+        "planes": {
+          "U": {
+            "lossless": false,
+            "mse": 13.81502411265432,
+            "psnr_db": 36.727287135999205,
+            "samples": 1036800,
+            "sse": 14323417
+          },
+          "V": {
+            "lossless": false,
+            "mse": 10.730889274691359,
+            "psnr_db": 37.8244464718823,
+            "samples": 1036800,
+            "sse": 11125786
+          },
+          "Y": {
+            "lossless": false,
+            "mse": 313.17822265625,
+            "psnr_db": 23.17288805786744,
+            "samples": 4147200,
+            "sse": 1298812725
+          }
+        }
+      },
+      "rate": {
+        "container_bitrate_bps": 1250760.0,
+        "duration_seconds": 0.06666666666666667,
+        "packet_bytes": [
+          9622,
+          745
+        ],
+        "payload_bitrate_bps": 1244040.0
+      },
+      "rate_control_qualified": false,
+      "recon_sha256": "e2fee3048fc32ec845a900c7b269aab5b0509b67edc4294a79bec524ff40e788",
+      "schema": "hw-r2.i02.fixed-q.v1",
+      "wall_ms": 4964.108929998474
+    },
+    "report": {
+      "adaptive_inter": true,
+      "adaptive_partition": true,
+      "after": {
+        "compute_apps": [],
+        "memory_used_mib": 3,
+        "name": "Tesla V100-SXM2-16GB",
+        "utilization_percent": 15
+      },
+      "before": {
+        "compute_apps": [],
+        "memory_used_mib": 0,
+        "name": "Tesla V100-SXM2-16GB",
+        "utilization_percent": 0
+      },
+      "build_sha256": {
+        "cubin": "8c97c4b46f00a2ad16509f013891466133be6b0fbdf1541521f2a72a9b0ca6c2",
+        "motion": "2534360932f30a6975b1edae6aeab59941e96c9b4fc6f80951bf2f4beebc5248",
+        "native": "3894789a975f48ff914d85ab224814a969fe97ee08d03e0e45373d7c7605cafe"
+      },
+      "bytes": 10423,
+      "cpu_metrics": {
+        "device": null,
+        "search": [],
+        "wall_ms": 7018.536738993134
+      },
+      "cpu_native_calls": {
+        "dc": 14580,
+        "native_ac": 12146,
+        "native_batches": 7652,
+        "projections": 14580
+      },
+      "frames": 2,
+      "geometry": [
+        1920,
+        1080
+      ],
+      "gpu_adaptive": true,
+      "gpu_native_calls": {
+        "dc": 14580,
+        "native_ac": 0,
+        "native_batches": 0,
+        "projections": 14580
+      },
+      "input_sha256": "e7a56ee4b79440705c547783696e3f9e249de844672e0548d34f2550fd1e9eef",
+      "ivf_sha256": "33ad5332ffcb42a22b2cbdea35df19e46d5733b3d849a816e6843bda898e22be",
+      "keys": [
+        0
+      ],
+      "ledger_exact": true,
+      "ledger_sha256": "ca1f0dff9144ec84f8ed15b930c3a50e68dd0ecfa68f600e4ff2279eb15d3d29",
+      "level": {
+        "display_rate": 62208000,
+        "frames": [
+          {
+            "arrival": "4811/750000",
+            "index": 0,
+            "packet_bytes": 9622,
+            "presentation": "20387/25344",
+            "removal": "7/9",
+            "slots": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "arrival": "10367/1500000",
+            "index": 1,
+            "packet_bytes": 745,
+            "presentation": "106159/126720",
+            "removal": "20387/25344",
+            "slots": [
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ],
+        "max_decode_rate": 77856768,
+        "peak_buffer_bits": 82936,
+        "peak_pool": 2
+      },
+      "metrics": {
+        "device": {
+          "ac": 12146,
+          "batches": 7652,
+          "buffer_transaction": {
+            "cap": 134217728,
+            "capacity_bytes": 114728,
+            "completed": 7652,
+            "failed": false,
+            "generations": 7652,
+            "peak_payload_bytes": 16544,
+            "scratch_bound": 66056,
+            "state": "retired"
+          },
+          "by_size": {
+            "16": 3020,
+            "32": 7525,
+            "64": 1601
+          },
+          "cleanup_errors": [],
+          "compact_ac": 12146,
+          "compact_batches": 7652,
+          "context_destroyed": true,
+          "dc": 14580,
+          "device_bytes": 114728,
+          "device_plus_scratch": 180784,
+          "download_bytes": 15182168,
+          "frame_epoch": {
+            "active": null,
+            "admitted_frontier_groups": 0,
+            "last_epoch": 1,
+            "published": 2
+          },
+          "hardware_profile": {
+            "async_engines": 2,
+            "capabilities": [
+              "sm70"
+            ],
+            "compute_capability": [
+              7,
+              0
+            ],
+            "l2_bytes": 6291456,
+            "max_threads_per_block": 1024,
+            "max_threads_per_sm": 2048,
+            "physical": true,
+            "schema": "hw-r2.cuda.v1",
+            "shared_bytes_per_block": 49152,
+            "sm_count": 80,
+            "source": "driver_attributes",
+            "warp_size": 32
+          },
+          "launches": 7652,
+          "loop_filters": null,
+          "profile": "adaptive-ac-inverse",
+          "resident_source": null,
+          "score_scheduler": {
+            "candidates": 0,
+            "child_candidates": 0,
+            "child_groups": 0,
+            "child_waves": 0,
+            "cost_choices": {},
+            "dispatches": {},
+            "failed": false,
+            "frontier_pack_count": 0,
+            "groups": 0,
+            "limits": null,
+            "observations": null,
+            "operation": "av1.ac_score.sparse16",
+            "peak_groups": 0,
+            "plan_ns": 0,
+            "policy": "cuda_compact",
+            "state": "ready",
+            "waves": 0
+          },
+          "scratch_bytes": 66056,
+          "serial_batches": 0,
+          "small_ac": 0,
+          "small_batches": 0,
+          "small_by_size": {
+            "16": 0,
+            "32": 0
+          },
+          "small_generic_ac": 0,
+          "upload_bytes": 18588064,
+          "wall_ms": 1234.3105145264417
+        },
+        "search": [],
+        "wall_ms": 4964.108929998474
+      },
+      "partition_motion": false,
+      "promotion": false,
+      "qindex": 208,
+      "rd_zero": true,
+      "recon_sha256": "e2fee3048fc32ec845a900c7b269aab5b0509b67edc4294a79bec524ff40e788",
+      "schema": "hw-r2.i02.native-adaptive-compare.v1",
+      "scope": {
+        "cgroup": "/user.slice/user-1000.slice/user@1000.service/app.slice/run-p1614861-i1623824.service",
+        "memory_max": 2147483648,
+        "memory_swap_max": 0
+      },
+      "source": {
+        "head": "368279dacc021791cd23b43c3f193b80b405b931",
+        "tree": "c696483acf8a33905c6af071a50e9ccb8ef1bb8c"
+      }
+    },
+    "scope": "single CPU then CUDA run, same host/input/build, not repeated ABBA",
+    "speedup": 1.4138563109644113,
+    "wall_reduction_pct": 29.271454797419562
+  },
+  "slice": 37,
+  "source_head": "77eed618a8b8d362d9840790fc260243d067df72",
+  "source_tree": "6da4613d2fe302569cadb98f259f46f07e910c09",
+  "task": "I02",
+  "tests": {
+    "adaptive_gpu_emulated": 6,
+    "edge": 9,
+    "inter_partition": 6,
+    "inter_tx": 4,
+    "intra_tx": 4,
+    "key_partition": 7
+  },
+  "tx": {
+    "baseline": {
+      "decoders": {
+        "aomdec": {
+          "recon_sha256": "e2fee3048fc32ec845a900c7b269aab5b0509b67edc4294a79bec524ff40e788",
+          "sha256": "5244d38ac0611801c27ed972fffecfeb5fe1fde48636cc5df5035a10258c5e01"
+        },
+        "dav1d": {
+          "recon_sha256": "e2fee3048fc32ec845a900c7b269aab5b0509b67edc4294a79bec524ff40e788",
+          "sha256": "f71f507db513c1e84ef78a287b6e6b08152cd03961a37e405b95ebe5eec08ce3"
+        }
+      },
+      "dual_decoder_exact": true,
+      "encode_fps": 0.09297069298704566,
+      "encoder_receipt_sha256": "5b5250b461eaf75b0171077f96d8eab628428abdaac3165d30a8d5585139e5e6",
+      "input": {
+        "bytes": 6220800,
+        "ffmpeg_version": "ffmpeg version n9.0.1-30-g9258bacca5-20260915 Copyright (c) 2000-2026 the FFmpeg developers",
+        "ffprobe_version": "ffprobe version n9.0.1-30-g9258bacca5-20260915 Copyright (c) 2007-2026 the FFmpeg developers",
+        "filters": [
+          "fps=30"
+        ],
+        "fps": 30,
+        "frames": 2,
+        "geometry": [
+          1920,
+          1080
+        ],
+        "input_sha256": "e7a56ee4b79440705c547783696e3f9e249de844672e0548d34f2550fd1e9eef",
+        "provenance": "real_video",
+        "resize": false,
+        "schema": "hw-r2.i02.input.v1",
+        "source_sha256": "5f4455bec917bce657ccc6a8ead87e806a6264f9272042f1dbcbe6d7bc75195c",
+        "source_stream": {
+          "avg_frame_rate": "31050000/1034749",
+          "codec_name": "h264",
+          "height": 1080,
+          "pix_fmt": "yuv420p",
+          "width": 1920
+        }
+      },
+      "ivf_sha256": "33ad5332ffcb42a22b2cbdea35df19e46d5733b3d849a816e6843bda898e22be",
+      "keys": [
+        0
+      ],
+      "physical_cuda": false,
+      "promotion": false,
+      "qindex": 208,
+      "quality": {
+        "all_samples": {
+          "lossless": false,
+          "mse": 212.87646733539094,
+          "psnr_db": 24.849527063401556,
+          "samples": 6220800,
+          "sse": 1324261928
+        },
+        "frame_plane_sse": [
+          [
+            636700741,
+            7365950,
+            5806703
+          ],
+          [
+            662111984,
+            6957467,
+            5319083
+          ]
+        ],
+        "planes": {
+          "U": {
+            "lossless": false,
+            "mse": 13.81502411265432,
+            "psnr_db": 36.727287135999205,
+            "samples": 1036800,
+            "sse": 14323417
+          },
+          "V": {
+            "lossless": false,
+            "mse": 10.730889274691359,
+            "psnr_db": 37.8244464718823,
+            "samples": 1036800,
+            "sse": 11125786
+          },
+          "Y": {
+            "lossless": false,
+            "mse": 313.17822265625,
+            "psnr_db": 23.17288805786744,
+            "samples": 4147200,
+            "sse": 1298812725
+          }
+        }
+      },
+      "rate": {
+        "container_bitrate_bps": 1250760.0,
+        "duration_seconds": 0.06666666666666667,
+        "packet_bytes": [
+          9622,
+          745
+        ],
+        "payload_bitrate_bps": 1244040.0
+      },
+      "rate_control_qualified": false,
+      "recon_sha256": "e2fee3048fc32ec845a900c7b269aab5b0509b67edc4294a79bec524ff40e788",
+      "schema": "hw-r2.i02.fixed-q.v1",
+      "wall_ms": 21512.15545181185
+    },
+    "cpu": {
+      "decoders": {
+        "aomdec": {
+          "recon_sha256": "eaca90d2869df8a8a0736949b8305c8114494aa5dec36c968da40d9a3019e37d",
+          "sha256": "5244d38ac0611801c27ed972fffecfeb5fe1fde48636cc5df5035a10258c5e01"
+        },
+        "dav1d": {
+          "recon_sha256": "eaca90d2869df8a8a0736949b8305c8114494aa5dec36c968da40d9a3019e37d",
+          "sha256": "f71f507db513c1e84ef78a287b6e6b08152cd03961a37e405b95ebe5eec08ce3"
+        }
+      },
+      "dual_decoder_exact": true,
+      "encode_fps": 0.06679256078180261,
+      "encoder_receipt_sha256": "cdc98847c80aa9afd58f0d7d7c47e74a33549e05235e6d867bef22f65cd808aa",
+      "input": {
+        "bytes": 6220800,
+        "ffmpeg_version": "ffmpeg version n9.0.1-30-g9258bacca5-20260915 Copyright (c) 2000-2026 the FFmpeg developers",
+        "ffprobe_version": "ffprobe version n9.0.1-30-g9258bacca5-20260915 Copyright (c) 2007-2026 the FFmpeg developers",
+        "filters": [
+          "fps=30"
+        ],
+        "fps": 30,
+        "frames": 2,
+        "geometry": [
+          1920,
+          1080
+        ],
+        "input_sha256": "e7a56ee4b79440705c547783696e3f9e249de844672e0548d34f2550fd1e9eef",
+        "provenance": "real_video",
+        "resize": false,
+        "schema": "hw-r2.i02.input.v1",
+        "source_sha256": "5f4455bec917bce657ccc6a8ead87e806a6264f9272042f1dbcbe6d7bc75195c",
+        "source_stream": {
+          "avg_frame_rate": "31050000/1034749",
+          "codec_name": "h264",
+          "height": 1080,
+          "pix_fmt": "yuv420p",
+          "width": 1920
+        }
+      },
+      "ivf_sha256": "4850b0a3ae68f7235cf6a8082e176ac2f85b4b9214d7f487026275a74397fdab",
+      "keys": [
+        0
+      ],
+      "physical_cuda": false,
+      "promotion": false,
+      "qindex": 208,
+      "quality": {
+        "all_samples": {
+          "lossless": false,
+          "mse": 204.54251977237655,
+          "psnr_db": 25.022967591209362,
+          "samples": 6220800,
+          "sse": 1272418107
+        },
+        "frame_plane_sse": [
+          [
+            608878942,
+            7707358,
+            6468757
+          ],
+          [
+            635078659,
+            7801772,
+            6482619
+          ]
+        ],
+        "planes": {
+          "U": {
+            "lossless": false,
+            "mse": 14.95865162037037,
+            "psnr_db": 36.38187913076414,
+            "samples": 1036800,
+            "sse": 15509130
+          },
+          "V": {
+            "lossless": false,
+            "mse": 12.491682098765432,
+            "psnr_db": 37.164594375438774,
+            "samples": 1036800,
+            "sse": 12951376
+          },
+          "Y": {
+            "lossless": false,
+            "mse": 299.9511962287809,
+            "psnr_db": 23.360297625906938,
+            "samples": 4147200,
+            "sse": 1243957601
+          }
+        }
+      },
+      "rate": {
+        "container_bitrate_bps": 1287360.0,
+        "duration_seconds": 0.06666666666666667,
+        "packet_bytes": [
+          9996,
+          676
+        ],
+        "payload_bitrate_bps": 1280640.0
+      },
+      "rate_control_qualified": false,
+      "recon_sha256": "eaca90d2869df8a8a0736949b8305c8114494aa5dec36c968da40d9a3019e37d",
+      "schema": "hw-r2.i02.fixed-q.v1",
+      "wall_ms": 29943.454429507256
+    },
+    "delta_bitrate_pct": 2.942027587537388,
+    "delta_psnr_db": 0.17344052780780572,
+    "device": {
+      "ac": 18202,
+      "batches": 11093,
+      "buffer_transaction": {
+        "cap": 134217728,
+        "capacity_bytes": 114728,
+        "completed": 11093,
+        "failed": false,
+        "generations": 11093,
+        "peak_payload_bytes": 16544,
+        "scratch_bound": 66056,
+        "state": "retired"
+      },
+      "by_size": {
+        "16": 2886,
+        "32": 13708,
+        "64": 1608
+      },
+      "cleanup_errors": [],
+      "compact_ac": 18202,
+      "compact_batches": 11093,
+      "context_destroyed": true,
+      "dc": 18660,
+      "device_bytes": 114728,
+      "device_plus_scratch": 180784,
+      "download_bytes": 21580600,
+      "frame_epoch": {
+        "active": null,
+        "admitted_frontier_groups": 0,
+        "last_epoch": 1,
+        "published": 2
+      },
+      "hardware_profile": {
+        "async_engines": 2,
+        "capabilities": [
+          "sm70"
+        ],
+        "compute_capability": [
+          7,
+          0
+        ],
+        "l2_bytes": 6291456,
+        "max_threads_per_block": 1024,
+        "max_threads_per_sm": 2048,
+        "physical": true,
+        "schema": "hw-r2.cuda.v1",
+        "shared_bytes_per_block": 49152,
+        "sm_count": 80,
+        "source": "driver_attributes",
+        "warp_size": 32
+      },
+      "launches": 11093,
+      "loop_filters": null,
+      "profile": "adaptive-ac-inverse",
+      "resident_source": null,
+      "score_scheduler": {
+        "candidates": 0,
+        "child_candidates": 0,
+        "child_groups": 0,
+        "child_waves": 0,
+        "cost_choices": {},
+        "dispatches": {},
+        "failed": false,
+        "frontier_pack_count": 0,
+        "groups": 0,
+        "limits": null,
+        "observations": null,
+        "operation": "av1.ac_score.sparse16",
+        "peak_groups": 0,
+        "plan_ns": 0,
+        "policy": "cuda_compact",
+        "state": "ready",
+        "waves": 0
+      },
+      "scratch_bytes": 66056,
+      "serial_batches": 0,
+      "small_ac": 0,
+      "small_batches": 0,
+      "small_by_size": {
+        "16": 0,
+        "32": 0
+      },
+      "small_generic_ac": 0,
+      "upload_bytes": 26237736,
+      "wall_ms": 1810.3728186979424
+    },
+    "explicit_native_ac_fallback_counter": "not captured in TX CLI; baseline same-host counter explicitly zero",
+    "gpu": {
+      "decoders": {
+        "aomdec": {
+          "recon_sha256": "eaca90d2869df8a8a0736949b8305c8114494aa5dec36c968da40d9a3019e37d",
+          "sha256": "5244d38ac0611801c27ed972fffecfeb5fe1fde48636cc5df5035a10258c5e01"
+        },
+        "dav1d": {
+          "recon_sha256": "eaca90d2869df8a8a0736949b8305c8114494aa5dec36c968da40d9a3019e37d",
+          "sha256": "f71f507db513c1e84ef78a287b6e6b08152cd03961a37e405b95ebe5eec08ce3"
+        }
+      },
+      "dual_decoder_exact": true,
+      "encode_fps": 0.28183004850556365,
+      "encoder_receipt_sha256": "684721068309242e1b569420c499701f4bb011c953d844efbdbb68c8db475018",
+      "input": {
+        "bytes": 6220800,
+        "ffmpeg_version": "ffmpeg version n9.0.1-30-g9258bacca5-20260915 Copyright (c) 2000-2026 the FFmpeg developers",
+        "ffprobe_version": "ffprobe version n9.0.1-30-g9258bacca5-20260915 Copyright (c) 2007-2026 the FFmpeg developers",
+        "filters": [
+          "fps=30"
+        ],
+        "fps": 30,
+        "frames": 2,
+        "geometry": [
+          1920,
+          1080
+        ],
+        "input_sha256": "e7a56ee4b79440705c547783696e3f9e249de844672e0548d34f2550fd1e9eef",
+        "provenance": "real_video",
+        "resize": false,
+        "schema": "hw-r2.i02.input.v1",
+        "source_sha256": "5f4455bec917bce657ccc6a8ead87e806a6264f9272042f1dbcbe6d7bc75195c",
+        "source_stream": {
+          "avg_frame_rate": "31050000/1034749",
+          "codec_name": "h264",
+          "height": 1080,
+          "pix_fmt": "yuv420p",
+          "width": 1920
+        }
+      },
+      "ivf_sha256": "4850b0a3ae68f7235cf6a8082e176ac2f85b4b9214d7f487026275a74397fdab",
+      "keys": [
+        0
+      ],
+      "physical_cuda": true,
+      "promotion": false,
+      "qindex": 208,
+      "quality": {
+        "all_samples": {
+          "lossless": false,
+          "mse": 204.54251977237655,
+          "psnr_db": 25.022967591209362,
+          "samples": 6220800,
+          "sse": 1272418107
+        },
+        "frame_plane_sse": [
+          [
+            608878942,
+            7707358,
+            6468757
+          ],
+          [
+            635078659,
+            7801772,
+            6482619
+          ]
+        ],
+        "planes": {
+          "U": {
+            "lossless": false,
+            "mse": 14.95865162037037,
+            "psnr_db": 36.38187913076414,
+            "samples": 1036800,
+            "sse": 15509130
+          },
+          "V": {
+            "lossless": false,
+            "mse": 12.491682098765432,
+            "psnr_db": 37.164594375438774,
+            "samples": 1036800,
+            "sse": 12951376
+          },
+          "Y": {
+            "lossless": false,
+            "mse": 299.9511962287809,
+            "psnr_db": 23.360297625906938,
+            "samples": 4147200,
+            "sse": 1243957601
+          }
+        }
+      },
+      "rate": {
+        "container_bitrate_bps": 1287360.0,
+        "duration_seconds": 0.06666666666666667,
+        "packet_bytes": [
+          9996,
+          676
+        ],
+        "payload_bitrate_bps": 1280640.0
+      },
+      "rate_control_qualified": false,
+      "recon_sha256": "eaca90d2869df8a8a0736949b8305c8114494aa5dec36c968da40d9a3019e37d",
+      "schema": "hw-r2.i02.fixed-q.v1",
+      "wall_ms": 7096.475377999013
+    },
+    "parser": {
+      "exact": true,
+      "frames": [
+        {
+          "bottom_partition_splits": 0,
+          "bottom_tx_splits": 27,
+          "index": 0,
+          "partition_splits": 5,
+          "recon_sha256": "780d24a5c87e1f710fab2d5e2e302b023cdc83a4ed53f856d117acfaf90b1a1f",
+          "symbols": 46761,
+          "tx_splits": 336
+        },
+        {
+          "bottom_partition_splits": 0,
+          "bottom_tx_splits": 2,
+          "index": 1,
+          "partition_splits": 0,
+          "recon_sha256": "77c295e648d4eebcc62e66589ca8ca1e74c370f250b6a88c7d868f1637b1211e",
+          "symbols": 4841,
+          "tx_splits": 11
+        }
+      ],
+      "ivf_sha256": "4850b0a3ae68f7235cf6a8082e176ac2f85b4b9214d7f487026275a74397fdab"
+    }
+  }
+}
