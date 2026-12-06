@@ -284,3 +284,7 @@ Implemented opt-in numerical cache for one fixed inter prediction portfolio, max
 ## HW-R2 slice 44: actual combined native multi-P CUDA
 
 Actual real native1080 q208 four-frame one-GOP GPU half-pel NEWMV+TX16+root/child+numeric reuse, fresh dual decoders exact, CPU AC fallback0, 96.573s, payload801240bps/PSNR25.03504dB,313008 AC/83134 launches,122640 cache hits/193640 AC avoided,312896B bound and retired. CPU reference timed out at300s without publication; complete CPU/GPU ledger comparison pending. No speedup/default/general real-time claim. Method: atomic per-arm evidence, keep actual GPU result separate from unfinished comparison; prioritize motion/candidate cost and bounded reference recovery. Receipt `research/g06i/results/hw-r2-slice44.json`.
+
+## HW-R2 slice 45: local immutable TX syntax-rate reuse
+
+Implemented leaf-local root/tree syntax-rate cache preserving exact arithmetic order and causal entropy decisions. Ten tests pass; unit 72 expected uncached rate calls vs four measured cached. Actual native q208 two-frame CPU TX16 with numerical reuse exact Slice39 IVF/recon and fresh dual decoders, payload1320240bps/PSNR25.045425dB. No isolated speedup claim. V100 initially idle, subsequent SSH banner timeouts prevented four-frame CPU reference from starting and any GPU run; current state unknown. No default profile change. Receipt `research/g06i/results/hw-r2-slice45.json`. Method: cache only context-fixed invariant cost, retain exact arithmetic and order, distinguish pre-execution transport failure from actual execution timeout.

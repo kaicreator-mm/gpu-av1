@@ -29,7 +29,7 @@
       "I02",
       "I03"
     ],
-    "instruction": "Recover exact CPU reference for native combined four-frame chain using bounded execution and unchanged semantics, compare ledger/IVF/recon; prioritize motion/candidate search cost and scoped small-score, then longer multi-GOP. I03 dependency/native libavcodec boundary retained. No default promotion."
+    "instruction": "Recover SSH and execute exact four-frame CPU reference on V100 host without CUDA, verify against slice44. Parallel work on exact motion prediction/search cost and scoped small-score, then longer multi-GOP and I03 native libavcodec. No default profile promotion."
   },
   "tasks": [
     {
@@ -253,7 +253,7 @@
       "status": "in_progress",
       "inherited": "Existing bounded geometry and stream receipts retained",
       "acceptance": "Actual native 1080p/multi-GOP/rate control; standard decoders, real-video quality/RD/throughput and reproducibility.",
-      "progress": "Slice44 actual native1080 real four-frame one GOP half-pel NEWMV+TX16+root/child+numeric reuse GPU, fresh dual decoders exact, 96.573s, PSNR25.03504dB/payload801240bps, 313008 AC/83134 launches, CPU AC0, 122640 cache hits/193640 AC avoided, bound312896B and retired. CPU combined reference timed out at300s, no full ledger parity claim. Prioritize bounded CPU reference recovery and motion/candidate cost reduction; no defaults changed.",
+      "progress": "Slice45 exact local TX syntax-rate reuse implemented; 10 tests pass, 72 expected scalar rate calls vs 4 actual cached in unit case. Actual native real q208 two-frame TX16 CPU with numerical reuse exact Slice39 IVF/recon, dual decoders, payload1320240bps/PSNR25.045425dB. V100 SSH banner timed out twice after initial idle probe; combined CPU reference did not start, no new GPU. No isolated speedup claim. Four-frame exact reference recovery, motion/candidate cost and small-score pending.",
       "physical_acceptance": "partial"
     },
     {
@@ -269,5 +269,5 @@
       "progress": "Slice34 actual V100 ffmpeg_bridge file adapter end-to-end on same real flower input (8 frames/3 GOP): exact normalized input, IVF/recon to CPU bridge, pinned dual decoders and MP4 decoded pixels, all three GPU contexts retired; 36.027s total wall, 30 launches, 16304904B bound. Bounded video-only file adapter, not native libavcodec, formal I03 acceptance retains I02 dependency."
     }
   ],
-  "latest_receipt": "research/g06i/results/hw-r2-slice44.json"
+  "latest_receipt": "research/g06i/results/hw-r2-slice45.json"
 }
