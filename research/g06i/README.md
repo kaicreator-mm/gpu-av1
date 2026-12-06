@@ -344,3 +344,33 @@ The combined profile tests inter TX16 signaling, CDEF, deferred
 switchable restoration, restored reference and closed-GOP stream.
 Intra TX16, directional intra combined with adaptive partition,
 standalone CLI execution and physical GPU are outside the profile.
+
+#### Adaptive CUDA AC inverse backend
+
+Use `--gpu --gpu-adaptive --adaptive-partition --adaptive-inter`
+for the experimental hybrid adaptive path, mutually exclusive with
+the fixed-SB `--gpu-residual` batch mode. The existing ordered CPU
+scheduler owns prediction, coefficient projection, DC anchors, RD,
+entropy and in-loop filters. AC candidates use the resident
+`inverse_blocks` CUDA kernel with the accepted inverse ABI, mixed
+16/32/64 sizes, a two-candidate bounded reusable buffer, per-call
+tickets, explicit synchronization and strict result validation.
+The context is closed before successful publication; failures do
+not silently fall back to CPU AC. The existing SM70 source is
+unchanged. Both bounded and stream entrypoints accept the profile.
+
+    taskset -c 0 python3 research/g06i/test_adaptive_gpu.py --native /path/native.so
+    taskset -c 0 python3 research/g06i/test_adaptive_gpu.py --native /path/native.so --motion /path/motion.so --out /path/fresh --bin-dir /path/pinned-decoders
+
+The host test uses an explicitly injected CPU-emulated Driver, not
+physical CUDA. Its actual 640x384 Q160 two-frame encode matches the
+CPU-only decision ledger, IVF, reconstructed pixels and both pinned
+decoders. Dispatch counts cover all three transform sizes; the
+reported fake scratch bound is not a physical GPU resource estimate.
+The full inverse ABI currently transfers about 562 MB across 5583
+launches for this fixture. This proves scheduling and transport
+correctness only, not speed. Prioritize compact candidate transport,
+device-side scoring and dependency-safe batching before V100S
+throughput claims. Adaptive motion, projection and filtering remain
+CPU; standalone GPU CLI, GPU stream execution, native1080 partial
+edges and physical device qualification remain open.

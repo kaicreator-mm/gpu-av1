@@ -1,0 +1,65 @@
+{
+  "base": "b4f170f4538860672f8d30e14892d6a4a2ba8ded",
+  "cli_help": true,
+  "cumulative_units": 107,
+  "jobs": {
+    "build": "job_01M94ACW3J00KD778SF67J8GZY",
+    "regression": "job_01M94AFD8N00FV5BWWD544R4CK",
+    "smoke": "job_01M94AF58E00Q94YBAGP90GC4T",
+    "units": "job_01M94AEQ4J00DZHSS0RXR8QCJH"
+  },
+  "limits": [
+    "Emulated driver executes native inverse, not physical CUDA; fake scratch bound only",
+    "AC inverse only; motion/DC/projection/RD/entropy/filters CPU",
+    "Full inverse ABI per 1-2 AC candidates, high transfer and launch overhead",
+    "GPU stream entrypoint wired, not executed",
+    "No physical GPU/native1080 partial edge/real-video performance claim"
+  ],
+  "native_compile": true,
+  "new_units": 4,
+  "other_affected_units": 29,
+  "prior_units": 103,
+  "ptx": {
+    "arch": "sm70",
+    "bytes": 445147,
+    "sha256": "e2285fb4573ce1a8501ee01d80750581945aef797266c33ffa2572d6649e4a55"
+  },
+  "scope": "resident mixed-size AC inverse backend for adaptive encoder, host emulated Driver only",
+  "smoke": {
+    "bytes": 11282,
+    "cpu_ledger_exact": true,
+    "dispatch": {
+      "ac": 9799,
+      "batches": 5583,
+      "by_size": {
+        "16": 6629,
+        "32": 2976,
+        "64": 194
+      },
+      "cleanup_errors": [],
+      "context_destroyed": true,
+      "dc": 5880,
+      "device_bytes": 114728,
+      "device_plus_scratch": 115240,
+      "download_bytes": 361308728,
+      "launches": 5583,
+      "profile": "adaptive-ac-inverse",
+      "scratch_bytes": 512,
+      "upload_bytes": 200801108
+    },
+    "dual_decoder_exact": true,
+    "emulated_driver": true,
+    "frames": 2,
+    "geometry": [
+      640,
+      384
+    ],
+    "input_sha256": "2c4f7b85c50bb68871c8ee60e952cbd5ba99860379dadb0ce15ff37ea6095b7f",
+    "ivf_sha256": "a5e7ac75a4a2a443324074fc28f6e29c34987c06be8ba8a78a2afe30c9ba5bb8",
+    "physical_cuda": false,
+    "qindex": 160,
+    "recon_sha256": "e674c40a4be8837eeec1525e7e85a54113f0dfa7f7539e1d41ff82a0bb96cdb2"
+  },
+  "smoke_report_sha256": "48bc5e235672ba931ed9d88b83af49f68b10a1b172ffd02732e6a7461f952c02",
+  "syntax": true
+}
