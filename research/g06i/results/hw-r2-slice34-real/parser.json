@@ -1,0 +1,17 @@
+{
+  "bottom_split_count": 0,
+  "bottom_superblocks": 30,
+  "ivf_sha256": "2d2166ea7a33c47d61d04d8c2e8ffee0af4dd8589d0377f9682f7ab68c9464d6",
+  "key_exact": true,
+  "key_visible_recon_sha256": "e70da65e4ebb77dbb223d982715835bf6ca6fe1b6812e5d65cce4a0b499d9d7f",
+  "parser_scope": "developer key tile parser; not independent standard decoder",
+  "schema": "hw-r2.i02.native-edge-parser.v1",
+  "split_superblocks": 385,
+  "symbols": 81303,
+  "total_superblocks": 510,
+  "transform_sizes": [
+    16,
+    32,
+    64
+  ]
+}
