@@ -29,7 +29,7 @@
       "I02",
       "I03"
     ],
-    "instruction": "Extend admitted MDN real-video clip to multi-Q and target-rate comparisons, resume or replace pinned native1080p source and obtain independent real holdout; parallel FFmpeg integration prep only."
+    "instruction": "Address native1080 quality limitation and evaluate independent real-video rate control/longer clip; parallel I03 actual FFmpeg bridge implementation. No default promotion or general rate qualification."
   },
   "tasks": [
     {
@@ -253,7 +253,7 @@
       "status": "in_progress",
       "inherited": "Existing bounded geometry and stream receipts retained",
       "acceptance": "Actual native 1080p/multi-GOP/rate control; standard decoders, real-video quality/RD/throughput and reproducibility.",
-      "progress": "Slice31 first real footage MDN flower CC0 immutable Git blob/SHA256, 960x540 decoded source explicitly scaled640x384, actual CPU/V100 8 frames/3 GOP q176 each, exact IVF/recon and fresh dual decoders, payload216780bps PSNR30.756879dB, device bound16304904B and 30 launches/retired. Shotstack native1080 partial download not admitted. Real multi-Q/target and native1080 footage remain.",
+      "progress": "Slice32 real flower q144/176/208 RD, target180000 feedback +9.97% vs bounded search +2.67% (8 trials, higher cost); four new CPU/V100 streams exact. Full pinned Shotstack CC0 phone source acquired; actual native1920x1080 four frames/two GOP fixed rd-zero q176 CPU/V100 exact, PSNR23.824dB/Y22.104dB, payload1137240bps, bound85677432B. Fresh dual decoders and cleanup. Real native correctness passed scoped; quality and real independent rate holdout/longer evaluation remain. No default change.",
       "physical_acceptance": "partial"
     },
     {
@@ -269,5 +269,5 @@
       "progress": "Parallel host interoperability smoke: actual real-video AV1 IVF stream copied to MP4 via FFmpeg, exact decoded reconstruction and 8 frames/640x384/30fps; not native encoder integration, I02 prerequisite retained."
     }
   ],
-  "latest_receipt": "research/g06i/results/hw-r2-slice31.json"
+  "latest_receipt": "research/g06i/results/hw-r2-slice32.json"
 }

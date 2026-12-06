@@ -1,0 +1,1018 @@
+{
+  "actual_gpu_frames": 36,
+  "actual_gpu_streams": 5,
+  "artifacts": {
+    "hw-r2-slice32-real/feedback/cpu/groups.jsonl": "e055c86663f6a9f03c3534e66626fa554aa01b219732c5849e6d18f28526ea17",
+    "hw-r2-slice32-real/feedback/cpu/output.ivf": "504986122f4a0f086582b99a585d4adf7d20f8204bbefd22f0b369cb418dc2e6",
+    "hw-r2-slice32-real/feedback/cpu/quality.json": "c21bb49cd2c0c2ceff217275eec52a9c28cd871aa38ea36af82e51c855adb7a8",
+    "hw-r2-slice32-real/feedback/cpu/report.json": "9c378e31501d41f55473d19c63e6ffec50a11875cea2082f1179917289ea5299",
+    "hw-r2-slice32-real/feedback/gpu/SHA256SUMS": "78d25cf2c77399eabca0c4747bd4c62e53f63a41eb280e19a229435e9db02e72",
+    "hw-r2-slice32-real/feedback/gpu/groups.jsonl": "779191077890d6cb25303fd6b51c0c98c750dca27faa1b83cf1f7d0e156251ed",
+    "hw-r2-slice32-real/feedback/gpu/output.ivf": "504986122f4a0f086582b99a585d4adf7d20f8204bbefd22f0b369cb418dc2e6",
+    "hw-r2-slice32-real/feedback/gpu/quality.json": "6669d7fcb2eceab18f50f0e7ffd78e3fd4e0c01d2842e03d11797497612c8413",
+    "hw-r2-slice32-real/feedback/gpu/report.json": "baf16c7a49c25b6c894c898b3e714be01c72a849468d87e81963e195e86d768e",
+    "hw-r2-slice32-real/phone-gpu/SHA256SUMS": "8a224b66ab3599498093423f83a2812d96564066779370891ea7c9b3da74fd14",
+    "hw-r2-slice32-real/phone-gpu/output.ivf": "79449434284b6628e09c95e91a8789eabf8d55fc17713472dc134be685f3421d",
+    "hw-r2-slice32-real/phone-gpu/quality.json": "45b37814ef0540982d0e2de95269abb52d8071cf08f992c5af7921a62d9f71a0",
+    "hw-r2-slice32-real/phone-gpu/report.json": "a7fb75756bf83cbe287264c597c3551937edbce3576f036c84c149f4908d5db4",
+    "hw-r2-slice32-real/q144/cpu/groups.jsonl": "fdc2ab80b76e584147e47c8b714a7d69b11f1edf89d0cd7d9f5fc585be98c200",
+    "hw-r2-slice32-real/q144/cpu/output.ivf": "619a17c562981146e491e601f7d939761c3bb658d8ba4589b4c48f0b2d680fed",
+    "hw-r2-slice32-real/q144/cpu/quality.json": "6c02d26b148281a4e35a474c597633c2f103df896cf3e7fbf74706423ee183f4",
+    "hw-r2-slice32-real/q144/cpu/report.json": "59cff53df66bf275e98c053e94de8b8c3ee68b45bad872437221cd510b570657",
+    "hw-r2-slice32-real/q144/gpu/SHA256SUMS": "cd93b93c0dd0994029a38cded5e556974cc56ecca22aac79c80f2b63e93f28d8",
+    "hw-r2-slice32-real/q144/gpu/groups.jsonl": "37e250020722d067f425cd057fb9a82cb834c3240bba96e07bddefafd409c5c5",
+    "hw-r2-slice32-real/q144/gpu/output.ivf": "619a17c562981146e491e601f7d939761c3bb658d8ba4589b4c48f0b2d680fed",
+    "hw-r2-slice32-real/q144/gpu/quality.json": "c1788ba77684c7ab3a3fbbd8cfdb632041e8a162eef1b02c2b14dbc876857f37",
+    "hw-r2-slice32-real/q144/gpu/report.json": "f72cdd9b7d45216da65293e8c5ebbd361fde39b095a30e46b95dcaeb50ee0c5c",
+    "hw-r2-slice32-real/q208/cpu/groups.jsonl": "43368b73b4e8ce38ce95bbc5225163a410798db975481e1ae2193dd1962f2b75",
+    "hw-r2-slice32-real/q208/cpu/output.ivf": "5c9dc54f9eada983980791dff86e1af6492e6a416722bb83b14ce702c8024972",
+    "hw-r2-slice32-real/q208/cpu/quality.json": "bfebe5c8ab8b338c5eef5a95b326af39ee8e7223b34e7d39cf1fbc4848b2cd08",
+    "hw-r2-slice32-real/q208/cpu/report.json": "eb31cf1c1c4bb073c786d0cb7e375cd7b45cd91ae39856c36254bdfa06143c3b",
+    "hw-r2-slice32-real/q208/gpu/SHA256SUMS": "58624b3a5d244a01099cb18ab66f1b76d217c4508462a8732a715b07a85de3e9",
+    "hw-r2-slice32-real/q208/gpu/groups.jsonl": "e6155d47f44b2b989b9677250fe14bf8f0f9bdf9cca2f53700f23b9a639886e2",
+    "hw-r2-slice32-real/q208/gpu/output.ivf": "5c9dc54f9eada983980791dff86e1af6492e6a416722bb83b14ce702c8024972",
+    "hw-r2-slice32-real/q208/gpu/quality.json": "4e80bed031cf0069684328e5b4e838cbe6a058cb9b1e95937d79d33618f4804b",
+    "hw-r2-slice32-real/q208/gpu/report.json": "eaa708aab3ef314d69bcb086d0abb86fe8909daee6ebd4b46c158f40dcbd052f",
+    "hw-r2-slice32-real/search/cpu/groups.jsonl": "8dfb799223fc173882814794f8b8661ddf706c963b24c28df47ead4fd18896a2",
+    "hw-r2-slice32-real/search/cpu/output.ivf": "9c374d3cb421005b4d72e1086907957a5c63bdf544c6b534fa4937da7dae042a",
+    "hw-r2-slice32-real/search/cpu/quality.json": "5529cc71c3bcbf49eacfdc4c1ce3d9cab483a1510d8300dbc9cf55d3cc15c73b",
+    "hw-r2-slice32-real/search/cpu/report.json": "f4e06dcd3a76cea54d37ec677bba831268184918b08a72f28ce8cfeda0c0ba13",
+    "hw-r2-slice32-real/search/gpu/SHA256SUMS": "cd03d2cb02241721906d226cc4172053dd25e2c718b723c3c7e8f9a7d2a31f69",
+    "hw-r2-slice32-real/search/gpu/groups.jsonl": "1246d8270cf6c84baaa57c3f8a33aaf3fd65ffc662b40d3ff8c39328275ae42e",
+    "hw-r2-slice32-real/search/gpu/output.ivf": "9c374d3cb421005b4d72e1086907957a5c63bdf544c6b534fa4937da7dae042a",
+    "hw-r2-slice32-real/search/gpu/quality.json": "ad020b33ba7901acefac40e81d65f43f48696a4e66cc562b61d6c179cbb5f860",
+    "hw-r2-slice32-real/search/gpu/report.json": "8b3e701e9bc6c5d8e4963b4f72608983608424e0e04cfd7486878c2033c0e04f"
+  },
+  "cubin_sha256": "8c97c4b46f00a2ad16509f013891466133be6b0fbdf1541521f2a72a9b0ca6c2",
+  "flower_gop_attempts": 17,
+  "host_receipt_sha256": "f1e0e27a670b27d8a920ba0399a957537b44feb2e97f5253ac9ae8a599945a32",
+  "jobs": {
+    "flower": "job_01M963AB7N00HZC6VT72WR7C9N",
+    "flower_transfer": "job_01M963JA4G00Q8X6VK4EPXQKA7",
+    "phone": "job_01M963PWZN00HE8FGRXFEBXBKX",
+    "phone_evaluate": "job_01M963SFPT00JVXASACED324AJ"
+  },
+  "limits": [
+    "Actual two real clips, 8 resized flower frames and 4 native phone frames, one target 180kbps plus prior synthetic 120kbps.",
+    "Native 1080 fixed rd-zero only, Y PSNR22.10dB; quality limited, adaptive native not qualified.",
+    "Bounded search improves target error but costs more; no general qualification or default promotion.",
+    "Independent real holdout for controller, longer footage and product integration remain.",
+    "SSH banner timeouts recovered; no cross-host speedup claim."
+  ],
+  "method": "Measure actual RD points and target deviation/cost on real decoded input; archive immutable source and exact lossless normalized input; match full CPU/GPU outputs and all candidate hash receipts, fresh dual decoders and cleanup; report quality limits separately from correctness.",
+  "physical_acceptance": "partial",
+  "physical_cuda": true,
+  "promotion": false,
+  "published_gops": 14,
+  "rate_control_qualified": false,
+  "results": {
+    "feedback": {
+      "actual_gop_attempts": 3,
+      "launches": 30,
+      "max_bound": 16304904,
+      "quality": {
+        "decoders": {
+          "aomdec": {
+            "recon_sha256": "8859a50d0e252f21d1c4bff4b53e3fd5f7fe96ab7695aab6a87224b38034da26",
+            "sha256": "5244d38ac0611801c27ed972fffecfeb5fe1fde48636cc5df5035a10258c5e01"
+          },
+          "dav1d": {
+            "recon_sha256": "8859a50d0e252f21d1c4bff4b53e3fd5f7fe96ab7695aab6a87224b38034da26",
+            "sha256": "f71f507db513c1e84ef78a287b6e6b08152cd03961a37e405b95ebe5eec08ce3"
+          }
+        },
+        "dual_decoder_exact": true,
+        "encode_fps": 1.2065802122413964,
+        "encoder_receipt_sha256": "baf16c7a49c25b6c894c898b3e714be01c72a849468d87e81963e195e86d768e",
+        "feedback_error_pct": 9.966666666666658,
+        "groups_receipt_sha256": "779191077890d6cb25303fd6b51c0c98c750dca27faa1b83cf1f7d0e156251ed",
+        "input": {
+          "bytes": 2949120,
+          "ffmpeg_version": "ffmpeg version n9.0.1-30-g9258bacca5-20260915 Copyright (c) 2000-2026 the FFmpeg developers",
+          "ffprobe_version": "ffprobe version n9.0.1-30-g9258bacca5-20260915 Copyright (c) 2007-2026 the FFmpeg developers",
+          "filters": [
+            "fps=30",
+            "scale=640:384:flags=lanczos"
+          ],
+          "fps": 30,
+          "frames": 8,
+          "geometry": [
+            640,
+            384
+          ],
+          "input_sha256": "965d68518c4afb1e0205621bf6f9c9c179510695765bd23d3b570e5c315ab88f",
+          "provenance": "real_video",
+          "resize": true,
+          "schema": "hw-r2.i02.input.v1",
+          "source_sha256": "0cd83d944a6ca7822b4a8306cecc60a36e859b041f6702c6a1ad9ead78924451",
+          "source_stream": {
+            "avg_frame_rate": "30000/1001",
+            "codec_name": "h264",
+            "height": 540,
+            "pix_fmt": "yuv420p",
+            "width": 960
+          }
+        },
+        "ivf_sha256": "504986122f4a0f086582b99a585d4adf7d20f8204bbefd22f0b369cb418dc2e6",
+        "producer_device_present": true,
+        "promotion": false,
+        "quality": {
+          "all_samples": {
+            "lossless": false,
+            "mse": 56.362937418619794,
+            "psnr_db": 30.620867420896648,
+            "samples": 2949120,
+            "sse": 166221066
+          },
+          "frame_plane_sse": [
+            [
+              17523139,
+              1290334,
+              1225697
+            ],
+            [
+              17026593,
+              1318991,
+              1246396
+            ],
+            [
+              17021648,
+              1391189,
+              1274621
+            ],
+            [
+              18277297,
+              1870861,
+              1531932
+            ],
+            [
+              18128507,
+              1900669,
+              1541252
+            ],
+            [
+              17946706,
+              1856978,
+              1483915
+            ],
+            [
+              18056872,
+              1770024,
+              1420965
+            ],
+            [
+              17909942,
+              1768203,
+              1438335
+            ]
+          ],
+          "planes": {
+            "U": {
+              "lossless": false,
+              "mse": 26.788836669921874,
+              "psnr_db": 33.85126506490885,
+              "samples": 491520,
+              "sse": 13167249
+            },
+            "V": {
+              "lossless": false,
+              "mse": 22.71141153971354,
+              "psnr_db": 34.568362339199446,
+              "samples": 491520,
+              "sse": 11163113
+            },
+            "Y": {
+              "lossless": false,
+              "mse": 72.16934407552084,
+              "psnr_db": 29.547276027182093,
+              "samples": 1966080,
+              "sse": 141890704
+            }
+          }
+        },
+        "rate": {
+          "container_bitrate_bps": 198900.0,
+          "duration_seconds": 0.26666666666666666,
+          "feedback_accounted_bits": 52784,
+          "feedback_bitrate_bps": 197940.0,
+          "groups": [
+            {
+              "actual_bits": 21088,
+              "actual_bps": 210880.0,
+              "feedback": {
+                "actual_bits": 21088,
+                "cumulative_bits": 21088,
+                "cumulative_frames": 3,
+                "debt_bits": "3088",
+                "next_qindex": 192,
+                "qindex": 176,
+                "target_bits": "18000"
+              },
+              "first": 0,
+              "frames": 3,
+              "group": 0,
+              "qindex": 176
+            },
+            {
+              "actual_bits": 17160,
+              "actual_bps": 171600.0,
+              "feedback": {
+                "actual_bits": 17160,
+                "cumulative_bits": 38248,
+                "cumulative_frames": 6,
+                "debt_bits": "2248",
+                "next_qindex": 192,
+                "qindex": 192,
+                "target_bits": "18000"
+              },
+              "first": 3,
+              "frames": 3,
+              "group": 1,
+              "qindex": 192
+            },
+            {
+              "actual_bits": 14536,
+              "actual_bps": 218040.0,
+              "feedback": {
+                "actual_bits": 14536,
+                "cumulative_bits": 52784,
+                "cumulative_frames": 8,
+                "debt_bits": "4784",
+                "next_qindex": 208,
+                "qindex": 192,
+                "target_bits": "12000"
+              },
+              "first": 6,
+              "frames": 2,
+              "group": 2,
+              "qindex": 192
+            }
+          ],
+          "ivf_header_bits": 256,
+          "packet_bytes": [
+            1813,
+            466,
+            321,
+            1485,
+            319,
+            305,
+            1506,
+            287
+          ],
+          "payload_bitrate_bps": 195060.0
+        },
+        "rate_control_qualified": false,
+        "recon_sha256": "8859a50d0e252f21d1c4bff4b53e3fd5f7fe96ab7695aab6a87224b38034da26",
+        "schema": "hw-r2.i02.stream-quality.v1",
+        "target_bps": 180000,
+        "wall_ms": 6630.309297994245
+      }
+    },
+    "phone": {
+      "launches": 68,
+      "max_bound": 85677432,
+      "quality": {
+        "decoders": {
+          "aomdec": {
+            "recon_sha256": "cb15cc9111df837527949a6a75f6392aa42fab728e9ec9775be85ca4cd397b26",
+            "sha256": "5244d38ac0611801c27ed972fffecfeb5fe1fde48636cc5df5035a10258c5e01"
+          },
+          "dav1d": {
+            "recon_sha256": "cb15cc9111df837527949a6a75f6392aa42fab728e9ec9775be85ca4cd397b26",
+            "sha256": "f71f507db513c1e84ef78a287b6e6b08152cd03961a37e405b95ebe5eec08ce3"
+          }
+        },
+        "dual_decoder_exact": true,
+        "encode_fps": 0.40270623292072455,
+        "encoder_receipt_sha256": "a7fb75756bf83cbe287264c597c3551937edbce3576f036c84c149f4908d5db4",
+        "input": {
+          "bytes": 12441600,
+          "ffmpeg_version": "ffmpeg version n9.0.1-30-g9258bacca5-20260915 Copyright (c) 2000-2026 the FFmpeg developers",
+          "ffprobe_version": "ffprobe version n9.0.1-30-g9258bacca5-20260915 Copyright (c) 2007-2026 the FFmpeg developers",
+          "filters": [
+            "fps=30"
+          ],
+          "fps": 30,
+          "frames": 4,
+          "geometry": [
+            1920,
+            1080
+          ],
+          "input_sha256": "0aed5919cdebf1fa70d13c9e126600ad67ef183c8e35a1d34f8050597a820daa",
+          "provenance": "real_video",
+          "resize": false,
+          "schema": "hw-r2.i02.input.v1",
+          "source_sha256": "5f4455bec917bce657ccc6a8ead87e806a6264f9272042f1dbcbe6d7bc75195c",
+          "source_stream": {
+            "avg_frame_rate": "31050000/1034749",
+            "codec_name": "h264",
+            "height": 1080,
+            "pix_fmt": "yuv420p",
+            "width": 1920
+          }
+        },
+        "ivf_sha256": "79449434284b6628e09c95e91a8789eabf8d55fc17713472dc134be685f3421d",
+        "keys": [
+          0,
+          2
+        ],
+        "physical_cuda": true,
+        "promotion": false,
+        "qindex": 176,
+        "quality": {
+          "all_samples": {
+            "lossless": false,
+            "mse": 269.560320939429,
+            "psnr_db": 23.824243960954597,
+            "samples": 12441600,
+            "sse": 3353761689
+          },
+          "frame_plane_sse": [
+            [
+              824045849,
+              4229046,
+              3412509
+            ],
+            [
+              824104066,
+              4415883,
+              3505776
+            ],
+            [
+              845168831,
+              4278401,
+              3390193
+            ],
+            [
+              829401498,
+              4352390,
+              3457247
+            ]
+          ],
+          "planes": {
+            "U": {
+              "lossless": false,
+              "mse": 8.331269290123457,
+              "psnr_db": 38.92369188548449,
+              "samples": 2073600,
+              "sse": 17275720
+            },
+            "V": {
+              "lossless": false,
+              "mse": 6.638563368055555,
+              "psnr_db": 39.91006255721522,
+              "samples": 2073600,
+              "sse": 13765725
+            },
+            "Y": {
+              "lossless": false,
+              "mse": 400.5980232445988,
+              "psnr_db": 22.10371558936017,
+              "samples": 8294400,
+              "sse": 3322720244
+            }
+          }
+        },
+        "rate": {
+          "container_bitrate_bps": 1142040.0,
+          "duration_seconds": 0.13333333333333333,
+          "packet_bytes": [
+            7934,
+            1567,
+            7886,
+            1567
+          ],
+          "payload_bitrate_bps": 1137240.0
+        },
+        "rate_control_qualified": false,
+        "recon_sha256": "cb15cc9111df837527949a6a75f6392aa42fab728e9ec9775be85ca4cd397b26",
+        "schema": "hw-r2.i02.fixed-q.v1",
+        "wall_ms": 9932.798832014669
+      }
+    },
+    "q144": {
+      "actual_gop_attempts": 3,
+      "launches": 30,
+      "max_bound": 16304904,
+      "quality": {
+        "decoders": {
+          "aomdec": {
+            "recon_sha256": "6fa2df2a48303809b1949261a423ffdc405811643c802fb6d6b5abaabd62600c",
+            "sha256": "5244d38ac0611801c27ed972fffecfeb5fe1fde48636cc5df5035a10258c5e01"
+          },
+          "dav1d": {
+            "recon_sha256": "6fa2df2a48303809b1949261a423ffdc405811643c802fb6d6b5abaabd62600c",
+            "sha256": "f71f507db513c1e84ef78a287b6e6b08152cd03961a37e405b95ebe5eec08ce3"
+          }
+        },
+        "dual_decoder_exact": true,
+        "encode_fps": 1.2381051136591967,
+        "encoder_receipt_sha256": "f72cdd9b7d45216da65293e8c5ebbd361fde39b095a30e46b95dcaeb50ee0c5c",
+        "feedback_error_pct": null,
+        "groups_receipt_sha256": "37e250020722d067f425cd057fb9a82cb834c3240bba96e07bddefafd409c5c5",
+        "input": {
+          "bytes": 2949120,
+          "ffmpeg_version": "ffmpeg version n9.0.1-30-g9258bacca5-20260915 Copyright (c) 2000-2026 the FFmpeg developers",
+          "ffprobe_version": "ffprobe version n9.0.1-30-g9258bacca5-20260915 Copyright (c) 2007-2026 the FFmpeg developers",
+          "filters": [
+            "fps=30",
+            "scale=640:384:flags=lanczos"
+          ],
+          "fps": 30,
+          "frames": 8,
+          "geometry": [
+            640,
+            384
+          ],
+          "input_sha256": "965d68518c4afb1e0205621bf6f9c9c179510695765bd23d3b570e5c315ab88f",
+          "provenance": "real_video",
+          "resize": true,
+          "schema": "hw-r2.i02.input.v1",
+          "source_sha256": "0cd83d944a6ca7822b4a8306cecc60a36e859b041f6702c6a1ad9ead78924451",
+          "source_stream": {
+            "avg_frame_rate": "30000/1001",
+            "codec_name": "h264",
+            "height": 540,
+            "pix_fmt": "yuv420p",
+            "width": 960
+          }
+        },
+        "ivf_sha256": "619a17c562981146e491e601f7d939761c3bb658d8ba4589b4c48f0b2d680fed",
+        "producer_device_present": true,
+        "promotion": false,
+        "quality": {
+          "all_samples": {
+            "lossless": false,
+            "mse": 52.91307542588976,
+            "psnr_db": 30.89517356438907,
+            "samples": 2949120,
+            "sse": 156047009
+          },
+          "frame_plane_sse": [
+            [
+              18342114,
+              1015551,
+              851346
+            ],
+            [
+              16787996,
+              1050376,
+              891986
+            ],
+            [
+              16504978,
+              1101805,
+              929214
+            ],
+            [
+              18937161,
+              1049612,
+              856512
+            ],
+            [
+              17328959,
+              1126507,
+              912485
+            ],
+            [
+              16766657,
+              1107910,
+              905489
+            ],
+            [
+              18722141,
+              1016189,
+              860161
+            ],
+            [
+              17060169,
+              1045693,
+              875998
+            ]
+          ],
+          "planes": {
+            "U": {
+              "lossless": false,
+              "mse": 17.321051025390624,
+              "psnr_db": 35.74506119798673,
+              "samples": 491520,
+              "sse": 8513643
+            },
+            "V": {
+              "lossless": false,
+              "mse": 14.410788981119792,
+              "psnr_db": 36.54392602068734,
+              "samples": 491520,
+              "sse": 7083191
+            },
+            "Y": {
+              "lossless": false,
+              "mse": 71.43665313720703,
+              "psnr_db": 29.591592615452523,
+              "samples": 1966080,
+              "sse": 140450175
+            }
+          }
+        },
+        "rate": {
+          "container_bitrate_bps": 314340.0,
+          "duration_seconds": 0.26666666666666666,
+          "feedback_accounted_bits": 83568,
+          "feedback_bitrate_bps": 313380.0,
+          "groups": [
+            {
+              "actual_bits": 29760,
+              "actual_bps": 297600.0,
+              "feedback": null,
+              "first": 0,
+              "frames": 3,
+              "group": 0,
+              "qindex": 144
+            },
+            {
+              "actual_bits": 29000,
+              "actual_bps": 290000.0,
+              "feedback": null,
+              "first": 3,
+              "frames": 3,
+              "group": 1,
+              "qindex": 144
+            },
+            {
+              "actual_bits": 24808,
+              "actual_bps": 372120.0,
+              "feedback": null,
+              "first": 6,
+              "frames": 2,
+              "group": 2,
+              "qindex": 144
+            }
+          ],
+          "ivf_header_bits": 256,
+          "packet_bytes": [
+            2560,
+            622,
+            502,
+            2562,
+            538,
+            489,
+            2551,
+            526
+          ],
+          "payload_bitrate_bps": 310500.0
+        },
+        "rate_control_qualified": false,
+        "recon_sha256": "6fa2df2a48303809b1949261a423ffdc405811643c802fb6d6b5abaabd62600c",
+        "schema": "hw-r2.i02.stream-quality.v1",
+        "target_bps": null,
+        "wall_ms": 6461.486922024051
+      }
+    },
+    "q208": {
+      "actual_gop_attempts": 3,
+      "launches": 30,
+      "max_bound": 16304904,
+      "quality": {
+        "decoders": {
+          "aomdec": {
+            "recon_sha256": "649fd225dacce32827db349d004956973eeb489fbe83d58f23c5a7883bf743b0",
+            "sha256": "5244d38ac0611801c27ed972fffecfeb5fe1fde48636cc5df5035a10258c5e01"
+          },
+          "dav1d": {
+            "recon_sha256": "649fd225dacce32827db349d004956973eeb489fbe83d58f23c5a7883bf743b0",
+            "sha256": "f71f507db513c1e84ef78a287b6e6b08152cd03961a37e405b95ebe5eec08ce3"
+          }
+        },
+        "dual_decoder_exact": true,
+        "encode_fps": 1.2725436145784284,
+        "encoder_receipt_sha256": "eaa708aab3ef314d69bcb086d0abb86fe8909daee6ebd4b46c158f40dcbd052f",
+        "feedback_error_pct": null,
+        "groups_receipt_sha256": "e6155d47f44b2b989b9677250fe14bf8f0f9bdf9cca2f53700f23b9a639886e2",
+        "input": {
+          "bytes": 2949120,
+          "ffmpeg_version": "ffmpeg version n9.0.1-30-g9258bacca5-20260915 Copyright (c) 2000-2026 the FFmpeg developers",
+          "ffprobe_version": "ffprobe version n9.0.1-30-g9258bacca5-20260915 Copyright (c) 2007-2026 the FFmpeg developers",
+          "filters": [
+            "fps=30",
+            "scale=640:384:flags=lanczos"
+          ],
+          "fps": 30,
+          "frames": 8,
+          "geometry": [
+            640,
+            384
+          ],
+          "input_sha256": "965d68518c4afb1e0205621bf6f9c9c179510695765bd23d3b570e5c315ab88f",
+          "provenance": "real_video",
+          "resize": true,
+          "schema": "hw-r2.i02.input.v1",
+          "source_sha256": "0cd83d944a6ca7822b4a8306cecc60a36e859b041f6702c6a1ad9ead78924451",
+          "source_stream": {
+            "avg_frame_rate": "30000/1001",
+            "codec_name": "h264",
+            "height": 540,
+            "pix_fmt": "yuv420p",
+            "width": 960
+          }
+        },
+        "ivf_sha256": "5c9dc54f9eada983980791dff86e1af6492e6a416722bb83b14ce702c8024972",
+        "producer_device_present": true,
+        "promotion": false,
+        "quality": {
+          "all_samples": {
+            "lossless": false,
+            "mse": 62.41584642198351,
+            "psnr_db": 30.177854965070765,
+            "samples": 2949120,
+            "sse": 184071821
+          },
+          "frame_plane_sse": [
+            [
+              17934431,
+              2416093,
+              2248818
+            ],
+            [
+              17862548,
+              2429700,
+              2258084
+            ],
+            [
+              18113075,
+              2482912,
+              2277458
+            ],
+            [
+              18532922,
+              2437068,
+              2275305
+            ],
+            [
+              18768969,
+              2471063,
+              2266872
+            ],
+            [
+              18461147,
+              2453486,
+              2258457
+            ],
+            [
+              18314851,
+              2567471,
+              2135408
+            ],
+            [
+              18382377,
+              2578407,
+              2144899
+            ]
+          ],
+          "planes": {
+            "U": {
+              "lossless": false,
+              "mse": 40.356852213541664,
+              "psnr_db": 32.071630764349116,
+              "samples": 491520,
+              "sse": 19836200
+            },
+            "V": {
+              "lossless": false,
+              "mse": 36.34704793294271,
+              "psnr_db": 32.52611217158295,
+              "samples": 491520,
+              "sse": 17865301
+            },
+            "Y": {
+              "lossless": false,
+              "mse": 74.44779459635417,
+              "psnr_db": 29.41228523908261,
+              "samples": 1966080,
+              "sse": 146370320
+            }
+          }
+        },
+        "rate": {
+          "container_bitrate_bps": 155490.0,
+          "duration_seconds": 0.26666666666666666,
+          "feedback_accounted_bits": 41208,
+          "feedback_bitrate_bps": 154530.0,
+          "groups": [
+            {
+              "actual_bits": 14888,
+              "actual_bps": 148880.0,
+              "feedback": null,
+              "first": 0,
+              "frames": 3,
+              "group": 0,
+              "qindex": 208
+            },
+            {
+              "actual_bits": 14352,
+              "actual_bps": 143520.0,
+              "feedback": null,
+              "first": 3,
+              "frames": 3,
+              "group": 1,
+              "qindex": 208
+            },
+            {
+              "actual_bits": 11968,
+              "actual_bps": 179520.0,
+              "feedback": null,
+              "first": 6,
+              "frames": 2,
+              "group": 2,
+              "qindex": 208
+            }
+          ],
+          "ivf_header_bits": 256,
+          "packet_bytes": [
+            1208,
+            331,
+            286,
+            1222,
+            263,
+            273,
+            1217,
+            255
+          ],
+          "payload_bitrate_bps": 151650.0
+        },
+        "rate_control_qualified": false,
+        "recon_sha256": "649fd225dacce32827db349d004956973eeb489fbe83d58f23c5a7883bf743b0",
+        "schema": "hw-r2.i02.stream-quality.v1",
+        "target_bps": null,
+        "wall_ms": 6286.621462990297
+      }
+    },
+    "search": {
+      "actual_gop_attempts": 8,
+      "launches": 78,
+      "max_bound": 16304904,
+      "quality": {
+        "decoders": {
+          "aomdec": {
+            "recon_sha256": "790f2f763dee3fa0d220a2822286b10467ecd46e440af8bb7f1701797feafc2f",
+            "sha256": "5244d38ac0611801c27ed972fffecfeb5fe1fde48636cc5df5035a10258c5e01"
+          },
+          "dav1d": {
+            "recon_sha256": "790f2f763dee3fa0d220a2822286b10467ecd46e440af8bb7f1701797feafc2f",
+            "sha256": "f71f507db513c1e84ef78a287b6e6b08152cd03961a37e405b95ebe5eec08ce3"
+          }
+        },
+        "dual_decoder_exact": true,
+        "encode_fps": 0.37583784031094825,
+        "encoder_receipt_sha256": "8b3e701e9bc6c5d8e4963b4f72608983608424e0e04cfd7486878c2033c0e04f",
+        "feedback_error_pct": 2.6666666666666616,
+        "groups_receipt_sha256": "1246d8270cf6c84baaa57c3f8a33aaf3fd65ffc662b40d3ff8c39328275ae42e",
+        "input": {
+          "bytes": 2949120,
+          "ffmpeg_version": "ffmpeg version n9.0.1-30-g9258bacca5-20260915 Copyright (c) 2000-2026 the FFmpeg developers",
+          "ffprobe_version": "ffprobe version n9.0.1-30-g9258bacca5-20260915 Copyright (c) 2007-2026 the FFmpeg developers",
+          "filters": [
+            "fps=30",
+            "scale=640:384:flags=lanczos"
+          ],
+          "fps": 30,
+          "frames": 8,
+          "geometry": [
+            640,
+            384
+          ],
+          "input_sha256": "965d68518c4afb1e0205621bf6f9c9c179510695765bd23d3b570e5c315ab88f",
+          "provenance": "real_video",
+          "resize": true,
+          "schema": "hw-r2.i02.input.v1",
+          "source_sha256": "0cd83d944a6ca7822b4a8306cecc60a36e859b041f6702c6a1ad9ead78924451",
+          "source_stream": {
+            "avg_frame_rate": "30000/1001",
+            "codec_name": "h264",
+            "height": 540,
+            "pix_fmt": "yuv420p",
+            "width": 960
+          }
+        },
+        "ivf_sha256": "9c374d3cb421005b4d72e1086907957a5c63bdf544c6b534fa4937da7dae042a",
+        "producer_device_present": true,
+        "promotion": false,
+        "quality": {
+          "all_samples": {
+            "lossless": false,
+            "mse": 57.483238050672746,
+            "psnr_db": 30.535391367583532,
+            "samples": 2949120,
+            "sse": 169524967
+          },
+          "frame_plane_sse": [
+            [
+              17705747,
+              1735950,
+              1497173
+            ],
+            [
+              17456617,
+              1799483,
+              1501196
+            ],
+            [
+              17553329,
+              1885273,
+              1487741
+            ],
+            [
+              18277297,
+              1870861,
+              1531932
+            ],
+            [
+              18128507,
+              1900669,
+              1541252
+            ],
+            [
+              17946706,
+              1856978,
+              1483915
+            ],
+            [
+              18056872,
+              1770024,
+              1420965
+            ],
+            [
+              17909942,
+              1768203,
+              1438335
+            ]
+          ],
+          "planes": {
+            "U": {
+              "lossless": false,
+              "mse": 29.678224690755208,
+              "psnr_db": 33.40642442362959,
+              "samples": 491520,
+              "sse": 14587441
+            },
+            "V": {
+              "lossless": false,
+              "mse": 24.215716552734374,
+              "psnr_db": 34.28983036347863,
+              "samples": 491520,
+              "sse": 11902509
+            },
+            "Y": {
+              "lossless": false,
+              "mse": 72.75137176513672,
+              "psnr_db": 29.5123917428333,
+              "samples": 1966080,
+              "sse": 143035017
+            }
+          }
+        },
+        "rate": {
+          "container_bitrate_bps": 185760.0,
+          "duration_seconds": 0.26666666666666666,
+          "feedback_accounted_bits": 49280,
+          "feedback_bitrate_bps": 184800.0,
+          "groups": [
+            {
+              "actual_bits": 17584,
+              "actual_bps": 175840.0,
+              "feedback": {
+                "actual_bits": 17584,
+                "adjusted_target_bits": "18000",
+                "cumulative_bits": 17584,
+                "cumulative_frames": 3,
+                "debt_bits": "-416",
+                "next_qindex": 192,
+                "qindex": 192,
+                "target_bits": "18000"
+              },
+              "first": 0,
+              "frames": 3,
+              "group": 0,
+              "qindex": 192,
+              "trial_count": 2,
+              "trials": [
+                {
+                  "bits": 21088,
+                  "ivf_sha256": "a7c102c3fb7027f5e0a9ab140d7c158c38fb61cc99ca917139ffe48a786f1fe4",
+                  "qindex": 176,
+                  "recon_sha256": "0b7d1dcfb838e1b51eac5a00c8c0705ccbd049458d212c11c3c406952863efe4"
+                },
+                {
+                  "bits": 17584,
+                  "ivf_sha256": "4e4400a8f5697e0539d2fab3a507983b409413432aac1a8b9341e6531ede3db6",
+                  "qindex": 192,
+                  "recon_sha256": "9c9e2bfa2c8439eb3fb9d3fdf108318e6849671b3e95ad04a0ced5480749df04"
+                }
+              ]
+            },
+            {
+              "actual_bits": 17160,
+              "actual_bps": 171600.0,
+              "feedback": {
+                "actual_bits": 17160,
+                "adjusted_target_bits": "91248/5",
+                "cumulative_bits": 34744,
+                "cumulative_frames": 6,
+                "debt_bits": "-1256",
+                "next_qindex": 192,
+                "qindex": 192,
+                "target_bits": "18000"
+              },
+              "first": 3,
+              "frames": 3,
+              "group": 1,
+              "qindex": 192,
+              "trial_count": 3,
+              "trials": [
+                {
+                  "bits": 17160,
+                  "ivf_sha256": "0049447b5edc0b89ad5fba9916736b1572e0542acc135bdecc637277423224d5",
+                  "qindex": 192,
+                  "recon_sha256": "3756d6c93349cd0042f60f870b2138845362c73184f39d5db30e8774590a7f7a"
+                },
+                {
+                  "bits": 20152,
+                  "ivf_sha256": "1ca55486e26468822c174d436c9da96c0263aebd0d9df7c9e50d94c03638c883",
+                  "qindex": 176,
+                  "recon_sha256": "01554717167085bcb160da17e4bc5a59b18f04b3df4ca7e8faf98d706113696f"
+                },
+                {
+                  "bits": 24120,
+                  "ivf_sha256": "37dd3bc3d69e531a8502b4b780bbcfc98b6a5435a4ec73e5a8472db2c6f28c3c",
+                  "qindex": 160,
+                  "recon_sha256": "c7eb144663d8aa1d77f1aba32d5d5988214c5e8ddbda266707ca60be55911872"
+                }
+              ]
+            },
+            {
+              "actual_bits": 14536,
+              "actual_bps": 218040.0,
+              "feedback": {
+                "actual_bits": 14536,
+                "adjusted_target_bits": "13256",
+                "cumulative_bits": 49280,
+                "cumulative_frames": 8,
+                "debt_bits": "1280",
+                "next_qindex": 192,
+                "qindex": 192,
+                "target_bits": "12000"
+              },
+              "first": 6,
+              "frames": 2,
+              "group": 2,
+              "qindex": 192,
+              "trial_count": 3,
+              "trials": [
+                {
+                  "bits": 14536,
+                  "ivf_sha256": "1629f559b63b473b9b849c808c847faddba853de8eef1f678cd7e73979370fc1",
+                  "qindex": 192,
+                  "recon_sha256": "861cf6c5c7d942ce96ed2289f1e3c867beaaf0c7c58ea45acff0253aeb13171d"
+                },
+                {
+                  "bits": 11968,
+                  "ivf_sha256": "419767b9762962508d3770aa4cc9bd07c78d04ebf563db235baa27eb28fff631",
+                  "qindex": 208,
+                  "recon_sha256": "cb4317ae5aa6a88330acba5bce4732ca9a04590cf8b13966762236319404e397"
+                },
+                {
+                  "bits": 10184,
+                  "ivf_sha256": "0eea592e44240d331cd7e16abfdb52e1188a7d1805c5faf159b7427d3e8b4a5a",
+                  "qindex": 224,
+                  "recon_sha256": "925f2edf4fc4f0f94d1446a9b6e190573d054677e1c85e995f6ae367ac6e8127"
+                }
+              ]
+            }
+          ],
+          "ivf_header_bits": 256,
+          "packet_bytes": [
+            1482,
+            375,
+            305,
+            1485,
+            319,
+            305,
+            1506,
+            287
+          ],
+          "payload_bitrate_bps": 181920.0
+        },
+        "rate_control_qualified": false,
+        "recon_sha256": "790f2f763dee3fa0d220a2822286b10467ecd46e440af8bb7f1701797feafc2f",
+        "schema": "hw-r2.i02.stream-quality.v1",
+        "target_bps": 180000,
+        "wall_ms": 21285.775783995632
+      }
+    }
+  },
+  "revision": "HW-R2",
+  "slice": 32,
+  "source_head": "615aa1be64c8494cd472938d4c1d8eccfd13da9f",
+  "source_tree": "d4b2a8b2ff6bfd84a2587ed073c3ca48e20f9810",
+  "task": "I02",
+  "total_launches": 236
+}

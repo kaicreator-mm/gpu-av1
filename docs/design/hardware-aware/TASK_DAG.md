@@ -232,3 +232,7 @@ Actual candidate implementation `rate_search.py` and `stream_cli.py --rate-mode 
 ## HW-R2 slice 31: first real-footage physical comparison
 
 Acquired MDN CC0 flower source from immutable Git commit/blob and verified complete 1128375 B/SHA256. Actual 960x540 H.264 source explicitly resized640x384/30fps, eight frames/three GOPs fixed q176 CPU and V100, exact IVF/recon and fresh dual decoders, payload216780bps and aggregate PSNR30.756879dB. GPU bound16304904B and 30 launches across three retired sessions. FFmpeg copied actual IVF to MP4 and decoded exact pixels, interoperability smoke only. Shotstack native1080p download partial and not admitted. No real native1080 or multi-target qualification/default change. Receipt `research/g06i/results/hw-r2-slice31.json`. Method: immutable complete blob admission, real development separate from intended holdout, decoded-source RD and exact dual decoders.
+
+## HW-R2 slice 32: real RD and native1080p
+
+Four new flower CPU/V100 streams, exact results, q144/176/208 RD and target180kbps feedback +9.97% vs bounded search +2.67% with 8 attempts and increased cost. Full CC0 phone source pinned, lossless normalized input archived; real native1080 fixed rd-zero q176 four frames/two GOP CPU/V100 exact, dual decoders, PSNR23.824dB (Y22.104dB), 1137240bps payload, bound85677432B, 68 launches. Native quality limitation remains; independent real rate holdout/longer clip and I03 implementation next. No default change. Receipt `research/g06i/results/hw-r2-slice32.json`.
