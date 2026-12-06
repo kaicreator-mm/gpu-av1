@@ -64,7 +64,7 @@ def partition_params(g,p,x,y,size,v,visible_height=None):
 def partition_scalar(ref,g,p,x,y,size,v,visible_height=None):
     return scalar_params(ref,*partition_params(g,p,x,y,size,v,visible_height))
 
-def refine_partition(native,raw,ref,g,x,y,size,seed,radius,visible_height=None):
+def refine_partition(native,raw,ref,g,x,y,size,seed,radius,visible_height=None,predictions=None):
     from partition_mv import native_candidate
     from mv_contract import ZERO
     source=[]
@@ -72,12 +72,21 @@ def refine_partition(native,raw,ref,g,x,y,size,seed,radius,visible_height=None):
         off,w,h,px,py,n,_,_=partition_params(g,p,x,y,size,ZERO)
         source.append(b"".join(raw[off+(py+j)*w+px:off+(py+j)*w+px+n] for j in range(n)))
     if not native_candidate(seed,x,y,size,g,radius,visible_height,True):seed=ZERO
-    scores={}
+    scores={};retained={};lowest=None
+    # Retain at most the seed and lowest-scored candidate, as immutable bytes.
+    # If the final search choice was not retained, the caller computes it normally.
+    # Scores and search ordering are unchanged; no cross-leaf state.
     def score(v):
+        nonlocal lowest
         if v not in scores:
-            s=sum(native.byte_sse(size if p==0 else size//2,source[p],
-                native.predict_partition(ref,g,p,x,y,size,v) if visible_height is None else native.predict_partition(ref,g,p,x,y,size,v,visible_height)) for p in range(3))
+            planes=tuple(native.predict_partition(ref,g,p,x,y,size,v) if visible_height is None else native.predict_partition(ref,g,p,x,y,size,v,visible_height) for p in range(3))
+            s=sum(native.byte_sse(size if p==0 else size//2,source[p],planes[p]) for p in range(3))
             scores[v]=(s,abs(v[0])+abs(v[1]),v[0],v[1])
+            if predictions is not None:
+                if lowest is None or scores[v]<scores[lowest]:
+                    if lowest is not None and lowest!=seed:retained.pop(lowest,None)
+                    lowest=v
+                if v==seed or v==lowest:retained[v]=tuple(bytes(p) for p in planes)
         return scores[v]
     best=seed
     for center in (seed,ZERO):
@@ -87,4 +96,7 @@ def refine_partition(native,raw,ref,g,x,y,size,seed,radius,visible_height=None):
                 if (current[0]+dy,current[1]+dx)!=ZERO and native_candidate((current[0]+dy,current[1]+dx),x,y,size,g,radius,visible_height,True)]
             if valid:current=min(valid,key=score)
             if current!=ZERO and score(current)<score(best):best=current
+    if predictions is not None:
+        for v in (seed,best):
+            if v in retained and any(a%16 for a in v):predictions[v]=retained[v]
     return best

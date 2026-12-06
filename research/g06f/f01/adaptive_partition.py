@@ -278,13 +278,13 @@ def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radi
     w=t.g[0];i=t.index
     ordinal=i*native.blocks_per_frame+(t.by*(w//64)+t.bx)*3
     info=pm.stack(t.cell,x,y,size,t.g,radius) if search_raw is not None else None
-    vectors=[mv.ZERO]
+    vectors=[mv.ZERO];motion_predictions={}
     if info is not None and (t.visible_height is None or y*32+size<=t.visible_height):
         v,_=native.partition_search(search_raw,reference,x,y,size,radius)
         if pm.native_candidate(v,x,y,size,t.g,radius,t.visible_height):vectors.append(v)
         if half:
             from subpel import refine_partition
-            refined=refine_partition(native,search_raw,reference,t.g,x,y,size,v,radius,t.visible_height)
+            refined=refine_partition(native,search_raw,reference,t.g,x,y,size,v,radius,t.visible_height,motion_predictions)
             if refined not in vectors and pm.native_candidate(refined,x,y,size,t.g,radius,t.visible_height,True):vectors.append(refined)
     def evaluate(vector):
         groups=[];preds=[];prepared=[]
@@ -292,7 +292,7 @@ def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radi
         for p in range(3):
             n=size if not p else size//2;pw=w if not p else w//2
             px=x*(32 if not p else 16);py=y*(32 if not p else 16)
-            pred=t.prediction(p,px,py,n) if reference is None else (native.predict_partition(reference,t.g,p,x,y,size,vector) if t.visible_height is None else native.predict_partition(reference,t.g,p,x,y,size,vector,t.visible_height)) if half and any(v%16 for v in vector) else reference_prediction(reference,t.g,p,px,py,n,vector)
+            pred=motion_predictions[vector][p] if vector in motion_predictions else t.prediction(p,px,py,n) if reference is None else (native.predict_partition(reference,t.g,p,x,y,size,vector) if t.visible_height is None else native.predict_partition(reference,t.g,p,x,y,size,vector,t.visible_height)) if half and any(v%16 for v in vector) else reference_prediction(reference,t.g,p,px,py,n,vector)
             preds.append(pred if type(pred) is int else hashlib.sha256(bytes(pred)).hexdigest())
             a,l=t.contexts(p,x,y,k)
             samples=[v for j in range(n) for v in src[p][(py+j)*pw+px:(py+j)*pw+px+n]]

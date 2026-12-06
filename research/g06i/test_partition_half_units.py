@@ -42,6 +42,22 @@ class Tests(unittest.TestCase):
                 a=partition_scalar(self.ref,G,p,x,y,size,v)
                 for j in range(n):raw[off+(py+j)*w+px:off+(py+j)*w+px+n]=bytes(a[j*n:(j+1)*n])
             self.assertEqual(refine_partition(self.n,bytes(raw),self.ref,G,x,y,size,(16,-16),16),v)
+    def test_refine_prediction_reuse(self):
+        from unittest.mock import patch
+        for size in (32,64):
+            x=y=4;v=(4,-4);raw=bytearray(self.ref)
+            for p in range(3):
+                off,w,_,px,py,n,_,_=partition_params(G,p,x,y,size,v)
+                a=partition_scalar(self.ref,G,p,x,y,size,v)
+                for j in range(n):raw[off+(py+j)*w+px:off+(py+j)*w+px+n]=bytes(a[j*n:(j+1)*n])
+            with patch.object(self.n,'predict_partition',wraps=self.n.predict_partition) as calls:
+                ref=refine_partition(self.n,bytes(raw),self.ref,G,x,y,size,(8,-8),16)
+                count=calls.call_count;calls.reset_mock();cache={}
+                got=refine_partition(self.n,bytes(raw),self.ref,G,x,y,size,(8,-8),16,predictions=cache)
+                self.assertEqual(got,ref);self.assertEqual(got,v);self.assertEqual(calls.call_count,count)
+                self.assertLessEqual(len(cache),2);self.assertIn(got,cache)
+                for key,planes in cache.items():
+                    for p,plane in enumerate(planes):self.assertEqual(plane,bytes(partition_scalar(self.ref,G,p,x,y,size,key)))
     def test_native_visible_prediction(self):
         g=(1920,1088);n=NativeCPU(LIB,g,max_frames=4,qindex=208)
         # Poison internal padded rows; actual predictor must clamp at 1080/540.
