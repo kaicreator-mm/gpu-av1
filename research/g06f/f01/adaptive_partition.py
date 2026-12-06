@@ -269,15 +269,15 @@ def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radi
         if pm.native_candidate(v,x,y,size,t.g,radius,t.visible_height):vectors.append(v)
         if half:
             from subpel import refine_partition
-            refined=refine_partition(native,search_raw,reference,t.g,x,y,size,v,radius)
-            if refined!=v:vectors.append(refined)
+            refined=refine_partition(native,search_raw,reference,t.g,x,y,size,v,radius,t.visible_height)
+            if refined not in vectors and pm.native_candidate(refined,x,y,size,t.g,radius,t.visible_height,True):vectors.append(refined)
     def evaluate(vector):
         groups=[];preds=[];prepared=[]
         frontier=getattr(native,"frontier_enabled",False)
         for p in range(3):
             n=size if not p else size//2;pw=w if not p else w//2
             px=x*(32 if not p else 16);py=y*(32 if not p else 16)
-            pred=t.prediction(p,px,py,n) if reference is None else native.predict_partition(reference,t.g,p,x,y,size,vector) if half and any(v%16 for v in vector) else reference_prediction(reference,t.g,p,px,py,n,vector)
+            pred=t.prediction(p,px,py,n) if reference is None else (native.predict_partition(reference,t.g,p,x,y,size,vector) if t.visible_height is None else native.predict_partition(reference,t.g,p,x,y,size,vector,t.visible_height)) if half and any(v%16 for v in vector) else reference_prediction(reference,t.g,p,px,py,n,vector)
             preds.append(pred if type(pred) is int else hashlib.sha256(bytes(pred)).hexdigest())
             a,l=t.contexts(p,x,y,k)
             samples=[v for j in range(n) for v in src[p][(py+j)*pw+px:(py+j)*pw+px+n]]
@@ -400,7 +400,7 @@ def tx_grid(cells,geometry):
 def encode_frame(raw,index,native,geometry,reference=None,rd_zero=False,partition_motion=False,radius=16,half=False,tx_select=False,restoration=None,intra_tx=False,visible_height=None):
     w,h=geometry
     ac.need(geometry in ((192,256),(640,384),(1920,1088)) and len(raw)==w*h*3//2,"aligned adaptive partition geometry")
-    ac.need(visible_height is None or (geometry==(1920,1088) and visible_height==1080 and not half and restoration is None),"native edge GLOBALMV partition profile")
+    ac.need(visible_height is None or (geometry==(1920,1088) and visible_height==1080 and restoration is None),"native edge GLOBALMV partition profile")
     ac.need(reference is None or (type(reference) is bytes and len(reference)==len(raw) and index>0),"inter partition reference")
     ac.need(not partition_motion or reference is not None,"partition motion requires reference")
     ac.need(not half or partition_motion,"partition half-pel requires motion")
@@ -482,7 +482,7 @@ def parse_key(data,index,inverse,geometry,qindex,reference=None,partition_motion
     from check_wire import Ent
     w,h=geometry;out=[bytearray(w*h),bytearray(w*h//4),bytearray(w*h//4)]
     ac.need(reference is None or (type(reference) is bytes and len(reference)==w*h*3//2 and index>0),"inter partition reference")
-    ac.need(visible_height is None or (geometry==(1920,1088) and visible_height==1080 and not half and restoration is None),"native edge GLOBALMV parser profile")
+    ac.need(visible_height is None or (geometry==(1920,1088) and visible_height==1080 and restoration is None),"native edge GLOBALMV parser profile")
     e=Ent(data);cells={};vectors=[];splits=[];sizes=[];motion=[];tx_splits=[]
     import restoration_wire as rw
     restoration=rw.config(restoration);refs=rw.frame_refs(restoration);units=[]
@@ -500,7 +500,7 @@ def parse_key(data,index,inverse,geometry,qindex,reference=None,partition_motion
                 info=pm.stack(t.cell,x,y,size,geometry,radius)
                 for r,cdf in inter_mode_rows(x,y,index)[:4]:e.expect(cdf,r["symbol"])
                 vector=pm.read(e,info,radius,half)
-                ac.need(pm.legal(vector,x,y,size,geometry,radius,half) and (vector==mv.ZERO or t.visible_height is None or pm.native_candidate(vector,x,y,size,geometry,radius,t.visible_height)),"partition MV domain")
+                ac.need(pm.legal(vector,x,y,size,geometry,radius,half) and (vector==mv.ZERO or t.visible_height is None or pm.native_candidate(vector,x,y,size,geometry,radius,t.visible_height,half)),"partition MV domain")
                 motion.append(dict(x=x*32,y=y*32,size=size,mv=list(vector),pred_mv=list(info["pred"]),new_ctx=info["new_ctx"]))
             else:
                 for r,cdf in inter_mode_rows(x,y,index):e.expect(cdf,r["symbol"])
@@ -522,7 +522,7 @@ def parse_key(data,index,inverse,geometry,qindex,reference=None,partition_motion
             if reference is None:pred=[t.prediction(p,px,py,n)]*(n*n)
             elif half and any(v%16 for v in vector):
                 from subpel import partition_scalar
-                pred=partition_scalar(reference,geometry,p,x,y,size,vector)
+                pred=partition_scalar(reference,geometry,p,x,y,size,vector,t.visible_height)
             else:pred=reference_prediction(reference,geometry,p,px,py,n,vector)
             # Existing native ordinal domain is per SB/plane; the actual
             # partition coordinates are recorded separately in the parser.

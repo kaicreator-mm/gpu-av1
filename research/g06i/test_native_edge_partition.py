@@ -24,7 +24,7 @@ class Tests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError,'DC intra'):execute(None,None,None,None,adaptive=True,visible_geometry=(1920,1080),intra_tx=True,directional=True)
         with self.assertRaisesRegex(RuntimeError,'aligned adaptive backend'):execute(None,None,None,None,adaptive_inter=True,visible_geometry=(1920,1080),tx_select=2,half=True)
     def test_native_inter_restricted_modes(self):
-        for kw in (dict(partition_motion=True,half=True),dict(half=True),dict(tx_select=2,half=True),dict(deblock_level=8),dict(cubin=b"gpu",adaptive=True),dict(cubin=b"gpu",gpu_adaptive=True,adaptive=True,partition_motion=True,half=True)):
+        for kw in (dict(half=True),dict(tx_select=2,half=True),dict(deblock_level=8),dict(cubin=b"gpu",adaptive=True),dict(cubin=b"gpu",gpu_adaptive=True,adaptive=True,partition_motion=True,half=True,deblock_level=8)):
             with self.subTest(kw=kw),self.assertRaisesRegex(RuntimeError,"aligned adaptive backend"):
                 execute(None,None,None,None,adaptive_inter=True,visible_geometry=(1920,1080),**kw)
     def test_native_cuda_policy(self):

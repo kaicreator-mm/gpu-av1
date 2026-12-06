@@ -42,6 +42,35 @@ class Tests(unittest.TestCase):
                 a=partition_scalar(self.ref,G,p,x,y,size,v)
                 for j in range(n):raw[off+(py+j)*w+px:off+(py+j)*w+px+n]=bytes(a[j*n:(j+1)*n])
             self.assertEqual(refine_partition(self.n,bytes(raw),self.ref,G,x,y,size,(16,-16),16),v)
+    def test_native_visible_prediction(self):
+        g=(1920,1088);n=NativeCPU(LIB,g,max_frames=4,qindex=208)
+        # Poison internal padded rows; actual predictor must clamp at 1080/540.
+        planes=[]
+        for scale in (1,2,2):
+            w,h=g[0]//scale,g[1]//scale;vh=1080//scale
+            planes.append(b"".join(bytes([(j*17+31)%256])*w for j in range(vh))+bytes([251])*w*(h-vh))
+        ref=b"".join(planes);v=(188,4);x,y,size=2,31,64
+        self.assertTrue(pm.native_candidate(v,x,y,size,g,32,1080,True))
+        self.assertFalse(pm.native_candidate((196,4),x,y,size,g,32,1080,True))
+        self.assertFalse(pm.native_candidate((0,4),2,32,64,g,32,1080,True))
+        for p in range(3):
+            got=n.predict_partition(ref,g,p,x,y,size,v,1080)
+            self.assertEqual(got,partition_scalar(ref,g,p,x,y,size,v,1080))
+            self.assertNotEqual(got,partition_scalar(ref,g,p,x,y,size,v))
+        with self.assertRaises(RuntimeError):n.predict_partition(ref,g,0,x,y,size,(196,4),1080)
+        with self.assertRaises(RuntimeError):n.predict_partition(ref,g,0,2,32,64,(0,4),1080)
+    def test_native_refine_rejects_padding_seed(self):
+        from unittest.mock import patch
+        g=(1920,1088);n=NativeCPU(LIB,g,max_frames=4,qindex=208)
+        ref=bytes([128])*(g[0]*g[1]*3//2);x,y,size=2,31,64;seen=[]
+        actual=n.predict_partition
+        def pred(r,geom,p,a,b,s,v,visible_height=None):
+            self.assertEqual(visible_height,1080)
+            self.assertTrue(pm.native_candidate(v,a,b,s,geom,32,1080,True));seen.append(v)
+            return actual(r,geom,p,a,b,s,v,visible_height)
+        with patch.object(n,'predict_partition',side_effect=pred):
+            v=refine_partition(n,ref,ref,g,x,y,size,(256,0),32,1080)
+        self.assertTrue(seen);self.assertEqual(v,(0,0));self.assertNotIn((256,0),seen)
     def test_domains(self):
         self.assertTrue(pm.legal((4,4),0,0,32,G,16,True))
         self.assertFalse(pm.legal((4,4),0,0,32,G,16))

@@ -397,15 +397,16 @@ class NativeCPU:
         require(fn(raw,out,len(raw),w,h,bytes(skip),len(skip),*params)==0,"native CDEF")
         return out.raw
 
-    def predict_partition(self,ref,geometry,p,x,y,size,vector):
+    def predict_partition(self,ref,geometry,p,x,y,size,vector,visible_height=None):
         from subpel import partition_params
-        from partition_mv import legal
+        from partition_mv import native_candidate
+        require(visible_height is None or (geometry==(1920,1088) and visible_height==1080),"partition visible geometry")
         require(geometry==self.geometry and p in (0,1,2) and type(ref) is bytes
             and len(ref)==geometry[0]*geometry[1]*3//2,"partition subpel frame")
         require(type(x) is int and type(y) is int and size in (32,64)
             and 0<=x*32<=geometry[0]-size and 0<=y*32<=geometry[1]-size
-            and legal(vector,x,y,size,geometry,32,True),"partition subpel block/vector")
-        off,w,h,px,py,n,dx,dy=partition_params(geometry,p,x,y,size,vector)
+            and native_candidate(vector,x,y,size,geometry,32,visible_height,True),"partition subpel block/vector")
+        off,w,h,px,py,n,dx,dy=partition_params(geometry,p,x,y,size,vector,visible_height)
         fn=getattr(self,"_predict_subpel",None)
         if fn is None:
             fn=self.lib.predict_subpel
