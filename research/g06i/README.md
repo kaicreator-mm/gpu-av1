@@ -374,3 +374,33 @@ device-side scoring and dependency-safe batching before V100S
 throughput claims. Adaptive motion, projection and filtering remain
 CPU; standalone GPU CLI, GPU stream execution, native1080 partial
 edges and physical device qualification remain open.
+
+##### Physical V100 correctness and same-host timing
+
+The exact hybrid backend at 6509ac6 was executed on a Tesla
+V100-SXM2-16GB (driver 580.196.07, NVRTC 12.4) in a dedicated
+2 GiB no-swap scope, pinned CPU0. The physical check uses the
+same Q160 640x384 two-frame fixture as the emulated check and
+matches the prior dual-decoded IVF and reconstruction SHA-256.
+The mixed-size probe covers TX16/32/64 and DC. The actual encoder
+dispatches 9799 AC candidates over 5583 launches, with no CPU
+AC candidate fallback. The context is destroyed successfully.
+The subsequent same-host CPU encode and physical closed-GOP
+file-stream API reproduce the same bytes.
+
+Reproduction (in the existing V100 NVRTC 12.4 environment, from
+research/g06i, with a fresh output directory):
+
+    systemd-run --user --scope -p MemoryMax=2G -p MemorySwapMax=0 -- taskset -c 0 python3 physical_adaptive_check.py /path/fresh
+    systemd-run --user --scope -p MemoryMax=2G -p MemorySwapMax=0 -- taskset -c 0 python3 physical_adaptive_stream_check.py /path/fresh
+
+Set OMP_NUM_THREADS=1, OMP_PROC_BIND=true, OMP_PLACES=cores and
+LD_LIBRARY_PATH to the existing NVRTC 12.4 library directory.
+These scripts target the archived 6509ac6 fixture; source and CDF
+identity are recorded in the evidence. No fresh decoder run is
+claimed because the exact stream already has pinned dual-decoder
+evidence. Actual timings: CPU 7.894s, hybrid 8.787s, file stream
+8.780s. This one pair is not a production benchmark; the hybrid
+is slower, so compact transport, device-side SSE and dependency-
+safe batching are the priority. The standalone CLI and broader
+real-video/native1080 qualification remain open.

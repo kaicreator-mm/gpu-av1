@@ -1,0 +1,190 @@
+{
+  "base": "6509ac6fcb1bc7058a1418436e60a577670c7231",
+  "comparison": {
+    "after": {
+      "compute_apps": [],
+      "memory_used_mib": 3,
+      "name": "Tesla V100-SXM2-16GB",
+      "utilization_percent": 3
+    },
+    "before": {
+      "compute_apps": [],
+      "memory_used_mib": 0,
+      "name": "Tesla V100-SXM2-16GB",
+      "utilization_percent": 0
+    },
+    "cpu": {
+      "device": null,
+      "search": [],
+      "wall_ms": 7893.981656001415
+    },
+    "initial": {
+      "compute_apps": [],
+      "memory_used_mib": 0,
+      "name": "Tesla V100-SXM2-16GB",
+      "utilization_percent": 0
+    },
+    "ivf_sha256": "a5e7ac75a4a2a443324074fc28f6e29c34987c06be8ba8a78a2afe30c9ba5bb8",
+    "physical_gpu_wall_ms": 8787.036139998236,
+    "recon_sha256": "e674c40a4be8837eeec1525e7e85a54113f0dfa7f7539e1d41ff82a0bb96cdb2",
+    "scope": {
+      "cgroup": "/user.slice/user-1000.slice/user@1000.service/app.slice/run-p819938-i848497.scope",
+      "memory_max": 2147483648,
+      "memory_swap_max": 0
+    },
+    "stream": {
+      "adaptive_inter": true,
+      "adaptive_partition": true,
+      "cdef": [
+        5,
+        12,
+        2,
+        9,
+        2
+      ],
+      "deblock": [
+        32,
+        32,
+        24,
+        24,
+        2
+      ],
+      "directional": false,
+      "frames": 2,
+      "geometry": [
+        640,
+        384
+      ],
+      "gop": 3,
+      "gpu_adaptive": true,
+      "groups": 1,
+      "half_pel": false,
+      "input_sha256": "2c4f7b85c50bb68871c8ee60e952cbd5ba99860379dadb0ce15ff37ea6095b7f",
+      "intra_tx": true,
+      "ivf_sha256": "a5e7ac75a4a2a443324074fc28f6e29c34987c06be8ba8a78a2afe30c9ba5bb8",
+      "level": {
+        "buffer_waits": 0,
+        "frames": 2,
+        "last_removal": "4363/5445",
+        "peak_buffer_bits_upper": 89808,
+        "peak_pool": 2
+      },
+      "partition_motion": false,
+      "radius": 16,
+      "rd_zero": true,
+      "recon_sha256": "e674c40a4be8837eeec1525e7e85a54113f0dfa7f7539e1d41ff82a0bb96cdb2",
+      "schema": "gpu-av1-file-stream-v1",
+      "scope": "bounded closed GOP file stream, repeated sequence header, global 30fps IVF timestamps and conservative resource-availability model; not open-GOP/live",
+      "target_bps": null,
+      "tx16": true,
+      "tx_select": true,
+      "wall_ms": 8779.603823000798
+    },
+    "stream_exact": true
+  },
+  "comparison_sha256": "cf3a0acfd9b02ce62a536bae7d72ee982f98f2a9af1bf6f283fa9d7bf195f884",
+  "driver": "580.196.07",
+  "gpu": "Tesla V100-SXM2-16GB",
+  "ivf_sha256": "a5e7ac75a4a2a443324074fc28f6e29c34987c06be8ba8a78a2afe30c9ba5bb8",
+  "jobs": {
+    "comparison": "job_01M94B8C4J008VAXSGRQV2FPMS",
+    "physical": "job_01M94B68R200BK8EK4FQVF3GM0",
+    "preflight": "job_01M94B347P008VF7CEXNR9EB0V"
+  },
+  "limits": [
+    "Single synthetic two-frame sample, one timing pair, not production performance benchmark",
+    "No fresh external decoder run: IVF and recon hashes exactly match prior dual-decoded CPU fixture",
+    "AC inverse only; CPU motion, projection, RD, entropy and loop filters",
+    "No standalone CLI execution, multi-GOP device run, native1080 or sanitizer delta qualification",
+    "Actual device scratch bound, not measured peak VRAM"
+  ],
+  "nvrtc": "12.4",
+  "physical": {
+    "after": {
+      "compute_apps": [],
+      "memory_used_mib": 3,
+      "name": "Tesla V100-SXM2-16GB",
+      "utilization_percent": 3
+    },
+    "archived_cpu_and_dual_decoder_exact": true,
+    "before": {
+      "compute_apps": [],
+      "memory_used_mib": 3,
+      "name": "Tesla V100-SXM2-16GB",
+      "utilization_percent": 0
+    },
+    "bytes": 11282,
+    "cubin_sha256": "be4e9de1d0569f68f2685e6af0d364293b127e3dd4be363d447f56698777b712",
+    "frames": 2,
+    "geometry": [
+      640,
+      384
+    ],
+    "initial": {
+      "compute_apps": [],
+      "memory_used_mib": 0,
+      "name": "Tesla V100-SXM2-16GB",
+      "utilization_percent": 0
+    },
+    "input_sha256": "2c4f7b85c50bb68871c8ee60e952cbd5ba99860379dadb0ce15ff37ea6095b7f",
+    "ivf_sha256": "a5e7ac75a4a2a443324074fc28f6e29c34987c06be8ba8a78a2afe30c9ba5bb8",
+    "metrics": {
+      "device": {
+        "ac": 9799,
+        "batches": 5583,
+        "by_size": {
+          "16": 6629,
+          "32": 2976,
+          "64": 194
+        },
+        "cleanup_errors": [],
+        "context_destroyed": true,
+        "dc": 5880,
+        "device_bytes": 114728,
+        "device_plus_scratch": 180784,
+        "download_bytes": 361308728,
+        "launches": 5583,
+        "profile": "adaptive-ac-inverse",
+        "scratch_bytes": 66056,
+        "upload_bytes": 200801108,
+        "wall_ms": 2293.815679047839
+      },
+      "search": [],
+      "wall_ms": 8787.036139998236
+    },
+    "mixed_size": {
+      "ac": 7,
+      "batches": 4,
+      "by_size": {
+        "16": 2,
+        "32": 3,
+        "64": 2
+      },
+      "cleanup_errors": [],
+      "context_destroyed": true,
+      "dc": 1,
+      "device_bytes": 114728,
+      "device_plus_scratch": 180784,
+      "download_bytes": 258104,
+      "launches": 4,
+      "profile": "adaptive-ac-inverse",
+      "scratch_bytes": 66056,
+      "upload_bytes": 143444,
+      "wall_ms": 3.013850000570528
+    },
+    "native_sha256": "9683b69b348f90fdcd98a56909804c074ceadff3ef9bbd91dfdfac6a166a283a",
+    "physical_cuda": true,
+    "qindex": 160,
+    "recon_sha256": "e674c40a4be8837eeec1525e7e85a54113f0dfa7f7539e1d41ff82a0bb96cdb2",
+    "scope": {
+      "cgroup": "/user.slice/user-1000.slice/user@1000.service/app.slice/run-p819326-i785854.scope",
+      "memory_max": 2147483648,
+      "memory_swap_max": 0
+    },
+    "source_head": "6509ac6fcb1bc7058a1418436e60a577670c7231"
+  },
+  "report_sha256": "bfc1acd644c4937afc407fed10d99217f9395e53b6f626f34bd2c332e8b5a6f2",
+  "scope": "physical V100 mixed-size AC inverse and actual bounded adaptive encode plus one closed GOP file stream",
+  "slowdown_percent": 11.313105640648068,
+  "tree": "72ef5bf931c8e622ac2908254728dcc9bfa94a86"
+}
