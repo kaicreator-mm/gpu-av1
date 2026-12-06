@@ -19,21 +19,20 @@
   ],
   "stage_gate": {
     "S09_host": "passed",
-    "S09_physical": "pending",
+    "S09_physical": "passed",
     "A_new_implementation": "allowed_offline",
-    "A_physical_qualification": "blocked_until_S09_physical_pass"
+    "A_physical_qualification": "allowed"
   },
   "next_execution": {
-    "stage": "S09_physical",
+    "stage": "A_physical_qualification",
     "priority": [
-      "S09",
       "A02",
       "A03",
       "A04",
       "A05",
       "I01"
     ],
-    "instruction": "Finish remaining eligible instrumented physical scheduler comparisons and actual managed reference lifecycle (fixed motion/BatchMotion existing algorithms), verify current receipt and S04/S08 conditions. Only after S09 physical gate passes run A-stage candidate comparisons. Keep explicit candidates, no default promotion from single synthetic ABBA. Runner repaired in exact 6efa95c; source transfer and decoder hash checked."
+    "instruction": "Run guarded actual A02 small-score ABBA and separate stages, A03 fixed/BatchMotion warp and narrow prediction, A04 fixed Wiener/SGR, then A05 chain and combination after A02-A04 qualification. S09 existing-algorithm physical scope passed; no default promotion without workload-specific evidence. I02/I03 downstream."
   },
   "tasks": [
     {
@@ -82,12 +81,12 @@
         "S02"
       ],
       "environment": "offline_then_v100",
-      "status": "in_progress",
+      "status": "completed",
       "inherited": "Existing compact transport, bounded buffers and G05 lifecycle",
       "acceptance": "Typed layouts and ownership/epoch rules for host/device inputs and resident reference data, bounded allocation/scratch/queue, completion and cleanup; exercise actual paths using existing algorithms.",
-      "progress": "Physical adaptive source residency, exact frame epochs, bounded allocation and cleanup pass across six ABBA groups; managed fixed-motion/BatchMotion source/LAST/prediction physical lifecycle still pending.",
+      "progress": "Actual adaptive source residency and existing fixed motion radius16 and half-pel BatchMotion radius32 on four distinct I/P/I/P frames; four epochs, two source/LAST pairs per mode, exact CPU ledger/IVF/recon and fresh dual decoders; four batch prediction/propose/recon chunks, 105 fractional blocks; bounded resources and context retirement.",
       "host_acceptance": "passed",
-      "physical_acceptance": "partial"
+      "physical_acceptance": "passed_scoped"
     },
     {
       "id": "S05",
@@ -138,12 +137,12 @@
         "S07"
       ],
       "environment": "offline_then_v100",
-      "status": "in_progress",
+      "status": "completed",
       "inherited": "HW01 stage hooks; historical timings and local SSE benchmark",
       "acceptance": "Versioned stage/workload evidence and cost-based planning on measured inputs, explicit unknown/stale policy; overlap-aware accounting; actual CPU and idle V100 A/B with separate instrumented runs.",
-      "progress": "Six actual physical uninstrumented ABBA groups, separate resident stage pair; physical source-resident byte reduction but no wall benefit, root/child/prepared serial scoped benefits. Remaining eligible stage measurements and physical cost policy closure pending.",
+      "progress": "Six physical ABBA groups and all five eligible separate instrumented pairs, prepared serial excludes event instrumentation. Actual resource-policy dispatch observations on 74 workload shapes. Existing CPU measured-cost host scope retained, overlap-aware evidence, conservative unknown/stale policy. No default promotion; A combinations and workload-specific GPU cost selection downstream I01.",
       "host_acceptance": "passed",
-      "physical_acceptance": "partial"
+      "physical_acceptance": "passed_scoped"
     },
     {
       "id": "S09",
@@ -152,12 +151,12 @@
         "S08"
       ],
       "environment": "offline_then_v100",
-      "status": "in_progress",
+      "status": "completed",
       "inherited": "Historical codec and physical receipts are reference evidence only",
       "acceptance": "Host: S01-S08 host criteria, actual policy selection and dependency-safe dispatch, CPU/emulated ledger/IVF/recon exact, fresh dual decoders, resource/failure/cleanup tests and SM70 build. Physical: idle V100 real dispatch, same-host timing, resource and cleanup evidence. Record host/physical independently.",
-      "progress": "26 actual V100 encode runs in 6 ABBA groups + resident instrumented pair, same exact cubin and archived ledger/IVF/recon, fresh dual pinned decoders, all cleanup/resource checks pass. Remaining physical stage comparisons and managed fixed-motion/BatchMotion lifecycle confirmation required; physical gate not passed.",
+      "progress": "36 cumulative physical codec runs: 24 ABBA arms, 10 instrumented arms, 2 actual fixed/fractional BatchMotion multi-GOP lifecycle encodes. Same cubin and exact CPU/historical ledger/IVF/recon, fresh pinned dual decoders, real SM70 profile, actual costs, bounded resources and confirmed cleanup. Host and scoped physical conditions passed; A physical qualification now allowed, defaults unchanged.",
       "host_acceptance": "passed",
-      "physical_acceptance": "partial"
+      "physical_acceptance": "passed_scoped"
     },
     {
       "id": "A01",
@@ -269,5 +268,5 @@
       "acceptance": "Usable FFmpeg integration, resource and failure behavior, actual end-to-end delivery evidence and cumulative acceptance."
     }
   ],
-  "latest_receipt": "research/g06i/results/hw-r2-slice16.json"
+  "latest_receipt": "research/g06i/results/hw-r2-slice17.json"
 }

@@ -1,0 +1,987 @@
+{
+  "artifacts": {
+    "batch_half.ivf": "09a1ae7cddf0102e15197153ab43b73404769c15a12f83c75e8fbfa097bc895f",
+    "child-stages.json": "f6d46e2cf0cff5f8ac6adb0c70c97da6b214ad1431cddfd698cd5a46ae522b36",
+    "fixed.ivf": "782de3f2c1894938c408d71ad42360e74554a8c343dcff6c83d64ae6f7ecd31e",
+    "motion-host-preflight.json": "76603e69c577ea81397a7dff00029d44b9eff7d13399dec7636ba0fc9790f5c7",
+    "motion-lifecycle.json": "c55d7fd07c6d91c11d69b39f098e4bb09dbb3429de9b9bf91e90f284c359ae9e",
+    "operations-stages.json": "4da2f2e6c75b561ae515edad5e40e3ade02c8b46ca69a58d93d0936bfa2ad3c2",
+    "resource-stages.json": "658c309f9fedaad54360d9dd5e13aa618f825a7400efb467284f1e9929466aa5",
+    "root-stages.json": "99b1d032825608c904a605e0cad54e2fef9efb7f00a8c2964e6dd79a9f91bd97"
+  },
+  "cubin_sha256": "8c97c4b46f00a2ad16509f013891466133be6b0fbdf1541521f2a72a9b0ca6c2",
+  "cumulative_abba_groups": 6,
+  "cumulative_instrumented_groups": 5,
+  "cumulative_physical_codec_runs": 36,
+  "dual_decoder_exact": true,
+  "host_preflight_runs": 2,
+  "host_reference_runs": 2,
+  "jobs": {
+    "final_evidence": "job_01M95Q1ENN0066YT1DDFYZNB8J",
+    "host_preflight": "job_01M95PNFTW00WXG1ESJRJHPNM6",
+    "motion": "job_01M95PST5800MVFJ6XYMDYKC1Y",
+    "stages": "job_01M95PWD2C00XHA1WEJ31ZZ5SS",
+    "transfer": "job_01M95PPPWK00189KRNEGNYHRTM"
+  },
+  "limitations": [
+    "Device intervals overlap host waits. No additive timing inference.",
+    "Single fixed/BatchMotion CPU/GPU comparison, not ABBA. All A-stage variants disabled.",
+    "GPU policy cost observations retained; no default promotion, real-video throughput or 1080p qualification. I01 workload selection remains downstream.",
+    "Prior 212 effective codec tests reused; no new codec units."
+  ],
+  "motion_lifecycle": [
+    {
+      "bytes": 6421,
+      "fractional_blocks": 0,
+      "ivf_sha256": "782de3f2c1894938c408d71ad42360e74554a8c343dcff6c83d64ae6f7ecd31e",
+      "label": "fixed",
+      "ledger_sha256": "59634acc3ec6b0a2a5fd109c77058a1db761d3ea0a8290251122a74b70828fbe",
+      "metrics": {
+        "codec_operations": {
+          "counts": {
+            "av1.anchor.dc:cpu.native": 360,
+            "av1.anchor.inter:cpu.native": 720,
+            "av1.coefficient.project:cpu.native": 360,
+            "av1.distortion.byte_sse:cpu.scalar.byte_sse": 350,
+            "av1.distortion.sse:cpu.native": 1440,
+            "av1.inverse.dense:cpu.native": 720,
+            "av1.inverse.sparse:cpu.native": 720,
+            "av1.motion.search:cpu.motion": 2
+          },
+          "ordered": true,
+          "schema": "hw-r2.codec-operations.v1",
+          "semantics": {
+            "av1.ac_score.direct": "exact_for_fixed_inputs",
+            "av1.anchor.adaptive": "exact_for_fixed_inputs",
+            "av1.anchor.dc": "exact_for_fixed_inputs",
+            "av1.anchor.inter": "exact_for_fixed_inputs",
+            "av1.anchor.inter_dc": "exact_for_fixed_inputs",
+            "av1.coefficient.project": "exact_for_fixed_inputs",
+            "av1.distortion.byte_sse": "exact_for_fixed_inputs",
+            "av1.distortion.sse": "exact_for_fixed_inputs",
+            "av1.filter.cdef": "exact_for_fixed_inputs",
+            "av1.filter.deblock": "exact_for_fixed_inputs",
+            "av1.filter.restoration": "exact_for_fixed_inputs",
+            "av1.inverse.dc_frame": "exact_for_fixed_inputs",
+            "av1.inverse.dense": "exact_for_fixed_inputs",
+            "av1.inverse.sparse": "exact_for_fixed_inputs",
+            "av1.motion.batch": "exact_for_fixed_inputs",
+            "av1.motion.partition_search": "fixed_search_strategy",
+            "av1.motion.search": "fixed_search_strategy",
+            "av1.prediction.partition": "exact_for_fixed_inputs",
+            "av1.prediction.subpel": "exact_for_fixed_inputs"
+          },
+          "variants": {
+            "cpu.avx2.byte_sse": {
+              "backend": "cpu",
+              "qualification": "host_candidate",
+              "requires": [
+                "avx2"
+              ],
+              "residency": "host",
+              "resource_owner": "NativeCPU hardware registry"
+            },
+            "cpu.avx2.project_ac": {
+              "backend": "cpu",
+              "qualification": "host_candidate",
+              "requires": [
+                "avx2"
+              ],
+              "residency": "host",
+              "resource_owner": "NativeCPU projection registry and typed ABI"
+            },
+            "cpu.motion": {
+              "backend": "cpu",
+              "qualification": "reference",
+              "requires": [],
+              "residency": "host",
+              "resource_owner": "MotionEncoder native search bounds"
+            },
+            "cpu.native": {
+              "backend": "cpu",
+              "qualification": "reference",
+              "requires": [],
+              "residency": "host",
+              "resource_owner": "NativeCPU typed ABI and owned buffers"
+            },
+            "cpu.scalar.byte_sse": {
+              "backend": "cpu",
+              "qualification": "reference",
+              "requires": [],
+              "residency": "host",
+              "resource_owner": "NativeCPU hardware registry"
+            },
+            "cuda.batch": {
+              "backend": "cuda",
+              "qualification": "physical_scoped",
+              "requires": [
+                "sm70"
+              ],
+              "residency": "source_last_and_prediction_device",
+              "resource_owner": "BatchMotion allocation/scratch/chunk/epoch"
+            },
+            "cuda.compact": {
+              "backend": "cuda",
+              "qualification": "physical_scoped",
+              "requires": [
+                "sm70"
+              ],
+              "residency": "host_to_device_to_host",
+              "resource_owner": "AdaptiveGPU BufferTransaction"
+            },
+            "cuda.filter": {
+              "backend": "cuda",
+              "qualification": "host_candidate",
+              "requires": [
+                "sm70"
+              ],
+              "residency": "bounded_filter_frame_buffers",
+              "resource_owner": "AdaptiveGPU FilterGPU ordered chunks"
+            },
+            "cuda.inverse": {
+              "backend": "cuda",
+              "qualification": "physical_scoped",
+              "requires": [
+                "sm70"
+              ],
+              "residency": "host_to_device_to_host",
+              "resource_owner": "AdaptiveGPU BufferTransaction"
+            },
+            "cuda.motion": {
+              "backend": "cuda",
+              "qualification": "physical_scoped",
+              "requires": [
+                "sm70"
+              ],
+              "residency": "source_and_last_device",
+              "resource_owner": "ResidentMotion allocation/scratch/epoch"
+            }
+          }
+        },
+        "device": null,
+        "search": [
+          {
+            "output_sha256": "606deb060cb39fa71f0a5eacc77ed7991bbe33b325a11d70873a9b039e45715d",
+            "reference_sha256": "6914ff91633d871e48443074a63accabc9c2920036401073aef7120f70194a97",
+            "source_sha256": "04bf9d2e8112280eff36140398fa2b718407390d69fa7950df2895fa6692ad24",
+            "wall_ms": 15.912479007965885
+          },
+          {
+            "output_sha256": "0028866d40a993abeac7ef470ea286d5bc59b7357a2b7b1b4d5174567021aaa5",
+            "reference_sha256": "92503ae9b04679dc9fbca281a00aba61f467394cd9183f282d8a5845bc81a7bd",
+            "source_sha256": "408da6e5207f06458bde8363995ac0505bbafcf0d37a5c02ad9455340f375c2f",
+            "wall_ms": 15.84559099865146
+          }
+        ],
+        "wall_ms": 1696.9820579979569
+      },
+      "mode": "cpu",
+      "profile": null,
+      "recon_sha256": "8df36151043c265ccf0381d5719a6e0a698f991b38904937e396c130544ce33d"
+    },
+    {
+      "bytes": 6421,
+      "fractional_blocks": 0,
+      "ivf_sha256": "782de3f2c1894938c408d71ad42360e74554a8c343dcff6c83d64ae6f7ecd31e",
+      "label": "fixed",
+      "ledger_sha256": "59634acc3ec6b0a2a5fd109c77058a1db761d3ea0a8290251122a74b70828fbe",
+      "metrics": {
+        "codec_operations": {
+          "counts": {
+            "av1.anchor.dc:cpu.native": 360,
+            "av1.anchor.inter:cpu.native": 720,
+            "av1.coefficient.project:cpu.native": 360,
+            "av1.distortion.byte_sse:cpu.scalar.byte_sse": 350,
+            "av1.distortion.sse:cpu.native": 1440,
+            "av1.inverse.dense:cpu.native": 720,
+            "av1.inverse.sparse:cpu.native": 720,
+            "av1.motion.search:cuda.motion": 2
+          },
+          "ordered": true,
+          "schema": "hw-r2.codec-operations.v1",
+          "semantics": {
+            "av1.ac_score.direct": "exact_for_fixed_inputs",
+            "av1.anchor.adaptive": "exact_for_fixed_inputs",
+            "av1.anchor.dc": "exact_for_fixed_inputs",
+            "av1.anchor.inter": "exact_for_fixed_inputs",
+            "av1.anchor.inter_dc": "exact_for_fixed_inputs",
+            "av1.coefficient.project": "exact_for_fixed_inputs",
+            "av1.distortion.byte_sse": "exact_for_fixed_inputs",
+            "av1.distortion.sse": "exact_for_fixed_inputs",
+            "av1.filter.cdef": "exact_for_fixed_inputs",
+            "av1.filter.deblock": "exact_for_fixed_inputs",
+            "av1.filter.restoration": "exact_for_fixed_inputs",
+            "av1.inverse.dc_frame": "exact_for_fixed_inputs",
+            "av1.inverse.dense": "exact_for_fixed_inputs",
+            "av1.inverse.sparse": "exact_for_fixed_inputs",
+            "av1.motion.batch": "exact_for_fixed_inputs",
+            "av1.motion.partition_search": "fixed_search_strategy",
+            "av1.motion.search": "fixed_search_strategy",
+            "av1.prediction.partition": "exact_for_fixed_inputs",
+            "av1.prediction.subpel": "exact_for_fixed_inputs"
+          },
+          "variants": {
+            "cpu.avx2.byte_sse": {
+              "backend": "cpu",
+              "qualification": "host_candidate",
+              "requires": [
+                "avx2"
+              ],
+              "residency": "host",
+              "resource_owner": "NativeCPU hardware registry"
+            },
+            "cpu.avx2.project_ac": {
+              "backend": "cpu",
+              "qualification": "host_candidate",
+              "requires": [
+                "avx2"
+              ],
+              "residency": "host",
+              "resource_owner": "NativeCPU projection registry and typed ABI"
+            },
+            "cpu.motion": {
+              "backend": "cpu",
+              "qualification": "reference",
+              "requires": [],
+              "residency": "host",
+              "resource_owner": "MotionEncoder native search bounds"
+            },
+            "cpu.native": {
+              "backend": "cpu",
+              "qualification": "reference",
+              "requires": [],
+              "residency": "host",
+              "resource_owner": "NativeCPU typed ABI and owned buffers"
+            },
+            "cpu.scalar.byte_sse": {
+              "backend": "cpu",
+              "qualification": "reference",
+              "requires": [],
+              "residency": "host",
+              "resource_owner": "NativeCPU hardware registry"
+            },
+            "cuda.batch": {
+              "backend": "cuda",
+              "qualification": "physical_scoped",
+              "requires": [
+                "sm70"
+              ],
+              "residency": "source_last_and_prediction_device",
+              "resource_owner": "BatchMotion allocation/scratch/chunk/epoch"
+            },
+            "cuda.compact": {
+              "backend": "cuda",
+              "qualification": "physical_scoped",
+              "requires": [
+                "sm70"
+              ],
+              "residency": "host_to_device_to_host",
+              "resource_owner": "AdaptiveGPU BufferTransaction"
+            },
+            "cuda.filter": {
+              "backend": "cuda",
+              "qualification": "host_candidate",
+              "requires": [
+                "sm70"
+              ],
+              "residency": "bounded_filter_frame_buffers",
+              "resource_owner": "AdaptiveGPU FilterGPU ordered chunks"
+            },
+            "cuda.inverse": {
+              "backend": "cuda",
+              "qualification": "physical_scoped",
+              "requires": [
+                "sm70"
+              ],
+              "residency": "host_to_device_to_host",
+              "resource_owner": "AdaptiveGPU BufferTransaction"
+            },
+            "cuda.motion": {
+              "backend": "cuda",
+              "qualification": "physical_scoped",
+              "requires": [
+                "sm70"
+              ],
+              "residency": "source_and_last_device",
+              "resource_owner": "ResidentMotion allocation/scratch/epoch"
+            }
+          }
+        },
+        "device": {
+          "batches": [
+            {
+              "compute_wait_ms": 1.2789750035153702,
+              "download_ms": 0.06558198947459459,
+              "reduce_ms": 0.07475200295448303,
+              "score_ms": 1.1745280027389526,
+              "upload_ms": 0.2710349945118651,
+              "wall_ms": 2.10798998887185
+            },
+            {
+              "compute_wait_ms": 1.2630199926206842,
+              "download_ms": 0.04120600351598114,
+              "reduce_ms": 0.07475200295448303,
+              "score_ms": 1.1663360595703125,
+              "upload_ms": 0.24804599524941295,
+              "wall_ms": 1.5669809945393354
+            }
+          ],
+          "cleanup_errors": [],
+          "close_ms": 23.12188799260184,
+          "context_destroyed": true,
+          "device_bytes": 878880,
+          "device_plus_scratch": 9756960,
+          "launches": 4,
+          "motion_variant": "reference",
+          "open_ms": 56.90029199467972,
+          "pinned_bytes": 0,
+          "reference_residency": {
+            "active": null,
+            "consumed_pairs": 2,
+            "epoch": {
+              "active": null,
+              "admitted_frontier_groups": 0,
+              "last_epoch": 3,
+              "published": 4
+            },
+            "managed": true,
+            "reference_uploads": 2,
+            "retired": true,
+            "source_uploads": 2
+          },
+          "scratch_bytes": 8878080
+        },
+        "search": [
+          {
+            "output_sha256": "606deb060cb39fa71f0a5eacc77ed7991bbe33b325a11d70873a9b039e45715d",
+            "reference_sha256": "6914ff91633d871e48443074a63accabc9c2920036401073aef7120f70194a97",
+            "source_sha256": "04bf9d2e8112280eff36140398fa2b718407390d69fa7950df2895fa6692ad24",
+            "wall_ms": 2.3213590029627085
+          },
+          {
+            "output_sha256": "0028866d40a993abeac7ef470ea286d5bc59b7357a2b7b1b4d5174567021aaa5",
+            "reference_sha256": "92503ae9b04679dc9fbca281a00aba61f467394cd9183f282d8a5845bc81a7bd",
+            "source_sha256": "408da6e5207f06458bde8363995ac0505bbafcf0d37a5c02ad9455340f375c2f",
+            "wall_ms": 1.7773769941413775
+          }
+        ],
+        "wall_ms": 1704.8268570069922
+      },
+      "mode": "cuda",
+      "profile": {
+        "async_engines": 2,
+        "capabilities": [
+          "sm70"
+        ],
+        "compute_capability": [
+          7,
+          0
+        ],
+        "l2_bytes": 6291456,
+        "max_threads_per_block": 1024,
+        "max_threads_per_sm": 2048,
+        "physical": true,
+        "schema": "hw-r2.cuda.v1",
+        "shared_bytes_per_block": 49152,
+        "sm_count": 80,
+        "source": "driver_attributes",
+        "warp_size": 32
+      },
+      "recon_sha256": "8df36151043c265ccf0381d5719a6e0a698f991b38904937e396c130544ce33d"
+    },
+    {
+      "bytes": 6658,
+      "fractional_blocks": 105,
+      "ivf_sha256": "09a1ae7cddf0102e15197153ab43b73404769c15a12f83c75e8fbfa097bc895f",
+      "label": "batch_half",
+      "ledger_sha256": "fb21ddfbdcbe9983b853dc98a5f5bfefe5c62cbddd2d528e3f659daf49fff596",
+      "metrics": {
+        "codec_operations": {
+          "counts": {
+            "av1.anchor.dc:cpu.native": 360,
+            "av1.anchor.inter:cpu.native": 720,
+            "av1.coefficient.project:cpu.native": 360,
+            "av1.distortion.byte_sse:cpu.scalar.byte_sse": 10227,
+            "av1.distortion.sse:cpu.native": 1440,
+            "av1.inverse.dense:cpu.native": 720,
+            "av1.inverse.sparse:cpu.native": 720,
+            "av1.motion.search:cpu.motion": 2,
+            "av1.prediction.subpel:cpu.native": 10572
+          },
+          "ordered": true,
+          "schema": "hw-r2.codec-operations.v1",
+          "semantics": {
+            "av1.ac_score.direct": "exact_for_fixed_inputs",
+            "av1.anchor.adaptive": "exact_for_fixed_inputs",
+            "av1.anchor.dc": "exact_for_fixed_inputs",
+            "av1.anchor.inter": "exact_for_fixed_inputs",
+            "av1.anchor.inter_dc": "exact_for_fixed_inputs",
+            "av1.coefficient.project": "exact_for_fixed_inputs",
+            "av1.distortion.byte_sse": "exact_for_fixed_inputs",
+            "av1.distortion.sse": "exact_for_fixed_inputs",
+            "av1.filter.cdef": "exact_for_fixed_inputs",
+            "av1.filter.deblock": "exact_for_fixed_inputs",
+            "av1.filter.restoration": "exact_for_fixed_inputs",
+            "av1.inverse.dc_frame": "exact_for_fixed_inputs",
+            "av1.inverse.dense": "exact_for_fixed_inputs",
+            "av1.inverse.sparse": "exact_for_fixed_inputs",
+            "av1.motion.batch": "exact_for_fixed_inputs",
+            "av1.motion.partition_search": "fixed_search_strategy",
+            "av1.motion.search": "fixed_search_strategy",
+            "av1.prediction.partition": "exact_for_fixed_inputs",
+            "av1.prediction.subpel": "exact_for_fixed_inputs"
+          },
+          "variants": {
+            "cpu.avx2.byte_sse": {
+              "backend": "cpu",
+              "qualification": "host_candidate",
+              "requires": [
+                "avx2"
+              ],
+              "residency": "host",
+              "resource_owner": "NativeCPU hardware registry"
+            },
+            "cpu.avx2.project_ac": {
+              "backend": "cpu",
+              "qualification": "host_candidate",
+              "requires": [
+                "avx2"
+              ],
+              "residency": "host",
+              "resource_owner": "NativeCPU projection registry and typed ABI"
+            },
+            "cpu.motion": {
+              "backend": "cpu",
+              "qualification": "reference",
+              "requires": [],
+              "residency": "host",
+              "resource_owner": "MotionEncoder native search bounds"
+            },
+            "cpu.native": {
+              "backend": "cpu",
+              "qualification": "reference",
+              "requires": [],
+              "residency": "host",
+              "resource_owner": "NativeCPU typed ABI and owned buffers"
+            },
+            "cpu.scalar.byte_sse": {
+              "backend": "cpu",
+              "qualification": "reference",
+              "requires": [],
+              "residency": "host",
+              "resource_owner": "NativeCPU hardware registry"
+            },
+            "cuda.batch": {
+              "backend": "cuda",
+              "qualification": "physical_scoped",
+              "requires": [
+                "sm70"
+              ],
+              "residency": "source_last_and_prediction_device",
+              "resource_owner": "BatchMotion allocation/scratch/chunk/epoch"
+            },
+            "cuda.compact": {
+              "backend": "cuda",
+              "qualification": "physical_scoped",
+              "requires": [
+                "sm70"
+              ],
+              "residency": "host_to_device_to_host",
+              "resource_owner": "AdaptiveGPU BufferTransaction"
+            },
+            "cuda.filter": {
+              "backend": "cuda",
+              "qualification": "host_candidate",
+              "requires": [
+                "sm70"
+              ],
+              "residency": "bounded_filter_frame_buffers",
+              "resource_owner": "AdaptiveGPU FilterGPU ordered chunks"
+            },
+            "cuda.inverse": {
+              "backend": "cuda",
+              "qualification": "physical_scoped",
+              "requires": [
+                "sm70"
+              ],
+              "residency": "host_to_device_to_host",
+              "resource_owner": "AdaptiveGPU BufferTransaction"
+            },
+            "cuda.motion": {
+              "backend": "cuda",
+              "qualification": "physical_scoped",
+              "requires": [
+                "sm70"
+              ],
+              "residency": "source_and_last_device",
+              "resource_owner": "ResidentMotion allocation/scratch/epoch"
+            }
+          }
+        },
+        "device": null,
+        "search": [
+          {
+            "output_sha256": "e9772318604d7703d42bfb8ea6d3f7781ce6251e411ba6cd0fcfca9df66abcd2",
+            "reference_sha256": "6914ff91633d871e48443074a63accabc9c2920036401073aef7120f70194a97",
+            "source_sha256": "04bf9d2e8112280eff36140398fa2b718407390d69fa7950df2895fa6692ad24",
+            "wall_ms": 16.360922003514133
+          },
+          {
+            "output_sha256": "59fa6ac683fffe9bfa6bd1be1955282ba86c68b3b62ee58dd2560335e9538a61",
+            "reference_sha256": "92503ae9b04679dc9fbca281a00aba61f467394cd9183f282d8a5845bc81a7bd",
+            "source_sha256": "408da6e5207f06458bde8363995ac0505bbafcf0d37a5c02ad9455340f375c2f",
+            "wall_ms": 16.295967012410983
+          }
+        ],
+        "wall_ms": 2028.1965829926776
+      },
+      "mode": "cpu",
+      "profile": null,
+      "recon_sha256": "ddc32fc84ce6648a1a353633ed0f4dbb72da182bd92ac70f22b3b116e691311c"
+    },
+    {
+      "bytes": 6658,
+      "fractional_blocks": 105,
+      "ivf_sha256": "09a1ae7cddf0102e15197153ab43b73404769c15a12f83c75e8fbfa097bc895f",
+      "label": "batch_half",
+      "ledger_sha256": "fb21ddfbdcbe9983b853dc98a5f5bfefe5c62cbddd2d528e3f659daf49fff596",
+      "metrics": {
+        "codec_operations": {
+          "counts": {
+            "av1.anchor.dc:cpu.native": 360,
+            "av1.coefficient.project:cpu.native": 360,
+            "av1.distortion.byte_sse:cpu.scalar.byte_sse": 9852,
+            "av1.distortion.sse:cpu.native": 1440,
+            "av1.inverse.dense:cpu.native": 720,
+            "av1.motion.batch:cuda.batch": 2,
+            "av1.motion.search:cuda.motion": 2,
+            "av1.prediction.subpel:cpu.native": 9852
+          },
+          "ordered": true,
+          "schema": "hw-r2.codec-operations.v1",
+          "semantics": {
+            "av1.ac_score.direct": "exact_for_fixed_inputs",
+            "av1.anchor.adaptive": "exact_for_fixed_inputs",
+            "av1.anchor.dc": "exact_for_fixed_inputs",
+            "av1.anchor.inter": "exact_for_fixed_inputs",
+            "av1.anchor.inter_dc": "exact_for_fixed_inputs",
+            "av1.coefficient.project": "exact_for_fixed_inputs",
+            "av1.distortion.byte_sse": "exact_for_fixed_inputs",
+            "av1.distortion.sse": "exact_for_fixed_inputs",
+            "av1.filter.cdef": "exact_for_fixed_inputs",
+            "av1.filter.deblock": "exact_for_fixed_inputs",
+            "av1.filter.restoration": "exact_for_fixed_inputs",
+            "av1.inverse.dc_frame": "exact_for_fixed_inputs",
+            "av1.inverse.dense": "exact_for_fixed_inputs",
+            "av1.inverse.sparse": "exact_for_fixed_inputs",
+            "av1.motion.batch": "exact_for_fixed_inputs",
+            "av1.motion.partition_search": "fixed_search_strategy",
+            "av1.motion.search": "fixed_search_strategy",
+            "av1.prediction.partition": "exact_for_fixed_inputs",
+            "av1.prediction.subpel": "exact_for_fixed_inputs"
+          },
+          "variants": {
+            "cpu.avx2.byte_sse": {
+              "backend": "cpu",
+              "qualification": "host_candidate",
+              "requires": [
+                "avx2"
+              ],
+              "residency": "host",
+              "resource_owner": "NativeCPU hardware registry"
+            },
+            "cpu.avx2.project_ac": {
+              "backend": "cpu",
+              "qualification": "host_candidate",
+              "requires": [
+                "avx2"
+              ],
+              "residency": "host",
+              "resource_owner": "NativeCPU projection registry and typed ABI"
+            },
+            "cpu.motion": {
+              "backend": "cpu",
+              "qualification": "reference",
+              "requires": [],
+              "residency": "host",
+              "resource_owner": "MotionEncoder native search bounds"
+            },
+            "cpu.native": {
+              "backend": "cpu",
+              "qualification": "reference",
+              "requires": [],
+              "residency": "host",
+              "resource_owner": "NativeCPU typed ABI and owned buffers"
+            },
+            "cpu.scalar.byte_sse": {
+              "backend": "cpu",
+              "qualification": "reference",
+              "requires": [],
+              "residency": "host",
+              "resource_owner": "NativeCPU hardware registry"
+            },
+            "cuda.batch": {
+              "backend": "cuda",
+              "qualification": "physical_scoped",
+              "requires": [
+                "sm70"
+              ],
+              "residency": "source_last_and_prediction_device",
+              "resource_owner": "BatchMotion allocation/scratch/chunk/epoch"
+            },
+            "cuda.compact": {
+              "backend": "cuda",
+              "qualification": "physical_scoped",
+              "requires": [
+                "sm70"
+              ],
+              "residency": "host_to_device_to_host",
+              "resource_owner": "AdaptiveGPU BufferTransaction"
+            },
+            "cuda.filter": {
+              "backend": "cuda",
+              "qualification": "host_candidate",
+              "requires": [
+                "sm70"
+              ],
+              "residency": "bounded_filter_frame_buffers",
+              "resource_owner": "AdaptiveGPU FilterGPU ordered chunks"
+            },
+            "cuda.inverse": {
+              "backend": "cuda",
+              "qualification": "physical_scoped",
+              "requires": [
+                "sm70"
+              ],
+              "residency": "host_to_device_to_host",
+              "resource_owner": "AdaptiveGPU BufferTransaction"
+            },
+            "cuda.motion": {
+              "backend": "cuda",
+              "qualification": "physical_scoped",
+              "requires": [
+                "sm70"
+              ],
+              "residency": "source_and_last_device",
+              "resource_owner": "ResidentMotion allocation/scratch/epoch"
+            }
+          }
+        },
+        "device": {
+          "batches": [
+            {
+              "compute_wait_ms": 1.324570010183379,
+              "download_ms": 0.04514800093602389,
+              "reduce_ms": 0.18329599499702454,
+              "score_ms": 1.1151360273361206,
+              "upload_ms": 0.24943400057964027,
+              "wall_ms": 1.6336150001734495
+            },
+            {
+              "compute_wait_ms": 1.3324830069905147,
+              "download_ms": 0.03902999742422253,
+              "reduce_ms": 0.187391996383667,
+              "score_ms": 1.1223039627075195,
+              "upload_ms": 0.26934099150821567,
+              "wall_ms": 1.6532159934286028
+            }
+          ],
+          "cleanup_errors": [],
+          "close_ms": 23.46486299938988,
+          "context_destroyed": true,
+          "device_bytes": 4409064,
+          "device_plus_scratch": 17091816,
+          "launches": 18,
+          "motion_variant": "reference",
+          "open_ms": 41.848772001685575,
+          "pinned_bytes": 0,
+          "prediction_variant": "reference",
+          "reference_residency": {
+            "active": null,
+            "consumed_pairs": 2,
+            "epoch": {
+              "active": null,
+              "admitted_frontier_groups": 0,
+              "last_epoch": 3,
+              "published": 4
+            },
+            "managed": true,
+            "reference_uploads": 2,
+            "retired": true,
+            "source_uploads": 2
+          },
+          "residual": [
+            {
+              "chunks": [
+                {
+                  "bytes": 2403072,
+                  "download_ms": 0.8709340036148205,
+                  "first": 0,
+                  "inverse_ms": 0.18943999707698822,
+                  "lanes": 192,
+                  "prediction_download_ms": 0.3460180014371872,
+                  "prediction_ms": 0.07577600330114365,
+                  "propose_ms": 0.1945600062608719
+                },
+                {
+                  "bytes": 2102688,
+                  "download_ms": 0.759529008064419,
+                  "first": 32,
+                  "inverse_ms": 0.2099200040102005,
+                  "lanes": 168,
+                  "prediction_download_ms": 0.30967200291343033,
+                  "prediction_ms": 0.05734400078654289,
+                  "propose_ms": 0.17100800573825836
+                }
+              ],
+              "wall_ms": 3.8327360089169815
+            },
+            {
+              "chunks": [
+                {
+                  "bytes": 2403072,
+                  "download_ms": 0.8753939910093322,
+                  "first": 0,
+                  "inverse_ms": 0.21913599967956543,
+                  "lanes": 192,
+                  "prediction_download_ms": 0.34915300784632564,
+                  "prediction_ms": 0.07168000191450119,
+                  "propose_ms": 0.19046400487422943
+                },
+                {
+                  "bytes": 2102688,
+                  "download_ms": 0.7619329990120605,
+                  "first": 32,
+                  "inverse_ms": 0.2088959962129593,
+                  "lanes": 168,
+                  "prediction_download_ms": 0.30273100128397346,
+                  "prediction_ms": 0.05427199974656105,
+                  "propose_ms": 0.17510400712490082
+                }
+              ],
+              "wall_ms": 3.843065002001822
+            }
+          ],
+          "scratch_bytes": 12682752
+        },
+        "search": [
+          {
+            "output_sha256": "e9772318604d7703d42bfb8ea6d3f7781ce6251e411ba6cd0fcfca9df66abcd2",
+            "reference_sha256": "6914ff91633d871e48443074a63accabc9c2920036401073aef7120f70194a97",
+            "source_sha256": "04bf9d2e8112280eff36140398fa2b718407390d69fa7950df2895fa6692ad24",
+            "wall_ms": 1.854745001764968
+          },
+          {
+            "output_sha256": "59fa6ac683fffe9bfa6bd1be1955282ba86c68b3b62ee58dd2560335e9538a61",
+            "reference_sha256": "92503ae9b04679dc9fbca281a00aba61f467394cd9183f282d8a5845bc81a7bd",
+            "source_sha256": "408da6e5207f06458bde8363995ac0505bbafcf0d37a5c02ad9455340f375c2f",
+            "wall_ms": 1.875287009170279
+          }
+        ],
+        "wall_ms": 1737.1910320071038
+      },
+      "mode": "cuda",
+      "profile": {
+        "async_engines": 2,
+        "capabilities": [
+          "sm70"
+        ],
+        "compute_capability": [
+          7,
+          0
+        ],
+        "l2_bytes": 6291456,
+        "max_threads_per_block": 1024,
+        "max_threads_per_sm": 2048,
+        "physical": true,
+        "schema": "hw-r2.cuda.v1",
+        "shared_bytes_per_block": 49152,
+        "sm_count": 80,
+        "source": "driver_attributes",
+        "warp_size": 32
+      },
+      "recon_sha256": "ddc32fc84ce6648a1a353633ed0f4dbb72da182bd92ac70f22b3b116e691311c"
+    }
+  ],
+  "new_physical_codec_runs": 10,
+  "physical_cuda": true,
+  "previous_receipt_sha256": "fa77871ddde7ccf879f76186aa7f4c88d0926ed732afad04f51323ca484be9ec",
+  "revision": "HW-R2",
+  "runner_contract_tests": 6,
+  "scope": "Existing algorithms only, bounded synthetic aligned workloads; same-host ABBA, independent stage measurements, actual managed motion lifecycle. S04/S08/S09 physical scoped acceptance satisfied.",
+  "slice": "17",
+  "source": {
+    "head": "b629d077987636e469dc01238ac4add0d0a70d76",
+    "tree": "12886ba9bea5b291af76db6e0b596b180772df9c"
+  },
+  "stage_pairs": {
+    "child-stages": [
+      {
+        "arm": "reference",
+        "backend_wall_ms": 696.3241261983057,
+        "launches": 4603,
+        "observed_shapes": 0,
+        "plan_ms": 55.196029,
+        "stage_ms": {
+          "d2h_api": 81.700752,
+          "device_interval": 357.17952,
+          "end_event_api": 12.643077,
+          "h2d_api": 85.340833,
+          "sentinel_api": 23.329658,
+          "start_event_api": 15.661776,
+          "submit_api": 96.781214,
+          "unmarshal": 35.636418,
+          "validate_pack": 93.200368,
+          "wait_api": 262.888556
+        },
+        "wall_ms": 2730.6202199979452
+      },
+      {
+        "arm": "candidate",
+        "backend_wall_ms": 464.7033889632439,
+        "launches": 2502,
+        "observed_shapes": 0,
+        "plan_ms": 188.994254,
+        "stage_ms": {
+          "d2h_api": 53.046453,
+          "device_interval": 236.210208,
+          "end_event_api": 7.243712,
+          "h2d_api": 61.508372,
+          "sentinel_api": 15.475657,
+          "start_event_api": 9.39103,
+          "submit_api": 58.955992,
+          "unmarshal": 32.223093,
+          "validate_pack": 28.363057,
+          "wait_api": 177.643277
+        },
+        "wall_ms": 2614.5282319921535
+      }
+    ],
+    "operations-stages": [
+      {
+        "arm": "reference",
+        "backend_wall_ms": 458.9430301566608,
+        "launches": 2502,
+        "observed_shapes": 74,
+        "plan_ms": 221.545892,
+        "stage_ms": {
+          "d2h_api": 50.629976,
+          "device_interval": 232.986496,
+          "end_event_api": 7.091749,
+          "h2d_api": 59.517167,
+          "sentinel_api": 15.220077,
+          "start_event_api": 9.10174,
+          "submit_api": 60.718697,
+          "unmarshal": 32.400234,
+          "validate_pack": 15.01062,
+          "wait_api": 172.58492
+        },
+        "wall_ms": 2617.9874169902178
+      },
+      {
+        "arm": "candidate",
+        "backend_wall_ms": 462.0629678829573,
+        "launches": 2502,
+        "observed_shapes": 74,
+        "plan_ms": 224.990474,
+        "stage_ms": {
+          "d2h_api": 50.896591,
+          "device_interval": 233.610272,
+          "end_event_api": 7.091502,
+          "h2d_api": 59.947201,
+          "sentinel_api": 15.574191,
+          "start_event_api": 9.144845,
+          "submit_api": 61.206984,
+          "unmarshal": 32.771503,
+          "validate_pack": 15.173456,
+          "wait_api": 172.797671
+        },
+        "wall_ms": 2713.250771004823
+      }
+    ],
+    "resource-stages": [
+      {
+        "arm": "reference",
+        "backend_wall_ms": 461.0816989588784,
+        "launches": 2502,
+        "observed_shapes": 0,
+        "plan_ms": 223.761869,
+        "stage_ms": {
+          "d2h_api": 50.561295,
+          "device_interval": 232.943584,
+          "end_event_api": 7.233329,
+          "h2d_api": 60.148097,
+          "sentinel_api": 14.989795,
+          "start_event_api": 9.454564,
+          "submit_api": 60.600223,
+          "unmarshal": 32.642695,
+          "validate_pack": 14.991652,
+          "wait_api": 172.849013
+        },
+        "wall_ms": 2603.5164860077202
+      },
+      {
+        "arm": "candidate",
+        "backend_wall_ms": 481.16105585359037,
+        "launches": 2502,
+        "observed_shapes": 74,
+        "plan_ms": 227.286723,
+        "stage_ms": {
+          "d2h_api": 49.238694,
+          "device_interval": 233.578464,
+          "end_event_api": 7.301552,
+          "h2d_api": 79.92277,
+          "sentinel_api": 15.239667,
+          "start_event_api": 9.437373,
+          "submit_api": 61.030082,
+          "unmarshal": 33.17219,
+          "validate_pack": 15.369206,
+          "wait_api": 172.93183
+        },
+        "wall_ms": 2637.712069990812
+      }
+    ],
+    "root-stages": [
+      {
+        "arm": "reference",
+        "backend_wall_ms": 806.4296338270651,
+        "launches": 5583,
+        "observed_shapes": 0,
+        "plan_ms": 0.0,
+        "stage_ms": {
+          "d2h_api": 94.481639,
+          "device_interval": 414.84704,
+          "end_event_api": 15.250076,
+          "h2d_api": 96.101233,
+          "sentinel_api": 28.699699,
+          "start_event_api": 18.370184,
+          "submit_api": 113.848297,
+          "unmarshal": 37.50935,
+          "validate_pack": 130.259582,
+          "wait_api": 305.089023
+        },
+        "wall_ms": 2841.661017999286
+      },
+      {
+        "arm": "candidate",
+        "backend_wall_ms": 693.6945724737598,
+        "launches": 4603,
+        "observed_shapes": 0,
+        "plan_ms": 55.983499,
+        "stage_ms": {
+          "d2h_api": 80.05674,
+          "device_interval": 356.223104,
+          "end_event_api": 12.228511,
+          "h2d_api": 83.288092,
+          "sentinel_api": 24.512218,
+          "start_event_api": 15.24141,
+          "submit_api": 95.95737,
+          "unmarshal": 36.186121,
+          "validate_pack": 93.704417,
+          "wait_api": 263.67848
+        },
+        "wall_ms": 2731.2799299979815
+      }
+    ]
+  }
+}
