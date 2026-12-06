@@ -24,12 +24,16 @@
     "A_physical_qualification": "blocked_until_S09_physical_pass"
   },
   "next_execution": {
-    "stage": "A_offline_and_S09_physical",
+    "stage": "S09_physical",
     "priority": [
       "S09",
+      "A02",
+      "A03",
+      "A04",
+      "A05",
       "I01"
     ],
-    "instruction": "Exact source acquisition blocked current physical execution; tested physical_hw_r2.py supports six S09 comparisons (root, child, resident, resource, operations, serial) and seven post-S09 A/I01 preparation comparisons. Obtain complete exact checkout, generated CDF tables and pinned decoders; run guarded S09 uninstrumented ABBA and separate stage comparisons on idle V100; no A physical runs until S09 physical passed. A03 fixed motion/batch physical qualification remains separate. No acceptance or promotion from dry plans."
+    "instruction": "Finish remaining eligible instrumented physical scheduler comparisons and actual managed reference lifecycle (fixed motion/BatchMotion existing algorithms), verify current receipt and S04/S08 conditions. Only after S09 physical gate passes run A-stage candidate comparisons. Keep explicit candidates, no default promotion from single synthetic ABBA. Runner repaired in exact 6efa95c; source transfer and decoder hash checked."
   },
   "tasks": [
     {
@@ -37,12 +41,12 @@
       "title": "Hardware capability and resource model",
       "depends_on": [],
       "environment": "offline_then_v100",
-      "status": "in_progress",
+      "status": "completed",
       "inherited": "HW01 CPU ISA/affinity and existing SM70 admission",
       "acceptance": "Versioned CPU topology/ISA and GPU capability/resource profile, explicit unknowns; capability checks in runtime; no GPU access while occupied.",
-      "progress": "actual versioned CPU profile, SM70 Driver attribute query and labeled host fixture capability checks; physical attributes pending",
+      "progress": "Actual V100 SM70 Driver profile (80 SM, warp32, L2 6MiB, shared/block 48KiB, 2 async engines), resource and eligibility checks consumed in physical scheduler; CPU host profile already accepted.",
       "host_acceptance": "passed",
-      "physical_acceptance": "pending"
+      "physical_acceptance": "passed_scoped"
     },
     {
       "id": "S02",
@@ -81,9 +85,9 @@
       "status": "in_progress",
       "inherited": "Existing compact transport, bounded buffers and G05 lifecycle",
       "acceptance": "Typed layouts and ownership/epoch rules for host/device inputs and resident reference data, bounded allocation/scratch/queue, completion and cleanup; exercise actual paths using existing algorithms.",
-      "progress": "bounded adaptive source resident buffer plus existing Motion/Batch source/LAST/prediction resident consumers, typed buffers/scratch, actual motion codec and batch protocol with managed epoch, teardown",
+      "progress": "Physical adaptive source residency, exact frame epochs, bounded allocation and cleanup pass across six ABBA groups; managed fixed-motion/BatchMotion source/LAST/prediction physical lifecycle still pending.",
       "host_acceptance": "passed",
-      "physical_acceptance": "pending"
+      "physical_acceptance": "partial"
     },
     {
       "id": "S05",
@@ -119,12 +123,12 @@
         "S05"
       ],
       "environment": "offline_then_v100",
-      "status": "in_progress",
+      "status": "completed",
       "inherited": "HW07 frontier 980 fewer emulated requests; existing compact and prepared Driver paths",
       "acceptance": "Select eligible existing kernels and launch/batch/residency policy using actual bounds, preserve dependencies and resource caps; protocol/compile tests, idle physical comparison required.",
-      "progress": "actual existing compact/prepared/frontier/resident/resource combinations in host emulation, resource limits, offline SM70 build",
+      "progress": "Actual idle V100 six same-cubin ABBA comparisons covering existing compact/root/child/resident/resource/operations/prepared serial; exact archived ledger/IVF/recon and dual decoders; actual variant/resource checks, no default promotion.",
       "host_acceptance": "passed",
-      "physical_acceptance": "pending"
+      "physical_acceptance": "passed_scoped"
     },
     {
       "id": "S08",
@@ -137,9 +141,9 @@
       "status": "in_progress",
       "inherited": "HW01 stage hooks; historical timings and local SSE benchmark",
       "acceptance": "Versioned stage/workload evidence and cost-based planning on measured inputs, explicit unknown/stale policy; overlap-aware accounting; actual CPU and idle V100 A/B with separate instrumented runs.",
-      "progress": "actual scoped CPU ABBA cost selection with matching current identity; host stage accounting separates emulated/device/unknown, physical costs pending",
+      "progress": "Six actual physical uninstrumented ABBA groups, separate resident stage pair; physical source-resident byte reduction but no wall benefit, root/child/prepared serial scoped benefits. Remaining eligible stage measurements and physical cost policy closure pending.",
       "host_acceptance": "passed",
-      "physical_acceptance": "pending"
+      "physical_acceptance": "partial"
     },
     {
       "id": "S09",
@@ -151,9 +155,9 @@
       "status": "in_progress",
       "inherited": "Historical codec and physical receipts are reference evidence only",
       "acceptance": "Host: S01-S08 host criteria, actual policy selection and dependency-safe dispatch, CPU/emulated ledger/IVF/recon exact, fresh dual decoders, resource/failure/cleanup tests and SM70 build. Physical: idle V100 real dispatch, same-host timing, resource and cleanup evidence. Record host/physical independently.",
-      "progress": "cumulative current host integration and exact ledger/IVF/reconstruction against CPU, fresh independent decoders, resource and cleanup tests, unchanged SM70 PTX; slice15 physical runner prepared and contract-tested, actual V100 idle probe only, source acquisition blocked physical execution.",
+      "progress": "26 actual V100 encode runs in 6 ABBA groups + resident instrumented pair, same exact cubin and archived ledger/IVF/recon, fresh dual pinned decoders, all cleanup/resource checks pass. Remaining physical stage comparisons and managed fixed-motion/BatchMotion lifecycle confirmation required; physical gate not passed.",
       "host_acceptance": "passed",
-      "physical_acceptance": "pending"
+      "physical_acceptance": "partial"
     },
     {
       "id": "A01",
@@ -265,5 +269,5 @@
       "acceptance": "Usable FFmpeg integration, resource and failure behavior, actual end-to-end delivery evidence and cumulative acceptance."
     }
   ],
-  "latest_receipt": "research/g06i/results/hw-r2-slice15.json"
+  "latest_receipt": "research/g06i/results/hw-r2-slice16.json"
 }

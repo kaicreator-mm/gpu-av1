@@ -164,3 +164,7 @@ A05 host scoped PASS: fixed filter chain reuses three existing frame buffers, im
 ## HW-R2 slice 15: physical comparison preparation
 
 Added physical_hw_r2.py and six passing dependency-free contract tests. Six S09 cases and seven post-S09 preparation cases, uninstrumented ABBA separated from event instrumentation, exact source/decoder pins, actual consumption/capability/cleanup checks and archived pixel/ledger comparison. V100 idle probe succeeded, but complete exact checkout acquisition failed; no physical encode or new performance evidence. S09 physical and A physical gates unchanged; I01 remains pending. A03 motion/batch needs separate physical qualification. Receipt: research/g06i/results/hw-r2-slice15.json.
+
+## HW-R2 slice 16: actual V100 S09 physical comparison
+
+Restored truncated slice15 runner by normal Git commit 6efa95c; exact checkout/decoder SHA verified on V100. Six actual ABBA groups plus a separate resident instrumented pair (26 codec runs) exact archived ledger/IVF/reconstruction and fresh dual decoders, same cubin, bounded resource and cleanup. Root/child/serial candidate wall reductions 3.18% / 4.58% / 15.25% within groups; resident +1.62% wall despite lower H2D bytes, resource and operation comparisons no proven benefit. No cross-group ratios or default promotion. S01/S07 physical scoped pass, S04/S08/S09 partial; remaining stage comparisons and managed motion/BatchMotion reference lifecycle confirmation before S09 gate. A physical blocked. Evidence: research/g06i/results/hw-r2-slice16.json.

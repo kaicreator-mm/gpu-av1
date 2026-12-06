@@ -1,0 +1,513 @@
+{
+  "abba_groups": 6,
+  "artifacts": {
+    "child-abba.json": "a517bf8b89b59df9f443720997d7a41a2605e83982386cc8c6d57d9afc7859a3",
+    "operations-abba.json": "44c6b9c1d6a9fa6cd59ad91a52eaaad1fda34d80d80b33ea8d7ebdffda090d30",
+    "output.ivf": "a5e7ac75a4a2a443324074fc28f6e29c34987c06be8ba8a78a2afe30c9ba5bb8",
+    "resident-abba.json": "1b2a4d8142c7cc473ffee80c875ab64b727b5297c87ad16ec36cd9fe999f85ef",
+    "resident-stages.json": "da50734b55df69ef2406eff9530b6cd1388c709d4f6d00aa6ebc2bcc8811210d",
+    "resource-abba.json": "724a1ab43765c56cecb35c5f941ead3a1fd28f59e96189b2d4adbf7ef1c8eb51",
+    "root-abba.json": "8c88daa419c20f7391c474d8a14ee8799b64fd8fdf5d00491bc817337eef0001",
+    "serial-abba.json": "03e774be32182ec94f485e4366678aba3a419a90f4d0a9c451d65075cfc8bcab"
+  },
+  "cdf_sha256": "306955897927e5e74da97be6d3da5126cda2e73ff96bea542e1aaad4fe6f0b70",
+  "comparisons": {
+    "child-abba": {
+      "candidate_median_ms": 2510.374101504567,
+      "candidate_wall_change_percent": -4.582778518320962,
+      "reference_median_ms": 2630.9444590006024,
+      "report_sha256": "a517bf8b89b59df9f443720997d7a41a2605e83982386cc8c6d57d9afc7859a3",
+      "runs": [
+        {
+          "arm": "reference",
+          "device_plus_scratch": 312896,
+          "download_bytes": 5656660,
+          "launches": 4603,
+          "serial_batches": 0,
+          "upload_bytes": 7256184,
+          "wall_ms": 2637.333025006228
+        },
+        {
+          "arm": "candidate",
+          "device_plus_scratch": 312896,
+          "download_bytes": 5656660,
+          "launches": 2502,
+          "serial_batches": 0,
+          "upload_bytes": 7347112,
+          "wall_ms": 2533.4826210018946
+        },
+        {
+          "arm": "candidate",
+          "device_plus_scratch": 312896,
+          "download_bytes": 5656660,
+          "launches": 2502,
+          "serial_batches": 0,
+          "upload_bytes": 7347112,
+          "wall_ms": 2487.2655820072396
+        },
+        {
+          "arm": "reference",
+          "device_plus_scratch": 312896,
+          "download_bytes": 5656660,
+          "launches": 4603,
+          "serial_batches": 0,
+          "upload_bytes": 7256184,
+          "wall_ms": 2624.5558929949766
+        }
+      ],
+      "summary": {
+        "both_candidate_runs_faster": true,
+        "kind": "uninstrumented_ABBA",
+        "median_ratio": 1.04802884057152,
+        "promotion": false,
+        "wall_ms": {
+          "candidate": [
+            2533.4826210018946,
+            2487.2655820072396
+          ],
+          "reference": [
+            2637.333025006228,
+            2624.5558929949766
+          ]
+        }
+      }
+    },
+    "operations-abba": {
+      "candidate_median_ms": 4810.369287493813,
+      "candidate_wall_change_percent": 1.1155125888067774,
+      "reference_median_ms": 4757.300995996047,
+      "report_sha256": "44c6b9c1d6a9fa6cd59ad91a52eaaad1fda34d80d80b33ea8d7ebdffda090d30",
+      "runs": [
+        {
+          "arm": "reference",
+          "device_plus_scratch": 681536,
+          "download_bytes": 5656660,
+          "launches": 2502,
+          "serial_batches": 0,
+          "upload_bytes": 5150176,
+          "wall_ms": 4694.631249993108
+        },
+        {
+          "arm": "candidate",
+          "device_plus_scratch": 681536,
+          "download_bytes": 5656660,
+          "launches": 2502,
+          "serial_batches": 0,
+          "upload_bytes": 5150176,
+          "wall_ms": 4828.652109994437
+        },
+        {
+          "arm": "candidate",
+          "device_plus_scratch": 681536,
+          "download_bytes": 5656660,
+          "launches": 2502,
+          "serial_batches": 0,
+          "upload_bytes": 5150176,
+          "wall_ms": 4792.08646499319
+        },
+        {
+          "arm": "reference",
+          "device_plus_scratch": 681536,
+          "download_bytes": 5656660,
+          "launches": 2502,
+          "serial_batches": 0,
+          "upload_bytes": 5150176,
+          "wall_ms": 4819.970741998986
+        }
+      ],
+      "summary": {
+        "both_candidate_runs_faster": false,
+        "kind": "uninstrumented_ABBA",
+        "median_ratio": 0.9889679381506665,
+        "promotion": false,
+        "wall_ms": {
+          "candidate": [
+            4828.652109994437,
+            4792.08646499319
+          ],
+          "reference": [
+            4694.631249993108,
+            4819.970741998986
+          ]
+        }
+      }
+    },
+    "resident-abba": {
+      "candidate_median_ms": 2623.6168060058844,
+      "candidate_wall_change_percent": 1.6168468957570958,
+      "reference_median_ms": 2581.871890492039,
+      "report_sha256": "1b2a4d8142c7cc473ffee80c875ab64b727b5297c87ad16ec36cd9fe999f85ef",
+      "runs": [
+        {
+          "arm": "reference",
+          "device_plus_scratch": 312896,
+          "download_bytes": 5656660,
+          "launches": 2502,
+          "serial_batches": 0,
+          "upload_bytes": 7347112,
+          "wall_ms": 2568.1062679941533
+        },
+        {
+          "arm": "candidate",
+          "device_plus_scratch": 681536,
+          "download_bytes": 5656660,
+          "launches": 2502,
+          "serial_batches": 0,
+          "upload_bytes": 5150176,
+          "wall_ms": 2624.3896700034384
+        },
+        {
+          "arm": "candidate",
+          "device_plus_scratch": 681536,
+          "download_bytes": 5656660,
+          "launches": 2502,
+          "serial_batches": 0,
+          "upload_bytes": 5150176,
+          "wall_ms": 2622.8439420083305
+        },
+        {
+          "arm": "reference",
+          "device_plus_scratch": 312896,
+          "download_bytes": 5656660,
+          "launches": 2502,
+          "serial_batches": 0,
+          "upload_bytes": 7347112,
+          "wall_ms": 2595.6375129899243
+        }
+      ],
+      "summary": {
+        "both_candidate_runs_faster": false,
+        "kind": "uninstrumented_ABBA",
+        "median_ratio": 0.9840887909323173,
+        "promotion": false,
+        "wall_ms": {
+          "candidate": [
+            2624.3896700034384,
+            2622.8439420083305
+          ],
+          "reference": [
+            2568.1062679941533,
+            2595.6375129899243
+          ]
+        }
+      }
+    },
+    "resident-stages": {
+      "report_sha256": "da50734b55df69ef2406eff9530b6cd1388c709d4f6d00aa6ebc2bcc8811210d",
+      "runs": [
+        {
+          "arm": "reference",
+          "device_plus_scratch": 312896,
+          "download_bytes": 5656660,
+          "launches": 2502,
+          "serial_batches": 0,
+          "upload_bytes": 7347112,
+          "wall_ms": 2566.616423006053
+        },
+        {
+          "arm": "candidate",
+          "device_plus_scratch": 681536,
+          "download_bytes": 5656660,
+          "launches": 2502,
+          "serial_batches": 0,
+          "upload_bytes": 5150176,
+          "wall_ms": 2621.2350240093656
+        }
+      ],
+      "stage_ms": [
+        {
+          "arm": "reference",
+          "backend_wall_ms": 458.33099498122465,
+          "plan_ms": 183.55555,
+          "stages": {
+            "d2h_api": 52.638121,
+            "device_interval": 234.346496,
+            "end_event_api": 7.06074,
+            "h2d_api": 59.419155,
+            "sentinel_api": 15.256242,
+            "start_event_api": 9.225782,
+            "submit_api": 56.784539,
+            "unmarshal": 31.011187,
+            "validate_pack": 27.616698,
+            "wait_api": 178.066341
+          }
+        },
+        {
+          "arm": "candidate",
+          "backend_wall_ms": 459.27892591862474,
+          "plan_ms": 227.910528,
+          "stages": {
+            "d2h_api": 50.866187,
+            "device_interval": 231.794496,
+            "end_event_api": 7.087689,
+            "h2d_api": 59.422401,
+            "sentinel_api": 15.506394,
+            "start_event_api": 9.208367,
+            "submit_api": 59.215215,
+            "unmarshal": 32.283411,
+            "validate_pack": 15.273983,
+            "wait_api": 173.265414
+          }
+        }
+      ],
+      "summary": {
+        "kind": "instrumented_only",
+        "promotion": false
+      }
+    },
+    "resource-abba": {
+      "candidate_median_ms": 2556.1503095013904,
+      "candidate_wall_change_percent": 0.17878011546899053,
+      "reference_median_ms": 2551.588576498034,
+      "report_sha256": "724a1ab43765c56cecb35c5f941ead3a1fd28f59e96189b2d4adbf7ef1c8eb51",
+      "runs": [
+        {
+          "arm": "reference",
+          "device_plus_scratch": 681536,
+          "download_bytes": 5656660,
+          "launches": 2502,
+          "serial_batches": 0,
+          "upload_bytes": 5150176,
+          "wall_ms": 2547.3880659992574
+        },
+        {
+          "arm": "candidate",
+          "device_plus_scratch": 681536,
+          "download_bytes": 5656660,
+          "launches": 2502,
+          "serial_batches": 0,
+          "upload_bytes": 5150176,
+          "wall_ms": 2576.330562995281
+        },
+        {
+          "arm": "candidate",
+          "device_plus_scratch": 681536,
+          "download_bytes": 5656660,
+          "launches": 2502,
+          "serial_batches": 0,
+          "upload_bytes": 5150176,
+          "wall_ms": 2535.9700560075
+        },
+        {
+          "arm": "reference",
+          "device_plus_scratch": 681536,
+          "download_bytes": 5656660,
+          "launches": 2502,
+          "serial_batches": 0,
+          "upload_bytes": 5150176,
+          "wall_ms": 2555.7890869968105
+        }
+      ],
+      "summary": {
+        "both_candidate_runs_faster": false,
+        "kind": "uninstrumented_ABBA",
+        "median_ratio": 0.9982153893742476,
+        "promotion": false,
+        "wall_ms": {
+          "candidate": [
+            2576.330562995281,
+            2535.9700560075
+          ],
+          "reference": [
+            2547.3880659992574,
+            2555.7890869968105
+          ]
+        }
+      }
+    },
+    "root-abba": {
+      "candidate_median_ms": 2635.8841775072506,
+      "candidate_wall_change_percent": -3.1778393609725564,
+      "reference_median_ms": 2722.397600002296,
+      "report_sha256": "8c88daa419c20f7391c474d8a14ee8799b64fd8fdf5d00491bc817337eef0001",
+      "runs": [
+        {
+          "arm": "reference",
+          "device_plus_scratch": 180784,
+          "download_bytes": 5656660,
+          "launches": 5583,
+          "serial_batches": 0,
+          "upload_bytes": 7215160,
+          "wall_ms": 2714.2424570047297
+        },
+        {
+          "arm": "candidate",
+          "device_plus_scratch": 312896,
+          "download_bytes": 5656660,
+          "launches": 4603,
+          "serial_batches": 0,
+          "upload_bytes": 7256184,
+          "wall_ms": 2609.9237830057973
+        },
+        {
+          "arm": "candidate",
+          "device_plus_scratch": 312896,
+          "download_bytes": 5656660,
+          "launches": 4603,
+          "serial_batches": 0,
+          "upload_bytes": 7256184,
+          "wall_ms": 2661.844572008704
+        },
+        {
+          "arm": "reference",
+          "device_plus_scratch": 180784,
+          "download_bytes": 5656660,
+          "launches": 5583,
+          "serial_batches": 0,
+          "upload_bytes": 7215160,
+          "wall_ms": 2730.552742999862
+        }
+      ],
+      "summary": {
+        "both_candidate_runs_faster": true,
+        "kind": "uninstrumented_ABBA",
+        "median_ratio": 1.0328214051411244,
+        "promotion": false,
+        "wall_ms": {
+          "candidate": [
+            2609.9237830057973,
+            2661.844572008704
+          ],
+          "reference": [
+            2714.2424570047297,
+            2730.552742999862
+          ]
+        }
+      }
+    },
+    "serial-abba": {
+      "candidate_median_ms": 2705.1516825013096,
+      "candidate_wall_change_percent": -15.254244101994551,
+      "reference_median_ms": 3192.0792420060025,
+      "report_sha256": "03e774be32182ec94f485e4366678aba3a419a90f4d0a9c451d65075cfc8bcab",
+      "runs": [
+        {
+          "arm": "reference",
+          "device_plus_scratch": 180784,
+          "download_bytes": 5656660,
+          "launches": 5583,
+          "serial_batches": 0,
+          "upload_bytes": 7215160,
+          "wall_ms": 2955.7757200091146
+        },
+        {
+          "arm": "candidate",
+          "device_plus_scratch": 180784,
+          "download_bytes": 5656660,
+          "launches": 5583,
+          "serial_batches": 5583,
+          "upload_bytes": 7215160,
+          "wall_ms": 2665.4901319998316
+        },
+        {
+          "arm": "candidate",
+          "device_plus_scratch": 180784,
+          "download_bytes": 5656660,
+          "launches": 5583,
+          "serial_batches": 5583,
+          "upload_bytes": 7215160,
+          "wall_ms": 2744.8132330027875
+        },
+        {
+          "arm": "reference",
+          "device_plus_scratch": 180784,
+          "download_bytes": 5656660,
+          "launches": 5583,
+          "serial_batches": 0,
+          "upload_bytes": 7215160,
+          "wall_ms": 3428.3827640028903
+        }
+      ],
+      "summary": {
+        "both_candidate_runs_faster": true,
+        "kind": "uninstrumented_ABBA",
+        "median_ratio": 1.1800000948761797,
+        "promotion": false,
+        "wall_ms": {
+          "candidate": [
+            2665.4901319998316,
+            2744.8132330027875
+          ],
+          "reference": [
+            2955.7757200091146,
+            3428.3827640028903
+          ]
+        }
+      }
+    }
+  },
+  "cubin_sha256": "8c97c4b46f00a2ad16509f013891466133be6b0fbdf1541521f2a72a9b0ca6c2",
+  "decisions": [
+    "Root and child waves and prepared serial both candidate runs faster within their respective ABBA groups; retain explicit candidate until cumulative qualification. Prepared serial is a separate compact path, not additive to frontier.",
+    "Resident H2D bytes decrease by 2196936 per encode but median wall increases ~1.6%; resident stage measurement suggests planner overhead and unchanged H2D API cost. No default promotion.",
+    "Resource policy and operation interface are correct but not proven faster. Keep conservative default; no summing or multiplying speed ratios across groups."
+  ],
+  "driver_version": "580.196.07",
+  "dual_decoder_exact": true,
+  "final_gpu_snapshot": {
+    "compute_apps": [],
+    "memory_used_mib": 0,
+    "utilization_percent": 0
+  },
+  "frames": 2,
+  "geometry": [
+    640,
+    384
+  ],
+  "hardware_profile": {
+    "async_engines": 2,
+    "capabilities": [
+      "sm70"
+    ],
+    "compute_capability": [
+      7,
+      0
+    ],
+    "l2_bytes": 6291456,
+    "max_threads_per_block": 1024,
+    "max_threads_per_sm": 2048,
+    "physical": true,
+    "schema": "hw-r2.cuda.v1",
+    "shared_bytes_per_block": 49152,
+    "sm_count": 80,
+    "source": "driver_attributes",
+    "warp_size": 32
+  },
+  "input_sha256": "2c4f7b85c50bb68871c8ee60e952cbd5ba99860379dadb0ce15ff37ea6095b7f",
+  "instrumented_groups": 1,
+  "ivf_sha256": "a5e7ac75a4a2a443324074fc28f6e29c34987c06be8ba8a78a2afe30c9ba5bb8",
+  "jobs": {
+    "clone": "job_01M95MKNEB00YATQ5XH3N43NVK",
+    "evidence_final": "job_01M95NKPBF00VKE14NWBSATX8F",
+    "operations_serial_abba": "job_01M95NEJKR001WWFPQXARF4JPW",
+    "repair": "job_01M95MRYQA00EVG2FQX6N47VR6",
+    "resident_abba": "job_01M95N1FBA00W88B0RJNTMJC32",
+    "resident_stages_resource_abba": "job_01M95N5FQK00HP6M3D9EAKY7DB",
+    "root_child_abba": "job_01M95N9VJ900SSV5HQGSC2FCSW"
+  },
+  "ledger_sha256": "fb08f4a2f2e6becafa6092671b1a72c6ee70c61ed27ab38c76f18af1ff952170",
+  "limits": [
+    "All results single synthetic 640x384 Q160 I/P workload, one ABBA sequence per group. Host speed varied notably during operations/serial; compare only within groups, not between groups.",
+    "Separate instrumented resident pair is actual physical stage evidence, other eligible instrumented comparisons remain pending. Stage event interval overlaps host waits; not additive.",
+    "Actual fixed-motion/BatchMotion reference lifecycle qualification remains pending; no A-stage CUDA specialization enabled and no physical A or I01 acceptance.",
+    "No measured real video, native1080, quality/throughput qualification or default promotion. Prior codec unit evidence unchanged, not rerun here."
+  ],
+  "physical_codec_runs": 26,
+  "physical_cuda": true,
+  "previous_delivery_defect": "slice15 API file read returned only 8000 bytes despite full-file metadata; committed physical_hw_r2.py was truncated. Restored complete source with ordinary git commit 6efa95c, ran six contract tests on temporary host and V100, checked exact checkout/file SHA before execution. Historical slice15 tested-file SHA is not committed-file SHA; this receipt supersedes its runner delivery claim.",
+  "qindex": 160,
+  "recon_sha256": "e674c40a4be8837eeec1525e7e85a54113f0dfa7f7539e1d41ff82a0bb96cdb2",
+  "revision": "HW-R2",
+  "runner_contract_tests": 6,
+  "runner_sha256": "90d4a168b50098402dd2dc5f848c43eb2ad9cbe02663720c40d9d23e6c9f49ca",
+  "scope": "Actual V100 S09 six bounded ABBA comparisons and resident stage measurement; exact current checkout and decoder pins",
+  "slice": "16",
+  "source_acquisition": "fresh shallow exact checkout succeeded; transfer retried after SSH timeout; decoder partial transfer rejected by hash and replaced before actual GPU execution",
+  "source_head": "6efa95c83eda210705d6f26e5078c7cd303cbbbb",
+  "source_tree": "5d4c12da5ed64c0093a915d47e6bf87a07deb919",
+  "stage_gate": {
+    "A_physical_qualification": "blocked_until_S09_physical_pass",
+    "S09_host": "passed",
+    "S09_physical": "pending"
+  }
+}
