@@ -30,7 +30,7 @@
       "I02",
       "I03"
     ],
-    "instruction": "A05 physical scoped passed. I01 same-host A01 projection comparison and workload-specific integrated tuning, then real video/native1080p and FFmpeg. Preserve defaults; no aggregation across different configurations."
+    "instruction": "Execute only remaining a01-projection ABBA/stages and seven I01 matched baseline plans on guarded idle V100, using exact source and pinned decoders. Compare whole-workload performance, resource cap and exact outputs; no default promotion before applicable evidence."
   },
   "tasks": [
     {
@@ -238,10 +238,10 @@
         "A05"
       ],
       "environment": "v100",
-      "status": "pending",
+      "status": "in_progress",
       "inherited": "Historical timing baselines retained",
       "acceptance": "Physical S09 pass and A qualification, same-host stage/ABBA and workload-specific cost selection; bounded resources and exact/strategy contracts.",
-      "progress": "Offline inventory extended to A05: 27 actual groups, 16 ABBA and 11 instrumented. Pending A01 same-host comparison and integrated workload-specific tuning."
+      "progress": "I01 matched common baseline runner implemented, 4 new tests and 11 regression tests pass. Four complete historical candidate configurations nominated (plain child/serial, Wiener combined, SGR chain), 7 executable plans/22 planned actual encodes. A01 isolated same-host 6 runs and integrated physical execution pending; active GPU guard refused A01 before compile/encoding. No defaults changed."
     },
     {
       "id": "I02",
@@ -266,5 +266,5 @@
       "acceptance": "Usable FFmpeg integration, resource and failure behavior, actual end-to-end delivery evidence and cumulative acceptance."
     }
   ],
-  "latest_receipt": "research/g06i/results/hw-r2-slice23.json"
+  "latest_receipt": "research/g06i/results/hw-r2-slice24.json"
 }

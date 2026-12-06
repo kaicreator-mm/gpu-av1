@@ -200,3 +200,7 @@ Implemented `research/g06i/integration_cost_evidence.py` and five tests; consume
 ## HW-R2 slice 23: A05 physical scoped pass
 
 18 actual V100 encodes across Wiener/SGR fixed chain and combined ABBA/stage pairs; exact ledger/IVF/reconstruction, dual decoders and six receipt checks. Upload savings 2211840 B, waits 62/36 -> 6, unchanged filter session bound 17392748 B. Wall reductions 0.57%/1.02%/4.27% respectively; combined changes multiple flags and is not additive. No default promotion. Receipt `research/g06i/results/hw-r2-slice23.json`. I01 inventory extended; next same-host projection and integrated tuning.
+
+## HW-R2 slice 24: I01 matched baseline runner
+
+Implemented `research/g06i/integration_hw_r2.py` using 27 archived physical comparisons; 4 complete candidate configurations, common unoptimized GPU baseline per workload, 4 ABBA plus 3 stage plans (22 planned encodes). Serial has no instrumented phase. Four new host tests, five evidence and six runner regressions pass. A01 guarded attempt refused before compile/encoding because GPU occupied; no new physical evidence. Receipt `research/g06i/results/hw-r2-slice24.json`. Method: nominate complete measured configurations, not merged flags or added gains, then compare to matched baseline; preserve defaults.
