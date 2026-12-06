@@ -17,6 +17,7 @@ def vectors(g=G,half=True):
 
 class FakeDevice:
     def __init__(self,cubin):
+        self.hardware_profile=dict(schema="hw-r2.cuda.v1",source="test_fixture",physical=False,capabilities=["sm70"],max_threads_per_block=1024)
         self.bytes=0;self.buffers={};self.content={};self.invocations=[];self.uploads=[];self.guards=[]
         self.context_destroyed=False;self.launches=0;self.next=1
     def stream(self):return "stream"

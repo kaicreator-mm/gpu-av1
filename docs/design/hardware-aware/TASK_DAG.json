@@ -26,12 +26,12 @@
   "next_execution": {
     "stage": "S",
     "priority": [
-      "S01",
       "S02",
       "S03",
-      "S04"
+      "S04",
+      "S05"
     ],
-    "instruction": "Complete hardware/resource and operation contracts, actual codec dependencies, memory lifecycle, then S05 and hardware policies using existing algorithms."
+    "instruction": "Unify existing CPU/CUDA operation admission and ready execution plan, extend safe dependencies and buffer/residency lifecycle; then common scheduler, CPU and SM70 policy, cost evidence. S09 host/physical gates unchanged."
   },
   "tasks": [
     {
@@ -41,7 +41,8 @@
       "environment": "offline_then_v100",
       "status": "in_progress",
       "inherited": "HW01 CPU ISA/affinity and existing SM70 admission",
-      "acceptance": "Versioned CPU topology/ISA and GPU capability/resource profile, explicit unknowns; capability checks in runtime; no GPU access while occupied."
+      "acceptance": "Versioned CPU topology/ISA and GPU capability/resource profile, explicit unknowns; capability checks in runtime; no GPU access while occupied.",
+      "progress": "partial: actual CPU affinity/ISA/cache/core/package/NUMA; Driver SM70 attribute query code and labeled emulated profile; physical resource discovery and measured topology pending"
     },
     {
       "id": "S02",
@@ -52,7 +53,8 @@
       "environment": "offline",
       "status": "in_progress",
       "inherited": "HW02/HW03 byte SSE operation and registry",
-      "acceptance": "Actual operation contracts for existing CPU and CUDA paths, variant capability/shape/residency/resource/qualification metadata, registry consumed by scheduler; portable reference and exact/strategy separation."
+      "acceptance": "Actual operation contracts for existing CPU and CUDA paths, variant capability/shape/residency/resource/qualification metadata, registry consumed by scheduler; portable reference and exact/strategy separation.",
+      "progress": "partial: existing full/compact/frontier score variant layout/capability/qualification contracts consumed by AdaptiveGPU; unified CPU/CUDA operation registry and policy pending"
     },
     {
       "id": "S03",
@@ -63,7 +65,8 @@
       "environment": "offline",
       "status": "in_progress",
       "inherited": "HW02/HW07 immutable root-plane frontier",
-      "acceptance": "Actual codec request identity, reference/trial epochs, ready dependencies and completion/commit rules; independent and dependent cases tested; no early commit."
+      "acceptance": "Actual codec request identity, reference/trial epochs, ready dependencies and completion/commit rules; independent and dependent cases tested; no early commit.",
+      "progress": "partial: actual filtered reference publication and next-frame digest check; immutable frontier trial/reference epoch admission; general child/cross-leaf readiness pending"
     },
     {
       "id": "S04",
@@ -75,7 +78,8 @@
       "environment": "offline_then_v100",
       "status": "in_progress",
       "inherited": "Existing compact transport, bounded buffers and G05 lifecycle",
-      "acceptance": "Typed layouts and ownership/epoch rules for host/device inputs and resident reference data, bounded allocation/scratch/queue, completion and cleanup; exercise actual paths using existing algorithms."
+      "acceptance": "Typed layouts and ownership/epoch rules for host/device inputs and resident reference data, bounded allocation/scratch/queue, completion and cleanup; exercise actual paths using existing algorithms.",
+      "progress": "partial: actual bounded synchronous pair-buffer transaction and ownership checks, poison/retire and validated completion; device resident frame/async lifetime pending"
     },
     {
       "id": "S05",
@@ -228,5 +232,6 @@
       "inherited": "Existing integration preparation retained",
       "acceptance": "Usable FFmpeg integration, resource and failure behavior, actual end-to-end delivery evidence and cumulative acceptance."
     }
-  ]
+  ],
+  "latest_receipt": "research/g06i/results/hw-r2-slice01.json"
 }

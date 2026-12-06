@@ -279,7 +279,8 @@ def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radi
         if frontier:
             from candidate_frontier import Request
             ready=tuple(Request(a["index"],a["x"],a["y"],a["p"],a["ordinal"],a["n"],native.qindex,
-                                bytes(a["src"]),bytes(a["prediction"]),tuple(tuple(v) for v in a["vectors"]))
+                                bytes(a["src"]),bytes(a["prediction"]),tuple(tuple(v) for v in a["vectors"]),
+                                trial=(size,tuple(vector)),reference_epoch=i-1 if reference is not None else -1)
                         for a in prepared if a["vectors"])
             results=native.score_frontier(ready) if ready else ()
             it=iter(results)

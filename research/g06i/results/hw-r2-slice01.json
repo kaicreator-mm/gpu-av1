@@ -1,0 +1,140 @@
+{
+  "affected_regression_units": 66,
+  "artifacts": {
+    "frontier.ivf": "a5e7ac75a4a2a443324074fc28f6e29c34987c06be8ba8a78a2afe30c9ba5bb8",
+    "report.json": "443a443a4c8ea5b3879406ca69f3fcc2ddf5da1113604400ea72988b907bc171"
+  },
+  "base": "f46704efab6a0ecfd3389abca708d86ddd6ff2f9",
+  "cleanup_fault_injection": 2,
+  "cpu_profile": {
+    "affinity": [
+      0
+    ],
+    "caches": [
+      [
+        "1",
+        "Data",
+        "32K",
+        "64",
+        "0-1"
+      ],
+      [
+        "1",
+        "Instruction",
+        "32K",
+        "64",
+        "0-1"
+      ],
+      [
+        "2",
+        "Unified",
+        "1024K",
+        "64",
+        "0-1"
+      ],
+      [
+        "3",
+        "Unified",
+        "33792K",
+        "64",
+        "0-1"
+      ]
+    ],
+    "isa": [
+      "avx2"
+    ],
+    "machine": "x86_64",
+    "numa_nodes": [
+      "node0"
+    ],
+    "schema": "hw-r2.cpu.v1",
+    "topology": [
+      [
+        0,
+        "0",
+        "0"
+      ]
+    ]
+  },
+  "cumulative_units": 139,
+  "dispatch": {
+    "ac": 9799,
+    "compact_epoch": {
+      "active": null,
+      "admitted_frontier_groups": 0,
+      "last_epoch": 1,
+      "published": 2
+    },
+    "compact_transactions": {
+      "cap": 134217728,
+      "capacity_bytes": 114728,
+      "completed": 5583,
+      "failed": false,
+      "generations": 5583,
+      "peak_payload_bytes": 16544,
+      "scratch_bound": 512,
+      "state": "retired"
+    },
+    "device_bytes": 114728,
+    "frontier_epoch": {
+      "active": null,
+      "admitted_frontier_groups": 1579,
+      "last_epoch": 1,
+      "published": 2
+    },
+    "frontier_transactions": {
+      "cap": 134217728,
+      "capacity_bytes": 114728,
+      "completed": 4603,
+      "failed": false,
+      "generations": 4603,
+      "peak_payload_bytes": 25152,
+      "scratch_bound": 1536,
+      "state": "retired"
+    }
+  },
+  "final_affected_rerun_units": 27,
+  "fresh_dual_decoder_exact": true,
+  "ivf_sha256": "a5e7ac75a4a2a443324074fc28f6e29c34987c06be8ba8a78a2afe30c9ba5bb8",
+  "jobs": {
+    "build": "job_01M94YVVV300Z0359C08X8BNP8",
+    "final_rerun": "job_01M94Z1GA2004SJARMZHKHDF2E",
+    "final_smoke": "job_01M94Z0GY3005GCF3GETA6JKH9",
+    "final_units": "job_01M94YZRCQ00A5Y06D1AQPP2XV",
+    "initial_smoke": "job_01M94YXJW4008Q5C5S93RQDCKB",
+    "initial_units": "job_01M94YX3PV00RAVAQYV4VR01Q8",
+    "regression": "job_01M94YXYP600MMQP4MJRBMRFQK"
+  },
+  "ledger_sha256": "fb08f4a2f2e6becafa6092671b1a72c6ee70c61ed27ab38c76f18af1ff952170",
+  "limits": [
+    "No V100 access; driver attribute query code unexecuted on physical hardware; fixture capabilities and scratch/event durations emulated",
+    "Only existing compact/full/frontier CUDA layouts registered; CPU and CUDA registry unification and general planner pending",
+    "Frame epoch checks actual codec publication and frontier admission; not a full child/cross-leaf dependency graph or persistent device reference storage",
+    "No new hardware algorithms, no new GPU speed or production claim; S09 host/physical pending"
+  ],
+  "native_compile": true,
+  "new_units": 8,
+  "physical_cuda": false,
+  "ptx": {
+    "arch": "sm70",
+    "bytes": 806973,
+    "entries": 11,
+    "sha256": "d1c20f67805ab4b4909607e2e43bda7633ccc145857a1e2555bd6b7de847f7d0"
+  },
+  "recon_sha256": "e674c40a4be8837eeec1525e7e85a54113f0dfa7f7539e1d41ff82a0bb96cdb2",
+  "revision": "HW-R2",
+  "scope": "S01-S04 actual hardware/resource profile, existing CUDA layout contracts, synchronous buffer transaction and filtered frame epoch",
+  "slice": "01",
+  "source_sha256": {
+    "research/g06b/driver.py": "ec25ec450a84f76108b4ceec532332743fb0a113e78a3d3fd2f95852dd0b8bff",
+    "research/g06f/f01/adaptive_partition.py": "4483cd252948a3cc4bd4e940d766ca4c69b87e4df897d9709e9fab395f6e5b11",
+    "research/g06g/native/candidate_frontier.py": "b327b2e801db5bcda8683fed426cb34adf56f925d61a9fdbdf7e859b29f6d692",
+    "research/g06g/native/hwcompute.py": "f30ee593336e8eeb176642772ce9e3676cc51907d3f682901b032b1adb714e09",
+    "research/g06g/native/resource_contract.py": "01b697ee91cb2c8ee891df834fc5a156c2532ffb08b3e8fecd187a45428de3e5",
+    "research/g06i/adaptive_gpu.py": "3c0b0791e8573825a1f4e7bf3e27eb1acdc70ddef1ba9ff2b080aaf7578e58ac",
+    "research/g06i/codec_aligned.py": "4dc1d4462abca6fdfddf2c89387488db5e6d10bb7e820557e544d77ac54c5980",
+    "research/g06i/test_fractional_batch_units.py": "2ae943b808a095aa0cd0c3815a8a787c9f62603fe8bd17db8d26b9f42c84488e",
+    "research/g06i/test_resource_contract.py": "12df62bbe681b2df459de8287be0b9c8bf743f4dbc35331a4934c51df6dc1a79"
+  },
+  "syntax": true
+}

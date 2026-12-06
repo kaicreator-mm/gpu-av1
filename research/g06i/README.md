@@ -623,3 +623,34 @@ qualification or promotion of GPU policies. Stage A then specializes
 CPU/SM70 algorithms (including encoder reconstruction); stage I
 integrates, tunes and delivers. Existing default and opt-in guards
 remain unchanged. Historical R1 task IDs are not active work queues.
+
+#### HW-R2 slice 01: resource, layout and frame lifecycle contracts
+
+CPU discovery now records actual allowed CPU topology, cache and NUMA
+attributes from sysfs (unavailable fields are not guessed). Driver
+SM70 resource attributes are queried in the existing preflight; host
+emulators explicitly report fixture-only capabilities. Physical
+qualification of new query code remains pending.
+
+Existing inverse/compact/frontier ABIs declare layout and resource
+bounds, capability requirements and qualification in resource_contract.py.
+AdaptiveGPU consumes them; one bounded pair-buffer transaction owns
+the transfer and result until validation; a failure poisons reuse.
+Driver synchronous upload/download validate owned allocation length.
+FrameEpoch is attached to existing codec reference publication after
+filters/packet checks; next inter frame verifies the exact prior
+reconstruction digest and frontier requests carry frame/trial/epoch.
+This is not a new DPB, general ready graph or device resident frame cache.
+
+Reproduce with the existing pinned CDF and native build:
+    taskset -c 0 python3 research/g06i/test_resource_contract.py --native /path/native.so
+    GPU_AV1_PROFILE_STAGES=1 taskset -c 0 python3 research/g06i/test_candidate_frontier.py --native /path/native.so --motion /path/motion.so --out /path/fresh --bin-dir /path/pinned-decoders --timing
+
+640x384 Q160 I/P host-emulated compact/frontier: 5583/4603 validated
+transactions, both publish exactly 2 filtered reference epochs,
+1579 admitted frontier groups (including single groups), 9799 AC
+candidates unchanged. CPU/old/new ledger, IVF and reconstruction
+match historical evidence and fresh pinned dual decoders. 8 new
+units, 66 affected regression units and 2 cleanup fault injections;
+27 affected units rerun after final frame integration. No V100
+connection, new CUDA algorithm, measured speedup or S09 pass.

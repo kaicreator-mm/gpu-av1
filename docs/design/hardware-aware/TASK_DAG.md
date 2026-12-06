@@ -65,3 +65,12 @@ S01–S04 host-capable work first, then S05, S06/S07, S08 and integrated S09. Ex
 - I01: Historical timing baselines retained.
 - I02: Existing bounded geometry and stream receipts retained.
 - I03: Existing integration preparation retained.
+
+## HW-R2 slice 01 implementation progress
+
+- S01: partial: actual CPU affinity/ISA/cache/core/package/NUMA; Driver SM70 attribute query code and labeled emulated profile; physical resource discovery and measured topology pending.
+- S02: partial: existing full/compact/frontier score variant layout/capability/qualification contracts consumed by AdaptiveGPU; unified CPU/CUDA operation registry and policy pending.
+- S03: partial: actual filtered reference publication and next-frame digest check; immutable frontier trial/reference epoch admission; general child/cross-leaf readiness pending.
+- S04: partial: actual bounded synchronous pair-buffer transaction and ownership checks, poison/retire and validated completion; device resident frame/async lifetime pending.
+
+Evidence: research/g06i/results/hw-r2-slice01.json. S01–S04 remain partial. Next unify existing operation admission and build actual bounded execution plan/ready scheduler S05; do not introduce A-stage algorithms. Both S09 gates remain pending.

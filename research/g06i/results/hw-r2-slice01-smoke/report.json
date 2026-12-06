@@ -1,0 +1,347 @@
+{
+  "bytes": 11282,
+  "dual_decoder_exact": true,
+  "frames": 2,
+  "geometry": [
+    640,
+    384
+  ],
+  "input_sha256": "2c4f7b85c50bb68871c8ee60e952cbd5ba99860379dadb0ce15ff37ea6095b7f",
+  "ivf_sha256": "a5e7ac75a4a2a443324074fc28f6e29c34987c06be8ba8a78a2afe30c9ba5bb8",
+  "ledger_sha256": "fb08f4a2f2e6becafa6092671b1a72c6ee70c61ed27ab38c76f18af1ff952170",
+  "physical_cuda": false,
+  "qindex": 160,
+  "recon_sha256": "e674c40a4be8837eeec1525e7e85a54113f0dfa7f7539e1d41ff82a0bb96cdb2",
+  "runs": [
+    {
+      "metrics": {
+        "device": null,
+        "hardware": {
+          "mode": "reference",
+          "profile": {
+            "affinity": [
+              0
+            ],
+            "caches": [
+              [
+                "1",
+                "Data",
+                "32K",
+                "64",
+                "0-1"
+              ],
+              [
+                "1",
+                "Instruction",
+                "32K",
+                "64",
+                "0-1"
+              ],
+              [
+                "2",
+                "Unified",
+                "1024K",
+                "64",
+                "0-1"
+              ],
+              [
+                "3",
+                "Unified",
+                "33792K",
+                "64",
+                "0-1"
+              ]
+            ],
+            "isa": [
+              "avx2"
+            ],
+            "machine": "x86_64",
+            "numa_nodes": [
+              "node0"
+            ],
+            "schema": "hw-r2.cpu.v1",
+            "topology": [
+              [
+                0,
+                "0",
+                "0"
+              ]
+            ]
+          },
+          "qualification": "reference",
+          "reason": "explicit_reference",
+          "sse_calls": 11922,
+          "sse_host_ns": 299594289,
+          "variant": "cpu.scalar.byte_sse"
+        },
+        "search": [],
+        "wall_ms": 12081.94262161851
+      },
+      "mode": "cpu"
+    },
+    {
+      "metrics": {
+        "device": {
+          "ac": 9799,
+          "batches": 5583,
+          "buffer_transaction": {
+            "cap": 134217728,
+            "capacity_bytes": 114728,
+            "completed": 5583,
+            "failed": false,
+            "generations": 5583,
+            "peak_payload_bytes": 16544,
+            "scratch_bound": 512,
+            "state": "retired"
+          },
+          "by_size": {
+            "16": 6629,
+            "32": 2976,
+            "64": 194
+          },
+          "cleanup_errors": [],
+          "compact_ac": 9799,
+          "compact_batches": 5583,
+          "context_destroyed": true,
+          "dc": 5880,
+          "device_bytes": 114728,
+          "device_plus_scratch": 115240,
+          "download_bytes": 5656660,
+          "frame_epoch": {
+            "active": null,
+            "admitted_frontier_groups": 0,
+            "last_epoch": 1,
+            "published": 2
+          },
+          "hardware_profile": {
+            "capabilities": [
+              "sm70"
+            ],
+            "max_threads_per_block": 1024,
+            "physical": false,
+            "schema": "hw-r2.cuda.v1",
+            "source": "test_fixture"
+          },
+          "launches": 5583,
+          "profile": "adaptive-ac-inverse",
+          "scratch_bytes": 512,
+          "serial_batches": 0,
+          "stage_timing": {
+            "count": 5583,
+            "device_interval_is_overlapping": true,
+            "ns": {
+              "d2h_api": 24971177,
+              "device_interval": 2791500000,
+              "end_event_api": 6922011,
+              "h2d_api": 18128021,
+              "sentinel_api": 13859635,
+              "start_event_api": 3084972,
+              "submit_api": 3730152136,
+              "unmarshal": 67505316,
+              "validate_pack": 320276074,
+              "wait_api": 3400070
+            },
+            "scope": "compact/frontier event path; host API times include blocking and instrumentation"
+          },
+          "upload_bytes": 7215160,
+          "wall_ms": 4124.889553524554
+        },
+        "hardware": {
+          "mode": "reference",
+          "profile": {
+            "affinity": [
+              0
+            ],
+            "caches": [
+              [
+                "1",
+                "Data",
+                "32K",
+                "64",
+                "0-1"
+              ],
+              [
+                "1",
+                "Instruction",
+                "32K",
+                "64",
+                "0-1"
+              ],
+              [
+                "2",
+                "Unified",
+                "1024K",
+                "64",
+                "0-1"
+              ],
+              [
+                "3",
+                "Unified",
+                "33792K",
+                "64",
+                "0-1"
+              ]
+            ],
+            "isa": [
+              "avx2"
+            ],
+            "machine": "x86_64",
+            "numa_nodes": [
+              "node0"
+            ],
+            "schema": "hw-r2.cpu.v1",
+            "topology": [
+              [
+                0,
+                "0",
+                "0"
+              ]
+            ]
+          },
+          "qualification": "reference",
+          "reason": "explicit_reference",
+          "sse_calls": 2123,
+          "sse_host_ns": 59722924,
+          "variant": "cpu.scalar.byte_sse"
+        },
+        "search": [],
+        "wall_ms": 9188.853167928755
+      },
+      "mode": "serial-groups"
+    },
+    {
+      "metrics": {
+        "device": {
+          "ac": 9799,
+          "batches": 4603,
+          "buffer_transaction": {
+            "cap": 134217728,
+            "capacity_bytes": 114728,
+            "completed": 4603,
+            "failed": false,
+            "generations": 4603,
+            "peak_payload_bytes": 25152,
+            "scratch_bound": 1536,
+            "state": "retired"
+          },
+          "by_size": {
+            "16": 6629,
+            "32": 2976,
+            "64": 194
+          },
+          "cleanup_errors": [],
+          "compact_ac": 9799,
+          "compact_batches": 4603,
+          "context_destroyed": true,
+          "dc": 5880,
+          "device_bytes": 114728,
+          "device_plus_scratch": 116264,
+          "download_bytes": 5656660,
+          "frame_epoch": {
+            "active": null,
+            "admitted_frontier_groups": 1579,
+            "last_epoch": 1,
+            "published": 2
+          },
+          "frontier_ac": 2564,
+          "frontier_batches": 554,
+          "frontier_groups": 1534,
+          "frontier_saved_launches": 980,
+          "hardware_profile": {
+            "capabilities": [
+              "sm70"
+            ],
+            "max_threads_per_block": 1024,
+            "physical": false,
+            "schema": "hw-r2.cuda.v1",
+            "source": "test_fixture"
+          },
+          "launches": 4603,
+          "profile": "adaptive-ac-inverse",
+          "scratch_bytes": 1536,
+          "serial_batches": 0,
+          "stage_timing": {
+            "count": 4603,
+            "device_interval_is_overlapping": true,
+            "ns": {
+              "d2h_api": 28706563,
+              "device_interval": 2301500000,
+              "end_event_api": 11848343,
+              "h2d_api": 21609341,
+              "sentinel_api": 24951642,
+              "start_event_api": 7407048,
+              "submit_api": 5646844522,
+              "unmarshal": 113518318,
+              "validate_pack": 485688110,
+              "wait_api": 3087477
+            },
+            "scope": "compact/frontier event path; host API times include blocking and instrumentation"
+          },
+          "upload_bytes": 7256184,
+          "wall_ms": 6205.131659284234
+        },
+        "hardware": {
+          "mode": "reference",
+          "profile": {
+            "affinity": [
+              0
+            ],
+            "caches": [
+              [
+                "1",
+                "Data",
+                "32K",
+                "64",
+                "0-1"
+              ],
+              [
+                "1",
+                "Instruction",
+                "32K",
+                "64",
+                "0-1"
+              ],
+              [
+                "2",
+                "Unified",
+                "1024K",
+                "64",
+                "0-1"
+              ],
+              [
+                "3",
+                "Unified",
+                "33792K",
+                "64",
+                "0-1"
+              ]
+            ],
+            "isa": [
+              "avx2"
+            ],
+            "machine": "x86_64",
+            "numa_nodes": [
+              "node0"
+            ],
+            "schema": "hw-r2.cpu.v1",
+            "topology": [
+              [
+                0,
+                "0",
+                "0"
+              ]
+            ]
+          },
+          "qualification": "reference",
+          "reason": "explicit_reference",
+          "sse_calls": 2123,
+          "sse_host_ns": 74278998,
+          "variant": "cpu.scalar.byte_sse"
+        },
+        "search": [],
+        "wall_ms": 13341.374224051833
+      },
+      "mode": "frontier"
+    }
+  ]
+}

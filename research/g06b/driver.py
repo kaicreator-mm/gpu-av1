@@ -75,6 +75,18 @@ class Device:
         try:
             self.init(0);dev=I();self.getdev(C.byref(dev),0);a=I();b=I();self.attr(C.byref(a),75,dev);self.attr(C.byref(b),76,dev)
             if (a.value,b.value)!=(7,0):raise RuntimeError('expected sm70')
+            self.hardware_profile={"schema":"hw-r2.cuda.v1","source":"driver_attributes","physical":True,
+                "capabilities":["sm70"],"compute_capability":[a.value,b.value]}
+            # CUDA Driver attribute IDs: maximum threads per block,
+            # warp size, SM count, shared memory per block, L2 bytes,
+            # async engine count, max threads per SM.
+            for key,code in (("max_threads_per_block",1),("warp_size",10),("sm_count",16),
+                             ("shared_bytes_per_block",8),("l2_bytes",38),("async_engines",40),
+                             ("max_threads_per_sm",39)):
+                value=I();self.attr(C.byref(value),code,dev)
+                self.hardware_profile[key]=value.value
+            if self.hardware_profile["warp_size"]!=32 or self.hardware_profile["max_threads_per_block"]<64 or self.hardware_profile["sm_count"]<=0:
+                raise RuntimeError("SM70 resource profile")
             phase='context_create';self.context_create_attempted=True
             self.ctx_create(C.byref(self.ctx),0,dev);self.context_created=True
             phase='module_load';buf=C.create_string_buffer(cubin);self.load(C.byref(self.mod),buf)
@@ -122,11 +134,15 @@ class Device:
         if self.closed:raise RuntimeError('closed device cannot be reused')
         n=next(n for q,n in self.buffers if q is p)
         self.free(p);self.buffers=[x for x in self.buffers if x[0] is not p];self.bytes-=n
-    def upload(self,p,data):
+    def transfer_bound(self,p,n):
         if self.closed:raise RuntimeError('closed device cannot be reused')
+        capacity=next((size for q,size in self.buffers if q is p),0)
+        if type(n) is not int or not 0<n<=capacity:raise ValueError('device transfer ownership/bound')
+    def upload(self,p,data):
+        self.transfer_bound(p,len(data))
         buf=C.create_string_buffer(data);self.h2d(p,buf,len(data))
     def download(self,p,n):
-        if self.closed:raise RuntimeError('closed device cannot be reused')
+        self.transfer_bound(p,n)
         buf=C.create_string_buffer(n);self.d2h(buf,p,n);return buf.raw
     def function(self,name):
         if self.closed:raise RuntimeError('closed device cannot be reused')

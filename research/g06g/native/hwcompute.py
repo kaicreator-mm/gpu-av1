@@ -7,12 +7,17 @@ opt-in auto selects the highest-priority eligible exact ISA candidate.
 from dataclasses import dataclass,asdict
 import ctypes as C
 import os,platform
+from pathlib import Path
 
 @dataclass(frozen=True)
 class HardwareProfile:
     machine:str
     affinity:tuple
     isa:tuple
+    topology:tuple=()
+    caches:tuple=()
+    numa_nodes:tuple=()
+    schema:str="hw-r2.cpu.v1"
     def report(self):return asdict(self)
 
 @dataclass(frozen=True)
@@ -72,8 +77,21 @@ def discover_cpu(native):
     if detect is not None:
         detect.argtypes=[];detect.restype=C.c_uint
         bits=detect()
-    return HardwareProfile(platform.machine(),tuple(sorted(os.sched_getaffinity(0))),
-                           ("avx2",) if bits&1 else ())
+    affinity=tuple(sorted(os.sched_getaffinity(0)))
+    topology=[];caches=set();nodes=set()
+    def read(p):
+        try:return p.read_text().strip()
+        except (OSError,UnicodeError):return None
+    for cpu in affinity:
+        root=Path("/sys/devices/system/cpu")/f"cpu{cpu}"
+        topology.append((cpu,read(root/"topology/physical_package_id"),read(root/"topology/core_id")))
+        for c in (root/"cache").glob("index*"):
+            entry=tuple(read(c/k) for k in ("level","type","size","coherency_line_size","shared_cpu_list"))
+            if all(v is not None for v in entry):caches.add(entry)
+        for node in root.glob("node[0-9]*"):nodes.add(node.name)
+    # Empty topology/cache/node fields mean not discovered; never guess.
+    return HardwareProfile(platform.machine(),affinity,("avx2",) if bits&1 else (),
+                           tuple(topology),tuple(sorted(caches)),tuple(sorted(nodes)))
 
 def select(operation,profile,mode):
     if mode=="avx2" and operation==BYTE_SSE:mode="cpu.avx2.byte_sse"

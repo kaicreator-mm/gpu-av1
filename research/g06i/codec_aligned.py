@@ -79,6 +79,9 @@ def encode(raw,keys,native,motion,visible_geometry=None,directional=False,adapti
     for i in range(n):
         src=raw[i*frame:(i+1)*frame];key=i in keys
         if edge:src=edge_pad(src,geometry)
+        reference=None if key else chain.get(i,chain.generation)
+        begin=getattr(native,"begin_frame",None)
+        if begin:begin(i,key,reference)
         if key:
             if adaptive:
                 from adaptive_partition import encode_frame
@@ -86,7 +89,6 @@ def encode(raw,keys,native,motion,visible_geometry=None,directional=False,adapti
             else:tile,y,l=codec.ac.encode_frame(src,i,native,internal,1080 if edge else None,motion if directional else None)
             header=kh
         else:
-            reference=chain.get(i,chain.generation)
             if adaptive_inter:
                 from adaptive_partition import encode_frame
                 tile,y,l=encode_frame(src,i,native,internal,reference,motion.rd_zero,partition_motion,motion.radius,motion.half,tx_select,restoration)
@@ -129,6 +131,8 @@ def encode(raw,keys,native,motion,visible_geometry=None,directional=False,adapti
         packet=codec.prior.obu(2,b"")+(seq if i==0 else b"")+header+tile
         timing(geometry,packets+[packet],related+[len(header)+len(tile)],key_flags+[key])
         slots=chain.publish(i,key,y)
+        publish=getattr(native,"publish_frame",None)
+        if publish:publish(i,y)
         # Full candidate rows were validated by the existing entropy replay; retain
         # actual selected blocks and compact entropy metadata, not every symbol.
         l["tile"].pop("symbols")
