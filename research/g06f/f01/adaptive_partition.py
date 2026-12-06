@@ -286,12 +286,20 @@ def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radi
             from subpel import refine_partition
             refined=refine_partition(native,search_raw,reference,t.g,x,y,size,v,radius,t.visible_height,motion_predictions)
             if refined not in vectors and pm.native_candidate(refined,x,y,size,t.g,radius,t.visible_height,True):vectors.append(refined)
+    motion_stats=getattr(native,"motion_prediction_stats",None)
+    if motion_stats is not None and info is not None:
+        motion_stats["leaves"]+=1
+        motion_stats["retained_vectors"]+=len(motion_predictions)
+        motion_stats["peak_vectors"]=max(motion_stats["peak_vectors"],len(motion_predictions))
     def evaluate(vector):
         groups=[];preds=[];prepared=[]
         frontier=getattr(native,"frontier_enabled",False)
         for p in range(3):
             n=size if not p else size//2;pw=w if not p else w//2
             px=x*(32 if not p else 16);py=y*(32 if not p else 16)
+            if motion_stats is not None and reference is not None and half and any(v%16 for v in vector):
+                motion_stats["plane_requests"]+=1
+                motion_stats["plane_hits" if vector in motion_predictions else "plane_misses"]+=1
             pred=motion_predictions[vector][p] if vector in motion_predictions else t.prediction(p,px,py,n) if reference is None else (native.predict_partition(reference,t.g,p,x,y,size,vector) if t.visible_height is None else native.predict_partition(reference,t.g,p,x,y,size,vector,t.visible_height)) if half and any(v%16 for v in vector) else reference_prediction(reference,t.g,p,px,py,n,vector)
             preds.append(pred if type(pred) is int else hashlib.sha256(bytes(pred)).hexdigest())
             a,l=t.contexts(p,x,y,k)

@@ -68,6 +68,7 @@ def execute(raw,keys,native,motion_lib,cubin=None,fast=True,compact=True,batch=F
     reuse_flag=os.environ.get("GPU_AV1_TX_NUMERIC_REUSE","0")
     need(reuse_flag in ("0","1") and (reuse_flag=="0" or (tx_select==2 and adaptive_inter and schedule=="0" and os.environ.get("GPU_AV1_EXPERIMENTAL_CODEC_OPERATIONS","0")=="0")),"TX numeric reuse requires direct inter TX16 tree")
     reuse_stats=dict(portfolios=0,requests=0,hits=0,misses=0,ac_avoided=0,ac_computed=0,peak_entries=0) if reuse_flag=="1" else None
+    motion_stats=dict(leaves=0,retained_vectors=0,peak_vectors=0,plane_requests=0,plane_hits=0,plane_misses=0) if half and partition_motion and adaptive_inter and schedule=="0" and os.environ.get("GPU_AV1_EXPERIMENTAL_CODEC_OPERATIONS","0")=="0" else None
     try:
         if schedule=="1":
             if workers!="1":os.sched_setaffinity(0,{0})
@@ -94,9 +95,11 @@ def execute(raw,keys,native,motion_lib,cubin=None,fast=True,compact=True,batch=F
             native=CodecNative(native,operation_runtime,gpu_adaptive)
             m.operation_runtime=operation_runtime
         if reuse_stats is not None:native.tx_numeric_reuse=reuse_stats
+        if motion_stats is not None:native.motion_prediction_stats=motion_stats
         try:v,y,l=encode(raw,keys,native,m,visible_geometry,directional,adaptive,adaptive_inter,deblock_level,deblock_chroma,deblock_sharpness,partition_motion,tx_select,cdef_params,restoration,intra_tx)
         finally:
             if reuse_stats is not None:del native.tx_numeric_reuse
+            if motion_stats is not None:del native.motion_prediction_stats
     except BaseException as primary:
         if session is not None:session.close(primary)
         raise
@@ -113,6 +116,7 @@ def execute(raw,keys,native,motion_lib,cubin=None,fast=True,compact=True,batch=F
         if report["sse_host_ns"] is not None:report["sse_host_ns"]-=hw_before["sse_host_ns"]
         result["hardware"]=report
     if reuse_stats is not None:result["tx_numeric_reuse"]=reuse_stats
+    if motion_stats is not None:result["motion_prediction_reuse"]=motion_stats
     if cpu_scheduler is not None:result["score_scheduler"]=cpu_scheduler.scheduler_report()
     if operation_runtime is not None:result["codec_operations"]=operation_runtime.report()
     return v,y,l,result
