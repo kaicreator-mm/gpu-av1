@@ -19,8 +19,20 @@ SIZES=(CAPACITY*abi.IN*4,CAPACITY*abi.OUT*4)
 def need(ok,msg):
     if not ok:raise RuntimeError(msg)
 
+def native_adaptive_policy(geometry,env):
+    # Admit only the existing bounded compact/event path at native1080.
+    # Other configurations have physical evidence at smaller geometries only.
+    if geometry==(1920,1088):
+        flags=("GPU_AV1_EXPERIMENTAL_FRONTIER","GPU_AV1_EXPERIMENTAL_COMPACT_WAVES",
+               "GPU_AV1_EXPERIMENTAL_CHILD_WAVES","GPU_AV1_EXPERIMENTAL_RESIDENT_SOURCE",
+               "GPU_AV1_EXPERIMENTAL_SMALL_SCORE","GPU_AV1_EXPERIMENTAL_LOOP_FILTERS",
+               "GPU_AV1_EXPERIMENTAL_FILTER_CHAIN","GPU_AV1_EXPERIMENTAL_RESOURCE_POLICY",
+               "GPU_AV1_EXPERIMENTAL_SERIAL","GPU_AV1_EXPERIMENTAL_CODEC_OPERATIONS")
+        need(all(env.get(f,"0")=="0" for f in flags),"native adaptive requires baseline CUDA compact/event policy")
+
 class AdaptiveGPU:
     def __init__(self,cubin,native):
+        native_adaptive_policy(native.geometry,os.environ)
         self.native=native;self.d=None;self.failed=False;self.closed=False;self.transaction=None;self.wave=None;self.source_frame=None;self.filters=None;self.epoch=FrameEpoch(native.geometry[0]*native.geometry[1]*3//2,native.max_frames)
         self.metrics=dict(batches=0,ac=0,dc=0,upload_bytes=0,download_bytes=0,
                           wall_ms=0.0,compact_batches=0,compact_ac=0,serial_batches=0,by_size={16:0,32:0,64:0})

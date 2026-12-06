@@ -24,9 +24,17 @@ class Tests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError,'DC intra'):execute(None,None,None,None,adaptive=True,visible_geometry=(1920,1080),intra_tx=True)
         with self.assertRaisesRegex(RuntimeError,'aligned adaptive backend'):execute(None,None,None,None,adaptive_inter=True,visible_geometry=(1920,1080),tx_select=True)
     def test_native_inter_restricted_modes(self):
-        for kw in (dict(partition_motion=True),dict(half=True),dict(tx_select=True),dict(tx_select=2),dict(deblock_level=8),dict(cubin=b"gpu",gpu_adaptive=True,adaptive=True)):
+        for kw in (dict(partition_motion=True),dict(half=True),dict(tx_select=True),dict(tx_select=2),dict(deblock_level=8),dict(cubin=b"gpu",adaptive=True),dict(cubin=b"gpu",gpu_adaptive=True,adaptive=True,partition_motion=True)):
             with self.subTest(kw=kw),self.assertRaisesRegex(RuntimeError,"aligned adaptive backend"):
                 execute(None,None,None,None,adaptive_inter=True,visible_geometry=(1920,1080),**kw)
+    def test_native_cuda_policy(self):
+        from adaptive_gpu import native_adaptive_policy
+        native_adaptive_policy(G,{})
+        for f in ("FRONTIER","COMPACT_WAVES","CHILD_WAVES","RESIDENT_SOURCE","SMALL_SCORE","LOOP_FILTERS","FILTER_CHAIN","RESOURCE_POLICY","SERIAL","CODEC_OPERATIONS"):
+            env={"GPU_AV1_EXPERIMENTAL_"+f:"1"}
+            with self.subTest(f=f),self.assertRaisesRegex(RuntimeError,"baseline CUDA compact/event"):
+                native_adaptive_policy(G,env)
+            native_adaptive_policy((640,384),env)
     def test_bottom_inter_profile(self):
         cells={(x,y):(64,0,[(1,cat)]*3,(0,0)) for x,y,cat in [(2,31,1),(3,31,1),(1,32,2),(1,33,2)]}
         t=ap.Trial([],cells,G,1,16,1,1080)
