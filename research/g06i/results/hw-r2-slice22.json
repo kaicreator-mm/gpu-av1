@@ -1,0 +1,300 @@
+{
+  "actual_encodes": 12,
+  "artifacts": {
+    "hw-r2-slice22-physical/sgr-abba/SHA256SUMS": "7e8cd54c9bb1c820624ab73213524aecc2d5ab4aee192335357de09e09dc36af",
+    "hw-r2-slice22-physical/sgr-abba/output.ivf": "651b87fc6284a1c76e360c0b60cd02975b30804c4f758bff907ecdd2d5ac2d33",
+    "hw-r2-slice22-physical/sgr-abba/report.json": "bc4609aad776f7a23752b38ecd338c9089a139c2490d49ea4650745d386c6d91",
+    "hw-r2-slice22-physical/sgr-stages/SHA256SUMS": "ad4f2b5ffa2b0524bc8fcec0922598f61036ef13932a2867d7c6e96cc06d6367",
+    "hw-r2-slice22-physical/sgr-stages/output.ivf": "651b87fc6284a1c76e360c0b60cd02975b30804c4f758bff907ecdd2d5ac2d33",
+    "hw-r2-slice22-physical/sgr-stages/report.json": "4a0dc312ef1f9c4dd94e0e5754542dedca3dda14d333c0aa5bdb157f3f54d7d2",
+    "hw-r2-slice22-physical/wiener-abba/SHA256SUMS": "3ae171bda448f5c9cd9677f25f27990c548524dfa05225e78c04c07b32ea1674",
+    "hw-r2-slice22-physical/wiener-abba/output.ivf": "6a97bc602cad127af377971b7927a054bd1b276a5ad700339305698c3dd7d6f2",
+    "hw-r2-slice22-physical/wiener-abba/report.json": "d8760fbb2b55f0d3882ae8f3473023de4d43e27ad91cf3a7170f0d85205ce066",
+    "hw-r2-slice22-physical/wiener-stages/SHA256SUMS": "fefa44a78f4766a1c6192e2c9f4487e6f5b6b0551cf12b6d830206cc8a542a54",
+    "hw-r2-slice22-physical/wiener-stages/output.ivf": "6a97bc602cad127af377971b7927a054bd1b276a5ad700339305698c3dd7d6f2",
+    "hw-r2-slice22-physical/wiener-stages/report.json": "2baceca24d3ebe089298011423ca19fd79e883027d406bebcdb73025f9cc7c24"
+  },
+  "checker_tests": 3,
+  "cubin_sha256": "8c97c4b46f00a2ad16509f013891466133be6b0fbdf1541521f2a72a9b0ca6c2",
+  "groups": {
+    "sgr-abba": {
+      "max_device_plus_scratch": 17392748,
+      "summary": {
+        "both_candidate_runs_faster": true,
+        "kind": "uninstrumented_ABBA",
+        "median_ratio": 1.0282933415831683,
+        "promotion": false,
+        "wall_ms": {
+          "candidate": [
+            2657.132983993506,
+            2657.833703007782
+          ],
+          "reference": [
+            2720.1670439972077,
+            2745.177810982568
+          ]
+        }
+      },
+      "validation": {
+        "case": "a04-sgr",
+        "invariant_counter_parity": true,
+        "phase": "abba",
+        "physical_scratch_budget_checked": true,
+        "promotion": false,
+        "runs": [
+          {
+            "arm": "reference",
+            "filters": null,
+            "wall_ms": 2720.1670439972077
+          },
+          {
+            "arm": "candidate",
+            "filters": {
+              "bytes": 1107012,
+              "calls": {
+                "cdef": 2,
+                "deblock": 2,
+                "restoration": 2
+              },
+              "chain_active": false,
+              "chain_enabled": false,
+              "chain_frames": 0,
+              "download_bytes": 2211840,
+              "launches": 36,
+              "publication_pending": false,
+              "reused_uploads": 0,
+              "saved_upload_bytes": 0,
+              "scratch": 15802368,
+              "stage_waits": 36,
+              "upload_bytes": 2950680
+            },
+            "wall_ms": 2657.132983993506
+          },
+          {
+            "arm": "candidate",
+            "filters": {
+              "bytes": 1107012,
+              "calls": {
+                "cdef": 2,
+                "deblock": 2,
+                "restoration": 2
+              },
+              "chain_active": false,
+              "chain_enabled": false,
+              "chain_frames": 0,
+              "download_bytes": 2211840,
+              "launches": 36,
+              "publication_pending": false,
+              "reused_uploads": 0,
+              "saved_upload_bytes": 0,
+              "scratch": 15802368,
+              "stage_waits": 36,
+              "upload_bytes": 2950680
+            },
+            "wall_ms": 2657.833703007782
+          },
+          {
+            "arm": "reference",
+            "filters": null,
+            "wall_ms": 2745.177810982568
+          }
+        ]
+      }
+    },
+    "sgr-stages": {
+      "max_device_plus_scratch": 17392748,
+      "summary": {
+        "kind": "instrumented_only",
+        "promotion": false
+      },
+      "validation": {
+        "case": "a04-sgr",
+        "invariant_counter_parity": true,
+        "phase": "stages",
+        "physical_scratch_budget_checked": true,
+        "promotion": false,
+        "runs": [
+          {
+            "arm": "reference",
+            "filters": null,
+            "wall_ms": 2763.8585539825726
+          },
+          {
+            "arm": "candidate",
+            "filters": {
+              "bytes": 1107012,
+              "calls": {
+                "cdef": 2,
+                "deblock": 2,
+                "restoration": 2
+              },
+              "chain_active": false,
+              "chain_enabled": false,
+              "chain_frames": 0,
+              "download_bytes": 2211840,
+              "launches": 36,
+              "publication_pending": false,
+              "reused_uploads": 0,
+              "saved_upload_bytes": 0,
+              "scratch": 15802368,
+              "stage_waits": 36,
+              "upload_bytes": 2950680
+            },
+            "wall_ms": 2681.3729600107763
+          }
+        ]
+      }
+    },
+    "wiener-abba": {
+      "max_device_plus_scratch": 17392748,
+      "summary": {
+        "both_candidate_runs_faster": true,
+        "kind": "uninstrumented_ABBA",
+        "median_ratio": 1.028654223556463,
+        "promotion": false,
+        "wall_ms": {
+          "candidate": [
+            2657.048824010417,
+            2680.9738829906564
+          ],
+          "reference": [
+            2739.8756030015647,
+            2751.1039999953937
+          ]
+        }
+      },
+      "validation": {
+        "case": "a04-wiener",
+        "invariant_counter_parity": true,
+        "phase": "abba",
+        "physical_scratch_budget_checked": true,
+        "promotion": false,
+        "runs": [
+          {
+            "arm": "reference",
+            "filters": null,
+            "wall_ms": 2739.8756030015647
+          },
+          {
+            "arm": "candidate",
+            "filters": {
+              "bytes": 1107012,
+              "calls": {
+                "cdef": 2,
+                "deblock": 2,
+                "restoration": 2
+              },
+              "chain_active": false,
+              "chain_enabled": false,
+              "chain_frames": 0,
+              "download_bytes": 2211840,
+              "launches": 62,
+              "publication_pending": false,
+              "reused_uploads": 0,
+              "saved_upload_bytes": 0,
+              "scratch": 15802368,
+              "stage_waits": 62,
+              "upload_bytes": 2950824
+            },
+            "wall_ms": 2657.048824010417
+          },
+          {
+            "arm": "candidate",
+            "filters": {
+              "bytes": 1107012,
+              "calls": {
+                "cdef": 2,
+                "deblock": 2,
+                "restoration": 2
+              },
+              "chain_active": false,
+              "chain_enabled": false,
+              "chain_frames": 0,
+              "download_bytes": 2211840,
+              "launches": 62,
+              "publication_pending": false,
+              "reused_uploads": 0,
+              "saved_upload_bytes": 0,
+              "scratch": 15802368,
+              "stage_waits": 62,
+              "upload_bytes": 2950824
+            },
+            "wall_ms": 2680.9738829906564
+          },
+          {
+            "arm": "reference",
+            "filters": null,
+            "wall_ms": 2751.1039999953937
+          }
+        ]
+      }
+    },
+    "wiener-stages": {
+      "max_device_plus_scratch": 17392748,
+      "summary": {
+        "kind": "instrumented_only",
+        "promotion": false
+      },
+      "validation": {
+        "case": "a04-wiener",
+        "invariant_counter_parity": true,
+        "phase": "stages",
+        "physical_scratch_budget_checked": true,
+        "promotion": false,
+        "runs": [
+          {
+            "arm": "reference",
+            "filters": null,
+            "wall_ms": 2763.1050790078007
+          },
+          {
+            "arm": "candidate",
+            "filters": {
+              "bytes": 1107012,
+              "calls": {
+                "cdef": 2,
+                "deblock": 2,
+                "restoration": 2
+              },
+              "chain_active": false,
+              "chain_enabled": false,
+              "chain_frames": 0,
+              "download_bytes": 2211840,
+              "launches": 62,
+              "publication_pending": false,
+              "reused_uploads": 0,
+              "saved_upload_bytes": 0,
+              "scratch": 15802368,
+              "stage_waits": 62,
+              "upload_bytes": 2950824
+            },
+            "wall_ms": 2688.0214719858486
+          }
+        ]
+      }
+    }
+  },
+  "jobs": {
+    "checker_fix": "job_01M95X75VZ0042P49K9V7R847D",
+    "initial_checker_failure": "job_01M95X4RDV006JQWBX0HMWPAVK",
+    "remaining": "job_01M95X4AF0006S56R6EKJB95KS",
+    "transfer": "job_01M95X8CNZ00MV57H02BM8YCDB",
+    "wiener_abba": "job_01M95X284R0025XEGHT5JCXPM6"
+  },
+  "limits": [
+    "Fixed 640x384 Q160 two-frame synthetic scope, one ABBA and one instrumented pair per filter. No general speed/default promotion. Stage timings are score pipeline intervals, not isolated filter timing.",
+    "Physical scratch conservative driver attribute bound 15802368 B, not measured memory utilization; total bound 17392748 B. Host emulation 524288 B is not a physical expected value. All invariant counters exact.",
+    "No new codec implementation; 212 historical units retained. A05/I01 downstream."
+  ],
+  "method": "Separate device-invariant operation and transfer counters from hardware-specific scratch bounds. Check actual bound against aggregate cap and transaction retirement, not synthetic attributes; exercise receipt consumers on actual artifacts and mutation rejects. Do not sum overlapping event intervals.",
+  "physical_acceptance": "passed_scoped",
+  "physical_cuda": true,
+  "prior_host_checks": 21,
+  "promotion": false,
+  "revision": "HW-R2",
+  "runner_tests": 6,
+  "slice": 22,
+  "source_head": "fba4973706aeb1493aabd2802594376f74583986",
+  "source_tree": "daf9d95914837f96ac053d8054661087a5cb8586",
+  "task": "A04"
+}

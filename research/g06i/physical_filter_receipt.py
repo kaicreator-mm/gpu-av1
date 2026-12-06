@@ -13,6 +13,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ARCHIVE = HERE / "results/hw-r2-slice14-smoke/report.json"
 NAMES = ("wiener", "sgr")
+CAP = 128 * 1024 * 1024
 COUNTERS = ("bytes", "scratch", "calls", "launches", "upload_bytes",
             "download_bytes", "chain_enabled", "chain_frames", "reused_uploads",
             "saved_upload_bytes", "stage_waits", "chain_active",
@@ -31,10 +32,28 @@ def archived(archive, workload, mode):
     need(len(rows) == 1, "ambiguous archived workload")
     return rows[0]
 
-def validate_filter(metrics, archive, workload, mode):
+def validate_filter(metrics, archive, workload, mode, physical=False):
     got = projection(metrics)
     expected = projection(archived(archive, workload, mode)["metrics"])
-    need(got == expected, "fixed filter counter mismatch: " + workload + "/" + mode)
+    if physical:
+        # The host launch emulator uses synthetic scratch attributes. The
+        # real driver uses grid*(128*local_per_thread+static_shared).
+        # Only compare invariant counters; never equate the two estimates.
+        need(got is not None and expected is not None, "filter metrics missing")
+        need(all(got[k] == expected[k] for k in COUNTERS if k != "scratch"),
+             "fixed filter invariant mismatch: " + workload + "/" + mode)
+        d = metrics["device"]
+        scratch, allocated, bound = got["scratch"], d["device_bytes"], d["scratch_bytes"]
+        need(all(type(x) is int for x in (scratch, allocated, bound)) and
+             0 < scratch <= bound and 0 < got["bytes"] <= allocated and
+             d["device_plus_scratch"] == allocated + bound <= CAP and
+             d["buffer_transaction"]["scratch_bound"] == bound and
+             d["buffer_transaction"]["state"] == "retired", "physical scratch budget")
+        need(d["loop_filters"]["chunk_blocks"] ==
+             archived(archive, workload, mode)["metrics"]["device"]["loop_filters"]["chunk_blocks"],
+             "bounded fixture chunk geometry")
+    else:
+        need(got == expected, "fixed filter counter mismatch: " + workload + "/" + mode)
     need(not got["chain_active"] and not got["publication_pending"], "unretired chain")
     return got
 
@@ -69,9 +88,9 @@ def validate_report(report, archive):
             need(projection(m) is None, "unexpected GPU filter path")
             view = None
         else:
-            view = validate_filter(m, archive, workload, mode)
+            view = validate_filter(m, archive, workload, mode, physical=True)
         views.append(dict(arm=row["arm"], wall_ms=m["wall_ms"], filters=view))
-    return dict(case=case, phase=phase, counter_parity=True, runs=views, promotion=False)
+    return dict(case=case, phase=phase, invariant_counter_parity=True, physical_scratch_budget_checked=True, runs=views, promotion=False)
 
 def selftest(archive):
     count = 0

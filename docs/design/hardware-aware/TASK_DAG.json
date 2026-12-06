@@ -26,11 +26,10 @@
   "next_execution": {
     "stage": "A_physical_qualification",
     "priority": [
-      "A04",
       "A05",
       "I01"
     ],
-    "instruction": "A03 scoped physical passed. Execute guarded fixed Wiener and SGR A04 comparisons, A05 chain/combined, then I01. Preserve defaults and all prior evidence."
+    "instruction": "A04 scoped physical passed. Next fixed Wiener/SGR chain and combined isolated ABBA/stages; use actual scratch-bound invariant checker, then I01. Preserve defaults."
   },
   "tasks": [
     {
@@ -204,12 +203,12 @@
         "S09"
       ],
       "environment": "offline_then_v100",
-      "status": "in_progress",
+      "status": "completed",
       "inherited": "Reuse existing native deblock/CDEF/restoration",
       "acceptance": "Exact deblock/CDEF/restoration operations, causal reference publication, actual codec/standard decoder parity and physical qualification.",
       "host_acceptance": "passed_scoped",
-      "physical_acceptance": "pending",
-      "progress": "Existing exact Deblock/CDEF/Wiener/SGR GPU kernels and adaptive codec dispatch; independent edge tasks ordered axes, CDEF direction block, tiled Wiener and SGR statistics. 49 parameter/layout comparisons, two fixed complete two-frame codec/dual decoder exact; compact/bounded chunks reduce filter launches 218->62 and 230->36, no speed claim. 27 SM70 PTX entries. Physical qualification pending."
+      "physical_acceptance": "passed_scoped",
+      "progress": "Fixed Wiener/SGR actual V100 ABBA and separate stages (12 encodes), exact ledger/IVF/recon and dual decoders; invariant counters and actual scratch cap verified. Wall median -2.79%/-2.75%, both candidate samples faster within respective group; no default promotion. Physical scratch 15802368 B; total 17392748 B."
     },
     {
       "id": "A05",
@@ -266,5 +265,5 @@
       "acceptance": "Usable FFmpeg integration, resource and failure behavior, actual end-to-end delivery evidence and cumulative acceptance."
     }
   ],
-  "latest_receipt": "research/g06i/results/hw-r2-slice21.json"
+  "latest_receipt": "research/g06i/results/hw-r2-slice22.json"
 }

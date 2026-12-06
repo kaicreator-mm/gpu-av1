@@ -188,3 +188,7 @@ Actual V100 12 encodes in fixed16-warp, fixed32-warp and batch32-warp isolated A
 ## HW-R2 slice 21: A03 physical scoped pass
 
 Resumed only remaining batch32-pred ABBA. Four actual V100 encodes, exact archived 6658 B IVF/ledger/recon, 105 fractional blocks, dual decoders, resources and cleanup. Cumulative 16 A03 encodes across four groups. Prediction shared memory 18176 -> 9088 B; prediction interval 0.236 -> 0.249 ms; wall 1721.01 -> 1722.25 ms. No proven benefit/default promotion. Evidence `research/g06i/results/hw-r2-slice21.json`. Next A04/A05/I01.
+
+## HW-R2 slice 22: A04 physical scoped pass
+
+12 actual V100 encodes, fixed Wiener and SGR ABBA plus separate stage pairs; exact archived ledger/IVF/reconstruction and dual decoders. Wall medians -2.79%/-2.75%, both candidate samples faster in each group; no promotion. Filter launches 62/36 and exact transfer/wait counters; actual conservative scratch 15802368 B vs synthetic 524288 B, total session bound 17392748 B. Fixed receipt checker to separate hardware-derived bound from invariant counters, tested actual artifacts and mutations; no codec change. Receipt `research/g06i/results/hw-r2-slice22.json`. Next A05 then I01.
