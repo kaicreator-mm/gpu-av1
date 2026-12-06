@@ -1,0 +1,173 @@
+{
+  "decoders": {
+    "aomdec": {
+      "recon_sha256": "01c130bf798e8470fb9fb3fa40d56456a4be89631eb749ff991e6d2690c52a93",
+      "sha256": "5244d38ac0611801c27ed972fffecfeb5fe1fde48636cc5df5035a10258c5e01"
+    },
+    "dav1d": {
+      "recon_sha256": "01c130bf798e8470fb9fb3fa40d56456a4be89631eb749ff991e6d2690c52a93",
+      "sha256": "f71f507db513c1e84ef78a287b6e6b08152cd03961a37e405b95ebe5eec08ce3"
+    }
+  },
+  "dual_decoder_exact": true,
+  "encode_fps": 1.0936105007545356,
+  "encoder_receipt_sha256": "cbc684b952aab83173b2a85b191c62d10f1e8f6ad9cc315bd47973394fe4571f",
+  "feedback_error_pct": null,
+  "groups_receipt_sha256": "96ba256100bcaa58ab8e4fd8e41d77379eb54aba40d9348e7a1cc16632b19779",
+  "input": {
+    "bytes": 2949120,
+    "ffmpeg_version": "ffmpeg version n9.0.1-30-g9258bacca5-20260915 Copyright (c) 2000-2026 the FFmpeg developers",
+    "ffprobe_version": "ffprobe version n9.0.1-30-g9258bacca5-20260915 Copyright (c) 2007-2026 the FFmpeg developers",
+    "filters": [
+      "fps=30",
+      "scale=640:384:flags=lanczos"
+    ],
+    "fps": 30,
+    "frames": 8,
+    "geometry": [
+      640,
+      384
+    ],
+    "input_sha256": "965d68518c4afb1e0205621bf6f9c9c179510695765bd23d3b570e5c315ab88f",
+    "provenance": "real_video",
+    "resize": true,
+    "schema": "hw-r2.i02.input.v1",
+    "source_sha256": "0cd83d944a6ca7822b4a8306cecc60a36e859b041f6702c6a1ad9ead78924451",
+    "source_stream": {
+      "avg_frame_rate": "30000/1001",
+      "codec_name": "h264",
+      "height": 540,
+      "pix_fmt": "yuv420p",
+      "width": 960
+    }
+  },
+  "ivf_sha256": "71674489da8fbef4974d7cd71f96544b6faf9fd6c320adee87ddb816ca46d995",
+  "producer_device_present": false,
+  "promotion": false,
+  "quality": {
+    "all_samples": {
+      "lossless": false,
+      "mse": 54.625125122070315,
+      "psnr_db": 30.756879161111716,
+      "samples": 2949120,
+      "sse": 161096049
+    },
+    "frame_plane_sse": [
+      [
+        17523139,
+        1290334,
+        1225697
+      ],
+      [
+        17026593,
+        1318991,
+        1246396
+      ],
+      [
+        17021648,
+        1391189,
+        1274621
+      ],
+      [
+        18126682,
+        1372187,
+        1231955
+      ],
+      [
+        17735200,
+        1418003,
+        1259912
+      ],
+      [
+        17444903,
+        1435301,
+        1250494
+      ],
+      [
+        17894919,
+        1322177,
+        1223244
+      ],
+      [
+        17499822,
+        1322350,
+        1240292
+      ]
+    ],
+    "planes": {
+      "U": {
+        "lossless": false,
+        "mse": 22.116153971354166,
+        "psnr_db": 34.683707560582235,
+        "samples": 491520,
+        "sse": 10870532
+      },
+      "V": {
+        "lossless": false,
+        "mse": 20.248638916015626,
+        "psnr_db": 35.06684524977973,
+        "samples": 491520,
+        "sse": 9952611
+      },
+      "Y": {
+        "lossless": false,
+        "mse": 71.34648946126302,
+        "psnr_db": 29.597077519541727,
+        "samples": 1966080,
+        "sse": 140272906
+      }
+    }
+  },
+  "rate": {
+    "container_bitrate_bps": 220620.0,
+    "duration_seconds": 0.26666666666666666,
+    "feedback_accounted_bits": 58576,
+    "feedback_bitrate_bps": 219660.0,
+    "groups": [
+      {
+        "actual_bits": 21088,
+        "actual_bps": 210880.0,
+        "feedback": null,
+        "first": 0,
+        "frames": 3,
+        "group": 0,
+        "qindex": 176
+      },
+      {
+        "actual_bits": 20152,
+        "actual_bps": 201520.0,
+        "feedback": null,
+        "first": 3,
+        "frames": 3,
+        "group": 1,
+        "qindex": 176
+      },
+      {
+        "actual_bits": 17336,
+        "actual_bps": 260040.0,
+        "feedback": null,
+        "first": 6,
+        "frames": 2,
+        "group": 2,
+        "qindex": 176
+      }
+    ],
+    "ivf_header_bits": 256,
+    "packet_bytes": [
+      1813,
+      466,
+      321,
+      1812,
+      360,
+      311,
+      1814,
+      329
+    ],
+    "payload_bitrate_bps": 216780.0
+  },
+  "rate_control_qualified": false,
+  "recon_sha256": "01c130bf798e8470fb9fb3fa40d56456a4be89631eb749ff991e6d2690c52a93",
+  "schema": "hw-r2.i02.stream-quality.v1",
+  "target_bps": null,
+  "wall_ms": 7315.218713134527
+}

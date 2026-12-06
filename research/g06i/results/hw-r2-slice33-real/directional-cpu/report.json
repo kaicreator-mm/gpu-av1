@@ -1,0 +1,124 @@
+{
+  "adaptive_inter": false,
+  "adaptive_partition": false,
+  "after": null,
+  "before": null,
+  "bytes": 18855,
+  "deblock": [
+    0,
+    0,
+    0
+  ],
+  "directional": true,
+  "frames": 4,
+  "geometry": [
+    1920,
+    1080
+  ],
+  "half_pel": false,
+  "input_sha256": "0aed5919cdebf1fa70d13c9e126600ad67ef183c8e35a1d34f8050597a820daa",
+  "ivf_sha256": "bcc8380fba97148c103ec1f31e076f77eaf3456b7570f42cb63f867e5b5982cc",
+  "keys": [
+    0,
+    2
+  ],
+  "level": {
+    "display_rate": 62208000,
+    "frames": [
+      {
+        "arrival": "1267/250000",
+        "index": 0,
+        "packet_bytes": 7602,
+        "presentation": "20387/25344",
+        "removal": "7/9",
+        "slots": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "arrival": "1891/300000",
+        "index": 1,
+        "packet_bytes": 1853,
+        "presentation": "106159/126720",
+        "removal": "20387/25344",
+        "slots": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "arrival": "8491/750000",
+        "index": 2,
+        "packet_bytes": 7527,
+        "presentation": "110383/126720",
+        "removal": "10531/12672",
+        "slots": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ]
+      },
+      {
+        "arrival": "751/60000",
+        "index": 3,
+        "packet_bytes": 1793,
+        "presentation": "114607/126720",
+        "removal": "21737/25344",
+        "slots": [
+          3,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ]
+      }
+    ],
+    "max_decode_rate": 77856768,
+    "peak_buffer_bits": 150200,
+    "peak_pool": 3
+  },
+  "metrics": {
+    "device": null,
+    "search": [
+      {
+        "output_sha256": "a80e494e07210b8e5f69b7b3ab5aa375a203721b761917ea529883157c46e247",
+        "reference_sha256": "70536c8f35f94edcf7af04312d67802d0cbbc2774cf151f1558f8c196fc30f05",
+        "source_sha256": "25fe2de7cb666d0d86d14decb4c003932fd5f5ec03587cabf6ac5f72ed22fe97",
+        "wall_ms": 319.3617258220911
+      },
+      {
+        "output_sha256": "f7e04b2a5e8962f09df3c00627107534220a86607b4d10ec88de6702e70f7214",
+        "reference_sha256": "cfabe21059cabcf4aec29f35465adc4fb817b7a7be77cd93d03e63f0ef4b15de",
+        "source_sha256": "811a3119096bdfb7a092d41ed623c5ace542e64dc1ff9cc7830dc31b793ecc36",
+        "wall_ms": 321.7448126524687
+      }
+    ],
+    "wall_ms": 39047.59636335075
+  },
+  "partition_motion": false,
+  "qindex": 176,
+  "rd_zero": false,
+  "recon_sha256": "b2ebd7886ce79c8640e6c0275a15e974e972cbccccb32e6cd089806ece535ec6",
+  "scope": null
+}

@@ -29,7 +29,7 @@
       "I02",
       "I03"
     ],
-    "instruction": "Address native1080 quality limitation and evaluate independent real-video rate control/longer clip; parallel I03 actual FFmpeg bridge implementation. No default promotion or general rate qualification."
+    "instruction": "Implement native1080 adaptive edge-aware partition/TX path in scoped increments, use independent real rate holdout/longer clips. Qualify FFmpeg file bridge on GPU when available and decide native integration boundary. Do not promote fixed-path quality or defaults."
   },
   "tasks": [
     {
@@ -253,7 +253,7 @@
       "status": "in_progress",
       "inherited": "Existing bounded geometry and stream receipts retained",
       "acceptance": "Actual native 1080p/multi-GOP/rate control; standard decoders, real-video quality/RD/throughput and reproducibility.",
-      "progress": "Slice32 real flower q144/176/208 RD, target180000 feedback +9.97% vs bounded search +2.67% (8 trials, higher cost); four new CPU/V100 streams exact. Full pinned Shotstack CC0 phone source acquired; actual native1920x1080 four frames/two GOP fixed rd-zero q176 CPU/V100 exact, PSNR23.824dB/Y22.104dB, payload1137240bps, bound85677432B. Fresh dual decoders and cleanup. Real native correctness passed scoped; quality and real independent rate holdout/longer evaluation remain. No default change.",
+      "progress": "Slice33 native1080 fixed q176 same real 4-frame/2-GOP source: full RD and directional intra+RD CPU/V100 exact, PSNR23.825530/23.834851 vs rd-zero23.824244dB, payload1169220/1126500 vs1137240bps, no material quality improvement. Adaptive native edge syntax remains; independent rate holdout and longer clip remain.",
       "physical_acceptance": "partial"
     },
     {
@@ -266,8 +266,8 @@
       "status": "pending",
       "inherited": "Existing integration preparation retained",
       "acceptance": "Usable FFmpeg integration, resource and failure behavior, actual end-to-end delivery evidence and cumulative acceptance.",
-      "progress": "Parallel host interoperability smoke: actual real-video AV1 IVF stream copied to MP4 via FFmpeg, exact decoded reconstruction and 8 frames/640x384/30fps; not native encoder integration, I02 prerequisite retained."
+      "progress": "Slice33 implemented bounded ffmpeg_bridge.py, actual CPU real H264 MP4 -> normalized YUV -> stream codec -> AV1 MP4 exact decoded output and pinned dual decoders. 5 new tests+14 regressions pass, atomic publish/failure cleanup. GPU bridge and native libavcodec not tested/implemented; I02 dependency retained."
     }
   ],
-  "latest_receipt": "research/g06i/results/hw-r2-slice32.json"
+  "latest_receipt": "research/g06i/results/hw-r2-slice33.json"
 }

@@ -236,3 +236,7 @@ Acquired MDN CC0 flower source from immutable Git commit/blob and verified compl
 ## HW-R2 slice 32: real RD and native1080p
 
 Four new flower CPU/V100 streams, exact results, q144/176/208 RD and target180kbps feedback +9.97% vs bounded search +2.67% with 8 attempts and increased cost. Full CC0 phone source pinned, lossless normalized input archived; real native1080 fixed rd-zero q176 four frames/two GOP CPU/V100 exact, dual decoders, PSNR23.824dB (Y22.104dB), 1137240bps payload, bound85677432B, 68 launches. Native quality limitation remains; independent real rate holdout/longer clip and I03 implementation next. No default change. Receipt `research/g06i/results/hw-r2-slice32.json`.
+
+## HW-R2 slice 33: native1080 quality isolation and FFmpeg file adapter
+
+Confirmed slice32 remote. Two actual CPU/V100 pairs on same native phone source, full RD and directional intra+RD, q176: payload1169220/1126500 bps, PSNR23.825530/23.834851 vs rd-zero23.824244 dB. All exact IVF/recon, fresh dual decoders, bound85677432B/68 launches each, contexts retired. No material quality gain; native adaptive edge syntax remains. Implemented bounded `ffmpeg_bridge.py` actual CPU real H264 MP4 to AV1 MP4, exact reconstruction/dual decoder, atomic output and 5 tests +14 regressions. File adapter only, no native libavcodec or GPU bridge qualification. No default promotion or I02/I03 completion. Receipt `research/g06i/results/hw-r2-slice33.json`.
