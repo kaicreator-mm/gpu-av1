@@ -1,0 +1,229 @@
+{
+  "actual_gpu_ac": 399180,
+  "actual_gpu_encodes": 6,
+  "actual_gpu_frames": 12,
+  "actual_launches": 110286,
+  "anchor_host_reduction_pct": 9.738941877604447,
+  "artifacts": {
+    "hw-r2-slice42-physical/projection-abba/SHA256SUMS": "fee1657f22826e52a19c74975e583001bf37aeba8bff9ed3159b2f0beaa3f1b6",
+    "hw-r2-slice42-physical/projection-abba/output.ivf": "18dc85b47e6ccd67bc2de1f3106934c9cd2804e6f3d6ff24e3e5e620174d1f98",
+    "hw-r2-slice42-physical/projection-abba/report.json": "33dd362bf0aff5d07f3189daf2cec283f32cd7d7f2f5ff25d01abe321e7d5a32",
+    "hw-r2-slice42-physical/projection-stages/SHA256SUMS": "45078ba7009a161845e3c7bb950ec4c6c11470bfdf96761d6de5719c70d909ad",
+    "hw-r2-slice42-physical/projection-stages/output.ivf": "18dc85b47e6ccd67bc2de1f3106934c9cd2804e6f3d6ff24e3e5e620174d1f98",
+    "hw-r2-slice42-physical/projection-stages/report.json": "5148388d7c25eec042a1d547bf3bad34a175788d28ef749263d67b858055da7b"
+  },
+  "comparison": {
+    "abba": {
+      "report_path": "hw-r2-slice42-physical/projection-abba/report.json",
+      "report_sha256": "33dd362bf0aff5d07f3189daf2cec283f32cd7d7f2f5ff25d01abe321e7d5a32",
+      "runs": [
+        {
+          "ac": 66530,
+          "arm": "reference",
+          "launches": 18381,
+          "native_calls": {
+            "dc": 48780,
+            "native_ac": 0,
+            "native_batches": 0,
+            "projections": 48780
+          },
+          "projection": "reference",
+          "resource_bound": 312896,
+          "wall_ms": 16198.407035000855
+        },
+        {
+          "ac": 66530,
+          "arm": "candidate",
+          "launches": 18381,
+          "native_calls": {
+            "dc": 48780,
+            "native_ac": 0,
+            "native_batches": 0,
+            "projections": 48780
+          },
+          "projection": "avx2",
+          "resource_bound": 312896,
+          "wall_ms": 16116.945597983431
+        },
+        {
+          "ac": 66530,
+          "arm": "candidate",
+          "launches": 18381,
+          "native_calls": {
+            "dc": 48780,
+            "native_ac": 0,
+            "native_batches": 0,
+            "projections": 48780
+          },
+          "projection": "avx2",
+          "resource_bound": 312896,
+          "wall_ms": 16091.991714027245
+        },
+        {
+          "ac": 66530,
+          "arm": "reference",
+          "launches": 18381,
+          "native_calls": {
+            "dc": 48780,
+            "native_ac": 0,
+            "native_batches": 0,
+            "projections": 48780
+          },
+          "projection": "reference",
+          "resource_bound": 312896,
+          "wall_ms": 16255.24792901706
+        }
+      ],
+      "summary": {
+        "both_candidate_runs_faster": true,
+        "kind": "uninstrumented_ABBA",
+        "median_ratio": 1.0075978182588465,
+        "promotion": false,
+        "wall_ms": {
+          "candidate": [
+            16116.945597983431,
+            16091.991714027245
+          ],
+          "reference": [
+            16198.407035000855,
+            16255.24792901706
+          ]
+        }
+      }
+    },
+    "stages": {
+      "report_path": "hw-r2-slice42-physical/projection-stages/report.json",
+      "report_sha256": "5148388d7c25eec042a1d547bf3bad34a175788d28ef749263d67b858055da7b",
+      "runs": [
+        {
+          "ac": 66530,
+          "anchor_by_size": {
+            "16": {
+              "count": 31680,
+              "ns": 1339377874
+            },
+            "32": {
+              "count": 16080,
+              "ns": 1130227750
+            },
+            "64": {
+              "count": 1020,
+              "ns": 154307027
+            }
+          },
+          "anchor_host_ns": 2623912651,
+          "arm": "reference",
+          "byte_sse_host_ns": 194109910,
+          "device_stage_timing": {
+            "count": 18381,
+            "device_interval_is_overlapping": true,
+            "ns": {
+              "d2h_api": 353622033,
+              "device_interval": 1726045184,
+              "end_event_api": 53179727,
+              "h2d_api": 401333375,
+              "sentinel_api": 111010499,
+              "start_event_api": 66597186,
+              "submit_api": 409747596,
+              "unmarshal": 217658050,
+              "validate_pack": 257524503,
+              "wait_api": 1322967095
+            },
+            "scope": "compact/frontier/resident score event path; host API times include blocking and instrumentation; frame upload separately in resident_source"
+          },
+          "launches": 18381,
+          "native_calls": {
+            "dc": 48780,
+            "native_ac": 0,
+            "native_batches": 0,
+            "projections": 48780
+          },
+          "projection": "reference",
+          "resource_bound": 312896,
+          "scheduler_plan_ns": 1257169750,
+          "wall_ms": 16695.83228699048
+        },
+        {
+          "ac": 66530,
+          "anchor_by_size": {
+            "16": {
+              "count": 31680,
+              "ns": 1258765476
+            },
+            "32": {
+              "count": 16080,
+              "ns": 999201908
+            },
+            "64": {
+              "count": 1020,
+              "ns": 110403939
+            }
+          },
+          "anchor_host_ns": 2368371323,
+          "arm": "candidate",
+          "byte_sse_host_ns": 195351606,
+          "device_stage_timing": {
+            "count": 18381,
+            "device_interval_is_overlapping": true,
+            "ns": {
+              "d2h_api": 355246313,
+              "device_interval": 1734086528,
+              "end_event_api": 52065515,
+              "h2d_api": 407587451,
+              "sentinel_api": 112893711,
+              "start_event_api": 67079922,
+              "submit_api": 416956672,
+              "unmarshal": 218608891,
+              "validate_pack": 265300009,
+              "wait_api": 1324422181
+            },
+            "scope": "compact/frontier/resident score event path; host API times include blocking and instrumentation; frame upload separately in resident_source"
+          },
+          "launches": 18381,
+          "native_calls": {
+            "dc": 48780,
+            "native_ac": 0,
+            "native_batches": 0,
+            "projections": 48780
+          },
+          "projection": "avx2",
+          "resource_bound": 312896,
+          "scheduler_plan_ns": 1269054807,
+          "wall_ms": 16568.806050985586
+        }
+      ],
+      "summary": {
+        "kind": "instrumented_only",
+        "promotion": false
+      }
+    }
+  },
+  "jobs": {
+    "abba": "job_01M96E0J5F00RBNJM9X1W13YN1",
+    "commit_deploy": "job_01M96DZQ0000FD69WFBE50AM45",
+    "host_tests": "job_01M96DYT8800CKZMM6PZADYV3Y",
+    "initial_probe": "job_01M96DWXZQ00QN6VN1RWXSER0F",
+    "stages": "job_01M96E3JFN00G2DP1K6JDY33JK",
+    "transfer_abba": "job_01M96E423700262WZD8TDN0DMR",
+    "transfer_stages": "job_01M96E54DY00WVWZ2NDJDDD6A4"
+  },
+  "limits": [
+    "Single real native q208 TX16 two-frame workload on same V100 host, root+child fixed. AVX2 only change, 0.75% median wall improvement with both candidate runs faster, not generalized or promoted.",
+    "Instrumented pair is separate, inclusive anchor call includes validation, ctypes, DC selection, projection, conversions. CUDA device interval overlaps host API times; planning also not an exclusive partition. Do not sum or attribute remainder as a measured stage.",
+    "Direct fused anchor selection confirmed by suffix/ISA and actual counts; codec operation registry not enabled in these native runs.",
+    "No default change; native small-score, candidate reuse and longer multi-P GPU still outstanding."
+  ],
+  "method": "Isolate CPU projection in exact same-host ABBA with fixed GPU scheduler; use separate stage instrumentation for inclusive anchor and CUDA events. Verify selected ISA and actual projection count and exact ledger, avoid adding overlapping time, prioritize remaining candidate-generation and scoring costs rather than extrapolating microbenchmarks.",
+  "physical_acceptance": "partial",
+  "promotion": false,
+  "revision": "HW-R2",
+  "slice": 42,
+  "source_head": "bd07eb245233c2ac86bba167952fec7386df0f4a",
+  "source_tree": "cfecd17c9806353b1b15dd23528e338659d71cae",
+  "task": "I02",
+  "tests": {
+    "plan_combinations": 4,
+    "projection": 6
+  },
+  "wall_reduction_pct": 0.7540526707348172
+}

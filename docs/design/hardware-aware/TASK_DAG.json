@@ -29,7 +29,7 @@
       "I02",
       "I03"
     ],
-    "instruction": "Profile native TX16 root/child scheduling (stage evidence separate from ABBA), evaluate existing AVX2 projection and small-score candidates only with scoped native admission and exact parity; prioritize longer real multi-P native GPU. I03 dependency and native libavcodec boundary retained; no default promotion."
+    "instruction": "Measure repeated TX-tree candidate work and safely reuse numeric results without changing causal entropy decisions; scoped native small-score comparison and longer real multi-P GPU. AVX2 observed small end-to-end benefit, no default promotion. I03 dependency/native libavcodec boundary retained."
   },
   "tasks": [
     {
@@ -253,7 +253,7 @@
       "status": "in_progress",
       "inherited": "Existing bounded geometry and stream receipts retained",
       "acceptance": "Actual native 1080p/multi-GOP/rate control; standard decoders, real-video quality/RD/throughput and reproducibility.",
-      "progress": "Slice41 native root+child wave scheduler opt-in implemented. Actual same-host q208 native TX16 2-frame ABBA exact ledger/IVF/recon/dual decoders, native AC fallback 0 all arms, 66530 AC each; launches36978->18381 (-50.29%), median wall17437.12->16428.21ms (-5.79%), both candidates faster; bound180784->312896B, 51171 child candidates. 36 tests and plan check pass. Strict idle sampling retry reused existing guard; first incomplete ABBA excluded. Defaults unchanged. Prioritize candidate generation/projection cost measurement, native NEWMV scheduling and longer real multi-P GPU.",
+      "progress": "Slice42 native TX16 root+child fixed, AVX2 projection isolated same-host ABBA exact ledger/IVF/recon/dual decoders, 48780 actual projections/0 CPU AC fallback per arm. Median wall16226.83->16104.47ms (-0.754%), both candidates faster. Separate instrumented pair anchor inclusive2623.91->2368.37ms (-9.74%), device event1726.05/1734.09ms, scheduler plan1257.17/1269.05ms (overlapping/nonexclusive). Six real GPU encodes, 399180 AC/110286 launches, bound312896B each, all retired. Six projection tests+four plan checks pass. Defaults unchanged; focus candidate reuse/search costs, scoped small-score and longer multi-P GPU.",
       "physical_acceptance": "partial"
     },
     {
@@ -269,5 +269,5 @@
       "progress": "Slice34 actual V100 ffmpeg_bridge file adapter end-to-end on same real flower input (8 frames/3 GOP): exact normalized input, IVF/recon to CPU bridge, pinned dual decoders and MP4 decoded pixels, all three GPU contexts retired; 36.027s total wall, 30 launches, 16304904B bound. Bounded video-only file adapter, not native libavcodec, formal I03 acceptance retains I02 dependency."
     }
   ],
-  "latest_receipt": "research/g06i/results/hw-r2-slice41.json"
+  "latest_receipt": "research/g06i/results/hw-r2-slice42.json"
 }
