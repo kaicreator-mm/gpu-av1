@@ -1,0 +1,124 @@
+{
+  "revision": "HW-R1",
+  "parent_issue": 28,
+  "baseline": "00d4e7719956b5e0ff728048331e5f8604dd28a6",
+  "rules": [
+    "Dependencies are implementation/acceptance evidence, not extra review gates",
+    "Start bounded vertical slices before completing broader nodes; nodes close only on full criteria",
+    "HW09 device validation may run incrementally when idle; no GPU use while occupied",
+    "HW10 geometry/RC and HW11 interface preparation can run in parallel without claiming final qualification"
+  ],
+  "tasks": [
+    {
+      "id": "HW01",
+      "title": "Hardware profile and stage measurement",
+      "depends_on": [],
+      "environment": "offline_then_v100",
+      "deliverable": "CPU capabilities, stage timings and reproducible baseline; device trace qualification pending",
+      "status": "pending"
+    },
+    {
+      "id": "HW02",
+      "title": "AV1 operation and dependency contracts",
+      "depends_on": [
+        "HW01"
+      ],
+      "environment": "offline",
+      "deliverable": "pure request identity, ordered commit and reusable G05 invariants; actual task frontier",
+      "status": "pending"
+    },
+    {
+      "id": "HW03",
+      "title": "Algorithm registry and qualification",
+      "depends_on": [
+        "HW02"
+      ],
+      "environment": "offline",
+      "deliverable": "scalar/AVX2/SM70 variant requirements, exact vs strategy, evidence scope",
+      "status": "pending"
+    },
+    {
+      "id": "HW04",
+      "title": "Hardware-aware bounded scheduler and cost model",
+      "depends_on": [
+        "HW03"
+      ],
+      "environment": "offline",
+      "deliverable": "actual dispatch, ready frontier and memory bound; measured-cost selection",
+      "status": "pending"
+    },
+    {
+      "id": "HW05",
+      "title": "CPU SIMD and native algorithm specialization",
+      "depends_on": [
+        "HW03"
+      ],
+      "environment": "offline",
+      "deliverable": "SSE/SAD then measured projection/entropy hot spots; exact parity",
+      "status": "pending"
+    },
+    {
+      "id": "HW06",
+      "title": "SM70 sparse transform and Warp specialization",
+      "depends_on": [
+        "HW03"
+      ],
+      "environment": "offline_then_v100",
+      "deliverable": "size-specific TX16/32 first, exact integer semantics, compile/resource inspection",
+      "status": "pending"
+    },
+    {
+      "id": "HW07",
+      "title": "SM70 dependency-safe batching and fusion",
+      "depends_on": [
+        "HW04",
+        "HW06"
+      ],
+      "environment": "offline_then_v100",
+      "deliverable": "batch independent requests; fewer launches, no early commit",
+      "status": "pending"
+    },
+    {
+      "id": "HW08",
+      "title": "Resident frame data and asynchronous pipeline",
+      "depends_on": [
+        "HW07"
+      ],
+      "environment": "offline_then_v100",
+      "deliverable": "bounded device memory, epochs, transfer/overlap and cleanup",
+      "status": "pending"
+    },
+    {
+      "id": "HW09",
+      "title": "Physical V100 qualification and tuning boundaries",
+      "depends_on": [
+        "HW01",
+        "HW05",
+        "HW08"
+      ],
+      "environment": "v100",
+      "deliverable": "prepared transaction delta, baseline and each substantive variant; ABBA and timeline",
+      "status": "pending"
+    },
+    {
+      "id": "HW10",
+      "title": "Native 1080p, real video, quality and throughput",
+      "depends_on": [
+        "HW09"
+      ],
+      "environment": "v100",
+      "deliverable": "actual geometry/multi-GOP, RC, standard decoder, quality and speed",
+      "status": "pending"
+    },
+    {
+      "id": "HW11",
+      "title": "FFmpeg integration and delivery",
+      "depends_on": [
+        "HW10"
+      ],
+      "environment": "offline_then_v100",
+      "deliverable": "usable integration, reproducibility and cumulative acceptance",
+      "status": "pending"
+    }
+  ]
+}
