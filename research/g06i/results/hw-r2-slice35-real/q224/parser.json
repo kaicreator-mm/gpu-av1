@@ -1,0 +1,37 @@
+{
+  "exact": true,
+  "frames": [
+    {
+      "bottom_split_count": 0,
+      "index": 0,
+      "key": true,
+      "split_superblocks": 102,
+      "symbols": 30617,
+      "total_superblocks": 510,
+      "transform_sizes": [
+        16,
+        32,
+        64
+      ],
+      "visible_recon_sha256": "c7ee1a2629797b3bc46e7b2d2f155b37611ac3cde5bbd14c783c7d4cc292dddb"
+    },
+    {
+      "bottom_split_count": 0,
+      "index": 1,
+      "key": false,
+      "split_superblocks": 14,
+      "symbols": 5602,
+      "total_superblocks": 510,
+      "transform_sizes": [
+        16,
+        32,
+        64
+      ],
+      "visible_recon_sha256": "bf5951142bb3a032c23383191ce2a1fd66d1b5fae0444c5a0a2e768c1202af50"
+    }
+  ],
+  "ivf_sha256": "dcb487c2c2bfc846534bb9d93e2ad0b61958b3c83c120c40e47f559f45456a78",
+  "recon_sha256": "c59a236fbd478bc632a22f4e1dc20ce6a38bfe416c1924c62fb7bd93eb9d5e82",
+  "schema": "hw-r2.i02.native-edge-globalmv-parser.v1",
+  "scope": "developer parser, not independent standard decoder"
+}
