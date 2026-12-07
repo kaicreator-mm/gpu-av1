@@ -24,7 +24,7 @@ class HostEvent final:public CompletionEvent {
     EventStatus state_=EventStatus::pending;
     void consume(){try{future_.get();state_=EventStatus::complete;}catch(...){state_=EventStatus::failed;}}
 public:
-    explicit HostEvent(std::future<void> f):future_(std::move(f)){}
+    explicit HostEvent(Id task,std::future<void> f):CompletionEvent(task),future_(std::move(f)){}
     EventStatus poll()override{
         if(state_==EventStatus::pending&&future_.wait_for(std::chrono::seconds(0))==std::future_status::ready)consume();
         return state_;
@@ -59,7 +59,7 @@ public:
         auto& slot=slots[c.slot];
         if(s.implementation==1){
             need(s.accesses[0].write&&!slot.retained,"live slot overwrite");
-            return std::make_unique<HostEvent>(std::async(std::launch::async,[this,c]{
+            return std::make_unique<HostEvent>(s.task,std::async(std::launch::async,[this,c]{
                 auto& r=slots[c.slot];uint64_t t=0;
                 need(gav1_score_submit(pool_.get(),&groups_[c.group].g,1,&t)==GAV1_OK,"actual score submit");
                 need(gav1_score_consume(pool_.get(),t,0,r.result.data(),2)==GAV1_OK,"actual score consume");
@@ -68,19 +68,23 @@ public:
             }));
         }
         need(s.implementation==2&&!s.accesses[0].write&&slot.retained&&!slot.selected&&c.chosen<2,"invalid gather");
-        return std::make_unique<HostEvent>(std::async(std::launch::async,[this,c]{
+        return std::make_unique<HostEvent>(s.task,std::async(std::launch::async,[this,c]{
             auto& r=slots[c.slot];r.gathered=r.result[c.chosen];r.selected=true;++gather_calls;
         }));
     }
 };
-Id complete(Provider& p,Id impl,Id task,Command cmd,DataVersion version,bool write){
+CompletionProof complete(Provider& p,Id impl,Id task,Command cmd,DataVersion version,bool write){
     DataAccess a{version,0,2*sizeof(gav1_score_result),write};
+    Dependency dep{task>2?task-2:task+2,DependencyKind::published};
+    SemanticTask semantic{task,impl,1,task,write?std::span<const Dependency>{}:std::span<const Dependency>(&dep,1),std::span(&a,1),1};
+    Capability capability{impl,impl,1,1,DeviceKind::cpu,1,2,false,true,false,{}};
+    need(eligible(semantic,capability,Credits{}),"actual task capability");
     Submission s{impl,task,std::span(&a,1),std::as_bytes(std::span(&cmd,1))};
     auto e=p.submit(s);need(bool(e),"event");
     const auto end=Clock::now()+std::chrono::seconds(5);
     for(;;){
         auto status=e->poll();
-        if(status==EventStatus::complete){need(e->quiesce(),"quiescence");return task;}
+        if(status==EventStatus::complete){auto proof=e->proof();need(proof&&proof->task()==task&&e->quiesce(),"quiescence and identity");return *proof;}
         need(status==EventStatus::pending&&Clock::now()<end,"event failure or timeout");
         std::this_thread::yield();
     }
@@ -116,11 +120,11 @@ int main(int argc,char** argv){try{
     CreditLedger ledger(budget(6*sizeof(gav1_score_result),4));
     uint64_t pressure=0,actual_candidates=0,chosen=0,event=0,peak=0;size_t offset=0;Bytes output;
     for(unsigned k=0;k<g.size();k+=2){
-        VersionLifetime a({1,k+1,1}),b({1,k+2,1}),c({1,100+k,1});VersionLifetime* v[]={&a,&b};
+        VersionLifetime a({1,k+1,1},event+1),b({1,k+2,1},event+2),c({1,100+k,1},event+10);VersionLifetime* v[]={&a,&b};
         auto x=ledger.admit_retained(work,release,a),y=ledger.admit_retained(work,release,b);
         need(x&&y,"two retained producer admissions");Id tickets[]={*x,*y};
         const auto full=ledger.used();
-        need(!ledger.admit(budget(0,1))&&!ledger.admit_retained(work,release,c)&&ledger.used()==full,"ordinary work cannot steal reserved capacity");
+        need(!ledger.admit(budget(0,1),event+11)&&!ledger.admit_retained(work,release,c)&&ledger.used()==full,"ordinary work cannot steal reserved capacity");
         ++pressure;peak=std::max<uint64_t>(peak,ledger.live());
         for(unsigned i=0;i<2;i++){
             const auto e=complete(provider,1,++event,{i,k+i,0},v[i]->id(),true);
@@ -139,12 +143,12 @@ int main(int argc,char** argv){try{
             }
             unsigned sel=s.result[1].sse<s.result[0].sse?1:0;
             need(sel==(read_sse(oracle.data()+start+8+n)<read_sse(oracle.data()+start)?1u:0u),"oracle choice");
-            v[i]->acquire(event+1);v[i]->seal();ledger.begin_release(tickets[i],*v[i]);
+            v[i]->acquire(event+1);v[i]->seal();ledger.begin_release(tickets[i],*v[i],event+1);
             const auto e=complete(provider,2,++event,{i,k+i,sel},v[i]->id(),false);
             need(s.selected&&s.gathered.sse==s.result[sel].sse&&s.gathered.pixels==n,"actual gather summary");
             need(!std::memcmp(s.gathered.recon,oracle.data()+start+sel*(8+n)+8,n),"selected oracle pixels");
             output.insert(output.end(),s.gathered.recon,s.gathered.recon+n);
-            v[i]->release(e,e);v[i]->commit();
+            v[i]->release(e.task(),e);v[i]->commit();
             // Actual adapter release before ledger retirement; the next
             // producer may reuse the slot only after this completed event.
             s.retained=false;s.selected=false;ledger.finish_release(tickets[i],e,*v[i]);++chosen;

@@ -41,6 +41,7 @@ struct ResourceProfile {
 };
 struct Dependency {Id task{};DependencyKind kind{};};
 struct DataAccess {DataVersion data{};uint64_t offset{},bytes{};bool write{};};
+// Borrowed immutable descriptors; the graph producer owns their storage.
 struct SemanticTask {
     Id task{},operation{},commit_domain{},sequence{};
     std::span<const Dependency> dependencies;
@@ -54,15 +55,38 @@ struct Capability {
     bool split{},batch{},fuse{};
     Credits resources{};
 };
+// Structural eligibility only; cost and placement belong to S02.
+bool valid_task(const SemanticTask&) noexcept;
+bool eligible(const SemanticTask&,const Capability&,const Credits&) noexcept;
 enum class EventStatus:uint8_t {pending,complete,failed};
+class CompletionEvent;
+class CompletionProof {
+public:
+    Id task()const noexcept{return task_;}
+private:
+    friend class CompletionEvent;
+    explicit CompletionProof(Id task):task_(task){}
+    Id task_;
+};
 // Provider owns the physical completion proof; runtime must not infer it
 // from submission or ordered codec commit. No AV1 payload in this API.
 class CompletionEvent {
 public:
+    explicit CompletionEvent(Id task);
     virtual ~CompletionEvent()=default;
+    CompletionEvent(const CompletionEvent&)=delete;
+    CompletionEvent& operator=(const CompletionEvent&)=delete;
+    // Provider complete certifies all accesses done. No proof for a
+    // pending or failed event; no arbitrary integer completion token.
+    std::optional<CompletionProof> proof();
+    Id task()const noexcept{return task_;}
     virtual EventStatus poll()=0;
     virtual bool quiesce() noexcept=0;
+private:
+    Id task_;
 };
+// submit consumes/copies descriptors before return; backing data leases
+// stay live until certified completion or safe quiescence.
 struct Submission {Id implementation{},task{};std::span<const DataAccess> accesses;std::span<const std::byte> payload;};
 class Provider {
 public:
@@ -74,13 +98,13 @@ public:
 // for this version; expansion sealing prevents any further acquisition.
 class VersionLifetime {
 public:
-    explicit VersionLifetime(DataVersion id);
+    explicit VersionLifetime(DataVersion id,Id producer);
     VersionLifetime(const VersionLifetime&)=delete;
     VersionLifetime& operator=(const VersionLifetime&)=delete;
     DataVersion id()const noexcept{return id_;}
-    void publish(Id completed_event);
+    void publish(const CompletionProof&);
     void acquire(Id consumer);
-    void release(Id consumer,Id completed_event);
+    void release(Id consumer,const CompletionProof&);
     void seal();
     void commit();
     bool can_retire()const noexcept;
@@ -89,6 +113,8 @@ public:
     void quarantine()noexcept{quarantined_=true;}
 private:
     DataVersion id_;
+    Id producer_;
+    friend class CreditLedger;
     bool published_{},sealed_{},committed_{},retired_{},quarantined_{};
     std::map<Id,bool> readers_;
 };
@@ -101,21 +127,22 @@ public:
     explicit CreditLedger(Credits caps);
     CreditLedger(const CreditLedger&)=delete;
     CreditLedger& operator=(const CreditLedger&)=delete;
-    std::optional<Id> admit(Credits work);
-    std::optional<Id> admit_retained(Credits work,Credits release,const VersionLifetime& output);
-    void complete(Id ticket,Id completed_event);
-    void begin_release(Id ticket,const VersionLifetime& version);
-    void finish_release(Id ticket,Id completed_event,VersionLifetime& version);
+    std::optional<Id> admit(Credits work,Id producer);
+    // output must outlive its ticket (runtime owns the version registry).
+    std::optional<Id> admit_retained(Credits work,Credits release,VersionLifetime& output);
+    void complete(Id ticket,const CompletionProof&);
+    void begin_release(Id ticket,const VersionLifetime& version,Id release_task);
+    void finish_release(Id ticket,const CompletionProof&,VersionLifetime& version);
     void quarantine(Id ticket);
     const Credits& used()const noexcept{return used_;}
     size_t live()const noexcept{return entries_.size();}
 private:
     enum class State:uint8_t {running,retained,releasing,quarantined};
-    struct Entry {Credits charged{};std::optional<DataVersion> output;const VersionLifetime* owner{};State state{};};
+    struct Entry {Credits charged{};std::optional<DataVersion> output;const VersionLifetime* owner{};Id producer{},release_task{};State state{};};
     Credits caps_,used_{};
     Id next_=1;
     std::map<Id,Entry> entries_;
-    std::optional<Id> reserve(Credits,Credits,const VersionLifetime*);
+    std::optional<Id> reserve(Credits,Credits,const VersionLifetime*,Id producer);
     Entry& get(Id);
     void erase(Id);
 };
