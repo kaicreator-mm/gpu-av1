@@ -1,0 +1,136 @@
+{
+  "R00": {
+    "number": 36,
+    "id": 6847304859,
+    "pack": "https://github.com/kaicreator-mm/gpu-av1/blob/b36d58851e6ae65053a68556e7294c8661c80bf8/docs/design/hardware-aware/hw-r5/task-packs/R00.json",
+    "blocked_by": []
+  },
+  "B01": {
+    "number": 37,
+    "id": 6847304869,
+    "pack": "https://github.com/kaicreator-mm/gpu-av1/blob/b36d58851e6ae65053a68556e7294c8661c80bf8/docs/design/hardware-aware/hw-r5/task-packs/B01.json",
+    "blocked_by": [
+      36
+    ]
+  },
+  "S01": {
+    "number": 38,
+    "id": 6847305236,
+    "pack": "https://github.com/kaicreator-mm/gpu-av1/blob/b36d58851e6ae65053a68556e7294c8661c80bf8/docs/design/hardware-aware/hw-r5/task-packs/S01.json",
+    "blocked_by": [
+      36
+    ]
+  },
+  "C01": {
+    "number": 39,
+    "id": 6847305289,
+    "pack": "https://github.com/kaicreator-mm/gpu-av1/blob/b36d58851e6ae65053a68556e7294c8661c80bf8/docs/design/hardware-aware/hw-r5/task-packs/C01.json",
+    "blocked_by": [
+      36
+    ]
+  },
+  "C02": {
+    "number": 40,
+    "id": 6847305553,
+    "pack": "https://github.com/kaicreator-mm/gpu-av1/blob/b36d58851e6ae65053a68556e7294c8661c80bf8/docs/design/hardware-aware/hw-r5/task-packs/C02.json",
+    "blocked_by": [
+      38,
+      39
+    ]
+  },
+  "R01": {
+    "number": 41,
+    "id": 6847305657,
+    "pack": "https://github.com/kaicreator-mm/gpu-av1/blob/b36d58851e6ae65053a68556e7294c8661c80bf8/docs/design/hardware-aware/hw-r5/task-packs/R01.json",
+    "blocked_by": [
+      38
+    ]
+  },
+  "R02": {
+    "number": 42,
+    "id": 6847305870,
+    "pack": "https://github.com/kaicreator-mm/gpu-av1/blob/b36d58851e6ae65053a68556e7294c8661c80bf8/docs/design/hardware-aware/hw-r5/task-packs/R02.json",
+    "blocked_by": [
+      38
+    ]
+  },
+  "S02": {
+    "number": 43,
+    "id": 6847306018,
+    "pack": "https://github.com/kaicreator-mm/gpu-av1/blob/b36d58851e6ae65053a68556e7294c8661c80bf8/docs/design/hardware-aware/hw-r5/task-packs/S02.json",
+    "blocked_by": [
+      38
+    ]
+  },
+  "X01H": {
+    "number": 44,
+    "id": 6847306139,
+    "pack": "https://github.com/kaicreator-mm/gpu-av1/blob/b36d58851e6ae65053a68556e7294c8661c80bf8/docs/design/hardware-aware/hw-r5/task-packs/X01H.json",
+    "blocked_by": [
+      40,
+      41,
+      43
+    ]
+  },
+  "X01": {
+    "number": 45,
+    "id": 6847306343,
+    "pack": "https://github.com/kaicreator-mm/gpu-av1/blob/b36d58851e6ae65053a68556e7294c8661c80bf8/docs/design/hardware-aware/hw-r5/task-packs/X01.json",
+    "blocked_by": [
+      42,
+      44
+    ]
+  },
+  "S03": {
+    "number": 46,
+    "id": 6847306484,
+    "pack": "https://github.com/kaicreator-mm/gpu-av1/blob/b36d58851e6ae65053a68556e7294c8661c80bf8/docs/design/hardware-aware/hw-r5/task-packs/S03.json",
+    "blocked_by": [
+      44
+    ]
+  },
+  "X02": {
+    "number": 47,
+    "id": 6847306633,
+    "pack": "https://github.com/kaicreator-mm/gpu-av1/blob/b36d58851e6ae65053a68556e7294c8661c80bf8/docs/design/hardware-aware/hw-r5/task-packs/X02.json",
+    "blocked_by": [
+      45
+    ]
+  },
+  "I01": {
+    "number": 48,
+    "id": 6847306778,
+    "pack": "https://github.com/kaicreator-mm/gpu-av1/blob/b36d58851e6ae65053a68556e7294c8661c80bf8/docs/design/hardware-aware/hw-r5/task-packs/I01.json",
+    "blocked_by": [
+      44
+    ]
+  },
+  "Q01": {
+    "number": 49,
+    "id": 6847306936,
+    "pack": "https://github.com/kaicreator-mm/gpu-av1/blob/b36d58851e6ae65053a68556e7294c8661c80bf8/docs/design/hardware-aware/hw-r5/task-packs/Q01.json",
+    "blocked_by": [
+      37,
+      46,
+      47
+    ]
+  },
+  "A01": {
+    "number": 50,
+    "id": 6847307154,
+    "pack": "https://github.com/kaicreator-mm/gpu-av1/blob/b36d58851e6ae65053a68556e7294c8661c80bf8/docs/design/hardware-aware/hw-r5/task-packs/A01.json",
+    "blocked_by": [
+      49
+    ]
+  },
+  "Q02": {
+    "number": 51,
+    "id": 6847307276,
+    "pack": "https://github.com/kaicreator-mm/gpu-av1/blob/b36d58851e6ae65053a68556e7294c8661c80bf8/docs/design/hardware-aware/hw-r5/task-packs/Q02.json",
+    "blocked_by": [
+      48,
+      49,
+      50
+    ]
+  }
+}
