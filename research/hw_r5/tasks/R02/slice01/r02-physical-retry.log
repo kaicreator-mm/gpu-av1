@@ -1,0 +1,19 @@
+cuda_dynamic_real: OK
+libgav1_score.so: OK
+libgav1_data.so: OK
+/home/cc/build/hw-r4-e02.pevGAw/resident.cubin: OK
+/home/cc/build/hw-r4-e02.pevGAw/pinned-native.so: OK
+/home/cc/build/hw-r4-e02.pevGAw/native44.yuv: OK
+/home/cc/build/hw-r4-e02.pevGAw/r3-ref-key.yuv: OK
+{"max_slots":1,"max_groups":8,"slots":1,"groups":8,"device_cap":8388608,"pinned_cap":262144,"scratch_cap":1048576,"device_bytes":6386176,"pinned_bytes":132608,"scratch_bound":528448,"candidate_count":1024,"selected_count":512,"batches":64,"slot_pressure":33276,"peak_reserved":1,"polls":33821,"frame_h2d":6220800,"h2d":6329344,"d2h":831488,"wall_ns":14078323,"exact":true,"context_destroyed":true,"insufficient_budget_rejected":true}
+{"max_slots":2,"max_groups":16,"slots":2,"groups":15,"device_cap":12582912,"pinned_cap":524288,"scratch_cap":4194304,"device_bytes":6840960,"pinned_bytes":497280,"scratch_bound":1981680,"candidate_count":1024,"selected_count":512,"batches":40,"slot_pressure":6769,"peak_reserved":2,"polls":14099,"frame_h2d":6220800,"h2d":6329344,"d2h":831488,"wall_ns":4949640,"exact":true,"context_destroyed":true,"insufficient_budget_rejected":true}
+{"max_slots":4,"max_groups":32,"slots":1,"groups":7,"device_cap":8388608,"pinned_cap":131072,"scratch_cap":1048576,"device_bytes":6365504,"pinned_bytes":116032,"scratch_bound":462392,"candidate_count":1024,"selected_count":512,"batches":80,"slot_pressure":39064,"peak_reserved":1,"polls":39345,"frame_h2d":6220800,"h2d":6329344,"d2h":831488,"wall_ns":16407100,"exact":true,"context_destroyed":true,"insufficient_budget_rejected":true}
+sample=1 memory_used_util=0,27 compute_apps=
+sample=2 memory_used_util=0,0 compute_apps=
+sample=3 memory_used_util=0,0 compute_apps=
+name, memory.total [MiB], memory.used [MiB], memory.free [MiB], utilization.gpu [%]
+Tesla V100-SXM2-16GB, 16384 MiB, 0 MiB, 16145 MiB, 0 %
+name, memory.total [MiB], memory.used [MiB], memory.free [MiB], utilization.gpu [%]
+Tesla V100-SXM2-16GB, 16384 MiB, 0 MiB, 16145 MiB, 0 %
+9ac6cdf633439b907c59176e0720c6a29b6e209b76d1acc06d0b71ea3a74822a  retry/selected.bin
+PHYSICAL_PASS

@@ -1,0 +1,1 @@
+Allowed paths: native/modules/backends/cuda/, native/modules/codec-av1/algorithms/cuda/, native/include/gav1/cuda_provider.hpp, native/src/cuda_provider.cpp, native/tests/cuda_frontier_real.cpp, native/tests/cuda_resident_real.cpp, research/g06i/batch/adaptive_score.cu, research/g06i/compile_ptx.py, research/hw_r5/tasks/R02/

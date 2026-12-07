@@ -1,0 +1,25 @@
+cuda_dma_real: OK
+cuda_neutral_final: OK
+cuda_resident_real: OK
+cuda_frontier_real: OK
+libgav1_score.so: OK
+libgav1_data.so: OK
+/home/cc/build/hw-r4-e02.pevGAw/resident.cubin: OK
+/home/cc/build/hw-r4-e02.pevGAw/pinned-native.so: OK
+/home/cc/build/hw-r4-e02.pevGAw/native44.yuv: OK
+/home/cc/build/hw-r4-e02.pevGAw/r3-ref-key.yuv: OK
+{"h2d_bytes":65536,"d2d_bytes":65536,"d2h_bytes":65536,"device_bytes":131072,"pinned_bytes":131072,"h2d_event_ms":0.029312,"chain_event_ms":0.051136,"actual_cross_stream_wait":true,"proofs":2,"exact":true,"terminal_credits_zero":true,"context_destroyed":true}
+{"slots":2,"groups":15,"candidates":1024,"selected":512,"proofs":80,"retired_versions":40,"pressure":2835,"terminal_credits_zero":true,"foreign_proof_rejected":true,"early_release_rejected":true,"wrong_descriptor_rejected":true,"unadmitted_launch_rejected":true,"cancel_quiesced":true,"cancel_proof_denied":true,"cancel_credits_quarantined":true,"exact":true,"h2d":6329344,"d2h":831488,"device_bytes":6840960,"pinned_bytes":497280,"scratch_bound":1981680}
+{"mode":"baseline","batches":128,"completed":128,"candidates":8192,"h2d":13795328,"d2h":13205504,"frame_h2d":0,"summary_d2h":0,"selected_d2h":0,"selected_candidates":0,"device_bytes":1060864,"pinned_bytes":1060864,"scratch_bound":4227584,"sentinel_bytes":13205504,"peak_reserved":2,"context_destroyed":true,"cleanup_errors":0}
+{"mode":"rolling","summary_batches":128,"selection_batches":128,"slot_backpressure":251,"peak_external":2,"peak_live":3,"end_only_drain":true}
+{"mode":"resident","batches":128,"completed":128,"candidates":8192,"h2d":7089152,"d2h":6651904,"frame_h2d":6220800,"summary_d2h":98304,"selected_d2h":6553600,"selected_candidates":4096,"device_bytes":7543808,"pinned_bytes":1060864,"scratch_bound":4227584,"sentinel_bytes":98304,"peak_reserved":2,"context_destroyed":true,"cleanup_errors":0}
+{"rounds":64,"candidates_per_mode":8192,"selected_per_mode":4096,"selected_fixture_bytes":102400,"exact":true}
+sample=1 memory_used_util=0,29 compute_apps=
+sample=2 memory_used_util=0,0 compute_apps=
+sample=3 memory_used_util=0,0 compute_apps=
+name, memory.total [MiB], memory.used [MiB], memory.free [MiB], utilization.gpu [%]
+Tesla V100-SXM2-16GB, 16384 MiB, 0 MiB, 16145 MiB, 0 %
+name, memory.total [MiB], memory.used [MiB], memory.free [MiB], utilization.gpu [%]
+Tesla V100-SXM2-16GB, 16384 MiB, 0 MiB, 16145 MiB, 0 %
+9ac6cdf633439b907c59176e0720c6a29b6e209b76d1acc06d0b71ea3a74822a  selected.bin
+FINAL_PHYSICAL_PASS

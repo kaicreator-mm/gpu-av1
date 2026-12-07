@@ -1,0 +1,25 @@
+[  5%] Building CXX object native/modules/contracts/CMakeFiles/hetero_contracts.dir/src/contracts.cpp.o
+[ 10%] Building CXX object native/modules/contracts/CMakeFiles/hetero_contracts.dir/src/host_profile.cpp.o
+[ 15%] Linking CXX static library libhetero_contracts.a
+[ 15%] Built target hetero_contracts
+[ 20%] Building CXX object native/CMakeFiles/gav1_data.dir/src/data.cpp.o
+[ 25%] Building CXX object native/CMakeFiles/gav1_data.dir/src/context.cpp.o
+[ 30%] Building CXX object native/CMakeFiles/gav1_data.dir/src/packet.cpp.o
+[ 35%] Building CXX object native/CMakeFiles/gav1_data.dir/src/entropy.cpp.o
+[ 40%] Building CXX object native/CMakeFiles/gav1_data.dir/src/coeff.cpp.o
+[ 45%] Building CXX object native/CMakeFiles/gav1_data.dir/src/rate.cpp.o
+[ 50%] Building CXX object native/CMakeFiles/gav1_data.dir/src/key_profile.cpp.o
+[ 55%] Linking CXX shared library libgav1_data.so
+[ 55%] Built target gav1_data
+[ 60%] Building CXX object native/modules/runtime/CMakeFiles/hetero_runtime_primitives.dir/tmp/gav1-r5-r3-foundation.kIw9Vc/R02/native/src/runtime.cpp.o
+[ 65%] Building CXX object native/modules/runtime/CMakeFiles/hetero_runtime_primitives.dir/tmp/gav1-r5-r3-foundation.kIw9Vc/R02/native/src/executor.cpp.o
+[ 70%] Building CXX object native/modules/runtime/CMakeFiles/hetero_runtime_primitives.dir/tmp/gav1-r5-r3-foundation.kIw9Vc/R02/native/src/continuous.cpp.o
+[ 75%] Building CXX object native/modules/runtime/CMakeFiles/hetero_runtime_primitives.dir/tmp/gav1-r5-r3-foundation.kIw9Vc/R02/native/src/residency.cpp.o
+[ 80%] Linking CXX static library libhetero_runtime_primitives.a
+[ 80%] Built target hetero_runtime_primitives
+[ 85%] Building CXX object native/CMakeFiles/gav1_cuda.dir/src/cuda_provider.cpp.o
+[ 90%] Linking CXX static library libgav1_cuda.a
+[ 90%] Built target gav1_cuda
+[ 95%] Building CXX object codec_adapter/CMakeFiles/gav1_resident_provider.dir/resident_provider.cpp.o
+[100%] Linking CXX static library libgav1_resident_provider.a
+[100%] Built target gav1_resident_provider

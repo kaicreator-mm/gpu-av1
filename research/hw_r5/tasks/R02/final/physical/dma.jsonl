@@ -1,0 +1,1 @@
+{"h2d_bytes":65536,"d2d_bytes":65536,"d2h_bytes":65536,"device_bytes":131072,"pinned_bytes":131072,"h2d_event_ms":0.029312,"chain_event_ms":0.051136,"actual_cross_stream_wait":true,"proofs":2,"exact":true,"terminal_credits_zero":true,"context_destroyed":true}

@@ -1,5 +1,7 @@
 #include "gav1/cuda_provider.hpp"
 #include "gav1/residency.hpp"
+#include "../modules/backends/cuda/include/hetero/cuda_budget.hpp"
+#include "../modules/backends/cuda/include/hetero/cuda_driver.hpp"
 #include <algorithm>
 #include <array>
 #include <cstring>
@@ -13,35 +15,10 @@ namespace gav1 {
 namespace {
 using V=void*;using D=uint64_t;using U=unsigned;using Z=size_t;using I=int;
 constexpr Z input_cap=16*64+32*(8+128+8192),output_cap=64*(12+4096);
-constexpr Z cap=128*1024*1024;
+
 void need(bool v,const char* why){if(!v)throw std::runtime_error(why);}
 void check(I rc,const char* why){if(rc)throw std::runtime_error(std::string(why)+"="+std::to_string(rc));}
-struct Api {
-    V lib{};
-    I(*init)(U){};I(*dev)(I*,I){};I(*attr)(I*,I,I){};
-    I(*ctx_create)(V*,U,I){};I(*ctx_destroy)(V){};I(*ctx_sync)(){};
-    I(*load)(V*,const void*){};I(*unload)(V){};I(*function)(V*,V,const char*){};I(*fn_attr)(I*,I,V){};
-    I(*alloc)(D*,Z){};I(*free)(D){};I(*pin)(V*,Z,U){};I(*unpin)(V){};
-    I(*stream_create)(V*,U){};I(*stream_destroy)(V){};I(*event_create)(V*,U){};I(*event_destroy)(V){};
-    I(*upload)(D,const void*,Z){};I(*h2d)(D,const void*,Z,V){};I(*d2h)(V,D,Z,V){};I(*memset)(D,unsigned char,Z,V){};
-    I(*launch)(V,U,U,U,U,U,U,U,V,V*,V*){};I(*record)(V,V){};I(*query)(V){};
-    template<class F> void bind(F& f,const char* n){f=reinterpret_cast<F>(dlsym(lib,n));need(f,n);}
-    Api(){
-        lib=dlopen("libcuda.so.1",RTLD_NOW|RTLD_LOCAL);need(lib,"CUDA driver absent");
-        try{
-#define B(a,b) bind(a,#b)
-            B(init,cuInit);B(dev,cuDeviceGet);B(attr,cuDeviceGetAttribute);
-            B(ctx_create,cuCtxCreate_v2);B(ctx_destroy,cuCtxDestroy_v2);B(ctx_sync,cuCtxSynchronize);
-            B(load,cuModuleLoadData);B(unload,cuModuleUnload);B(function,cuModuleGetFunction);B(fn_attr,cuFuncGetAttribute);
-            B(alloc,cuMemAlloc_v2);B(free,cuMemFree_v2);B(pin,cuMemHostAlloc);B(unpin,cuMemFreeHost);
-            B(stream_create,cuStreamCreate);B(stream_destroy,cuStreamDestroy_v2);B(event_create,cuEventCreate);B(event_destroy,cuEventDestroy_v2);
-            B(upload,cuMemcpyHtoD_v2);B(h2d,cuMemcpyHtoDAsync_v2);B(d2h,cuMemcpyDtoHAsync_v2);B(memset,cuMemsetD8Async);
-            B(launch,cuLaunchKernel);B(record,cuEventRecord);B(query,cuEventQuery);
-#undef B
-        }catch(...){dlclose(lib);throw;}
-    }
-    ~Api(){dlclose(lib);}
-};
+using Api=hetero::CudaDriver;
 void put(std::vector<uint8_t>& b,U v){for(unsigned k=0;k<4;k++)b.push_back((v>>(8*k))&255);}
 U get(const uint8_t* b){return U(b[0])|U(b[1])<<8|U(b[2])<<16|U(b[3])<<24;}
 struct Ticket{U n,offset;};
@@ -77,11 +54,14 @@ Packed pack(std::span<const gav1_score_group> groups){
 struct CudaFrontier::State {
     struct Slot {D in{},out{},aux{};V hi{},ho{},stream{},event{};bool reserved{};};
     Api a;V ctx{},module{},fn{},resident_fn{},select_fn{};D source{},reference{};U width{},height{};Z frame_bytes{};
-    std::unique_ptr<Residency> registry;Replica source_rep{},reference_rep{};uint64_t next_reader{1};std::array<Slot,2> slots{};
+    std::unique_ptr<Residency> registry;Replica source_rep{},reference_rep{};uint64_t next_reader{1};std::vector<Slot> slots;hetero::CudaLayout layout{};
     CudaFrontierStats s{};size_t reserved{};std::thread::id owner=std::this_thread::get_id();
     void owned()const{need(owner==std::this_thread::get_id(),"CUDA owner thread");}
-    State(const char* path,U w=0,U h=0,std::span<const uint8_t> src={},std::span<const uint8_t> ref={}):width(w),height(h){
+    State(const char* path,U w=0,U h=0,std::span<const uint8_t> src={},std::span<const uint8_t> ref={},CudaFrontierLimits limits={}):width(w),height(h){
         try{
+            need(limits.max_slots&&limits.max_slots<=8&&limits.max_groups&&limits.max_groups<=32&&
+                 limits.device_bytes&&limits.pinned_bytes&&limits.scratch_bytes&&
+                 limits.scratch_bytes<=limits.device_bytes,"CUDA budget shape");
             need(path&&*path,"cubin path");std::ifstream f(path,std::ios::binary|std::ios::ate);
             need(bool(f),"cubin open");auto len=f.tellg();need(len>0&&len<=32*1024*1024,"cubin bound");
             std::vector<char> cubin(size_t(len),0);f.seekg(0);f.read(cubin.data(),len);need(bool(f),"cubin read");
@@ -93,20 +73,28 @@ struct CudaFrontier::State {
             check(a.function(&fn,module,"adaptive_frontier"),"cuModuleGetFunction");
             I local=0,shared=0;check(a.fn_attr(&local,3,fn),"local bytes");check(a.fn_attr(&shared,1,fn),"shared bytes");
             need(local>=0&&shared>=0,"scratch attributes");
-            uint64_t scratch=2*64ULL*(64ULL*U(local)+U(shared));
-            need(scratch<=cap-2*(input_cap+output_cap),"aggregate scratch cap");
+            uint64_t normal_cost=64ULL*U(local)+U(shared),resident_cost=0,select_cost=0;
             if(w||h){
                 need((w==640&&h==384)||(w==1920&&h==1080),"resident geometry");
                 frame_bytes=Z(w)*h*3/2;need(src.size()==frame_bytes&&ref.size()==frame_bytes,"resident frame shape");
                 check(a.function(&resident_fn,module,"adaptive_resident_pair"),"resident function");
                 check(a.function(&select_fn,module,"adaptive_select_recon"),"selection function");
                 check(a.fn_attr(&local,3,resident_fn),"resident local");check(a.fn_attr(&shared,1,resident_fn),"resident shared");
-                need(local>=0&&shared>=0,"resident scratch");
-                scratch=std::max<uint64_t>(scratch,2*64ULL*(64ULL*U(local)+U(shared)));
+                need(local>=0&&shared>=0,"resident scratch");resident_cost=64ULL*U(local)+U(shared);
                 check(a.fn_attr(&local,3,select_fn),"select local");check(a.fn_attr(&shared,1,select_fn),"select shared");
-                need(local>=0&&shared>=0,"select scratch");
-                scratch=std::max<uint64_t>(scratch,2*32ULL*(128ULL*U(local)+U(shared)));
-                need(2*frame_bytes+2*(input_cap+output_cap+32*4096)+scratch<=cap,"resident budget");
+                need(local>=0&&shared>=0,"select scratch");select_cost=128ULL*U(local)+U(shared);
+            }
+            auto chosen=hetero::choose_cuda_layout(
+                hetero::CudaBudget{limits.device_bytes,limits.pinned_bytes,limits.scratch_bytes,limits.max_slots,limits.max_groups},
+                2*frame_bytes,[&](unsigned g){
+                    return hetero::CudaBatchCost{uint64_t(g)*(32+8+128+8192),
+                        uint64_t(g)*2*(12+4096),resident_fn?uint64_t(g)*4096:0,
+                        uint64_t(g)*std::max({2*normal_cost,2*resident_cost,select_cost})};
+                });
+            need(chosen.has_value(),"CUDA admitted budget cannot fit one slot");
+            layout=*chosen;slots.resize(layout.slots);
+            s.admitted_slots=layout.slots;s.admitted_groups=layout.groups;
+            if(resident_fn){
                 registry=std::make_unique<Residency>(2,std::array<Z,3>{0,0,2*frame_bytes});
                 check(a.alloc(&source,frame_bytes),"source allocation");check(a.alloc(&reference,frame_bytes),"reference allocation");
                 source_rep=registry->reserve({1,1,1,1},Location::device,frame_bytes,source);
@@ -117,15 +105,14 @@ struct CudaFrontier::State {
                 check(a.ctx_sync(),"frame upload completion");
                 registry->publish(source_rep,1);registry->publish(reference_rep,2);s.h2d+=s.frame_h2d;
             }
-            s.scratch_bound=scratch;
+            s.scratch_bound=layout.scratch;
             for(auto& x:slots){
-                check(a.alloc(&x.in,input_cap),"cuMemAlloc input");check(a.alloc(&x.out,output_cap),"cuMemAlloc output");
-                if(resident_fn)check(a.alloc(&x.aux,32*4096),"resident aux");
-                check(a.pin(&x.hi,input_cap,0),"cuMemHostAlloc input");check(a.pin(&x.ho,output_cap,0),"cuMemHostAlloc output");
+                check(a.alloc(&x.in,layout.per_slot.input),"cuMemAlloc input");check(a.alloc(&x.out,layout.per_slot.output),"cuMemAlloc output");
+                if(resident_fn)check(a.alloc(&x.aux,layout.per_slot.aux),"resident aux");
+                check(a.pin(&x.hi,layout.per_slot.input,0),"cuMemHostAlloc input");check(a.pin(&x.ho,layout.per_slot.output,0),"cuMemHostAlloc output");
                 check(a.stream_create(&x.stream,1),"cuStreamCreate");check(a.event_create(&x.event,2),"cuEventCreate");
             }
-            s.device_bytes=s.pinned_bytes=2*(input_cap+output_cap);
-            if(resident_fn)s.device_bytes+=2*frame_bytes+2*32*4096;
+            s.device_bytes=layout.device;s.pinned_bytes=layout.pinned;
         }catch(...){s.poisoned=true;cleanup();throw;}
     }
     ~State(){cleanup();}
@@ -173,14 +160,14 @@ struct CudaFrontier::State {
             if(p->slots[slot].reserved){p->slots[slot].reserved=false;--p->reserved;}
         }
         void build(std::span<const ResidentGroup> g){
-            need(!g.empty()&&g.size()<=32,"resident groups");
+            need(!g.empty()&&g.size()<=p->layout.groups,"resident groups");
             U count=0;for(auto& x:g){need(x.count>=1&&x.count<=2,"resident count");count+=x.count;}
             std::vector<uint8_t> payload;U recon_offset=0;
             for(U i=0;i<g.size();i++){
                 auto& x=g[i];U n=x.coeff[0].tx_size;
                 need(x.plane<3&&x.qindex==208&&(n==16||n==32||n==64),"resident group shape");
                 U pw=p->width/(x.plane?2:1),ph=p->height/(x.plane?2:1);
-                need(x.src_x<=pw-n&&x.ref_x<=pw-n&&x.src_y<=ph-n&&x.ref_y<=ph-n,"resident crop");
+                need(n<=pw&&n<=ph&&x.src_x<=pw-n&&x.ref_x<=pw-n&&x.src_y<=ph-n&&x.ref_y<=ph-n,"resident crop");
                 U base=x.plane==0?0:x.plane==1?p->width*p->height:p->width*p->height*5/4;
                 U off=32*count+payload.size(),first=records.size();
                 put(payload,n);put(payload,x.qindex);
@@ -193,7 +180,7 @@ struct CudaFrontier::State {
                 }
                 ranges.emplace_back(first,x.count);
             }
-            wire.insert(wire.end(),payload.begin(),payload.end());need(wire.size()<=input_cap&&recon_offset<=output_cap,"resident wire cap");
+            wire.insert(wire.end(),payload.begin(),payload.end());need(wire.size()<=p->layout.per_slot.input&&recon_offset<=p->layout.per_slot.output,"resident wire cap");
         }
         void start()override{
             p->owned();need(!started&&!released&&!p->s.poisoned&&!p->s.closed,"resident start");started=true;
@@ -336,6 +323,9 @@ struct CudaFrontier::State {
 CudaFrontier::CudaFrontier(const char* path):state_(std::make_shared<State>(path)){}
 CudaFrontier::CudaFrontier(const char* path,U w,U h,std::span<const uint8_t> src,std::span<const uint8_t> ref):
     state_(std::make_shared<State>(path,w,h,src,ref)){}
+CudaFrontier::CudaFrontier(const char* path,CudaFrontierLimits l):state_(std::make_shared<State>(path,0,0,std::span<const uint8_t>{},std::span<const uint8_t>{},l)){}
+CudaFrontier::CudaFrontier(const char* path,U w,U h,std::span<const uint8_t> src,std::span<const uint8_t> ref,CudaFrontierLimits l):
+    state_(std::make_shared<State>(path,w,h,src,ref,l)){}
 CudaFrontier::~CudaFrontier()=default;
 std::shared_ptr<ResidentBatch> CudaFrontier::reserve_resident(std::span<const ResidentGroup> g){
     auto& p=*state_;p.owned();need(!p.s.poisoned&&!p.s.closed&&p.resident_fn,"resident provider state");
@@ -347,7 +337,9 @@ std::shared_ptr<ResidentBatch> CudaFrontier::reserve_resident(std::span<const Re
 FrontierBatch CudaFrontier::reserve(std::span<const gav1_score_group> g){
     auto& p=*state_;p.owned();need(!p.s.poisoned&&!p.s.closed,"provider state");
     if(p.reserved==p.slots.size())return {};
+    need(g.size()<=p.layout.groups,"admitted batch groups");
     auto wire=pack(g);
+    need(wire.input.size()<=p.layout.per_slot.input&&wire.output<=p.layout.per_slot.output,"admitted wire capacity");
     auto i=size_t(std::find_if(p.slots.begin(),p.slots.end(),[](auto& x){return !x.reserved;})-p.slots.begin());
     auto r=std::make_shared<std::vector<gav1_score_result>>();
     FrontierBatch b{{},r,wire.input.size(),wire.output};
@@ -356,4 +348,11 @@ FrontierBatch CudaFrontier::reserve(std::span<const gav1_score_group> g){
 }
 CudaFrontierStats CudaFrontier::stats()const{state_->owned();return state_->s;}
 void CudaFrontier::close(){auto& p=*state_;p.owned();need(!p.reserved,"live CUDA reservations");if(p.registry&&!p.s.poisoned){p.registry->retire(p.source_rep);p.registry->retire(p.reference_rep);need(!p.registry->live(),"resident registry retirement");}p.cleanup();need(p.s.context_destroyed&&!p.s.cleanup_errors&&!p.s.quarantined&&!p.s.poisoned,"CUDA cleanup/poison");}
+bool CudaFrontier::abort()noexcept{
+    auto& p=*state_;
+    try{p.owned();p.s.poisoned=true;p.cleanup();
+        return p.s.context_destroyed&&!p.s.cleanup_errors&&!p.s.quarantined;
+    }catch(...){return false;}
+}
+
 }
