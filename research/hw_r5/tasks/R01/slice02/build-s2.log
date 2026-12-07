@@ -1,0 +1,33 @@
+[ 30%] Built target hetero_contracts
+[ 50%] Built target hetero_cpu_provider
+[ 60%] Building CXX object modules/runtime/CMakeFiles/hetero_cpu_runtime.dir/src/host_pool.cpp.o
+[ 70%] Linking CXX static library libhetero_cpu_runtime.a
+[ 80%] Built target hetero_cpu_runtime
+[ 90%] Building CXX object modules/runtime/CMakeFiles/hetero_cpu_retained_contract.dir/__/__/tests/runtime/cpu_retained_contract.cpp.o
+[100%] Linking CXX executable hetero_cpu_retained_contract
+[100%] Built target hetero_cpu_retained_contract
+[ 15%] Built target hetero_contracts
+[ 55%] Built target gav1_data
+[ 65%] Built target hetero_cpu_provider
+[ 80%] Built target hetero_cpu_runtime
+[ 85%] Building CXX object modules/runtime/av1_cpu/CMakeFiles/gav1_cpu_score_adapter.dir/src/cpu_score_adapter.cpp.o
+/tmp/gav1-r5-r01.Nz1cEC/repo/native/modules/codec-av1/algorithms/cpu/src/cpu_score_adapter.cpp: In constructor ‘gav1::CpuScoreAdapter::CpuScoreAdapter(const char*, std::span<gav1::CpuScoreWork* const>)’:
+/tmp/gav1-r5-r01.Nz1cEC/repo/native/modules/codec-av1/algorithms/cpu/src/cpu_score_adapter.cpp:12:5: warning: this ‘for’ clause does not guard... [-Wmisleading-indentation]
+   12 |     for(auto* x:work_)need(x,"null score slot");load(path);
+      |     ^~~
+/tmp/gav1-r5-r01.Nz1cEC/repo/native/modules/codec-av1/algorithms/cpu/src/cpu_score_adapter.cpp:12:49: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘for’
+   12 |     for(auto* x:work_)need(x,"null score slot");load(path);
+      |                                                 ^~~~
+[ 90%] Linking CXX static library libgav1_cpu_score_adapter.a
+[ 90%] Built target gav1_cpu_score_adapter
+[ 95%] Building CXX object modules/runtime/CMakeFiles/hetero_cpu_retained_real.dir/__/__/tests/runtime/cpu_retained_real.cpp.o
+[100%] Linking CXX executable hetero_cpu_retained_real
+[100%] Built target hetero_cpu_retained_real
+[ 15%] Built target hetero_contracts
+[ 55%] Built target gav1_data
+[ 65%] Built target hetero_cpu_provider
+[ 80%] Built target hetero_cpu_runtime
+[ 90%] Built target gav1_cpu_score_adapter
+[ 95%] Building CXX object modules/runtime/CMakeFiles/hetero_cpu_runtime_real.dir/__/__/tests/runtime/cpu_runtime_real.cpp.o
+[100%] Linking CXX executable hetero_cpu_runtime_real
+[100%] Built target hetero_cpu_runtime_real

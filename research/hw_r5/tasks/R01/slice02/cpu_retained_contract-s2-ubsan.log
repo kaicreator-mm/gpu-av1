@@ -1,0 +1,2 @@
+actual release fault, quiescence, quarantined lease and post-teardown reuse PASS
+two admitted logical lanes: retained release progressed while ordinary head blocked PASS

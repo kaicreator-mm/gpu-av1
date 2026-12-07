@@ -1,0 +1,1 @@
+{"workers":1,"physical":1,"logical":2,"groups":36,"candidates":72,"gathers":36,"provider_events":72,"credit_pressure":35,"pool_pressure":69,"peak_pool":2,"pool_bytes":41344,"peak_live":2,"selected_bytes":73728,"all_reference_exact":true,"zero_credits":true,"zero_pool_leases":true,"swap_quiet":true}
