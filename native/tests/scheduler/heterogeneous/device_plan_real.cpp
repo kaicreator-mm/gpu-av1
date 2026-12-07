@@ -14,12 +14,22 @@
 #include <string>
 #include <thread>
 #include <utility>
+#include <sys/resource.h>
 namespace {
 using namespace hetero;
 using Clock=std::chrono::steady_clock;
 void need(bool b,const char* m){if(!b)throw std::logic_error(m);}
 void check(int rc,const char* m){if(rc)throw std::runtime_error(std::string(m)+":"+std::to_string(rc));}
 constexpr size_t n=131072,bytes=n*4,groups=12,stages=4;
+// Separate actual process budget from planned replica allocation. The
+// earlier 128 MiB diagnostic exceeded its whole-process RSS envelope.
+// This is a conservative, explicit calibration reservation, not a
+// change to the product resource policy.
+constexpr uint64_t host_limit=256ULL*1024*1024,control_bytes=192ULL*1024*1024;
+uint64_t rss(){
+    rusage usage{};need(getrusage(RUSAGE_SELF,&usage)==0,"RSS observation");
+    return uint64_t(usage.ru_maxrss)*1024;
+}
 constexpr char ptx[]=R"ptx(
 .version 6.0
 .target sm_70
@@ -243,8 +253,8 @@ int main(int argc,char** argv){try{
     auto lanes=std::stoul(argv[2]);need(lanes==1||lanes==2,"lanes");
     bool gpu=mode!="cpu";
     auto before=discover_host(1);HostPolicy h{};h.reserve_bytes=256*1024*1024;h.ceilings[Resource::cpu_lanes]=1;
-    h.ceilings[Resource::host_bytes]=128*1024*1024;h.ceilings[Resource::task_slots]=8;h.ceilings[Resource::event_slots]=8;
-    auto profile=admit_host(before,h);need(profile.cpu_ids.size()==1&&profile.admitted[Resource::host_bytes]>=96*1024*1024,"host capacity");
+    h.ceilings[Resource::host_bytes]=host_limit;h.ceilings[Resource::task_slots]=8;h.ceilings[Resource::event_slots]=8;
+    auto profile=admit_host(before,h);need(profile.cpu_ids.size()==1&&profile.admitted[Resource::host_bytes]>=control_bytes+48*1024*1024,"host capacity");
     profile.gpu_admitted=gpu;
     profile.admitted[Resource::device_bytes]=gpu?32*1024*1024:0;
     profile.admitted[Resource::pinned_bytes]=gpu?48*1024*1024:0;
@@ -272,21 +282,24 @@ int main(int argc,char** argv){try{
     PlanRequest req{profile,1,std::span(dev).first(gpu?3:1),std::span(storage).first(gpu?2:1),data,gpu?std::span<const PlanLink>(links):std::span<const PlanLink>{},tasks,{}};
     Backend backend(gpu,mode=="fault");
     if(mode=="fault"){
-        bool failed=false;try{execute_device_plan(req,32*1024*1024,backend,false);}catch(const std::logic_error&){failed=true;}
+        bool failed=false;try{execute_device_plan(req,control_bytes,backend,false);}catch(const std::logic_error&){failed=true;}
         need(failed&&backend.gpu_ops&&backend.destroyed&&!backend.commits,"actual launch fault quiescence");
-        std::cout<<"{\"mode\":\"fault\",\"actual_gpu_launch\":true,\"dependent_commit_denied\":true,\"context_destroyed\":true}\n";
+        need(rss()<=profile.admitted[Resource::host_bytes],"process RSS over admitted envelope");
+        std::cout<<"{\"mode\":\"fault\",\"actual_gpu_launch\":true,\"dependent_commit_denied\":true,\"context_destroyed\":true,\"peak_rss_bytes\":"<<rss()<<",\"host_limit_bytes\":"<<profile.admitted[Resource::host_bytes]<<"}\n";
         return 0;
     }
-    auto s=execute_device_plan(req,32*1024*1024,backend,mode=="serial");
+    auto s=execute_device_plan(req,control_bytes,backend,mode=="serial");
     need(s.computes==groups*stages&&s.commits==groups&&s.proofs==s.computes+s.commits+s.transfers&&s.terminal==Credits{}&&backend.retired==s.retired,"graph counts");
     need(backend.commits==groups,"commits");
     for(size_t g=0;g<groups;g++){uint64_t want=1469598103934665603ULL;for(size_t j=0;j<n;j++)want=(want^oracle(input(g,j)))*1099511628211ULL;need(backend.digests[g]==want,"independent oracle");}
     need(s.h2d==backend.h2d&&s.d2h==backend.d2h&&swap_quiet(before,discover_host(2)),"actual DMA counts");
     if(gpu)need(backend.gpu_ops==2*groups&&backend.gpu_stage_resident_reads==groups&&s.transfers==2*groups&&s.h2d==groups*bytes&&s.d2h==groups*bytes&&backend.destroyed,"resident chain route");
+    need(rss()<=profile.admitted[Resource::host_bytes],"process RSS over admitted envelope");
     std::cout<<"{\"mode\":\""<<mode<<"\",\"lanes\":"<<lanes<<",\"groups\":"<<groups<<",\"compute\":"<<s.computes<<",\"gpu_compute\":"<<backend.gpu_ops
         <<",\"transfers\":"<<s.transfers<<",\"commits\":"<<s.commits<<",\"proofs\":"<<s.proofs<<",\"retired\":"<<s.retired
         <<",\"reader_releases\":"<<s.reader_releases<<",\"resident_gpu_reads\":"<<backend.gpu_stage_resident_reads<<",\"h2d\":"<<s.h2d<<",\"d2h\":"<<s.d2h
         <<",\"host_resident\":"<<s.resident[Resource::host_bytes]<<",\"pinned_resident\":"<<s.resident[Resource::pinned_bytes]<<",\"device_resident\":"<<s.resident[Resource::device_bytes]
+        <<",\"peak_rss_bytes\":"<<rss()<<",\"host_limit_bytes\":"<<profile.admitted[Resource::host_bytes]<<",\"control_reservation_bytes\":"<<control_bytes
         <<",\"peak_active\":"<<s.peak_active<<",\"denials\":"<<s.denials<<",\"planning_ns\":"<<s.planning_ns<<",\"setup_ns\":"<<s.setup_ns<<",\"dispatch_ns\":"<<s.dispatch_ns<<",\"wait_ns\":"<<s.wait_ns<<",\"wall_ns\":"<<s.wall_ns
         <<",\"anchor_bracket_ns\":"<<backend.origin_uncertainty_ns<<",\"estimated_cpu_gpu_overlap_ns\":"<<backend.overlap('G')<<",\"estimated_cpu_dma_overlap_ns\":"<<backend.overlap('T')
         <<",\"exact\":true,\"terminal_credits_zero\":true,\"swap_quiet\":true,\"context_destroyed\":"<<(backend.destroyed?"true":"false")<<"}\n";
