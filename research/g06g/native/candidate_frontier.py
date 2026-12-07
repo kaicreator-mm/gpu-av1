@@ -71,7 +71,7 @@ def validate_wave(requests,scan_for,validate):
             validate(v,r.size);need(any(v[i] for i in scan[1:]),"frontier AC only")
     return count
 
-def pack_validated(requests,scan_for,count):
+def pack_validated(requests,scan_for,count,max_input=MAX_INPUT,max_output=MAX_OUTPUT):
     header=bytearray();payload=bytearray();tickets=[];out_offset=0
     for r in requests:
         scan=scan_for(r.size)
@@ -83,7 +83,7 @@ def pack_validated(requests,scan_for,count):
             tickets.append(Ticket(r,local,out_offset))
             out_offset+=12+r.size*r.size
     raw=bytes(header+payload)
-    need(len(raw)<=MAX_INPUT and out_offset<=MAX_OUTPUT,"frontier buffer bound")
+    need(len(raw)<=max_input and out_offset<=max_output,"frontier buffer bound")
     return raw,out_offset,tuple(tickets)
 
 

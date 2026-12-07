@@ -33,9 +33,9 @@ def native_adaptive_policy(geometry,env):
         need(allowed in (("0",)*len(flags), ("1","0","0")+("0",)*(len(flags)-3), ("1","0","1")+("0",)*(len(flags)-3), ("1","0","1","0","1")+("0",)*(len(flags)-5)),"native adaptive requires baseline CUDA compact/event or explicit root/child waves")
 
 class AdaptiveGPU:
-    def __init__(self,cubin,native):
+    def __init__(self,cubin,native,wide_fixed=False):
         native_adaptive_policy(native.geometry,os.environ)
-        self.native=native;self.d=None;self.failed=False;self.closed=False;self.transaction=None;self.wave=None;self.source_frame=None;self.filters=None;self.partition_motion_gpu=None;self.epoch=FrameEpoch(native.geometry[0]*native.geometry[1]*3//2,native.max_frames)
+        self.wide_fixed=wide_fixed;self.native=native;self.d=None;self.failed=False;self.closed=False;self.transaction=None;self.wave=None;self.source_frame=None;self.filters=None;self.partition_motion_gpu=None;self.epoch=FrameEpoch(native.geometry[0]*native.geometry[1]*3//2,native.max_frames)
         self.metrics=dict(batches=0,ac=0,dc=0,upload_bytes=0,download_bytes=0,
                           wall_ms=0.0,compact_batches=0,compact_ac=0,serial_batches=0,by_size={16:0,32:0,64:0})
         try:
@@ -62,6 +62,13 @@ class AdaptiveGPU:
                 self.alloc_sizes=tuple(max(a,b) for a,b in zip(SIZES,(MAX_INPUT,MAX_OUTPUT)))
                 d.guard_scratch(self.scratch,sum(self.alloc_sizes))
                 self.metrics.update(frontier_batches=0,frontier_groups=0,frontier_ac=0,frontier_saved_launches=0)
+            if wide_fixed:
+                from wide_frontier import WIDE
+                need(self.mixed_enabled and self.child_waves_enabled and native.geometry==(1920,1088),"wide fixed profile")
+                self.scratch=max(self.scratch,d.scratch_bound(self.frontier_kernel,WIDE.layout.candidates,WIDE.block))
+                self.alloc_sizes=tuple(max(a,b) for a,b in zip(self.alloc_sizes,(WIDE.layout.max_input,WIDE.layout.max_output)))
+                d.guard_scratch(self.scratch,sum(self.alloc_sizes))
+                self.metrics.update(wide_batches=0,wide_groups=0,wide_ac=0,wide_max_grid=0)
             # Fake drivers must explicitly provide an emulated profile;
             # missing physical attributes are not a hardware discovery.
             self.device_profile=getattr(d,"hardware_profile",None)
@@ -370,7 +377,7 @@ class AdaptiveGPU:
         token=self.submit_score_wave(requests)
         return tuple(self.consume_score_wave(token,r) for r in requests)
 
-    def _score_frontier(self,requests,packed,resident=False):
+    def _score_frontier(self,requests,packed,resident=False,wide=False):
         need(self.mixed_enabled and not self.closed and not self.failed,"frontier unavailable")
         try:
             need(all(r.qindex==self.qindex and r.ordinal<self.native.max_frames*self.native.blocks_per_frame for r in requests),"frontier quantizer/ordinal")
@@ -380,12 +387,16 @@ class AdaptiveGPU:
             raw,length,tickets=packed
             first=tuple(t.request for t in tickets if t.local==0)
             need(len(first)==len(requests) and all(a is b for a,b in zip(first,requests)),"prepared frontier identity")
-            if len(requests)==1 and not resident:
+            if len(requests)==1 and not resident and not wide:
                 r=requests[0]
                 return (self.score_candidates(r.size,r.src,r.pred,list(r.vectors),r.ordinal),)
             d=self.d;t=time.perf_counter();count=len(tickets)
             if measured:self.stage_ns["validate_pack"]+=time.perf_counter_ns()-stamp
-            variant=RESIDENT if resident else FRONTIER
+            if wide:
+                from wide_frontier import WIDE
+                need(self.wide_fixed and not resident and self.source_frame is None and not self.small_kernels,"wide fixed profile")
+                variant=WIDE
+            else:variant=RESIDENT if resident else FRONTIER
             kernel=self.resident_kernel if resident else self.frontier_kernel
             sizes=[ticket.request.size for ticket in tickets]
             variant,kernel=self._score_variant(variant,kernel,sizes)
@@ -423,6 +434,9 @@ class AdaptiveGPU:
             m=self.metrics;m["batches"]+=1;m["ac"]+=count;m["compact_batches"]+=1;m["compact_ac"]+=count
             self._count_small(variant,sizes)
             if resident:self.source_frame.completed(requests)
+            if wide:
+                m["wide_batches"]+=1;m["wide_groups"]+=len(requests);m["wide_ac"]+=count
+                m["wide_max_grid"]=max(m["wide_max_grid"],count)
             m["frontier_batches"]+=1;m["frontier_groups"]+=len(requests);m["frontier_ac"]+=count;m["frontier_saved_launches"]+=len(requests)-1
             m["upload_bytes"]+=len(raw);m["download_bytes"]+=length;m["wall_ms"]+=(time.perf_counter()-t)*1000
             return tuple(out)
