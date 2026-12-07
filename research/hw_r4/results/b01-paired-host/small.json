@@ -1,0 +1,364 @@
+{
+  "affinity": [
+    0,
+    1
+  ],
+  "correlated_activity": null,
+  "cpu": 0,
+  "dual_decoder_reused": true,
+  "exact_reference": true,
+  "geometry": [
+    640,
+    384
+  ],
+  "inputs": {
+    "exe": "5bfc9d4eae60784f549d41c274e6b21438a2392c2116dfcb88bb4f632ab51755",
+    "input": "b422499a5225796bcc20cc092c9c6fd1b9b71e52c5c79cbe62dcd068d5488b96",
+    "native": "3894789a975f48ff914d85ab224814a969fe97ee08d03e0e45373d7c7605cafe",
+    "reference": "349aadef71dbce7b8b07f642549a150cad7709c03c41235f7b14b1789f226ec3"
+  },
+  "order": [
+    "serial",
+    "continuous",
+    "continuous",
+    "serial",
+    "serial",
+    "continuous",
+    "continuous",
+    "serial"
+  ],
+  "physical_gpu": false,
+  "physical_transfer_bytes": null,
+  "runs": [
+    {
+      "artifacts": {
+        "ivf": "5cf054a486dad6e4ed4ff273f3374c641ccab4b6a2b19bfd657146347c859d52",
+        "ledger": "0b5742cb0ab9d9e84a8594351945f84ab616e17b8b2d0522b78fa2f51dea1735",
+        "proposals": "867995d10f2823501ef3637bab127b04438dd9bfa74a4ba819242cea1a1318ef",
+        "tile": "bbe002d7a1525cbadd496022c0b8251255c81a9b4aca82f4aa62eb25ad3e9eb9",
+        "yuv": "78a9a1e8f381097386e7a7b4e6269c23d5d9458dc4f057a309dd1c2088fe8c05"
+      },
+      "load_after": [
+        1.77783203125,
+        1.62548828125,
+        1.21337890625
+      ],
+      "load_before": [
+        1.77783203125,
+        1.62548828125,
+        1.21337890625
+      ],
+      "mode": "serial",
+      "stats": {
+        "ac": 4296,
+        "candidates": 8394,
+        "conditional": 828,
+        "peak_payload": 110360,
+        "prepared": 2100,
+        "registered_bytes": 0,
+        "reused": 33,
+        "runtime_bytes": 0,
+        "runtime_jobs": 0,
+        "runtime_peak": 0,
+        "sb": 60,
+        "wall_ns": 1018968656
+      },
+      "system_seconds": 0.022962,
+      "user_seconds": 0.47821199999999997,
+      "wall_ns": 1042292921
+    },
+    {
+      "artifacts": {
+        "ivf": "5cf054a486dad6e4ed4ff273f3374c641ccab4b6a2b19bfd657146347c859d52",
+        "ledger": "0b5742cb0ab9d9e84a8594351945f84ab616e17b8b2d0522b78fa2f51dea1735",
+        "proposals": "867995d10f2823501ef3637bab127b04438dd9bfa74a4ba819242cea1a1318ef",
+        "tile": "bbe002d7a1525cbadd496022c0b8251255c81a9b4aca82f4aa62eb25ad3e9eb9",
+        "yuv": "78a9a1e8f381097386e7a7b4e6269c23d5d9458dc4f057a309dd1c2088fe8c05"
+      },
+      "load_after": [
+        1.8759765625,
+        1.6484375,
+        1.22314453125
+      ],
+      "load_before": [
+        1.77783203125,
+        1.62548828125,
+        1.21337890625
+      ],
+      "mode": "continuous",
+      "stats": {
+        "ac": 4296,
+        "candidates": 8394,
+        "conditional": 828,
+        "peak_payload": 110360,
+        "prepared": 2100,
+        "registered_bytes": 737280,
+        "reused": 33,
+        "runtime_bytes": 2097152,
+        "runtime_jobs": 60,
+        "runtime_peak": 4,
+        "sb": 60,
+        "wall_ns": 1129490413
+      },
+      "system_seconds": 0.022261,
+      "user_seconds": 0.5676709999999999,
+      "wall_ns": 1149572801
+    },
+    {
+      "artifacts": {
+        "ivf": "5cf054a486dad6e4ed4ff273f3374c641ccab4b6a2b19bfd657146347c859d52",
+        "ledger": "0b5742cb0ab9d9e84a8594351945f84ab616e17b8b2d0522b78fa2f51dea1735",
+        "proposals": "867995d10f2823501ef3637bab127b04438dd9bfa74a4ba819242cea1a1318ef",
+        "tile": "bbe002d7a1525cbadd496022c0b8251255c81a9b4aca82f4aa62eb25ad3e9eb9",
+        "yuv": "78a9a1e8f381097386e7a7b4e6269c23d5d9458dc4f057a309dd1c2088fe8c05"
+      },
+      "load_after": [
+        1.8759765625,
+        1.6484375,
+        1.22314453125
+      ],
+      "load_before": [
+        1.8759765625,
+        1.6484375,
+        1.22314453125
+      ],
+      "mode": "continuous",
+      "stats": {
+        "ac": 4296,
+        "candidates": 8394,
+        "conditional": 828,
+        "peak_payload": 110360,
+        "prepared": 2100,
+        "registered_bytes": 737280,
+        "reused": 33,
+        "runtime_bytes": 2097152,
+        "runtime_jobs": 60,
+        "runtime_peak": 4,
+        "sb": 60,
+        "wall_ns": 1366025196
+      },
+      "system_seconds": 0.015109999999999998,
+      "user_seconds": 0.6003590000000001,
+      "wall_ns": 1388469421
+    },
+    {
+      "artifacts": {
+        "ivf": "5cf054a486dad6e4ed4ff273f3374c641ccab4b6a2b19bfd657146347c859d52",
+        "ledger": "0b5742cb0ab9d9e84a8594351945f84ab616e17b8b2d0522b78fa2f51dea1735",
+        "proposals": "867995d10f2823501ef3637bab127b04438dd9bfa74a4ba819242cea1a1318ef",
+        "tile": "bbe002d7a1525cbadd496022c0b8251255c81a9b4aca82f4aa62eb25ad3e9eb9",
+        "yuv": "78a9a1e8f381097386e7a7b4e6269c23d5d9458dc4f057a309dd1c2088fe8c05"
+      },
+      "load_after": [
+        1.8759765625,
+        1.6484375,
+        1.22314453125
+      ],
+      "load_before": [
+        1.8759765625,
+        1.6484375,
+        1.22314453125
+      ],
+      "mode": "serial",
+      "stats": {
+        "ac": 4296,
+        "candidates": 8394,
+        "conditional": 828,
+        "peak_payload": 110360,
+        "prepared": 2100,
+        "registered_bytes": 0,
+        "reused": 33,
+        "runtime_bytes": 0,
+        "runtime_jobs": 0,
+        "runtime_peak": 0,
+        "sb": 60,
+        "wall_ns": 1477675201
+      },
+      "system_seconds": 0.019006999999999996,
+      "user_seconds": 0.48218000000000005,
+      "wall_ns": 1506317275
+    },
+    {
+      "artifacts": {
+        "ivf": "5cf054a486dad6e4ed4ff273f3374c641ccab4b6a2b19bfd657146347c859d52",
+        "ledger": "0b5742cb0ab9d9e84a8594351945f84ab616e17b8b2d0522b78fa2f51dea1735",
+        "proposals": "867995d10f2823501ef3637bab127b04438dd9bfa74a4ba819242cea1a1318ef",
+        "tile": "bbe002d7a1525cbadd496022c0b8251255c81a9b4aca82f4aa62eb25ad3e9eb9",
+        "yuv": "78a9a1e8f381097386e7a7b4e6269c23d5d9458dc4f057a309dd1c2088fe8c05"
+      },
+      "load_after": [
+        2.04638671875,
+        1.6875,
+        1.23828125
+      ],
+      "load_before": [
+        1.8759765625,
+        1.6484375,
+        1.22314453125
+      ],
+      "mode": "serial",
+      "stats": {
+        "ac": 4296,
+        "candidates": 8394,
+        "conditional": 828,
+        "peak_payload": 110360,
+        "prepared": 2100,
+        "registered_bytes": 0,
+        "reused": 33,
+        "runtime_bytes": 0,
+        "runtime_jobs": 0,
+        "runtime_peak": 0,
+        "sb": 60,
+        "wall_ns": 1631528607
+      },
+      "system_seconds": 0.024067000000000005,
+      "user_seconds": 0.5234519999999998,
+      "wall_ns": 1672678996
+    },
+    {
+      "artifacts": {
+        "ivf": "5cf054a486dad6e4ed4ff273f3374c641ccab4b6a2b19bfd657146347c859d52",
+        "ledger": "0b5742cb0ab9d9e84a8594351945f84ab616e17b8b2d0522b78fa2f51dea1735",
+        "proposals": "867995d10f2823501ef3637bab127b04438dd9bfa74a4ba819242cea1a1318ef",
+        "tile": "bbe002d7a1525cbadd496022c0b8251255c81a9b4aca82f4aa62eb25ad3e9eb9",
+        "yuv": "78a9a1e8f381097386e7a7b4e6269c23d5d9458dc4f057a309dd1c2088fe8c05"
+      },
+      "load_after": [
+        2.04638671875,
+        1.6875,
+        1.23828125
+      ],
+      "load_before": [
+        2.04638671875,
+        1.6875,
+        1.23828125
+      ],
+      "mode": "continuous",
+      "stats": {
+        "ac": 4296,
+        "candidates": 8394,
+        "conditional": 828,
+        "peak_payload": 110360,
+        "prepared": 2100,
+        "registered_bytes": 737280,
+        "reused": 33,
+        "runtime_bytes": 2097152,
+        "runtime_jobs": 60,
+        "runtime_peak": 4,
+        "sb": 60,
+        "wall_ns": 1604474671
+      },
+      "system_seconds": 0.01890299999999999,
+      "user_seconds": 0.5372400000000002,
+      "wall_ns": 1639649592
+    },
+    {
+      "artifacts": {
+        "ivf": "5cf054a486dad6e4ed4ff273f3374c641ccab4b6a2b19bfd657146347c859d52",
+        "ledger": "0b5742cb0ab9d9e84a8594351945f84ab616e17b8b2d0522b78fa2f51dea1735",
+        "proposals": "867995d10f2823501ef3637bab127b04438dd9bfa74a4ba819242cea1a1318ef",
+        "tile": "bbe002d7a1525cbadd496022c0b8251255c81a9b4aca82f4aa62eb25ad3e9eb9",
+        "yuv": "78a9a1e8f381097386e7a7b4e6269c23d5d9458dc4f057a309dd1c2088fe8c05"
+      },
+      "load_after": [
+        2.04638671875,
+        1.6875,
+        1.23828125
+      ],
+      "load_before": [
+        2.04638671875,
+        1.6875,
+        1.23828125
+      ],
+      "mode": "continuous",
+      "stats": {
+        "ac": 4296,
+        "candidates": 8394,
+        "conditional": 828,
+        "peak_payload": 110360,
+        "prepared": 2100,
+        "registered_bytes": 737280,
+        "reused": 33,
+        "runtime_bytes": 2097152,
+        "runtime_jobs": 60,
+        "runtime_peak": 4,
+        "sb": 60,
+        "wall_ns": 1610664410
+      },
+      "system_seconds": 0.018932000000000018,
+      "user_seconds": 0.5281120000000001,
+      "wall_ns": 1640476067
+    },
+    {
+      "artifacts": {
+        "ivf": "5cf054a486dad6e4ed4ff273f3374c641ccab4b6a2b19bfd657146347c859d52",
+        "ledger": "0b5742cb0ab9d9e84a8594351945f84ab616e17b8b2d0522b78fa2f51dea1735",
+        "proposals": "867995d10f2823501ef3637bab127b04438dd9bfa74a4ba819242cea1a1318ef",
+        "tile": "bbe002d7a1525cbadd496022c0b8251255c81a9b4aca82f4aa62eb25ad3e9eb9",
+        "yuv": "78a9a1e8f381097386e7a7b4e6269c23d5d9458dc4f057a309dd1c2088fe8c05"
+      },
+      "load_after": [
+        2.203125,
+        1.72607421875,
+        1.25341796875
+      ],
+      "load_before": [
+        2.04638671875,
+        1.6875,
+        1.23828125
+      ],
+      "mode": "serial",
+      "stats": {
+        "ac": 4296,
+        "candidates": 8394,
+        "conditional": 828,
+        "peak_payload": 110360,
+        "prepared": 2100,
+        "registered_bytes": 0,
+        "reused": 33,
+        "runtime_bytes": 0,
+        "runtime_jobs": 0,
+        "runtime_peak": 0,
+        "sb": 60,
+        "wall_ns": 1584496773
+      },
+      "system_seconds": 0.022750999999999993,
+      "user_seconds": 0.495571,
+      "wall_ns": 1613160909
+    }
+  ],
+  "schema": "hw-r4.b01.paired-native-host.v1",
+  "scope": "two-frame fixed GLOBALMV diagnostic, single logical CPU, not Q01 or physical GPU acceptance",
+  "source_sha256": "b422499a5225796bcc20cc092c9c6fd1b9b71e52c5c79cbe62dcd068d5488b96",
+  "summary": {
+    "continuous": {
+      "fps": 1.32095204409986,
+      "median_seconds": 1.5140595065,
+      "range_over_median": 0.3242298363389987,
+      "seconds": [
+        1.149572801,
+        1.388469421,
+        1.639649592,
+        1.640476067
+      ]
+    },
+    "paired_serial_over_continuous": [
+      0.9066784809916532,
+      1.0848760888915536,
+      1.0201441845630637,
+      0.9833492493127606
+    ],
+    "serial": {
+      "fps": 1.2822657393522583,
+      "median_seconds": 1.559739092,
+      "range_over_median": 0.40416123326862147,
+      "seconds": [
+        1.042292921,
+        1.506317275,
+        1.672678996,
+        1.613160909
+      ]
+    }
+  },
+  "thresholds_frozen": false
+}
