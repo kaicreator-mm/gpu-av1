@@ -1,0 +1,120 @@
+#pragma once
+#include <array>
+#include <compare>
+#include <cstddef>
+#include <cstdint>
+#include <map>
+#include <memory>
+#include <optional>
+#include <span>
+#include <vector>
+
+namespace hetero {
+inline constexpr uint32_t contract_version=1;
+using Id=uint64_t;
+struct DataVersion {
+    Id session{}, object{}, version{};
+    auto operator<=>(const DataVersion&) const=default;
+};
+enum class Location:uint8_t {host,pinned,device};
+enum class DeviceKind:uint8_t {cpu,cuda,dma,io};
+enum class DependencyKind:uint8_t {computed,published,committed};
+// Host total includes pinned; device total includes scratch.
+// Separate subset counters enforce ceilings without charging bytes twice.
+enum class Resource:size_t {cpu_lanes,host_bytes,pinned_bytes,device_bytes,scratch_bytes,task_slots,event_slots,count};
+struct Credits {
+    std::array<uint64_t,static_cast<size_t>(Resource::count)> v{};
+    uint64_t& operator[](Resource k){return v[static_cast<size_t>(k)];}
+    uint64_t operator[](Resource k)const{return v[static_cast<size_t>(k)];}
+    bool operator==(const Credits&) const=default;
+    bool valid()const noexcept;
+};
+struct ResourceProfile {
+    Id snapshot{};
+    Credits admitted{};
+    uint32_t logical_cpus{};
+    uint32_t physical_cores{}; // zero = unknown
+    uint64_t host_available{};
+    bool avx2{},avx512f{};
+    bool gpu_admitted{}; // discovery alone cannot set true
+};
+struct Dependency {Id task{};DependencyKind kind{};};
+struct DataAccess {DataVersion data{};uint64_t offset{},bytes{};bool write{};};
+struct SemanticTask {
+    Id task{},operation{},commit_domain{},sequence{};
+    std::span<const Dependency> dependencies;
+    std::span<const DataAccess> accesses;
+    uint64_t work_items{};
+};
+struct Capability {
+    Id operation{},implementation{},equivalence{},device{};
+    DeviceKind kind{};
+    uint64_t min_items{},max_items{};
+    bool split{},batch{},fuse{};
+    Credits resources{};
+};
+enum class EventStatus:uint8_t {pending,complete,failed};
+// Provider owns the physical completion proof; runtime must not infer it
+// from submission or ordered codec commit. No AV1 payload in this API.
+class CompletionEvent {
+public:
+    virtual ~CompletionEvent()=default;
+    virtual EventStatus poll()=0;
+    virtual bool quiesce() noexcept=0;
+};
+struct Submission {Id implementation{},task{};std::span<const DataAccess> accesses;std::span<const std::byte> payload;};
+class Provider {
+public:
+    virtual ~Provider()=default;
+    virtual std::unique_ptr<CompletionEvent> submit(const Submission&)=0;
+};
+// Owner-thread only. Each version object is immutable identity; copying is
+// forbidden to avoid duplicating lifetime authority. Reader tokens unique
+// for this version; expansion sealing prevents any further acquisition.
+class VersionLifetime {
+public:
+    explicit VersionLifetime(DataVersion id);
+    VersionLifetime(const VersionLifetime&)=delete;
+    VersionLifetime& operator=(const VersionLifetime&)=delete;
+    DataVersion id()const noexcept{return id_;}
+    void publish(Id completed_event);
+    void acquire(Id consumer);
+    void release(Id consumer,Id completed_event);
+    void seal();
+    void commit();
+    bool can_retire()const noexcept;
+    void retire();
+    void quarantine()noexcept{quarantined_=true;}
+private:
+    DataVersion id_;
+    bool published_{},sealed_{},committed_{},retired_{},quarantined_{};
+    std::map<Id,bool> readers_;
+};
+// Owner-thread atomic admission over all dimensions. A retained producer
+// precharges its dependent release path. Ordinary admission cannot borrow
+// those credits. Infeasible admission returns no handle, with no mutation.
+// Completion/retirement require actual event proof from the provider.
+class CreditLedger {
+public:
+    explicit CreditLedger(Credits caps);
+    CreditLedger(const CreditLedger&)=delete;
+    CreditLedger& operator=(const CreditLedger&)=delete;
+    std::optional<Id> admit(Credits work);
+    std::optional<Id> admit_retained(Credits work,Credits release,DataVersion output);
+    void complete(Id ticket,Id completed_event);
+    void begin_release(Id ticket,const VersionLifetime& version);
+    void finish_release(Id ticket,Id completed_event,VersionLifetime& version);
+    void quarantine(Id ticket);
+    const Credits& used()const noexcept{return used_;}
+    size_t live()const noexcept{return entries_.size();}
+private:
+    enum class State:uint8_t {running,retained,releasing,quarantined};
+    struct Entry {Credits charged{};std::optional<DataVersion> output;State state{};};
+    Credits caps_,used_{};
+    Id next_=1;
+    std::map<Id,Entry> entries_;
+    std::optional<Id> reserve(Credits,Credits,std::optional<DataVersion>);
+    Entry& get(Id);
+    void erase(Id);
+};
+}

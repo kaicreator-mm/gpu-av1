@@ -70,3 +70,10 @@ add_executable(cuda_frontier_real tests/cuda_frontier_real.cpp)
 target_link_libraries(cuda_frontier_real PRIVATE gav1_cuda gav1_score)
 add_executable(cuda_resident_real tests/cuda_resident_real.cpp)
 target_link_libraries(cuda_resident_real PRIVATE gav1_cuda gav1_score)
+
+# HW-R5 independent neutral contracts; no dependency on gav1_data/core/CUDA.
+add_subdirectory(modules/contracts)
+add_executable(hetero_credits_real tests/contracts/credits_real.cpp)
+target_link_libraries(hetero_credits_real PRIVATE hetero_contracts)
+add_test(NAME hetero_credits_real COMMAND hetero_credits_real)
+set_tests_properties(hetero_credits_real PROPERTIES TIMEOUT 10)
