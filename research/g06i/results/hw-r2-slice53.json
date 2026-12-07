@@ -1,0 +1,600 @@
+{
+  "actual_gpu_ac": 501123,
+  "actual_gpu_encodes": 2,
+  "actual_gpu_frames": 10,
+  "actual_launches": 135394,
+  "artifacts": {
+    "hw-r2-slice53-profile/SHA256SUMS": "0fbe60443c44a6b756a9934940aa1fad31ecb2665938c5e77dc9b70339f1f9d3",
+    "hw-r2-slice53-profile/output.ivf": "7593e004c98a0d9f48b25f69ee3e5dd7b232363248385fc0181fbe89f57a6876",
+    "hw-r2-slice53-profile/quality.json": "578d66b3de3cc28b93311ef5dc99e3ecdbfbcfc080f9bfb6c8fcb7c9153109aa",
+    "hw-r2-slice53-profile/report.json": "454bcf18c57e70a318071db0b19cecd0f5e31b36f6090780b000100bce0b845c",
+    "hw-r2-slice53-stream/SHA256SUMS": "aa7bd9d6a15fc1cac106cde1ac2f029b03e333fdbd39c9b26faa376415d85b83",
+    "hw-r2-slice53-stream/groups.jsonl": "c824260cff0139262e8e1d2416cb1e52c2095d8442d422182106cb5071db8a53",
+    "hw-r2-slice53-stream/output.ivf": "38f88a7b8c2a1fa0b669db083a3a537506e68dfd4258eed0b5ff6359e6095a75",
+    "hw-r2-slice53-stream/quality.json": "50d8d118f61bcd299a35a9bf848ea9a233f634d63824335abef672666985ba9d",
+    "hw-r2-slice53-stream/report.json": "6ab3d555d64bb49c321597b74a21849bf413d2b985ccb3d069405a19096cfe3a"
+  },
+  "jobs": {
+    "probe": "job_01M97A9SH900QZ0ZSRGC1X9AP3",
+    "profile_commit": "job_01M97AJ2BZ00NCEHR3RYTFYFXP",
+    "profile_deploy": "job_01M97AJY3S0094X73GRJT40JE6",
+    "profile_gpu": "job_01M97AKZJ100A2WCFG9YTFY56K",
+    "profile_transfer": "job_01M97APEPJ002G8TJD0RQ8V87D",
+    "stream_commit": "job_01M97AB4Y700GBGDKNNG97GCHB",
+    "stream_deploy": "job_01M97ABWTF00E1TXXP654FDPA9",
+    "stream_gpu": "job_01M97ACWNG00WQAZHR94QZXMH9",
+    "stream_transfer": "job_01M97AGJPC007TA9QWD5M9R3VN"
+  },
+  "limits": [
+    "Fixed Q208 native real six-frame two closed GOPs with both GPU motion stages; exact archived CPU reference, separate-time comparison not controlled ABBA. No default changes.",
+    "Profile is a single instrumented four-frame run, exclusive wall relative to selected nested spans, includes instrumentation overhead and API waits. GPU submit/compact does not measure pure device execution. Other spans may include uninstrumented descendants. Not a GPU utilization measurement.",
+    "52.045s profiled vs48.679s historical uninstrumented, not a controlled measurement of instrumentation cost. Motion path exclusive integer+fractional0.232s, consumption0.028s. Prioritize dispatch/packing, coefficient syntax generation, anchor projection, and RDO; no new optimization claim this slice.",
+    "Native libavcodec, representative controlled RD/time, live/open GOP and native rate control remain."
+  ],
+  "method": "Qualify GPU numerical path across closed GOP boundaries using previous exact CPU ledger per GOP; then profile separate actual encoding with opt-in nested exclusive span accounting and unchanged outputs. Rank measured costs, avoid adding inclusive nested timings, distinguish API waits from device execution and defer low-share motion micro-optimization.",
+  "physical_acceptance": "partial",
+  "profile": {
+    "ivf_exact": true,
+    "ledger_exact": true,
+    "prior_uninstrumented_wall_ms": 48679.39485699753,
+    "profile": {
+      "classified_ns": 51900005663,
+      "schema": "hw-r2.host-stage.v1",
+      "scope": "single-thread synchronous selected spans; exclusive relative to selected descendants; instrumentation overhead included; GPU API waits not device execution time",
+      "stages": {
+        "anchor_projection": {
+          "calls": 150688,
+          "exclusive_ns": 8012702056,
+          "inclusive_ns": 8012702056
+        },
+        "candidate_finalize_other": {
+          "calls": 151186,
+          "exclusive_ns": 2418052054,
+          "inclusive_ns": 15091302955
+        },
+        "coefficient_rows_other": {
+          "calls": 375494,
+          "exclusive_ns": 1113269599,
+          "inclusive_ns": 10686145659
+        },
+        "coefficient_syntax": {
+          "calls": 375494,
+          "exclusive_ns": 9572876060,
+          "inclusive_ns": 9572876060
+        },
+        "entropy_write": {
+          "calls": 4,
+          "exclusive_ns": 249848926,
+          "inclusive_ns": 249848926
+        },
+        "frame_other": {
+          "calls": 4,
+          "exclusive_ns": 90375338,
+          "inclusive_ns": 51889957013
+        },
+        "frame_publish": {
+          "calls": 4,
+          "exclusive_ns": 10048650,
+          "inclusive_ns": 10048650
+        },
+        "gpu_compact": {
+          "calls": 24482,
+          "exclusive_ns": 4429287738,
+          "inclusive_ns": 4429287738
+        },
+        "gpu_consume": {
+          "calls": 115090,
+          "exclusive_ns": 160257742,
+          "inclusive_ns": 160257742
+        },
+        "gpu_submit": {
+          "calls": 55076,
+          "exclusive_ns": 10153518569,
+          "inclusive_ns": 14214416519
+        },
+        "host_sse": {
+          "calls": 75873,
+          "exclusive_ns": 690050382,
+          "inclusive_ns": 690050382
+        },
+        "leaf_rd_other": {
+          "calls": 9720,
+          "exclusive_ns": 5520891864,
+          "inclusive_ns": 51390955152
+        },
+        "motion_consume": {
+          "calls": 7200,
+          "exclusive_ns": 27726633,
+          "inclusive_ns": 27726633
+        },
+        "motion_integer_and_fractional": {
+          "calls": 7200,
+          "exclusive_ns": 232428701,
+          "inclusive_ns": 232428701
+        },
+        "partition_other": {
+          "calls": 2040,
+          "exclusive_ns": 106376025,
+          "inclusive_ns": 51549732749
+        },
+        "prepare_other": {
+          "calls": 150688,
+          "exclusive_ns": 2259443059,
+          "inclusive_ns": 10272145115
+        },
+        "rate": {
+          "calls": 444423,
+          "exclusive_ns": 1515583206,
+          "inclusive_ns": 1515583206
+        },
+        "tx_tree_other": {
+          "calls": 14490,
+          "exclusive_ns": 5337269061,
+          "inclusive_ns": 31816308059
+        }
+      },
+      "unclassified_ns": 145192780,
+      "wall_ns": 52045198443
+    },
+    "quality": {
+      "decoders": {
+        "aomdec": {
+          "recon_sha256": "790ba859d6c633590dc9808e7e5dfa7762f852810a70a09f14dbb4134f27129d",
+          "sha256": "5244d38ac0611801c27ed972fffecfeb5fe1fde48636cc5df5035a10258c5e01"
+        },
+        "dav1d": {
+          "recon_sha256": "790ba859d6c633590dc9808e7e5dfa7762f852810a70a09f14dbb4134f27129d",
+          "sha256": "f71f507db513c1e84ef78a287b6e6b08152cd03961a37e405b95ebe5eec08ce3"
+        }
+      },
+      "dual_decoder_exact": true,
+      "encode_fps": 0.07686208454425511,
+      "encoder_receipt_sha256": "454bcf18c57e70a318071db0b19cecd0f5e31b36f6090780b000100bce0b845c",
+      "input": {
+        "bytes": 12441600,
+        "ffmpeg_version": "ffmpeg version n9.0.1-30-g9258bacca5-20260915 Copyright (c) 2000-2026 the FFmpeg developers",
+        "ffprobe_version": "ffprobe version n9.0.1-30-g9258bacca5-20260915 Copyright (c) 2007-2026 the FFmpeg developers",
+        "filters": [
+          "fps=30"
+        ],
+        "fps": 30,
+        "frames": 4,
+        "geometry": [
+          1920,
+          1080
+        ],
+        "input_sha256": "0aed5919cdebf1fa70d13c9e126600ad67ef183c8e35a1d34f8050597a820daa",
+        "provenance": "real_video",
+        "resize": false,
+        "schema": "hw-r2.i02.input.v1",
+        "source_sha256": "5f4455bec917bce657ccc6a8ead87e806a6264f9272042f1dbcbe6d7bc75195c",
+        "source_stream": {
+          "avg_frame_rate": "31050000/1034749",
+          "codec_name": "h264",
+          "height": 1080,
+          "pix_fmt": "yuv420p",
+          "width": 1920
+        }
+      },
+      "ivf_sha256": "7593e004c98a0d9f48b25f69ee3e5dd7b232363248385fc0181fbe89f57a6876",
+      "keys": [
+        0
+      ],
+      "physical_cuda": true,
+      "promotion": false,
+      "qindex": 208,
+      "quality": {
+        "all_samples": {
+          "lossless": false,
+          "mse": 204.19292269483026,
+          "psnr_db": 25.030396754571132,
+          "samples": 12441600,
+          "sse": 2540486667
+        },
+        "frame_plane_sse": [
+          [
+            608878942,
+            7707358,
+            6468757
+          ],
+          [
+            621148701,
+            7805243,
+            6422963
+          ],
+          [
+            625118942,
+            7795071,
+            6433135
+          ],
+          [
+            628490161,
+            7794613,
+            6422781
+          ]
+        ],
+        "planes": {
+          "U": {
+            "lossless": false,
+            "mse": 14.999172935956791,
+            "psnr_db": 36.37013048429091,
+            "samples": 2073600,
+            "sse": 31102285
+          },
+          "V": {
+            "lossless": false,
+            "mse": 12.416876929012346,
+            "psnr_db": 37.190679842748054,
+            "samples": 2073600,
+            "sse": 25747636
+          },
+          "Y": {
+            "lossless": false,
+            "mse": 299.4353715760031,
+            "psnr_db": 23.367772596741045,
+            "samples": 8294400,
+            "sse": 2483636746
+          }
+        }
+      },
+      "rate": {
+        "container_bitrate_bps": 804780.0,
+        "duration_seconds": 0.13333333333333333,
+        "packet_bytes": [
+          9996,
+          1043,
+          992,
+          1302
+        ],
+        "payload_bitrate_bps": 799980.0
+      },
+      "rate_control_qualified": false,
+      "recon_sha256": "790ba859d6c633590dc9808e7e5dfa7762f852810a70a09f14dbb4134f27129d",
+      "schema": "hw-r2.i02.fixed-q.v1",
+      "wall_ms": 52041.26356600318
+    },
+    "rank": [
+      {
+        "calls": 55076,
+        "exclusive_ns": 10153518569,
+        "inclusive_ns": 14214416519,
+        "pct": 19.5090399743987,
+        "stage": "gpu_submit"
+      },
+      {
+        "calls": 375494,
+        "exclusive_ns": 9572876060,
+        "inclusive_ns": 9572876060,
+        "pct": 18.393389489107687,
+        "stage": "coefficient_syntax"
+      },
+      {
+        "calls": 150688,
+        "exclusive_ns": 8012702056,
+        "inclusive_ns": 8012702056,
+        "pct": 15.395660494551723,
+        "stage": "anchor_projection"
+      },
+      {
+        "calls": 9720,
+        "exclusive_ns": 5520891864,
+        "inclusive_ns": 51390955152,
+        "pct": 10.6078793609491,
+        "stage": "leaf_rd_other"
+      },
+      {
+        "calls": 14490,
+        "exclusive_ns": 5337269061,
+        "inclusive_ns": 31816308059,
+        "pct": 10.25506525226412,
+        "stage": "tx_tree_other"
+      },
+      {
+        "calls": 24482,
+        "exclusive_ns": 4429287738,
+        "inclusive_ns": 4429287738,
+        "pct": 8.510463732501595,
+        "stage": "gpu_compact"
+      },
+      {
+        "calls": 151186,
+        "exclusive_ns": 2418052054,
+        "inclusive_ns": 15091302955,
+        "pct": 4.646061743137083,
+        "stage": "candidate_finalize_other"
+      },
+      {
+        "calls": 150688,
+        "exclusive_ns": 2259443059,
+        "inclusive_ns": 10272145115,
+        "pct": 4.34130933610436,
+        "stage": "prepare_other"
+      },
+      {
+        "calls": 444423,
+        "exclusive_ns": 1515583206,
+        "inclusive_ns": 1515583206,
+        "pct": 2.9120519305154913,
+        "stage": "rate"
+      },
+      {
+        "calls": 375494,
+        "exclusive_ns": 1113269599,
+        "inclusive_ns": 10686145659,
+        "pct": 2.1390438163460073,
+        "stage": "coefficient_rows_other"
+      },
+      {
+        "calls": 75873,
+        "exclusive_ns": 690050382,
+        "inclusive_ns": 690050382,
+        "pct": 1.3258675202396326,
+        "stage": "host_sse"
+      },
+      {
+        "calls": 4,
+        "exclusive_ns": 249848926,
+        "inclusive_ns": 249848926,
+        "pct": 0.4800614340507031,
+        "stage": "entropy_write"
+      },
+      {
+        "calls": 7200,
+        "exclusive_ns": 232428701,
+        "inclusive_ns": 232428701,
+        "pct": 0.44659009467425964,
+        "stage": "motion_integer_and_fractional"
+      },
+      {
+        "calls": 115090,
+        "exclusive_ns": 160257742,
+        "inclusive_ns": 160257742,
+        "pct": 0.30792032078716075,
+        "stage": "gpu_consume"
+      },
+      {
+        "calls": 2040,
+        "exclusive_ns": 106376025,
+        "inclusive_ns": 51549732749,
+        "pct": 0.2043916214797475,
+        "stage": "partition_other"
+      },
+      {
+        "calls": 4,
+        "exclusive_ns": 90375338,
+        "inclusive_ns": 51889957013,
+        "pct": 0.1736477921185741,
+        "stage": "frame_other"
+      },
+      {
+        "calls": 7200,
+        "exclusive_ns": 27726633,
+        "inclusive_ns": 27726633,
+        "pct": 0.05327414214851397,
+        "stage": "motion_consume"
+      },
+      {
+        "calls": 4,
+        "exclusive_ns": 10048650,
+        "inclusive_ns": 10048650,
+        "pct": 0.019307544789180314,
+        "stage": "frame_publish"
+      }
+    ],
+    "recon_exact": true,
+    "reference_report_sha256": "8d19a117fa9dd839eb46a32f7a2e7533773e509705039643969eca9fd222202e",
+    "report_sha256": "454bcf18c57e70a318071db0b19cecd0f5e31b36f6090780b000100bce0b845c",
+    "source": {
+      "head": "d330f6dd034153027c89e4cecbc1b2b1e1361f96",
+      "tree": "d21d920110d6c2bfd04eca49cf7473672a8edaa8"
+    },
+    "wall_ms": 52041.26356600318
+  },
+  "promotion": false,
+  "revision": "HW-R2",
+  "slice": 53,
+  "source": {
+    "head": "d330f6dd034153027c89e4cecbc1b2b1e1361f96",
+    "tree": "d21d920110d6c2bfd04eca49cf7473672a8edaa8"
+  },
+  "stream": {
+    "cpu_reference_report_sha256": "189bf56ae5ed188be1738291aee07e1694f3fb3d4b140ab83bdb80e09291fb0a",
+    "groups": [
+      {
+        "ac": 144237,
+        "fractional_consumed": 4800,
+        "group": 0,
+        "integer_computed": 5100,
+        "integer_consumed": 4800,
+        "launches": 39231,
+        "ledger_sha256": "48096ca24d0537821fc6c99d25b1c6f76d3429eb95de85946bbc97a2fc595350",
+        "plane_hits": 13737,
+        "resource_bound": 98193848,
+        "retired": true,
+        "wall_ms": 33235.33700598637
+      },
+      {
+        "ac": 144521,
+        "fractional_consumed": 4800,
+        "group": 1,
+        "integer_computed": 5100,
+        "integer_consumed": 4800,
+        "launches": 39251,
+        "ledger_sha256": "50ed431cf91ac7d8eb02cb2e8911996f807bae5d46858c51fb1f51539e296158",
+        "plane_hits": 13572,
+        "resource_bound": 98193848,
+        "retired": true,
+        "wall_ms": 33512.086892005755
+      }
+    ],
+    "ivf_exact": true,
+    "ledger_exact": true,
+    "observed_reduction_pct": 17.27452004092672,
+    "prior_gpu_report_sha256": "ebd7523522e48c6e2103c4e9bf5f354f7a01f7e0517d629588cea91d9443ce9f",
+    "prior_wall_ms": 83305.44644899783,
+    "quality": {
+      "decoders": {
+        "aomdec": {
+          "recon_sha256": "f1a284bc8d34f9874f063b8eb9da062387bd809d57bf7d6a59374c3f38250a31",
+          "sha256": "5244d38ac0611801c27ed972fffecfeb5fe1fde48636cc5df5035a10258c5e01"
+        },
+        "dav1d": {
+          "recon_sha256": "f1a284bc8d34f9874f063b8eb9da062387bd809d57bf7d6a59374c3f38250a31",
+          "sha256": "f71f507db513c1e84ef78a287b6e6b08152cd03961a37e405b95ebe5eec08ce3"
+        }
+      },
+      "dual_decoder_exact": true,
+      "encode_fps": 0.08706398847050054,
+      "encoder_receipt_sha256": "6ab3d555d64bb49c321597b74a21849bf413d2b985ccb3d069405a19096cfe3a",
+      "feedback_error_pct": null,
+      "groups_receipt_sha256": "c824260cff0139262e8e1d2416cb1e52c2095d8442d422182106cb5071db8a53",
+      "input": {
+        "bytes": 18662400,
+        "ffmpeg_version": "ffmpeg version n9.0.1-30-g9258bacca5-20260915 Copyright (c) 2000-2026 the FFmpeg developers",
+        "ffprobe_version": "ffprobe version n9.0.1-30-g9258bacca5-20260915 Copyright (c) 2007-2026 the FFmpeg developers",
+        "filters": [
+          "fps=30"
+        ],
+        "fps": 30,
+        "frames": 6,
+        "geometry": [
+          1920,
+          1080
+        ],
+        "input_sha256": "f4c0ab883e937c35e0c7b5a3df40945ba8a70e7e23043e51c61f32aadcb09c7c",
+        "provenance": "real_video",
+        "resize": false,
+        "schema": "hw-r2.i02.input.v1",
+        "source_sha256": "5f4455bec917bce657ccc6a8ead87e806a6264f9272042f1dbcbe6d7bc75195c",
+        "source_stream": {
+          "avg_frame_rate": "31050000/1034749",
+          "codec_name": "h264",
+          "height": 1080,
+          "pix_fmt": "yuv420p",
+          "width": 1920
+        }
+      },
+      "ivf_sha256": "38f88a7b8c2a1fa0b669db083a3a537506e68dfd4258eed0b5ff6359e6095a75",
+      "producer_device_present": true,
+      "promotion": false,
+      "quality": {
+        "all_samples": {
+          "lossless": false,
+          "mse": 204.64248655049727,
+          "psnr_db": 25.02084556717112,
+          "samples": 18662400,
+          "sse": 3819119941
+        },
+        "frame_plane_sse": [
+          [
+            608878942,
+            7707358,
+            6468757
+          ],
+          [
+            621148701,
+            7805243,
+            6422963
+          ],
+          [
+            625118942,
+            7795071,
+            6433135
+          ],
+          [
+            626761069,
+            7919418,
+            6351665
+          ],
+          [
+            626332154,
+            7876282,
+            6323754
+          ],
+          [
+            625593118,
+            7879100,
+            6304269
+          ]
+        ],
+        "planes": {
+          "U": {
+            "lossless": false,
+            "mse": 15.104961419753087,
+            "psnr_db": 36.339607405078496,
+            "samples": 3110400,
+            "sse": 46982472
+          },
+          "V": {
+            "lossless": false,
+            "mse": 12.314989390432098,
+            "psnr_db": 37.226463188445365,
+            "samples": 3110400,
+            "sse": 38304543
+          },
+          "Y": {
+            "lossless": false,
+            "mse": 300.1087421231996,
+            "psnr_db": 23.35801714324873,
+            "samples": 12441600,
+            "sse": 3733832926
+          }
+        }
+      },
+      "rate": {
+        "container_bitrate_bps": 964960.0,
+        "duration_seconds": 0.2,
+        "feedback_accounted_bits": 192736,
+        "feedback_bitrate_bps": 963680.0,
+        "groups": [
+          {
+            "actual_bits": 96536,
+            "actual_bps": 965360.0,
+            "feedback": null,
+            "first": 0,
+            "frames": 3,
+            "group": 0,
+            "qindex": 208
+          },
+          {
+            "actual_bits": 96200,
+            "actual_bps": 962000.0,
+            "feedback": null,
+            "first": 3,
+            "frames": 3,
+            "group": 1,
+            "qindex": 208
+          }
+        ],
+        "ivf_header_bits": 256,
+        "packet_bytes": [
+          9996,
+          1043,
+          992,
+          9932,
+          1047,
+          1010
+        ],
+        "payload_bitrate_bps": 960800.0
+      },
+      "rate_control_qualified": false,
+      "recon_sha256": "f1a284bc8d34f9874f063b8eb9da062387bd809d57bf7d6a59374c3f38250a31",
+      "schema": "hw-r2.i02.stream-quality.v1",
+      "target_bps": null,
+      "wall_ms": 68914.83040698222
+    },
+    "recon_exact": true,
+    "report_sha256": "6ab3d555d64bb49c321597b74a21849bf413d2b985ccb3d069405a19096cfe3a",
+    "source": {
+      "head": "d54406240944f8d07a934d2bff5787da6f33d1a4",
+      "tree": "316598c049d62b879b8485be0181dba52d2982f9"
+    },
+    "wall_ms": 68914.83040698222
+  },
+  "task": "I02",
+  "tests": {
+    "host_stage_profile": 3,
+    "motion_gpu_emulator": 5,
+    "native_stream_profile": 3
+  }
+}

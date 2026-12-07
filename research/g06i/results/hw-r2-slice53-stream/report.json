@@ -1,0 +1,99 @@
+{
+  "adaptive_inter": true,
+  "adaptive_partition": true,
+  "after": {
+    "compute_apps": [],
+    "memory_used_mib": 3,
+    "name": "Tesla V100-SXM2-16GB",
+    "utilization_percent": 7
+  },
+  "before": {
+    "compute_apps": [],
+    "memory_used_mib": 0,
+    "name": "Tesla V100-SXM2-16GB",
+    "utilization_percent": 0
+  },
+  "build_sha256": {
+    "cubin": "f699b6fe53433c8525726511d0e3b7f7e96be437c456d69f677307cf94ee2023",
+    "motion": "2534360932f30a6975b1edae6aeab59941e96c9b4fc6f80951bf2f4beebc5248",
+    "native": "3894789a975f48ff914d85ab224814a969fe97ee08d03e0e45373d7c7605cafe"
+  },
+  "deblock": [
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "directional": false,
+  "flags": {
+    "GPU_AV1_CPU_PROJECTION": "reference",
+    "GPU_AV1_CPU_WORKERS": "1",
+    "GPU_AV1_EXPERIMENTAL_CHILD_WAVES": "1",
+    "GPU_AV1_EXPERIMENTAL_CODEC_OPERATIONS": "0",
+    "GPU_AV1_EXPERIMENTAL_COMPACT_WAVES": "0",
+    "GPU_AV1_EXPERIMENTAL_CPU_SCHEDULER": "0",
+    "GPU_AV1_EXPERIMENTAL_FILTER_CHAIN": "0",
+    "GPU_AV1_EXPERIMENTAL_FRONTIER": "1",
+    "GPU_AV1_EXPERIMENTAL_LOOP_FILTERS": "0",
+    "GPU_AV1_EXPERIMENTAL_MOTION_WARP": "0",
+    "GPU_AV1_EXPERIMENTAL_PARTITION_FRACTIONAL": "1",
+    "GPU_AV1_EXPERIMENTAL_PARTITION_MOTION": "1",
+    "GPU_AV1_EXPERIMENTAL_PRED_SMALL": "0",
+    "GPU_AV1_EXPERIMENTAL_RESIDENT_SOURCE": "0",
+    "GPU_AV1_EXPERIMENTAL_RESOURCE_POLICY": "0",
+    "GPU_AV1_EXPERIMENTAL_SERIAL": "0",
+    "GPU_AV1_EXPERIMENTAL_SMALL_SCORE": "0",
+    "GPU_AV1_EXPERIMENTAL_SMT": "0",
+    "GPU_AV1_HW_MODE": "reference",
+    "GPU_AV1_MOTION_SEARCH": "sse-best",
+    "GPU_AV1_PROFILE_STAGES": "0",
+    "GPU_AV1_TX_NUMERIC_REUSE": "1",
+    "GPU_AV1_TX_SEARCH": "coarse-error"
+  },
+  "frames": 6,
+  "geometry": [
+    1920,
+    1080
+  ],
+  "gop": 3,
+  "gpu_adaptive": true,
+  "groups": 2,
+  "half_pel": true,
+  "input_sha256": "f4c0ab883e937c35e0c7b5a3df40945ba8a70e7e23043e51c61f32aadcb09c7c",
+  "intra_tx": true,
+  "ivf_sha256": "38f88a7b8c2a1fa0b669db083a3a537506e68dfd4258eed0b5ff6359e6095a75",
+  "level": {
+    "buffer_waits": 0,
+    "frames": 6,
+    "last_removal": "23087/25344",
+    "peak_buffer_bits_upper": 192160,
+    "peak_pool": 3
+  },
+  "native_calls": {
+    "dc": 207024,
+    "native_ac": 0,
+    "native_batches": 0,
+    "projections": 207024
+  },
+  "partition_motion": true,
+  "promotion": false,
+  "radius": 16,
+  "rd_zero": true,
+  "recon_sha256": "f1a284bc8d34f9874f063b8eb9da062387bd809d57bf7d6a59374c3f38250a31",
+  "schema": "gpu-av1-file-stream-v1",
+  "scope": "bounded closed GOP file stream, repeated sequence header, global 30fps IVF timestamps and conservative resource-availability model; not open-GOP/live",
+  "scope_gpu": {
+    "cgroup": "/user.slice/user-1000.slice/user@1000.service/app.slice/run-p1712867-i1690069.service",
+    "memory_max": 2147483648,
+    "memory_swap_max": 0
+  },
+  "source": {
+    "head": "d54406240944f8d07a934d2bff5787da6f33d1a4",
+    "tree": "316598c049d62b879b8485be0181dba52d2982f9"
+  },
+  "target_bps": null,
+  "tx16": true,
+  "tx_select": true,
+  "wall_ms": 68914.83040698222
+}

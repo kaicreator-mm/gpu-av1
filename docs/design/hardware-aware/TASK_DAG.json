@@ -29,7 +29,7 @@
       "I02",
       "I03"
     ],
-    "instruction": "Qualify integer+fractional GPU motion on native six-frame two-GOP stream against Slice50 exact CPU reference, measure actual RD/entropy/projection/AC transport cost and prioritize dominant bottleneck. Consider compact fractional prediction transport only if evidence warrants. Representative controlled performance/RD and I03 native libavcodec remain. Keep defaults unchanged."
+    "instruction": "Prioritize measured host GPU dispatch/packing, coefficient syntax generation and anchor projection, then leaf/TX RD. Implement exact local syntax and packing improvements and verify actual codec ledger and controlled timings; avoid motion micro-optimization (measured below1%). Advance native libavcodec integration and representative controlled RD/time. Keep defaults unchanged."
   },
   "tasks": [
     {
@@ -253,7 +253,7 @@
       "status": "in_progress",
       "inherited": "Existing bounded geometry and stream receipts retained",
       "acceptance": "Actual native 1080p/multi-GOP/rate control; standard decoders, real-video quality/RD/throughput and reproducibility.",
-      "progress": "Slice52 opt-in native CUDA batched two-basin half-pel search+EIGHTTAP interpolation with shared frame-pair buffers, skip bottom SB row. Actual2400-leaf integer/fractional vector+SSE+2292 prediction triplets exact CPU/GPU, single same-host CPU3412.370ms/GPU81.606ms (41.815x). Actual native four-frame Q208 combined GPU48679.395ms exact Slice49 CPU full ledger/IVF/recon and dual decoders,7200 fractional results consumed/20538 RDO plane hits/0 misses,212365 AC/56912 launches, all retired. Allocated22730168B+conservative scratch75463680B=98193848B. 50 tests, NVRTC compile pass. CPU RD/anchor/entropy remain; fixed-stride downloads47185200B across3P. No defaults changed or controlled speedup claim. Next latest native multi-GOP, actual dominant RD/entropy stage profiling and optimization, I03.",
+      "progress": "Slice53 latest GPU integer+fractional native six-frame 3+3 stream exact Slice50 CPU GOP ledgers/whole IVF/recon and dual decoders,68.915s vs prior83.305s,9600 consumed integer/fractional,27309 plane hits/0 misses,288758 AC/78482 launches, all retired. Separate four-frame actual opt-in exclusive host stage profile exact Slice52,52.045s profiled: GPU submit10.154s/19.51%, coefficient syntax9.573s/18.39%, anchor projection8.013s/15.40%, leaf RD other5.521s/10.61%, TX tree other5.337s/10.25%, GPU compact4.429s/8.51%; motion0.232s/0.45% and consume0.028s. API spans include waits and instrumentation, not device time. 11 tests pass. Next prioritize coefficient syntax/host dispatch and anchor projection via exact optimizations, measured stage experiments, I03. No defaults changed.",
       "physical_acceptance": "partial"
     },
     {
@@ -269,5 +269,5 @@
       "progress": "Slice34 actual V100 ffmpeg_bridge file adapter end-to-end on same real flower input (8 frames/3 GOP): exact normalized input, IVF/recon to CPU bridge, pinned dual decoders and MP4 decoded pixels, all three GPU contexts retired; 36.027s total wall, 30 launches, 16304904B bound. Bounded video-only file adapter, not native libavcodec, formal I03 acceptance retains I02 dependency."
     }
   ],
-  "latest_receipt": "research/g06i/results/hw-r2-slice52.json"
+  "latest_receipt": "research/g06i/results/hw-r2-slice53.json"
 }
