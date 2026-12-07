@@ -1,0 +1,4 @@
+{"workers":1,"tasks":24,"peak_in_flight":1,"wall_ns":3332067,"arena_bytes":122496,"completion_order":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23]}
+{"workers":2,"tasks":24,"peak_in_flight":2,"wall_ns":2906777,"arena_bytes":122496,"completion_order":[0,2,3,4,5,1,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,22,23,21]}
+{"workers":2,"tasks":24,"peak_in_flight":2,"wall_ns":2753026,"arena_bytes":122496,"completion_order":[0,1,2,3,4,5,6,7,8,9,10,11,13,12,14,15,16,17,18,20,19,21,22,23]}
+{"continuous":true,"tasks":24,"peak_live":4,"peak_running":1,"backpressure":7,"peak_declared_bytes":37088,"registered_operand_bytes":49152,"external_started":12,"external_completed":12,"peak_external":2,"registry_live":0}
