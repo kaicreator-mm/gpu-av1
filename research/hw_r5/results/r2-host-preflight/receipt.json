@@ -1,0 +1,100 @@
+{
+  "schema": "hw-r5.r2.host-preflight.v1",
+  "status": "COMPLETE_SCOPED_PREPARATORY_NOT_R00_ACCEPTANCE",
+  "tested_head": "2495688fbf6de77324c44e457644896798f3cf2e",
+  "tested_tree": "ad0c06f4e1f71bf99509624e4fbf2a0a3c3182e5",
+  "design": "a21ec6ae361ba86b0084aaa97f6797fd05bfb568",
+  "merged_source_pins": {
+    "pr30": "e4a5146571d14fc79b4fe695741d7bf101f513ef",
+    "pr31": "2641e5ed1edae7c17264691868a42a7359d4c31f",
+    "pr32": "69140d5d9cb69a9e6b0f189fbdd77af5ff1adc00",
+    "pr29": "877b9a046dd088695f5959b0e1c03ae1ac39835b"
+  },
+  "build": "Release, cmake -j1, aliyun-sg, per-process ulimit -v 2097152; not aggregate RSS proof",
+  "inputs": {
+    "alg.so": "3894789a975f48ff914d85ab224814a969fe97ee08d03e0e45373d7c7605cafe",
+    "small.yuv": "b422499a5225796bcc20cc092c9c6fd1b9b71e52c5c79cbe62dcd068d5488b96",
+    "hd.yuv": "0aed5919cdebf1fa70d13c9e126600ad67ef183c8e35a1d34f8050597a820daa"
+  },
+  "hd_consumed_two_frame_sha256": "e7a56ee4b79440705c547783696e3f9e249de844672e0548d34f2550fd1e9eef",
+  "exe_sha256": "37f38f1c700a5f05ee96d40301e5928c91da891a48a319998c1bceea3a0a399a",
+  "toolchain": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+  "ctest": "8/8",
+  "python_initial": "FAIL: missing historical Git object and generated pinned CDF",
+  "python_final": "11/11 after exact object fetch and SHA256-bound fixture copy; test code unchanged",
+  "cdf_sha256": "306955897927e5e74da97be6d3da5126cda2e73ff96bea542e1aaad4fe6f0b70",
+  "historical_git_object": "4146be960228b10058369a2ec30a4283761e5b31",
+  "actual": {
+    "small": {
+      "metrics": {
+        "sb": 60,
+        "candidates": 8394,
+        "ac": 4296,
+        "wall_ns": 1672373034,
+        "prepared": 2100,
+        "conditional": 828,
+        "reused": 33,
+        "runtime_jobs": 60,
+        "runtime_peak": 4,
+        "runtime_bytes": 2097152,
+        "registered_bytes": 737280,
+        "peak_payload": 110360
+      },
+      "sha256": {
+        "ivf": "5cf054a486dad6e4ed4ff273f3374c641ccab4b6a2b19bfd657146347c859d52",
+        "yuv": "78a9a1e8f381097386e7a7b4e6269c23d5d9458dc4f057a309dd1c2088fe8c05",
+        "tile": "bbe002d7a1525cbadd496022c0b8251255c81a9b4aca82f4aa62eb25ad3e9eb9",
+        "ledger": "0b5742cb0ab9d9e84a8594351945f84ab616e17b8b2d0522b78fa2f51dea1735",
+        "proposals": "867995d10f2823501ef3637bab127b04438dd9bfa74a4ba819242cea1a1318ef"
+      },
+      "exact": true
+    },
+    "hd": {
+      "metrics": {
+        "sb": 510,
+        "candidates": 68982,
+        "ac": 34022,
+        "wall_ns": 3940545450,
+        "prepared": 17010,
+        "conditional": 6848,
+        "reused": 96,
+        "runtime_jobs": 510,
+        "runtime_peak": 4,
+        "runtime_bytes": 2097152,
+        "registered_bytes": 6266880,
+        "peak_payload": 121376
+      },
+      "sha256": {
+        "ivf": "9d699aaad3e06f8ce3dc766f95660468d50975d29de00113dfeac62a3abcbdc9",
+        "yuv": "e1f30c94534131b7b2666894527cc00a243af6a68a1e28179328a57be273c068",
+        "tile": "01255b1e51feb1405938326ba14ac4d45cfab1e41cf862c9a8bdaffe3d2a22b5",
+        "ledger": "f0df7a3d0c479a1415a75e3dadcf0717271415ef6f4735eaef1a0f4efa7f09ba",
+        "proposals": "2f3b3351989334861ce5d411d20ec17221e2363bb0ccdf1b3b0d3ead1f4c2399"
+      },
+      "exact": true
+    }
+  },
+  "jobs": [
+    "job_01M989KDTJ00YX0K63PCRD08FN",
+    "job_01M989Q0DS00YT6MY5FXA5MZ1H",
+    "job_01M989RA7H006VAAWFYSES553A"
+  ],
+  "limits": [
+    "No product activation or actual R00 completion; N03 parallel dirty state excluded, no source changes in native compared to D02.",
+    "Fixed GLOBALMV two-frame diagnostics only; no fresh dual decoder, motion Session, physical GPU/throughput, aggregate resource or CI qualification.",
+    "Single observed timing is not performance evidence. No new GPU context or V100 work.",
+    "Source pins and historical receipts preserved; temporary inputs are not durable, exact hashes and prior references recorded."
+  ],
+  "artifacts": {
+    "actual.json": "41aab538eed6ce56c45e3e1075fc4f7fcda84091dedd14863312cb4485abba30",
+    "build.log": "d20b29338eff2933d3d4975a2d94ecc9d08b68f4b39153693f6749d11fbf7eab",
+    "configure.log": "d8954ee126ba3f0d9382cca8fbcf2069655a0b82212c076fd33fd6506bd82b8e",
+    "ctest.log": "866b7773df95b8cd20c7c5dbe280b95578d8a1dfec63ca27a09f22c6e0327e74",
+    "python-final.log": "eb415a59e21c0a977f3222b774d2913fad2c6faacf6b862e57bf55b374dd5f74",
+    "python-initial.log": "d47dc3ce591ff7f5274da5eb4d9899eb40b8d4e3db46250f3dad10173dca39b1"
+  },
+  "normalized_log_original_sha256": {
+    "configure.log": "692033fa55f39ca60c413fbba0e083f61590f312d2821179fd741a33d9bd0238"
+  },
+  "log_normalization": "Trailing whitespace only, for git diff --check; raw SHA256 retained for modified logs."
+}

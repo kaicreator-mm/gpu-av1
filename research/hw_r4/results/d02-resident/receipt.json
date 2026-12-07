@@ -1,0 +1,108 @@
+{
+  "artifacts": {
+    "native/CMakeLists.txt": "9944dce43eb90ea32335b3da7cf70fa1f80361a2c93401ec042fbf56830a98c1",
+    "native/include/gav1/cuda_provider.hpp": "6b307e6b9c9fbc5ff1c8d7be5a509ecc143178ab57aefccd467efba73b28cdaa",
+    "native/src/cuda_provider.cpp": "48cdce10ccf112d717f63ab3ffa4e2f769466973269e240a429a0a09d39f7c9e",
+    "native/tests/cuda_resident_real.cpp": "308b191c15c2dff9961aea88f1f3a97652e07d9e0b365d52ddbcd1ef77813ace",
+    "research/g06i/batch/adaptive_score.cu": "5ab85692bf170323794dd96cc6d8c2fa99d59e537d684cc6d69d8581dd175010",
+    "research/g06i/compile_ptx.py": "812919257742f5cfcadef2ffe8f64c34f04d5d3f1a41c9d8e2169d2620fd7eac",
+    "research/hw_r4/D02_RESIDENT.md": "c1de50d161b041f4b8180474c742a7b00eaf966ddc524e80867a832fb78b9753",
+    "research/hw_r4/results/d02-resident/compile.jsonl": "3befb1cbdf4e87c795e54fb26e3f8e6835eacdc883235be3926df7f25665a6e5",
+    "research/hw_r4/results/d02-resident/e02-regression.jsonl": "bbb926bc1adcaf241c90f95645eceedb9eb12c0f14b9b105d7bed7e9d0f289e5",
+    "research/hw_r4/results/d02-resident/initial-physical.jsonl": "c73ea9c4d953383bb6db41f3653f764542e9ac67bfcaa77306eddbaa78dd2c80",
+    "research/hw_r4/results/d02-resident/physical.jsonl": "07f47c4429b75d0a60610e8ac2bf8c857ad0a5a7faed51e9c6036cc89278adf2",
+    "research/hw_r4/results/d02-resident/selected.bin": "9ac6cdf633439b907c59176e0720c6a29b6e209b76d1acc06d0b71ea3a74822a"
+  },
+  "base": "2641e5ed1edae7c17264691868a42a7359d4c31f",
+  "device_after": "0 MiB, 0%",
+  "device_before": "0 MiB, 0%",
+  "device_plus_scratch": 11771392,
+  "jobs": {
+    "build": "job_01M984H4A100E8VFM0QYF4NPCD",
+    "compile": "job_01M984FKW000WX4PPCBX3G10Z9",
+    "final_rolling": "job_01M984KPW600J49HQY03MXAK6B",
+    "initial_physical": "job_01M984JDJ500K0A43VKSE0D2FE",
+    "initial_source_assembly_failed": "job_01M984CCSX00GPVGJBC6N6NXC5"
+  },
+  "limits": [
+    "fixed repeated pair crops and minimum SSE, not actual codec/RD",
+    "no fractional motion, padded edge, across epoch reuse or direct device reference update",
+    "no physical overlap/FPS/whole-codec savings",
+    "native CUDA fault injection and sanitizer pending",
+    "stacked branch not merged"
+  ],
+  "physical": [
+    {
+      "batches": 128,
+      "candidates": 8192,
+      "cleanup_errors": 0,
+      "completed": 128,
+      "context_destroyed": true,
+      "d2h": 13205504,
+      "device_bytes": 1060864,
+      "frame_h2d": 0,
+      "h2d": 13795328,
+      "mode": "baseline",
+      "peak_reserved": 2,
+      "pinned_bytes": 1060864,
+      "scratch_bound": 4227584,
+      "selected_candidates": 0,
+      "selected_d2h": 0,
+      "sentinel_bytes": 13205504,
+      "summary_d2h": 0
+    },
+    {
+      "end_only_drain": true,
+      "mode": "rolling",
+      "peak_external": 2,
+      "peak_live": 3,
+      "selection_batches": 128,
+      "slot_backpressure": 251,
+      "summary_batches": 128
+    },
+    {
+      "batches": 128,
+      "candidates": 8192,
+      "cleanup_errors": 0,
+      "completed": 128,
+      "context_destroyed": true,
+      "d2h": 6651904,
+      "device_bytes": 7543808,
+      "frame_h2d": 6220800,
+      "h2d": 7089152,
+      "mode": "resident",
+      "peak_reserved": 2,
+      "pinned_bytes": 1060864,
+      "scratch_bound": 4227584,
+      "selected_candidates": 4096,
+      "selected_d2h": 6553600,
+      "sentinel_bytes": 98304,
+      "summary_d2h": 98304
+    },
+    {
+      "candidates_per_mode": 8192,
+      "exact": true,
+      "rounds": 64,
+      "selected_fixture_bytes": 102400,
+      "selected_per_mode": 4096
+    }
+  ],
+  "pins": {
+    "algorithm": "3894789a975f48ff914d85ab224814a969fe97ee08d03e0e45373d7c7605cafe",
+    "cubin": "7e856bf88e15f7fac744432318eb660ac427b676bc7853a2b1aa970d8f3eaf91",
+    "data": "395554ff0463e5657ddd72339775a90b402e8ff0ffcbb07f7046620c464200d6",
+    "exe": "f663409eae8215743efc401eca3d0162ec9544a9f7747398f59fc30f06960ee6",
+    "input": "0aed5919cdebf1fa70d13c9e126600ad67ef183c8e35a1d34f8050597a820daa",
+    "reference": "780d24a5c87e1f710fab2d5e2e302b023cdc83a4ed53f856d117acfaf90b1a1f",
+    "score": "340142e335fe4667c05b0520eb01f41d8e85f58136ca72d84a31c5988a219f68",
+    "source": "f0ad49d4b7a3cbdf7479f2d09d60ba1997631f9e1d352393f56e8f2a0f4b3b42"
+  },
+  "release_ctest": 8,
+  "schema": "hw-r4.d02.resident-selected-physical.v1",
+  "status": "PARTIAL_PHYSICAL_PAIR_RESIDENCY_SELECTED_EXACT",
+  "total_transfer_reduction_pct": 49.10876820388349,
+  "transfer_reduction_pct": {
+    "d2h": 49.62779156327544,
+    "h2d": 48.611935866983366
+  }
+}

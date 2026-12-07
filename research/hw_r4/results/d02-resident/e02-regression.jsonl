@@ -1,0 +1,4 @@
+{"mode":"gpu","tasks":4,"external":4,"peak_external":2}
+{"mode":"mixed","tasks":12,"external":6,"peak_external":2,"cpu_candidates":12}
+{"mode":"wide","groups":64,"candidates":128,"max_grid":64,"peak_external":2,"output_bytes":205824,"exact_cpu":true}
+{"physical_cuda":true,"batches":12,"completed":12,"candidates":164,"h2d":292304,"d2h":280496,"sentinel_bytes":280496,"device_bytes":1060864,"pinned_bytes":1060864,"scratch_bound":4227584,"peak_reserved":2,"context_destroyed":true,"cleanup_errors":0}

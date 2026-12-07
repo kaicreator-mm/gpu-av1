@@ -1,0 +1,50 @@
+{
+  "small": {
+    "metrics": {
+      "sb": 60,
+      "candidates": 8394,
+      "ac": 4296,
+      "wall_ns": 1672373034,
+      "prepared": 2100,
+      "conditional": 828,
+      "reused": 33,
+      "runtime_jobs": 60,
+      "runtime_peak": 4,
+      "runtime_bytes": 2097152,
+      "registered_bytes": 737280,
+      "peak_payload": 110360
+    },
+    "sha256": {
+      "ivf": "5cf054a486dad6e4ed4ff273f3374c641ccab4b6a2b19bfd657146347c859d52",
+      "yuv": "78a9a1e8f381097386e7a7b4e6269c23d5d9458dc4f057a309dd1c2088fe8c05",
+      "tile": "bbe002d7a1525cbadd496022c0b8251255c81a9b4aca82f4aa62eb25ad3e9eb9",
+      "ledger": "0b5742cb0ab9d9e84a8594351945f84ab616e17b8b2d0522b78fa2f51dea1735",
+      "proposals": "867995d10f2823501ef3637bab127b04438dd9bfa74a4ba819242cea1a1318ef"
+    },
+    "exact": true
+  },
+  "hd": {
+    "metrics": {
+      "sb": 510,
+      "candidates": 68982,
+      "ac": 34022,
+      "wall_ns": 3940545450,
+      "prepared": 17010,
+      "conditional": 6848,
+      "reused": 96,
+      "runtime_jobs": 510,
+      "runtime_peak": 4,
+      "runtime_bytes": 2097152,
+      "registered_bytes": 6266880,
+      "peak_payload": 121376
+    },
+    "sha256": {
+      "ivf": "9d699aaad3e06f8ce3dc766f95660468d50975d29de00113dfeac62a3abcbdc9",
+      "yuv": "e1f30c94534131b7b2666894527cc00a243af6a68a1e28179328a57be273c068",
+      "tile": "01255b1e51feb1405938326ba14ac4d45cfab1e41cf862c9a8bdaffe3d2a22b5",
+      "ledger": "f0df7a3d0c479a1415a75e3dadcf0717271415ef6f4735eaef1a0f4efa7f09ba",
+      "proposals": "2f3b3351989334861ce5d411d20ec17221e2363bb0ccdf1b3b0d3ead1f4c2399"
+    },
+    "exact": true
+  }
+}
