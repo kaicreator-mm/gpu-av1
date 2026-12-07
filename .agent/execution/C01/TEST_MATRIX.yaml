@@ -1,0 +1,8 @@
+tests:
+  - existing key ABI and actual legacy I/P regression
+  - additive explicit session profile, validation, receive backpressure
+  - real multi-frame reference chain and closed GOP restart
+  - exact serial comparator, packet and reconstruction
+  - fresh libaom and dav1d decoded pixels
+  - bad input, PTS order, flush, packet ownership and execution fault
+  - later actual nonzero motion and padded-edge 4/6-frame comparison

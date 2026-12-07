@@ -1,0 +1,7 @@
+failures:
+  unsupported_profile: reject
+  pending_packet: AGAIN_without_consuming_input
+  invalid_input_or_pts: no_mutation
+  execution_failure: poison_no_new_packet
+  decoder_or_comparator_mismatch: hold_and_diagnose
+  stale_base: stop_and_reconcile
