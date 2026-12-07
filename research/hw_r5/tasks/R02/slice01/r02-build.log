@@ -1,0 +1,31 @@
+[  5%] Building CXX object modules/runtime/CMakeFiles/hetero_runtime_primitives.dir/__/__/src/runtime.cpp.o
+[ 10%] Building CXX object modules/runtime/CMakeFiles/hetero_runtime_primitives.dir/__/__/src/executor.cpp.o
+[ 15%] Building CXX object modules/runtime/CMakeFiles/hetero_runtime_primitives.dir/__/__/src/continuous.cpp.o
+[ 21%] Building CXX object modules/runtime/CMakeFiles/hetero_runtime_primitives.dir/__/__/src/residency.cpp.o
+[ 26%] Linking CXX static library libhetero_runtime_primitives.a
+[ 26%] Built target hetero_runtime_primitives
+[ 31%] Building CXX object CMakeFiles/gav1_data.dir/src/data.cpp.o
+[ 36%] Building CXX object CMakeFiles/gav1_data.dir/src/context.cpp.o
+[ 42%] Building CXX object CMakeFiles/gav1_data.dir/src/packet.cpp.o
+[ 47%] Building CXX object CMakeFiles/gav1_data.dir/src/entropy.cpp.o
+[ 52%] Building CXX object CMakeFiles/gav1_data.dir/src/coeff.cpp.o
+[ 57%] Building CXX object CMakeFiles/gav1_data.dir/src/rate.cpp.o
+[ 63%] Building CXX object CMakeFiles/gav1_data.dir/src/key_profile.cpp.o
+[ 68%] Linking CXX shared library libgav1_data.so
+[ 68%] Built target gav1_data
+[ 73%] Building CXX object CMakeFiles/gav1_score.dir/src/score.cpp.o
+[ 78%] Linking CXX shared library libgav1_score.so
+[ 78%] Built target gav1_score
+[ 84%] Building CXX object CMakeFiles/gav1_cuda.dir/src/cuda_provider.cpp.o
+[ 89%] Linking CXX static library libgav1_cuda.a
+[ 89%] Built target gav1_cuda
+[ 94%] Building CXX object CMakeFiles/cuda_resident_real.dir/tests/cuda_resident_real.cpp.o
+[100%] Linking CXX executable cuda_resident_real
+[100%] Built target cuda_resident_real
+[ 26%] Built target hetero_runtime_primitives
+[ 68%] Built target gav1_data
+[ 78%] Built target gav1_score
+[ 89%] Built target gav1_cuda
+[ 94%] Building CXX object CMakeFiles/cuda_frontier_real.dir/tests/cuda_frontier_real.cpp.o
+[100%] Linking CXX executable cuda_frontier_real
+[100%] Built target cuda_frontier_real
