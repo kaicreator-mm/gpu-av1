@@ -14,6 +14,7 @@
 #include <string>
 #include <thread>
 #include <utility>
+#include <set>
 #include <sys/resource.h>
 namespace {
 using namespace hetero;
@@ -73,14 +74,17 @@ struct Immediate final:CompletionEvent{
     bool quiesce()noexcept override{return true;}
 };
 struct Backend final:DevicePlanBackend{
-    struct Buffer{Location loc;std::vector<uint32_t> normal;void* pinned{};uint64_t device{};bool retired{};};
+    struct Buffer{Location loc;std::vector<uint32_t> normal;void* pinned{};uint64_t device{};std::optional<ReplicaKey> owner;bool used{};};
+    struct Binding{size_t slot;bool retired{};};
     struct Lane{void* stream{},*begin{},*end{};bool busy{};};
     struct Interval{char kind;double begin,end;};
     bool gpu,stopped{},safe{},destroyed{},poisoned{};
     bool fault;
     std::unique_ptr<CudaDriver> api;
     void *ctx{},*mod{},*kernel{},*origin{};
-    std::map<ReplicaKey,Buffer> buffers;
+    std::map<ReplicaKey,Binding> buffers;
+    std::vector<Buffer> pool;
+    uint64_t reused{},host_slots{},device_slots{};
     std::map<Id,Location> locations;
     std::vector<Lane> compute,dma;
     std::unique_ptr<CpuProvider> cpu;
@@ -94,8 +98,14 @@ struct Backend final:DevicePlanBackend{
         for(size_t g=0;g<groups;g++)for(size_t j=0;j<n;j++)expected[g][j]=oracle(input(g,j));
     }
     ~Backend()override{abort();}
-    Buffer& buffer(ReplicaKey k){auto& b=buffers.at(k);need(!b.retired,"retired backing");return b;}
-    const Buffer& buffer(ReplicaKey k)const{auto& b=buffers.at(k);need(!b.retired,"retired backing");return b;}
+    Buffer& buffer(ReplicaKey k){auto& b=buffers.at(k);auto& x=pool.at(b.slot);need(!b.retired&&x.owner==k,"retired or foreign backing");return x;}
+    const Buffer& buffer(ReplicaKey k)const{auto& b=buffers.at(k);auto& x=pool.at(b.slot);need(!b.retired&&x.owner==k,"retired or foreign backing");return x;}
+    void claim(ReplicaKey k){
+        auto& b=buffers.at(k);auto& x=pool.at(b.slot);
+        need(!b.retired&&!x.owner,"physical slot still live");
+        if(x.used)++reused;
+        x.used=true;x.owner=k;
+    }
     uint32_t* host(Buffer& b){need(b.loc!=Location::device,"host access");return b.pinned?static_cast<uint32_t*>(b.pinned):b.normal.data();}
     const uint32_t* host(const Buffer& b)const{need(b.loc!=Location::device,"host access");return b.pinned?static_cast<const uint32_t*>(b.pinned):b.normal.data();}
     Credits prepare(const PlanRequest& req,const ExecutionPlan& plan)override{
@@ -104,14 +114,43 @@ struct Backend final:DevicePlanBackend{
         std::map<DataVersion,uint64_t> sizes;
         for(auto& d:req.data)sizes.emplace(d.version,d.bytes);
         Credits allocated{};
-        // Check exact requested backing before any CUDA allocation.
-        for(auto& r:plan.retirements){
-            auto loc=locations.at(r.storage);need(sizes.at(r.version)==bytes,"buffer size");
-            auto [it,ok]=buffers.try_emplace({r.version,r.storage},Buffer{loc,{},nullptr,0,false});(void)it;need(ok,"replica identity");
-            allocated[loc==Location::device?Resource::device_bytes:Resource::host_bytes]+=bytes;
-            if(loc==Location::pinned)allocated[Resource::pinned_bytes]+=bytes;
+        // Prepare fixed-size per-storage pool from the actual S02
+        // epoch lifetime certificate. No driver allocation in dispatch.
+        std::map<Id,std::vector<size_t>> free;
+        std::map<Id,Id> device_storage;
+        std::map<Id,const PlanTask*> tasks;
+        std::set<ReplicaKey> live;
+        std::map<ReplicaKey,const ReplicaRetirement*> retirements;
+        for(auto& x:req.devices)device_storage.emplace(x.id,x.storage);
+        for(auto& x:req.tasks)tasks.emplace(x.semantic.task,&x);
+        for(auto& x:plan.retirements)need(retirements.emplace(ReplicaKey{x.version,x.storage},&x).second,"retirement identity");
+        auto assign=[&](ReplicaKey k){
+            need(sizes.at(k.first)==bytes&&live.insert(k).second,"replica layout");
+            auto loc=locations.at(k.second);auto& available=free[k.second];size_t slot;
+            if(!available.empty()){slot=available.back();available.pop_back();}
+            else{
+                slot=pool.size();pool.push_back({loc,{},nullptr,0,{},false});
+                allocated[loc==Location::device?Resource::device_bytes:Resource::host_bytes]+=bytes;
+                if(loc==Location::pinned)allocated[Resource::pinned_bytes]+=bytes;
+                if(loc==Location::device)++device_slots;else ++host_slots;
+            }
+            need(buffers.emplace(k,Binding{slot,false}).second,"replica duplicate");
+        };
+        for(auto& d:req.data)for(auto l:d.initial_locations)assign({d.version,l});
+        for(auto& ep:plan.epochs){
+            for(size_t i=ep.first_step;i<ep.end_step;i++){
+                auto& x=plan.steps.at(i);
+                if(x.kind==StepKind::transfer)assign({x.version,x.to});
+                else if(x.kind==StepKind::compute)
+                    for(auto a:tasks.at(x.task)->semantic.accesses)if(a.write)assign({a.data,device_storage.at(x.device)});
+            }
+            for(auto k:ep.release){
+                auto& x=*retirements.at(k);
+                need(std::all_of(x.after.begin(),x.after.end(),[&](size_t i){return i<ep.end_step;}),"early epoch alias");
+                need(live.erase(k)==1,"epoch release identity");free[k.second].push_back(buffers.at(k).slot);
+            }
         }
-        need(allocated==plan.resident,"exact physical allocation");
+        need(live.empty()&&buffers.size()==retirements.size()&&allocated==plan.resident,"exact physical allocation");
         for(size_t i=0;i<allocated.v.size();i++)need(allocated.v[i]<=req.profile.admitted.v[i],"physical cap");
         if(gpu){
             api=std::make_unique<CudaDriver>();
@@ -124,14 +163,13 @@ struct Backend final:DevicePlanBackend{
             }
             check(api->event_create(&origin,0),"origin");
         }
-        for(auto& [key,b]:buffers){
-            (void)key;
+        for(auto& b:pool){
             if(b.loc==Location::device){need(gpu,"device authority");check(api->alloc(&b.device,bytes),"device buffer");}
             else if(b.loc==Location::pinned){need(gpu,"pinned authority");check(api->pin(&b.pinned,bytes,0),"pinned buffer");}
             else b.normal.resize(n);
         }
         for(auto& d:req.data)for(auto loc:d.initial_locations){
-            auto& b=buffer({d.version,loc});auto* p=host(b);
+            claim({d.version,loc});auto& b=buffer({d.version,loc});auto* p=host(b);
             auto group=d.version.object-1;need(group<groups&&d.version.version==1,"initial input");
             for(size_t j=0;j<n;j++)p[j]=input(group,j);
         }
@@ -151,6 +189,8 @@ struct Backend final:DevicePlanBackend{
         return allocated;
     }
     std::vector<Interval> cpu_intervals;
+    std::optional<uint64_t> cpu_epoch()const override{return cpu?std::optional<uint64_t>(cpu->completion_epoch()):std::nullopt;}
+    void wait_cpu(uint64_t e)override{cpu->wait_completion(e);}
     bool available(const PlanStep& s)const override{
         if(stopped||poisoned)return false;
         if(s.device==1)return s.kind==StepKind::commit||cpu->available();
@@ -168,6 +208,8 @@ struct Backend final:DevicePlanBackend{
             for(size_t j=0;j<n;j++){need(out[j]==expected[g][j],"element oracle");hash=(hash^out[j])*1099511628211ULL;}
             digests[g]=hash;++commits;return event;
         }
+        if(s.kind==StepKind::transfer)claim({s.version,s.to});
+        else if(s.kind==StepKind::compute)for(auto access:a)if(access.write)claim({access.data,s.device==1?1:2});
         if(s.device==1){
             need(s.kind==StepKind::compute&&s.implementation==1,"CPU route");
             return cpu->submit({1,op,a,std::as_bytes(std::span(&s.task,1))});
@@ -209,7 +251,7 @@ struct Backend final:DevicePlanBackend{
             intervals.push_back({kind,double(begin)*1e6,double(end)*1e6});l->busy=false;return true;
         },[this]{poisoned=true;return !ctx||api->ctx_sync()==0;});
     }
-    void retire(ReplicaKey k)override{auto& b=buffer(k);b.retired=true;++retired;}
+    void retire(ReplicaKey k)override{auto& b=buffer(k);b.owner.reset();buffers.at(k).retired=true;++retired;}
     bool stop_cuda()noexcept{
         if(stopped)return safe;
         stopped=true;
@@ -219,7 +261,7 @@ struct Backend final:DevicePlanBackend{
             auto record=[&](int rc){ok=ok&&rc==0;};
             for(auto* v:{&compute,&dma})for(auto& l:*v){if(l.begin)record(api->event_destroy(l.begin));if(l.end)record(api->event_destroy(l.end));if(l.stream)record(api->stream_destroy(l.stream));}
             if(origin)record(api->event_destroy(origin));
-            for(auto& [k,b]:buffers){(void)k;if(b.device)record(api->free(b.device));if(b.pinned)record(api->unpin(b.pinned));}
+            for(auto& b:pool){if(b.device)record(api->free(b.device));if(b.pinned)record(api->unpin(b.pinned));}
             if(mod)record(api->unload(mod));
         }
         auto rc=api->ctx_destroy(ctx);ctx=nullptr;safe=ok&&rc==0;destroyed=safe;return safe;
@@ -248,10 +290,13 @@ struct Backend final:DevicePlanBackend{
 }
 int main(int argc,char** argv){try{
     using namespace hetero;
-    need(argc==3,"usage: device_plan_real cpu|serial|mixed|fault 1|2");
+    need(argc>=3&&argc<=5,"usage: device_plan_real cpu|serial|mixed|fault 1|2 [full|epoch] [scan|queues]");
     std::string mode=argv[1];need(mode=="cpu"||mode=="serial"||mode=="mixed"||mode=="fault","mode");
     auto lanes=std::stoul(argv[2]);need(lanes==1||lanes==2,"lanes");
     bool gpu=mode!="cpu";
+    std::string layout=argc>=4?argv[3]:"epoch",policy=argc>=5?argv[4]:"queues";
+    need((layout=="full"||layout=="epoch")&&(policy=="scan"||policy=="queues"),"layout/policy");
+    auto dispatch=policy=="scan"?DeviceDispatch::scan:DeviceDispatch::queues;
     auto before=discover_host(1);HostPolicy h{};h.reserve_bytes=256*1024*1024;h.ceilings[Resource::cpu_lanes]=1;
     h.ceilings[Resource::host_bytes]=host_limit;h.ceilings[Resource::task_slots]=8;h.ceilings[Resource::event_slots]=8;
     auto profile=admit_host(before,h);need(profile.cpu_ids.size()==1&&profile.admitted[Resource::host_bytes]>=control_bytes+48*1024*1024,"host capacity");
@@ -280,17 +325,29 @@ int main(int argc,char** argv){try{
         }
     }
     PlanRequest req{profile,1,std::span(dev).first(gpu?3:1),std::span(storage).first(gpu?2:1),data,gpu?std::span<const PlanLink>(links):std::span<const PlanLink>{},tasks,{}};
+    if(layout=="epoch"){
+        req.limits.epoch_tasks=8;
+        storage[0].bytes=gpu?10*1024*1024:12*1024*1024;
+        storage[1].bytes=4*1024*1024;
+    }
     Backend backend(gpu,mode=="fault");
     if(mode=="fault"){
-        bool failed=false;try{execute_device_plan(req,control_bytes,backend,false);}catch(const std::logic_error&){failed=true;}
+        bool failed=false;try{execute_device_plan(req,control_bytes,backend,false,dispatch);}catch(const std::logic_error&){failed=true;}
         need(failed&&backend.gpu_ops&&backend.destroyed&&!backend.commits,"actual launch fault quiescence");
         need(rss()<=profile.admitted[Resource::host_bytes],"process RSS over admitted envelope");
         std::cout<<"{\"mode\":\"fault\",\"actual_gpu_launch\":true,\"dependent_commit_denied\":true,\"context_destroyed\":true,\"peak_rss_bytes\":"<<rss()<<",\"host_limit_bytes\":"<<profile.admitted[Resource::host_bytes]<<"}\n";
         return 0;
     }
-    auto s=execute_device_plan(req,control_bytes,backend,mode=="serial");
+    auto s=execute_device_plan(req,control_bytes,backend,mode=="serial",dispatch);
     need(s.computes==groups*stages&&s.commits==groups&&s.proofs==s.computes+s.commits+s.transfers&&s.terminal==Credits{}&&backend.retired==s.retired,"graph counts");
     need(backend.commits==groups,"commits");
+    need(s.epochs==(layout=="epoch"?6:1)&&((layout=="epoch"&&backend.reused>0)||(layout=="full"&&!backend.reused)),"physical reuse");
+    need(backend.reused+backend.pool.size()==s.retired,"all actual slot generations");
+    if(layout=="epoch"){
+        auto denied=req;denied.limits.epoch_tasks=0;
+        auto reduced=denied;reduced.profile.admitted[Resource::host_bytes]-=control_bytes;
+        need(generate_plan(reduced).status==PlanStatus::no_legal_plan,"full frontier denied");
+    }
     for(size_t g=0;g<groups;g++){uint64_t want=1469598103934665603ULL;for(size_t j=0;j<n;j++)want=(want^oracle(input(g,j)))*1099511628211ULL;need(backend.digests[g]==want,"independent oracle");}
     need(s.h2d==backend.h2d&&s.d2h==backend.d2h&&swap_quiet(before,discover_host(2)),"actual DMA counts");
     if(gpu)need(backend.gpu_ops==2*groups&&backend.gpu_stage_resident_reads==groups&&s.transfers==2*groups&&s.h2d==groups*bytes&&s.d2h==groups*bytes&&backend.destroyed,"resident chain route");
@@ -300,6 +357,9 @@ int main(int argc,char** argv){try{
         <<",\"reader_releases\":"<<s.reader_releases<<",\"resident_gpu_reads\":"<<backend.gpu_stage_resident_reads<<",\"h2d\":"<<s.h2d<<",\"d2h\":"<<s.d2h
         <<",\"host_resident\":"<<s.resident[Resource::host_bytes]<<",\"pinned_resident\":"<<s.resident[Resource::pinned_bytes]<<",\"device_resident\":"<<s.resident[Resource::device_bytes]
         <<",\"peak_rss_bytes\":"<<rss()<<",\"host_limit_bytes\":"<<profile.admitted[Resource::host_bytes]<<",\"control_reservation_bytes\":"<<control_bytes
+        <<",\"layout\":\""<<layout<<"\",\"dispatch\":\""<<policy<<"\",\"epochs\":"<<s.epochs<<",\"reused\":"<<backend.reused
+        <<",\"host_slots\":"<<backend.host_slots<<",\"device_slots\":"<<backend.device_slots
+        <<",\"ready_probes\":"<<s.ready_probes<<",\"event_polls\":"<<s.event_polls<<",\"cpu_waits\":"<<s.cpu_waits
         <<",\"peak_active\":"<<s.peak_active<<",\"denials\":"<<s.denials<<",\"planning_ns\":"<<s.planning_ns<<",\"setup_ns\":"<<s.setup_ns<<",\"dispatch_ns\":"<<s.dispatch_ns<<",\"wait_ns\":"<<s.wait_ns<<",\"wall_ns\":"<<s.wall_ns
         <<",\"anchor_bracket_ns\":"<<backend.origin_uncertainty_ns<<",\"estimated_cpu_gpu_overlap_ns\":"<<backend.overlap('G')<<",\"estimated_cpu_dma_overlap_ns\":"<<backend.overlap('T')
         <<",\"exact\":true,\"terminal_credits_zero\":true,\"swap_quiet\":true,\"context_destroyed\":"<<(backend.destroyed?"true":"false")<<"}\n";
