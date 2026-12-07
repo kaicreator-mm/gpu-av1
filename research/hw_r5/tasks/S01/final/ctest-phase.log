@@ -1,0 +1,26 @@
+Internal ctest changing into directory: /tmp/gav1-r5-s01.EyrN0s/build
+Test project /tmp/gav1-r5-s01.EyrN0s/build
+      Start  1: data_smoke
+ 1/10 Test  #1: data_smoke .......................   Passed    0.01 sec
+      Start  2: core_contract
+ 2/10 Test  #2: core_contract ....................   Passed    0.01 sec
+      Start  3: runtime_contract
+ 3/10 Test  #3: runtime_contract .................   Passed    0.00 sec
+      Start  4: executor_contract
+ 4/10 Test  #4: executor_contract ................   Passed    0.00 sec
+      Start  5: rate_contract
+ 5/10 Test  #5: rate_contract ....................   Passed    0.00 sec
+      Start  6: continuous_contract
+ 6/10 Test  #6: continuous_contract ..............   Passed    0.00 sec
+      Start  7: key_profile_contract
+ 7/10 Test  #7: key_profile_contract .............   Passed    0.00 sec
+      Start  8: event_contract
+ 8/10 Test  #8: event_contract ...................   Passed    0.01 sec
+      Start  9: hetero_credits_real
+ 9/10 Test  #9: hetero_credits_real ..............   Passed    0.00 sec
+      Start 10: hetero_host_profile_real
+10/10 Test #10: hetero_host_profile_real .........   Passed    0.00 sec
+
+100% tests passed, 0 tests failed out of 10
+
+Total Test time (real) =   0.06 sec

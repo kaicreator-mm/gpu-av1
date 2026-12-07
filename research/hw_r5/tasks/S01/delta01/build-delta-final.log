@@ -1,0 +1,37 @@
+[ 12%] Built target gav1_data
+[ 16%] Built target data_smoke
+[ 24%] Built target hetero_runtime_primitives
+[ 27%] Built target gav1_core
+[ 30%] Built target core_contract
+[ 33%] Built target runtime_contract
+[ 37%] Built target runtime_real
+[ 40%] Built target executor_contract
+[ 43%] Built target rate_contract
+[ 46%] Built target gav1_score
+[ 50%] Built target continuous_contract
+[ 53%] Built target key_profile_contract
+[ 56%] Built target gav1_key
+[ 59%] Built target key_real
+[ 62%] Built target gav1_encoder
+[ 66%] Built target key_session_real
+[ 69%] Built target inter_real
+[ 72%] Built target event_contract
+[ 75%] Built target gav1_cuda
+[ 79%] Built target cuda_frontier_real
+[ 82%] Built target cuda_resident_real
+[ 83%] Building CXX object modules/contracts/CMakeFiles/hetero_contracts.dir/src/contracts.cpp.o
+[ 85%] Building CXX object modules/contracts/CMakeFiles/hetero_contracts.dir/src/host_profile.cpp.o
+[ 87%] Linking CXX static library libhetero_contracts.a
+[ 87%] Built target hetero_contracts
+[ 88%] Building CXX object CMakeFiles/hetero_credits_real.dir/tests/contracts/credits_real.cpp.o
+[ 90%] Linking CXX executable hetero_credits_real
+[ 90%] Built target hetero_credits_real
+[ 91%] Building CXX object CMakeFiles/hetero_host_profile_real.dir/tests/contracts/host_profile_real.cpp.o
+[ 93%] Linking CXX executable hetero_host_profile_real
+[ 93%] Built target hetero_host_profile_real
+[ 95%] Building CXX object CMakeFiles/hetero_provider_retained_real.dir/tests/contracts/provider_retained_real.cpp.o
+[ 96%] Linking CXX executable hetero_provider_retained_real
+[ 96%] Built target hetero_provider_retained_real
+[ 98%] Building CXX object CMakeFiles/hetero_cgroup_root_real.dir/tests/contracts/cgroup_root_real.cpp.o
+[100%] Linking CXX executable hetero_cgroup_root_real
+[100%] Built target hetero_cgroup_root_real

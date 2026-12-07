@@ -1,0 +1,136 @@
+{
+  "status": "TWO_P1_REMEDIATED_BUILDER_VALIDATED_DELTA_REVIEW_PENDING",
+  "issue": 38,
+  "pr": 53,
+  "review_comment": 7484890772,
+  "base": "852ae72494afb382bb00b55e455eb438513f14be",
+  "previous_head": "85a62f2f370fa37ee92b8033f263fb8fa15e2045",
+  "tested_head": "d67eee48794a55efd8941fc7c18f0e14d652a72b",
+  "tested_tree": "6ae7ce16ad6fdae3af819750b989c896bb20ea2f",
+  "jobs": [
+    "job_01M98E85EY001JBC7ZA3GQM5JT",
+    "job_01M98EBE2P00JNG4FT67DZ6BQ8",
+    "job_01M98EDQYN00X6X7E9KVY43XAH"
+  ],
+  "changed_paths": [
+    "native/CMakeLists.txt",
+    "native/modules/contracts/include/hetero/contracts.hpp",
+    "native/modules/contracts/src/contracts.cpp",
+    "native/modules/contracts/src/host_cgroup.hpp",
+    "native/modules/contracts/src/host_profile.cpp",
+    "native/tests/contracts/cgroup_root_real.cpp",
+    "native/tests/contracts/credits_real.cpp",
+    "native/tests/contracts/provider_retained_real.cpp"
+  ],
+  "findings": {
+    "S01-RV-P1-01": "Builder fixed: per-ledger immutable domain, fresh single-admission operation token, one event per admitted token, opaque ticket binds identity, producer/reader/release proof checks and pre-submit version/lease acquisition. Independent two-ledger same local label and stale same-ledger proof/ticket rejected without mutation; phase test positive.",
+    "S01-RV-P1-02": "Builder fixed: normalize membership, traverse and process visible root before stopping; only independently identified initial Linux cgroup namespace + full mount + root-only condition permits absent max files. Retain visible finite bound but unknown hidden ancestor denies CPU and memory work. Exact reviewer finite values 3766202368 B and 4 lanes, direct/child/min/global/missing/hidden/path regression using production helper."
+  },
+  "tests": {
+    "ctest": "11/11",
+    "ubsan_neutral": "3/3",
+    "provider": {
+      "groups": 12,
+      "candidates": 24,
+      "gathers": 12,
+      "actual_completion_events": 24,
+      "capacity_rejections": 6,
+      "peak_retained": 2,
+      "selected_bytes": 24576,
+      "ledger_live": 0,
+      "all_reference_exact": true,
+      "swap_quiet": true
+    },
+    "actual_codec": {
+      "small": {
+        "metrics": {
+          "sb": 60,
+          "candidates": 8394,
+          "ac": 4296,
+          "wall_ns": 424653196,
+          "prepared": 2100,
+          "conditional": 828,
+          "reused": 33,
+          "runtime_jobs": 60,
+          "runtime_peak": 4,
+          "runtime_bytes": 2097152,
+          "registered_bytes": 737280,
+          "peak_payload": 110360
+        },
+        "sha256": {
+          "ivf": "5cf054a486dad6e4ed4ff273f3374c641ccab4b6a2b19bfd657146347c859d52",
+          "yuv": "78a9a1e8f381097386e7a7b4e6269c23d5d9458dc4f057a309dd1c2088fe8c05",
+          "tile": "bbe002d7a1525cbadd496022c0b8251255c81a9b4aca82f4aa62eb25ad3e9eb9",
+          "ledger": "0b5742cb0ab9d9e84a8594351945f84ab616e17b8b2d0522b78fa2f51dea1735",
+          "proposals": "867995d10f2823501ef3637bab127b04438dd9bfa74a4ba819242cea1a1318ef"
+        }
+      },
+      "hd": {
+        "metrics": {
+          "sb": 510,
+          "candidates": 68982,
+          "ac": 34022,
+          "wall_ns": 3547877012,
+          "prepared": 17010,
+          "conditional": 6848,
+          "reused": 96,
+          "runtime_jobs": 510,
+          "runtime_peak": 4,
+          "runtime_bytes": 2097152,
+          "registered_bytes": 6266880,
+          "peak_payload": 121376
+        },
+        "sha256": {
+          "ivf": "9d699aaad3e06f8ce3dc766f95660468d50975d29de00113dfeac62a3abcbdc9",
+          "yuv": "e1f30c94534131b7b2666894527cc00a243af6a68a1e28179328a57be273c068",
+          "tile": "01255b1e51feb1405938326ba14ac4d45cfab1e41cf862c9a8bdaffe3d2a22b5",
+          "ledger": "f0df7a3d0c479a1415a75e3dadcf0717271415ef6f4735eaef1a0f4efa7f09ba",
+          "proposals": "2f3b3351989334861ce5d411d20ec17221e2363bb0ccdf1b3b0d3ead1f4c2399"
+        }
+      }
+    }
+  },
+  "host_profile": {
+    "logical": 2,
+    "physical": 1,
+    "host_available": 1391697920,
+    "memory_limit_known": true,
+    "memory_headroom": 18446744073709551615,
+    "quota_known": true,
+    "quota_lanes": 18446744073709551615,
+    "cpu_budget": 1,
+    "host_budget": 536870912,
+    "avx2": true,
+    "avx512f": true,
+    "swap_counters_known": true
+  },
+  "selected_sha256": "9c40362b6a87be2caaff3b8a3eafe1f0f19d0347fa241f233cdb1f0ef8d37ace",
+  "input_hashes": {
+    "algorithm": "3894789a975f48ff914d85ab224814a969fe97ee08d03e0e45373d7c7605cafe",
+    "source": "0aed5919cdebf1fa70d13c9e126600ad67ef183c8e35a1d34f8050597a820daa",
+    "ref": "780d24a5c87e1f710fab2d5e2e302b023cdc83a4ed53f856d117acfaf90b1a1f",
+    "oracle": "2b6f7371150cf302be7b79eb80daf6cee4fc16718d7680217184240ca48284a6"
+  },
+  "limitations": [
+    "Independent review remains pending, no task closure or merge. No GPU context, CI or fresh decoder; actual same-strategy legacy encodes exact.",
+    "Linux v2 scoped. Unknown namespace/limits fail closed; visible bounds not permission; fixed kernel initial namespace identity check on supported Linux, no new cross-platform support. Controlled filesystem test is production parser/traversal not an actual memory stress or container allocation.",
+    "Single-owner ledger assumes stable VersionLifetime object until its ticket retires; operation identity allocation and proof check not a tuned hot path. Real provider witness remains serialized CPU numeric, not complete runtime or throughput. Contract version raised to 2 before any downstream integration; no legacy C ABI changes."
+  ],
+  "normalized_log_original_sha256": {},
+  "artifacts": {
+    "build-delta-final.log": "81c5b0e645b8b5aa136583198e15d1ab56490f8d29333e3b3fe0a4fe04e13c87",
+    "build-delta-proof.log": "df8fb25a96086744ce4da845dcd06e7ad8aef335b81cd62f42e19e27c4b7b19e",
+    "cgroup-delta-final.log": "31d58412cec5a9967df635bc738a48eec72b664cd3b86f3da89fa1ca07f1c6c2",
+    "cgroup_root_real-delta-ubsan.log": "31d58412cec5a9967df635bc738a48eec72b664cd3b86f3da89fa1ca07f1c6c2",
+    "configure-delta.log": "3bddd3b056a887d5d40caea0c152e018baf4e327e260b7d9b0b750e62749a69d",
+    "credits-delta-final.log": "ef8815114a3422f538709929bb3cf9144428296ce8c04e7dc56097b798c897ab",
+    "credits_real-delta-ubsan.log": "ef8815114a3422f538709929bb3cf9144428296ce8c04e7dc56097b798c897ab",
+    "ctest-delta-final.log": "35e09eec4c3aa89630a0aa36b9118a8087f5ed296e0fdf7a6956b4d7940d11e9",
+    "delta-hd.json": "21e66f820de0a33a47566e480a655ab93747c389e115a1f572d5f35d067d7b62",
+    "delta-small.json": "e64bd0b911112cefd75a05ee8ee2a0f5d6e19e48df94901a5ac0f02035019ce1",
+    "host_profile_real-delta-ubsan.log": "a77ef6eefd752233f8948ae3fcf9f3da7e7cf9d4ead4ee99e349383fabaed8b8",
+    "profile-delta-final.json": "879d8b8eece2aaf84ba49e7720cf1a65079976809165c334e38c74c37308c2a2",
+    "provider-delta.bin": "9c40362b6a87be2caaff3b8a3eafe1f0f19d0347fa241f233cdb1f0ef8d37ace",
+    "provider-delta.json": "4eaee43dc7d80ce671ced3d2924ddd0059d1bd3131f4b4940ab0971867e350cf"
+  }
+}

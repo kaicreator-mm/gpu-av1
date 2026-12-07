@@ -1,0 +1,10 @@
+tests:
+  - neutral target independent of gav1_data and CUDA
+  - atomic multi-dimensional credit rejection and rollback
+  - retained producer release credits unavailable to ordinary producers
+  - dependent release work can proceed at capacity
+  - version expansion seal, read completion and commit required for retirement
+  - invalid/stale handles and overflow fail closed
+  - actual host retained score/select/gather and host discovery/admission
+  - existing native Release CTest regression
+  - affected sanitizer when available

@@ -1,0 +1,5 @@
+add_library(hetero_contracts STATIC src/contracts.cpp src/host_profile.cpp)
+target_include_directories(hetero_contracts PUBLIC include)
+target_compile_features(hetero_contracts PUBLIC cxx_std_20)
+target_compile_options(hetero_contracts PRIVATE -Wall -Wextra -Wpedantic)
+set_target_properties(hetero_contracts PROPERTIES POSITION_INDEPENDENT_CODE ON)

@@ -1,0 +1,53 @@
+{
+  "status": "S01_SLICE01_SCOPED_PASS_TASK_IMPLEMENTING",
+  "issue": 38,
+  "dispatch": "HW-R5-S01-001",
+  "base": "852ae72494afb382bb00b55e455eb438513f14be",
+  "pack": "37fdc66cadb3069ddaa6558eb131dcbb33dd43a2",
+  "tested_head": "4d2ba6d61ee08f91d56b08d9e06588f33df463c4",
+  "tested_tree": "78be7f203094752564a335c7eba29b7aa669b9e0",
+  "jobs": [
+    "job_01M98CB19R00XBV27CYJ8MPJ87",
+    "job_01M98CC3XX00CQY8P7MP41CG1X"
+  ],
+  "source_paths": [
+    "native/CMakeLists.txt",
+    "native/modules/contracts/CMakeLists.txt",
+    "native/modules/contracts/include/hetero/contracts.hpp",
+    "native/modules/contracts/src/contracts.cpp",
+    "native/tests/contracts/credits_real.cpp"
+  ],
+  "tests": {
+    "neutral_release_ctest": "1/1",
+    "targeted_ubsan": "PASS",
+    "full_native_ctest": "9/9",
+    "actual_640x384_fixed_globalmv": "5/5 exact",
+    "neutral_dynamic_link": "no gav1 or cuda dependencies"
+  },
+  "codec_hashes": {
+    "ivf": "5cf054a486dad6e4ed4ff273f3374c641ccab4b6a2b19bfd657146347c859d52",
+    "yuv": "78a9a1e8f381097386e7a7b4e6269c23d5d9458dc4f057a309dd1c2088fe8c05",
+    "tile": "bbe002d7a1525cbadd496022c0b8251255c81a9b4aca82f4aa62eb25ad3e9eb9",
+    "ledger": "0b5742cb0ab9d9e84a8594351945f84ab616e17b8b2d0522b78fa2f51dea1735",
+    "proposals": "867995d10f2823501ef3637bab127b04438dd9bfa74a4ba819242cea1a1318ef"
+  },
+  "limits": [
+    "Owner-thread contract ledger only; completion event IDs trust actual provider proof, not physical event verification in this slice.",
+    "No resource discovery/admission implementation yet, no real provider retained score/gather or general concurrent graph, no production runtime migration or actual planner.",
+    "No GPU/CI/new decoder/full motion or throughput qualification.",
+    "S01 remains implementing; required independent review after complete implementation."
+  ],
+  "normalized_log_original_sha256": {
+    "configure.log": "9f04d5e861dcec66db83e434459d865f5b1409c716f2ff7cb12c466005492153"
+  },
+  "artifacts": {
+    "build-contracts.log": "2ece2b6de416cf95a8b4a4dbc180977a00a119d6c71483e2cc50b37ab4c1a37f",
+    "build-full.log": "657543eebee87094e493320d27f0fa692fa5bbebcdc4cb0a742839cdde185d04",
+    "configure.log": "8d7d927b7ae1e83684ee2c1e9451fb197d5dcb0aafe65289c1c4e1f7f9206fc0",
+    "ctest-contracts.log": "ee09e85beb72de9fc03fa1c2e7ef530cf91b8a9a75a9af49dfd338016822466f",
+    "ctest-full.log": "ee55aed3957808f97654ca29bac7c3bbcc5399b5eea8244707f26f50de3fdd0e",
+    "ldd.log": "d98759bcaa8c71a92ad00fe809c94e357d9f21486bac43f09d466e34d4f45a08",
+    "small.json": "149bd6441d35e8ded5f9cfe77bf88e285aacd0708bcc5a0aa58a562b6769bdb7",
+    "ubsan.log": "cfaa6d6571f4b6ddc2586cb563b5639602dbcf0c0c41f3a812aa3dc6858de30e"
+  }
+}

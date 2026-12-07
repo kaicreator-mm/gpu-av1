@@ -1,0 +1,171 @@
+{
+  "status": "S01_IMPLEMENTATION_READY_REQUIRED_INDEPENDENT_REVIEW_PENDING",
+  "issue": 38,
+  "dispatch": "HW-R5-S01-001",
+  "base": "852ae72494afb382bb00b55e455eb438513f14be",
+  "tested_head": "b03d9cb770d153b250e0b4f9ed626d81e26dc89d",
+  "tested_tree": "72899391c40e8c06fba0b1392529b0aa1d4689f3",
+  "jobs": [
+    "job_01M98CQGRN00K0GQC7V1SFW4QT",
+    "job_01M98CSG0600F1XFCJQJ9VHHDT",
+    "job_01M98CW9PJ006DCC7WQ8ZZPQH6",
+    "job_01M98CX27N00CSNZAQZQ9HD242",
+    "job_01M98D0NE300Y0AAJ79SD71RNP",
+    "job_01M98D537D005JERD18YGAJGED",
+    "job_01M98DB4BB00JE09J35Q1TM840"
+  ],
+  "source_paths": [
+    ".agent/execution/S01/EXECUTION_CONTRACT.md",
+    ".agent/execution/S01/FAILURE_MATRIX.yaml",
+    ".agent/execution/S01/IMPLEMENTATION_MAP.md",
+    ".agent/execution/S01/MANIFEST.yaml",
+    ".agent/execution/S01/REVIEW_CHECKLIST.md",
+    ".agent/execution/S01/TEST_MATRIX.yaml",
+    "native/CMakeLists.txt",
+    "native/modules/contracts/CMakeLists.txt",
+    "native/modules/contracts/include/hetero/contracts.hpp",
+    "native/modules/contracts/include/hetero/host_profile.hpp",
+    "native/modules/contracts/src/contracts.cpp",
+    "native/modules/contracts/src/host_profile.cpp",
+    "native/modules/runtime/CMakeLists.txt",
+    "native/tests/contracts/credits_real.cpp",
+    "native/tests/contracts/host_profile_real.cpp",
+    "native/tests/contracts/provider_retained_real.cpp",
+    "research/hw_r5/tasks/S01/slice01/M05.md",
+    "research/hw_r5/tasks/S01/slice01/build-contracts.log",
+    "research/hw_r5/tasks/S01/slice01/build-full.log",
+    "research/hw_r5/tasks/S01/slice01/configure.log",
+    "research/hw_r5/tasks/S01/slice01/ctest-contracts.log",
+    "research/hw_r5/tasks/S01/slice01/ctest-full.log",
+    "research/hw_r5/tasks/S01/slice01/ldd.log",
+    "research/hw_r5/tasks/S01/slice01/receipt.json",
+    "research/hw_r5/tasks/S01/slice01/small.json",
+    "research/hw_r5/tasks/S01/slice01/ubsan.log"
+  ],
+  "tests": {
+    "final_ctest": "10/10",
+    "neutral_ubsan": "2/2",
+    "six_neutral_runtime_link_checks": "PASS on 192e8d540bb747dec940e2bcb4ad2a67a677ec80; final delta neutral ledger/test only",
+    "actual_numeric_provider": {
+      "groups": 12,
+      "candidates": 24,
+      "gathers": 12,
+      "actual_completion_events": 24,
+      "capacity_rejections": 6,
+      "peak_retained": 2,
+      "selected_bytes": 24576,
+      "ledger_live": 0,
+      "all_reference_exact": true,
+      "swap_quiet": true
+    },
+    "actual_legacy_codec": {
+      "small": {
+        "metrics": {
+          "sb": 60,
+          "candidates": 8394,
+          "ac": 4296,
+          "wall_ns": 490167259,
+          "prepared": 2100,
+          "conditional": 828,
+          "reused": 33,
+          "runtime_jobs": 60,
+          "runtime_peak": 4,
+          "runtime_bytes": 2097152,
+          "registered_bytes": 737280,
+          "peak_payload": 110360
+        },
+        "sha256": {
+          "ivf": "5cf054a486dad6e4ed4ff273f3374c641ccab4b6a2b19bfd657146347c859d52",
+          "yuv": "78a9a1e8f381097386e7a7b4e6269c23d5d9458dc4f057a309dd1c2088fe8c05",
+          "tile": "bbe002d7a1525cbadd496022c0b8251255c81a9b4aca82f4aa62eb25ad3e9eb9",
+          "ledger": "0b5742cb0ab9d9e84a8594351945f84ab616e17b8b2d0522b78fa2f51dea1735",
+          "proposals": "867995d10f2823501ef3637bab127b04438dd9bfa74a4ba819242cea1a1318ef"
+        }
+      },
+      "hd": {
+        "metrics": {
+          "sb": 510,
+          "candidates": 68982,
+          "ac": 34022,
+          "wall_ns": 3650912462,
+          "prepared": 17010,
+          "conditional": 6848,
+          "reused": 96,
+          "runtime_jobs": 510,
+          "runtime_peak": 4,
+          "runtime_bytes": 2097152,
+          "registered_bytes": 6266880,
+          "peak_payload": 121376
+        },
+        "sha256": {
+          "ivf": "9d699aaad3e06f8ce3dc766f95660468d50975d29de00113dfeac62a3abcbdc9",
+          "yuv": "e1f30c94534131b7b2666894527cc00a243af6a68a1e28179328a57be273c068",
+          "tile": "01255b1e51feb1405938326ba14ac4d45cfab1e41cf862c9a8bdaffe3d2a22b5",
+          "ledger": "f0df7a3d0c479a1415a75e3dadcf0717271415ef6f4735eaef1a0f4efa7f09ba",
+          "proposals": "2f3b3351989334861ce5d411d20ec17221e2363bb0ccdf1b3b0d3ead1f4c2399"
+        }
+      }
+    }
+  },
+  "host_profile_initial": {
+    "logical": 2,
+    "physical": 1,
+    "host_available": 1362366464,
+    "memory_limit_known": false,
+    "memory_headroom": 18446744073709551615,
+    "quota_known": false,
+    "quota_lanes": 18446744073709551615,
+    "cpu_budget": 1,
+    "host_budget": 0,
+    "avx2": true,
+    "avx512f": true,
+    "swap_counters_known": true
+  },
+  "host_profile_corrected": {
+    "logical": 2,
+    "physical": 1,
+    "host_available": 1381785600,
+    "memory_limit_known": true,
+    "memory_headroom": 18446744073709551615,
+    "quota_known": true,
+    "quota_lanes": 18446744073709551615,
+    "cpu_budget": 1,
+    "host_budget": 536870912,
+    "avx2": true,
+    "avx512f": true,
+    "swap_counters_known": true
+  },
+  "inputs": {
+    "algorithm_sha256": "3894789a975f48ff914d85ab224814a969fe97ee08d03e0e45373d7c7605cafe",
+    "source4_sha256": "0aed5919cdebf1fa70d13c9e126600ad67ef183c8e35a1d34f8050597a820daa",
+    "reference_sha256": "780d24a5c87e1f710fab2d5e2e302b023cdc83a4ed53f856d117acfaf90b1a1f",
+    "oracle_sha256": "2b6f7371150cf302be7b79eb80daf6cee4fc16718d7680217184240ca48284a6"
+  },
+  "selected_sha256": "9c40362b6a87be2caaff3b8a3eafe1f0f19d0347fa241f233cdb1f0ef8d37ace",
+  "exe_sha256": "0688b169dc49b532bed293c9e333af6f027d7b6e4feafe6ff915bf6cd1cba64b",
+  "notes": [
+    "Linux host root cgroup v2 lacks max files: initial conservative zero budget retained; actual full mount root distinguished from hidden parent limits. UINT64_MAX = unbounded discovered ancestor limit, not allocated bytes.",
+    "Phase-aware credits reserve max(producer, retained+release) per dimension, release transient resources only after task-bound provider completion proof. Actual independent CPU numeric oracle and selected gather; no actual CPU/GPU concurrent codec RD or physical device proof.",
+    "Separate generic legacy runtime target, no AV1 data link; keep source paths and gav1_core compatibility composition for R01 migration.",
+    "Contract owner-thread only; live unique task identity and stable version registry lifetime required; completion proof trusts provider certified completion, not adversarial security. Ledger scans/allocations and reserved capacity are not tuned throughput path; R01/S02 integrate and optimize.",
+    "Host budget is calculated envelope, not allocation/lease or live admission enforcement; no CUDA context. Actual physical multicore/GPU admission, asynchronous failure handling and general planner/graph remain R01/R02/S02/X01 and later. No new physical GPU/CI/decoder or throughput qualification.",
+    "UBSan covers neutral contract and host discovery, not external algorithm library. Actual codec run fixed GLOBALMV, not complete motion Session."
+  ],
+  "normalized_log_original_sha256": {},
+  "artifacts": {
+    "build-phase.log": "c3267ee15f929aa0e77711f141afce52d7e7dd01329c90568d7e5c3ae726daf6",
+    "build-split.log": "e0c8c6ef0d6b078032a136c12f5e0ab53f7f1922bc16fd91816614d24662b6cc",
+    "configure-split.log": "3bddd3b056a887d5d40caea0c152e018baf4e327e260b7d9b0b750e62749a69d",
+    "credits_real-phase-ubsan.log": "18a16d18299031d7a0b723f8681c1257bf2c847a3bf32cebf49594a1512632b0",
+    "ctest-phase.log": "4bf8c24a2816ea28c49f59f3ff7eb8209e7964f3306441b33c341514d4bc0b33",
+    "host_profile_real-phase-ubsan.log": "2055adbb9dd8295c17dbb023911d5951768be1ad66de7238ea03675a9ba805ea",
+    "ldd-split.log": "f82443c061ea91daeebaa16ef09275770bc6ccad4b601278cbb1ac5b0cd1555e",
+    "phase-hd.json": "4a972c6d3f59842d8d9b57291f669d070f3addc69ac1e45e9ce66d9bfff758f5",
+    "phase-small.json": "b19dbb714b559aeb85bef61c78694de1a7e509bf7bd70423407fd4c774e9841d",
+    "profile-s2-final.json": "aead3d583b8bb6428d909493aa324951c0d09b4e49c9b63e74955ed3be2c8c36",
+    "profile-s2.json": "3d1715e8236a5ad3b6a10246f055cdc057c56e80c1dfa164193bc0c06cd5fecb",
+    "profile-split.json": "4ebc0c0b242c3950a2dc960566e7eb3ec9c4edc228613b950a22d9d08dc727ad",
+    "provider-phase.json": "4eaee43dc7d80ce671ced3d2924ddd0059d1bd3131f4b4940ab0971867e350cf",
+    "provider-selected-phase.bin": "9c40362b6a87be2caaff3b8a3eafe1f0f19d0347fa241f233cdb1f0ef8d37ace"
+  }
+}
