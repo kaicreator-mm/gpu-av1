@@ -311,3 +311,53 @@ control, continuous independent CPU preparation, multi-slot device
 events/pinned async copies, data residency and selected reconstruction
 handles remain the throughput-critical work. Do not expand speculative
 work or tune instruction sets until these bottlenecks are addressed.
+
+## Slice11: real asynchronous two-slot wide frontier
+
+The explicit `--wide-fixed --async-wide` path uses two extra
+device input/output pairs (530432B per slot) and equally sized
+pinned host allocations. Each slot owns a nonblocking CUDA stream
+and final completion event. A single context-owning host thread
+queues async H2D, sentinel memset, existing exact kernel, async
+D2H, then event. Submit does not wait. Third admission consumes
+the oldest slot before reuse; each result is checked by the same
+decoder and transaction identity as the synchronous path.
+The mandatory producer dispatches full chunks while preparing
+later chunks, rather than preparing the complete window first.
+Two-slot combined scratch bound and all device allocations are
+checked against the original aggregate cap. Narrow work and motion
+do not run while wide slots are pending. Failure poisons the pool
+and session; context drain precedes pinned release; uncertain
+completion quarantines pinned allocations until isolated process
+exit. No partial encoded artifact publication.
+
+Host protocol tests include deferred transport with actual native
+CPU inverse, backpressure, immutable operand storage, identity/
+submit/wait failure, budget, pinned API order and cleanup faults.
+Actual two-frame 640x384 host reference: 2100 preparations, 1661
+groups/2769 AC consumed, 836 waves->61 wide batches; 61/61
+completions, peak2,59 slot reuses,1456 preparation calls while
+another batch remained outstanding. Remaining native CPU provider
+6989 candidates; total9758 and exact ledger/IVF/recon. Deferred
+emulator is not GPU execution, pinned memory or overlap evidence.
+
+Physical V100: initial busy, later idle; actual uninstrumented
+native1080p4 using exact source127c6248b858d992600ae807432f52b7c243f38a
+and previous pinned binaries/input/strategy. 1344/1344 async wide
+batches, peak2,1342 slot reuses,30672 preparations while outstanding,
+same212365 AC,39146 launches, exact wide group counts and all
+H2D/D2H bytes as Slice10. Full exact ledger/IVF/recon, fresh dual
+decoder, no CPU AC fallback. Device+scratch bound99670416B,
+extra device/pinned host1060864B each; both slot transactions retired.
+Wall42.312283302s vs previous unpaired46.068065730s and historical
+42.982996471s. This is actual async execution and a promising
+unpaired timing observation, not controlled acceleration.
+CUDA trace preflight later rejected competing GPU workload; no
+new physical activity timeline. Outstanding counts do not prove
+simultaneous device/host work. Async submit and wait/decode spans
+reported separately; existing device wall_ms excludes them.
+Window still drains before contextual RD, all reconstruction
+payloads returned, no persistent frame-resident source/reference or
+selected reconstruction handles. Next prioritize compact score
+and selected reconstruction residency, native producer/control,
+physical overlap/task correlation and paired acceptance.

@@ -23,7 +23,7 @@ def initialization(fail):
     def fake_bind(lib,n,types):
         def call(*args):
             calls.append(n)
-            if n=='cuDeviceGetAttribute':args[0]._obj.value=7 if args[1]==75 else 0
+            if n=='cuDeviceGetAttribute':args[0]._obj.value={75:7,76:0,1:1024,10:32,16:80,8:49152,38:6291456,40:2,39:2048}[args[1]]
             if n=='cuCtxCreate_v2' and n not in fail:args[0]._obj.value=123
             if n in fail:raise ApiError(n+'='+str(fail[n]))
         call.__name__=n;return call

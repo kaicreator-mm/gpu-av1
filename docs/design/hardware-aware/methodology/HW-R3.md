@@ -256,3 +256,33 @@ Reduce host serialization, per-candidate Python materialization
 and waiting rather than inflating batch size or optimizing low
 probability cases. Treat unpaired instrumented timing as diagnostic,
 not acceptance. No default promotion without throughput and correctness.
+
+## M20 — Use independent event-owned slots and deliberate producer overlap
+
+Evidence: Slice11. Separate host-pinned and device buffers for each
+in-flight generation, queue H2D/compute/D2H on its own stream and
+record the event after the last transfer. Reuse only after event
+completion, validated result identity and retirement. Apply bounded
+backpressure rather than a device-wide barrier on every submit.
+Submit chunks during actual preparation, not after building the
+whole window. Bound combined scratch and allocations, preserve
+ordinary causal context order, poison and drain accepted work on
+failure; quarantine pinned memory when DMA completion is uncertain.
+Use host emulation to check exact ABI and lifetime/fault contracts,
+then actual physical codec consumption separately. The same output
+and candidate counts are necessary but not sufficient for a
+throughput claim. Outstanding counts are not calibrated overlap.
+
+## M21 — Distinguish real asynchronous execution from measured overlap
+
+Evidence: Slice11. The actual two-slot V100 encode completed with
+1344 batches retired and exact reference output; observed wall42.312s
+vs unpaired46.068s, promising but not paired evidence. A later trace
+was blocked by another GPU job. Do not infer simultaneous execution
+from submitted-but-unretired counts or API spans. Preserve separate
+host/physical evidence, reject contested measurements, use the
+available host product work rather than interrupt other workloads.
+Measure actual CPU and device intervals, bytes and end-to-end
+throughput; optimize selected reconstruction and frame residency
+next because all returned bytes remain unchanged. The original
+window drain still prevents full continuous RD/device overlap.

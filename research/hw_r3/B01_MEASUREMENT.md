@@ -245,3 +245,27 @@ These are actual structural/physical observations, not paired speed
 acceptance, SM occupancy, CPU useful activity or designed overlap.
 B01 other workloads, CPU/task correlation and threshold freeze
 still open. Raw QDSTRM/SQLite temporary, sanitized records durable.
+
+## Slice11: asynchronous physical feasibility and blocked trace
+
+Initial probe GPU had14821MiB/50%, another compute app14818MiB.
+Continued host implementation and actual two-frame host protocol
+test. Subsequent probe idle0MiB/0%, load0.49/0.73/0.90; deployed
+exact127c6248b858d992600ae807432f52b7c243f38a, same input/build/
+strategy/coeff pins as Slice10. Actual async native4 uninstrumented
+published42.312283302s, service43.606s, CPU43.495s, peak232.3M,
+no swap; GPU idle after. Fresh dual decoder, ledger/IVF/recon,
+quality/rate and all candidate/launch/transfer counts exact Slice10.
+Device+scratch bound99670416B; extra pinned/device each1060864B.
+1344 async batches retired across2 slots; submit API spans99.204ms,
+wait/decode237.024ms; host spans not device execution time.
+30672 preparation calls while another batch outstanding; not
+calibrated CPU execution or measured simultaneous GPU activity.
+Relative to unpaired synchronous46.068s the observed wall was
+lower, but source/host conditions differ, no speed acceptance.
+Trace launch job exited at idle admission before starting encode;
+subsequent probe12075MiB/39%, another app12072MiB, source unchanged.
+No trace artifact or second physical timing point, no interference.
+B01 unchanged gate status; still needs calibrated CPU/task/physical
+overlap attribution, remaining representative baselines and gates
+before paired candidate acceptance.

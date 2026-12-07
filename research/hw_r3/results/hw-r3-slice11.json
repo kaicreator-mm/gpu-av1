@@ -1,0 +1,243 @@
+{
+  "actual_cpu_encodes": 1,
+  "actual_cpu_frames": 2,
+  "actual_gpu_encodes": 1,
+  "actual_gpu_frames": 4,
+  "artifacts": {
+    "docs/design/hardware-aware/methodology/HW-R3.md": "4fd9345526594061c63a28f34e5b407cba0990ed5607a86422f20e8da6176589",
+    "native/README.md": "29f939cf16e800a4d5c392335774bcced3876d725f67c93c0d070592d0ccf5e1",
+    "research/g06b/driver.py": "21ae749931563c3f65426c96ab396df216f34fb68495a182ca599e52da93c7f8",
+    "research/g06b/test_failure_receipts.py": "feb1026b96cbddcff87cc7c644f285723c1bb6f28e78738299865d64a96a41c8",
+    "research/g06i/adaptive_gpu.py": "960848cd9bfcf3fedde4a4d11fe41feb7cd773c5d9ba09041e71e460833c78d8",
+    "research/g06i/async_frontier.py": "c7bfce6d9fade29a414f7cf07dd17e2d408fb42fbf24258033bf2eafe98ea722",
+    "research/g06i/native_chain_compare.py": "d01d8d120df37d63c4773187a83272a538ac8e8723a2cc3b9af196c0b63f6421",
+    "research/g06i/wide_mode.py": "ac157ddee72602c5f4cefe058bdebc9944c3df6f98a68638d4e3ea3812ff2ba4",
+    "research/hw_r3/B01_MEASUREMENT.md": "b20abf7c0fde66c38699b2f201093f8978c285f25de1353925b0f10c0283d2cd",
+    "research/hw_r3/results/p03/async-host11.json": "2a654a3506fceb01aef59ac0cf5e4be32802c35381df7232bc1e78ec9d8f141d",
+    "research/hw_r3/results/p03/async11/SHA256SUMS": "2d3a9fb6a25d03119b8265ef7607a4e69348651202598a20d4aae5a54913468d",
+    "research/hw_r3/results/p03/async11/output.ivf": "7593e004c98a0d9f48b25f69ee3e5dd7b232363248385fc0181fbe89f57a6876",
+    "research/hw_r3/results/p03/async11/quality.json": "d653ad51c15c7241bfc9e626a2cd47bbac80438dbf640eb424149093e00c788b",
+    "research/hw_r3/results/p03/async11/report.json": "47b5612fa4bbaec4d5dfe73a161a22795ba8bfe60006bdb5103a2e0a19c4862d",
+    "research/hw_r3/test_async_frontier.py": "72a7d14bda3d60f432ea8775e2a43b0aaf216c307a4c8258dce406bee0822e46",
+    "research/hw_r3/test_pinned_driver.py": "0af459ab5e495def222dfbae56cfa8345a392d8b6d9acaf1fcc76d02d6a538d2"
+  },
+  "base": "0dca4fe66748fedc0c51464b37f212299dfb0278",
+  "code": {
+    "head": "127c6248b858d992600ae807432f52b7c243f38a",
+    "tree": "5ebe587c07838c463528333e84c5b6b6ddd17178"
+  },
+  "host": {
+    "async_frontier": {
+      "aggregate_scratch_bound": 32768,
+      "completed": 61,
+      "device_bytes": 1060864,
+      "peak_in_flight": 2,
+      "pinned_host_bytes": 1060864,
+      "preparations_with_outstanding": 1456,
+      "scope": "host outstanding counts, not physical simultaneous activity; timings may overlap",
+      "slot_reuses": 59,
+      "slot_transactions": [
+        {
+          "cap": 134217728,
+          "capacity_bytes": 530432,
+          "completed": 33,
+          "failed": false,
+          "generations": 33,
+          "peak_payload_bytes": 94164,
+          "scratch_bound": 16384,
+          "state": "retired"
+        },
+        {
+          "cap": 134217728,
+          "capacity_bytes": 530432,
+          "completed": 28,
+          "failed": false,
+          "generations": 28,
+          "peak_payload_bytes": 100684,
+          "scratch_bound": 16384,
+          "state": "retired"
+        }
+      ],
+      "submit_ns": 3614581,
+      "submitted": 61,
+      "wait_and_decode_ns": 11228283232
+    },
+    "exact": true,
+    "frame_epoch": {
+      "active": null,
+      "admitted_frontier_groups": 1661,
+      "last_epoch": 1,
+      "published": 2
+    },
+    "frames": 2,
+    "ivf_sha256": "804a58ba1599a22b851348e5c012177907765faa28877a3e47fafd25d8963a89",
+    "ledger_sha256": "66a49166b3ce8bddfb8a8611fcc9a1ab793de16c1c3a4ed13e109498d0b53d93",
+    "narrow_cpu": {
+      "candidates": 6989,
+      "child_waves": 1175,
+      "cross_waves": 0,
+      "early_groups": 499,
+      "groups": 3970,
+      "input_payload_bytes": 4480724,
+      "max_groups": 3,
+      "peak_in_flight": 2,
+      "per_candidate_operand_bytes": 7522516,
+      "reordered_waves": 653,
+      "result_payload_bytes": 3747280,
+      "root_waves": 587,
+      "ticket_rejects": 2,
+      "waves": 1762
+    },
+    "physical_cuda": false,
+    "recon_sha256": "1ea225b3f92ea0203d5731e8d728c94bba2710937b96a2d4962a1d7a482d72b6",
+    "schema": "hw-r3.p03.async-frontier-host.v1",
+    "scope": "actual CPU reference encode with deferred host transport emulator and existing native CPU inverse, same wide grouping and two-slot lifecycle; not GPU execution/overlap or speed evidence",
+    "wide_lookahead": {
+      "cache_waves": 836,
+      "candidates_consumed": 2769,
+      "cross_batches": 61,
+      "groups_consumed": 1661,
+      "ordinary_waves_replaced": 836,
+      "peak_prepared": 140,
+      "peak_results": 132,
+      "prefetched_candidates": 2769,
+      "prefetched_groups": 1661,
+      "prepared": 2100,
+      "prepared_consumed": 2100,
+      "window": 4,
+      "windows": 15
+    },
+    "wide_metrics": {
+      "ac": 2769,
+      "batches": 61,
+      "by_size": {
+        "16": 1966,
+        "32": 736,
+        "64": 67
+      },
+      "compact_ac": 2769,
+      "compact_batches": 61,
+      "download_bytes": 1564620,
+      "frontier_ac": 2769,
+      "frontier_batches": 61,
+      "frontier_groups": 1661,
+      "frontier_saved_launches": 1600,
+      "upload_bytes": 2232632,
+      "wide_ac": 2769,
+      "wide_batches": 61,
+      "wide_groups": 1661,
+      "wide_max_grid": 62
+    }
+  },
+  "jobs": {
+    "busy_probe": "job_01M97VZJGF00QA0DQFE06FZ7B7",
+    "code": "job_01M97W28TQ003Q5GG7E1BMTGEF",
+    "host_actual": "job_01M97W66C300AEHJ0C3VEGP5SA",
+    "idle_probe": "job_01M97W8KH000MSQZSSHTMP4R18",
+    "initial_probe": "job_01M97VYERR00DTWX9NH4SSX81Q",
+    "legacy_fixture_base_reproduction_and_regression": "job_01M97WCHAR00T5J0J19RC7BBRJ",
+    "physical": "job_01M97WA3AM00YQYBDFR2GKAZJ2",
+    "physical_archive": "job_01M97WF47000RW2A0RS25VHYJH",
+    "pinned_and_initial_legacy_failure": "job_01M97WBCAH00D19PE5631K0260",
+    "trace_contention_probe": "job_01M97WH80N00GCSMHYYATF0Q6V",
+    "trace_preflight_reject": "job_01M97WE6FE003VEFDTPTJAYPGV"
+  },
+  "limits": [
+    "Opt-in two-slot Python research adapter with actual CUDA pinned async H2D/kernel/D2H and final event; full window drains before contextual RD. Narrow/motion work not overlapped. Existing host data copies and all candidate recon returned; unchanged total transfer bytes. No native control or selected-result residency.",
+    "Physical exact encode and slot counts verified, unpaired wall observation only. No physical activity timeline or actual simultaneous CPU/GPU/copy qualification; trace preflight rejected competing task, no trace workload launched. B01 other workloads, correlation and threshold freeze pending.",
+    "Host protocol model uses actual CPU inverse at deferred consume, not physical pinned memory or GPU execution. Driver ABI order and cleanup mock tests. Historical failure receipt test failed on base driver due to stale mock SM70 attrs; repaired fixture only, 33 legacy fault cases pass.",
+    "P02 unchanged this slice. No task closure/default promotion."
+  ],
+  "methodology": "docs/design/hardware-aware/methodology/HW-R3.md",
+  "physical": {
+    "ac": 212365,
+    "async_frontier": {
+      "aggregate_scratch_bound": 75463680,
+      "completed": 1344,
+      "device_bytes": 1060864,
+      "peak_in_flight": 2,
+      "pinned_host_bytes": 1060864,
+      "preparations_with_outstanding": 30672,
+      "scope": "host outstanding counts, not physical simultaneous activity; timings may overlap",
+      "slot_reuses": 1342,
+      "slot_transactions": [
+        {
+          "cap": 134217728,
+          "capacity_bytes": 530432,
+          "completed": 719,
+          "failed": false,
+          "generations": 719,
+          "peak_payload_bytes": 165868,
+          "scratch_bound": 2113792,
+          "state": "retired"
+        },
+        {
+          "cap": 134217728,
+          "capacity_bytes": 530432,
+          "completed": 625,
+          "failed": false,
+          "generations": 625,
+          "peak_payload_bytes": 98684,
+          "scratch_bound": 2113792,
+          "state": "retired"
+        }
+      ],
+      "submit_ns": 99203566,
+      "submitted": 1344,
+      "wait_and_decode_ns": 237023737
+    },
+    "build_sha256": {
+      "cubin": "f699b6fe53433c8525726511d0e3b7f7e96be437c456d69f677307cf94ee2023",
+      "motion": "2534360932f30a6975b1edae6aeab59941e96c9b4fc6f80951bf2f4beebc5248",
+      "native": "3894789a975f48ff914d85ab224814a969fe97ee08d03e0e45373d7c7605cafe"
+    },
+    "cpu_s": 43.495,
+    "device_plus_scratch": 99670416,
+    "download_bytes": 158059876,
+    "dual_decoder_exact": true,
+    "exact": true,
+    "input_sha256": "0aed5919cdebf1fa70d13c9e126600ad67ef183c8e35a1d34f8050597a820daa",
+    "ivf_sha256": "7593e004c98a0d9f48b25f69ee3e5dd7b232363248385fc0181fbe89f57a6876",
+    "launches": 39146,
+    "ledger_sha256": "b31fb41f10647f3e389f23933f81bf09c3f8e0b8225cf60845383e0030acd68a",
+    "native_ac_fallback": 0,
+    "observed_relative_wall_reduction_pct": 8.152680969890202,
+    "peak_memory": "232.3M",
+    "physical_cuda": true,
+    "previous_unpaired_wall_ms": 46068.065729981754,
+    "recon_sha256": "790ba859d6c633590dc9808e7e5dfa7762f852810a70a09f14dbb4134f27129d",
+    "service_s": 43.606,
+    "trace_qualified": false,
+    "upload_bytes": 160921528,
+    "wall_ms": 42312.28330201702
+  },
+  "revision": "HW-R3",
+  "shared_gpu": {
+    "initial_memory_mib": 14821,
+    "initial_other_app_mib": 14818,
+    "initial_util_pct": 50,
+    "physical_after_idle": true,
+    "physical_before_idle": true,
+    "trace_attempt": "preflight_rejected_no_encode",
+    "trace_followup_memory_mib": 12075,
+    "trace_followup_other_app_mib": 12072,
+    "trace_followup_util_pct": 39
+  },
+  "slice": 11,
+  "tasks": {
+    "B01": "in_progress",
+    "P02": "in_progress",
+    "P03": "in_progress"
+  },
+  "tests": {
+    "async_host_contract": 4,
+    "legacy_adaptive_gpu": 6,
+    "legacy_driver_faults": 33,
+    "legacy_frontier": 7,
+    "legacy_scheduler": 7,
+    "pinned_driver": 2,
+    "prior_dependency_ownership_activity_cross_wide": 20,
+    "release_ctest": 5,
+    "ubsan_ctest": 5
+  }
+}

@@ -1,0 +1,103 @@
+{
+  "async_frontier": {
+    "aggregate_scratch_bound": 32768,
+    "completed": 61,
+    "device_bytes": 1060864,
+    "peak_in_flight": 2,
+    "pinned_host_bytes": 1060864,
+    "preparations_with_outstanding": 1456,
+    "scope": "host outstanding counts, not physical simultaneous activity; timings may overlap",
+    "slot_reuses": 59,
+    "slot_transactions": [
+      {
+        "cap": 134217728,
+        "capacity_bytes": 530432,
+        "completed": 33,
+        "failed": false,
+        "generations": 33,
+        "peak_payload_bytes": 94164,
+        "scratch_bound": 16384,
+        "state": "retired"
+      },
+      {
+        "cap": 134217728,
+        "capacity_bytes": 530432,
+        "completed": 28,
+        "failed": false,
+        "generations": 28,
+        "peak_payload_bytes": 100684,
+        "scratch_bound": 16384,
+        "state": "retired"
+      }
+    ],
+    "submit_ns": 3614581,
+    "submitted": 61,
+    "wait_and_decode_ns": 11228283232
+  },
+  "exact": true,
+  "frame_epoch": {
+    "active": null,
+    "admitted_frontier_groups": 1661,
+    "last_epoch": 1,
+    "published": 2
+  },
+  "frames": 2,
+  "ivf_sha256": "804a58ba1599a22b851348e5c012177907765faa28877a3e47fafd25d8963a89",
+  "ledger_sha256": "66a49166b3ce8bddfb8a8611fcc9a1ab793de16c1c3a4ed13e109498d0b53d93",
+  "narrow_cpu": {
+    "candidates": 6989,
+    "child_waves": 1175,
+    "cross_waves": 0,
+    "early_groups": 499,
+    "groups": 3970,
+    "input_payload_bytes": 4480724,
+    "max_groups": 3,
+    "peak_in_flight": 2,
+    "per_candidate_operand_bytes": 7522516,
+    "reordered_waves": 653,
+    "result_payload_bytes": 3747280,
+    "root_waves": 587,
+    "ticket_rejects": 2,
+    "waves": 1762
+  },
+  "physical_cuda": false,
+  "recon_sha256": "1ea225b3f92ea0203d5731e8d728c94bba2710937b96a2d4962a1d7a482d72b6",
+  "schema": "hw-r3.p03.async-frontier-host.v1",
+  "scope": "actual CPU reference encode with deferred host transport emulator and existing native CPU inverse, same wide grouping and two-slot lifecycle; not GPU execution/overlap or speed evidence",
+  "wide_lookahead": {
+    "cache_waves": 836,
+    "candidates_consumed": 2769,
+    "cross_batches": 61,
+    "groups_consumed": 1661,
+    "ordinary_waves_replaced": 836,
+    "peak_prepared": 140,
+    "peak_results": 132,
+    "prefetched_candidates": 2769,
+    "prefetched_groups": 1661,
+    "prepared": 2100,
+    "prepared_consumed": 2100,
+    "window": 4,
+    "windows": 15
+  },
+  "wide_metrics": {
+    "ac": 2769,
+    "batches": 61,
+    "by_size": {
+      "16": 1966,
+      "32": 736,
+      "64": 67
+    },
+    "compact_ac": 2769,
+    "compact_batches": 61,
+    "download_bytes": 1564620,
+    "frontier_ac": 2769,
+    "frontier_batches": 61,
+    "frontier_groups": 1661,
+    "frontier_saved_launches": 1600,
+    "upload_bytes": 2232632,
+    "wide_ac": 2769,
+    "wide_batches": 61,
+    "wide_groups": 1661,
+    "wide_max_grid": 62
+  }
+}
