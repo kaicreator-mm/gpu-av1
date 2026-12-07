@@ -1,0 +1,60 @@
+{
+  "build_sha256": {
+    "cubin": "f699b6fe53433c8525726511d0e3b7f7e96be437c456d69f677307cf94ee2023",
+    "motion": "2534360932f30a6975b1edae6aeab59941e96c9b4fc6f80951bf2f4beebc5248",
+    "native": "3894789a975f48ff914d85ab224814a969fe97ee08d03e0e45373d7c7605cafe"
+  },
+  "device_counts": {
+    "ac": 212365,
+    "batches": 56867,
+    "device_plus_scratch": 98193848,
+    "download_bytes": 158059876,
+    "launches": 56912,
+    "upload_bytes": 160642968
+  },
+  "exact": true,
+  "frames": 4,
+  "input_sha256": "0aed5919cdebf1fa70d13c9e126600ad67ef183c8e35a1d34f8050597a820daa",
+  "ledger_sha256": "b31fb41f10647f3e389f23933f81bf09c3f8e0b8225cf60845383e0030acd68a",
+  "max_ms": 43384.302377002314,
+  "median_fps": 0.09271190524317315,
+  "median_ms": 43144.40512799774,
+  "min_ms": 43081.94328099489,
+  "range_over_median_pct": 0.7008071964612891,
+  "reference_report_sha256": "7b8e5cb454f773f3d763f001ac748f59c2eedc618e60f0b2c7b512276b4a32a1",
+  "runs": [
+    {
+      "ivf_sha256": "7593e004c98a0d9f48b25f69ee3e5dd7b232363248385fc0181fbe89f57a6876",
+      "path": "research/hw_r3/results/b01-native4/run1",
+      "quality_sha256": "060c6fd589d897756f13db87fc88055806ae2f0c94637a1005f58213387ea66f",
+      "report_sha256": "8aaafef0c0b3bace8c7f6b3452c58a476f9729051245c72f300dd173cfd5639d",
+      "wall_ms": 43081.94328099489
+    },
+    {
+      "ivf_sha256": "7593e004c98a0d9f48b25f69ee3e5dd7b232363248385fc0181fbe89f57a6876",
+      "path": "research/hw_r3/results/b01-native4/run2",
+      "quality_sha256": "d6347409dc488cf67d5cade1834107afdef464c4ebc46d43c48d4a2b44099af3",
+      "report_sha256": "387399403570ad5253e74dd525ff4f6924901d294c375d53144c184f707410ff",
+      "wall_ms": 43144.40512799774
+    },
+    {
+      "ivf_sha256": "7593e004c98a0d9f48b25f69ee3e5dd7b232363248385fc0181fbe89f57a6876",
+      "path": "research/hw_r3/results/b01-native4/run3",
+      "quality_sha256": "4489a1d44d0186c3ffed026dcf5e1c8559571b0f01fe3036f1b5892b6705604e",
+      "report_sha256": "0ac5c501344d8f5969c6538db2e3ab91ca5ed331adc76bad4bcd5a7cb180ac40",
+      "wall_ms": 43384.302377002314
+    }
+  ],
+  "schema": "hw-r3.b01.repeatability.v1",
+  "scope": "three same-host sequential uninstrumented reference repeats, fixed Q208 optional strategy and CPU0, not candidate comparison or GPU activity trace",
+  "source": {
+    "head": "85f9607d03d4613bc47653fe3d136fab0e1f7ab7",
+    "tree": "5928a7c9665552e367686eae0e743c46717cdff8"
+  },
+  "thresholds_frozen": false,
+  "times_ms": [
+    43081.94328099489,
+    43144.40512799774,
+    43384.302377002314
+  ]
+}

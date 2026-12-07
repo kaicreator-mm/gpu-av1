@@ -10,8 +10,8 @@ High-performance heterogeneous parallel pipeline: maximize useful CPU multicore/
 
 | Task | Dependencies | Environment | Status |
 |---|---|---|---|
-| B01 冻结性能基线与验收合同 | — | host_then_idle_v100 | pending |
-| B02 AV1 依赖图与数据流分析 | — | host | pending |
+| B01 冻结性能基线与验收合同 | — | host_then_idle_v100 | in_progress |
+| B02 AV1 依赖图与数据流分析 | — | host | in_progress |
 | P01 原生数据契约与编码器 API | B02 | host | pending |
 | P02 原生编码核心与精确决策迁移 | P01 | host_then_idle_v100 | pending |
 | P03 原生有界 DAG 运行时与异步任务契约 | P01 | host | pending |
@@ -150,3 +150,7 @@ Initial engineering milestone 1 fps; 30 fps long-term aspiration, not acceptance
 ## Immediate execution
 
 Start B01/B02 in parallel. Recover pinned baseline; instrument actual trace, data ownership and critical path. Freeze measurement protocol and thresholds before candidate results. Then implement P01, P02/P03 and P04/P06/P05; do not resume Slice55 local optimization under old DAG.
+
+## HW-R3 slice 01 — baseline recovery and initial dependency model
+
+B01: three actual native4 V100 reference repeats exact, 43081.943/43144.405/43384.302 ms, median43144.405ms, range0.7008%; all dual decoder and ledger/IVF/recon. B02: 4 dependency tests, actual CPU resized real two-frame trace before/after exact, 60 commits/frame,16 fixed-input profile independence samples, inferred initial numeric readiness key1/inter60. Not physical parallel execution. B01/B02 partial; no thresholds frozen; remaining workloads/device trace and granular ownership/native trace pending. Old temporary source SHA mismatch recovered using exact pinned YUV. V100 occupied after baseline, no new GPU execution. See `research/hw_r3/results/hw-r3-slice01.json`, `research/hw_r3/DATAFLOW.md`, `research/hw_r3/B01_MEASUREMENT.md`.
