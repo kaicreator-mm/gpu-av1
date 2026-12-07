@@ -1,0 +1,5 @@
+failures:
+  unsupported_graph_or_capacity: reject_before_launch
+  worker_or_commit_failure: quiesce_quarantine_stop
+  missing_actual_proof: no_publication_or_retirement
+  stale_base: stop_and_reconcile

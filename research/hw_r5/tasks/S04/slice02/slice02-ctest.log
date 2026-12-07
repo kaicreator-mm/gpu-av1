@@ -1,0 +1,44 @@
+Internal ctest changing into directory: /tmp/gav1-r5-s04.PRARCV/build
+Test project /tmp/gav1-r5-s04.PRARCV/build
+      Start  1: data_smoke
+ 1/19 Test  #1: data_smoke ........................   Passed    0.01 sec
+      Start  2: core_contract
+ 2/19 Test  #2: core_contract .....................   Passed    0.01 sec
+      Start  3: runtime_contract
+ 3/19 Test  #3: runtime_contract ..................   Passed    0.00 sec
+      Start  4: executor_contract
+ 4/19 Test  #4: executor_contract .................   Passed    0.00 sec
+      Start  5: rate_contract
+ 5/19 Test  #5: rate_contract .....................   Passed    0.00 sec
+      Start  6: continuous_contract
+ 6/19 Test  #6: continuous_contract ...............   Passed    0.01 sec
+      Start  7: key_profile_contract
+ 7/19 Test  #7: key_profile_contract ..............   Passed    0.00 sec
+      Start  8: event_contract
+ 8/19 Test  #8: event_contract ....................   Passed    0.01 sec
+      Start  9: hetero_credits_real
+ 9/19 Test  #9: hetero_credits_real ...............   Passed    0.00 sec
+      Start 10: hetero_host_profile_real
+10/19 Test #10: hetero_host_profile_real ..........   Passed    0.00 sec
+      Start 11: hetero_cgroup_root_real
+11/19 Test #11: hetero_cgroup_root_real ...........   Passed    0.01 sec
+      Start 12: hetero_cpu_runtime_contract
+12/19 Test #12: hetero_cpu_runtime_contract .......   Passed    0.00 sec
+      Start 13: hetero_cpu_retained_contract
+13/19 Test #13: hetero_cpu_retained_contract ......   Passed    0.01 sec
+      Start 14: hetero_host_pool_real
+14/19 Test #14: hetero_host_pool_real .............   Passed    0.01 sec
+      Start 15: hetero_planner_real
+15/19 Test #15: hetero_planner_real ...............   Passed    0.02 sec
+      Start 16: hetero_cuda_budget
+16/19 Test #16: hetero_cuda_budget ................   Passed    0.00 sec
+      Start 17: hetero_cuda_completion_contract
+17/19 Test #17: hetero_cuda_completion_contract ...   Passed    0.00 sec
+      Start 18: hetero_cpu_graph_real
+18/19 Test #18: hetero_cpu_graph_real .............   Passed    0.02 sec
+      Start 19: hetero_cpu_epoch_real
+19/19 Test #19: hetero_cpu_epoch_real .............   Passed    0.02 sec
+
+100% tests passed, 0 tests failed out of 19
+
+Total Test time (real) =   0.15 sec

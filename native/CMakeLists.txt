@@ -92,3 +92,9 @@ add_executable(hetero_cgroup_root_real tests/contracts/cgroup_root_real.cpp)
 target_link_libraries(hetero_cgroup_root_real PRIVATE hetero_contracts)
 add_test(NAME hetero_cgroup_root_real COMMAND hetero_cgroup_root_real)
 set_tests_properties(hetero_cgroup_root_real PROPERTIES TIMEOUT 10)
+
+# S04: actual neutral execution composition.
+add_subdirectory(modules/scheduler)
+add_subdirectory(modules/backends/cuda)
+add_subdirectory(modules/codec-av1/algorithms/cuda)
+add_subdirectory(modules/scheduler/execution)

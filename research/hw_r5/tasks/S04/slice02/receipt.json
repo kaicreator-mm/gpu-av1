@@ -1,0 +1,227 @@
+{
+  "status": "S04_SLICE02_SCOPED_ACTUAL_EPOCH_AND_SCORE_GRAPH_PASS_TASK_IMPLEMENTING",
+  "issue": 55,
+  "dispatch": "HW-R5-S04-001",
+  "base": "a33c880af34ad510c6c11231afd7d6bf26326de4",
+  "tested_head": "e67656072658c30b33769a02cae31281f86f0349",
+  "tested_tree": "9d614d31041a9fa33ef7129664dcc81dbbe74686",
+  "previous_receipt_sha256": "1e1ad3f43e537adc2217abc8b6612b1bba444bf71de56041c5296aa147d4a625",
+  "changed_paths": [
+    "native/modules/scheduler/execution/CMakeLists.txt",
+    "native/modules/scheduler/execution/include/hetero/cpu_graph.hpp",
+    "native/modules/scheduler/execution/src/cpu_graph.cpp",
+    "native/tests/scheduler/execution/cpu_epoch_real.cpp",
+    "native/tests/scheduler/execution/cpu_score_graph_real.cpp"
+  ],
+  "jobs": [
+    "job_01M98SDK3A006AW7D71V23D59Y",
+    "job_01M98SG6TX00VF385G936RVGAZ",
+    "job_01M98SJ9GT00YRZ0QBZ5PYGHP7",
+    "job_01M98SM32S003H7Z0X9G8YECGT"
+  ],
+  "tests": {
+    "root_release_ctest": "19/19",
+    "targeted_ubsan": "coordinator and epoch witness instrumented, existing Release planner/provider/contracts archives; PASS",
+    "epoch_actual": [
+      {
+        "workers": 1,
+        "epochs": 12,
+        "computed": 96,
+        "committed": 96,
+        "proofs": 192,
+        "retired": 97,
+        "logical_version_bytes": 3178496,
+        "resident_peak_bytes": 360448,
+        "arena_bytes": 360448,
+        "reused_bytes": 2818048,
+        "distinct_output_addresses": 10,
+        "copied_input_bytes": 32768,
+        "zeroed_output_bytes": 3145728,
+        "planning_ns": 710451,
+        "dispatch_ns": 342403,
+        "wait_ns": 2874039,
+        "retirement_ns": 30787,
+        "wall_ns": 5926383,
+        "whole_frontier_denied": true,
+        "oracle_exact": true,
+        "terminal_credits_zero": true
+      },
+      {
+        "workers": 2,
+        "epochs": 12,
+        "computed": 96,
+        "committed": 96,
+        "proofs": 192,
+        "retired": 97,
+        "logical_version_bytes": 3178496,
+        "resident_peak_bytes": 360448,
+        "arena_bytes": 360448,
+        "reused_bytes": 2818048,
+        "distinct_output_addresses": 10,
+        "copied_input_bytes": 32768,
+        "zeroed_output_bytes": 3145728,
+        "planning_ns": 652467,
+        "dispatch_ns": 706450,
+        "wait_ns": 605558,
+        "retirement_ns": 28164,
+        "wall_ns": 3926704,
+        "whole_frontier_denied": true,
+        "oracle_exact": true,
+        "terminal_credits_zero": true
+      }
+    ],
+    "epoch_process_resource": {
+      "peak_rss_bytes": 5337088,
+      "process_swaps": 0
+    },
+    "epoch_ubsan": [
+      {
+        "workers": 1,
+        "epochs": 12,
+        "computed": 96,
+        "committed": 96,
+        "proofs": 192,
+        "retired": 97,
+        "logical_version_bytes": 3178496,
+        "resident_peak_bytes": 360448,
+        "arena_bytes": 360448,
+        "reused_bytes": 2818048,
+        "distinct_output_addresses": 10,
+        "copied_input_bytes": 32768,
+        "zeroed_output_bytes": 3145728,
+        "planning_ns": 773114,
+        "dispatch_ns": 361765,
+        "wait_ns": 6301980,
+        "retirement_ns": 45343,
+        "wall_ns": 12614609,
+        "whole_frontier_denied": true,
+        "oracle_exact": true,
+        "terminal_credits_zero": true
+      },
+      {
+        "workers": 2,
+        "epochs": 12,
+        "computed": 96,
+        "committed": 96,
+        "proofs": 192,
+        "retired": 97,
+        "logical_version_bytes": 3178496,
+        "resident_peak_bytes": 360448,
+        "arena_bytes": 360448,
+        "reused_bytes": 2818048,
+        "distinct_output_addresses": 10,
+        "copied_input_bytes": 32768,
+        "zeroed_output_bytes": 3145728,
+        "planning_ns": 691800,
+        "dispatch_ns": 3117403,
+        "wait_ns": 2159346,
+        "retirement_ns": 69494,
+        "wall_ns": 12018216,
+        "whole_frontier_denied": true,
+        "oracle_exact": true,
+        "terminal_credits_zero": true
+      }
+    ],
+    "score_graph": {
+      "physical": {
+        "actual": {
+          "workers": 1,
+          "epochs": 9,
+          "groups": 36,
+          "candidates": 72,
+          "gathers": 36,
+          "proofs": 108,
+          "retired": 74,
+          "arena_bytes": 6270144,
+          "logical_version_bytes": 6664896,
+          "reused_bytes": 394752,
+          "copied_input_bytes": 6220800,
+          "planning_ns": 500066,
+          "dispatch_ns": 487539,
+          "wait_ns": 27490138,
+          "retirement_ns": 60157,
+          "wall_ns": 40987998,
+          "selected_bytes": 73728,
+          "oracle_exact": true,
+          "terminal_credits_zero": true,
+          "swap_quiet": true
+        },
+        "process_resource": {
+          "peak_rss_bytes": 30801920,
+          "process_swaps": 0
+        },
+        "selected_sha256": "b39cc989046dec26f2e56e6c1853bcc85445030cbec6650f4aea0e6b00be8bf1"
+      },
+      "smt": {
+        "actual": {
+          "workers": 2,
+          "epochs": 9,
+          "groups": 36,
+          "candidates": 72,
+          "gathers": 36,
+          "proofs": 108,
+          "retired": 74,
+          "arena_bytes": 6270144,
+          "logical_version_bytes": 6664896,
+          "reused_bytes": 394752,
+          "copied_input_bytes": 6220800,
+          "planning_ns": 445967,
+          "dispatch_ns": 1754440,
+          "wait_ns": 6761768,
+          "retirement_ns": 25915,
+          "wall_ns": 20826420,
+          "selected_bytes": 73728,
+          "oracle_exact": true,
+          "terminal_credits_zero": true,
+          "swap_quiet": true
+        },
+        "process_resource": {
+          "peak_rss_bytes": 31047680,
+          "process_swaps": 0
+        },
+        "selected_sha256": "b39cc989046dec26f2e56e6c1853bcc85445030cbec6650f4aea0e6b00be8bf1"
+      }
+    },
+    "neutral_link": "no AV1/CUDA link",
+    "negative": "whole frontier denied by storage cap; actual second epoch worker failure prevents subsequent window execution; prior blocked-head and failure regression CTest PASS"
+  },
+  "inputs": {
+    "algorithm": "3894789a975f48ff914d85ab224814a969fe97ee08d03e0e45373d7c7605cafe",
+    "source4": "0aed5919cdebf1fa70d13c9e126600ad67ef183c8e35a1d34f8050597a820daa",
+    "reference": "780d24a5c87e1f710fab2d5e2e302b023cdc83a4ed53f856d117acfaf90b1a1f",
+    "oracle": "2b6f7371150cf302be7b79eb80daf6cee4fc16718d7680217184240ca48284a6"
+  },
+  "subjects": {
+    "epoch_release_exe_sha256": "43b98db5d9c766be58c04410d0239cc20b26b2d1b1e91ed22ca37a30182e6c0a",
+    "score_release_exe_sha256": "3b22da0b4af7e1bf2458aef2493ec8dca06afed43562e9ab010f2c1c1ee31e82",
+    "epoch_ubsan_exe_sha256": "3517a16669f9841744a16a405803261be2c425c292194c0d7e96ac7b5c3e0d5d"
+  },
+  "limitations": [
+    "CPU-only single host storage and device, bounded all-sealed input graph, one lane per step. Deterministic first-fit byte arena uses full physical high-water reservation, prelaunch rejection on fragmentation or insufficient transient remainder; no claim optimal packing. Actual epoch completion barrier is conservative; no independent cross-epoch overlap or general asynchronous per-version reuse yet. Within epoch rolling ready tasks and commit domains remain independent. Initial immutable inputs held by arena, actual retirement obligations, not S01 producer-created lifetime objects. All produced data has S01 lifetimes. No externally retained versions after return.",
+    "Arena precharged separately from one transient ledger, preserves consumer work credits; does not exercise retained device operation slots or S01 admit_retained release transitions in coordinator. Future S04/S05 must address release-path authority for retained providers, avoid unnecessary barriers. No new GPU, no general mixed scheduler.",
+    "Actual address reuse observed: 96 outputs across 10 addresses; 3,178,496 logical bytes vs 360,448 arena bytes, not total RSS savings. Whole process RSS GNU time max includes fixture/adapter and control; caller control reservation conservative (16MiB numeric,48MiB score); no separate attribution of worker stack/allocator/private bytes.",
+    "Historical score adapter reused unchanged with per-lane external scratch and explicit crop/result copies; 36 groups repeat 12-group reference 3x, not unique samples or complete AV1 coding. Score/gather two distinct provider operations; 36 commit steps; copies into arena, no claim zero-copy. Timing single runs on shared host physical1/SMT2; wall_ns excludes provider destructor; planning_ns excludes subsequent arena layout and setup; wait_ns is CV wait, not per-task queue latency. No paired B01 qualification or physical scaling claim.",
+    "Required S04 integration acceptance remains pending; next improve proof-gated rolling release/retention and generic resource/queue telemetry for S05. No codec algorithm, contracts/backend or root changes in slice02; C01 remains frozen. No V100 or CI."
+  ],
+  "normalized_log_original_sha256": {},
+  "artifacts": {
+    "epoch-actual.log": "732839cb1fb2b1a9e7ee6a2b996a044bc2db59079db11a9a51b664200490d86d",
+    "epoch-build.log": "60f78f6a49e14e3035a4043fbe4e2c427acca132e92e069b3b2f494ef7b977da",
+    "epoch-config.log": "59cbc2de707ab6d0634f981ad0a60508c6385a35deadec4036cac0c6521d3ce1",
+    "epoch-ldd.log": "8b3e8bd2ce0456a41814412776ca738fee8753e49ef6cf0eda7f1325a1cfe278",
+    "epoch-old-regression.log": "5c0f7ec7fc82d69eb9c1f13d7c23cf55e981bae2a4d1405d10dac763770afa46",
+    "epoch-resource.log": "851f46c1df27fac39ea802a0b6ca07235fbe3920894b1f3699a429af83aee5c5",
+    "epoch-test-build.log": "006b065984deec8ba4c0a317c01a07e00b3ae0d971151bc5ce83feeda86efaf6",
+    "epoch-ubsan.log": "d4b007d67fe43e14b314f46a956034bc6f6e8500618f88a4541518a7832bba77",
+    "score-build.log": "7e150aea1e8181308ad22e7794c25a4a0640eae3ebcb47c661dd7aa1157f868a",
+    "score-config.log": "af243e48af42905f78a8f01f6362294e41a15fafd60554a59bf1cf6bfb86080e",
+    "score-physical-resource.log": "515db517381c9927425d91527e386d8d470d0dbc76eaf4b90b41d6147962e943",
+    "score-physical.bin": "b39cc989046dec26f2e56e6c1853bcc85445030cbec6650f4aea0e6b00be8bf1",
+    "score-physical.json": "d34a8ad94628f9d469b06af37fa1680b7836bb361c9c9733e8f73916dd72b608",
+    "score-smt-resource.log": "4500daea0651d4686209afe06c025513da9e4aad196729b55ddbdbfe74285949",
+    "score-smt.bin": "b39cc989046dec26f2e56e6c1853bcc85445030cbec6650f4aea0e6b00be8bf1",
+    "score-smt.json": "1916a9e6c513c08a611cb61f8f110a4999bf923e1210af5819daaaf8b12b87e9",
+    "slice02-ctest.log": "d8475a4d832d4f6eda73d989dc674573bc42454f5ef6483fca7c0836ce123256",
+    "slice02-full-build.log": "5a6adcd7f4099b5f7a0780729383bb6732075d40b11e6b16edc8b68e339cdd2e"
+  }
+}

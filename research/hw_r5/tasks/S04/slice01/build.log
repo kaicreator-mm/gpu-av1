@@ -1,0 +1,137 @@
+[  1%] Building CXX object CMakeFiles/gav1_data.dir/src/data.cpp.o
+[  2%] Building CXX object CMakeFiles/gav1_data.dir/src/context.cpp.o
+[  3%] Building CXX object CMakeFiles/gav1_data.dir/src/packet.cpp.o
+[  4%] Building CXX object CMakeFiles/gav1_data.dir/src/entropy.cpp.o
+[  5%] Building CXX object CMakeFiles/gav1_data.dir/src/coeff.cpp.o
+[  6%] Building CXX object CMakeFiles/gav1_data.dir/src/rate.cpp.o
+[  7%] Building CXX object CMakeFiles/gav1_data.dir/src/key_profile.cpp.o
+[  8%] Linking CXX shared library libgav1_data.so
+[  8%] Built target gav1_data
+[  9%] Building C object CMakeFiles/data_smoke.dir/tests/data_smoke.c.o
+[ 10%] Linking C executable data_smoke
+[ 10%] Built target data_smoke
+[ 11%] Building CXX object modules/runtime/CMakeFiles/hetero_runtime_primitives.dir/__/__/src/runtime.cpp.o
+[ 12%] Building CXX object modules/runtime/CMakeFiles/hetero_runtime_primitives.dir/__/__/src/executor.cpp.o
+[ 13%] Building CXX object modules/runtime/CMakeFiles/hetero_runtime_primitives.dir/__/__/src/continuous.cpp.o
+[ 14%] Building CXX object modules/runtime/CMakeFiles/hetero_runtime_primitives.dir/__/__/src/residency.cpp.o
+[ 15%] Linking CXX static library libhetero_runtime_primitives.a
+[ 15%] Built target hetero_runtime_primitives
+[ 16%] Building CXX object CMakeFiles/gav1_core.dir/src/core.cpp.o
+[ 17%] Linking CXX static library libgav1_core.a
+[ 17%] Built target gav1_core
+[ 18%] Building CXX object CMakeFiles/core_contract.dir/tests/core_contract.cpp.o
+[ 20%] Linking CXX executable core_contract
+[ 20%] Built target core_contract
+[ 21%] Building CXX object CMakeFiles/runtime_contract.dir/tests/runtime_contract.cpp.o
+[ 22%] Linking CXX executable runtime_contract
+[ 22%] Built target runtime_contract
+[ 23%] Building CXX object CMakeFiles/runtime_real.dir/tests/runtime_real.cpp.o
+[ 24%] Linking CXX executable runtime_real
+[ 24%] Built target runtime_real
+[ 25%] Building CXX object CMakeFiles/executor_contract.dir/tests/executor_contract.cpp.o
+[ 26%] Linking CXX executable executor_contract
+[ 26%] Built target executor_contract
+[ 27%] Building C object CMakeFiles/rate_contract.dir/tests/rate_contract.c.o
+[ 28%] Linking C executable rate_contract
+[ 28%] Built target rate_contract
+[ 29%] Building CXX object CMakeFiles/gav1_score.dir/src/score.cpp.o
+[ 30%] Linking CXX shared library libgav1_score.so
+[ 30%] Built target gav1_score
+[ 31%] Building CXX object CMakeFiles/continuous_contract.dir/tests/continuous_contract.cpp.o
+[ 32%] Linking CXX executable continuous_contract
+[ 32%] Built target continuous_contract
+[ 33%] Building C object CMakeFiles/key_profile_contract.dir/tests/key_profile_contract.c.o
+[ 34%] Linking C executable key_profile_contract
+[ 34%] Built target key_profile_contract
+[ 35%] Building CXX object CMakeFiles/gav1_key.dir/src/key_encoder.cpp.o
+[ 36%] Linking CXX static library libgav1_key.a
+[ 36%] Built target gav1_key
+[ 37%] Building CXX object CMakeFiles/key_real.dir/tests/key_real.cpp.o
+[ 38%] Linking CXX executable key_real
+[ 38%] Built target key_real
+[ 40%] Building CXX object CMakeFiles/gav1_encoder.dir/src/key_session.cpp.o
+[ 41%] Linking CXX shared library libgav1_encoder.so
+[ 41%] Built target gav1_encoder
+[ 42%] Building C object CMakeFiles/key_session_real.dir/tests/key_session_real.c.o
+[ 43%] Linking C executable key_session_real
+[ 43%] Built target key_session_real
+[ 44%] Building CXX object CMakeFiles/inter_real.dir/tests/inter_real.cpp.o
+[ 45%] Linking CXX executable inter_real
+[ 45%] Built target inter_real
+[ 46%] Building CXX object CMakeFiles/event_contract.dir/tests/event_contract.cpp.o
+[ 47%] Linking CXX executable event_contract
+[ 47%] Built target event_contract
+[ 48%] Building CXX object CMakeFiles/gav1_cuda.dir/src/cuda_provider.cpp.o
+[ 49%] Linking CXX static library libgav1_cuda.a
+[ 49%] Built target gav1_cuda
+[ 50%] Building CXX object CMakeFiles/cuda_frontier_real.dir/tests/cuda_frontier_real.cpp.o
+[ 51%] Linking CXX executable cuda_frontier_real
+[ 51%] Built target cuda_frontier_real
+[ 52%] Building CXX object CMakeFiles/cuda_resident_real.dir/tests/cuda_resident_real.cpp.o
+[ 53%] Linking CXX executable cuda_resident_real
+[ 53%] Built target cuda_resident_real
+[ 54%] Building CXX object modules/contracts/CMakeFiles/hetero_contracts.dir/src/contracts.cpp.o
+[ 55%] Building CXX object modules/contracts/CMakeFiles/hetero_contracts.dir/src/host_profile.cpp.o
+[ 56%] Linking CXX static library libhetero_contracts.a
+[ 56%] Built target hetero_contracts
+[ 57%] Building CXX object CMakeFiles/hetero_credits_real.dir/tests/contracts/credits_real.cpp.o
+[ 58%] Linking CXX executable hetero_credits_real
+[ 58%] Built target hetero_credits_real
+[ 60%] Building CXX object CMakeFiles/hetero_host_profile_real.dir/tests/contracts/host_profile_real.cpp.o
+[ 61%] Linking CXX executable hetero_host_profile_real
+[ 61%] Built target hetero_host_profile_real
+[ 62%] Building CXX object CMakeFiles/hetero_provider_retained_real.dir/tests/contracts/provider_retained_real.cpp.o
+[ 63%] Linking CXX executable hetero_provider_retained_real
+[ 63%] Built target hetero_provider_retained_real
+[ 64%] Building CXX object CMakeFiles/hetero_cgroup_root_real.dir/tests/contracts/cgroup_root_real.cpp.o
+[ 65%] Linking CXX executable hetero_cgroup_root_real
+[ 65%] Built target hetero_cgroup_root_real
+[ 66%] Building CXX object modules/runtime/cpu/CMakeFiles/hetero_cpu_provider.dir/src/cpu_provider.cpp.o
+[ 67%] Linking CXX static library libhetero_cpu_provider.a
+[ 67%] Built target hetero_cpu_provider
+[ 68%] Building CXX object modules/runtime/CMakeFiles/hetero_cpu_runtime.dir/src/cpu_runtime.cpp.o
+[ 69%] Building CXX object modules/runtime/CMakeFiles/hetero_cpu_runtime.dir/src/host_pool.cpp.o
+[ 70%] Linking CXX static library libhetero_cpu_runtime.a
+[ 70%] Built target hetero_cpu_runtime
+[ 71%] Building CXX object modules/runtime/CMakeFiles/hetero_cpu_runtime_contract.dir/__/__/tests/runtime/cpu_runtime_contract.cpp.o
+[ 72%] Linking CXX executable hetero_cpu_runtime_contract
+[ 72%] Built target hetero_cpu_runtime_contract
+[ 73%] Building CXX object modules/runtime/av1_cpu/CMakeFiles/gav1_cpu_score_adapter.dir/src/cpu_score_adapter.cpp.o
+[ 74%] Linking CXX static library libgav1_cpu_score_adapter.a
+[ 74%] Built target gav1_cpu_score_adapter
+[ 75%] Building CXX object modules/runtime/CMakeFiles/hetero_cpu_runtime_real.dir/__/__/tests/runtime/cpu_runtime_real.cpp.o
+[ 76%] Linking CXX executable hetero_cpu_runtime_real
+[ 76%] Built target hetero_cpu_runtime_real
+[ 77%] Building CXX object modules/runtime/CMakeFiles/hetero_cpu_retained_contract.dir/__/__/tests/runtime/cpu_retained_contract.cpp.o
+[ 78%] Linking CXX executable hetero_cpu_retained_contract
+[ 78%] Built target hetero_cpu_retained_contract
+[ 80%] Building CXX object modules/runtime/CMakeFiles/hetero_cpu_retained_real.dir/__/__/tests/runtime/cpu_retained_real.cpp.o
+[ 81%] Linking CXX executable hetero_cpu_retained_real
+[ 81%] Built target hetero_cpu_retained_real
+[ 82%] Building CXX object modules/runtime/CMakeFiles/hetero_host_pool_real.dir/__/__/tests/runtime/host_pool_real.cpp.o
+[ 83%] Linking CXX executable hetero_host_pool_real
+[ 83%] Built target hetero_host_pool_real
+[ 84%] Building CXX object modules/scheduler/CMakeFiles/hetero_scheduler.dir/src/planner.cpp.o
+[ 85%] Linking CXX static library libhetero_scheduler.a
+[ 85%] Built target hetero_scheduler
+[ 86%] Building CXX object modules/scheduler/CMakeFiles/hetero_planner_real.dir/__/__/tests/scheduler/planner_real.cpp.o
+[ 87%] Linking CXX executable hetero_planner_real
+[ 87%] Built target hetero_planner_real
+[ 88%] Building CXX object modules/backends/cuda/CMakeFiles/hetero_cuda_budget.dir/tests/budget.cpp.o
+[ 89%] Linking CXX executable hetero_cuda_budget
+[ 89%] Built target hetero_cuda_budget
+[ 90%] Building CXX object modules/backends/cuda/CMakeFiles/hetero_cuda_completion_contract.dir/tests/completion_contract.cpp.o
+[ 91%] Linking CXX executable hetero_cuda_completion_contract
+[ 91%] Built target hetero_cuda_completion_contract
+[ 92%] Building CXX object modules/backends/cuda/CMakeFiles/hetero_cuda_dma_real.dir/tests/dma_real.cpp.o
+[ 93%] Linking CXX executable hetero_cuda_dma_real
+[ 93%] Built target hetero_cuda_dma_real
+[ 94%] Building CXX object modules/codec-av1/algorithms/cuda/CMakeFiles/gav1_resident_provider.dir/resident_provider.cpp.o
+[ 95%] Linking CXX static library libgav1_resident_provider.a
+[ 95%] Built target gav1_resident_provider
+[ 96%] Building CXX object modules/scheduler/execution/CMakeFiles/hetero_cpu_graph.dir/src/cpu_graph.cpp.o
+[ 97%] Linking CXX static library libhetero_cpu_graph.a
+[ 97%] Built target hetero_cpu_graph
+[ 98%] Building CXX object modules/scheduler/execution/CMakeFiles/hetero_cpu_graph_real.dir/__/__/__/tests/scheduler/execution/cpu_graph_real.cpp.o
+[100%] Linking CXX executable hetero_cpu_graph_real
+[100%] Built target hetero_cpu_graph_real

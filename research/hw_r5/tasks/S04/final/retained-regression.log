@@ -1,0 +1,12 @@
+Internal ctest changing into directory: /tmp/gav1-r5-s04.PRARCV/build
+Test project /tmp/gav1-r5-s04.PRARCV/build
+    Start 18: hetero_cpu_graph_real
+1/3 Test #18: hetero_cpu_graph_real ............   Passed    0.02 sec
+    Start 19: hetero_cpu_epoch_real
+2/3 Test #19: hetero_cpu_epoch_real ............   Passed    0.03 sec
+    Start 20: hetero_cpu_rolling_real
+3/3 Test #20: hetero_cpu_rolling_real ..........   Passed    0.51 sec
+
+100% tests passed, 0 tests failed out of 3
+
+Total Test time (real) =   0.57 sec

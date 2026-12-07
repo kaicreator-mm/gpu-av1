@@ -1,0 +1,3 @@
+{"workers":1,"computed":24,"committed":24,"proofs":48,"retired":25,"reader_releases":68,"resident_bytes":200,"copied_input_bytes":8,"credit_denials":70,"peak_live":1,"waits":24,"planning_ns":273301,"dispatch_ns":76204,"wall_ns":1943063,"independent_commit_before_head":false,"oracle_exact":true,"terminal_credits_zero":true}
+{"workers":2,"computed":24,"committed":24,"proofs":48,"retired":25,"reader_releases":68,"resident_bytes":200,"copied_input_bytes":8,"credit_denials":4,"peak_live":2,"waits":13,"planning_ns":141160,"dispatch_ns":186511,"wall_ns":1330767,"independent_commit_before_head":true,"oracle_exact":true,"terminal_credits_zero":true}
+actual worker failure, budget denial, independent domain/fanout, terminal accounting PASS

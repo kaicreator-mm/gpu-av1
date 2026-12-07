@@ -1,0 +1,180 @@
+{
+  "status": "S04_SLICE01_ACTUAL_NEUTRAL_CPU_GRAPH_PASS_TASK_IMPLEMENTING",
+  "issue": 55,
+  "dispatch": "HW-R5-S04-001",
+  "base": "a33c880af34ad510c6c11231afd7d6bf26326de4",
+  "tested_head": "837e5fb88b9df8eb850516e2f37292dff35d78ad",
+  "tested_tree": "f9a140d04b4ea99de3dc77669448dc761a05b65a",
+  "task_pack_sha256": "bf688eb80348be2fd6879f1349ead3ccc166f790c272913b519b67f4b4c1bdd8",
+  "changed_paths": [
+    ".agent/execution/S04/EXECUTION_CONTRACT.md",
+    ".agent/execution/S04/FAILURE_MATRIX.yaml",
+    ".agent/execution/S04/IMPLEMENTATION_MAP.md",
+    ".agent/execution/S04/MANIFEST.yaml",
+    ".agent/execution/S04/REVIEW_CHECKLIST.md",
+    ".agent/execution/S04/TEST_MATRIX.yaml",
+    "native/CMakeLists.txt",
+    "native/modules/scheduler/execution/CMakeLists.txt",
+    "native/modules/scheduler/execution/include/hetero/cpu_graph.hpp",
+    "native/modules/scheduler/execution/src/cpu_graph.cpp",
+    "native/tests/scheduler/execution/cpu_graph_real.cpp"
+  ],
+  "jobs": [
+    "job_01M98RRDV400GE3Q8W3P9KM1ZS",
+    "job_01M98RV1T500N3KCMZHVTPHZ2C",
+    "job_01M98RWNCB00RAREK1R745F8NA",
+    "job_01M98RXQSF001SX6TM8XJ09E0N"
+  ],
+  "tests": {
+    "root_release_ctest": "18/18",
+    "strict_cxx20": "PASS",
+    "targeted_ubsan": "coordinator and actual witness instrumented, linked existing Release archives; PASS",
+    "actual": {
+      "actual.log": [
+        {
+          "workers": 1,
+          "computed": 24,
+          "committed": 24,
+          "proofs": 48,
+          "retired": 25,
+          "reader_releases": 68,
+          "resident_bytes": 200,
+          "copied_input_bytes": 8,
+          "credit_denials": 70,
+          "peak_live": 1,
+          "waits": 24,
+          "planning_ns": 240656,
+          "dispatch_ns": 205281,
+          "wall_ns": 2530622,
+          "independent_commit_before_head": false,
+          "oracle_exact": true,
+          "terminal_credits_zero": true
+        },
+        {
+          "workers": 2,
+          "computed": 24,
+          "committed": 24,
+          "proofs": 48,
+          "retired": 25,
+          "reader_releases": 68,
+          "resident_bytes": 200,
+          "copied_input_bytes": 8,
+          "credit_denials": 3,
+          "peak_live": 2,
+          "waits": 16,
+          "planning_ns": 146271,
+          "dispatch_ns": 371301,
+          "wall_ns": 1979185,
+          "independent_commit_before_head": true,
+          "oracle_exact": true,
+          "terminal_credits_zero": true
+        }
+      ],
+      "actual-final.log": [
+        {
+          "workers": 1,
+          "computed": 24,
+          "committed": 24,
+          "proofs": 48,
+          "retired": 25,
+          "reader_releases": 68,
+          "resident_bytes": 200,
+          "copied_input_bytes": 8,
+          "credit_denials": 70,
+          "peak_live": 1,
+          "waits": 24,
+          "planning_ns": 273301,
+          "dispatch_ns": 76204,
+          "wall_ns": 1943063,
+          "independent_commit_before_head": false,
+          "oracle_exact": true,
+          "terminal_credits_zero": true
+        },
+        {
+          "workers": 2,
+          "computed": 24,
+          "committed": 24,
+          "proofs": 48,
+          "retired": 25,
+          "reader_releases": 68,
+          "resident_bytes": 200,
+          "copied_input_bytes": 8,
+          "credit_denials": 4,
+          "peak_live": 2,
+          "waits": 13,
+          "planning_ns": 141160,
+          "dispatch_ns": 186511,
+          "wall_ns": 1330767,
+          "independent_commit_before_head": true,
+          "oracle_exact": true,
+          "terminal_credits_zero": true
+        }
+      ],
+      "ubsan.log": [
+        {
+          "workers": 1,
+          "computed": 24,
+          "committed": 24,
+          "proofs": 48,
+          "retired": 25,
+          "reader_releases": 68,
+          "resident_bytes": 200,
+          "copied_input_bytes": 8,
+          "credit_denials": 70,
+          "peak_live": 1,
+          "waits": 24,
+          "planning_ns": 213842,
+          "dispatch_ns": 77897,
+          "wall_ns": 1965459,
+          "independent_commit_before_head": false,
+          "oracle_exact": true,
+          "terminal_credits_zero": true
+        },
+        {
+          "workers": 2,
+          "computed": 24,
+          "committed": 24,
+          "proofs": 48,
+          "retired": 25,
+          "reader_releases": 68,
+          "resident_bytes": 200,
+          "copied_input_bytes": 8,
+          "credit_denials": 2,
+          "peak_live": 2,
+          "waits": 11,
+          "planning_ns": 154939,
+          "dispatch_ns": 203330,
+          "wall_ns": 1381817,
+          "independent_commit_before_head": true,
+          "oracle_exact": true,
+          "terminal_credits_zero": true
+        }
+      ]
+    },
+    "neutral_link": "no AV1 or CUDA dependencies",
+    "negative": "actual worker throw; no failed-result commit; worker quiesced before return; invalid capacity rejected before launch; independent-domain blocked-head regression now positive"
+  },
+  "subjects": {
+    "release_exe_sha256": "1bccf54cb91c110b9e4314c2512eaf434bc12106bed7daafa97431fa41eaa98d",
+    "direct_exe_sha256": "26eb884e3104621b859a257c8192c8c59124e8c1620ee060014b5efdc20decf0",
+    "ubsan_exe_sha256": "cbbc495a74ad9a54230d129651e9aea24200b276d536ab1bef9a9d015ee66efa"
+  },
+  "limits": [
+    "Single host storage/device and single epoch, all declared versions sealed ephemeral, one CPU lane per compute. Own exact byte buffers and reserve complete epoch resident bytes before launch; initial immutable inputs copied and kept through boundary, produced versions use S01 lifetime and actual proof. No general multi-epoch reuse, external published versions, retained physical release paths or arbitrary provider graph yet.",
+    "One common transient ledger, actual ready dependencies, commit priority, owner synchronous commit with operation-bound immediate proof after callback, actual worker proofs. No external side effects rollback on commit failure; trusted callback/access discipline, no preemption of nonterminating worker. Failure drains events and quarantines before backing destruction. No cross-thread owner.",
+    "Control reservation caller supplied (16 MiB in witness); descriptor/stacks/metadata allocation bound not independently measured. No actual whole-process RSS qualification. User-facing timings descriptive, single runs not paired; wall_ns excludes provider destructor, planning and dispatch fields measured. No physical multi-core speedup, one physical/SMT2 host.",
+    "Actual independent integer reduction oracle and 24-task fanout, two commit domains; no AV1 numeric adapter execution through coordinator yet. Subsequent S04 slices must add proof-gated epoch resource reuse, remaining release/retention contracts, actual historical adapter workload and robust overhead/resource measurement. S04 required review after full completion; no GPU or mixed throughput, no C01 expansion. Root composition added already accepted backend targets; no contract/backend/codec source mutation."
+  ],
+  "normalized_log_original_sha256": {
+    "config.log": "a0459f2f54d1fcb6b7da7ffad591e4768dc76f287fa511adc60f539975d1692a"
+  },
+  "artifacts": {
+    "actual-final.log": "0cc70f21554d28b63e2d1b0174083817c4844f719a23dd42417200abe4312c34",
+    "actual.log": "8890222e4387d77b17c5d4cfc8776e854c795193cfe2a7d2b7c25c171ab7b44c",
+    "build.log": "893b403c77c22d7db7a81f76f90dd2c81ce962f8c713c5b41851cd76b5099208",
+    "config.log": "25e1dad22f46193ff3eedbdf57677a1dd1c4acf07281655f3c47f63a52a911e7",
+    "ctest.log": "18571c387c23954d352edd0f5e9939e9168a33221fa7d438802127d349157645",
+    "ldd.log": "6bbab5ccf16bd5ed0a8cf02ad401a9566c8fcb24b44a664167275ff861af87b6",
+    "ubsan.log": "0fc3d039ffe7fe2503d8dc1c0038b909a85dbc93aa1def07c648866c90324fa1"
+  }
+}
