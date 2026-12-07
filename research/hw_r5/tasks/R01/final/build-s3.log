@@ -1,0 +1,47 @@
+-- Configuring done (0.0s)
+-- Generating done (0.2s)
+-- Build files have been written to: /tmp/gav1-r5-r01.Nz1cEC/build
+[ 10%] Built target gav1_data
+[ 12%] Built target data_smoke
+[ 18%] Built target hetero_runtime_primitives
+[ 21%] Built target gav1_core
+[ 24%] Built target core_contract
+[ 26%] Built target runtime_contract
+[ 29%] Built target runtime_real
+[ 31%] Built target executor_contract
+[ 34%] Built target rate_contract
+[ 36%] Built target gav1_score
+[ 39%] Built target continuous_contract
+[ 41%] Built target key_profile_contract
+[ 44%] Built target gav1_key
+[ 46%] Built target key_real
+[ 49%] Built target gav1_encoder
+[ 51%] Built target key_session_real
+[ 54%] Built target inter_real
+[ 56%] Built target event_contract
+[ 59%] Built target gav1_cuda
+[ 62%] Built target cuda_frontier_real
+[ 64%] Built target cuda_resident_real
+[ 68%] Built target hetero_contracts
+[ 70%] Built target hetero_credits_real
+[ 73%] Built target hetero_host_profile_real
+[ 75%] Built target hetero_provider_retained_real
+[ 78%] Built target hetero_cgroup_root_real
+[ 81%] Built target hetero_cpu_provider
+[ 82%] Building CXX object modules/runtime/CMakeFiles/hetero_cpu_runtime.dir/src/host_pool.cpp.o
+[ 83%] Linking CXX static library libhetero_cpu_runtime.a
+[ 84%] Built target hetero_cpu_runtime
+[ 86%] Linking CXX executable hetero_cpu_runtime_contract
+[ 87%] Built target hetero_cpu_runtime_contract
+[ 89%] Built target gav1_cpu_score_adapter
+[ 91%] Linking CXX executable hetero_cpu_runtime_real
+[ 92%] Built target hetero_cpu_runtime_real
+[ 93%] Building CXX object modules/runtime/CMakeFiles/hetero_cpu_retained_contract.dir/__/__/tests/runtime/cpu_retained_contract.cpp.o
+[ 94%] Linking CXX executable hetero_cpu_retained_contract
+[ 94%] Built target hetero_cpu_retained_contract
+[ 96%] Building CXX object modules/runtime/CMakeFiles/hetero_cpu_retained_real.dir/__/__/tests/runtime/cpu_retained_real.cpp.o
+[ 97%] Linking CXX executable hetero_cpu_retained_real
+[ 97%] Built target hetero_cpu_retained_real
+[ 98%] Building CXX object modules/runtime/CMakeFiles/hetero_host_pool_real.dir/__/__/tests/runtime/host_pool_real.cpp.o
+[100%] Linking CXX executable hetero_host_pool_real
+[100%] Built target hetero_host_pool_real
