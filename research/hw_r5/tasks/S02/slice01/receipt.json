@@ -1,0 +1,111 @@
+{
+  "status": "S02_SLICE01_SCOPED_PASS_TASK_IMPLEMENTING",
+  "issue": 43,
+  "dispatch": "HW-R5-S02-001",
+  "base": "51487d42289c83d1d8e2b8961b593a39bedfa238",
+  "tested_head": "a985652c9ed6d68fd16c870859296ae35d071f26",
+  "tested_tree": "0973faeaf4d4fda02ba5b20885aa67288a873405",
+  "jobs": [
+    "job_01M98H0MEX00RCGA7BGCQD9F4C",
+    "job_01M98H48Z500GMDPFEN79CQY9W",
+    "job_01M98H8GTW00CDW2HGEZ0PWY6R"
+  ],
+  "changed_paths": [
+    ".agent/execution/S02/EXECUTION_CONTRACT.md",
+    ".agent/execution/S02/FAILURE_MATRIX.yaml",
+    ".agent/execution/S02/IMPLEMENTATION_MAP.md",
+    ".agent/execution/S02/MANIFEST.yaml",
+    ".agent/execution/S02/REVIEW_CHECKLIST.md",
+    ".agent/execution/S02/TEST_MATRIX.yaml",
+    "native/modules/scheduler/CMakeLists.txt",
+    "native/modules/scheduler/include/hetero/planner.hpp",
+    "native/modules/scheduler/src/planner.cpp",
+    "native/tests/scheduler/planner_real.cpp"
+  ],
+  "tests": {
+    "standalone_release_ctest": "1/1",
+    "targeted_ubsan": "PASS",
+    "neutral_ldd": "PASS no AV1/CUDA link",
+    "actual_numeric_descriptor_plans": {
+      "actual_groups": 12,
+      "actual_candidates": 24,
+      "oracle_bytes": 49344,
+      "sse_checksum": 1742196,
+      "semantic_tasks": 24,
+      "cpu_only_steps": 36,
+      "mixed_steps": 51,
+      "mixed_cpu": 19,
+      "mixed_gpu": 5,
+      "explicit_transfers": 15,
+      "transfer_bytes": 69712,
+      "ordered_commits": 12,
+      "cpu_modeled_ns": 368064,
+      "mixed_modeled_ns": 197416,
+      "mixed_attempts": 65,
+      "planning_wall_ns": 1479440,
+      "actual_host_affinity_lanes": 2,
+      "cost_kind": "conservative_model_not_measured",
+      "deterministic": true,
+      "replay_checks": true,
+      "capacity_and_negative_checks": true
+    },
+    "ubsan_plan": {
+      "actual_groups": 12,
+      "actual_candidates": 24,
+      "oracle_bytes": 49344,
+      "sse_checksum": 1742196,
+      "semantic_tasks": 24,
+      "cpu_only_steps": 36,
+      "mixed_steps": 51,
+      "mixed_cpu": 19,
+      "mixed_gpu": 5,
+      "explicit_transfers": 15,
+      "transfer_bytes": 69712,
+      "ordered_commits": 12,
+      "cpu_modeled_ns": 368064,
+      "mixed_modeled_ns": 197416,
+      "mixed_attempts": 65,
+      "planning_wall_ns": 1609430,
+      "actual_host_affinity_lanes": 2,
+      "cost_kind": "conservative_model_not_measured",
+      "deterministic": true,
+      "replay_checks": true,
+      "capacity_and_negative_checks": true
+    },
+    "negative_cases": [
+      "no legal direct route",
+      "GPU unauthorized",
+      "non-equivalent capability",
+      "unknown cost",
+      "cycle",
+      "unknown data",
+      "local lane limit",
+      "global host cap",
+      "device cap selects explicit CPU alternative",
+      "slow transfer selects CPU alternative",
+      "attempt/descriptor bounds fail closed"
+    ]
+  },
+  "inputs": {
+    "oracle_sha256": "2b6f7371150cf302be7b79eb80daf6cee4fc16718d7680217184240ca48284a6"
+  },
+  "exe_sha256": "cf727f68ec6160a884c909a60ca61efe0b9333efeb2b377c93599774a7a69866",
+  "limitations": [
+    "Actual numeric oracle shape and sizes, modeled semantic graph and hypothetical authorized CPU/GPU/DMA resource graph. No physical GPU execution or actual cost calibration. Modeled durations are not measured codec performance.",
+    "Initial finite deterministic list scheduler, stable label order, evaluates known conservative or measured cost alternatives by earliest estimated finish, direct transfers only, whole-version writes, no split/batch/fuse, no lifetime reclamation, conservative static all-replica charge, global transient capacity. Device storage cap bounds replicas, not per-device transient subpools. Not global optimum.",
+    "Computed and published coincide at numeric completion in this initial model; separate ordered semantic commit for declared domain. Time intervals are a planning artifact; actual provider admission, event and dependency consumption must be integrated by X01H/X01. No arbitrary conditional frontier expansion or replan yet.",
+    "Planning wall time measured on host for one small graph, modeled cost times unrelated. Candidate state copies and interval scans are not qualified hot path; optimize bounded rolling frontier and actual cost/overhead evidence before final S02 closure.",
+    "Test-side independent replay is not independent review nor production plan validator. S02 remains implementing; required review after complete scope. No version branch/root CMake change, no V100/CI."
+  ],
+  "normalized_log_original_sha256": {},
+  "artifacts": {
+    "actual.json": "4007adb30b0cf10e78e4e74692e6d65877657b18aa0069a7d4b4ab2a246b8d5a",
+    "build-test.log": "a92bea5b5170ea624b36d9bd57aaf296ae3e92682ee1a17e0a813efe467b2f8a",
+    "build.log": "5a25c2f00fdde957d17dbfd2bb8fff5467fb6f154e8c3ccdb92cdc8e45d7b832",
+    "configure-test.log": "4525ea30a94cf6561234d29798c375accd2a6a53a85ad55e4883a4f476ec13d4",
+    "configure.log": "12b3b2c7626a7bbc5993847e3a07a1d3cc655c7615b9eab6bb6485e6d29d9e34",
+    "ctest.log": "8ee962bec763ee83e7770e0715df5994ef42e4510d808ed4c03aa2b7007082a3",
+    "ldd.log": "5e8f7dd6575f6a3d7c1c3251546adf1af45e541f6112ad95c2023963e967d0fa",
+    "ubsan.json": "3769187b48fb3b9b289bed1f5f6de4a9bbfcea3b52fe4586370c0ea8d110ee4a"
+  }
+}
