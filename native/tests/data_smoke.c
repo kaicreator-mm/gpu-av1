@@ -1,4 +1,5 @@
 #include "gav1/data.h"
+#include "gav1/encoder.h"
 #include <stdlib.h>
 #include <string.h>
 #define CHECK(x) do {if(!(x))return __LINE__;} while(0)
@@ -22,5 +23,12 @@ int main(void){
     CHECK(gav1_coeff_unpack(&c,b,256)==GAV1_OK&&!memcmp(a,b,sizeof a));
     a[255]=1;CHECK(gav1_coeff_pack(16,a,256,&c)==GAV1_INVALID);
     c.eob=2;CHECK(gav1_coeff_unpack(&c,b,256)==GAV1_INVALID);
+    gav1_encoder_config cfg={sizeof cfg,1920,1080,30,1,3,208,1};
+    CHECK(gav1_encoder_config_validate(&cfg)==GAV1_OK);
+    cfg.qindex=224;CHECK(gav1_encoder_config_validate(&cfg)==GAV1_UNSUPPORTED);
+    gav1_packet *packet=NULL;uint8_t payload[2]={3,5};gav1_packet_view pv;
+    CHECK(gav1_packet_create(payload,2,0,0,1,1,&packet)==GAV1_OK);
+    payload[0]=0;CHECK(gav1_packet_get_view(packet,&pv)==GAV1_OK&&pv.data[0]==3&&pv.size==2&&pv.key==1);
+    gav1_packet_destroy(packet);
     return 0;
 }

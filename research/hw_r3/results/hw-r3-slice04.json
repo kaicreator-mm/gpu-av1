@@ -1,0 +1,144 @@
+{
+  "actual_final_cpu_context_encodes": 1,
+  "actual_final_cpu_frames": 2,
+  "actual_gpu_encodes_completed": 0,
+  "artifacts": {
+    "docs/design/hardware-aware/methodology/HW-R3.md": "d588d5758f9216f84cffaa529c981d0dbc41220d3bc56b01c2071793d977144a",
+    "native/CMakeLists.txt": "0809d05fded796db1e85f7741b87b5dcc3089711314e76cd4c8e59f69522f509",
+    "native/README.md": "302e50d45ae72c8f67f72cbfc94689d2fa33d04bfd0b3f504e848868ea72dd0b",
+    "native/include/gav1/context.h": "17ee84330601128e982c09877394d8a44f7692f62c80a2b5d7262ec7520de257",
+    "native/include/gav1/core.hpp": "354b42ade278cc4adfb2981a5d0b6ff50c39b74b23a167455195206b8b55f849",
+    "native/include/gav1/data.h": "e50b5c5d234dd1e00e9787ee1e09f376df2f0c09831c0dc82dc5a985dfd81b35",
+    "native/include/gav1/encoder.h": "a332a666e9e073ba139a962d3ae008c902ea4c16a60d4cbdce0022dacd40e6f6",
+    "native/src/context.cpp": "7248b7cc6141c14e853f9024767a9ad725a9a5994201d9189959272f7fe1173f",
+    "native/src/core.cpp": "d109171705be8a583c20e76588c80d164e0c42ea47184e4179fe92a9f5a32d80",
+    "native/src/data.cpp": "9a5805fe51c1b83ac8d28a20bb9de37b6e8d4421fcf86a861c0458461328c3c4",
+    "native/src/packet.cpp": "87de26ea8227849ee37e88150f0f5bada8cec768cd8f938534088f1d585b09ef",
+    "native/tests/core_contract.cpp": "317df89a64e358072fc71344b85d0e27a6fd898b98e31e33a3c0965f17ba2731",
+    "native/tests/data_smoke.c": "f997fb24987978fa4793540d66d8660718a8969c673b801da794ed73d37b58b0",
+    "research/hw_r3/B01_MEASUREMENT.md": "174aaab5e0ce6724bb0a2534dd38d129f3a724e13977c31c5d5fcf1b3359e4c1",
+    "research/hw_r3/results/p01/context.json": "a3350eeed1f0e9938fc63923135158235c50d1900a0d6bb7a93410c4ec000344",
+    "research/hw_r3/results/p01/data04.json": "0ee256b109948fd34f5e70a690af63924d08dfd8e043f10cb2ea5d4f24331261",
+    "research/hw_r3/test_native_context.py": "fde031fea43a89a99104f7f7cfa613cb448edf21b1688944edab22381ef3c1a9"
+  },
+  "base": "d2fec6e9510a8317ae8bc45bfe53a74bcc3fcb28",
+  "context": {
+    "context_checks": 1680,
+    "context_commits": 120,
+    "exact": true,
+    "frame_cells": {
+      "0": 240,
+      "1": 240
+    },
+    "ivf_sha256": "804a58ba1599a22b851348e5c012177907765faa28877a3e47fafd25d8963a89",
+    "ledger_sha256": "66a49166b3ce8bddfb8a8611fcc9a1ab793de16c1c3a4ed13e109498d0b53d93",
+    "library_sha256": "dedf66fa10ee88f63ddf5fcc3e3d2bc853102228e445f366d205cac0fb93f2e7",
+    "packet_ivf_sha256": "7593e004c98a0d9f48b25f69ee3e5dd7b232363248385fc0181fbe89f57a6876",
+    "packets": [
+      {
+        "pts": 0,
+        "sha256": "bd1cfcb667b878f088158815a37df4213d0061d50aef7fe7b7babb220121106c",
+        "size": 9996
+      },
+      {
+        "pts": 1,
+        "sha256": "be3ac186b4e3239f8b0b86f2d4fc8d25a7f927d774343c830246d550651f5610",
+        "size": 1043
+      },
+      {
+        "pts": 2,
+        "sha256": "b018f22d91bb673875851f6793cd34117d0b8c7c650c038c7c8863789282d0a5",
+        "size": 992
+      },
+      {
+        "pts": 3,
+        "sha256": "a950f31e014e0c1e7a25969cd9ad1ff19c3edd2be4992a0bab009d4ddf420f8d",
+        "size": 1302
+      }
+    ],
+    "recon_sha256": "1ea225b3f92ea0203d5731e8d728c94bba2710937b96a2d4962a1d7a482d72b6",
+    "schema": "hw-r3.p01.context-packet.v1",
+    "scope": "actual reference codec committed context differential and archived real packet ownership; not a native encoder or runtime execution"
+  },
+  "data": {
+    "abi": 1,
+    "coeff_cases": 510,
+    "exact": true,
+    "frames": [
+      {
+        "bytes": 368640,
+        "geometry": [
+          640,
+          384
+        ],
+        "sha256": "d3eb6f76bf24be4702d7ed376692f64810f679c11e981450483273ec84e185e9"
+      },
+      {
+        "bytes": 3133440,
+        "geometry": [
+          1920,
+          1080
+        ],
+        "sha256": "27d5c97ccec688e600bedbf9267508002f7c980c9c7f21b158c60cad37efdfd6"
+      }
+    ],
+    "library_sha256": "dedf66fa10ee88f63ddf5fcc3e3d2bc853102228e445f366d205cac0fb93f2e7",
+    "rejected_coeff_cases": 9,
+    "schema": "hw-r3.p01.data-abi.v1",
+    "scope": "native data ABI only, no encoder implementation, no actual asynchronous allocation or GPU execution"
+  },
+  "gpu_attempt": {
+    "after_gpu": "0 MiB/0%, no compute apps",
+    "after_host_load": [
+      14.16,
+      10.16,
+      7.6
+    ],
+    "claim_performance": false,
+    "completed_unpublished_gop": 1,
+    "cpu_time_s": 113.583,
+    "initial_gpu": "0 MiB/0%, no compute apps",
+    "job": "job_01M97F7KBE002XKVZKMZGNSDKJ",
+    "logical_cpus": 16,
+    "peak_process_memory": "197M",
+    "remaining_repeats_not_started": true,
+    "scope": "native 6frame 3+3 optional strategy without coeff extension, full GPU motion; original115s deadline",
+    "service_elapsed_s": 115.785,
+    "status": "deadline_failed"
+  },
+  "jobs": {
+    "corrected_context": "job_01M97FK2G20042BM94HQ6D5VT0",
+    "device_and_profiler_probe": "job_01M97F5JZA00S2R9SB4SE6W4SN",
+    "final_release_differential_and_ubsan": "job_01M97FPQ9G00ARATZJ59H866MW",
+    "first_context_digest_typo_failure": "job_01M97FFN8J005FCD0C9SQ6BKKV",
+    "frame_pair_and_core_split": "job_01M97FMQTV00FSFDZD952TT7Q5",
+    "initial_core_tests": "job_01M97FAQYK00HRW4FM57MPBW05",
+    "packet_and_arena_tests": "job_01M97FD7NM004FVXWFH3R5C2X7",
+    "post_failure_probe": "job_01M97FH5HX000PHD9D4S1Y20E6",
+    "probe": "job_01M97F49BT0071MNYFRMAWY08K"
+  },
+  "limits": [
+    "P01 scoped data/API contract, no working native encoder session or native AV1 encoding. Config initial fixed Q208 optional strategy, 30fps, bounded frame/packet profiles. P02 implements actual session send/receive/drain and codec; trial-local state and normative syntax remain reference until ported.",
+    "FramePair and CandidateArena single-owner, bounded native storage, caller-certified read retirement; no physical event, concurrent allocator or real async runtime claim. P03 must enforce actual reader/event completion and failure cleanup.",
+    "B01 native six-frame attempt timed out, one GOP unpublished, remaining repeats stopped; no new full baseline or physical timing acceptance, actual CPU/GPU trace and thresholds pending. Nsight candidate discovered not installed or compatibility-qualified.",
+    "Initial context test manually mistyped reference hash, corrected to repository receipt and full differential repeated including final binary. No default promotion."
+  ],
+  "methodology": "docs/design/hardware-aware/methodology/HW-R3.md",
+  "revision": "HW-R3",
+  "slice": 4,
+  "tasks": {
+    "B01": "in_progress",
+    "P01": "completed_scoped"
+  },
+  "tests": {
+    "actual_frame_cases": 2,
+    "coeff_rejection_cases": 9,
+    "coeff_roundtrip_cases": 510,
+    "context_commits": 120,
+    "context_reads": 1680,
+    "dependency_ownership_activity": 13,
+    "packet_cases": 4,
+    "release_ctest": 2,
+    "ubsan_ctest": 2
+  }
+}

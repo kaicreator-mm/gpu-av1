@@ -57,3 +57,30 @@ implementation and tests. Jump host is temporary; commit durable
 source, methodology and receipts to GitHub. Record actual failures,
 limits and remaining gates rather than silently substituting easier
 experiments.
+
+## M06 — Qualify the boundary using real consumer state
+Evidence: Slice04. Move typed task identity, candidate storage, committed
+context and owned frame/packet boundaries into native code. Test actual
+codec context at commit and neighboring reads, compare whole output to
+reference and round-trip actual packet bytes/PTS, not just synthetic
+layouts. Use a separate native core target and public data ABI;
+retain independent Python reference. Make actual stage and ownership
+limits explicit: single-owner contract is not an async runtime, data
+ABI is not a working encoder. Do not export fake session success.
+Use generation plus arena identity to prevent cross-owner handle
+aliasing, bound stored results and admitted consumers, and delay
+release until last completion. Use final exact library pin and repeat
+differentials after rebuilding; run ordinary and UBSan tests.
+
+## M07 — Fail performance experiments closed and diagnose the environment
+Evidence: Slice04. An idle GPU alone does not imply an uncontended
+heterogeneous workload. Six-frame repeat exceeded the original deadline
+after one GOP; stop remaining repetitions, do not extend a gate to
+manufacture a passing receipt. Preserve failed job ID, actual elapsed
+and CPU time, completed scope and observed host state; do not attribute
+failure to CPU load without evidence. A tool available in a package
+index is not yet a qualified activity trace producer. Prefer pinned
+isolated tooling with actual clock/consumer calibration. Reference
+hashes should come directly from pinned receipts, not manually copied
+strings: a missing digest substring caused an initial assertion;
+corrected test then repeated exact full differential.

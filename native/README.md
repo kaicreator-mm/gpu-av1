@@ -25,3 +25,73 @@ ABI contract and actual integration smoke without fictitious packet
 generation. P02 implements real encoding; P03 implements readiness,
 backpressure, events and deterministic commit. Keep Python as the
 independent oracle and reuse existing native algorithm implementations.
+
+## Slice04 P01 scoped native data and API contract
+
+Native C++ execution data in `gav1_core` (static library) is separate
+from public C data ABI in `gav1_data` (shared library).
+- TaskId separates frame/reference, immutable operand BufferId
+  (epoch, generation, slot), SB, partition, motion, leaf and TX
+  geometry, plane, ordinal, Q, variant/policy and zero policy. Operand
+  IDs must denote exact immutable numerical inputs or slices, not
+  merely a whole frame ID reused for different crops. The owner and
+  runtime must issue/validate IDs; no content hash is performed in the
+  native hot path.
+- CandidateArena preallocates bounded slots, each storing compact
+  coefficients, scalar SSE and at most 4096 reconstructed pixels. It
+  has explicit producer state and up to 8 explicitly admitted
+  consumers/slot; handles include arena identity, slot and generation.
+  Shared results exclude contextual rows and ordinal. Allocation
+  reporting counts slot vector capacity, not complete process memory.
+  This single-owner model is not a concurrent allocator. P03 owns
+  synchronization, cancellation/poison, actual task completion and
+  device event lifetime; read access must not survive release.
+- FramePair owns source and published reference, checks consecutive
+  local GOP epochs and profile, requires explicit read retirement
+  before publishing reconstruction; reset is only allowed with no
+  active source. The caller must certify actual completed readers;
+  P03 implements that proof. Source/old reference are destroyed after
+  publication; temporary reconstructed owner can coexist during commit.
+- ContextGrid stores admitted 32-luma partition cells, three plane
+  coefficient contexts and four 16-luma TX contexts. Validates all
+  four cells before raster-order SB commit, no partially visible
+  failed commit. Trial-local contexts remain a P02 concern. Out-of-
+  frame/uncommitted cells are empty. Actual reference two-frame trace
+  verified 120 commits and 1680 reads.
+- Public encoder.h implements config validation for the initial fixed
+  Q208/30fps/8-bit420 closed-GOP optional coarse-error+sse-best
+  research strategy (640x384 or 1920x1080) and owned packet storage,
+  with pts=dts, duration=1 tick and 50000-byte cap. It stores genuine
+  supplied payload, does not validate AV1 syntax or generate packets.
+  Four real archived IVF packets round-tripped exactly.
+
+### P02 encoder session interface contract (not exported until implemented)
+
+The P01 data ABI is actually linked and tested. The next native codec
+must expose a separate versioned opaque session, not dummy success or
+always-unsupported encoder symbols. Planned session boundary:
+
+    create(config, out_encoder)
+    send_frame(encoder, visible_yuv420, length, pts)
+    receive_packet(encoder, out_owned_packet)
+    drain(encoder)
+    destroy(encoder)
+
+Create validates the admitted profile and initializes native codec
+state. Send copies/owns input before returning success, assigns a
+local GOP epoch and monotonic global PTS, never publishes partial
+input on error. Receive transfers a real owned packet only after the
+corresponding codec commit; empty-but-not-drained returns AGAIN,
+fully drained returns EOF. Drain rejects new input and retires any
+accepted work; error poisons the session and no partial packet may
+escape. Define AGAIN/EOF/FAILED status extension when implementing
+the session; no unresolved or fictitious function exports now.
+Destroy must safely retire actual resources. The caller owns each
+received packet until packet_destroy; the data view is read-only.
+The P02 vertical slice must first produce real exact CPU packets,
+then extend the admitted profile. P03 implements actual asynchronous
+execution behind the same boundary. No Python production hot path.
+
+P01 scoped data/interface gate complete; P02/P03 can proceed in
+parallel. No claim of actual native encoder, dynamic scheduling,
+device memory, full coefficient syntax or product ABI stability.

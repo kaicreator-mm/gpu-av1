@@ -1,0 +1,27 @@
+{
+  "abi": 1,
+  "coeff_cases": 510,
+  "exact": true,
+  "frames": [
+    {
+      "bytes": 368640,
+      "geometry": [
+        640,
+        384
+      ],
+      "sha256": "d3eb6f76bf24be4702d7ed376692f64810f679c11e981450483273ec84e185e9"
+    },
+    {
+      "bytes": 3133440,
+      "geometry": [
+        1920,
+        1080
+      ],
+      "sha256": "27d5c97ccec688e600bedbf9267508002f7c980c9c7f21b158c60cad37efdfd6"
+    }
+  ],
+  "library_sha256": "dedf66fa10ee88f63ddf5fcc3e3d2bc853102228e445f366d205cac0fb93f2e7",
+  "rejected_coeff_cases": 9,
+  "schema": "hw-r3.p01.data-abi.v1",
+  "scope": "native data ABI only, no encoder implementation, no actual asynchronous allocation or GPU execution"
+}

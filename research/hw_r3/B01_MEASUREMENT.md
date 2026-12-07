@@ -58,3 +58,27 @@ baseline run occurred. Continue independent P01 native work after B02
 host gate. B01 still needs supported physical activity producer,
 remaining workload baselines and numeric threshold freeze before any
 candidate timing. No threshold is inferred from the host ABI tests.
+
+## Slice04 six-frame repeat attempt
+
+V100 reachable and initially idle (0 MiB/0%, no compute processes).
+Started the exact native six-frame closed-GOP stream profile with
+full GPU motion, coarse-error+sse-best, CPU0/OMP1 and prior build
+pins, source 85f9607d03d4613bc47653fe3d136fab0e1f7ab7. This stream
+producer does not enable the separate C++ coefficient extension.
+First GOP completed (3/6 frames); second GOP hit the existing 115s
+application deadline. Service exited nonzero, elapsed 115.785s,
+CPU time 113.583s, peak process memory 197M, no complete publication.
+Stopped the remaining repetitions; did not relax deadline or treat
+partial output as a valid baseline. Follow-up GPU 0 MiB/0%, load
+average 14.16/10.16/7.60 on 16 logical CPUs. Host load is a possible
+confounder, not a proven cause; collect per-core timing and frequency
+and investigate before rerunning. Existing four-frame repeatability
+remains valid only for its own measured conditions. No new physical
+performance acceptance.
+Nsight Systems is not installed; apt-cache reports available candidate
+2023.4.4.54~12.4.1-8 from Ubuntu resolute/multiverse. This is discovery
+only, not a verified compatible profiler. Plan a pinned isolated
+package/profiler deployment and trace adapter calibration; no system
+installation or GPU instrumentation on other workloads. B01 still
+open; other baselines and numerical thresholds not frozen.
