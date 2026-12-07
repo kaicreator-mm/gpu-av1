@@ -1,6 +1,7 @@
 #include "gav1/cuda_provider.hpp"
 #include "gav1/residency.hpp"
 #include "../modules/backends/cuda/include/hetero/cuda_budget.hpp"
+#include "../modules/backends/cuda/include/hetero/cuda_driver.hpp"
 #include <algorithm>
 #include <array>
 #include <cstring>
@@ -17,32 +18,7 @@ constexpr Z input_cap=16*64+32*(8+128+8192),output_cap=64*(12+4096);
 
 void need(bool v,const char* why){if(!v)throw std::runtime_error(why);}
 void check(I rc,const char* why){if(rc)throw std::runtime_error(std::string(why)+"="+std::to_string(rc));}
-struct Api {
-    V lib{};
-    I(*init)(U){};I(*dev)(I*,I){};I(*attr)(I*,I,I){};
-    I(*ctx_create)(V*,U,I){};I(*ctx_destroy)(V){};I(*ctx_sync)(){};
-    I(*load)(V*,const void*){};I(*unload)(V){};I(*function)(V*,V,const char*){};I(*fn_attr)(I*,I,V){};
-    I(*alloc)(D*,Z){};I(*free)(D){};I(*pin)(V*,Z,U){};I(*unpin)(V){};
-    I(*stream_create)(V*,U){};I(*stream_destroy)(V){};I(*event_create)(V*,U){};I(*event_destroy)(V){};
-    I(*upload)(D,const void*,Z){};I(*h2d)(D,const void*,Z,V){};I(*d2h)(V,D,Z,V){};I(*memset)(D,unsigned char,Z,V){};
-    I(*launch)(V,U,U,U,U,U,U,U,V,V*,V*){};I(*record)(V,V){};I(*query)(V){};
-    template<class F> void bind(F& f,const char* n){f=reinterpret_cast<F>(dlsym(lib,n));need(f,n);}
-    Api(){
-        lib=dlopen("libcuda.so.1",RTLD_NOW|RTLD_LOCAL);need(lib,"CUDA driver absent");
-        try{
-#define B(a,b) bind(a,#b)
-            B(init,cuInit);B(dev,cuDeviceGet);B(attr,cuDeviceGetAttribute);
-            B(ctx_create,cuCtxCreate_v2);B(ctx_destroy,cuCtxDestroy_v2);B(ctx_sync,cuCtxSynchronize);
-            B(load,cuModuleLoadData);B(unload,cuModuleUnload);B(function,cuModuleGetFunction);B(fn_attr,cuFuncGetAttribute);
-            B(alloc,cuMemAlloc_v2);B(free,cuMemFree_v2);B(pin,cuMemHostAlloc);B(unpin,cuMemFreeHost);
-            B(stream_create,cuStreamCreate);B(stream_destroy,cuStreamDestroy_v2);B(event_create,cuEventCreate);B(event_destroy,cuEventDestroy_v2);
-            B(upload,cuMemcpyHtoD_v2);B(h2d,cuMemcpyHtoDAsync_v2);B(d2h,cuMemcpyDtoHAsync_v2);B(memset,cuMemsetD8Async);
-            B(launch,cuLaunchKernel);B(record,cuEventRecord);B(query,cuEventQuery);
-#undef B
-        }catch(...){dlclose(lib);throw;}
-    }
-    ~Api(){dlclose(lib);}
-};
+using Api=hetero::CudaDriver;
 void put(std::vector<uint8_t>& b,U v){for(unsigned k=0;k<4;k++)b.push_back((v>>(8*k))&255);}
 U get(const uint8_t* b){return U(b[0])|U(b[1])<<8|U(b[2])<<16|U(b[3])<<24;}
 struct Ticket{U n,offset;};
