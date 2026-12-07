@@ -183,6 +183,14 @@ class AdaptiveGPU:
         except BaseException:
             self.failed=True;self.transaction.poison();raise
 
+    def refine_partition_gpu(self,*args):
+        need(self.partition_motion_gpu is not None and self.partition_motion_gpu.fractional,"fractional unavailable")
+        try:
+            need(not self.closed and not self.failed and self.transaction.state=="ready" and self.wave.state=="ready","fractional state")
+            return self.partition_motion_gpu.refine(*args)
+        except BaseException:
+            self.failed=True;self.transaction.poison();raise
+
     def publish_frame(self,index,pixels):
         need(not self.closed and not self.failed and self.transaction.state=="ready" and self.wave.state=="ready","frame publish unavailable")
         if self.filters is not None:self.filters.admit_publication(index,pixels)
@@ -456,7 +464,7 @@ class AdaptiveGPU:
             self.metrics["upload_bytes"]+=filters["upload_bytes"];self.metrics["download_bytes"]+=filters["download_bytes"]
         motion=self.partition_motion_gpu.report() if self.partition_motion_gpu else None
         if motion:
-            self.metrics["upload_bytes"]+=motion["upload_bytes"];self.metrics["download_bytes"]+=motion["download_bytes"]
+            self.metrics["upload_bytes"]+=motion["upload_bytes"];self.metrics["download_bytes"]+=motion["download_bytes"]+motion.get("fractional",{}).get("download_bytes",0)
         allocated=sum(self.alloc_sizes)+(resident["capacity"] if resident else 0)+(filters["bytes"] if filters else 0)+(motion["bytes"] if motion else 0)
         return dict(profile="adaptive-ac-inverse",**self.metrics,**({"partition_motion_gpu":motion} if motion else {}),resident_source=resident,loop_filters=filters,hardware_profile=self.device_profile,
                     buffer_transaction=self.transaction.report(),frame_epoch=self.epoch.report(),score_scheduler=self.wave.report(),device_bytes=allocated,

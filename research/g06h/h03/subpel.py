@@ -65,6 +65,9 @@ def partition_scalar(ref,g,p,x,y,size,v,visible_height=None):
     return scalar_params(ref,*partition_params(g,p,x,y,size,v,visible_height))
 
 def refine_partition(native,raw,ref,g,x,y,size,seed,radius,visible_height=None,predictions=None,candidate_scores=None):
+    gpu=getattr(native,"partition_motion_gpu",None)
+    if gpu is not None and gpu.fractional:
+        return native.refine_partition_gpu(raw,ref,g,x,y,size,seed,radius,visible_height,predictions,candidate_scores)
     from partition_mv import native_candidate
     from mv_contract import ZERO
     source=[]
