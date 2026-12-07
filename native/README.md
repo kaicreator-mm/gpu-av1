@@ -168,3 +168,36 @@ and two successive persistent two-worker windows), with private
 worker buffers and explicit affinity, out-of-order completion, exact
 results and ordered Arena retirement. Single physical core, two SMT
 threads: no multicore scaling, controlled speed or GPU overlap claim.
+
+## Slice07: compact candidate cost and selected syntax
+
+The native `gav1_rate_sum` and `gav1_coeff_cost` use a frozen 32768
+positive-Q15-width binary64 LUT (packed little-endian double SHA256
+8a4ce5a9bc8fc4726b040e2f6f31a1ac2c830981d769663434e851560ca9e076)
+and explicit compensated accumulation matching the pinned Python
+3.12.3 reference. No fast-math or FP contraction. A runtime std::log2
+table was rejected because of a first observed bit difference at width
+4247. The reproducible exporter is reference-only; production C++ uses
+checked-in exact hex doubles, not Python. Profile entries use 42 CDF
+contexts per field, with width validation and bounded packed table.
+The profile owner still selects actual normative CDFs; a typed native
+profile registry and actual contextual selection remain to be ported.
+The cost API returns bits, symbol count and coefficient context, without
+passing individual rows to the caller; internal plan rows are still
+materialized on the native stack. Caller must supply the correct profile.
+
+Actual resized two-frame reference consumer: 17333 cost calls/158640
+planned symbols; only 5230 calls/19389 symbols expanded into Python
+rows (87.78% fewer materialized Python rows vs Slice06). Lazy expansion
+still occurs in intermediate chosen tree/trial rows, not just globally
+winning syntax; coefficient planning can be repeated on expansion.
+Composed native rate and selected native arithmetic entropy (7642
+symbols) produced identical complete reference ledger/IVF/recon.
+All32768 widths,1024 random sum sequences and918 profile cases exact.
+This is an opt-in actual reference integration experiment, not a
+native encoder, controlled speed measurement, memory or PCIe claim.
+Keep candidate numeric summary distinct from winning syntax and avoid
+moving diagnostic objects between workers/devices. Native keyframe
+control and real CDF registry are next P02 work; P03 must connect the
+persistent executor to actual admitted codec numeric work rather than
+only extending generic scheduler tests.

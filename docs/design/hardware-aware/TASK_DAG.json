@@ -80,11 +80,11 @@
       "B01"
     ],
     "parallel_host": [
-      "P02 contextual CDF and exact compensated Rate, native key-frame vertical codec",
-      "P03 event and retirement integration, actual codec consumer",
-      "B01 calibrated trace adapter and baseline workload preparation"
+      "P02 native contextual CDF registry and actual key-frame/session path",
+      "P03 connect persistent executor to actual admitted codec numerical batch, event ownership",
+      "B01 profiler and cooperative shared-device measurement preparation"
     ],
-    "instruction": "Continue native P02 and P03. Preserve exact floating rate contract and prioritize actual native key-frame/session; add runtime event/ownership integration without global waits. B01 additional repeatability and independent workloads, physical timeline before thresholds freeze. Reuse actual evidence and record methodology."
+    "instruction": "Optimize architecture for actual useful heterogeneous concurrency, bounded data movement and throughput. Use compact rate/profile/handle contracts; port native codec control and feed actual codec numerical work into P03 persistent executor, avoid generic scheduler-only expansion. B01 finish repeatability and calibrated physical trace when GPU idle, no conflicting work; freeze gates before candidate timing. Record actual methods and limitations."
   },
   "tasks": [
     {
@@ -97,7 +97,7 @@
       "status": "in_progress",
       "host_acceptance": "partial",
       "physical_acceptance": "partial",
-      "progress": "Slice01 three native4 pinned physical reference repeats exact, median43144.405ms, range/median0.7008%; actual H2D/D2H/launch counts unchanged, dual decoders. Protocol partial, full-search/six-frame/second real content and actual activity trace pending; numeric thresholds not frozen. V100 occupied after repeats; nsys/ncu not found. Slice02 implemented correlated activity interval accounting,4 fixture tests; physical producer still pending; V100 occupied, no new GPU context. Slice03 V100 SSH banner timeout, availability unknown, no GPU operation; physical producer/remaining baselines/thresholds pending. Slice04 V100 idle/reachable; native6 full-GPU-motion baseline attempt completed first GOP then original115s deadline failed (unpublished), remaining repeats stopped. GPU idle afterward, observed host load14.16/16 logical CPU; cause not proven. Nsight apt candidate discovered only. Physical trace/other baselines/threshold freeze pending. Slice05 V100 initially/finally idle, host end load14.27/13.51/11.46 and26 runnable; prioritized native host implementation rather than uncontrolled retry. No new physical baseline/trace, thresholds pending. Slice06 recovered one actual native6 3+3 full GPU motion reference under unchanged115s deadline,69499.713ms, dual decoder and both GOP ledger/IVF/recon/device counts exact Slice53. Low-load retry succeeded, no causal attribution; more repeats/other workload and calibrated timeline/threshold freeze pending."
+      "progress": "Slice01 three native4 pinned physical reference repeats exact, median43144.405ms, range/median0.7008%; actual H2D/D2H/launch counts unchanged, dual decoders. Protocol partial, full-search/six-frame/second real content and actual activity trace pending; numeric thresholds not frozen. V100 occupied after repeats; nsys/ncu not found. Slice02 implemented correlated activity interval accounting,4 fixture tests; physical producer still pending; V100 occupied, no new GPU context. Slice03 V100 SSH banner timeout, availability unknown, no GPU operation; physical producer/remaining baselines/thresholds pending. Slice04 V100 idle/reachable; native6 full-GPU-motion baseline attempt completed first GOP then original115s deadline failed (unpublished), remaining repeats stopped. GPU idle afterward, observed host load14.16/16 logical CPU; cause not proven. Nsight apt candidate discovered only. Physical trace/other baselines/threshold freeze pending. Slice05 V100 initially/finally idle, host end load14.27/13.51/11.46 and26 runnable; prioritized native host implementation rather than uncontrolled retry. No new physical baseline/trace, thresholds pending. Slice06 recovered one actual native6 3+3 full GPU motion reference under unchanged115s deadline,69499.713ms, dual decoder and both GOP ledger/IVF/recon/device counts exact Slice53. Low-load retry succeeded, no causal attribution; more repeats/other workload and calibrated timeline/threshold freeze pending. Slice07 one more fresh native6 valid repeat68999.605ms (two fresh valid, range/median0.7222%), exact both GOPs/dual/counters. Second new attempt invalidated by competing GPU process at final guard, no publication/sample. Remaining repeat, physical trace, other workloads and threshold freeze pending."
     },
     {
       "id": "B02",
@@ -137,7 +137,7 @@
       "status": "in_progress",
       "host_acceptance": "partial",
       "physical_acceptance": "pending",
-      "progress": "Slice05 native bounded arithmetic tile payload and per-symbol state consumed by actual two-frame reference,7642 symbol states exact, whole ledger/IVF/recon exact. CDF/coeff syntax/RD/OBU/session still reference. Next native compact coefficient planning/contextual rate, actual CPU key-frame vertical slice. Slice06 C++ compact coeff plan ABI independent of CPython,918 exact rows cases and17333 actual calls/158640 symbols, exact full ledger/IVF/recon. CDF/Rate still reference, preserve compensated summation. Native key-frame/session pending."
+      "progress": "Slice05 native bounded arithmetic tile payload and per-symbol state consumed by actual two-frame reference,7642 symbol states exact, whole ledger/IVF/recon exact. CDF/coeff syntax/RD/OBU/session still reference. Next native compact coefficient planning/contextual rate, actual CPU key-frame vertical slice. Slice06 C++ compact coeff plan ABI independent of CPython,918 exact rows cases and17333 actual calls/158640 symbols, exact full ledger/IVF/recon. CDF/Rate still reference, preserve compensated summation. Native key-frame/session pending. Slice07 exact pinned binary64 Rate LUT/compensated summation and compact coeff-cost ABI. All32768 widths/1024 sums/918 cases; actual17333 cost calls,158640 planned symbols,19389 Python rows expanded (-87.78%), composed native entropy7642 symbols exact whole reference. CDF selection and control still Python; native key-frame/session pending. No throughput claim."
     },
     {
       "id": "P03",
@@ -309,5 +309,5 @@
       "physical_acceptance": "pending"
     }
   ],
-  "latest_receipt": "research/hw_r3/results/hw-r3-slice06.json"
+  "latest_receipt": "research/hw_r3/results/hw-r3-slice07.json"
 }

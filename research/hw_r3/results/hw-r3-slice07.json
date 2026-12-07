@@ -1,0 +1,141 @@
+{
+  "actual_cpu_reference_encodes": 2,
+  "actual_cpu_reference_frames": 4,
+  "actual_gpu_encodes": 1,
+  "actual_gpu_frames": 6,
+  "artifacts": {
+    "docs/design/hardware-aware/methodology/HW-R3.md": "30f33da42c045beadbd2c69f40ebe2242c78cd1678612db64697f648b825da73",
+    "native/CMakeLists.txt": "58052efb2efd053ef24076d43d35342a0092023b56759cc25bdaad01a2e390c6",
+    "native/README.md": "89f0fbc915fef7f815b94302d0688daa897523b0c4a9738263aef748626f5343",
+    "native/include/gav1/rate.h": "e48fdff0ff43d8c5058ff71459317fa1c54f9f5db6a2f78f779a1d3e9a3be249",
+    "native/src/rate.cpp": "27bae9645506c8bbb16ca42cf982a8d427222883730d2196128daab46d38d8a2",
+    "native/src/rate_bits.inc": "7b0506cbec470bbaae22e3db7fb397898da27d56a6934d797a62f31655dc75bb",
+    "native/tests/rate_contract.c": "07eaf67018ee93c008e4a56aee6b29025af8616902ed4f754cd902dccd064042",
+    "research/hw_r3/B01_MEASUREMENT.md": "6dc5004ba99c5546344fa8c9a58291d8a10d356e4d1e9cdec07f4da14259d54a",
+    "research/hw_r3/export_rate_bits.py": "e2d9c492763455396d4ab25f04dcc33f9d4cfabb582a764a710522aa477f7fd3",
+    "research/hw_r3/results/b01-native6/repeat07-1/SHA256SUMS": "6b2e7ab13bb50bfc6a3d998144d4a40ed739b838432b36186415ddc9c814f2e7",
+    "research/hw_r3/results/b01-native6/repeat07-1/groups.jsonl": "e38a2b2523333cf3666ec7ed464765036217ff883d4b87cf4d3c1613a9eb38af",
+    "research/hw_r3/results/b01-native6/repeat07-1/output.ivf": "38f88a7b8c2a1fa0b669db083a3a537506e68dfd4258eed0b5ff6359e6095a75",
+    "research/hw_r3/results/b01-native6/repeat07-1/quality.json": "2cb3b86c46b14eb8a4f806d34e50997dd85690850be4df98ff5482bec810453e",
+    "research/hw_r3/results/b01-native6/repeat07-1/report.json": "122432e712e112ead5a16a3bb585d23e99794f0ebea609bfc65b5cbee5bb7a0b",
+    "research/hw_r3/results/p02/rate-composed07.json": "3c40dfcc243b57e2b0b8263c817206e424a42ec43ec37c922632af8a55379551",
+    "research/hw_r3/results/p02/rate07.json": "e9d045c8664a844312d4ae225b1dbb6227e2cc99b90415512786e9c0263f5380",
+    "research/hw_r3/test_native_rate.py": "9baae5104097b817c49ec85df9c9273f9ea13bd4a7f10a4f36a58fdd8429f588"
+  },
+  "base": "8590f91f8f30dac198c12c3f54b1dfbf9205338d",
+  "candidate_expansion_reduction_pct": 69.82634281428489,
+  "composed": {
+    "actual": {
+      "compact_rate_calls": 17333,
+      "cost_calls": 17333,
+      "cost_symbols": 158640,
+      "entropy_frames": 2,
+      "entropy_symbols": 7642,
+      "expanded_calls": 5230,
+      "expanded_symbols": 19389
+    },
+    "all_widths": 32768,
+    "coeff_cost_cases": 918,
+    "exact": true,
+    "ivf_sha256": "804a58ba1599a22b851348e5c012177907765faa28877a3e47fafd25d8963a89",
+    "ledger_sha256": "66a49166b3ce8bddfb8a8611fcc9a1ab793de16c1c3a4ed13e109498d0b53d93",
+    "library_sha256": "3e5e60d69b05b44dc8215cbaa7df1b0ea1dc08a9ed8f96f5cd30dc9a0ba0bae8",
+    "profile_count": 73,
+    "random_sum_cases": 1024,
+    "recon_sha256": "1ea225b3f92ea0203d5731e8d728c94bba2710937b96a2d4962a1d7a482d72b6",
+    "schema": "hw-r3.p02.native-rate.v1",
+    "scope": "native compensated binary64 coefficient rate and context, actual reference candidate consumer lazy row expansion and native selected tile entropy; CDF profile selection and composite rate remain reference; no time/speed claim"
+  },
+  "gpu_baseline": {
+    "build_sha256": {
+      "cubin": "f699b6fe53433c8525726511d0e3b7f7e96be437c456d69f677307cf94ee2023",
+      "motion": "2534360932f30a6975b1edae6aeab59941e96c9b4fc6f80951bf2f4beebc5248",
+      "native": "3894789a975f48ff914d85ab224814a969fe97ee08d03e0e45373d7c7605cafe"
+    },
+    "dual_decoder_exact": true,
+    "group_ledgers": [
+      "48096ca24d0537821fc6c99d25b1c6f76d3429eb95de85946bbc97a2fc595350",
+      "50ed431cf91ac7d8eb02cb2e8911996f807bae5d46858c51fb1f51539e296158"
+    ],
+    "input_sha256": "f4c0ab883e937c35e0c7b5a3df40945ba8a70e7e23043e51c61f32aadcb09c7c",
+    "ivf_sha256": "38f88a7b8c2a1fa0b669db083a3a537506e68dfd4258eed0b5ff6359e6095a75",
+    "range_over_median_pct": 0.7221818549227048,
+    "recon_sha256": "f1a284bc8d34f9874f063b8eb9da062387bd809d57bf7d6a59374c3f38250a31",
+    "reference": "research/hw_r3/results/b01-native6/retry06",
+    "source": {
+      "head": "85f9607d03d4613bc47653fe3d136fab0e1f7ab7",
+      "tree": "5928a7c9665552e367686eae0e743c46717cdff8"
+    },
+    "thresholds_frozen": false,
+    "valid_repeat_ms": [
+      69499.71311099944,
+      68999.60464000469
+    ]
+  },
+  "invalidated_gpu_repeat": {
+    "cpu_s": 89.734,
+    "gpu_memory_mib": 11781,
+    "gpu_util_pct": 85,
+    "not_timing_sample": true,
+    "other_compute_app_mib": 11778,
+    "peak_process_memory": "198.2M",
+    "progress_frames": 6,
+    "published": false,
+    "service_elapsed_s": 91.879,
+    "status": "post_encode_shared_device_guard_rejected"
+  },
+  "jobs": {
+    "archive_and_probe": "job_01M97JC8M300C45TR44RWWECJK",
+    "composed_regression": "job_01M97JBHE800B8YXRAQJ7G31SM",
+    "export_import_fix": "job_01M97J5JG800MDRTYFSQF8ERRZ",
+    "gpu_repeats": "job_01M97HZTAQ007H9Y33G467P23F",
+    "initial_probe": "job_01M97HYJBM001K5S9RJ8TJK0QQ",
+    "profile_domain_reject": "job_01M97J63SY008MRKF9Y4PVBBYP",
+    "rate_exact": "job_01M97J849900E8J8YY1J084YY9",
+    "runtime_log2_first_bit_difference": "job_01M97J42WM0020GMMXH2JGN8HM"
+  },
+  "limits": [
+    "P02 actual native compact cost and entropy composition through Python reference harness; normative CDF profile selection, composite Rate, partition/RD control and session still reference. Native plan stack rows and repeat expansion costs remain. Python row materialization count is not timing, memory or PCIe reduction.",
+    "No new P03 executor implementation this slice; prioritized actual cost/entropy consumption and B01 baseline. Persistent executor not yet connected to live codec candidate batches.",
+    "B01 two fresh valid native6 repeats only; second new attempt invalidated by other GPU process at final guard. Do not use as timing or correctness failure; no interference, no further GPU job. Physical activity trace, other workloads and thresholds remain pending. No promotion or task closure."
+  ],
+  "methodology": "docs/design/hardware-aware/methodology/HW-R3.md",
+  "python_row_materialization_reduction_pct": 87.77798789712557,
+  "rate": {
+    "actual": {
+      "compact_rate_calls": 17333,
+      "cost_calls": 17333,
+      "cost_symbols": 158640,
+      "expanded_calls": 5230,
+      "expanded_symbols": 19389
+    },
+    "all_widths": 32768,
+    "coeff_cost_cases": 918,
+    "exact": true,
+    "ivf_sha256": "804a58ba1599a22b851348e5c012177907765faa28877a3e47fafd25d8963a89",
+    "ledger_sha256": "66a49166b3ce8bddfb8a8611fcc9a1ab793de16c1c3a4ed13e109498d0b53d93",
+    "library_sha256": "3e5e60d69b05b44dc8215cbaa7df1b0ea1dc08a9ed8f96f5cd30dc9a0ba0bae8",
+    "profile_count": 73,
+    "random_sum_cases": 1024,
+    "recon_sha256": "1ea225b3f92ea0203d5731e8d728c94bba2710937b96a2d4962a1d7a482d72b6",
+    "schema": "hw-r3.p02.native-rate.v1",
+    "scope": "native compensated binary64 coefficient rate and context, actual reference candidate consumer lazy row expansion; CDF profile selection and composite rate remain reference; no time/speed claim"
+  },
+  "rate_lut_binary64_sha256": "8a4ce5a9bc8fc4726b040e2f6f31a1ac2c830981d769663434e851560ca9e076",
+  "revision": "HW-R3",
+  "slice": 7,
+  "tasks": {
+    "B01": "in_progress",
+    "P02": "in_progress",
+    "P03": "in_progress"
+  },
+  "tests": {
+    "actual_composed_entropy_symbols": 7642,
+    "coefficient_cost_profiles": 918,
+    "prior_dependency_ownership_activity": 13,
+    "rate_random_sums": 1024,
+    "rate_widths": 32768,
+    "release_ctest": 5,
+    "ubsan_ctest": 5
+  }
+}

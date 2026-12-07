@@ -1,0 +1,20 @@
+{
+  "actual": {
+    "compact_rate_calls": 17333,
+    "cost_calls": 17333,
+    "cost_symbols": 158640,
+    "expanded_calls": 5230,
+    "expanded_symbols": 19389
+  },
+  "all_widths": 32768,
+  "coeff_cost_cases": 918,
+  "exact": true,
+  "ivf_sha256": "804a58ba1599a22b851348e5c012177907765faa28877a3e47fafd25d8963a89",
+  "ledger_sha256": "66a49166b3ce8bddfb8a8611fcc9a1ab793de16c1c3a4ed13e109498d0b53d93",
+  "library_sha256": "3e5e60d69b05b44dc8215cbaa7df1b0ea1dc08a9ed8f96f5cd30dc9a0ba0bae8",
+  "profile_count": 73,
+  "random_sum_cases": 1024,
+  "recon_sha256": "1ea225b3f92ea0203d5731e8d728c94bba2710937b96a2d4962a1d7a482d72b6",
+  "schema": "hw-r3.p02.native-rate.v1",
+  "scope": "native compensated binary64 coefficient rate and context, actual reference candidate consumer lazy row expansion; CDF profile selection and composite rate remain reference; no time/speed claim"
+}

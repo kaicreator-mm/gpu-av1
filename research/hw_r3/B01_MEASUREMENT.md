@@ -120,3 +120,26 @@ Only one fresh complete six-frame reference, not three repetitions
 or a candidate speed result. Full-search/second content, further
 repeats, physical calibrated activity trace and numerical thresholds
 remain pending. Preserve failed and successful receipts together.
+
+## Slice07: second valid six-frame repetition, shared-device contention
+
+GPU initially idle, 0 MiB/0%, no compute apps; load0.12/0.44/3.41.
+Two serial six-frame reference repetitions requested with the same
+pinned source/build/input/flags and original115s application/120s
+service bounds. First published exact two GOPs and whole stream,
+fresh dual decoders, wall68999.604640ms (service70.509s, CPU68.375s,
+peak252.6M); both GOP ledgers/IVF/recon, quality/rate and actual
+device counters match Slice06. Two valid fresh runs: 69499.713111
+and68999.604640ms, range0.500108s, relative range/median0.7222%.
+Not yet a full three-repeat baseline. Second completed both GOP
+progress messages but final shared-device guard rejected publication
+because another process held11778MiB, GPU memory11781MiB, utilization85%.
+Service91.879s, CPU89.734s, peak198.2M, exit1. No complete receipt,
+no timing point, no retry or interference with other workload. This
+is a shared-resource ownership/measurement issue, not a codec
+correctness verdict. Later probe10929MiB/44% GPU with compute app.
+A start idle check alone cannot prevent a competing job starting
+mid-run; shared experiment reservation/coordination is desirable
+where all producers honor it, without stopping unrelated jobs.
+B01 physical trace, remaining valid repeat, other baseline workloads
+and threshold freeze remain open.

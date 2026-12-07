@@ -139,3 +139,40 @@ runtime. Record actual core topology and no scaling claim from SMT.
 The recovered six-frame GPU experiment used unchanged bounds after
 measured host conditions improved; it is one baseline observation,
 not a controlled causal attribution or a substitute for repeatability.
+
+## M12 — Compact cost first, materialize syntax only when consumed
+Evidence: Slice07. Do not allocate or exchange full diagnostic syntax
+for every candidate just to compute its cost. Pass a compact numerical
+operand and typed probability profile; return scalar Rate/context and
+the minimum result metadata. Keep normative row order for final
+serialization and expand only when a real consumer needs it. Verify
+unchanged candidate set, context and complete output. Native reference
+composition reduced Python row materialization from158640 to19389,
+not measured PCIe traffic or speedup. Retain immutable inputs, and in
+production use compact profile IDs and data handles rather than copying
+full profiles. Internal native row creation and repeated winner
+planning are residual costs; measure before further optimizing.
+
+## M13 — Pin exact numerical lookup assets and qualify the composition
+Evidence: Slice07. An apparently equivalent std::log2 LUT differed
+at Q15 width4247. Export exact reference binary64 values, store
+reproducible hex constants and pin packed table digest; use compensated
+sum in original order, disable fast-math and contraction. Validate
+every legal width, random multi-term sums, full contextual profiles
+and actual RD/whole-encode decisions. CDF tables can include unused
+contexts beyond the initial observed range; admit the real table
+domain rather than silently truncating. Test composition of actual
+native candidate cost and native selected tile writer, not just
+isolated component success. The complete Python reference remains
+the independent oracle.
+
+## M14 — Shared-device availability must hold across the measured run
+Evidence: Slice07. Start idle guard is necessary but not sufficient
+for controlled performance experiments. A second six-frame run
+completed GOP work but another GPU job appeared before final guard,
+so publication failed. Preserve that failure without counting it
+as a valid baseline or blaming codec arithmetic. Coordinate
+cooperative device reservations across projects where possible,
+honor final resource/identity checks, never interrupt other workloads.
+Keep successful and invalidated runs separate, continue independent
+host implementation and do not relax acceptance to gain samples.
