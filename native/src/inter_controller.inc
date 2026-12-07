@@ -9,33 +9,34 @@ struct PreparedSB {
     std::map<WorkKey,bool> consumed;
     uint64_t precomputed{},late{},hits{};
     size_t bytes{};
+    int dx{},dy{};
 };
 Bytes ref_crop(const gav1_frame_view& v,int p,int x,int y,int n){
     Bytes b;b.reserve(n*n);for(int j=0;j<n;j++){auto z=v.plane[p]+(y+j)*v.stride[p]+x;b.insert(b.end(),z,z+n);}return b;
 }
 WorkKey work_key(int x,int y,int root,int p,int a,int b,int n){return {x,y,root,p,a,b,n};}
-Numeric compute_key(const Frame& f,const gav1_frame_view& ref,const WorkKey& key){
+Numeric compute_key(const Frame& f,const gav1_frame_view& ref,const WorkKey& key,int dx=0,int dy=0){
     auto [x,y,root,p,a,b,n]=key;(void)x;(void)y;(void)root;
-    return numeric(f.alg,f.crop(p,a,b,n),ref_crop(ref,p,a,b,n),n,-1);
+    return numeric(f.alg,f.crop(p,a,b,n),ref_crop(ref,p,a+dx/(p?2:1),b+dy/(p?2:1),n),n,-1);
 }
 size_t numeric_bytes(const Numeric& n){
     size_t b=sizeof(Numeric)+n.choices.capacity()*sizeof(NumericChoice)+n.proposals.capacity()*sizeof(decltype(n.proposals)::value_type);
     for(auto& c:n.choices)b+=c.recon.capacity();
     return b;
 }
-void precompute(PreparedSB& data,const Frame& f,const gav1_frame_view& ref,int bx,int by){
+void precompute(PreparedSB& data,const Frame& f,const gav1_frame_view& ref,int bx,int by,bool root_only=false){
     auto leaf=[&](int x,int y,int root){
-        auto add=[&](WorkKey k){auto v=compute_key(f,ref,k);data.bytes+=numeric_bytes(v);need(data.cache.emplace(k,std::move(v)).second,"duplicate mandatory numeric");++data.precomputed;};
+        auto add=[&](WorkKey k){auto v=compute_key(f,ref,k,data.dx,data.dy);data.bytes+=numeric_bytes(v);need(data.cache.emplace(k,std::move(v)).second,"duplicate mandatory numeric");++data.precomputed;};
         for(int p=0;p<3;p++)add(work_key(x,y,root,p,x*(p?16:32),y*(p?16:32),p?root/2:root));
         for(int j=0;j<2;j++)for(int i=0;i<2;i++)add(work_key(x,y,root,0,x*32+i*root/2,y*32+j*root/2,root/2));
     };
     leaf(2*bx,2*by,64);
-    if((by+1)*64<=f.vh)for(int j=0;j<2;j++)for(int i=0;i<2;i++)leaf(2*bx+i,2*by+j,32);
+    if(!root_only&&(by+1)*64<=f.vh)for(int j=0;j<2;j++)for(int i=0;i<2;i++)leaf(2*bx+i,2*by+j,32);
     need(data.precomputed<=35&&data.bytes<=512*1024,"mandatory SB payload bound");
 }
 struct InterTrial:Trial {
-    const gav1_frame_view& ref;PreparedSB& data;
-    InterTrial(Frame& f,int bx,int by,const gav1_frame_view& r,PreparedSB& d):Trial(f,bx,by),ref(r),data(d){}
+    const gav1_frame_view& ref;PreparedSB& data;const Rows* motion_modes{};
+    InterTrial(Frame& f,int bx,int by,const gav1_frame_view& r,PreparedSB& d,const Rows* modes=nullptr):Trial(f,bx,by),ref(r),data(d),motion_modes(modes){}
     SmallCell neighbor(const Grid& g,int x,int y)const{
         auto i=g.find({x,y});if(i!=g.end())return i->second;
         if(x<0||y<0)return {};
@@ -50,7 +51,7 @@ struct InterTrial:Trial {
     std::vector<Candidate> get_numeric(int x,int y,int root,int p,int a,int b,int n,int sx,int sy,const gav1_rate_profile* profile){
         auto key=work_key(x,y,root,p,a,b,n);auto i=data.cache.find(key);
         if(i==data.cache.end()){
-            auto v=compute_key(f,ref,key);data.bytes+=numeric_bytes(v);
+            auto v=compute_key(f,ref,key,data.dx,data.dy);data.bytes+=numeric_bytes(v);
             i=data.cache.emplace(key,std::move(v)).first;++data.late;
             need(data.cache.size()<=55&&data.bytes<=512*1024,"conditional payload bound");
         }
@@ -99,7 +100,8 @@ struct InterTrial:Trial {
         static constexpr uint16_t newmv[3][2]={{24035,32768},{8386,32768},{4676,32768}};
         int k=int(x>0)+int(y>0);sym(r,17,x,y,0,1,is_inter);
         for(int i=0;i<3;i++)sym(r,18+i,x,y,k?2:1,0,single[k?1:0][i]);
-        sym(r,21,x,y,k==0?0:k==1?3:5,1,newmv[k]);sym(r,22,x,y,0,0,zero_mv);
+        if(motion_modes)append(r,*motion_modes);
+        else {sym(r,21,x,y,k==0?0:k==1?3:5,1,newmv[k]);sym(r,22,x,y,0,0,zero_mv);}
         if(!skip)append(r,tx);
         return r;
     }

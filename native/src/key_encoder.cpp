@@ -266,6 +266,7 @@ KeyOutput finish_frame(Frame& f,uint32_t w,uint32_t h,bool diagnostics,bool inte
 }
 
 #include "inter_controller.inc"
+#include "motion_controller.inc"
 }
 KeyOutput encode_key(uint32_t w,uint32_t h,std::span<const uint8_t> input,const char* library,bool diagnostics,bool retain_recon){
     need((w==640&&h==384)||(w==1920&&h==1080),"key geometry");gav1_frame* raw=nullptr;
@@ -312,4 +313,15 @@ KeyOutput encode_global_p(uint32_t w,uint32_t h,std::span<const uint8_t> input,s
     }else for(int by=0;by<rows;by++)for(int bx=0;bx<cols;bx++){PreparedSB data;precompute(data,f,ref,bx,by);consume_sb(f,ref,data,bx,by);}
     return finish_frame(f,w,h,diagnostics,true,true);
 }
+KeyOutput encode_motion_p(uint32_t w,uint32_t h,std::span<const uint8_t> input,std::span<const uint8_t> reference,const char* library,bool diagnostics){
+    need((w==640&&h==384)||(w==1920&&h==1080),"motion geometry");
+    gav1_frame* raw=nullptr;need(gav1_frame_create(w,h,1,input.data(),input.size(),&raw)==GAV1_OK,"motion source");FrameOwner owner(raw);
+    gav1_frame* r=nullptr;need(gav1_frame_create(w,h,0,reference.data(),reference.size(),&r)==GAV1_OK,"motion reference");FrameOwner ref_owner(r);
+    gav1_frame_view view{},ref{};need(gav1_frame_get_view(raw,&view)==GAV1_OK&&gav1_frame_get_view(r,&ref)==GAV1_OK,"motion views");
+    Alg a(library);Frame f(view,a,diagnostics);
+    MotionState motion(f.w/64,f.h/64);
+    for(int by=0;by<f.h/64;by++)for(int bx=0;bx<f.w/64;bx++)consume_motion_sb(f,ref,motion,bx,by);
+    return finish_frame(f,w,h,diagnostics,true,true);
+}
+
 }

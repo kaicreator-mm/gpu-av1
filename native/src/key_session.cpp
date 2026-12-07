@@ -59,7 +59,7 @@ extern "C" gav1_status gav1_ip_session_v1_create(const gav1_ip_config_v1* c,cons
     if(!c||c->struct_size!=sizeof(*c)||!out||*out||!algorithm||!*algorithm)return GAV1_INVALID;
     if(!((c->width==640&&c->height==384)||(c->width==1920&&c->height==1080))||
         c->fps_num!=30||c->fps_den!=1||c->qindex!=208||c->gop<2||c->gop>6||
-        c->profile!=GAV1_IP_V1_FIXED_GLOBALMV)return GAV1_UNSUPPORTED;
+        (c->profile!=GAV1_IP_V1_FIXED_GLOBALMV&&c->profile!=GAV1_IP_V1_INTEGER_SB64))return GAV1_UNSUPPORTED;
     try{
         auto s=std::make_unique<gav1_ip_session_v1>();s->config=*c;s->algorithm=algorithm;
         *out=s.release();return GAV1_OK;
@@ -74,6 +74,7 @@ extern "C" gav1_status gav1_ip_session_v1_submit(gav1_ip_session_v1* s,const uin
     try{
         const bool key=s->in_gop==0;
         auto frame=key?gav1::encode_key(c.width,c.height,{input,length},s->algorithm.c_str(),false,true):
+            c.profile==GAV1_IP_V1_INTEGER_SB64?gav1::encode_motion_p(c.width,c.height,{input,length},s->reference,s->algorithm.c_str(),false):
             gav1::encode_global_p(c.width,c.height,{input,length},s->reference,s->algorithm.c_str(),false,true);
         if(frame.visible_recon.size()!=length){s->failed=true;return GAV1_EXECUTION_FAILED;}
         gav1_packet* raw=nullptr;

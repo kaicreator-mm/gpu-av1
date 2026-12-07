@@ -35,7 +35,8 @@ GAV1_API gav1_status gav1_key_session_receive(gav1_key_session *,gav1_packet **o
 GAV1_API gav1_status gav1_key_session_flush(gav1_key_session *);
 GAV1_API void gav1_key_session_destroy(gav1_key_session *);
 /* Additive native I/P session v1. FIXED_GLOBALMV is an explicit scoped
- * diagnostic strategy, not the full motion profile. Closed GOPs start
+ * diagnostic strategy, INTEGER_SB64 is bounded integer motion with
+ * SB64 prediction and adaptive luma TX. Closed GOPs start
  * with a key; subsequent P frames consume the previous committed
  * visible reconstruction. Single owner; no GPU or Python runtime.
  * Existing gav1_encoder_config_validate and key-only ABI are unchanged.
@@ -44,7 +45,7 @@ GAV1_API void gav1_key_session_destroy(gav1_key_session *);
  * Receive transfers packet ownership. Flush is idempotent; no new input
  * after flush. Execution failure poisons the session. No silent fallback.
  */
-enum { GAV1_IP_V1_FIXED_GLOBALMV=1 };
+enum { GAV1_IP_V1_FIXED_GLOBALMV=1, GAV1_IP_V1_INTEGER_SB64=2 };
 typedef struct gav1_ip_config_v1 {
     uint32_t struct_size,width,height,fps_num,fps_den,gop,qindex,profile;
 } gav1_ip_config_v1;
