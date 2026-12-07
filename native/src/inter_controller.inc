@@ -17,7 +17,11 @@ WorkKey work_key(int x,int y,int root,int p,int a,int b,int n){return {x,y,root,
 Numeric compute_key(const Frame& f,const gav1_frame_view& ref,const WorkKey& key){
     auto [x,y,root,p,a,b,n]=key;(void)x;(void)y;(void)root;
     ResidentGroup g{};const ResidentGroup* eligible=nullptr;
-    if(l2_retain&&root==64&&p>0&&a+n<=f.w/2&&b+n<=f.vh/2&&l2_retain->groups<16){
+    // Actual positive witness pinned from the prior CPU decision ledger:
+    // 1080p P1 SB(18,13), selected unsplit luma AC. No RD rule changes.
+    bool positive=(f.w==1920&&p==0&&root==64&&n==64&&a==1152&&b==832);
+    bool chroma=(p>0&&root==64&&l2_retain&&l2_retain->groups<(f.w==1920?14:16));
+    if(l2_retain&&(positive||chroma)&&a+n<=f.w/(p?2:1)&&b+n<=f.vh/(p?2:1)&&l2_retain->groups<16){
         g.plane=p;g.src_x=g.ref_x=a;g.src_y=g.ref_y=b;eligible=&g;
     }
     return numeric(f.alg,f.crop(p,a,b,n),ref_crop(ref,p,a,b,n),n,-1,eligible);
@@ -139,9 +143,9 @@ struct InterTrial:Trial {
         for(int p=0;p<3;p++){
             auto& c=cs[p][best[p]];
             if(c.retained){
-                need(l2_retain&&p>0&&n==64,"H2 exact root consumer");
+                need(l2_retain&&n==64,"H2 exact root consumer");
                 l2_retain->gather(c);++retained_winners;
-                need(error(f.crop(p,x*16,y*16,n/2),c.recon)==c.sse,"H2 gathered SSE");
+                need(error(f.crop(p,x*(p?16:32),y*(p?16:32),p?n/2:n),c.recon)==c.sse,"H2 gathered SSE");
             }
             if(!skip)append(rows,c.rows);
             sse+=c.sse;

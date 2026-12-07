@@ -1,0 +1,8 @@
+{
+  "tested_head": "0076fab1c26e8e7bed395466efc2dbf7ff8cfffb",
+  "tested_tree": "0d622e5de202c1e40a43d4145f09a0290f5d1556",
+  "job": "job_01M98ATB4700MRQ8ZJ73VM3W80",
+  "result": "EXACT_NEGATIVE_NO_RD_WINNER",
+  "note": "48 retained groups, 53 AC candidates, no selected AC, one two-slot pressure/close rejection; three invalid selection rejections, 5 actual frames exact with CPU and fresh dual decoder; host-mediated previous reference chain. No H2 selected gather qualification.",
+  "normalized_time_original_sha256": {}
+}
