@@ -20,27 +20,31 @@ bool known_kind(CostKind k){return k==CostKind::measured||k==CostKind::conservat
 bool version_valid(DataVersion v){return v.session&&v.object&&v.version;}
 void dedup(std::vector<size_t>& x){std::sort(x.begin(),x.end());x.erase(std::unique(x.begin(),x.end()),x.end());}
 struct Replica {size_t step=none;};
-struct Usage {Credits credits{};std::map<Id,U> lanes;};
+template<class T>struct Point {U time;T used;};
+template<class T>using Timeline=std::vector<Point<T>>;
+template<class T>size_t at(const Timeline<T>& x,U time){
+    auto it=std::upper_bound(x.begin(),x.end(),time,[](U t,const auto& p){return t<p.time;});
+    return size_t(std::prev(it)-x.begin());
+}
+template<class T>size_t split(Timeline<T>& x,U time){
+    auto i=at(x,time);if(x[i].time==time)return i;
+    auto usage=x[i].used;x.insert(x.begin()+i+1,{time,usage});return i+1;
+}
 struct Calendar {
-    // Piecewise constant active usage, half-open intervals. Maintain
-    // actual cumulative usage at change points, not signed byte deltas.
-    std::map<U,Usage> points{{0,{}}};
+    // Flat cumulative timelines: copies are contiguous instead of
+    // allocating a tree node and a per-device tree at every change.
+    Timeline<Credits> global{{0,{}}};
+    std::map<Id,Timeline<U>> devices;
     Credits peak{};
-    std::map<U,Usage>::iterator split(U time){
-        auto it=points.lower_bound(time);
-        if(it!=points.end()&&it->first==time)return it;
-        return points.emplace_hint(it,time,std::prev(it)->second);
-    }
     void insert(U start,U end,const Credits& c,Id device,U lanes){
-        auto a=split(start),b=split(end);
-        for(;a!=b;++a){
-            auto& u=a->second;
-            for(size_t k=0;k<c.v.size();++k){
-                u.credits.v[k]=add(u.credits.v[k],c.v[k]);
-                peak.v[k]=std::max(peak.v[k],u.credits.v[k]);
-            }
-            u.lanes[device]=add(u.lanes[device],lanes);
+        auto a=split(global,start),b=split(global,end);
+        for(;a<b;++a)for(size_t k=0;k<c.v.size();++k){
+            auto& u=global[a].used.v[k];u=add(u,c.v[k]);peak.v[k]=std::max(peak.v[k],u);
         }
+        auto [it,added]=devices.try_emplace(device,Timeline<U>{{0,0}});
+        (void)added;auto& x=it->second;
+        a=split(x,start);b=split(x,end);
+        for(;a<b;++a)x[a].used=add(x[a].used,lanes);
     }
 };
 struct State {
@@ -66,39 +70,36 @@ struct Context {
     bool allowed(const PlanDevice& d)const{
         return d.kind==DeviceKind::cpu||(r.profile.gpu_admitted&&(d.kind==DeviceKind::cuda||d.kind==DeviceKind::dma));
     }
-    bool fits(const State& s,const Usage& usage,const Credits& extra,Id device)const{
+    bool fits(const State& s,const Credits& usage,const Credits& extra,Id device,U used_lanes)const{
         for(size_t k=0;k<extra.v.size();++k){
             U cap=r.profile.admitted.v[k];
-            if(s.resident.v[k]>cap||usage.credits.v[k]>cap-s.resident.v[k]||
-               extra.v[k]>cap-s.resident.v[k]-usage.credits.v[k])return false;
+            if(s.resident.v[k]>cap||usage.v[k]>cap-s.resident.v[k]||
+               extra.v[k]>cap-s.resident.v[k]-usage.v[k])return false;
         }
-        if(device){
-            auto& d=*dev.at(device);
-            U lanes=d.kind==DeviceKind::cpu?extra[Resource::cpu_lanes]:1;
-            auto it=usage.lanes.find(device);
-            U used=it==usage.lanes.end()?0:it->second;
-            if(!lanes||used>d.lanes||lanes>d.lanes-used)return false;
-        }
-        return true;
+        auto& d=*dev.at(device);
+        U lanes=d.kind==DeviceKind::cpu?extra[Resource::cpu_lanes]:1;
+        return lanes&&used_lanes<=d.lanes&&lanes<=d.lanes-used_lanes;
     }
     U earliest(const State& s,const Credits& c,Id device,U ready,U duration)const{
-        feasible(fits(s,Usage{},c,device),"step cannot fit empty calendar");
-        auto it=std::prev(s.calendar.points.upper_bound(ready));
+        feasible(fits(s,Credits{},c,device,0),"step cannot fit empty calendar");
+        const auto& global=s.calendar.global;
+        const auto local=s.calendar.devices.find(device);
+        const Timeline<U>* lanes=local==s.calendar.devices.end()?nullptr:&local->second;
+        size_t gi=at(global,ready),li=lanes?at(*lanes,ready):0;
         U start=ready;
-        // A contiguous feasible run must cover the complete duration.
-        // Skip each blocked interval once instead of repeatedly scanning
-        // every prior task at every potential start.
+        // Walk union of global and device capacity change points once.
         for(;;){
-            auto next=std::next(it);
-            if(!fits(s,it->second,c,device)){
-                feasible(next!=s.calendar.points.end(),"no capacity interval");
-                start=next->first;
-            }else if(next==s.calendar.points.end()||
-                     (next->first>=start&&duration<=next->first-start)){
-                return start;
-            }
-            feasible(next!=s.calendar.points.end(),"no capacity interval");
-            it=next;
+            const bool more_g=gi+1<global.size(),more_l=lanes&&li+1<lanes->size();
+            const bool more=more_g||more_l;
+            U g=more_g?global[gi+1].time:UINT64_MAX;
+            U l=more_l?(*lanes)[li+1].time:UINT64_MAX;
+            U next=std::min(g,l);
+            if(!fits(s,global[gi].used,c,device,lanes?(*lanes)[li].used:0)){
+                feasible(more,"no capacity interval");start=next;
+            }else if(!more||(next>=start&&duration<=next-start))return start;
+            feasible(more,"no capacity interval");
+            if(more_g&&g==next)++gi;
+            if(more_l&&l==next)++li;
         }
     }
     void resident_add(State& s,DataVersion v,Id where){
@@ -271,6 +272,9 @@ struct Context {
                     uses[{a.data,dev.at(x.device)->storage}].push_back(i);
             }
         }
+        std::map<DataVersion,std::vector<size_t>> commits_by_version;
+        for(const auto& [id,t]:task)for(auto a:t->semantic.accesses)
+            if(data.at(a.data)->sealed_ephemeral)commits_by_version[a.data].push_back(done.at(id).committed);
         std::vector<ReplicaRetirement> retirements;
         for(const auto& [key,replica]:s.replicas){
             const auto& [v,loc]=key;
@@ -279,10 +283,8 @@ struct Context {
             if(replica.step!=none)after.push_back(replica.step);
             // Conservatively include semantic commit for every consumer
             // or producer of the version, even on another storage.
-            for(const auto& [id,t]:task)
-                if(std::any_of(t->semantic.accesses.begin(),t->semantic.accesses.end(),
-                    [&](const DataAccess& a){return a.data==v;}))
-                    after.push_back(done.at(id).committed);
+            const auto& commits=commits_by_version[v];
+            after.insert(after.end(),commits.begin(),commits.end());
             dedup(after);retirements.push_back({v,loc,std::move(after)});
         }
         return {PlanStatus::ok,"",std::move(s.steps),end,s.resident,attempts,std::move(retirements)};
