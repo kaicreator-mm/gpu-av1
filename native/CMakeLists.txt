@@ -70,3 +70,6 @@ add_executable(cuda_frontier_real tests/cuda_frontier_real.cpp)
 target_link_libraries(cuda_frontier_real PRIVATE gav1_cuda gav1_score)
 add_executable(cuda_resident_real tests/cuda_resident_real.cpp)
 target_link_libraries(cuda_resident_real PRIVATE gav1_cuda gav1_score)
+
+# Isolated research-only provider boundary.
+target_link_libraries(gav1_key PRIVATE gav1_cuda)

@@ -1,4 +1,5 @@
 #include "gav1/key_encoder.hpp"
+#include "gav1/cuda_provider.hpp"
 #include "gav1/key_profile.h"
 #include "gav1/entropy.h"
 #include "gav1/core.hpp"
@@ -84,6 +85,32 @@ void coeff_rows(Candidate& c,const std::array<int,16>& q,int n,int p,int x,int y
 }
 // Numerics carry no entropy context. Immutable candidates may be
 // prepared before the corresponding causal consumer becomes ready.
+// Research-only owner-thread placement witness. No production policy or
+// throughput claim; at most 32 actual inter groups use CUDA.
+struct L2Probe {
+    CudaFrontier gpu;
+    Continuous pipe{1,2,2*1024*1024};
+    uint64_t groups{},candidates{};
+    explicit L2Probe(const char* cubin):gpu(cubin){}
+    std::vector<gav1_score_result> score_group(const Bytes& s,const Bytes& p,int n,
+                                    const std::vector<std::array<int,16>>& acs) {
+        gav1_score_group g{};g.count=acs.size();g.qindex=208;
+        g.source=s.data();g.prediction=p.data();g.pixels=s.size();
+        for(size_t j=0;j<acs.size();++j){
+            auto& c=g.coeff[j];c.tx_size=n;
+            for(int i=0;i<16;i++){c.scan[i]=acs[j][i];if(c.scan[i])c.eob=i+1;}
+            need(c.eob>=2,"L2 AC domain");
+        }
+        auto batch=gpu.reserve(std::span(&g,1));need(bool(batch.event),"L2 reservation");
+        uint64_t t=0;bool committed=false;
+        Job job{{},batch.input_bytes+batch.output_bytes+acs.size()*sizeof(gav1_score_result),{},
+                [&]{committed=true;},batch.event};
+        need(pipe.submit(std::move(job),t),"L2 submit");
+        pipe.drain();need(committed&&batch.results->size()==acs.size(),"L2 result completion");
+        ++groups;candidates+=acs.size();return std::move(*batch.results);
+    }
+};
+thread_local L2Probe* l2_probe=nullptr;
 struct NumericChoice {std::array<int,16> q{};Bytes recon;uint64_t sse{};};
 struct Numeric {
     std::vector<NumericChoice> choices;
@@ -118,11 +145,27 @@ Numeric numeric(const Alg& alg,const Bytes&s,const Bytes& prediction,int n,int i
     full[0]=anchor[0]=q;std::copy_n(full.begin(),5,shortq.begin());z.dc=q;z.anchor_sse=err;base.q=anchor;base.sse=err;
     z.proposals.push_back({0,anchor});z.choices.push_back(std::move(base));
     auto previous=anchor;
+    std::vector<std::array<int,16>> acs;
     for(auto& v:{shortq,full}){
         if(v==anchor||v==previous)continue;
-        previous=v;z.proposals.push_back({1,v});NumericChoice c;c.q=v;c.recon.resize(n*n);
+        previous=v;acs.push_back(v);
+    }
+    std::vector<gav1_score_result> gpu_results;
+    if(intra<0&&l2_probe&&l2_probe->groups<32&&!acs.empty())
+        gpu_results=l2_probe->score_group(s,prediction,n,acs);
+    for(size_t j=0;j<acs.size();j++){
+        auto& v=acs[j];z.proposals.push_back({1,v});NumericChoice c;c.q=v;c.recon.resize(n*n);
         need(std::all_of(v.begin()+1,v.end(),[](int a){return a>=-63&&a<=63;}),"AC proposal domain");
-        ++z.ac;std::array<int,5123> in{};std::array<int,9218> o{};in[0]=n;in[1]=208;
+        ++z.ac;
+        if(!gpu_results.empty()){
+            const auto& r=gpu_results[j];need(r.pixels==uint32_t(n*n),"L2 pixels");
+            if(r.error)continue; // same qualified arithmetic rejection path
+            std::copy_n(r.recon,n*n,c.recon.begin());
+            c.sse=error(s,c.recon);need(c.sse==r.sse,"L2 SSE identity");
+            if(c.sse<=uint64_t(err))z.choices.push_back(std::move(c));
+            continue;
+        }
+        std::array<int,5123> in{};std::array<int,9218> o{};in[0]=n;in[1]=208;
         int stride=std::min(n,32);for(int i=0;i<16;i++)in[3+scan32[i]/32*stride+scan32[i]%32]=v[i];
         std::copy(prediction.begin(),prediction.end(),in.begin()+1027);
         need(alg.inverse(in.data(),o.data(),1,alg.cpu)==0&&o[0]==0&&o[1]>=0,"inverse ABI");
@@ -312,4 +355,17 @@ KeyOutput encode_global_p(uint32_t w,uint32_t h,std::span<const uint8_t> input,s
     }else for(int by=0;by<rows;by++)for(int bx=0;bx<cols;bx++){PreparedSB data;precompute(data,f,ref,bx,by);consume_sb(f,ref,data,bx,by);}
     return finish_frame(f,w,h,diagnostics,true,true);
 }
+KeyOutput encode_global_p_l2_probe(uint32_t w,uint32_t h,std::span<const uint8_t> input,
+    std::span<const uint8_t> reference,const char* library,const char* cubin,L2ProbeReport& report){
+    need(!l2_probe,"nested L2 probe");L2Probe probe(cubin);l2_probe=&probe;
+    KeyOutput result;
+    try{result=encode_global_p(w,h,input,reference,library,true,false);}
+    catch(...){l2_probe=nullptr;throw;}
+    l2_probe=nullptr;probe.gpu.close();auto st=probe.gpu.stats();auto ps=probe.pipe.stats();
+    need(probe.groups>0&&probe.groups<=32&&st.completed==probe.groups&&st.candidates==probe.candidates
+         &&ps.external_completed==probe.groups&&st.context_destroyed&&!st.cleanup_errors,"L2 witness counts");
+    report={probe.groups,probe.candidates,st.h2d,st.d2h,st.device_bytes,st.pinned_bytes,st.scratch_bound,st.context_destroyed};
+    return result;
+}
+
 }

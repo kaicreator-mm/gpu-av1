@@ -16,4 +16,8 @@ struct KeyOutput {
 KeyOutput encode_key(uint32_t w,uint32_t h,std::span<const uint8_t> input,const char* algorithm_library,bool diagnostics=true,bool retain_recon=false);
 // Explicit fixed GLOBALMV diagnostic strategy (not full N03 motion search).
 KeyOutput encode_global_p(uint32_t w,uint32_t h,std::span<const uint8_t> input,std::span<const uint8_t> previous_visible_recon,const char* algorithm_library,bool diagnostics=true,bool continuous=true);
+// Isolated research-only witness, not public C Session ABI.
+struct L2ProbeReport {uint64_t groups{},candidates{},h2d{},d2h{},device_bytes{},pinned_bytes{},scratch{};bool context_destroyed{};};
+KeyOutput encode_global_p_l2_probe(uint32_t w,uint32_t h,std::span<const uint8_t> input,std::span<const uint8_t> reference,const char* algorithm_library,const char* cubin,L2ProbeReport&);
+
 }
