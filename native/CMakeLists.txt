@@ -88,3 +88,7 @@ add_executable(hetero_provider_retained_real tests/contracts/provider_retained_r
 target_link_libraries(hetero_provider_retained_real PRIVATE hetero_contracts gav1_score Threads::Threads)
 target_include_directories(hetero_provider_retained_real PRIVATE include)
 target_compile_options(hetero_provider_retained_real PRIVATE -Wall -Wextra -Wpedantic)
+add_executable(hetero_cgroup_root_real tests/contracts/cgroup_root_real.cpp)
+target_link_libraries(hetero_cgroup_root_real PRIVATE hetero_contracts)
+add_test(NAME hetero_cgroup_root_real COMMAND hetero_cgroup_root_real)
+set_tests_properties(hetero_cgroup_root_real PROPERTIES TIMEOUT 10)

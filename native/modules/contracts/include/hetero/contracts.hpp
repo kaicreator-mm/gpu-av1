@@ -1,5 +1,6 @@
 #pragma once
 #include <array>
+#include <atomic>
 #include <compare>
 #include <cstddef>
 #include <cstdint>
@@ -10,9 +11,8 @@
 #include <vector>
 
 namespace hetero {
-inline constexpr uint32_t contract_version=1;
-// Task IDs are unique within the owning live runtime/ledger generation;
-// never reuse a completion identity or mix proofs from another registry.
+inline constexpr uint32_t contract_version=2;
+// Numeric task labels are not completion or ticket identities.
 using Id=uint64_t;
 struct DataVersion {
     Id session{}, object{}, version{};
@@ -61,35 +61,67 @@ struct Capability {
 bool valid_task(const SemanticTask&) noexcept;
 bool eligible(const SemanticTask&,const Capability&,const Credits&) noexcept;
 enum class EventStatus:uint8_t {pending,complete,failed};
+class CreditLedger;
 class CompletionEvent;
+// A ledger creates a fresh operation object for each submission. Shared
+// identity keeps both generation and operation alive while proofs exist;
+// numeric task labels may be reused without accepting a stale proof.
+class Operation {
+public:
+    Operation(const Operation&)=default;
+    Operation& operator=(const Operation&)=default;
+    Id task()const noexcept{return state_->task;}
+    bool operator==(const Operation& o)const noexcept{return state_==o.state_;}
+    bool same_domain(const Operation& o)const noexcept{return state_->domain==o.state_->domain;}
+private:
+    friend class CreditLedger;
+    friend class CompletionEvent;
+    struct State {
+        State(std::shared_ptr<const int> d,Id t):domain(std::move(d)),task(t){}
+        const std::shared_ptr<const int> domain;
+        const Id task;
+        std::atomic<bool> admitted{false},event_bound{false};
+    };
+    explicit Operation(std::shared_ptr<const int> d,Id task):state_(std::make_shared<State>(std::move(d),task)){}
+    std::shared_ptr<State> state_;
+};
+class Ticket {
+public:
+    Ticket(const Ticket&)=default;
+    Ticket& operator=(const Ticket&)=default;
+private:
+    friend class CreditLedger;
+    Ticket(Id id,const Operation& op):id_(id),op_(op){}
+    Id id_;
+    Operation op_;
+};
 class CompletionProof {
 public:
-    Id task()const noexcept{return task_;}
+    Id task()const noexcept{return op_.task();}
+    bool matches(const Operation& op)const noexcept{return op_==op;}
 private:
     friend class CompletionEvent;
-    explicit CompletionProof(Id task):task_(task){}
-    Id task_;
+    explicit CompletionProof(const Operation& op):op_(op){}
+    Operation op_;
 };
-// Provider owns the physical completion proof; runtime must not infer it
-// from submission or ordered codec commit. No AV1 payload in this API.
+// Provider owns actual completion. One admitted operation can bind
+// exactly one event; failure is not permission to resubmit that identity.
 class CompletionEvent {
 public:
-    explicit CompletionEvent(Id task);
+    explicit CompletionEvent(const Operation&);
     virtual ~CompletionEvent()=default;
     CompletionEvent(const CompletionEvent&)=delete;
     CompletionEvent& operator=(const CompletionEvent&)=delete;
-    // Provider complete certifies all accesses done. No proof for a
-    // pending or failed event; no arbitrary integer completion token.
     std::optional<CompletionProof> proof();
-    Id task()const noexcept{return task_;}
+    Id task()const noexcept{return op_.task();}
     virtual EventStatus poll()=0;
     virtual bool quiesce() noexcept=0;
 private:
-    Id task_;
+    Operation op_;
 };
 // submit consumes/copies descriptors before return; backing data leases
 // stay live until certified completion or safe quiescence.
-struct Submission {Id implementation{},task{};std::span<const DataAccess> accesses;std::span<const std::byte> payload;};
+struct Submission {Id implementation;Operation operation;std::span<const DataAccess> accesses;std::span<const std::byte> payload;};
 class Provider {
 public:
     virtual ~Provider()=default;
@@ -100,13 +132,13 @@ public:
 // for this version; expansion sealing prevents any further acquisition.
 class VersionLifetime {
 public:
-    explicit VersionLifetime(DataVersion id,Id producer);
+    explicit VersionLifetime(DataVersion id,const Operation& producer);
     VersionLifetime(const VersionLifetime&)=delete;
     VersionLifetime& operator=(const VersionLifetime&)=delete;
     DataVersion id()const noexcept{return id_;}
     void publish(const CompletionProof&);
-    void acquire(Id consumer);
-    void release(Id consumer,const CompletionProof&);
+    void acquire(const Operation& consumer);
+    void release(const Operation& consumer,const CompletionProof&);
     void seal();
     void commit();
     bool can_retire()const noexcept;
@@ -115,10 +147,10 @@ public:
     void quarantine()noexcept{quarantined_=true;}
 private:
     DataVersion id_;
-    Id producer_;
+    Operation producer_;
     friend class CreditLedger;
     bool published_{},sealed_{},committed_{},retired_{},quarantined_{};
-    std::map<Id,bool> readers_;
+    std::map<Id,std::pair<Operation,bool>> readers_;
 };
 // Owner-thread atomic admission over all dimensions. A retained producer
 // precharges the larger of producer footprint and retained + release
@@ -131,23 +163,25 @@ public:
     explicit CreditLedger(Credits caps);
     CreditLedger(const CreditLedger&)=delete;
     CreditLedger& operator=(const CreditLedger&)=delete;
-    std::optional<Id> admit(Credits work,Id producer);
+    Operation operation(Id task)const;
+    std::optional<Ticket> admit(Credits work,const Operation& producer);
     // output must outlive its ticket (runtime owns the version registry).
-    std::optional<Id> admit_retained(Credits work,Credits retained,Credits release,VersionLifetime& output);
-    void complete(Id ticket,const CompletionProof&);
-    void begin_release(Id ticket,const VersionLifetime& version,Id release_task);
-    void finish_release(Id ticket,const CompletionProof&,VersionLifetime& version);
-    void quarantine(Id ticket);
+    std::optional<Ticket> admit_retained(Credits work,Credits retained,Credits release,VersionLifetime& output);
+    void complete(const Ticket& ticket,const CompletionProof&);
+    void begin_release(const Ticket& ticket,const VersionLifetime& version,const Operation& release_task);
+    void finish_release(const Ticket& ticket,const CompletionProof&,VersionLifetime& version);
+    void quarantine(const Ticket& ticket);
     const Credits& used()const noexcept{return used_;}
     size_t live()const noexcept{return entries_.size();}
 private:
     enum class State:uint8_t {running,retained,releasing,quarantined};
-    struct Entry {Credits charged{},post_completion{};std::optional<DataVersion> output;VersionLifetime* owner{};Id producer{},release_task{};State state{};};
+    struct Entry {Credits charged{},post_completion{};std::optional<DataVersion> output;VersionLifetime* owner{};Operation producer;std::optional<Operation> release_task;State state{};};
+    const std::shared_ptr<const int> domain_=std::make_shared<const int>(0);
     Credits caps_,used_{};
     Id next_=1;
     std::map<Id,Entry> entries_;
-    std::optional<Id> reserve(Credits,Credits,Credits,VersionLifetime*,Id producer);
-    Entry& get(Id);
-    void erase(Id);
+    std::optional<Ticket> reserve(Credits,Credits,Credits,VersionLifetime*,const Operation& producer);
+    Entry& get(const Ticket&);
+    void erase(const Ticket&);
 };
 }

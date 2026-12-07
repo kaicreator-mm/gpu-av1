@@ -1,4 +1,6 @@
 #include "hetero/host_profile.hpp"
+#include "host_cgroup.hpp"
+#include <charconv>
 #include <algorithm>
 #include <fstream>
 #include <filesystem>
@@ -20,6 +22,74 @@ int topology(int cpu,const char* name){
 }
 uint64_t remainder(uint64_t n,uint64_t reserve){return n>reserve?n-reserve:0;}
 }
+namespace detail {
+namespace {
+bool absent(const fs::path& p){
+    std::error_code ec;auto status=fs::symlink_status(p,ec);
+    return status.type()==fs::file_type::not_found&&
+        (!ec||ec==std::errc::no_such_file_or_directory);
+}
+std::optional<uint64_t> decimal(const std::string& text){
+    uint64_t n{};auto [ptr,ec]=std::from_chars(text.data(),text.data()+text.size(),n);
+    if(ec!=std::errc{}||ptr!=text.data()+text.size())return {};
+    return n;
+}
+}
+void read_cgroup_limits(HostSnapshot& s,const fs::path& root,
+    const fs::path& membership,const fs::path& mountinfo,bool initial_namespace){
+    s.memory_limit_headroom=unlimited;s.cpu_quota_lanes=unlimited;
+    s.memory_limit_known=s.quota_known=false;
+    bool mounted=false,full_mount=false;
+    std::ifstream mounts(mountinfo);std::string line;
+    while(std::getline(mounts,line)){
+        std::istringstream row(line);std::string id,parent,dev,mount_root,target;
+        if(row>>id>>parent>>dev>>mount_root>>target&&target==root.string()
+           &&line.find(" - cgroup2 ")!=std::string::npos){
+            mounted=true;full_mount=mount_root=="/";break;
+        }
+    }
+    if(!mounted)return;
+    // In Linux the initial cgroup namespace has a fixed kernel nsfs
+    // identity. A visible subtree can also report mount_root="/".
+    // Only the independently confirmed global root may omit limit files.
+    const bool global_root=initial_namespace&&full_mount&&absent(root/"cgroup.type")
+        &&bool(std::ifstream(root/"cgroup.controllers"))&&bool(std::ifstream(root/"cgroup.subtree_control"));
+    std::ifstream cg(membership);
+    while(std::getline(cg,line))if(line.starts_with("0::")){
+        fs::path rel=line.substr(3);
+        if(!rel.is_absolute())return;
+        for(const auto& part:rel)if(part=="..")return;
+        auto p=(root/rel.relative_path()).lexically_normal();
+        if(p.filename().empty())p=p.parent_path();
+        if(!fs::exists(p))return;
+        // Retain known visible bounds even if hidden ancestors make the
+        // complete authority unknown. admit_host then denies memory work.
+        s.memory_limit_known=s.quota_known=global_root;
+        for(;;){
+            bool at_root=p==root;
+            std::ifstream mf(p/"memory.max");std::string m;
+            if(mf>>m){
+                if(m!="max"){
+                    auto max=decimal(m),used=number(p/"memory.current");
+                    if(!max||!used)s.memory_limit_known=false;
+                    else s.memory_limit_headroom=std::min(s.memory_limit_headroom,remainder(*max,*used));
+                }
+            }else if(!(at_root&&global_root&&absent(p/"memory.max")))s.memory_limit_known=false;
+            std::ifstream cf(p/"cpu.max");std::string q;uint64_t period=0;
+            if(cf>>q>>period&&period){
+                if(q!="max"){
+                    auto quota=decimal(q);if(!quota)s.quota_known=false;
+                    else s.cpu_quota_lanes=std::min(s.cpu_quota_lanes,*quota/period);
+                }
+            }else if(!(at_root&&global_root&&absent(p/"cpu.max")))s.quota_known=false;
+            if(at_root)break; // root limits were processed, not skipped
+            p=p.parent_path();
+            if(p.empty()){s.memory_limit_known=s.quota_known=false;break;}
+        }
+        return;
+    }
+}
+}
 HostSnapshot discover_host(Id generation){
     if(!generation)throw std::invalid_argument("zero snapshot generation");
     HostSnapshot s;s.generation=generation;
@@ -38,40 +108,13 @@ HostSnapshot discover_host(Id generation){
     std::ifstream mem("/proc/meminfo");std::string key,line;
     uint64_t kb=0;
     while(mem>>key){if(key=="MemAvailable:"){if(mem>>kb&&kb<=unlimited/1024){s.available_bytes=kb*1024;s.memory_available_known=true;}break;}std::getline(mem,line);}
-    // cgroup v2: include parent limits. No assumption that host free RAM
-    // or logical affinity alone reflects a container's actual authority.
-    std::ifstream cg("/proc/self/cgroup");fs::path root="/sys/fs/cgroup";
-    bool root_visible=false;
-    std::ifstream mounts("/proc/self/mountinfo");std::string mount;
-    while(std::getline(mounts,mount)){
-        std::istringstream row(mount);std::string id,parent,dev,mount_root,target;
-        if(row>>id>>parent>>dev>>mount_root>>target&&target==root.string()
-           &&mount_root=="/"&&mount.find(" - cgroup2 ")!=std::string::npos){root_visible=true;break;}
-    }
-    s.memory_limit_headroom=unlimited;s.cpu_quota_lanes=unlimited;
-    while(std::getline(cg,line))if(line.starts_with("0::")){
-        fs::path rel=line.substr(3);auto p=root/rel.relative_path();
-        if(!fs::exists(p))break;
-        s.memory_limit_known=s.quota_known=true;
-        for(;;){
-            // The actual v2 hierarchy root has no limiting max files.
-            // A subtree mount is not proof about hidden parent limits.
-            if(p==root){if(!root_visible)s.memory_limit_known=s.quota_known=false;break;}
-            std::ifstream mf(p/"memory.max");std::string m;
-            if(mf>>m){if(m!="max"){
-                auto max=number(p/"memory.max"),used=number(p/"memory.current");
-                if(!max||!used)s.memory_limit_known=false;
-                else s.memory_limit_headroom=std::min(s.memory_limit_headroom,remainder(*max,*used));
-            }}else s.memory_limit_known=false;
-            std::ifstream cf(p/"cpu.max");std::string q;uint64_t period=0;
-            if(cf>>q>>period&&period){
-                if(q!="max"){auto quota=number(p/"cpu.max");if(!quota)s.quota_known=false;
-                    else s.cpu_quota_lanes=std::min(s.cpu_quota_lanes,*quota/period);}
-            }else s.quota_known=false;
-            p=p.parent_path();if(p.empty())break;
-        }
-        break;
-    }
+    // Linux PROC_CGROUP_INIT_INO (0xEFFFFFFB = 4026531835).
+    // Unknown/new namespace identity is conservative; no fallback
+    // assumption based on /proc/1 or mountinfo alone.
+    std::error_code ns_error;
+    auto ns=fs::read_symlink("/proc/self/ns/cgroup",ns_error);
+    bool initial_namespace=!ns_error&&ns=="cgroup:[4026531835]";
+    detail::read_cgroup_limits(s,"/sys/fs/cgroup","/proc/self/cgroup","/proc/self/mountinfo",initial_namespace);
     std::ifstream vm("/proc/vmstat");uint64_t n;bool si=false,so=false;
     while(vm>>key>>n){if(key=="pswpin"){s.swap_in=n;si=true;}if(key=="pswpout"){s.swap_out=n;so=true;}}
     s.swap_counters_known=si&&so;
@@ -94,7 +137,7 @@ ResourceProfile admit_host(const HostSnapshot& s,const HostPolicy& policy){
     uint64_t lanes=physical.size();
     // Unknown quota/memory limit: conservative host-only one lane,
     // explicit caller cap; no assumption of unrestricted host.
-    if(s.quota_known)lanes=std::min(lanes,s.cpu_quota_lanes);else lanes=std::min<uint64_t>(lanes,1);
+    if(s.quota_known)lanes=std::min(lanes,s.cpu_quota_lanes);else lanes=std::min({lanes,uint64_t(1),s.cpu_quota_lanes});
     r.admitted[Resource::cpu_lanes]=std::min(lanes,policy.ceilings[Resource::cpu_lanes]);
     r.cpu_ids.assign(physical.begin(),physical.begin()+r.admitted[Resource::cpu_lanes]);
     uint64_t available=s.memory_available_known?s.available_bytes:0;
