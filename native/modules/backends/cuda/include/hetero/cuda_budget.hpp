@@ -14,7 +14,8 @@ template<class Cost>std::optional<CudaLayout> choose_cuda_layout(CudaBudget b,ui
        b.scratch>b.device||persistent>b.device)return {};
     std::optional<CudaLayout> best;
     auto add=[](uint64_t a,uint64_t c)->std::optional<uint64_t>{
-        if(c>UINT64_MAX-a)return {};return a+c;
+        if(c>UINT64_MAX-a)return {};
+        return a+c;
     };
     for(unsigned g=1;g<=b.groups;g++){
         auto c=cost(g);auto p=add(c.input,c.output);
