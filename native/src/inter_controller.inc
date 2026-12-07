@@ -143,7 +143,8 @@ struct InterTrial:Trial {
                 l2_retain->gather(c);++retained_winners;
                 need(error(f.crop(p,x*16,y*16,n/2),c.recon)==c.sse,"H2 gathered SSE");
             }
-            if(!skip)append(rows,c.rows);sse+=c.sse;
+            if(!skip)append(rows,c.rows);
+            sse+=c.sse;
             if(f.diagnostic){put(decisions,c.sse,8);put(decisions,c.sse_dc,8);put(decisions,c.split,1);put(decisions,c.dc,4);put(decisions,c.key.size(),2);for(int q:c.key)put(decisions,q,2);}
             int full=p?32:64,s=p?n/2:n,ox=(x-2*bx)*full/2,oy=(y-2*by)*full/2;
             for(int j=0;j<s;j++)std::copy_n(c.recon.begin()+j*s,s,planes[p].begin()+(oy+j)*full+ox);
