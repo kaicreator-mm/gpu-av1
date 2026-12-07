@@ -1,0 +1,57 @@
+{
+  "algorithm_sha256": "3894789a975f48ff914d85ab224814a969fe97ee08d03e0e45373d7c7605cafe",
+  "arms": [
+    {
+      "cpus": [
+        0
+      ],
+      "elapsed_s": 6.25578207988292,
+      "ivf_sha256": "804a58ba1599a22b851348e5c012177907765faa28877a3e47fafd25d8963a89",
+      "ledger_sha256": "66a49166b3ce8bddfb8a8611fcc9a1ab793de16c1c3a4ed13e109498d0b53d93",
+      "recon_sha256": "1ea225b3f92ea0203d5731e8d728c94bba2710937b96a2d4962a1d7a482d72b6",
+      "stats": {
+        "candidates": 9758,
+        "child_waves": 1720,
+        "early_groups": 314,
+        "groups": 5631,
+        "input_payload_bytes": 6578232,
+        "peak_in_flight": 1,
+        "per_candidate_operand_bytes": 10684984,
+        "reordered_waves": 0,
+        "result_payload_bytes": 5322976,
+        "root_waves": 878,
+        "ticket_rejects": 2,
+        "waves": 2598
+      }
+    },
+    {
+      "cpus": [
+        0,
+        1
+      ],
+      "elapsed_s": 6.512908768840134,
+      "ivf_sha256": "804a58ba1599a22b851348e5c012177907765faa28877a3e47fafd25d8963a89",
+      "ledger_sha256": "66a49166b3ce8bddfb8a8611fcc9a1ab793de16c1c3a4ed13e109498d0b53d93",
+      "recon_sha256": "1ea225b3f92ea0203d5731e8d728c94bba2710937b96a2d4962a1d7a482d72b6",
+      "stats": {
+        "candidates": 9758,
+        "child_waves": 1720,
+        "early_groups": 570,
+        "groups": 5631,
+        "input_payload_bytes": 6578232,
+        "peak_in_flight": 2,
+        "per_candidate_operand_bytes": 10684984,
+        "reordered_waves": 855,
+        "result_payload_bytes": 5322976,
+        "root_waves": 878,
+        "ticket_rejects": 2,
+        "waves": 2598
+      }
+    }
+  ],
+  "exact": true,
+  "frames": 2,
+  "library_sha256": "703f7815dbebc38ffbd153dbcde6a24cfca193ff1c93aa451a2247245afe02f4",
+  "schema": "hw-r3.p03.live-score-provider.v1",
+  "scope": "real reference codec root and inter child frontier consumes native asynchronous CPU waves; two SMT logical CPUs on one physical core, no speed or GPU overlap claim; source/prediction payload logical bytes, not physical memory or PCIe"
+}

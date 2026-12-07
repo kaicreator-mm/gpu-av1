@@ -143,3 +143,19 @@ mid-run; shared experiment reservation/coordination is desirable
 where all producers honor it, without stopping unrelated jobs.
 B01 physical trace, remaining valid repeat, other baseline workloads
 and threshold freeze remain open.
+
+## Slice08: native6 three valid repetitions
+
+Third fresh valid reference completed under unchanged115s/120s bounds;
+initial GPU idle and load0.22/0.25/0.55. Native6 wall69347.745028ms,
+service71.223s, CPU69.032s, peak233.8M. Both GOP ledgers, physical
+hardware marks, exact counters, whole IVF/recon, dual decoder and
+quality/rate match Slice06/07. GPU idle after run, load0.90/0.48/0.59.
+Three valid wall values69499.713111/68999.604640/69347.745028ms,
+median69347.745028ms, relative range0.72116%. Exclude Slice04 timeout
+and Slice07 final shared-device guard failure. This completes the
+three-repeat subset for this fixed native6 reference, not B01 as a
+whole: other workloads, physical activity trace and gate freeze pending.
+Archive comparator initially referenced a nonexistent top-level
+physical_cuda field; corrected to actual per-GOP hardware_profile.physical
+and repeated all three comparisons. No new performance candidate on GPU.

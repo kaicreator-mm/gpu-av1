@@ -201,3 +201,38 @@ moving diagnostic objects between workers/devices. Native keyframe
 control and real CDF registry are next P02 work; P03 must connect the
 persistent executor to actual admitted codec numeric work rather than
 only extending generic scheduler tests.
+
+## Slice08: real codec asynchronous CPU score provider
+
+`gav1_score` is a separate shared C ABI provider using the existing
+persistent Executor and pinned inverse_native_on_cpu algorithm. One
+live bounded wave, up to three prediction groups, two AC candidates
+per group. Source/prediction copied once per group; sparse coefficient
+prefix copied per candidate. Persistent coordinator and workers, private
+legacy inverse ABI workspaces, ordered group publication and ticketed
+consumption; the last consume waits for wave retirement. Destroy joins
+outstanding work, no retained caller pointers. Invalid duplicate/stale
+ticket rejected. Fault prevents later admission; any earlier consumed
+result is tentative until the codec completes, no rollback. Single
+owner, no concurrent API/destroy. CPU provider only, Q208, no CUDA Event
+or device residency. Fixed-size output buffer copies include
+reconstruction; logical payload metrics do not measure actual memory
+traffic. Worker affinity may share CPU0 with codec owner; one-core SMT
+host is not a throughput qualification.
+
+Actual opt-in reference adapter attaches to existing root and child
+frontier, not synthetic requests. Single and two workers each process
+2598 waves (878 root,1720 child),5631 groups,9758 AC candidates across
+two real resized frames. Whole output and ledger exact, two workers
+855 reordered waves, peak2 in flight; 570 groups consumed before whole
+wave retirement (not proof of physical compute overlap). Shared source/
+prediction logical ingress6578232 bytes vs10684984 for hypothetical
+per-candidate operand duplication; result payload5322976 bytes.
+Not a comparison against current GPU packed frontier, which already
+shares operands. Actual timings6.256/6.513s on one physical core;
+two workers slower, no speed claim. CPU-only bridge still materializes
+recon and Python results, legacy inverse input expands per candidate,
+root path still drains before RD. Next prioritize cross-block bounded
+admission, asynchronous device provider/event ownership, compact
+summary and selected recon handles; port native codec control rather
+than growing Python hot-path adapters. No default promotion.

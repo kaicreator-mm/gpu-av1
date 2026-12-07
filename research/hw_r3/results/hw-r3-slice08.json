@@ -1,0 +1,142 @@
+{
+  "actual_cpu_encodes": 2,
+  "actual_cpu_frames": 4,
+  "actual_gpu_encodes": 1,
+  "actual_gpu_frames": 6,
+  "artifacts": {
+    "docs/design/hardware-aware/methodology/HW-R3.md": "c7978eeee1dcc0242ed5153be8f51435e270769b6e6b5e28051a9a01d32262d0",
+    "native/CMakeLists.txt": "0f9d80fd46a4ebf251f4191e7feb36922bba7ca59327f5e63eecc90fa6f8831a",
+    "native/README.md": "2ba570b7a609a365bdc04f426d336b468960ed6c83c183600ea25bbc2f0f6602",
+    "native/include/gav1/score.h": "f16d73f2509eaaba79674e4292f720d9ab4d136e84e9baf8ef66ce6c01b1fc94",
+    "native/src/score.cpp": "8782efc1b0413502a010a2a1a2b54055d81feeae020894f1695816c678210369",
+    "research/hw_r3/B01_MEASUREMENT.md": "6ffd3ead716c41d58cde01185ad2d70766a693a5ed6af860b682f789ad8f25f3",
+    "research/hw_r3/results/b01-native6/repeat08/SHA256SUMS": "55e8d5781873f194313aa4aa561a2f6cd884c7c0dc3b9cb34e7b7a7b5baa2c33",
+    "research/hw_r3/results/b01-native6/repeat08/groups.jsonl": "d57639aeb9fae23b6728f2d5bb3dc79718b40a555e06ccd817489de675b4f496",
+    "research/hw_r3/results/b01-native6/repeat08/output.ivf": "38f88a7b8c2a1fa0b669db083a3a537506e68dfd4258eed0b5ff6359e6095a75",
+    "research/hw_r3/results/b01-native6/repeat08/quality.json": "ab0d4a78da3385430801224e1e9ee2fd94c895273d39442b07ba02ac7328b81e",
+    "research/hw_r3/results/b01-native6/repeat08/report.json": "94f7b25284b8f46cd12ea571a6abb30e1f1c7ad6e64cf85fc3b633c3cf261e25",
+    "research/hw_r3/results/b01-native6/repeatability.json": "75418af1486da7b7994a8b650ad75bc41cf4c850e41a676bc3d063a5ad532e76",
+    "research/hw_r3/results/p03/live08.json": "dd1a54751ff4d6919d7324a1dd3046965662325cfd4c68987444185ce9d51011",
+    "research/hw_r3/score_provider.py": "694d9097c6c48c6ff1d1a1674433ca90848e1c69ba3ed8fe6815441c81c7f1fd",
+    "research/hw_r3/test_score_provider.py": "4b0d07ae6bc4e4e46be8b9597ea31f091dc6c8e126f51a9ba3445c6e3adbe916"
+  },
+  "base": "2ec22e2c9d5ede76b39755bf64a2df4c42a9b9ba",
+  "jobs": {
+    "archive_wrong_field": "job_01M97MTNR9001H0SR0YZJ8ZC2P",
+    "corrected_archive_regression": "job_01M97MVRKB00XEFHAV00PNBDK9",
+    "gpu_repeat": "job_01M97MJVR3006P1JF0MSMDXZG1",
+    "live_codec": "job_01M97MRRMV00NSW3RDT8E460DY",
+    "probe": "job_01M97MH7S100R0RVZTXP8TQQFB",
+    "provider_build": "job_01M97MPCPV00YQ25JPYVQDJW6B"
+  },
+  "limits": [
+    "P03 actual live CPU reference adapter, bounded one wave, persistent coordinator/worker, group consumption and retirement. No GPU Event, cross-SB dynamic admission, device-resident data, full native control or physical overlap. Root drains all groups before RD; fixed result copies and legacy ABI buffers still materialize reconstruction. Early consumption is not a measured overlap interval.",
+    "Two SMT logical CPUs on one physical core; single samples 6.256/6.513s, two workers slower, no speed/throughput claim. Logical ingress reduction vs hypothetical per-candidate duplication only, not current packed GPU path or actual PCIe/memory measurement.",
+    "P02 unchanged this slice: prioritize real provider integration; CDF registry/native keyframe/session pending.",
+    "B01 three valid native6 repeated reference encodes exact; other workloads, calibrated activity trace and thresholds not frozen. Initial archive comparator used wrong field; corrected per-GOP physical flag. No default promotion or task closure."
+  ],
+  "live_provider": {
+    "algorithm_sha256": "3894789a975f48ff914d85ab224814a969fe97ee08d03e0e45373d7c7605cafe",
+    "arms": [
+      {
+        "cpus": [
+          0
+        ],
+        "elapsed_s": 6.25578207988292,
+        "ivf_sha256": "804a58ba1599a22b851348e5c012177907765faa28877a3e47fafd25d8963a89",
+        "ledger_sha256": "66a49166b3ce8bddfb8a8611fcc9a1ab793de16c1c3a4ed13e109498d0b53d93",
+        "recon_sha256": "1ea225b3f92ea0203d5731e8d728c94bba2710937b96a2d4962a1d7a482d72b6",
+        "stats": {
+          "candidates": 9758,
+          "child_waves": 1720,
+          "early_groups": 314,
+          "groups": 5631,
+          "input_payload_bytes": 6578232,
+          "peak_in_flight": 1,
+          "per_candidate_operand_bytes": 10684984,
+          "reordered_waves": 0,
+          "result_payload_bytes": 5322976,
+          "root_waves": 878,
+          "ticket_rejects": 2,
+          "waves": 2598
+        }
+      },
+      {
+        "cpus": [
+          0,
+          1
+        ],
+        "elapsed_s": 6.512908768840134,
+        "ivf_sha256": "804a58ba1599a22b851348e5c012177907765faa28877a3e47fafd25d8963a89",
+        "ledger_sha256": "66a49166b3ce8bddfb8a8611fcc9a1ab793de16c1c3a4ed13e109498d0b53d93",
+        "recon_sha256": "1ea225b3f92ea0203d5731e8d728c94bba2710937b96a2d4962a1d7a482d72b6",
+        "stats": {
+          "candidates": 9758,
+          "child_waves": 1720,
+          "early_groups": 570,
+          "groups": 5631,
+          "input_payload_bytes": 6578232,
+          "peak_in_flight": 2,
+          "per_candidate_operand_bytes": 10684984,
+          "reordered_waves": 855,
+          "result_payload_bytes": 5322976,
+          "root_waves": 878,
+          "ticket_rejects": 2,
+          "waves": 2598
+        }
+      }
+    ],
+    "exact": true,
+    "frames": 2,
+    "library_sha256": "703f7815dbebc38ffbd153dbcde6a24cfca193ff1c93aa451a2247245afe02f4",
+    "schema": "hw-r3.p03.live-score-provider.v1",
+    "scope": "real reference codec root and inter child frontier consumes native asynchronous CPU waves; two SMT logical CPUs on one physical core, no speed or GPU overlap claim; source/prediction payload logical bytes, not physical memory or PCIe"
+  },
+  "logical_operand_reduction_pct": 38.43479784340341,
+  "methodology": "docs/design/hardware-aware/methodology/HW-R3.md",
+  "native6_repeatability": {
+    "build_sha256": {
+      "cubin": "f699b6fe53433c8525726511d0e3b7f7e96be437c456d69f677307cf94ee2023",
+      "motion": "2534360932f30a6975b1edae6aeab59941e96c9b4fc6f80951bf2f4beebc5248",
+      "native": "3894789a975f48ff914d85ab224814a969fe97ee08d03e0e45373d7c7605cafe"
+    },
+    "dual_decoder_exact": true,
+    "exact": true,
+    "group_ledgers": [
+      "48096ca24d0537821fc6c99d25b1c6f76d3429eb95de85946bbc97a2fc595350",
+      "50ed431cf91ac7d8eb02cb2e8911996f807bae5d46858c51fb1f51539e296158"
+    ],
+    "input_sha256": "f4c0ab883e937c35e0c7b5a3df40945ba8a70e7e23043e51c61f32aadcb09c7c",
+    "ivf_sha256": "38f88a7b8c2a1fa0b669db083a3a537506e68dfd4258eed0b5ff6359e6095a75",
+    "median_ms": 69347.74502800428,
+    "range_over_median_pct": 0.7211603935972114,
+    "recon_sha256": "f1a284bc8d34f9874f063b8eb9da062387bd809d57bf7d6a59374c3f38250a31",
+    "schema": "hw-r3.b01.native6-repeatability.v1",
+    "scope": "three valid same-build/source/profile native6 baseline runs across slices06-08, excluded prior failed runs; not candidate timing; no physical activity trace or threshold freeze",
+    "source": {
+      "head": "85f9607d03d4613bc47653fe3d136fab0e1f7ab7",
+      "tree": "5928a7c9665552e367686eae0e743c46717cdff8"
+    },
+    "thresholds_frozen": false,
+    "wall_ms": [
+      69499.71311099944,
+      68999.60464000469,
+      69347.74502800428
+    ]
+  },
+  "revision": "HW-R3",
+  "slice": 8,
+  "tasks": {
+    "B01": "in_progress",
+    "P02": "in_progress",
+    "P03": "in_progress"
+  },
+  "tests": {
+    "actual_candidates_per_arm": 9758,
+    "actual_codec_arms": 2,
+    "prior_dependency_ownership_activity": 13,
+    "release_ctest": 5,
+    "ticket_rejections_per_arm": 2,
+    "ubsan_ctest": 5
+  }
+}

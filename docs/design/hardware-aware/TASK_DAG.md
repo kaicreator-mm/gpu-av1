@@ -178,3 +178,7 @@ P02 partial: native compact coeff ABI independent of CPython,918 cases,17333 act
 ## HW-R3 slice 07 — compact native candidate rate and actual entropy composition
 
 P02 native exact LUT/compensated Rate, all32768 widths/1024 sums/918 cases; actual17333 costs,158640 planned symbols vs19389 Python rows expanded (-87.78%), native entropy7642 symbols in same actual reference encode, exact whole ledger/IVF/recon. Native CDF selection/control pending, no speed or traffic claim. P03 unchanged this slice; next actual codec consumer. B01 one more valid native6 repeat68.9996s, same exact source/build/input/outputs and counts; two fresh valid, second new attempt invalidated by shared GPU final guard, no timing sample. Release5/UBSan5+13 prior PASS. Receipt `research/hw_r3/results/hw-r3-slice07.json`, methods M12–M14.
+
+## HW-R3 slice 08 — actual codec native asynchronous CPU frontier
+
+P03 live root/child frontier,2598 waves/5631 groups/9758 AC candidates per arm, single/two workers exact whole ledger/IVF/recon,855 reordered waves/570 groups consumed before retirement, peak2. Logical shared ingress6578232B vs hypothetical per-candidate10684984B, not actual PCIe. Single physical core timings6.256/6.513s no acceleration. P02 unchanged; native control and device events/handles next. B01 third valid native6 repeat69.348s, three valid median69.348s range0.72116%, exact dual/GOP/counters. Other workloads/physical trace/gates pending. Release5/UBSan5+13 prior PASS. Receipt `research/hw_r3/results/hw-r3-slice08.json`, method M15.

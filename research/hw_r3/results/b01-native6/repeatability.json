@@ -1,0 +1,30 @@
+{
+  "build_sha256": {
+    "cubin": "f699b6fe53433c8525726511d0e3b7f7e96be437c456d69f677307cf94ee2023",
+    "motion": "2534360932f30a6975b1edae6aeab59941e96c9b4fc6f80951bf2f4beebc5248",
+    "native": "3894789a975f48ff914d85ab224814a969fe97ee08d03e0e45373d7c7605cafe"
+  },
+  "dual_decoder_exact": true,
+  "exact": true,
+  "group_ledgers": [
+    "48096ca24d0537821fc6c99d25b1c6f76d3429eb95de85946bbc97a2fc595350",
+    "50ed431cf91ac7d8eb02cb2e8911996f807bae5d46858c51fb1f51539e296158"
+  ],
+  "input_sha256": "f4c0ab883e937c35e0c7b5a3df40945ba8a70e7e23043e51c61f32aadcb09c7c",
+  "ivf_sha256": "38f88a7b8c2a1fa0b669db083a3a537506e68dfd4258eed0b5ff6359e6095a75",
+  "median_ms": 69347.74502800428,
+  "range_over_median_pct": 0.7211603935972114,
+  "recon_sha256": "f1a284bc8d34f9874f063b8eb9da062387bd809d57bf7d6a59374c3f38250a31",
+  "schema": "hw-r3.b01.native6-repeatability.v1",
+  "scope": "three valid same-build/source/profile native6 baseline runs across slices06-08, excluded prior failed runs; not candidate timing; no physical activity trace or threshold freeze",
+  "source": {
+    "head": "85f9607d03d4613bc47653fe3d136fab0e1f7ab7",
+    "tree": "5928a7c9665552e367686eae0e743c46717cdff8"
+  },
+  "thresholds_frozen": false,
+  "wall_ms": [
+    69499.71311099944,
+    68999.60464000469,
+    69347.74502800428
+  ]
+}

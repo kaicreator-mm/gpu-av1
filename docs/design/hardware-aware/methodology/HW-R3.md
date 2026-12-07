@@ -176,3 +176,21 @@ cooperative device reservations across projects where possible,
 honor final resource/identity checks, never interrupt other workloads.
 Keep successful and invalidated runs separate, continue independent
 host implementation and do not relax acceptance to gain samples.
+
+## M15 — Integrate the real ready frontier before expanding the scheduler
+Evidence: Slice08. Use actual root and child requests admitted by the
+codec, not a synthetic scheduler-only benchmark. Submit one bounded
+wave, share immutable operands across its hypotheses, retain private
+worker workspaces and publish ordered group results as ready.
+Require exact whole output and original decisions, actual consumed
+counts, retired ownership and stale/duplicate rejection. Report
+out-of-order completion and pre-retirement consumption separately
+from measured CPU/GPU overlap. Count logical payload vs a clearly
+defined hypothetical duplication baseline, not an unmeasured PCIe
+saving or a comparison to an already packed GPU implementation.
+The two-worker full encode was slower on a single physical core;
+do not promote it. Real performance requires cross-block batching,
+resource-aware worker placement, device event completion, compact
+result summaries and reconstruction lifetime, native control and
+calibrated physical measurements. Three valid repeat baselines provide
+a workload-specific noise reference, not a universal performance gate.
