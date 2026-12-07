@@ -1,0 +1,1 @@
+{"logical":2,"physical":1,"host_available":1391697920,"memory_limit_known":true,"memory_headroom":18446744073709551615,"quota_known":true,"quota_lanes":18446744073709551615,"cpu_budget":1,"host_budget":536870912,"avx2":true,"avx512f":true,"swap_counters_known":true}
