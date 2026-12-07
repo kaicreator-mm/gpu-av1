@@ -16,13 +16,16 @@ struct GraphImplementation {
     Id id;
     std::function<void(int,std::span<const GraphAccess>)> run;
 };
+enum class GraphExecution { epoch_barrier, rolling };
 using GraphCommit=std::function<void(Id,std::span<const GraphAccess>)>;
 struct GraphStats {
     uint64_t computed{},committed{},proofs{},retired{},reader_releases{},
              credit_denials{},waits{},planning_ns{},wall_ns{},dispatch_ns{},
              copied_input_bytes{},resident_bytes{},peak_live{},
              epochs{},arena_bytes{},logical_version_bytes{},reused_bytes{},
-             zeroed_output_bytes{},wait_ns{},retirement_ns{};
+             zeroed_output_bytes{},wait_ns{},retirement_ns{},
+             alias_edges{},cross_epoch_launches{},early_retirements{},
+             ready_wait_ns{},max_ready_wait_ns{},setup_ns{};
     Credits terminal{};
     CpuStats provider{};
 };
@@ -31,5 +34,5 @@ struct GraphStats {
 // No physical pinned/device allocation; no hidden fallback.
 GraphStats execute_cpu_graph(PlanRequest request,uint64_t control_reservation,
     std::span<const GraphInput> inputs,std::vector<GraphImplementation> implementations,
-    GraphCommit commit);
+    GraphCommit commit,GraphExecution mode=GraphExecution::epoch_barrier);
 }

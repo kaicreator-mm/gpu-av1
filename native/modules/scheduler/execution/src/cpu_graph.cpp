@@ -18,17 +18,19 @@ struct Immediate final:CompletionEvent {
 struct Block {
     size_t offset{},bytes{};
     std::unique_ptr<VersionLifetime> lifetime;
-    bool initial{},sealed{};
+    bool initial{},sealed{},retired{};
+    size_t remaining{};
 };
 struct Node {
     Operation op;
     std::optional<Ticket> ticket;
     std::unique_ptr<CompletionEvent> event;
     bool done{};
+    Clock::time_point ready_at{};
 };
 }
 GraphStats execute_cpu_graph(PlanRequest r,uint64_t overhead,std::span<const GraphInput> inputs,
-                             std::vector<GraphImplementation> impl,GraphCommit commit){
+                             std::vector<GraphImplementation> impl,GraphCommit commit,GraphExecution mode){
     GraphStats stats;
     auto start=Clock::now();
     auto& caps=r.profile.admitted;
@@ -45,7 +47,8 @@ GraphStats execute_cpu_graph(PlanRequest r,uint64_t overhead,std::span<const Gra
     need(plan.resident[Resource::host_bytes]<=caps[Resource::host_bytes],"resident capacity");
     stats.resident_bytes=plan.resident[Resource::host_bytes];
     // Metadata and fixed arena layout prepared before worker startup.
-    // Only actual completed epochs authorize reuse of a planned range.
+    // Rolling mode replaces epoch barriers only with reconstructed
+    // semantic and exact overlapping-range retirement dependencies.
     std::map<DataVersion,Block> blocks;
     std::map<Id,const PlanTask*> tasks;
     std::set<Id> registered;
@@ -72,6 +75,21 @@ GraphStats execute_cpu_graph(PlanRequest r,uint64_t overhead,std::span<const Gra
     std::map<DataVersion,const ReplicaRetirement*> obligations;
     for(auto& x:plan.retirements)
         need(x.storage==r.storage[0].id&&obligations.emplace(x.version,&x).second,"retirement identity");
+    // Disjoint intervals of the most recent logical occupant of each
+    // byte, including retired ones. Older owners are transitively
+    // ordered through that occupant's producer and retirement proofs.
+    std::map<size_t,std::pair<size_t,DataVersion>> last_ranges;
+    std::map<DataVersion,std::vector<DataVersion>> alias_versions;
+    auto split_range=[&](size_t at){
+        auto it=last_ranges.upper_bound(at);
+        if(it==last_ranges.begin())return;
+        --it;
+        if(it->first<at&&at<it->second.first){
+            auto tail=it->second;it->second.first=at;
+            last_ranges.emplace(at,tail);
+        }
+    };
+    std::map<DataVersion,std::vector<size_t>> alias_deps;
     const auto limit=std::min<uint64_t>(r.storage[0].bytes,caps[Resource::host_bytes]);
     auto allocate=[&](DataVersion v){
         auto& b=blocks.at(v);need(allocated.insert(v).second,"duplicate arena allocation");
@@ -83,17 +101,38 @@ GraphStats execute_cpu_graph(PlanRequest r,uint64_t overhead,std::span<const Gra
         need(off<=limit&&b.bytes<=limit-off&&b.bytes<=SIZE_MAX-off,"arena capacity/fragmentation");
         b.offset=off;need(occupied.emplace(off,b.bytes).second,"arena overlap");
         stats.arena_bytes=std::max<uint64_t>(stats.arena_bytes,off+b.bytes);
+        if(mode==GraphExecution::rolling){
+            auto end=off+b.bytes;split_range(off);split_range(end);
+            auto first=last_ranges.lower_bound(off),last=last_ranges.lower_bound(end);
+            auto& deps=alias_deps[v];auto& versions=alias_versions[v];
+            for(auto it=first;it!=last;++it){
+                auto prior=it->second.second;
+                need(!b.initial&&retired.contains(prior),"overlap with live version");
+                versions.push_back(prior);
+            }
+            std::sort(versions.begin(),versions.end());
+            versions.erase(std::unique(versions.begin(),versions.end()),versions.end());
+            for(auto prior:versions){
+                auto& after=obligations.at(prior)->after;
+                need(after.size()<=65536-deps.size(),"alias dependency budget");
+                deps.insert(deps.end(),after.begin(),after.end());
+            }
+            std::sort(deps.begin(),deps.end());
+            deps.erase(std::unique(deps.begin(),deps.end()),deps.end());
+            last_ranges.erase(first,last);last_ranges.emplace(off,std::make_pair(end,v));
+        }
     };
     for(auto& [v,b]:blocks)if(b.initial)allocate(v);
     size_t previous=0;
-    std::vector<std::vector<DataVersion>> births(plan.epochs.size());
+    std::vector<size_t> epoch_of(plan.steps.size());
     for(size_t e=0;e<plan.epochs.size();++e){
         auto& epoch=plan.epochs[e];
         need(epoch.first_step==previous&&epoch.end_step>previous&&epoch.end_step<=plan.steps.size(),"epoch range");
         for(size_t i=epoch.first_step;i<epoch.end_step;++i){
+            epoch_of[i]=e;
             auto& step=plan.steps[i];
             for(auto a:tasks.at(step.task)->semantic.accesses){
-                if(step.kind==StepKind::compute&&a.write){allocate(a.data);births[e].push_back(a.data);}
+                if(step.kind==StepKind::compute&&a.write){allocate(a.data);}
                 else need(allocated.contains(a.data)&&!retired.contains(a.data),"use outside lifetime");
             }
         }
@@ -126,13 +165,40 @@ GraphStats execute_cpu_graph(PlanRequest r,uint64_t overhead,std::span<const Gra
     std::vector<size_t> degree(plan.steps.size());
     std::vector<std::vector<size_t>> users(plan.steps.size());
     std::set<size_t> ready_compute,ready_commit,active;
+    // Derive precise semantics for the supported CPU-only profile;
+    // do not subtract planner edges blindly (a barrier may also be a
+    // necessary data/commit dependency). Each edge must point backward.
+    std::map<Id,size_t> compute_step,commit_step;
+    std::map<DataVersion,size_t> writer;
+    std::map<Id,std::map<uint64_t,size_t>> domains;
+    for(size_t i=0;i<plan.steps.size();++i){
+        auto& s=plan.steps[i];auto& q=tasks.at(s.task)->semantic;
+        if(s.kind==StepKind::compute){
+            need(compute_step.emplace(s.task,i).second,"compute identity");
+            for(auto a:q.accesses)if(a.write)need(writer.emplace(a.data,i).second,"writer identity");
+        }else{
+            need(s.kind==StepKind::commit&&q.commit_domain&&commit_step.emplace(s.task,i).second,"commit identity");
+            need(domains[q.commit_domain].emplace(q.sequence,i).second,"domain identity");
+        }
+    }
+    std::map<size_t,size_t> prior_commit;
+    for(auto& [domain,seq]:domains){
+        (void)domain;size_t prior=SIZE_MAX;
+        for(auto [order,i]:seq){(void)order;if(prior!=SIZE_MAX)prior_commit.emplace(i,prior);prior=i;}
+    }
+    std::vector<std::vector<DataVersion>> retire_on(plan.steps.size());
+    for(auto& [v,x]:obligations){
+        blocks.at(v).remaining=x->after.size();
+        for(auto i:x->after){need(i<plan.steps.size(),"retirement step");retire_on[i].push_back(v);}
+    }
+    size_t edge_count=0;
     for(size_t i=0;i<plan.steps.size();i++){
         auto& s=plan.steps[i];auto& q=tasks.at(s.task)->semantic;
         need(s.charge[Resource::cpu_lanes]==1&&s.charge[Resource::task_slots]==1&&
              s.charge[Resource::event_slots]==1&&s.charge.valid()&&
              (s.kind==StepKind::commit||s.kind==StepKind::compute),"unsupported step charge");
         for(size_t k=0;k<caps.v.size();k++)need(s.charge.v[k]<=caps.v[k],"step cannot fit transient envelope");
-        nodes.push_back({ledger.operation(i+1),{},{},false});
+        nodes.push_back({ledger.operation(i+1),{},{},false,{}});
         if(s.kind==StepKind::compute){
             need(registered.contains(s.implementation),"missing implementation");
             for(auto a:q.accesses)if(a.write){
@@ -140,7 +206,25 @@ GraphStats execute_cpu_graph(PlanRequest r,uint64_t overhead,std::span<const Gra
                 b.lifetime=std::make_unique<VersionLifetime>(a.data,nodes.back().op);
             }
         }else need(bool(commit),"missing commit handler");
-        for(auto p:s.predecessors){need(p<i,"plan ancestry");users[p].push_back(i);++degree[i];}
+        std::set<size_t> deps;
+        if(mode==GraphExecution::epoch_barrier)deps.insert(s.predecessors.begin(),s.predecessors.end());
+        else if(s.kind==StepKind::compute){
+            for(auto dep:q.dependencies){
+                auto k=compute_step.at(dep.task);
+                if(dep.kind==DependencyKind::committed&&commit_step.contains(dep.task))k=commit_step.at(dep.task);
+                deps.insert(k);
+            }
+            for(auto a:q.accesses){
+                if(!a.write&&writer.contains(a.data))deps.insert(writer.at(a.data));
+                if(a.write)for(auto k:alias_deps.at(a.data))if(deps.insert(k).second)++stats.alias_edges;
+            }
+        }else{
+            deps.insert(compute_step.at(s.task));
+            for(auto a:q.accesses)if(writer.contains(a.data))deps.insert(writer.at(a.data));
+            if(prior_commit.contains(i))deps.insert(prior_commit.at(i));
+        }
+        need(deps.size()<=65536-edge_count,"execution edge budget");edge_count+=deps.size();
+        for(auto p:deps){need(p<i,"plan ancestry");users[p].push_back(i);++degree[i];}
         if(!degree[i])(s.kind==StepKind::commit?ready_commit:ready_compute).insert(i);
     }
     for(auto& [id,b]:blocks)need(b.initial||bool(b.lifetime),"missing producer");
@@ -167,6 +251,16 @@ GraphStats execute_cpu_graph(PlanRequest r,uint64_t overhead,std::span<const Gra
             if((!a.write||s.kind==StepKind::commit)&&!blocks.at(a.data).initial)out.insert(a.data);
         return out;
     };
+    std::vector<size_t> epoch_pending;
+    for(auto& e:plan.epochs)epoch_pending.push_back(e.end_step-e.first_step);
+    size_t oldest=0;
+    auto retire=[&](DataVersion v){
+        auto t=Clock::now();auto& b=blocks.at(v);
+        need(!b.retired&&!b.remaining,"retirement obligation");
+        if(b.lifetime){b.lifetime->seal();need(b.lifetime->can_retire(),"live reader");b.lifetime->retire();}
+        b.retired=true;++stats.retired;stats.retirement_ns+=ns(t);
+    };
+    for(auto& [v,b]:blocks)if(!b.remaining){need(b.initial,"missing produced obligation");retire(v);}
     auto complete=[&](size_t i,const CompletionProof& proof){
         auto& s=plan.steps[i];auto& n=nodes[i];auto& q=tasks.at(s.task)->semantic;
         need(proof.matches(n.op)&&n.ticket&&!n.done,"completion identity");
@@ -179,23 +273,49 @@ GraphStats execute_cpu_graph(PlanRequest r,uint64_t overhead,std::span<const Gra
         ledger.complete(*n.ticket,proof);n.ticket.reset();n.done=true;
         ++stats.proofs;
         if(s.kind==StepKind::compute)++stats.computed;else ++stats.committed;
+        auto e=epoch_of[i];need(epoch_pending[e]>0,"epoch completion underflow");--epoch_pending[e];
+        for(auto v:retire_on[i]){
+            auto& b=blocks.at(v);need(b.remaining>0,"retirement underflow");
+            if(!--b.remaining){
+                if(epoch_pending[e])++stats.early_retirements;
+                retire(v);
+            }
+        }
+        if(!epoch_pending[e])++stats.epochs;
+        while(oldest<epoch_pending.size()&&!epoch_pending[oldest])++oldest;
         for(auto u:users[i]){
             need(degree[u]>0,"dependency underflow");
-            if(!--degree[u])(plan.steps[u].kind==StepKind::commit?ready_commit:ready_compute).insert(u);
+            if(!--degree[u]){nodes[u].ready_at=Clock::now();(plan.steps[u].kind==StepKind::commit?ready_commit:ready_compute).insert(u);}
         }
     };
-    auto acquire=[&](size_t i){for(auto v:readers(i))blocks.at(v).lifetime->acquire(nodes[i].op);};
+    auto acquire=[&](size_t i){
+        for(auto a:tasks.at(plan.steps[i].task)->semantic.accesses)need(!blocks.at(a.data).retired,"access retired version");
+        for(auto v:readers(i))blocks.at(v).lifetime->acquire(nodes[i].op);
+    };
     // Hold arena and all version objects until provider quiescence.
     // The full arena is precharged, so retained CPU data cannot consume
     // the independent transient credits required by future readers.
+    auto allowed=[&](size_t i){return mode==GraphExecution::rolling||epoch_of[i]==oldest;};
+    auto begin=[&](size_t i){
+        auto& n=nodes[i];auto waited=ns(n.ready_at);
+        stats.ready_wait_ns+=waited;stats.max_ready_wait_ns=std::max(stats.max_ready_wait_ns,waited);
+        if(epoch_of[i]>oldest)++stats.cross_epoch_launches;
+        if(plan.steps[i].kind==StepKind::compute)
+            for(auto a:tasks.at(plan.steps[i].task)->semantic.accesses)if(a.write){
+                auto& b=blocks.at(a.data);need(!b.retired,"retired output");
+                if(mode==GraphExecution::rolling){
+                    for(auto k:alias_deps.at(a.data))need(nodes[k].done,"unproven alias");
+                    for(auto v:alias_versions.at(a.data))need(blocks.at(v).retired,"alias not retired");
+                }
+                auto region=bytes(b);std::fill(region.begin(),region.end(),std::byte{});
+                stats.zeroed_output_bytes+=region.size();
+            }
+    };
+    for(auto i:ready_compute)nodes[i].ready_at=Clock::now();
+    for(auto i:ready_commit)nodes[i].ready_at=Clock::now();
+    stats.setup_ns=ns(start)-stats.planning_ns;
     try{
-      for(size_t e=0;e<plan.epochs.size();++e){
-        auto& window=plan.epochs[e];
-        for(auto v:births[e]){
-            auto b=bytes(blocks.at(v));std::fill(b.begin(),b.end(),std::byte{});
-            stats.zeroed_output_bytes+=b.size();
-        }
-        while(stats.proofs<window.end_step){
+        while(stats.proofs<plan.steps.size()){
             bool progress=false;
             auto epoch=provider.completion_epoch();
             for(auto it=active.begin();it!=active.end();){
@@ -207,43 +327,30 @@ GraphStats execute_cpu_graph(PlanRequest r,uint64_t overhead,std::span<const Gra
             }
             // Ready commits have priority over new compute; unrelated
             // blocked commits are not in this set at all.
-            while(!ready_commit.empty()&&*ready_commit.begin()<window.end_step){
+            while(!ready_commit.empty()&&allowed(*ready_commit.begin())){
                 auto i=*ready_commit.begin();auto& s=plan.steps[i];auto& n=nodes[i];
                 auto ticket=ledger.admit(s.charge,n.op);
                 if(!ticket){++stats.credit_denials;break;}
-                n.ticket=*ticket;acquire(i);
+                n.ticket=*ticket;begin(i);acquire(i);
                 auto v=views(tasks.at(s.task)->semantic.accesses,true);commit(s.task,v);
                 Immediate event(n.op);auto proof=event.proof();need(bool(proof),"owner commit proof");
                 ready_commit.erase(i);complete(i,*proof);progress=true;
             }
-            for(auto it=ready_compute.begin();it!=ready_compute.end()&&*it<window.end_step&&provider.available();){
+            for(auto it=ready_compute.begin();it!=ready_compute.end()&&allowed(*it)&&provider.available();){
                 auto i=*it;auto& s=plan.steps[i];auto& n=nodes[i];
                 auto ticket=ledger.admit(s.charge,n.op);
                 if(!ticket){++stats.credit_denials;++it;continue;}
-                n.ticket=*ticket;acquire(i);auto t=Clock::now();
+                n.ticket=*ticket;begin(i);acquire(i);auto t=Clock::now();
                 n.event=provider.submit({s.implementation,n.op,tasks.at(s.task)->semantic.accesses,{}});
                 stats.dispatch_ns+=ns(t);active.insert(i);stats.peak_live=std::max<uint64_t>(stats.peak_live,active.size());
                 it=ready_compute.erase(it);progress=true;
             }
-            if(!progress&&stats.proofs<window.end_step){
+            if(!progress&&stats.proofs<plan.steps.size()){
                 need(!active.empty(),"no actual progress with remaining tasks");
                 ++stats.waits;auto t=Clock::now();provider.wait_completion(epoch);stats.wait_ns+=ns(t);
             }
         }
-        need(active.empty()&&ledger.live()==0&&ledger.used()==Credits{},"epoch transient drain");
-        // Every declared consumer including commit readers completed
-        // before any reused bytes are initialized by the next window.
-        auto t=Clock::now();
-        for(auto [v,storage]:window.release){
-            (void)storage;auto& x=*obligations.at(v);
-            need(std::all_of(x.after.begin(),x.after.end(),[&](size_t i){return nodes.at(i).done;}),"retirement obligation");
-            auto& b=blocks.at(v);
-            if(b.lifetime){b.lifetime->seal();need(b.lifetime->can_retire(),"live reader");b.lifetime->retire();}
-            ++stats.retired;
-        }
-        stats.retirement_ns+=ns(t);++stats.epochs;
-      }
-        need(stats.retired==blocks.size()&&ledger.live()==0&&ledger.used()==Credits{},"terminal accounting");
+        need(active.empty()&&stats.epochs==plan.epochs.size()&&stats.retired==blocks.size()&&ledger.live()==0&&ledger.used()==Credits{},"terminal accounting");
         stats.terminal=ledger.used();stats.provider=provider.stats();stats.wall_ns=ns(start);return stats;
     }catch(...){
         // Keep all backing alive through provider destruction, even if

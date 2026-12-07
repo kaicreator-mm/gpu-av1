@@ -11,7 +11,7 @@ void need(bool b,const char* m){if(!b)throw std::runtime_error(m);}
 constexpr size_t n=4096, bytes=n*sizeof(uint64_t), count=96;
 uint64_t load(std::span<const std::byte> b,size_t j){uint64_t x;std::memcpy(&x,b.data()+8*j,8);return x;}
 void store(std::span<std::byte> b,size_t j,uint64_t x){std::memcpy(b.data()+8*j,&x,8);}
-void run(ResourceProfile profile){
+void run(ResourceProfile profile,GraphExecution mode){
     std::vector<uint64_t> seed(n);for(size_t j=0;j<n;++j)seed[j]=j*3+17;
     std::array<Id,1> loc{1};
     std::vector<PlanData> data{{{1,1000,1},bytes,loc,true}};
@@ -50,18 +50,20 @@ void run(ResourceProfile profile){
         }
         addresses.insert(a[2].read.data());
     };
-    auto s=execute_cpu_graph(req,16*1024*1024,std::span(&input,1),{{1,handler}},commit);
+    auto s=execute_cpu_graph(req,16*1024*1024,std::span(&input,1),{{1,handler}},commit,mode);
     need(s.computed==count&&s.committed==count&&s.proofs==2*count&&s.retired==count+1&&s.epochs==12&&s.terminal==Credits{},"epoch counts");
     need(s.arena_bytes<=storage.bytes&&s.logical_version_bytes==(count+1)*bytes&&s.reused_bytes>0&&addresses.size()<count&&s.zeroed_output_bytes==count*bytes,"actual address reuse");
     need(s.provider.submitted==count&&s.provider.completed==count&&!s.provider.failed,"persistent provider");
-    std::cout<<"{\"workers\":"<<profile.cpu_ids.size()<<",\"epochs\":"<<s.epochs<<",\"computed\":"<<s.computed<<",\"committed\":"<<s.committed
+    std::cout<<"{\"mode\":\""<<(mode==GraphExecution::rolling?"rolling":"epoch")<<"\",\"workers\":"<<profile.cpu_ids.size()<<",\"epochs\":"<<s.epochs<<",\"computed\":"<<s.computed<<",\"committed\":"<<s.committed
       <<",\"proofs\":"<<s.proofs<<",\"retired\":"<<s.retired<<",\"logical_version_bytes\":"<<s.logical_version_bytes
       <<",\"resident_peak_bytes\":"<<s.resident_bytes<<",\"arena_bytes\":"<<s.arena_bytes<<",\"reused_bytes\":"<<s.reused_bytes
       <<",\"distinct_output_addresses\":"<<addresses.size()<<",\"copied_input_bytes\":"<<s.copied_input_bytes
       <<",\"zeroed_output_bytes\":"<<s.zeroed_output_bytes<<",\"planning_ns\":"<<s.planning_ns<<",\"dispatch_ns\":"<<s.dispatch_ns
       <<",\"wait_ns\":"<<s.wait_ns<<",\"retirement_ns\":"<<s.retirement_ns<<",\"wall_ns\":"<<s.wall_ns
+      <<",\"alias_edges\":"<<s.alias_edges<<",\"early_retirements\":"<<s.early_retirements<<",\"cross_epoch_launches\":"<<s.cross_epoch_launches<<",\"ready_wait_ns\":"<<s.ready_wait_ns<<",\"max_ready_wait_ns\":"<<s.max_ready_wait_ns<<",\"setup_ns\":"<<s.setup_ns
       <<",\"whole_frontier_denied\":true,\"oracle_exact\":true,\"terminal_credits_zero\":true}\n";
     // Failure after one completed epoch must stop subsequent epochs.
+    if(mode==GraphExecution::rolling)return;
     unsigned commits=0;bool failed=false;
     try{execute_cpu_graph(req,16*1024*1024,std::span(&input,1),{{1,[&](int cpu,std::span<const GraphAccess> a){
         if(a[2].version.object==9)throw std::runtime_error("actual second epoch failure");
@@ -74,8 +76,9 @@ void run(ResourceProfile profile){
 int main(){try{
     auto before=discover_host(1);HostPolicy p{};p.reserve_bytes=256*1024*1024;
     p.ceilings[Resource::host_bytes]=64*1024*1024;p.ceilings[Resource::task_slots]=p.ceilings[Resource::event_slots]=2;
-    p.ceilings[Resource::cpu_lanes]=1;run(admit_host(before,p));
+    p.ceilings[Resource::cpu_lanes]=1;auto one=admit_host(before,p);
+    run(one,GraphExecution::epoch_barrier);run(one,GraphExecution::rolling);
     p.allow_smt=true;p.ceilings[Resource::cpu_lanes]=2;auto two=admit_host(before,p);
-    if(two.cpu_ids.size()==2)run(two);else std::cout<<"two_lane_NOT_RUN\n";
+    if(two.cpu_ids.size()==2){run(two,GraphExecution::epoch_barrier);run(two,GraphExecution::rolling);}else std::cout<<"two_lane_NOT_RUN\n";
     need(swap_quiet(before,discover_host(2)),"swap quiet");std::cout<<"epoch fault/actual reuse PASS\n";return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}}

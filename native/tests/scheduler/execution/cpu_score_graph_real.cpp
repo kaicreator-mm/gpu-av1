@@ -19,7 +19,7 @@ template<class T>T load(std::span<const std::byte> s){need(s.size()==sizeof(T),"
 template<class T>void store(std::span<std::byte> s,const T& x){need(s.size()==sizeof(T),"typed write");std::memcpy(s.data(),&x,sizeof x);}
 }
 int main(int argc,char** argv){try{
-    need(argc==7,"usage: score_graph alg source4 ref oracle selected physical|smt");
+    need(argc==7||argc==8,"usage: score_graph alg source4 ref oracle selected physical|smt");
     auto before=discover_host(1);HostPolicy policy{};policy.reserve_bytes=256*1024*1024;
     policy.ceilings[Resource::cpu_lanes]=2;policy.allow_smt=std::string(argv[6])=="smt";
     policy.ceilings[Resource::host_bytes]=128*1024*1024;policy.ceilings[Resource::task_slots]=policy.ceilings[Resource::event_slots]=2;
@@ -94,15 +94,17 @@ int main(int argc,char** argv){try{
     req.limits.epoch_tasks=8;
     // External fixture input and adapter scratch are covered by a
     // conservative caller reservation; measure process RSS separately.
-    auto s=execute_cpu_graph(req,48*1024*1024,inputs,{{1,scorer},{2,gather}},commit);
+    auto mode=argc==8&&std::string(argv[7])=="rolling"?GraphExecution::rolling:GraphExecution::epoch_barrier;
+    auto s=execute_cpu_graph(req,48*1024*1024,inputs,{{1,scorer},{2,gather}},commit,mode);
     need(ordinal==groups&&selected.size()==73728&&s.computed==72&&s.committed==36&&s.proofs==108&&s.retired==74&&s.epochs==9&&s.terminal==Credits{},"actual score graph counts");
     need(s.provider.submitted==72&&s.provider.completed==72&&s.reused_bytes>0&&swap_quiet(before,discover_host(2)),"actual execution and reuse");
     std::ofstream f(argv[5],std::ios::binary);f.write(reinterpret_cast<const char*>(selected.data()),selected.size());need(bool(f),"output");
-    std::cout<<"{\"workers\":"<<p.cpu_ids.size()<<",\"epochs\":"<<s.epochs<<",\"groups\":"<<groups<<",\"candidates\":"<<2*groups
+    std::cout<<"{\"mode\":\""<<(mode==GraphExecution::rolling?"rolling":"epoch")<<"\",\"workers\":"<<p.cpu_ids.size()<<",\"epochs\":"<<s.epochs<<",\"groups\":"<<groups<<",\"candidates\":"<<2*groups
       <<",\"gathers\":"<<ordinal<<",\"proofs\":"<<s.proofs<<",\"retired\":"<<s.retired<<",\"arena_bytes\":"<<s.arena_bytes
       <<",\"logical_version_bytes\":"<<s.logical_version_bytes<<",\"reused_bytes\":"<<s.reused_bytes<<",\"copied_input_bytes\":"<<s.copied_input_bytes
       <<",\"planning_ns\":"<<s.planning_ns<<",\"dispatch_ns\":"<<s.dispatch_ns<<",\"wait_ns\":"<<s.wait_ns
       <<",\"retirement_ns\":"<<s.retirement_ns<<",\"wall_ns\":"<<s.wall_ns<<",\"selected_bytes\":"<<selected.size()
+      <<",\"alias_edges\":"<<s.alias_edges<<",\"cross_epoch_launches\":"<<s.cross_epoch_launches<<",\"early_retirements\":"<<s.early_retirements<<",\"ready_wait_ns\":"<<s.ready_wait_ns<<",\"setup_ns\":"<<s.setup_ns
       <<",\"oracle_exact\":true,\"terminal_credits_zero\":true,\"swap_quiet\":true}\n";
     return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}}
