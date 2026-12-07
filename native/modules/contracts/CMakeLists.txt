@@ -1,4 +1,4 @@
-add_library(hetero_contracts STATIC src/contracts.cpp)
+add_library(hetero_contracts STATIC src/contracts.cpp src/host_profile.cpp)
 target_include_directories(hetero_contracts PUBLIC include)
 target_compile_features(hetero_contracts PUBLIC cxx_std_20)
 target_compile_options(hetero_contracts PRIVATE -Wall -Wextra -Wpedantic)
