@@ -34,11 +34,11 @@ std::optional<CompletionProof> CompletionEvent::proof(){
     return {};
 }
 VersionLifetime::VersionLifetime(DataVersion id,const Operation& producer):id_(id),producer_(producer){
-    require(valid_id(id),"invalid data version");
+    require(valid_id(id)&&!producer.state_->admitted.load(),"version must precede producer admission");
 }
 void VersionLifetime::publish(const CompletionProof& event){require(event.matches(producer_)&&!published_&&!sealed_&&!retired_&&!quarantined_,"invalid publication");published_=true;}
 void VersionLifetime::acquire(const Operation& consumer){
-    require(consumer.same_domain(producer_)&&published_&&!sealed_&&!retired_&&!quarantined_,"invalid acquisition");
+    require(consumer.same_domain(producer_)&&!consumer.state_->event_bound.load()&&published_&&!sealed_&&!retired_&&!quarantined_,"invalid acquisition");
     require(readers_.emplace(consumer.task(),std::make_pair(consumer,false)).second,"duplicate reader");
 }
 void VersionLifetime::release(const Operation& consumer,const CompletionProof& event){

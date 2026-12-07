@@ -135,9 +135,9 @@ ResourceProfile admit_host(const HostSnapshot& s,const HostPolicy& policy){
     if(!s.topology_known&&!s.lanes.empty()){physical.push_back(s.lanes.front().logical);siblings.clear();}
     if(policy.allow_smt)physical.insert(physical.end(),siblings.begin(),siblings.end());
     uint64_t lanes=physical.size();
-    // Unknown quota/memory limit: conservative host-only one lane,
-    // explicit caller cap; no assumption of unrestricted host.
-    if(s.quota_known)lanes=std::min(lanes,s.cpu_quota_lanes);else lanes=std::min({lanes,uint64_t(1),s.cpu_quota_lanes});
+    // Unknown quota/memory limit: deny execution admission;
+    // no assumption of unrestricted host.
+    if(s.quota_known)lanes=std::min(lanes,s.cpu_quota_lanes);else lanes=0;
     r.admitted[Resource::cpu_lanes]=std::min(lanes,policy.ceilings[Resource::cpu_lanes]);
     r.cpu_ids.assign(physical.begin(),physical.begin()+r.admitted[Resource::cpu_lanes]);
     uint64_t available=s.memory_available_known?s.available_bytes:0;

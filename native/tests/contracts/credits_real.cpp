@@ -21,6 +21,7 @@ int main(){try{
     CreditLedger l(credit(64,256,4)),foreign(credit(64,256,4));
     auto p=l.operation(1),q=l.operation(2),f=foreign.operation(1);
     VersionLifetime a({1,1,1},p),b({1,2,1},q),c({1,3,1},l.operation(3)),other({2,1,1},f);
+    VersionLifetime impostor(a.id(),p);
     auto w=credit(16,128,1),r=credit(16,0,1);
     rejects([&]{TestEvent e(p);}); // no admission, no event
     auto x=l.admit_retained(w,w,r,a),y=l.admit_retained(w,w,r,b);
@@ -43,9 +44,9 @@ int main(){try{
     rejects([&]{l.complete(*x,dq);});
     l.complete(*x,dp);l.complete(*y,dq);
     rejects([&]{a.publish(dq);});a.publish(dp);b.publish(dq);
-    rejects([&]{a.acquire(fc);});a.acquire(ca);b.acquire(cb);
+    rejects([&]{a.acquire(fc);});rejects([&]{a.acquire(q);});a.acquire(ca);b.acquire(cb);
     rejects([&]{l.begin_release(*x,b,ca);});
-    VersionLifetime impostor(a.id(),p);impostor.publish(dp);
+    impostor.publish(dp);
     rejects([&]{l.begin_release(*x,impostor,ca);});
     rejects([&]{l.begin_release(*x,a,fc);});
     l.begin_release(*x,a,ca);l.begin_release(*y,b,cb);
@@ -68,10 +69,10 @@ int main(){try{
     // Reuse a local numeric label with a fresh identity; old proofs,
     // tickets and admitted operation objects cannot retire the new work.
     rejects([&]{l.admit(w,p);});
-    auto fresh=l.operation(1);auto t=l.admit(credit(1,1,1),fresh);need(bool(t),"fresh label admission");
+    auto fresh=l.operation(1);VersionLifetime later({1,4,2},fresh);auto t=l.admit(credit(1,1,1),fresh);need(bool(t),"fresh label admission");
     TestEvent fresh_pending(fresh);auto held=l.used();
     rejects([&]{l.complete(*t,dp);});rejects([&]{l.complete(*x,dp);});
-    VersionLifetime later({1,4,2},fresh);rejects([&]{later.publish(dp);});
+    rejects([&]{later.publish(dp);});rejects([&]{VersionLifetime stale({1,5,1},p);});
     need(l.used()==held&&!later.available()&&!fresh_pending.proof(),"stale proof unchanged");
     fresh_pending.status=EventStatus::failed;need(!fresh_pending.proof(),"failed not complete");l.quarantine(*t);
     rejects([&]{l.complete(*t,dp);});need(l.live()==1,"quarantine retains charge");

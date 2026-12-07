@@ -34,7 +34,7 @@ int main(){try{
     auto real=f.get(true);need(real.memory_limit_known&&real.quota_known&&real.memory_limit_headroom==inf&&real.cpu_quota_lanes==inf,"confirmed global root");
     f.write(f.root/"memory.max","4294967296\n");f.write(f.root/"memory.current","528764928\n");f.write(f.root/"cpu.max","400000 100000\n");f.write(f.root/"cgroup.type","domain\n");
     auto child=f.get(false);need(child.memory_limit_headroom==3766202368ull&&child.cpu_quota_lanes==4,"finite namespace root must be read");
-    need(!child.memory_limit_known&&!child.quota_known&&!admit_host(child,p).admitted[Resource::host_bytes],"hidden ancestors deny admission");
+    need(!child.memory_limit_known&&!child.quota_known&&!admit_host(child,p).admitted[Resource::host_bytes]&&!admit_host(child,p).admitted[Resource::cpu_lanes],"hidden ancestors deny admission");
     f.write(f.membership,"0::/\n");auto direct=f.get(false);
     need(direct.memory_limit_headroom==child.memory_limit_headroom&&direct.cpu_quota_lanes==4&&!direct.memory_limit_known,"direct root same bound");
     f.write(f.membership,"0::/child\n");f.write(f.root/"child/memory.max","2147483648\n");f.write(f.root/"child/memory.current","1073741824\n");f.write(f.root/"child/cpu.max","200000 100000\n");

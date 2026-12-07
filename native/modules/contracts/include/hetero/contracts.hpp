@@ -76,6 +76,7 @@ public:
 private:
     friend class CreditLedger;
     friend class CompletionEvent;
+    friend class VersionLifetime;
     struct State {
         State(std::shared_ptr<const int> d,Id t):domain(std::move(d)),task(t){}
         const std::shared_ptr<const int> domain;
