@@ -3,8 +3,8 @@
 #include "hetero/cpu_provider.hpp"
 #include <functional>
 namespace hetero {
-// First neutral execution profile: one host storage, one bounded
-// epoch, one lane per compute. All version storage reserved before
+// First neutral execution profile: one host storage, bounded
+// epochs, one lane per compute. Fixed arena reserved before
 // dispatch. Callback spans are borrowed only for the invocation.
 struct GraphInput {DataVersion version;std::span<const std::byte> bytes;};
 struct GraphAccess {
@@ -20,7 +20,9 @@ using GraphCommit=std::function<void(Id,std::span<const GraphAccess>)>;
 struct GraphStats {
     uint64_t computed{},committed{},proofs{},retired{},reader_releases{},
              credit_denials{},waits{},planning_ns{},wall_ns{},dispatch_ns{},
-             copied_input_bytes{},resident_bytes{},peak_live{};
+             copied_input_bytes{},resident_bytes{},peak_live{},
+             epochs{},arena_bytes{},logical_version_bytes{},reused_bytes{},
+             zeroed_output_bytes{},wait_ns{},retirement_ns{};
     Credits terminal{};
     CpuStats provider{};
 };

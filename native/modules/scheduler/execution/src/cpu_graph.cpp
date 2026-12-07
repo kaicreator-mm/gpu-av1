@@ -16,7 +16,7 @@ struct Immediate final:CompletionEvent {
     bool quiesce()noexcept override{return true;}
 };
 struct Block {
-    std::vector<std::byte> bytes;
+    size_t offset{},bytes{};
     std::unique_ptr<VersionLifetime> lifetime;
     bool initial{},sealed{};
 };
@@ -37,16 +37,15 @@ GraphStats execute_cpu_graph(PlanRequest r,uint64_t overhead,std::span<const Gra
          r.devices[0].lanes==r.profile.cpu_ids.size()&&
          r.devices[0].lanes==caps[Resource::cpu_lanes]&&!r.profile.gpu_admitted&&
          !caps[Resource::pinned_bytes]&&!caps[Resource::device_bytes]&&!caps[Resource::scratch_bytes]&&
-         r.links.empty()&&!r.limits.epoch_tasks,"unsupported CPU graph profile");
+         r.links.empty(),"unsupported CPU graph profile");
     need(overhead&&overhead<caps[Resource::host_bytes],"missing control reservation");
     caps[Resource::host_bytes]-=overhead;
     auto plan=generate_plan(r);stats.planning_ns=ns(start);
-    need(plan.status==PlanStatus::ok&&plan.epochs.size()==1,"no legal single-epoch CPU plan");
+    need(plan.status==PlanStatus::ok&&!plan.epochs.empty(),"no legal CPU plan");
     need(plan.resident[Resource::host_bytes]<=caps[Resource::host_bytes],"resident capacity");
-    caps[Resource::host_bytes]-=plan.resident[Resource::host_bytes];
     stats.resident_bytes=plan.resident[Resource::host_bytes];
-    // All output buffers exist before any work is admitted. No retained
-    // output competes with the transient work needed by its consumers.
+    // Metadata and fixed arena layout prepared before worker startup.
+    // Only actual completed epochs authorize reuse of a planned range.
     std::map<DataVersion,Block> blocks;
     std::map<Id,const PlanTask*> tasks;
     std::set<Id> registered;
@@ -56,19 +55,70 @@ GraphStats execute_cpu_graph(PlanRequest r,uint64_t overhead,std::span<const Gra
         need(tasks.emplace(t.semantic.task,&t).second,"task identity");
         access_max=std::max(access_max,t.semantic.accesses.size());
     }
-    uint64_t total=0;
     for(auto& d:r.data){
-        need(d.sealed_ephemeral&&d.bytes<=SIZE_MAX&&d.bytes<=stats.resident_bytes-total,"sealed bounded storage only");
+        need(d.sealed_ephemeral&&d.bytes<=SIZE_MAX&&d.bytes<=stats.resident_bytes,"sealed bounded storage only");
         auto [it,ok]=blocks.try_emplace(d.version);need(ok,"data identity");
-        auto& b=it->second;b.bytes.resize(size_t(d.bytes));total+=d.bytes;b.sealed=d.sealed_ephemeral;
+        auto& b=it->second;b.bytes=size_t(d.bytes);b.sealed=d.sealed_ephemeral;
         b.initial=!d.initial_locations.empty();
+        need(d.bytes<=UINT64_MAX-stats.logical_version_bytes,"logical bytes overflow");
+        stats.logical_version_bytes+=d.bytes;
     }
-    need(total==stats.resident_bytes,"exact resident reservation");
+    // Deterministic first-fit over the complete set of currently live
+    // ranges. All aliases cross explicit, actual epoch proof barriers.
+    // Fragmentation can make the physical arena larger than the logical
+    // resident peak; charge its full high-water, or reject before launch.
+    std::map<size_t,size_t> occupied;
+    std::set<DataVersion> allocated,retired;
+    std::map<DataVersion,const ReplicaRetirement*> obligations;
+    for(auto& x:plan.retirements)
+        need(x.storage==r.storage[0].id&&obligations.emplace(x.version,&x).second,"retirement identity");
+    const auto limit=std::min<uint64_t>(r.storage[0].bytes,caps[Resource::host_bytes]);
+    auto allocate=[&](DataVersion v){
+        auto& b=blocks.at(v);need(allocated.insert(v).second,"duplicate arena allocation");
+        size_t off=0;
+        for(auto [pos,len]:occupied){
+            if(b.bytes<=pos-off)break;
+            off=pos+len;
+        }
+        need(off<=limit&&b.bytes<=limit-off&&b.bytes<=SIZE_MAX-off,"arena capacity/fragmentation");
+        b.offset=off;need(occupied.emplace(off,b.bytes).second,"arena overlap");
+        stats.arena_bytes=std::max<uint64_t>(stats.arena_bytes,off+b.bytes);
+    };
+    for(auto& [v,b]:blocks)if(b.initial)allocate(v);
+    size_t previous=0;
+    std::vector<std::vector<DataVersion>> births(plan.epochs.size());
+    for(size_t e=0;e<plan.epochs.size();++e){
+        auto& epoch=plan.epochs[e];
+        need(epoch.first_step==previous&&epoch.end_step>previous&&epoch.end_step<=plan.steps.size(),"epoch range");
+        for(size_t i=epoch.first_step;i<epoch.end_step;++i){
+            auto& step=plan.steps[i];
+            for(auto a:tasks.at(step.task)->semantic.accesses){
+                if(step.kind==StepKind::compute&&a.write){allocate(a.data);births[e].push_back(a.data);}
+                else need(allocated.contains(a.data)&&!retired.contains(a.data),"use outside lifetime");
+            }
+        }
+        uint64_t live=0;for(auto [off,len]:occupied){(void)off;live+=len;}
+        need(live==epoch.resident[Resource::host_bytes],"epoch resident identity");
+        for(auto [v,storage]:epoch.release){
+            need(storage==r.storage[0].id&&allocated.contains(v)&&retired.insert(v).second,"epoch release identity");
+            auto& b=blocks.at(v);
+            auto& proof=*obligations.at(v);
+            need(std::all_of(proof.after.begin(),proof.after.end(),[&](size_t i){return i<epoch.end_step;}),"early planned retirement");
+            need(occupied.erase(b.offset)==1,"arena release identity");
+        }
+        previous=epoch.end_step;
+    }
+    need(previous==plan.steps.size()&&allocated.size()==blocks.size()&&retired==allocated&&occupied.empty(),"complete arena layout");
+    need(stats.arena_bytes<=caps[Resource::host_bytes],"arena authority");
+    caps[Resource::host_bytes]-=stats.arena_bytes;
+    stats.reused_bytes=stats.logical_version_bytes-stats.arena_bytes;
+    std::vector<std::byte> arena(size_t(stats.arena_bytes));
+    auto bytes=[&](const Block& b){return std::span(arena).subspan(b.offset,b.bytes);};
     std::set<DataVersion> copied;
     for(auto& in:inputs){
         auto& b=blocks.at(in.version);
-        need(b.initial&&copied.insert(in.version).second&&in.bytes.size()==b.bytes.size(),"initial input identity");
-        std::copy(in.bytes.begin(),in.bytes.end(),b.bytes.begin());stats.copied_input_bytes+=in.bytes.size();
+        need(b.initial&&copied.insert(in.version).second&&in.bytes.size()==b.bytes,"initial input identity");
+        std::copy(in.bytes.begin(),in.bytes.end(),bytes(b).begin());stats.copied_input_bytes+=in.bytes.size();
     }
     for(auto& [id,b]:blocks)if(b.initial)need(copied.contains(id),"missing initial input");
     CreditLedger ledger(caps);
@@ -100,7 +150,7 @@ GraphStats execute_cpu_graph(PlanRequest r,uint64_t overhead,std::span<const Gra
         std::vector<GraphAccess> result;result.reserve(accesses.size());
         for(auto a:accesses){
             auto& b=blocks.at(a.data);
-            auto region=std::span(b.bytes).subspan(a.offset,a.bytes);
+            auto region=bytes(b).subspan(a.offset,a.bytes);
             if(a.write&&!committing)result.push_back({a.data,{},region});
             else result.push_back({a.data,region,{}});
         }
@@ -135,8 +185,17 @@ GraphStats execute_cpu_graph(PlanRequest r,uint64_t overhead,std::span<const Gra
         }
     };
     auto acquire=[&](size_t i){for(auto v:readers(i))blocks.at(v).lifetime->acquire(nodes[i].op);};
+    // Hold arena and all version objects until provider quiescence.
+    // The full arena is precharged, so retained CPU data cannot consume
+    // the independent transient credits required by future readers.
     try{
-        while(stats.proofs<plan.steps.size()){
+      for(size_t e=0;e<plan.epochs.size();++e){
+        auto& window=plan.epochs[e];
+        for(auto v:births[e]){
+            auto b=bytes(blocks.at(v));std::fill(b.begin(),b.end(),std::byte{});
+            stats.zeroed_output_bytes+=b.size();
+        }
+        while(stats.proofs<window.end_step){
             bool progress=false;
             auto epoch=provider.completion_epoch();
             for(auto it=active.begin();it!=active.end();){
@@ -148,7 +207,7 @@ GraphStats execute_cpu_graph(PlanRequest r,uint64_t overhead,std::span<const Gra
             }
             // Ready commits have priority over new compute; unrelated
             // blocked commits are not in this set at all.
-            while(!ready_commit.empty()){
+            while(!ready_commit.empty()&&*ready_commit.begin()<window.end_step){
                 auto i=*ready_commit.begin();auto& s=plan.steps[i];auto& n=nodes[i];
                 auto ticket=ledger.admit(s.charge,n.op);
                 if(!ticket){++stats.credit_denials;break;}
@@ -157,7 +216,7 @@ GraphStats execute_cpu_graph(PlanRequest r,uint64_t overhead,std::span<const Gra
                 Immediate event(n.op);auto proof=event.proof();need(bool(proof),"owner commit proof");
                 ready_commit.erase(i);complete(i,*proof);progress=true;
             }
-            for(auto it=ready_compute.begin();it!=ready_compute.end()&&provider.available();){
+            for(auto it=ready_compute.begin();it!=ready_compute.end()&&*it<window.end_step&&provider.available();){
                 auto i=*it;auto& s=plan.steps[i];auto& n=nodes[i];
                 auto ticket=ledger.admit(s.charge,n.op);
                 if(!ticket){++stats.credit_denials;++it;continue;}
@@ -166,19 +225,24 @@ GraphStats execute_cpu_graph(PlanRequest r,uint64_t overhead,std::span<const Gra
                 stats.dispatch_ns+=ns(t);active.insert(i);stats.peak_live=std::max<uint64_t>(stats.peak_live,active.size());
                 it=ready_compute.erase(it);progress=true;
             }
-            if(!progress&&stats.proofs<plan.steps.size()){
+            if(!progress&&stats.proofs<window.end_step){
                 need(!active.empty(),"no actual progress with remaining tasks");
-                ++stats.waits;provider.wait_completion(epoch);
+                ++stats.waits;auto t=Clock::now();provider.wait_completion(epoch);stats.wait_ns+=ns(t);
             }
         }
-        // No time-based publication or reuse. All declared consumers
-        // including commit readers have actually completed at boundary.
-        for(auto& x:plan.retirements){
+        need(active.empty()&&ledger.live()==0&&ledger.used()==Credits{},"epoch transient drain");
+        // Every declared consumer including commit readers completed
+        // before any reused bytes are initialized by the next window.
+        auto t=Clock::now();
+        for(auto [v,storage]:window.release){
+            (void)storage;auto& x=*obligations.at(v);
             need(std::all_of(x.after.begin(),x.after.end(),[&](size_t i){return nodes.at(i).done;}),"retirement obligation");
-            auto& b=blocks.at(x.version);
+            auto& b=blocks.at(v);
             if(b.lifetime){b.lifetime->seal();need(b.lifetime->can_retire(),"live reader");b.lifetime->retire();}
             ++stats.retired;
         }
+        stats.retirement_ns+=ns(t);++stats.epochs;
+      }
         need(stats.retired==blocks.size()&&ledger.live()==0&&ledger.used()==Credits{},"terminal accounting");
         stats.terminal=ledger.used();stats.provider=provider.stats();stats.wall_ns=ns(start);return stats;
     }catch(...){
