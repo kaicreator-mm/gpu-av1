@@ -1,5 +1,6 @@
 #include "hetero/contracts.hpp"
 #include <limits>
+#include <algorithm>
 #include <stdexcept>
 namespace hetero {
 namespace {
@@ -50,31 +51,36 @@ bool VersionLifetime::can_retire()const noexcept{
 }
 void VersionLifetime::retire(){require(can_retire(),"version not retireable");retired_=true;}
 CreditLedger::CreditLedger(Credits caps):caps_(caps){require(caps.valid(),"invalid capacity");}
-std::optional<Id> CreditLedger::reserve(Credits work,Credits release,VersionLifetime* owner,Id producer){
+std::optional<Id> CreditLedger::reserve(Credits work,Credits retained,Credits release,VersionLifetime* owner,Id producer){
     auto output=owner?std::optional<DataVersion>(owner->id()):std::nullopt;
-    require(producer&&work.valid()&&release.valid(),"invalid credits");
+    require(producer&&work.valid()&&retained.valid()&&release.valid(),"invalid credits");
     require(work[Resource::task_slots]&&work[Resource::event_slots],"missing work credits");
     if(output){
         require(valid_id(*output)&&!owner->published_&&!owner->retired_&&!owner->quarantined_&&release[Resource::task_slots]&&release[Resource::event_slots],"missing release credits");
         for(const auto& [id,e]:entries_){(void)id;require(e.output!=output,"duplicate retained version");}
     }
     for(const auto& [id,e]:entries_){(void)id;require(e.producer!=producer&&e.release_task!=producer,"duplicate live task");}
-    Credits charge{};
+    Credits charge{},post{};
     for(size_t i=0;i<charge.v.size();++i){
-        if(work.v[i]>caps_.v[i]-used_.v[i])return {};
-        if(release.v[i]>caps_.v[i]-used_.v[i]-work.v[i])return {};
-        charge.v[i]=work.v[i]+release.v[i];
+        require(retained.v[i]<=work.v[i],"retained footprint exceeds producer");
+        if(release.v[i]>std::numeric_limits<uint64_t>::max()-retained.v[i])return {};
+        post.v[i]=retained.v[i]+release.v[i];
+        // The provider must certify that transient producer resources
+        // are no longer live before completion. Retained payload and
+        // release operation may coexist; producer and release may not.
+        charge.v[i]=std::max(work.v[i],post.v[i]);
+        if(charge.v[i]>caps_.v[i]-used_.v[i])return {};
     }
     require(next_!=std::numeric_limits<Id>::max(),"ticket exhaustion");
     Id id=next_;
     // Allocate record before committing counters. Allocation failure leaves
     // both next ticket and all capacity unchanged.
-    entries_.emplace(id,Entry{charge,output,owner,producer,0,State::running});
+    entries_.emplace(id,Entry{charge,post,output,owner,producer,0,State::running});
     for(size_t i=0;i<charge.v.size();++i)used_.v[i]+=charge.v[i];
     ++next_;return id;
 }
-std::optional<Id> CreditLedger::admit(Credits w,Id producer){return reserve(w,{},nullptr,producer);}
-std::optional<Id> CreditLedger::admit_retained(Credits w,Credits r,VersionLifetime& v){return reserve(w,r,&v,v.producer_);}
+std::optional<Id> CreditLedger::admit(Credits w,Id producer){return reserve(w,{},{},nullptr,producer);}
+std::optional<Id> CreditLedger::admit_retained(Credits w,Credits kept,Credits r,VersionLifetime& v){return reserve(w,kept,r,&v,v.producer_);}
 CreditLedger::Entry& CreditLedger::get(Id id){auto it=entries_.find(id);require(it!=entries_.end(),"stale ticket");return it->second;}
 void CreditLedger::erase(Id id){
     auto charge=get(id).charged;
@@ -83,7 +89,10 @@ void CreditLedger::erase(Id id){
 }
 void CreditLedger::complete(Id id,const CompletionProof& event){
     auto& e=get(id);require(event.task()==e.producer&&e.state==State::running,"invalid producer completion");
-    if(e.output)e.state=State::retained;else erase(id);
+    if(e.output){
+        for(size_t i=0;i<used_.v.size();++i)used_.v[i]-=e.charged.v[i]-e.post_completion.v[i];
+        e.charged=e.post_completion;e.state=State::retained;
+    }else erase(id);
 }
 void CreditLedger::begin_release(Id id,const VersionLifetime& v,Id release_task){
     auto& e=get(id);require(e.state==State::retained&&e.owner==&v&&e.output==v.id()&&v.available()&&release_task,"wrong release owner");

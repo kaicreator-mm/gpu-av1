@@ -121,7 +121,9 @@ private:
     std::map<Id,bool> readers_;
 };
 // Owner-thread atomic admission over all dimensions. A retained producer
-// precharges its dependent release path. Ordinary admission cannot borrow
+// precharges the larger of producer footprint and retained + release
+// footprint per dimension, since release depends on producer completion.
+// Ordinary admission cannot borrow
 // those credits. Infeasible admission returns no handle, with no mutation.
 // Completion/retirement require actual event proof from the provider.
 class CreditLedger {
@@ -131,7 +133,7 @@ public:
     CreditLedger& operator=(const CreditLedger&)=delete;
     std::optional<Id> admit(Credits work,Id producer);
     // output must outlive its ticket (runtime owns the version registry).
-    std::optional<Id> admit_retained(Credits work,Credits release,VersionLifetime& output);
+    std::optional<Id> admit_retained(Credits work,Credits retained,Credits release,VersionLifetime& output);
     void complete(Id ticket,const CompletionProof&);
     void begin_release(Id ticket,const VersionLifetime& version,Id release_task);
     void finish_release(Id ticket,const CompletionProof&,VersionLifetime& version);
@@ -140,11 +142,11 @@ public:
     size_t live()const noexcept{return entries_.size();}
 private:
     enum class State:uint8_t {running,retained,releasing,quarantined};
-    struct Entry {Credits charged{};std::optional<DataVersion> output;VersionLifetime* owner{};Id producer{},release_task{};State state{};};
+    struct Entry {Credits charged{},post_completion{};std::optional<DataVersion> output;VersionLifetime* owner{};Id producer{},release_task{};State state{};};
     Credits caps_,used_{};
     Id next_=1;
     std::map<Id,Entry> entries_;
-    std::optional<Id> reserve(Credits,Credits,VersionLifetime*,Id producer);
+    std::optional<Id> reserve(Credits,Credits,Credits,VersionLifetime*,Id producer);
     Entry& get(Id);
     void erase(Id);
 };

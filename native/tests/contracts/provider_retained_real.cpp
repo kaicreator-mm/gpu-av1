@@ -119,14 +119,15 @@ int main(int argc,char** argv){try{
     // Full retained accounting includes fixed provider result buffers and
     // a dedicated gather buffer per group; credit model, not process RSS.
     const auto work=budget(2*sizeof(gav1_score_result),1),release=budget(sizeof(gav1_score_result),1);
+    auto kept=work;kept[Resource::event_slots]=0;
     CreditLedger ledger(budget(6*sizeof(gav1_score_result),4));
     uint64_t pressure=0,actual_candidates=0,chosen=0,event=0,peak=0;size_t offset=0;Bytes output;
     for(unsigned k=0;k<g.size();k+=2){
         VersionLifetime a({1,k+1,1},event+1),b({1,k+2,1},event+2),c({1,100+k,1},event+10);VersionLifetime* v[]={&a,&b};
-        auto x=ledger.admit_retained(work,release,a),y=ledger.admit_retained(work,release,b);
+        auto x=ledger.admit_retained(work,kept,release,a),y=ledger.admit_retained(work,kept,release,b);
         need(x&&y,"two retained producer admissions");Id tickets[]={*x,*y};
         const auto full=ledger.used();
-        need(!ledger.admit(budget(0,1),event+11)&&!ledger.admit_retained(work,release,c)&&ledger.used()==full,"ordinary work cannot steal reserved capacity");
+        need(!ledger.admit(budget(0,1),event+11)&&!ledger.admit_retained(work,kept,release,c)&&ledger.used()==full,"ordinary work cannot steal reserved capacity");
         ++pressure;peak=std::max<uint64_t>(peak,ledger.live());
         for(unsigned i=0;i<2;i++){
             const auto e=complete(provider,1,++event,{i,k+i,0},v[i]->id(),true);
