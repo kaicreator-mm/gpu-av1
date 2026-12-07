@@ -1,0 +1,2 @@
+{"mode":"epoch","computed":8,"committed":8,"proofs":16,"retired":9,"epochs":4,"arena_bytes":32,"alias_edges":0,"early_retirements":4,"cross_epoch_launches":0,"later_commit_before_prior_blocked":false,"watchdog_released":true,"oracle_exact":true,"terminal_credits_zero":true}
+{"mode":"rolling","computed":8,"committed":8,"proofs":16,"retired":9,"epochs":4,"arena_bytes":32,"alias_edges":15,"early_retirements":4,"cross_epoch_launches":4,"later_commit_before_prior_blocked":true,"watchdog_released":false,"oracle_exact":true,"terminal_credits_zero":true}
