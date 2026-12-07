@@ -2,6 +2,8 @@
 #include "hetero/host_pool.hpp"
 #include "hetero/host_profile.hpp"
 #include <atomic>
+#include <chrono>
+#include <thread>
 #include <iostream>
 #include <stdexcept>
 using namespace hetero;
@@ -31,5 +33,37 @@ int main(){try{
     bool invalid=false;try{HostPool bad(p,SIZE_MAX,64);}catch(const std::logic_error&){invalid=true;}
     need(invalid,"overflow denied");
     std::cout<<"actual release fault, quiescence, quarantined lease and post-teardown reuse PASS\n";
+    // Independent retained consumer must not wait behind an unrelated
+    // ordinary commit head. Use two admitted logical lanes if available.
+    policy.allow_smt=true;auto parallel=admit_host(discover_host(2),policy);
+    if(parallel.cpu_ids.size()>=2){
+        std::atomic<bool> gate=false,entered=false;
+        bool ordinary=false,retained=false;
+        HostPool buffers(parallel,1,64);
+        CpuRuntime run(parallel,{4,8,1},16*1024*1024+buffers.reserved_bytes(),
+          {{1,[&](int,std::span<const DataAccess>,std::span<const std::byte>){
+                entered=true;while(!gate.load())std::this_thread::yield();
+            }},
+           {2,[](int,std::span<const DataAccess>,std::span<const std::byte>){}},
+           {3,[](int,std::span<const DataAccess>,std::span<const std::byte>){} }});
+        struct Unblock {std::atomic<bool>& gate;~Unblock(){gate=true;}} unblock{gate};
+        Credits w{};w[Resource::task_slots]=w[Resource::event_slots]=1;
+        DataAccess a{{1,1,1},0,64,true},b{{1,2,1},0,64,true},c{{1,2,1},0,64,false};
+        need(run.submit({1,1,w,std::span(&a,1),{},[&]{ordinary=true;}}),"ordinary head");
+        const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(3);
+        while(!entered&&std::chrono::steady_clock::now()<deadline)std::this_thread::yield();
+        need(entered,"ordinary actually running");
+        auto lease=buffers.acquire();Credits keep{};keep[Resource::task_slots]=1;
+        CpuRetainedRequest req{2,2,3,3,b.data,w,keep,w,std::span(&b,1),{},std::span(&c,1),
+          []{return std::vector<std::byte>{};},[&]{retained=true;},lease};
+        need(run.submit_retained(req),"independent retained chain");
+        req.backing.reset();lease.reset();
+        while(!retained&&std::chrono::steady_clock::now()<deadline){
+            if(!run.progress(false))std::this_thread::yield();
+        }
+        need(retained&&!ordinary&&!buffers.live()&&run.live()==1,"retained progress behind blocked ordinary head");
+        gate=true;run.drain();need(ordinary&&run.charged()==Credits{},"ordinary then completes");
+        std::cout<<"two admitted logical lanes: retained release progressed while ordinary head blocked PASS\n";
+    }else std::cout<<"head-blocking physical witness NOT_RUN: fewer than two admitted lanes\n";
     return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}}

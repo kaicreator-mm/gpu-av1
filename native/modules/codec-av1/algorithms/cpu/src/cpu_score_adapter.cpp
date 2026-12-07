@@ -9,7 +9,8 @@ CpuScoreAdapter::CpuScoreAdapter(const char* path,std::span<CpuScoreWork> w){
     work_.reserve(w.size());for(auto& x:w)work_.push_back(&x);load(path);
 }
 CpuScoreAdapter::CpuScoreAdapter(const char* path,std::span<CpuScoreWork* const> slots):work_(slots.begin(),slots.end()){
-    for(auto* x:work_)need(x,"null score slot");load(path);
+    for(auto* x:work_)need(x,"null score slot");
+    load(path);
 }
 void CpuScoreAdapter::load(const char* path){
     need(path&&!work_.empty(),"score adapter inputs");library_=dlopen(path,RTLD_NOW|RTLD_LOCAL);need(library_,"algorithm load");
