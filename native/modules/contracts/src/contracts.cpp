@@ -30,7 +30,8 @@ bool VersionLifetime::can_retire()const noexcept{
 }
 void VersionLifetime::retire(){require(can_retire(),"version not retireable");retired_=true;}
 CreditLedger::CreditLedger(Credits caps):caps_(caps){require(caps.valid(),"invalid capacity");}
-std::optional<Id> CreditLedger::reserve(Credits work,Credits release,std::optional<DataVersion> output){
+std::optional<Id> CreditLedger::reserve(Credits work,Credits release,const VersionLifetime* owner){
+    auto output=owner?std::optional<DataVersion>(owner->id()):std::nullopt;
     require(work.valid()&&release.valid(),"invalid credits");
     require(work[Resource::task_slots]&&work[Resource::event_slots],"missing work credits");
     if(output){
@@ -47,12 +48,12 @@ std::optional<Id> CreditLedger::reserve(Credits work,Credits release,std::option
     Id id=next_;
     // Allocate record before committing counters. Allocation failure leaves
     // both next ticket and all capacity unchanged.
-    entries_.emplace(id,Entry{charge,output,State::running});
+    entries_.emplace(id,Entry{charge,output,owner,State::running});
     for(size_t i=0;i<charge.v.size();++i)used_.v[i]+=charge.v[i];
     ++next_;return id;
 }
 std::optional<Id> CreditLedger::admit(Credits w){return reserve(w,{},{});}
-std::optional<Id> CreditLedger::admit_retained(Credits w,Credits r,DataVersion v){return reserve(w,r,v);}
+std::optional<Id> CreditLedger::admit_retained(Credits w,Credits r,const VersionLifetime& v){return reserve(w,r,&v);}
 CreditLedger::Entry& CreditLedger::get(Id id){auto it=entries_.find(id);require(it!=entries_.end(),"stale ticket");return it->second;}
 void CreditLedger::erase(Id id){
     auto charge=get(id).charged;
@@ -64,11 +65,11 @@ void CreditLedger::complete(Id id,Id event){
     if(e.output)e.state=State::retained;else erase(id);
 }
 void CreditLedger::begin_release(Id id,const VersionLifetime& v){
-    auto& e=get(id);require(e.state==State::retained&&e.output==v.id(),"wrong release owner");
+    auto& e=get(id);require(e.state==State::retained&&e.owner==&v&&v.available(),"wrong release owner");
     e.state=State::releasing;
 }
 void CreditLedger::finish_release(Id id,Id event,VersionLifetime& v){
-    auto& e=get(id);require(event&&e.state==State::releasing&&e.output==v.id()&&v.can_retire(),"unsafe release");
+    auto& e=get(id);require(event&&e.state==State::releasing&&e.owner==&v&&v.can_retire(),"unsafe release");
     v.retire();erase(id);
 }
 void CreditLedger::quarantine(Id id){get(id).state=State::quarantined;}

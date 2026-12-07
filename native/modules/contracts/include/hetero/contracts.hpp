@@ -34,6 +34,7 @@ struct ResourceProfile {
     Credits admitted{};
     uint32_t logical_cpus{};
     uint32_t physical_cores{}; // zero = unknown
+    std::vector<int> cpu_ids; // physical-first affinity selection
     uint64_t host_available{};
     bool avx2{},avx512f{};
     bool gpu_admitted{}; // discovery alone cannot set true
@@ -83,6 +84,7 @@ public:
     void seal();
     void commit();
     bool can_retire()const noexcept;
+    bool available()const noexcept{return published_&&!retired_&&!quarantined_;}
     void retire();
     void quarantine()noexcept{quarantined_=true;}
 private:
@@ -100,7 +102,7 @@ public:
     CreditLedger(const CreditLedger&)=delete;
     CreditLedger& operator=(const CreditLedger&)=delete;
     std::optional<Id> admit(Credits work);
-    std::optional<Id> admit_retained(Credits work,Credits release,DataVersion output);
+    std::optional<Id> admit_retained(Credits work,Credits release,const VersionLifetime& output);
     void complete(Id ticket,Id completed_event);
     void begin_release(Id ticket,const VersionLifetime& version);
     void finish_release(Id ticket,Id completed_event,VersionLifetime& version);
@@ -109,11 +111,11 @@ public:
     size_t live()const noexcept{return entries_.size();}
 private:
     enum class State:uint8_t {running,retained,releasing,quarantined};
-    struct Entry {Credits charged{};std::optional<DataVersion> output;State state{};};
+    struct Entry {Credits charged{};std::optional<DataVersion> output;const VersionLifetime* owner{};State state{};};
     Credits caps_,used_{};
     Id next_=1;
     std::map<Id,Entry> entries_;
-    std::optional<Id> reserve(Credits,Credits,std::optional<DataVersion>);
+    std::optional<Id> reserve(Credits,Credits,const VersionLifetime*);
     Entry& get(Id);
     void erase(Id);
 };

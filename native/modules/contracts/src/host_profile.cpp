@@ -5,6 +5,7 @@
 #include <limits>
 #include <sched.h>
 #include <set>
+#include <sstream>
 #include <stdexcept>
 namespace hetero {
 namespace {
@@ -40,12 +41,22 @@ HostSnapshot discover_host(Id generation){
     // cgroup v2: include parent limits. No assumption that host free RAM
     // or logical affinity alone reflects a container's actual authority.
     std::ifstream cg("/proc/self/cgroup");fs::path root="/sys/fs/cgroup";
+    bool root_visible=false;
+    std::ifstream mounts("/proc/self/mountinfo");std::string mount;
+    while(std::getline(mounts,mount)){
+        std::istringstream row(mount);std::string id,parent,dev,mount_root,target;
+        if(row>>id>>parent>>dev>>mount_root>>target&&target==root.string()
+           &&mount_root=="/"&&mount.find(" - cgroup2 ")!=std::string::npos){root_visible=true;break;}
+    }
     s.memory_limit_headroom=unlimited;s.cpu_quota_lanes=unlimited;
     while(std::getline(cg,line))if(line.starts_with("0::")){
         fs::path rel=line.substr(3);auto p=root/rel.relative_path();
         if(!fs::exists(p))break;
         s.memory_limit_known=s.quota_known=true;
         for(;;){
+            // The actual v2 hierarchy root has no limiting max files.
+            // A subtree mount is not proof about hidden parent limits.
+            if(p==root){if(!root_visible)s.memory_limit_known=s.quota_known=false;break;}
             std::ifstream mf(p/"memory.max");std::string m;
             if(mf>>m){if(m!="max"){
                 auto max=number(p/"memory.max"),used=number(p/"memory.current");
@@ -57,7 +68,6 @@ HostSnapshot discover_host(Id generation){
                 if(q!="max"){auto quota=number(p/"cpu.max");if(!quota)s.quota_known=false;
                     else s.cpu_quota_lanes=std::min(s.cpu_quota_lanes,*quota/period);}
             }else s.quota_known=false;
-            if(p==root)break;
             p=p.parent_path();if(p.empty())break;
         }
         break;
@@ -74,11 +84,19 @@ ResourceProfile admit_host(const HostSnapshot& s,const HostPolicy& policy){
     std::set<std::pair<int,int>> cores;
     if(s.topology_known)for(auto l:s.lanes)cores.emplace(l.package,l.core);
     r.physical_cores=uint32_t(cores.size());
-    uint64_t lanes=policy.allow_smt?s.lanes.size():(s.topology_known?cores.size():std::min<size_t>(1,s.lanes.size()));
+    std::vector<int> physical,siblings;std::set<std::pair<int,int>> visited;
+    for(auto l:s.lanes){
+        if(s.topology_known&&visited.emplace(l.package,l.core).second)physical.push_back(l.logical);
+        else siblings.push_back(l.logical);
+    }
+    if(!s.topology_known&&!s.lanes.empty()){physical.push_back(s.lanes.front().logical);siblings.clear();}
+    if(policy.allow_smt)physical.insert(physical.end(),siblings.begin(),siblings.end());
+    uint64_t lanes=physical.size();
     // Unknown quota/memory limit: conservative host-only one lane,
     // explicit caller cap; no assumption of unrestricted host.
     if(s.quota_known)lanes=std::min(lanes,s.cpu_quota_lanes);else lanes=std::min<uint64_t>(lanes,1);
     r.admitted[Resource::cpu_lanes]=std::min(lanes,policy.ceilings[Resource::cpu_lanes]);
+    r.cpu_ids.assign(physical.begin(),physical.begin()+r.admitted[Resource::cpu_lanes]);
     uint64_t available=s.memory_available_known?s.available_bytes:0;
     if(s.memory_limit_known)available=std::min(available,s.memory_limit_headroom);
     else available=0; // unknown cgroup authority: no memory admission

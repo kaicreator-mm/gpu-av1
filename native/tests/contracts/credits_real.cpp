@@ -14,15 +14,18 @@ int main(){try{
     // occupy the full admission budget.
     CreditLedger l(credit(64,256,4));VersionLifetime a({1,1,1}),b({1,2,1});
     auto w=credit(16,128,1),r=credit(16,0,1);
-    auto x=l.admit_retained(w,r,a.id()),y=l.admit_retained(w,r,b.id());
+    auto x=l.admit_retained(w,r,a),y=l.admit_retained(w,r,b);
     need(x&&y&&l.used()==credit(64,256,4),"retained charge");
     const auto full=l.used();
     need(!l.admit(credit(0,0,1))&&l.used()==full,"ordinary cannot consume release");
-    need(!l.admit_retained(w,r,{1,3,1})&&l.used()==full,"atomic admission");
+    VersionLifetime c({1,3,1});
+    need(!l.admit_retained(w,r,c)&&l.used()==full,"atomic admission");
     rejects([&]{l.begin_release(*x,a);});
     l.complete(*x,1);l.complete(*y,2);
     a.publish(1);b.publish(2);a.acquire(11);b.acquire(12);
     rejects([&]{l.begin_release(*x,b);});
+    VersionLifetime impostor(a.id());impostor.publish(9);
+    rejects([&]{l.begin_release(*x,impostor);});
     l.begin_release(*x,a);l.begin_release(*y,b);
     rejects([&]{l.finish_release(*x,3,a);});
     a.seal();a.commit();

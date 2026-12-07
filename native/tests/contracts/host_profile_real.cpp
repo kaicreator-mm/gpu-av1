@@ -10,6 +10,7 @@ int main(){try{
     auto s=discover_host(1);auto a=admit_host(s,p);
     need(!s.lanes.empty()&&a.logical_cpus==s.lanes.size()&&!a.gpu_admitted,"actual host identity");
     need(a.admitted[Resource::cpu_lanes]<=s.lanes.size()&&a.admitted[Resource::host_bytes]<=512*MiB,"actual ceilings");
+    need(a.cpu_ids.size()==a.admitted[Resource::cpu_lanes],"selected CPU identities");
     need(!a.admitted[Resource::pinned_bytes]&&!a.admitted[Resource::device_bytes],"no GPU/pinned authority");
     std::cout<<"{\"logical\":"<<a.logical_cpus<<",\"physical\":"<<a.physical_cores<<",\"host_available\":"<<s.available_bytes
       <<",\"memory_limit_known\":"<<(s.memory_limit_known?"true":"false")<<",\"memory_headroom\":"<<s.memory_limit_headroom
@@ -22,7 +23,7 @@ int main(){try{
     f.memory_available_known=f.memory_limit_known=f.quota_known=true;f.available_bytes=1024*MiB;
     f.memory_limit_headroom=384*MiB;f.cpu_quota_lanes=3;
     auto no=admit_host(f,p);need(no.admitted[Resource::cpu_lanes]==2&&no.admitted[Resource::host_bytes]==128*MiB,"topology and memory limit");
-    p.allow_smt=true;auto yes=admit_host(f,p);need(yes.admitted[Resource::cpu_lanes]==3,"SMT quota");
+    p.allow_smt=true;auto yes=admit_host(f,p);need(yes.admitted[Resource::cpu_lanes]==3&&yes.cpu_ids==std::vector<int>({0,2,1}),"physical first SMT quota");
     f.memory_limit_headroom=128*MiB;auto low=admit_host(f,p);need(!low.admitted[Resource::host_bytes]&&!low.admitted[Resource::task_slots],"headroom denial");
     f.memory_limit_known=false;need(!admit_host(f,p).admitted[Resource::host_bytes],"unknown memory denied");
     f.swap_counters_known=true;auto g=f;need(swap_quiet(f,g),"swap quiet");++g.swap_out;need(!swap_quiet(f,g),"swap change");
