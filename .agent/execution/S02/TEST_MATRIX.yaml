@@ -1,0 +1,9 @@
+tests:
+  - neutral deterministic CPU-only and mixed placement
+  - explicit data-version transfer and location reuse
+  - legal equivalence and capability range
+  - dependency ordering and commit domain ordering
+  - reject cycle, missing input, unknown or infeasible cost/resource
+  - actual numeric descriptors from pinned oracle fixture
+  - bounded alternatives and planning overhead
+  - independent validation and affected regression

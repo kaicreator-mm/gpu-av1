@@ -1,0 +1,8 @@
+failures:
+  missing_qualified_variant: no_plan
+  missing_resource_authority: no_plan
+  unknown_input_or_dependency: no_plan
+  unavailable_transfer: reject_candidate
+  capacity_exceeded: reject_candidate
+  search_budget_exhausted: no_plan
+  contradictory_contract: route_L2

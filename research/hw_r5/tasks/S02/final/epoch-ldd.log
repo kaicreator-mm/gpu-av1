@@ -1,0 +1,6 @@
+	linux-vdso.so.1 (0x00007ffe5afde000)
+	libstdc++.so.6 => /lib/x86_64-linux-gnu/libstdc++.so.6 (0x00007e4f3ec00000)
+	libgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x00007e4f3ef33000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007e4f3e800000)
+	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007e4f3eb17000)
+	/lib64/ld-linux-x86-64.so.2 (0x00007e4f3efac000)

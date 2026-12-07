@@ -1,0 +1,8 @@
+Internal ctest changing into directory: /tmp/gav1-r5-s02.79ZxwR/build
+Test project /tmp/gav1-r5-s02.79ZxwR/build
+    Start 1: hetero_planner_real
+1/1 Test #1: hetero_planner_real ..............   Passed    0.02 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.02 sec

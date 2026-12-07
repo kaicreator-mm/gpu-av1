@@ -1,0 +1,5 @@
+[ 42%] Built target hetero_contracts
+[ 71%] Built target hetero_scheduler
+[ 85%] Building CXX object CMakeFiles/hetero_planner_real.dir/tmp/gav1-r5-s02.79ZxwR/repo/native/tests/scheduler/planner_real.cpp.o
+[100%] Linking CXX executable hetero_planner_real
+[100%] Built target hetero_planner_real
