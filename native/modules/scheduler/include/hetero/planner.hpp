@@ -14,10 +14,12 @@ struct PlanTask {
     Cost commit_cost; // required for a nonzero commit domain
 };
 struct PlanDevice {Id id;DeviceKind kind;Id storage;uint32_t lanes;};
+// Storage capacity covers persistent version replicas; transient
+// workspace is charged against the global admitted Credits.
 struct PlanStorage {Id id;Location location;uint64_t bytes;};
 struct PlanData {DataVersion version;uint64_t bytes;std::span<const Id> initial_locations;};
 struct PlanLink {Id from,to,engine;uint64_t bytes_per_us,latency_ns;CostKind cost_kind;};
-struct PlanLimits {size_t tasks=128,variants_per_task=8,steps=1024,attempts=4096;};
+struct PlanLimits {size_t tasks=128,variants_per_task=8,steps=1024,attempts=4096,descriptors=4096;};
 struct PlanRequest {
     ResourceProfile profile;
     Id commit_device;

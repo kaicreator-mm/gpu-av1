@@ -58,9 +58,16 @@ struct Context {
             if(!accum(extra))return false;
             for(const auto& p:s.steps)if(p.start_ns<=time&&time<p.end_ns){
                 if(!accum(p.charge))return false;
-                if(p.device==device)++lanes;
+                if(p.device==device){
+                    U n=dev.at(device)->kind==DeviceKind::cpu?p.charge[Resource::cpu_lanes]:1;
+                    if(n>dev.at(device)->lanes-lanes)return false;
+                    lanes+=n;
+                }
             }
-            if(device&&lanes>=dev.at(device)->lanes)return false;
+            if(device){
+                U n=dev.at(device)->kind==DeviceKind::cpu?extra[Resource::cpu_lanes]:1;
+                if(!n||n>dev.at(device)->lanes-lanes)return false;
+            }
         }
         return true;
     }
@@ -120,10 +127,15 @@ struct Context {
         s=std::move(*best);return best_step;
     }
     void validate(State& s){
-        check(r.profile.snapshot&&r.profile.admitted.valid()&&r.limits.tasks&&r.limits.variants_per_task&&r.limits.steps&&r.limits.attempts,"invalid profile/budget");
+        check(r.profile.snapshot&&r.profile.admitted.valid()&&r.limits.tasks&&r.limits.variants_per_task&&r.limits.steps&&r.limits.attempts&&r.limits.descriptors,"invalid profile/budget");
         if(r.tasks.size()>r.limits.tasks)throw Exhausted("task budget");
         check(!r.tasks.empty()&&!r.devices.empty()&&!r.storage.empty(),"empty graph");
-        for(const auto& m:r.storage)check(m.id&&m.bytes&&store.emplace(m.id,&m).second,"storage identity");
+        size_t remaining=r.limits.descriptors;
+        auto account=[&](size_t n){if(n>remaining)throw Exhausted("descriptor budget");remaining-=n;};
+        account(r.devices.size());account(r.storage.size());account(r.data.size());account(r.links.size());
+        for(const auto& t:r.tasks){account(t.semantic.dependencies.size());account(t.semantic.accesses.size());account(t.variants.size());}
+        for(const auto& b:r.data)account(b.initial_locations.size());
+        for(const auto& m:r.storage)check(m.id&&m.bytes&&(m.location==Location::host||m.location==Location::pinned||m.location==Location::device)&&store.emplace(m.id,&m).second,"storage identity");
         for(const auto& d:r.devices){
             check(d.id&&d.lanes&&store.contains(d.storage)&&dev.emplace(d.id,&d).second,"device identity");
             if(d.kind==DeviceKind::cpu)check(store.at(d.storage)->location!=Location::device&&d.lanes<=r.profile.admitted[Resource::cpu_lanes],"CPU lanes/location");

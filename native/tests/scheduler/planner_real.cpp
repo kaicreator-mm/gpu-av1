@@ -1,0 +1,186 @@
+#include "hetero/planner.hpp"
+#include "hetero/host_profile.hpp"
+#include <algorithm>
+#include <chrono>
+#include <fstream>
+#include <iostream>
+#include <iterator>
+#include <set>
+#include <stdexcept>
+using namespace hetero;
+using U=uint64_t;
+void need(bool b,const char* m){if(!b)throw std::runtime_error(m);}
+Credits credits(U cpu=0,U host=0,U device=0){
+    Credits c{};c[Resource::cpu_lanes]=cpu;c[Resource::host_bytes]=host;c[Resource::device_bytes]=device;
+    c[Resource::task_slots]=c[Resource::event_slots]=1;return c;
+}
+Variant variant(Id op,Id impl,Id device,DeviceKind kind,U ns,U cpu=0,Id eq=77){
+    return {{op,impl,eq,device,kind,1,4096,false,false,false,credits(cpu,64,kind==DeviceKind::cuda?128:0)},{ns,CostKind::conservative}};
+}
+struct World{
+    ResourceProfile p;
+    std::array<PlanStorage,2> stores{{{1,Location::host,1024*1024},{2,Location::device,1024*1024}}};
+    std::array<PlanDevice,3> devices{{{1,DeviceKind::cpu,1,1},{2,DeviceKind::cuda,2,1},{3,DeviceKind::dma,1,1}}};
+    std::array<PlanLink,2> links{{{1,2,3,1000,5000,CostKind::conservative},{2,1,3,1000,5000,CostKind::conservative}}};
+    World(){
+        p.snapshot=1;p.gpu_admitted=true;p.admitted[Resource::cpu_lanes]=1;
+        p.admitted[Resource::host_bytes]=1024*1024;p.admitted[Resource::device_bytes]=1024*1024;
+        p.admitted[Resource::task_slots]=p.admitted[Resource::event_slots]=4;
+    }
+    PlanRequest request(std::span<const PlanData> data,std::span<const PlanTask> tasks)const{
+        return {p,1,devices,stores,data,links,tasks,{}};
+    }
+};
+struct Descriptor{
+    std::vector<Dependency> dependencies;
+    std::vector<DataAccess> accesses;
+    std::vector<Variant> variants;
+};
+struct Fixture{
+    std::vector<Descriptor> owned;
+    std::vector<PlanTask> tasks;
+    std::vector<PlanData> data;
+    std::array<Id,1> host{{1}};
+    explicit Fixture(size_t groups):owned(2*groups){tasks.reserve(2*groups);data.reserve(4*groups);}
+    void add(size_t group,U n){
+        auto i=group*2;
+        DataVersion source{1,4*group+1,1},pred{1,4*group+2,1},scores{1,4*group+3,1},selected{1,4*group+4,1};
+        data.push_back({source,n,host});data.push_back({pred,n,host});
+        data.push_back({scores,2*(8+n),{}});data.push_back({selected,n,{}});
+        auto& a=owned[i];a.accesses={{source,0,n,false},{pred,0,n,false},{scores,0,2*(8+n),true}};
+        a.variants={variant(1,11,1,DeviceKind::cpu,n*12,1),variant(1,12,2,DeviceKind::cuda,n*3)};
+        tasks.push_back({{i+1,1,0,0,a.dependencies,a.accesses,n},77,a.variants,{}});
+        auto& b=owned[i+1];b.dependencies={{i+1,DependencyKind::published}};
+        b.accesses={{scores,0,2*(8+n),false},{selected,0,n,true}};
+        b.variants={variant(2,21,1,DeviceKind::cpu,n*2,1)};
+        tasks.push_back({{i+2,2,9,group+1,b.dependencies,b.accesses,n},77,b.variants,{2000,CostKind::conservative}});
+    }
+};
+struct Counts{size_t cpu{},gpu{},transfer{},commit{};U bytes{};};
+// Test-side independent replay: reconstruct availability and active
+// credits from emitted plan steps. It does not call planner internals.
+Counts verify(const PlanRequest& r,const ExecutionPlan& p){
+    need(p.status==PlanStatus::ok&&!p.steps.empty(),"plan result");
+    std::map<Id,const PlanTask*> tasks;for(auto& t:r.tasks)tasks[t.semantic.task]=&t;
+    std::map<Id,const PlanDevice*> dev;for(auto& d:r.devices)dev[d.id]=&d;
+    std::map<Id,const PlanStorage*> storage;for(auto& d:r.storage)storage[d.id]=&d;
+    std::map<DataVersion,const PlanData*> data;for(auto& d:r.data)data[d.version]=&d;
+    std::map<std::pair<DataVersion,Id>,U> ready;
+    for(auto& b:r.data)for(auto loc:b.initial_locations)ready[{b.version,loc}]=0;
+    std::map<Id,U> computed,committed;
+    std::map<Id,std::pair<U,U>> last_commit;
+    U end=0;Counts counts;
+    for(size_t i=0;i<p.steps.size();i++){
+        auto& s=p.steps[i];need(s.end_ns>s.start_ns,"nonempty interval");end=std::max(end,s.end_ns);
+        need(dev.contains(s.device)&&s.charge.valid(),"step identity");
+        auto& d=*dev.at(s.device);need(d.kind==DeviceKind::cpu||r.profile.gpu_admitted,"authority");
+        for(auto pred:s.predecessors)need(pred<i&&p.steps[pred].end_ns<=s.start_ns,"step dependency");
+        auto& t=*tasks.at(s.task);
+        if(s.kind==StepKind::transfer){
+            ++counts.transfer;counts.bytes+=s.bytes;
+            need(d.kind==DeviceKind::dma&&data.at(s.version)->bytes==s.bytes&&ready.contains({s.version,s.from})&&ready.at({s.version,s.from})<=s.start_ns&&!ready.contains({s.version,s.to}),"transfer availability");
+            auto it=std::find_if(r.links.begin(),r.links.end(),[&](auto l){return l.from==s.from&&l.to==s.to&&l.engine==s.device;});
+            need(it!=r.links.end()&&it->cost_kind!=CostKind::unknown,"transfer route");
+            need(s.end_ns-s.start_ns==it->latency_ns+(s.bytes/it->bytes_per_us+(s.bytes%it->bytes_per_us!=0))*1000,"transfer duration");
+            ready[{s.version,s.to}]=s.end_ns;
+        }else if(s.kind==StepKind::compute){
+            need(!computed.contains(s.task),"single semantic execution");
+            if(d.kind==DeviceKind::cpu)++counts.cpu;else if(d.kind==DeviceKind::cuda)++counts.gpu;else need(false,"compute kind");
+            auto it=std::find_if(t.variants.begin(),t.variants.end(),[&](auto v){return v.capability.device==s.device&&v.capability.implementation==s.implementation;});
+            need(it!=t.variants.end()&&it->capability.equivalence==t.equivalence&&it->cost.kind!=CostKind::unknown&&s.charge==it->capability.resources&&s.end_ns-s.start_ns==it->cost.ns,"legal exact variant");
+            for(auto dep:t.semantic.dependencies){auto& times=dep.kind==DependencyKind::committed?committed:computed;need(times.contains(dep.task)&&times.at(dep.task)<=s.start_ns,"semantic dependency");}
+            for(auto a:t.semantic.accesses)if(!a.write){need(ready.contains({a.data,d.storage})&&ready.at({a.data,d.storage})<=s.start_ns,"input replica before actual compute");}
+            for(auto a:t.semantic.accesses)if(a.write){need(!ready.contains({a.data,d.storage}),"immutable result");ready[{a.data,d.storage}]=s.end_ns;}
+            computed[s.task]=s.end_ns;if(!t.semantic.commit_domain)committed[s.task]=s.end_ns;
+        }else{
+            ++counts.commit;need(t.semantic.commit_domain&&s.device==r.commit_device&&computed.contains(s.task)&&computed.at(s.task)<=s.start_ns&&!committed.contains(s.task),"commit after compute");
+            need(s.end_ns-s.start_ns==t.commit_cost.ns,"commit cost");
+            if(last_commit.contains(t.semantic.commit_domain)){auto [seq,when]=last_commit.at(t.semantic.commit_domain);need(seq<t.semantic.sequence&&when<=s.start_ns,"ordered commit domain");}
+            last_commit[t.semantic.commit_domain]={t.semantic.sequence,s.end_ns};committed[s.task]=s.end_ns;
+        }
+    }
+    need(computed.size()==tasks.size()&&committed.size()==tasks.size()&&end==p.estimated_ns,"all semantic work");
+    Credits resident{};std::map<Id,U> location_bytes;
+    for(auto& [key,time]:ready){(void)time;auto [v,loc]=key;auto bytes=data.at(v)->bytes;location_bytes[loc]+=bytes;
+        auto kind=storage.at(loc)->location;resident[kind==Location::device?Resource::device_bytes:Resource::host_bytes]+=bytes;
+        if(kind==Location::pinned)resident[Resource::pinned_bytes]+=bytes;
+    }
+    for(auto [loc,bytes]:location_bytes)need(bytes<=storage.at(loc)->bytes,"persistent storage cap");
+    need(resident==p.resident,"all replicas charged");
+    for(const auto& point:p.steps){
+        Credits active=resident;std::map<Id,U> lanes;
+        for(auto& s:p.steps)if(s.start_ns<=point.start_ns&&point.start_ns<s.end_ns){
+            for(size_t k=0;k<active.v.size();k++){need(active.v[k]<=UINT64_MAX-s.charge.v[k],"overflow");active.v[k]+=s.charge.v[k];}
+            lanes[s.device]+=dev.at(s.device)->kind==DeviceKind::cpu?s.charge[Resource::cpu_lanes]:1;
+        }
+        for(size_t k=0;k<active.v.size();k++)need(active.v[k]<=r.profile.admitted.v[k],"global capacity");
+        for(auto [id,n]:lanes)need(n<=dev.at(id)->lanes,"local lanes");
+    }
+    return counts;
+}
+void same(const ExecutionPlan& a,const ExecutionPlan& b){
+    need(a.status==b.status&&a.estimated_ns==b.estimated_ns&&a.resident==b.resident&&a.attempts==b.attempts&&a.steps.size()==b.steps.size(),"deterministic summary");
+    for(size_t i=0;i<a.steps.size();i++){auto& x=a.steps[i];auto& y=b.steps[i];
+        need(x.kind==y.kind&&x.task==y.task&&x.device==y.device&&x.implementation==y.implementation&&x.start_ns==y.start_ns&&x.end_ns==y.end_ns&&x.charge==y.charge&&x.predecessors==y.predecessors&&x.version==y.version&&x.from==y.from&&x.to==y.to&&x.bytes==y.bytes,"deterministic step");
+    }
+}
+void expect(const PlanRequest& r,PlanStatus status){auto p=generate_plan(r);need(p.status==status&&p.steps.empty(),"negative plan must not expose partial work");}
+int main(int argc,char** argv){try{
+    need(argc==2,"usage: planner_real pinned-numeric-oracle.bin");
+    std::ifstream f(argv[1],std::ios::binary);need(bool(f),"actual oracle input");
+    std::vector<unsigned char> oracle{std::istreambuf_iterator<char>(f),{}};
+    need(oracle.size()==49344,"actual archived numeric oracle size");
+    // Same 12 actual TX64/TX32 groups and two candidates per group as
+    // the frozen independent R4/R01 numeric reference. Read each
+    // summary and pixel payload to establish exact descriptor size.
+    Fixture fixture(12);size_t offset=0;U sse_checksum=0;
+    for(size_t i=0;i<12;i++){
+        U n=i%3?1024:4096;
+        for(unsigned j=0;j<2;j++){need(offset+8+n<=oracle.size(),"oracle shape");U sse=0;for(unsigned k=0;k<8;k++)sse|=U(oracle[offset+k])<<(8*k);sse_checksum+=sse;offset+=8+n;}
+        fixture.add(i,n);
+    }
+    need(offset==oracle.size(),"complete actual descriptors");
+    World mixed;auto r=mixed.request(fixture.data,fixture.tasks);
+    auto t0=std::chrono::steady_clock::now();auto a=generate_plan(r);auto t1=std::chrono::steady_clock::now();
+    auto mc=verify(r,a);same(a,generate_plan(r));need(mc.gpu&&mc.cpu&&mc.transfer&&mc.commit==12,"mixed plan");
+    World cpu;cpu.p.gpu_admitted=false;cpu.p.admitted[Resource::device_bytes]=0;
+    auto cr=cpu.request(fixture.data,fixture.tasks);auto b=generate_plan(cr);auto cc=verify(cr,b);
+    need(cc.cpu==24&&!cc.gpu&&!cc.transfer&&cc.commit==12,"CPU only");
+    World tight;tight.p.admitted[Resource::device_bytes]=1;tight.stores[1].bytes=1;
+    auto tr=tight.request(fixture.data,fixture.tasks);auto tp=generate_plan(tr);auto tc=verify(tr,tp);
+    need(tc.cpu==24&&!tc.gpu&&!tc.transfer,"device capacity chooses legal CPU");
+    World slow;for(auto& link:slow.links)link.latency_ns=10000000;
+    auto sr=slow.request(fixture.data,fixture.tasks);auto sp=generate_plan(sr);auto sc=verify(sr,sp);
+    need(!sc.gpu&&!sc.transfer,"transfer cost changes placement");
+    auto budget=r;budget.limits.attempts=1;expect(budget,PlanStatus::budget_exhausted);
+    budget=r;budget.limits.descriptors=1;expect(budget,PlanStatus::budget_exhausted);
+    auto tiny=r;tiny.profile.admitted[Resource::host_bytes]=1;expect(tiny,PlanStatus::no_legal_plan);
+    // A minimal actual-sized producer with only GPU implementation.
+    Fixture one(1);one.add(0,4096);
+    auto& v=one.owned[0].variants;v.erase(v.begin());one.tasks[0].variants=v;
+    auto gpu_only=mixed.request(one.data,one.tasks);verify(gpu_only,generate_plan(gpu_only));
+    auto no_route=gpu_only;no_route.links={};expect(no_route,PlanStatus::no_legal_plan);
+    auto denied=gpu_only;denied.profile.gpu_admitted=false;expect(denied,PlanStatus::no_legal_plan);
+    v[0].capability.equivalence=999;expect(gpu_only,PlanStatus::no_legal_plan);
+    v[0].capability.equivalence=77;v[0].cost.kind=CostKind::unknown;expect(gpu_only,PlanStatus::no_legal_plan);
+    v[0].cost.kind=CostKind::conservative;
+    one.owned[0].dependencies={{2,DependencyKind::committed}};one.tasks[0].semantic.dependencies=one.owned[0].dependencies;
+    expect(gpu_only,PlanStatus::invalid);
+    one.owned[0].dependencies.clear();one.tasks[0].semantic.dependencies=one.owned[0].dependencies;
+    one.owned[0].accesses[0].data={1,9999,1};expect(gpu_only,PlanStatus::invalid);
+    // Check a multi-lane capability cannot fit a one-lane device even
+    // when global CPU authority includes more lanes.
+    Fixture lanes(1);lanes.add(0,1024);lanes.owned[0].variants.resize(1);
+    lanes.owned[0].variants[0].capability.resources[Resource::cpu_lanes]=2;
+    lanes.tasks[0].variants=lanes.owned[0].variants;
+    World local;local.p.admitted[Resource::cpu_lanes]=2;
+    expect(local.request(lanes.data,lanes.tasks),PlanStatus::no_legal_plan);
+    auto host=discover_host(1);
+    std::cout<<"{\"actual_groups\":12,\"actual_candidates\":24,\"oracle_bytes\":"<<oracle.size()<<",\"sse_checksum\":"<<sse_checksum
+      <<",\"semantic_tasks\":24,\"cpu_only_steps\":"<<b.steps.size()<<",\"mixed_steps\":"<<a.steps.size()
+      <<",\"mixed_cpu\":"<<mc.cpu<<",\"mixed_gpu\":"<<mc.gpu<<",\"explicit_transfers\":"<<mc.transfer<<",\"transfer_bytes\":"<<mc.bytes
+      <<",\"ordered_commits\":"<<mc.commit<<",\"cpu_modeled_ns\":"<<b.estimated_ns<<",\"mixed_modeled_ns\":"<<a.estimated_ns
+      <<",\"mixed_attempts\":"<<a.attempts<<",\"planning_wall_ns\":"<<std::chrono::duration_cast<std::chrono::nanoseconds>(t1-t0).count()
+      <<",\"actual_host_affinity_lanes\":"<<host.lanes.size()<<",\"cost_kind\":\"conservative_model_not_measured\",\"deterministic\":true,\"replay_checks\":true,\"capacity_and_negative_checks\":true}\n";
+    return 0;
+}catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}}
