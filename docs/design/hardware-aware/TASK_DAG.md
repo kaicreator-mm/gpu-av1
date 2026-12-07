@@ -54,10 +54,10 @@ flowchart TD
 | B01 | 测量合同与原生基线 | — | host_then_idle_v100 | pending |
 | B02 | 既有因果依赖与正确性契约 | — | host | completed |
 | N01 | 既有原生数据与 ABI 基础 | B02 | host | completed |
-| N02 | 原生 Codec Controller：真实 I 帧垂直闭环 | N01 | host | pending |
+| N02 | 原生 Codec Controller：真实 I 帧垂直闭环 | N01 | host | in_progress |
 | N03 | 原生 Codec Controller：完整 I/P 与 Session | N02 | host | pending |
-| S01 | 全局持续调度核心 | N01 | host | pending |
-| D01 | 统一数据句柄、驻留注册表与生命周期 | N01 | host | pending |
+| S01 | 全局持续调度核心 | N01 | host | in_progress |
+| D01 | 统一数据句柄、驻留注册表与生命周期 | N01 | host | in_progress |
 | E01 | 原生 CPU 多核执行提供者 | S01, D01 | host_then_idle_v100 | pending |
 | E02 | 原生 CUDA Event/DMA 执行提供者 | S01, D01 | host_then_idle_v100 | pending |
 | D02 | 物理设备驻留与选中结果消费 | D01, E02 | host_then_idle_v100 | pending |
@@ -205,3 +205,13 @@ N02 / S01 / D01 / B01 in parallel. Native vertical slice, global runtime and res
 Q01 architecture physical gate precedes measured A01 hotspot work. Q02 final integrated product. Proposed practical milestones: native1080p >=1 fps and >=80% actual cross-device traffic reduction, prospective B01 calibration and owner numerical confirmation; 30 fps long-term aspiration. No timing, completion or speed claim from design freeze.
 
 See DESIGN.md for ownership, execution, exactness, resource and measurement contracts. R3 experiments remain evidence, not active work.
+
+## HW-R4 Slice01 — native continuous admission, residency and key CDF
+
+**N02:** Slice01 native immutable key CDF selector:42 pinned profiles,720 context cases,1140 actual profile selections and3491 native coefficient costs consumed in real reference I-frame RD,37623 symbols, exact tile/recon/ledger. Native I-frame candidate generation/traversal and actual session still pending; reference consumption not native encoder acceptance.
+
+**S01:** Slice01 C++ Continuous persistent CPU workers, dynamic admission, bounded live ring and declared byte budget, computed/committed edges, ordered owner progress, backpressure/cancel/fault drain. Real fixed inverse/SSE24 tasks, peak4 live/2 running,20 backpressure,49344 bytes exact R3 independent reference. Slot scan/global ticket order and CPU-only; actual codec dynamic integration, backend completion and transfer dependency pending.
+
+**D01:** Slice01 native Residency owner registry: logical session/epoch/object/version, generation/registry-qualified handles, location budgets and duplicate checks, producer publish and reader leases/final retirement. Actual numeric driver registers49152 logical shared operand B, retires all. Actual allocation/device transfer/physical completion still external; existing fixture/arena copies remain, no physical memory/traffic claim.
+
+Release7/UBSan7; no new GPU run, no B01 threshold freeze, no completed node. Receipt `research/hw_r4/results/hw-r4-slice01.json`; methods M23/M24.

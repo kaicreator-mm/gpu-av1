@@ -361,3 +361,59 @@ payloads returned, no persistent frame-resident source/reference or
 selected reconstruction handles. Next prioritize compact score
 and selected reconstruction residency, native producer/control,
 physical overlap/task correlation and paired acceptance.
+
+## HW-R4 Slice01: native continuous admission, replica registry, key CDF
+
+The new C++ `Continuous` is a single codec-owner, persistent CPU
+worker runtime. Submit dynamically assigns monotonic tickets, with
+computed/committed dependencies on earlier tickets and declared live
+job byte/slot budgets. Capacity pressure returns false without moving
+the job; owner commits the next completed ticket and can immediately
+submit again. Drain is explicit, not an automatic per-window barrier.
+Compute and commit faults poison admission, wait for running callbacks
+before reporting failure; cancel poisons and drains active callbacks
+without further commits. No rollback of already started commit. Owner
+must keep operands/callback captures alive through successful drain
+or cancel/destruction; no callback reentrancy or concurrent owner use.
+This first implementation scans bounded slots and serializes commit
+in ticket order; it is not yet a global multi-provider scheduler,
+transfer dependency/event interface or physical memory accounting.
+
+`Residency` is an owner-thread registry of session/epoch/object/version
+and location, with registry/generation-qualified replica handles,
+separate host/pinned/device byte caps, allocation token identity,
+published producer event, bounded active readers and final retirement.
+It rejects foreign/stale handles, duplicate replicas/tokens, wrong
+budget, unpublished reads and retirement while readers exist.
+The backend still owns actual allocation, data pointers and proof
+of producer/consumer completion. Poison prevents further access;
+physical DMA quarantine, transfer accounting and actual replica
+creation/transfer scheduling remain to be integrated.
+
+The existing native runtime real-video driver now additionally
+runs continuous admission with two workers/four live jobs on the
+same 24 fixed AV1 inverse/SSE hypotheses as the independent R3
+reference. Backpressure20, peak running2, peak declared job bytes
+37088, registered logical shared operand bytes49152, all 24
+committed, registry empty. Exact49344B SHA256
+2b6f7371150cf302be7b79eb80daf6cee4fc16718d7680217184240ca48284a6.
+The driver still retains the original full fixture and duplicate
+operand vectors and allocates the original candidate arena.
+Registered bytes are not measured process memory or traffic
+savings; the declared job budget does not cover all allocations.
+No full native encode, physical core scaling or GPU overlap claim.
+
+For N02, `gav1_key_profile` chooses immutable Q208 key coefficient
+profiles from neighbor levels, DC signs and visible-row weights.
+42 compiled profiles, fixed pinned CDF asset, no Python runtime
+dependency for the selector or coefficient cost. Supported root
+Y64/Y32, UV32/UV16 and intra split Y32 only. The external Python
+reference test supplies actual neighborhood inputs, consumes native
+costs in real key-frame RD and independently compares every
+selected table and cost. 720 context cases,1140 actual selections,
+3491 actual native costs,37623 coefficient symbols, exact tile,
+reconstruction and ledger. The reference still controls candidate
+generation, partition and frame writing; this is not a native
+I-frame/session or dual-decoder qualification. Next N02 implement
+native intra candidate generation and causal I-frame controller
+using these primitives. Release7/7, UBSan7/7.

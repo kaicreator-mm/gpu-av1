@@ -109,12 +109,12 @@
       "B01"
     ],
     "parallel_host": [
-      "N02 real native key-frame vertical slice",
-      "S01 persistent dynamically admitted native ready graph",
-      "D01 native residency registry/handle ownership",
-      "B01 harness and prospective acceptance contract"
+      "N02 native intra numeric candidate generation and actual causal key-frame controller/session; reuse native CDF/cost/entropy",
+      "S01 integrate continuous runtime with actual native codec job production; provider completion and true transfer edges",
+      "D01 connect registry to actual host allocation/lease and transfer accounting",
+      "B01 prospective baseline and physical activity/task correlation contract"
     ],
-    "instruction": "Stop R3 Python local optimization queue. Reuse existing primitives; implement and run native actual codec and global runtime/registry concurrently. If V100 busy continue independent host code and tests; no physical claim from emulation."
+    "instruction": "Continue native controller, global runtime and residency; no Python hot-path optimization. Prioritize actual native I-frame over expanding generic scheduler. Host work first, physical qualification only with actual GPU provider and idle V100. B01 gates remain unfrozen."
   },
   "tasks": [
     {
@@ -171,13 +171,14 @@
       "environment": "host",
       "implementation": "Implement actual C++ session and fixed-strategy key-frame path, native normative CDF registry/contextual Rate/RD, candidate enumeration, intra causal reconstruction, partition/TX selection and frame/tile/OBU/packet assembly. Reuse qualified algorithms. Start 640x384 then native1080p. Python only external oracle.",
       "acceptance": "Native CLI/C ABI accepts real input and emits actual valid key frame, exact decisions/canonical ledger, IVF/pixels and fresh pinned dual decoders; unsupported profiles rejected. No Python in execution or precomputed output fixture.",
-      "status": "pending",
-      "host_acceptance": "pending",
+      "status": "in_progress",
+      "host_acceptance": "partial",
       "physical_acceptance": "not_required",
       "reuse": [
         "R3/P02 Slice05–07",
         "native/src/{coeff,rate,entropy,context,packet}.cpp"
-      ]
+      ],
+      "progress": "Slice01 native immutable key CDF selector:42 pinned profiles,720 context cases,1140 actual profile selections and3491 native coefficient costs consumed in real reference I-frame RD,37623 symbols, exact tile/recon/ledger. Native I-frame candidate generation/traversal and actual session still pending; reference consumption not native encoder acceptance."
     },
     {
       "id": "N03",
@@ -204,13 +205,14 @@
       "environment": "host",
       "implementation": "Evolve native Executor to persistent dynamic ready graph with actual task admission/producer and completion queue, separate computed/transfer/committed dependencies, bounded task/byte resources, backend submission and completion interface, ordered commit, cancellation/poison/drain. No generic framework; consume existing actual codec numerics and integrate N02/N03 as available.",
       "acceptance": "Native executable actual numeric producer/consumer across former windows with no artificial end barrier; exact outputs, reordering, dynamic backpressure, resource/fault tests and trace IDs. No hardware overlap claim from host model.",
-      "status": "pending",
-      "host_acceptance": "pending",
+      "status": "in_progress",
+      "host_acceptance": "partial",
       "physical_acceptance": "not_required",
       "reuse": [
         "R3/P03 Slice05–06,08–11",
         "native/src/{executor,runtime,score}.cpp"
-      ]
+      ],
+      "progress": "Slice01 C++ Continuous persistent CPU workers, dynamic admission, bounded live ring and declared byte budget, computed/committed edges, ordered owner progress, backpressure/cancel/fault drain. Real fixed inverse/SSE24 tasks, peak4 live/2 running,20 backpressure,49344 bytes exact R3 independent reference. Slot scan/global ticket order and CPU-only; actual codec dynamic integration, backend completion and transfer dependency pending."
     },
     {
       "id": "D01",
@@ -221,13 +223,14 @@
       "environment": "host",
       "implementation": "Native versioned DataId/BufferHandle registry, shape/range/device/replica and producer/consumer events, host/pinned/device arena budgets, explicit transfer tasks, selected reconstruction/loser retirement, memory accounting. Integrate S01 completion protocol.",
       "acceptance": "Native actual codec numeric and reference lifetime tests with independent host transport model, stale/early release/failure/aggregate cap checks and byte ledger. Mock not physical residency.",
-      "status": "pending",
-      "host_acceptance": "pending",
+      "status": "in_progress",
+      "host_acceptance": "partial",
       "physical_acceptance": "not_required",
       "reuse": [
         "R3/P01 CandidateArena/FramePair",
         "R3/P03 ticket/event contracts"
-      ]
+      ],
+      "progress": "Slice01 native Residency owner registry: logical session/epoch/object/version, generation/registry-qualified handles, location budgets and duplicate checks, producer publish and reader leases/final retirement. Actual numeric driver registers49152 logical shared operand B, retires all. Actual allocation/device transfer/physical completion still external; existing fixture/arena copies remain, no physical memory/traffic claim."
     },
     {
       "id": "E01",
@@ -377,5 +380,6 @@
       "physical_acceptance": "pending",
       "reuse": []
     }
-  ]
+  ],
+  "latest_receipt": "research/hw_r4/results/hw-r4-slice01.json"
 }

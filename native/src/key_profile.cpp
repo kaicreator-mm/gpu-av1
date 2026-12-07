@@ -1,0 +1,48 @@
+#include "gav1/key_profile.h"
+#include <algorithm>
+#include <array>
+#include <iterator>
+namespace {
+struct Row {uint16_t f,c,offset,count;};
+struct Record {uint16_t family,skip,sign;uint32_t row_offset,row_count,width_offset,width_count;};
+#include "key_profiles.inc"
+const auto& profiles(){
+    static const auto p=[]{
+        std::array<gav1_rate_profile,std::size(records)> out{};
+        for(size_t i=0;i<out.size();i++){
+            const auto& r=records[i];auto& z=out[i];
+            z.skip=r.skip;z.sign=r.sign;z.width_count=r.width_count;
+            std::copy_n(widths+r.width_offset,r.width_count,z.widths);
+            for(uint32_t j=0;j<r.row_count;j++){auto a=rows[r.row_offset+j];z.entry[a.f][a.c]={a.offset,a.count};}
+        }
+        return out;
+    }();
+    return p;
+}
+}
+extern "C" gav1_status gav1_key_profile(uint16_t tx,uint8_t p,uint8_t split,
+    const gav1_coeff_context* a,const gav1_coeff_context* l,size_t n,const uint8_t* weights,const gav1_rate_profile** out){
+    if(!a||!l||!out||p>2||split>1)return GAV1_INVALID;
+    int family=-1;
+    if(split){if(p==0&&tx==32&&n==1)family=4;}
+    else if(!p){if(tx==64&&n==2)family=0;else if(tx==32&&n==1)family=1;}
+    else{if(tx==32&&n==2)family=2;else if(tx==16&&n==1)family=3;}
+    if(family<0)return GAV1_UNSUPPORTED;
+    int top=0,left=0,sign=0;bool nz_a=false,nz_l=false;
+    for(size_t i=0;i<n;i++){
+        for(size_t side=0;side<2;side++){
+            auto v=side?l[i]:a[i];int w=weights?weights[side*n+i]:1;
+            if(v.cul_level>63||v.dc_category>2||w<1||w>16)return GAV1_INVALID;
+            sign+=w*((v.dc_category==2)-(v.dc_category==1));
+            if(side){left=std::max(left,int(v.cul_level));nz_l|=v.cul_level||v.dc_category;}
+            else{top=std::max(top,int(v.cul_level));nz_a|=v.cul_level||v.dc_category;}
+        }
+    }
+    sign=sign<0?1:sign>0?2:0;
+    int skip=0;
+    if(split)skip=!(top||left)?1:!(top&&left)?2+int(std::max(top,left)>3):std::max(top,left)<=3?4:std::min(top,left)<=3?5:6;
+    else if(p)skip=7+int(nz_a)+int(nz_l);
+    const auto& q=profiles();
+    for(size_t i=0;i<std::size(records);i++)if(records[i].family==family&&records[i].skip==skip&&records[i].sign==sign){*out=&q[i];return GAV1_OK;}
+    return GAV1_INVALID;
+}

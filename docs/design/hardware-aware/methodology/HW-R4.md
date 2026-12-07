@@ -19,3 +19,37 @@ and evidence links here; no duplicated abstract method entries.
   transfer. Use prospective thresholds and qualified physical evidence.
 - Report barriers, incomplete contracts, resource or measurement
   blockers and unqualified performance without promoting defaults.
+
+## M23 — Replace fixed execution windows with continuous bounded admission
+
+Evidence: Slice01 S01/D01. Keep the single codec owner responsible
+for contextual commit. Monotonic tickets and a bounded live ring
+permit new actual jobs after earlier commit while other jobs remain
+active. Separate computed and committed edges; check capacity before
+moving ownership. Explicit cancellation and failure drain protect
+borrowed data. A contract fixture makes an independent computation
+wait for an early owner commit, and the real native inverse/SSE
+driver consumes 24 tasks with four live slots and20 capacity
+backpressure events, exact archived independent bytes. Do not
+extrapolate this to GPU overlap, CPU scaling or whole codec speed.
+The initial bounded slot scan and globally ordered commit are
+deliberate partial implementation; actual codec dependency and
+provider completions must determine next refinements, not a new
+general-purpose scheduler.
+
+## M24 — Qualify identity and locality contracts against actual numeric consumers
+
+Evidence: Slice01 D01/N02. Registry identity plus generation prevents
+foreign/stale handle reuse; location and logical object identity
+deduplicate admitted replicas, producer publication and active
+reader leases protect final retirement. Connect to real numerical
+work before claiming resource/dataflow integration. The driver
+registers49152B of logical shared operands but retains old fixture
+vectors and arena; do not equate ledger budgets with actual physical
+memory or PCIe bytes. Bind backend completion and actual allocation
+in subsequent implementation. For codec control, generate immutable
+CDF assets once from pinned reference tables; select natively from
+actual neighboring contexts and visible weights. Verify all fields,
+then use the native cost in real candidate RD and compare the
+complete tile/reconstruction/ledger. A reference consumption test
+is a bridge to the native controller, not a native encoder session.

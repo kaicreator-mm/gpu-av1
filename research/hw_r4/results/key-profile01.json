@@ -1,0 +1,15 @@
+{
+  "actual_cost_checks": 3491,
+  "actual_profile_checks": 1140,
+  "actual_symbols": 37623,
+  "exact": true,
+  "input_sha256": "d3eb6f76bf24be4702d7ed376692f64810f679c11e981450483273ec84e185e9",
+  "ledger_sha256": "1da9da1789c8859687f39e99cc58833855ea0d17a96c19909a3460353895e165",
+  "library_sha256": "91cb48e62bda7c0e5fc0cd734966d2b17389a6a2e337b4a7101bbce1c42bc6f6",
+  "native_rate_consumed": 3491,
+  "profile_cases": 720,
+  "recon_sha256": "70af50a41557b71ebab4f41d40759090c5b789608e149e244437512a9db08505",
+  "schema": "hw-r4.n02.key-profile.v1",
+  "scope": "actual reference key-frame traversal consumes native immutable CDF selector and native coefficient cost; native controller/session not yet implemented, no timing or physical CUDA claim",
+  "tile_sha256": "3be284482c346a153ab5b30ae5d0e4799a4297516bbe0266f61d42cb43209b15"
+}
