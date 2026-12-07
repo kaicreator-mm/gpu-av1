@@ -46,7 +46,7 @@ struct Fixture{
         auto i=group*2;
         DataVersion source{1,4*group+1,1},pred{1,4*group+2,1},scores{1,4*group+3,1},selected{1,4*group+4,1};
         data.push_back({source,n,host});data.push_back({pred,n,host});
-        data.push_back({scores,2*(8+n),{}});data.push_back({selected,n,{}});
+        data.push_back({scores,2*(8+n),{},true});data.push_back({selected,n,{}});
         auto& a=owned[i];a.accesses={{source,0,n,false},{pred,0,n,false},{scores,0,2*(8+n),true}};
         a.variants={variant(1,11,1,DeviceKind::cpu,n*12,1),variant(1,12,2,DeviceKind::cuda,n*3)};
         tasks.push_back({{i+1,1,0,0,a.dependencies,a.accesses,n},77,a.variants,{}});
@@ -95,6 +95,9 @@ Counts verify(const PlanRequest& r,const ExecutionPlan& p){
         }else{
             ++counts.commit;need(t.semantic.commit_domain&&s.device==r.commit_device&&computed.contains(s.task)&&computed.at(s.task)<=s.start_ns&&!committed.contains(s.task),"commit after compute");
             need(s.end_ns-s.start_ns==t.commit_cost.ns,"commit cost");
+            for(auto a:t.semantic.accesses)
+                need(ready.contains({a.data,d.storage})&&ready.at({a.data,d.storage})<=s.start_ns,
+                    "commit data physically planned at host");
             if(last_commit.contains(t.semantic.commit_domain)){auto [seq,when]=last_commit.at(t.semantic.commit_domain);need(seq<t.semantic.sequence&&when<=s.start_ns,"ordered commit domain");}
             last_commit[t.semantic.commit_domain]={t.semantic.sequence,s.end_ns};committed[s.task]=s.end_ns;
         }
@@ -116,10 +119,35 @@ Counts verify(const PlanRequest& r,const ExecutionPlan& p){
         for(size_t k=0;k<active.v.size();k++)need(active.v[k]<=r.profile.admitted.v[k],"global capacity");
         for(auto [id,n]:lanes)need(n<=dev.at(id)->lanes,"local lanes");
     }
+    // Derive expected retirement sets from the emitted graph and the
+    // original semantic graph, independently of planner retirement code.
+    std::map<std::pair<DataVersion,Id>,std::set<size_t>> expected;
+    for(auto& [key,time]:ready){(void)time;if(data.at(key.first)->sealed_ephemeral)expected[key];}
+    for(size_t i=0;i<p.steps.size();i++){
+        auto& s=p.steps[i];auto& t=*tasks.at(s.task);
+        if(s.kind==StepKind::transfer){
+            for(Id loc:{s.from,s.to}){auto it=expected.find({s.version,loc});if(it!=expected.end())it->second.insert(i);}
+        }else{
+            for(auto a:t.semantic.accesses){
+                auto it=expected.find({a.data,dev.at(s.device)->storage});
+                if(it!=expected.end())it->second.insert(i);
+                if(s.kind==StepKind::commit||(!t.semantic.commit_domain&&s.kind==StepKind::compute))
+                    for(auto& [key,steps]:expected)if(key.first==a.data)steps.insert(i);
+            }
+        }
+    }
+    need(p.retirements.size()==expected.size(),"retirement count");
+    for(auto& retire:p.retirements){
+        auto it=expected.find({retire.version,retire.storage});
+        need(it!=expected.end()&&std::vector<size_t>(it->second.begin(),it->second.end())==retire.after,
+             "every actual completion/commit required before retirement");
+        expected.erase(it);
+    }
+    need(expected.empty(),"no missing retirement");
     return counts;
 }
 void same(const ExecutionPlan& a,const ExecutionPlan& b){
-    need(a.status==b.status&&a.estimated_ns==b.estimated_ns&&a.resident==b.resident&&a.attempts==b.attempts&&a.steps.size()==b.steps.size(),"deterministic summary");
+    need(a.status==b.status&&a.estimated_ns==b.estimated_ns&&a.resident==b.resident&&a.attempts==b.attempts&&a.steps.size()==b.steps.size()&&a.retirements==b.retirements,"deterministic summary");
     for(size_t i=0;i<a.steps.size();i++){auto& x=a.steps[i];auto& y=b.steps[i];
         need(x.kind==y.kind&&x.task==y.task&&x.device==y.device&&x.implementation==y.implementation&&x.start_ns==y.start_ns&&x.end_ns==y.end_ns&&x.charge==y.charge&&x.predecessors==y.predecessors&&x.version==y.version&&x.from==y.from&&x.to==y.to&&x.bytes==y.bytes,"deterministic step");
     }
@@ -175,12 +203,51 @@ int main(int argc,char** argv){try{
     lanes.tasks[0].variants=lanes.owned[0].variants;
     World local;local.p.admitted[Resource::cpu_lanes]=2;
     expect(local.request(lanes.data,lanes.tasks),PlanStatus::no_legal_plan);
+    // Force a GPU numeric output with a CPU commit in the same task.
+    // The host commit must depend on an explicit D2H of the output.
+    Fixture ordered(1);ordered.add(0,4096);
+    ordered.owned[0].variants.erase(ordered.owned[0].variants.begin());
+    ordered.tasks[0].variants=ordered.owned[0].variants;
+    ordered.tasks[0].semantic.commit_domain=8;ordered.tasks[0].semantic.sequence=1;
+    ordered.tasks[0].commit_cost={2000,CostKind::conservative};
+    auto order_request=mixed.request(ordered.data,ordered.tasks);
+    auto op=generate_plan(order_request);verify(order_request,op);
+    size_t d2h=SIZE_MAX,commit=SIZE_MAX;
+    for(size_t i=0;i<op.steps.size();++i){
+        auto& step=op.steps[i];
+        if(step.kind==StepKind::transfer&&step.version==ordered.data[2].version&&step.from==2&&step.to==1)d2h=i;
+        if(step.kind==StepKind::commit&&step.task==1)commit=i;
+    }
+    need(d2h<commit&&commit<op.steps.size()&&std::find(op.steps[commit].predecessors.begin(),op.steps[commit].predecessors.end(),d2h)!=op.steps[commit].predecessors.end(),"GPU result transfer precedes host commit");
+    auto no_return=order_request;no_return.links=std::span(mixed.links).first(1);expect(no_return,PlanStatus::no_legal_plan);
+    // An explicitly sealed version is releasable only after every
+    // consuming task and its commit. Reuse is NOT assumed by the planner.
+    Fixture fanout(2);fanout.add(0,1024);fanout.add(1,1024);
+    fanout.owned[3].accesses[0].data=fanout.data[2].version;
+    fanout.owned[3].dependencies.push_back({1,DependencyKind::published});
+    fanout.tasks[3].semantic.dependencies=fanout.owned[3].dependencies;
+    auto fan_request=mixed.request(fanout.data,fanout.tasks);
+    auto fan=generate_plan(fan_request);verify(fan_request,fan);
+    for(auto& retire:fan.retirements)if(retire.version==fanout.data[2].version){
+        for(Id id:{2,4})need(std::any_of(retire.after.begin(),retire.after.end(),[&](size_t i){return fan.steps[i].task==id&&fan.steps[i].kind==StepKind::commit;}),"fanout commit protection");
+    }
+    // A larger real-shaped frontier exercises calendar scaling without
+    // implying independent content samples or physical GPU performance.
+    Fixture large(48);for(size_t i=0;i<48;++i)large.add(i,i%3?1024:4096);
+    World big;big.stores[0].bytes=big.stores[1].bytes=8*1024*1024;
+    big.p.admitted[Resource::host_bytes]=big.p.admitted[Resource::device_bytes]=8*1024*1024;
+    auto big_req=big.request(large.data,large.tasks);
+    auto bt=std::chrono::steady_clock::now();auto big_plan=generate_plan(big_req);auto be=std::chrono::steady_clock::now();
+    auto bc=verify(big_req,big_plan);need(bc.cpu+bc.gpu==96,"large frontier");
     auto host=discover_host(1);
     std::cout<<"{\"actual_groups\":12,\"actual_candidates\":24,\"oracle_bytes\":"<<oracle.size()<<",\"sse_checksum\":"<<sse_checksum
       <<",\"semantic_tasks\":24,\"cpu_only_steps\":"<<b.steps.size()<<",\"mixed_steps\":"<<a.steps.size()
       <<",\"mixed_cpu\":"<<mc.cpu<<",\"mixed_gpu\":"<<mc.gpu<<",\"explicit_transfers\":"<<mc.transfer<<",\"transfer_bytes\":"<<mc.bytes
       <<",\"ordered_commits\":"<<mc.commit<<",\"cpu_modeled_ns\":"<<b.estimated_ns<<",\"mixed_modeled_ns\":"<<a.estimated_ns
       <<",\"mixed_attempts\":"<<a.attempts<<",\"planning_wall_ns\":"<<std::chrono::duration_cast<std::chrono::nanoseconds>(t1-t0).count()
+      <<",\"retirements\":"<<a.retirements.size()<<",\"gpu_commit_transfer\":true,\"fanout_retirement\":true"
+      <<",\"large_tasks\":96,\"large_steps\":"<<big_plan.steps.size()<<",\"large_attempts\":"<<big_plan.attempts
+      <<",\"large_planning_wall_ns\":"<<std::chrono::duration_cast<std::chrono::nanoseconds>(be-bt).count()
       <<",\"actual_host_affinity_lanes\":"<<host.lanes.size()<<",\"cost_kind\":\"conservative_model_not_measured\",\"deterministic\":true,\"replay_checks\":true,\"capacity_and_negative_checks\":true}\n";
     return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}}

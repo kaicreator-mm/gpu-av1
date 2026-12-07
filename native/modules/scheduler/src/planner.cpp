@@ -20,11 +20,35 @@ bool known_kind(CostKind k){return k==CostKind::measured||k==CostKind::conservat
 bool version_valid(DataVersion v){return v.session&&v.object&&v.version;}
 void dedup(std::vector<size_t>& x){std::sort(x.begin(),x.end());x.erase(std::unique(x.begin(),x.end()),x.end());}
 struct Replica {size_t step=none;};
+struct Usage {Credits credits{};std::map<Id,U> lanes;};
+struct Calendar {
+    // Piecewise constant active usage, half-open intervals. Maintain
+    // actual cumulative usage at change points, not signed byte deltas.
+    std::map<U,Usage> points{{0,{}}};
+    Credits peak{};
+    std::map<U,Usage>::iterator split(U time){
+        auto it=points.lower_bound(time);
+        if(it!=points.end()&&it->first==time)return it;
+        return points.emplace_hint(it,time,std::prev(it)->second);
+    }
+    void insert(U start,U end,const Credits& c,Id device,U lanes){
+        auto a=split(start),b=split(end);
+        for(;a!=b;++a){
+            auto& u=a->second;
+            for(size_t k=0;k<c.v.size();++k){
+                u.credits.v[k]=add(u.credits.v[k],c.v[k]);
+                peak.v[k]=std::max(peak.v[k],u.credits.v[k]);
+            }
+            u.lanes[device]=add(u.lanes[device],lanes);
+        }
+    }
+};
 struct State {
     std::vector<PlanStep> steps;
     std::map<std::pair<DataVersion,Id>,Replica> replicas;
     std::map<Id,U> storage_used;
     Credits resident{};
+    Calendar calendar;
 };
 struct Done {size_t computed,published,committed;};
 struct Context {
@@ -42,34 +66,40 @@ struct Context {
     bool allowed(const PlanDevice& d)const{
         return d.kind==DeviceKind::cpu||(r.profile.gpu_admitted&&(d.kind==DeviceKind::cuda||d.kind==DeviceKind::dma));
     }
-    bool peak_fits(const State& s,const Credits& extra,U start,U end,Id device)const{
-        // Check every change point in the requested half-open interval.
-        std::vector<U> times{start};
-        for(const auto& p:s.steps)if(p.start_ns>start&&p.start_ns<end)times.push_back(p.start_ns);
-        for(U time:times){
-            Credits used=s.resident;U lanes=0;
-            auto accum=[&](const Credits& x){
-                for(size_t k=0;k<used.v.size();++k){
-                    if(used.v[k]>r.profile.admitted.v[k]||x.v[k]>r.profile.admitted.v[k]-used.v[k])return false;
-                    used.v[k]+=x.v[k];
-                }
-                return true;
-            };
-            if(!accum(extra))return false;
-            for(const auto& p:s.steps)if(p.start_ns<=time&&time<p.end_ns){
-                if(!accum(p.charge))return false;
-                if(p.device==device){
-                    U n=dev.at(device)->kind==DeviceKind::cpu?p.charge[Resource::cpu_lanes]:1;
-                    if(n>dev.at(device)->lanes-lanes)return false;
-                    lanes+=n;
-                }
-            }
-            if(device){
-                U n=dev.at(device)->kind==DeviceKind::cpu?extra[Resource::cpu_lanes]:1;
-                if(!n||n>dev.at(device)->lanes-lanes)return false;
-            }
+    bool fits(const State& s,const Usage& usage,const Credits& extra,Id device)const{
+        for(size_t k=0;k<extra.v.size();++k){
+            U cap=r.profile.admitted.v[k];
+            if(s.resident.v[k]>cap||usage.credits.v[k]>cap-s.resident.v[k]||
+               extra.v[k]>cap-s.resident.v[k]-usage.credits.v[k])return false;
+        }
+        if(device){
+            auto& d=*dev.at(device);
+            U lanes=d.kind==DeviceKind::cpu?extra[Resource::cpu_lanes]:1;
+            auto it=usage.lanes.find(device);
+            U used=it==usage.lanes.end()?0:it->second;
+            if(!lanes||used>d.lanes||lanes>d.lanes-used)return false;
         }
         return true;
+    }
+    U earliest(const State& s,const Credits& c,Id device,U ready,U duration)const{
+        feasible(fits(s,Usage{},c,device),"step cannot fit empty calendar");
+        auto it=std::prev(s.calendar.points.upper_bound(ready));
+        U start=ready;
+        // A contiguous feasible run must cover the complete duration.
+        // Skip each blocked interval once instead of repeatedly scanning
+        // every prior task at every potential start.
+        for(;;){
+            auto next=std::next(it);
+            if(!fits(s,it->second,c,device)){
+                feasible(next!=s.calendar.points.end(),"no capacity interval");
+                start=next->first;
+            }else if(next==s.calendar.points.end()||
+                     (next->first>=start&&duration<=next->first-start)){
+                return start;
+            }
+            feasible(next!=s.calendar.points.end(),"no capacity interval");
+            it=next;
+        }
     }
     void resident_add(State& s,DataVersion v,Id where){
         const auto& b=*data.at(v);const auto& m=*store.at(where);
@@ -80,25 +110,22 @@ struct Context {
         if(m.location==Location::pinned)s.resident[Resource::pinned_bytes]=add(s.resident[Resource::pinned_bytes],b.bytes);
         s.storage_used[where]=current+b.bytes;
         // Static reservation covers the whole plan, including prior steps.
-        feasible(peak_fits(s,{},0,UINT64_MAX,0),"resident plus transient budget");
+        for(size_t k=0;k<s.resident.v.size();++k){
+            auto cap=r.profile.admitted.v[k];
+            feasible(s.resident.v[k]<=cap&&s.calendar.peak.v[k]<=cap-s.resident.v[k],
+                     "resident plus transient budget");
+        }
     }
     size_t append(State& s,PlanStep p,U duration){
         if(s.steps.size()>=r.limits.steps)throw Exhausted("step budget");
         feasible(duration&&p.charge.valid()&&allowed(*dev.at(p.device)),"invalid step capacity");
         dedup(p.predecessors);U t=0;
         for(auto i:p.predecessors){check(i<s.steps.size(),"step predecessor");t=std::max(t,s.steps[i].end_ns);}
-        // Earliest feasible time is the dependency ready time or an end
-        // of already scheduled work. Resource intervals are half-open.
-        std::vector<U> starts{t};
-        for(const auto& x:s.steps)if(x.end_ns>t)starts.push_back(x.end_ns);
-        std::sort(starts.begin(),starts.end());starts.erase(std::unique(starts.begin(),starts.end()),starts.end());
-        for(auto start:starts){
-            U end=add(start,duration);
-            if(peak_fits(s,p.charge,start,end,p.device)){
-                p.start_ns=start;p.end_ns=end;s.steps.push_back(std::move(p));return s.steps.size()-1;
-            }
-        }
-        throw Infeasible("step credits");
+        auto start=earliest(s,p.charge,p.device,t,duration);
+        auto end=add(start,duration);
+        auto lanes=dev.at(p.device)->kind==DeviceKind::cpu?p.charge[Resource::cpu_lanes]:1;
+        s.calendar.insert(start,end,p.charge,p.device,lanes);
+        p.start_ns=start;p.end_ns=end;s.steps.push_back(std::move(p));return s.steps.size()-1;
     }
     size_t ensure(State& s,DataVersion version,Id destination,Id task_id){
         auto it=s.replicas.find({version,destination});if(it!=s.replicas.end())return it->second.step;
@@ -213,6 +240,13 @@ struct Context {
                         // numeric publication. Normative commit is distinct.
                         Credits cost{};cost[Resource::cpu_lanes]=cost[Resource::task_slots]=cost[Resource::event_slots]=1;
                         PlanStep ordered{StepKind::commit,id,r.commit_device,0,0,0,cost,{compute}};
+                        // Normative commit runs on host and may inspect
+                        // the task's declared inputs and outputs. Do not
+                        // pretend GPU-produced bytes are host-visible.
+                        for(auto a:q.accesses){
+                            auto step=ensure(trial,a.data,dev.at(r.commit_device)->storage,id);
+                            if(step!=none)ordered.predecessors.push_back(step);
+                        }
                         if(prev_commit.contains(id))ordered.predecessors.push_back(done.at(prev_commit.at(id)).committed);
                         commit=append(trial,std::move(ordered),t.commit_cost.ns);
                     }
@@ -226,14 +260,39 @@ struct Context {
             s=std::move(*best);done.emplace(id,best_done);
         }
         U end=0;for(const auto& x:s.steps)end=std::max(end,x.end_ns);
-        return {PlanStatus::ok,"",std::move(s.steps),end,s.resident,attempts};
+        std::map<std::pair<DataVersion,Id>,std::vector<size_t>> uses;
+        for(size_t i=0;i<s.steps.size();++i){
+            const auto& x=s.steps[i];
+            if(x.kind==StepKind::transfer){
+                uses[{x.version,x.from}].push_back(i);
+                uses[{x.version,x.to}].push_back(i);
+            }else{
+                for(auto a:task.at(x.task)->semantic.accesses)
+                    uses[{a.data,dev.at(x.device)->storage}].push_back(i);
+            }
+        }
+        std::vector<ReplicaRetirement> retirements;
+        for(const auto& [key,replica]:s.replicas){
+            const auto& [v,loc]=key;
+            if(!data.at(v)->sealed_ephemeral)continue;
+            auto after=uses[key];
+            if(replica.step!=none)after.push_back(replica.step);
+            // Conservatively include semantic commit for every consumer
+            // or producer of the version, even on another storage.
+            for(const auto& [id,t]:task)
+                if(std::any_of(t->semantic.accesses.begin(),t->semantic.accesses.end(),
+                    [&](const DataAccess& a){return a.data==v;}))
+                    after.push_back(done.at(id).committed);
+            dedup(after);retirements.push_back({v,loc,std::move(after)});
+        }
+        return {PlanStatus::ok,"",std::move(s.steps),end,s.resident,attempts,std::move(retirements)};
     }
 };
 }
 ExecutionPlan generate_plan(const PlanRequest& r){
     Context c(r);try{return c.run();}
-    catch(const Invalid& e){return {PlanStatus::invalid,e.what(),{},0,{},c.attempts};}
-    catch(const Infeasible& e){return {PlanStatus::no_legal_plan,e.what(),{},0,{},c.attempts};}
-    catch(const Exhausted& e){return {PlanStatus::budget_exhausted,e.what(),{},0,{},c.attempts};}
+    catch(const Invalid& e){return {PlanStatus::invalid,e.what(),{},0,{},c.attempts,{}};}
+    catch(const Infeasible& e){return {PlanStatus::no_legal_plan,e.what(),{},0,{},c.attempts,{}};}
+    catch(const Exhausted& e){return {PlanStatus::budget_exhausted,e.what(),{},0,{},c.attempts,{}};}
 }
 }

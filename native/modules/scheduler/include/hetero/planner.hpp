@@ -17,7 +17,9 @@ struct PlanDevice {Id id;DeviceKind kind;Id storage;uint32_t lanes;};
 // Storage capacity covers persistent version replicas; transient
 // workspace is charged against the global admitted Credits.
 struct PlanStorage {Id id;Location location;uint64_t bytes;};
-struct PlanData {DataVersion version;uint64_t bytes;std::span<const Id> initial_locations;};
+// sealed_ephemeral is an explicit producer guarantee: no later frontier
+// needs this version. Default retains it for future consumers.
+struct PlanData {DataVersion version;uint64_t bytes;std::span<const Id> initial_locations;bool sealed_ephemeral{};};
 struct PlanLink {Id from,to,engine;uint64_t bytes_per_us,latency_ns;CostKind cost_kind;};
 struct PlanLimits {size_t tasks=128,variants_per_task=8,steps=1024,attempts=4096,descriptors=4096;};
 struct PlanRequest {
@@ -39,6 +41,13 @@ struct PlanStep {
     DataVersion version{};Id from{},to{};uint64_t bytes{};
 };
 enum class PlanStatus {ok,invalid,no_legal_plan,budget_exhausted};
+struct ReplicaRetirement {
+    DataVersion version;Id storage;
+    // Actual completion/commit proofs for all listed steps are required.
+    // Planned timestamps alone never authorize retirement.
+    std::vector<size_t> after;
+    bool operator==(const ReplicaRetirement&)const=default;
+};
 struct ExecutionPlan {
     PlanStatus status=PlanStatus::invalid;
     std::string reason;
@@ -46,9 +55,10 @@ struct ExecutionPlan {
     uint64_t estimated_ns{};
     Credits resident{};
     size_t attempts{};
+    std::vector<ReplicaRetirement> retirements;
 };
-// First bounded list scheduler. No eviction: all planned replicas count
-// against the envelope for the whole frontier. Later lifetime-aware
-// planning can relax this conservative bound, never silently exceed it.
+// Bounded list scheduler with incremental resource calendar. All replicas
+// remain charged for this frontier; sealed ephemeral retirement proofs
+// describe legal release, not speculative memory reuse.
 ExecutionPlan generate_plan(const PlanRequest&);
 }
