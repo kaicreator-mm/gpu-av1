@@ -1,0 +1,184 @@
+{
+  "artifacts": {
+    "docs/design/hardware-aware/TASK_DAG.json": "3e16ba9a9345ddc44a6b398e8449c42c9a80d0a2a034061fa9a76d80202bb02e",
+    "docs/design/hardware-aware/TASK_DAG.md": "0a9f5163b4f12756e7f64594cdfcbea2874534b9edc4483437954c1240a53d5e",
+    "docs/design/hardware-aware/methodology/HW-R4.md": "00496ac5b1efff7912e116e0995772420f45b3c3cd850c05010f2e6648ab3aad",
+    "native/CMakeLists.txt": "f5b9912e3551e13100aaafbaba31117eec37be5d0d9513adb00cf7b30d2903d4",
+    "native/README.md": "ff70c3298be54dbe11b11e4ae511c40246dce8c158660312604c1e4c15207f1d",
+    "native/include/gav1/data.h": "577635eadd16f72e062f65c8d610194a2e9f0d079d4665db025d6d8dbae4b749",
+    "native/include/gav1/encoder.h": "e12a153042d8603d9a04e8665e02b24ba7c96e8d3920537470af91e91d2d7a8c",
+    "native/include/gav1/key_encoder.hpp": "c067be00826f2532999bd12aad78062b86a2d71ae88c9bdee0d435981e3d9fee",
+    "native/src/key_assets.inc": "b25bf5037e9cf93c37040854f0136c32f5d737d48036ae26a68acc026c0e1dde",
+    "native/src/key_encoder.cpp": "9af4cd1fb5706dada3c256edbfe439647d0c8e91840794842f4bb0f6dafb8b75",
+    "native/src/key_session.cpp": "76fbed06fb073f05e28a415417a6dc8ce612098e1b563912f35ccf34165479ca",
+    "native/src/packet.cpp": "393b12c2a838ebe40e855c7ee1fbf0154ad0d60482e79029ac2f6a554a743b3e",
+    "native/tests/key_real.cpp": "898bbe135ea53d158664cbddca780366c4b7a2656e8f7e2df3d2d98087ed397f",
+    "native/tests/key_session_real.c": "98b04a7de2b0a19e76a0dcfd69401c2759172121cadc5a5a963fa5c2d6b00887",
+    "research/hw_r4/export_key_assets.py": "46be8b7334f2e25fbed6a9351db428d4593126ea7e5a4d1ccca5e1670f9d0130",
+    "research/hw_r4/results/key02-hd/SHA256SUMS": "3ad25ffd6258d8fbe74038688a5de0e91008eede4cf8d2f8edc0d416559af235",
+    "research/hw_r4/results/key02-hd/ledger.bin.gz": "a4ea096f51797c64d3fb95eb63163ccf7c71345bda972b2a02961829bf7eb8db",
+    "research/hw_r4/results/key02-hd/output.ivf": "61dbe9d8393840774929dc6ef93c9d5577e46097bf97c2c595f82da6332b1cdc",
+    "research/hw_r4/results/key02-hd/proposals.bin.gz": "189c77ae38a1329e347dc174d82405d3efed7d4aa1c5cc73844fe23c6805764f",
+    "research/hw_r4/results/key02-hd/report.json": "e8f57d3fda4fcd55245038deb662a23c4af6f26a5f815c89400578d9ee6f9632",
+    "research/hw_r4/results/key02-hd/session.packet": "bd1cfcb667b878f088158815a37df4213d0061d50aef7fe7b7babb220121106c",
+    "research/hw_r4/results/key02-small/SHA256SUMS": "d35431156398e33d2803414845e8cc6b4d87d96f3b05cbbc61f63a1f3368d3ca",
+    "research/hw_r4/results/key02-small/ledger.bin.gz": "8c17e59b4651ef64f9b750d4c7d1e5650b6ea848905c848f83d6b7efc5f75121",
+    "research/hw_r4/results/key02-small/output.ivf": "21e5ed38debfd9fa609ae554ac7ae6270fd4c83ba4bad4b3fb03f94f1e7b1adf",
+    "research/hw_r4/results/key02-small/proposals.bin.gz": "441a44e334d18c33b71702ed015a15885b75a6e92bb2a2b0433acf097feb7784",
+    "research/hw_r4/results/key02-small/report.json": "03e4689f98cb7860cca4d4cae47b87e776b35ea5c3a8bcea628f2800118869b5",
+    "research/hw_r4/results/key02-small/session.packet": "d9f78665ced181c9503fb7cb6502a0a4ce0918cb74f216010c0d05e03bbe8b79",
+    "research/hw_r4/test_dag.py": "65580251973189efda4dbde9ade4433b7ac7c1b70b58047d3243eefec28bd232",
+    "research/hw_r4/verify_key_real.py": "19d313c5cce8cc606149d694617b1b380f4b697d8d4bc20bdbaa67ab3ad46b22"
+  },
+  "base": "493d209359b6d85b26c976b6fe907cda0ad830d8",
+  "base_tree": "7c261b5b2b9b2ff9792654577fc87baeae1d8372",
+  "build_sha256": {
+    "key_real": "6248ef4ec6b5090b7806d3b11abf74920fc06043a0fc2a703bbf6431b0e0ae56",
+    "key_session_real": "a38cf6d7a9c68f9e8876c7dba0d9965dc8b8e1c77a3bf8246b42d013552fafda",
+    "libgav1_data": "f87031006685a4a8966982a387715a40499821cbf263fa43edc099a7dd9b2942",
+    "libgav1_encoder": "083bb2e1710a99ef7d87abd673e47a6bf94328828cfe49bb77a9a8af46047d60"
+  },
+  "jobs": {
+    "final_hd_and_release_sessions": "job_01M9800JP500QVKXR0S2VXKC1X",
+    "final_small": "job_01M97ZZ57R008MTT8MR5AZCN0Y",
+    "hd": "job_01M97ZNSEQ0077P4HX8WGQP3PW",
+    "implementation": "job_01M97ZHZ0P00Y0DBAA9X80Z8VA",
+    "initial": "job_01M97ZBCD4002HTNX1PX748Q34",
+    "initial_header_failure": "job_01M97ZJV2100SCBWBDD7MP9DSK",
+    "reference_hd": "job_01M97ZSMQ400QCW286J6YVM8KG",
+    "reference_small": "job_01M97ZQXQQ00XZEXYRBMJYCMVQ",
+    "session": "job_01M97ZVKKZ00M0WZMP52C7GZG1",
+    "small": "job_01M97ZM2C700YGSZAW36M643RE",
+    "ubsan_actual": "job_01M980133W00NBKP2C55XF33Q8"
+  },
+  "limits": [
+    "N02 scoped one key frame only, explicit gop1, fixed Q208/strategy1, 640x384 and 1920x1080. Native numeric library dynamically loaded from qualified local path and single admitted logical CPU; no P frames, multi-frame native session, GPU, CPU scaling, FFmpeg or mixed pipeline. Native controller serial; S01/D01 not yet integrated.",
+    "Normal C ABI excludes diagnostic ledger/proposals and visible recon copy; actual output equality established. CDF/quantization/basis/syntax tables generated offline from pinned reference and independent of source frames.",
+    "Initial sequence field-count rejection fixed one omitted bit; no output published before check. Final exact candidate identity/order, selected decision/trial cost, syntax/CDF/replay, packet/recon, dual decoder.",
+    "Single-run diagnostic timings have different observability overhead and concurrent build activity; not controlled speed acceptance, no new B01 gate or GPU run. Original algorithm library not rebuilt or UBSan-instrumented; only new native path instrumented."
+  ],
+  "reports": {
+    "hd": {
+      "algorithm_sha256": "3894789a975f48ff914d85ab224814a969fe97ee08d03e0e45373d7c7605cafe",
+      "canonical_bytes": 2689205,
+      "canonical_sha256": "08d8312769c3cf4e56e2dd80230c80894763428981f1b7097b14a44ee4965dfc",
+      "decoders": [
+        {
+          "name": "aomdec",
+          "recon_sha256": "780d24a5c87e1f710fab2d5e2e302b023cdc83a4ed53f856d117acfaf90b1a1f",
+          "sha256": "5244d38ac0611801c27ed972fffecfeb5fe1fde48636cc5df5035a10258c5e01"
+        },
+        {
+          "name": "dav1d",
+          "recon_sha256": "780d24a5c87e1f710fab2d5e2e302b023cdc83a4ed53f856d117acfaf90b1a1f",
+          "sha256": "f71f507db513c1e84ef78a287b6e6b08152cd03961a37e405b95ebe5eec08ce3"
+        }
+      ],
+      "dual_decoder_exact": true,
+      "exact": true,
+      "exe_sha256": "6248ef4ec6b5090b7806d3b11abf74920fc06043a0fc2a703bbf6431b0e0ae56",
+      "geometry": [
+        1920,
+        1080
+      ],
+      "ivf_sha256": "61dbe9d8393840774929dc6ef93c9d5577e46097bf97c2c595f82da6332b1cdc",
+      "native": {
+        "ac": 10022,
+        "candidates": 26644,
+        "packet_bytes": 9996,
+        "sb": 510,
+        "wall_ns": 1137777196
+      },
+      "proposal_bytes": 1492064,
+      "proposal_sha256": "bf1c25b0465bf36b1b018537d3698eaa745b4925e17062e202c4074c5e1d5c35",
+      "recon_sha256": "780d24a5c87e1f710fab2d5e2e302b023cdc83a4ed53f856d117acfaf90b1a1f",
+      "reference_calls": {
+        "dc": 9330,
+        "native_ac": 10022,
+        "native_batches": 5726,
+        "projections": 9330
+      },
+      "reference_wall_ns": 22729892432,
+      "schema": "hw-r4.n02.native-key.v1",
+      "scope": "one real native key-frame diagnostic, pinned existing scalar native numeric library, exact selected decisions/trial costs/syntax+CDF/arithmetic replay/full packet and recon, fresh dual decode; no P frame or mixed performance qualification",
+      "session_lifecycle_pass": true,
+      "session_packet_sha256": "bd1cfcb667b878f088158815a37df4213d0061d50aef7fe7b7babb220121106c",
+      "source_sha256": "8caf4b112208f28863e17dae313c6ecca854b3fe6c17e7860df9465620ce0c6f",
+      "syntax_symbols": 46761,
+      "tile_sha256": "d49cb3af4d5466d19b9c8e2a12ead2b7d69d8743b99561d7b142cd0005d12f0d",
+      "ubsan_actual_exact": true
+    },
+    "small": {
+      "algorithm_sha256": "3894789a975f48ff914d85ab224814a969fe97ee08d03e0e45373d7c7605cafe",
+      "canonical_bytes": 381712,
+      "canonical_sha256": "bb3eb8c5cc131e8ea0cbacc7eef213d580d0879a7bf5a0c2af70a9b8917a8b44",
+      "decoders": [
+        {
+          "name": "aomdec",
+          "recon_sha256": "70af50a41557b71ebab4f41d40759090c5b789608e149e244437512a9db08505",
+          "sha256": "5244d38ac0611801c27ed972fffecfeb5fe1fde48636cc5df5035a10258c5e01"
+        },
+        {
+          "name": "dav1d",
+          "recon_sha256": "70af50a41557b71ebab4f41d40759090c5b789608e149e244437512a9db08505",
+          "sha256": "f71f507db513c1e84ef78a287b6e6b08152cd03961a37e405b95ebe5eec08ce3"
+        }
+      ],
+      "dual_decoder_exact": true,
+      "exact": true,
+      "exe_sha256": "6248ef4ec6b5090b7806d3b11abf74920fc06043a0fc2a703bbf6431b0e0ae56",
+      "geometry": [
+        640,
+        384
+      ],
+      "ivf_sha256": "21e5ed38debfd9fa609ae554ac7ae6270fd4c83ba4bad4b3fb03f94f1e7b1adf",
+      "native": {
+        "ac": 1570,
+        "candidates": 3668,
+        "packet_bytes": 1586,
+        "sb": 60,
+        "wall_ns": 156159573
+      },
+      "proposal_bytes": 205408,
+      "proposal_sha256": "159033e1b6386af645bd8061ff9fc0fb29ba4ebdddd8c7b8a94968115f66ae69",
+      "recon_sha256": "70af50a41557b71ebab4f41d40759090c5b789608e149e244437512a9db08505",
+      "reference_calls": {
+        "dc": 1140,
+        "native_ac": 1570,
+        "native_batches": 918,
+        "projections": 1140
+      },
+      "reference_wall_ns": 3258354083,
+      "schema": "hw-r4.n02.native-key.v1",
+      "scope": "one real native key-frame diagnostic, pinned existing scalar native numeric library, exact selected decisions/trial costs/syntax+CDF/arithmetic replay/full packet and recon, fresh dual decode; no P frame or mixed performance qualification",
+      "session_lifecycle_pass": true,
+      "session_packet_sha256": "d9f78665ced181c9503fb7cb6502a0a4ce0918cb74f216010c0d05e03bbe8b79",
+      "source_sha256": "d3eb6f76bf24be4702d7ed376692f64810f679c11e981450483273ec84e185e9",
+      "syntax_symbols": 6720,
+      "tile_sha256": "3be284482c346a153ab5b30ae5d0e4799a4297516bbe0266f61d42cb43209b15",
+      "ubsan_actual_exact": true
+    }
+  },
+  "revision": "HW-R4",
+  "slice": 2,
+  "tasks": {
+    "B01": "pending",
+    "D01": "in_progress",
+    "N02": "completed_scoped",
+    "N03": "unblocked",
+    "S01": "in_progress"
+  },
+  "tests": {
+    "dag": 5,
+    "dual_decoder_runs": 4,
+    "final_release_native_frames": 2,
+    "final_release_session_frames": 2,
+    "proposal_identities": 30312,
+    "reference_frames": 2,
+    "release_ctest": 7,
+    "syntax_symbols": 53481,
+    "ubsan_ctest": 7,
+    "ubsan_native_frames": 2,
+    "ubsan_session_frames": 2
+  }
+}

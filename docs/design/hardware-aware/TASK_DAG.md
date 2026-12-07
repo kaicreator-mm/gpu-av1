@@ -54,7 +54,7 @@ flowchart TD
 | B01 | 测量合同与原生基线 | — | host_then_idle_v100 | pending |
 | B02 | 既有因果依赖与正确性契约 | — | host | completed |
 | N01 | 既有原生数据与 ABI 基础 | B02 | host | completed |
-| N02 | 原生 Codec Controller：真实 I 帧垂直闭环 | N01 | host | in_progress |
+| N02 | 原生 Codec Controller：真实 I 帧垂直闭环 | N01 | host | completed |
 | N03 | 原生 Codec Controller：完整 I/P 与 Session | N02 | host | pending |
 | S01 | 全局持续调度核心 | N01 | host | in_progress |
 | D01 | 统一数据句柄、驻留注册表与生命周期 | N01 | host | in_progress |
@@ -215,3 +215,9 @@ See DESIGN.md for ownership, execution, exactness, resource and measurement cont
 **D01:** Slice01 native Residency owner registry: logical session/epoch/object/version, generation/registry-qualified handles, location budgets and duplicate checks, producer publish and reader leases/final retirement. Actual numeric driver registers49152 logical shared operand B, retires all. Actual allocation/device transfer/physical completion still external; existing fixture/arena copies remain, no physical memory/traffic claim.
 
 Release7/UBSan7; no new GPU run, no B01 threshold freeze, no completed node. Receipt `research/hw_r4/results/hw-r4-slice01.json`; methods M23/M24.
+
+## HW-R4 Slice02 — actual native key-frame and key-only Session
+
+Slice01 native immutable key CDF selector:42 pinned profiles,720 context cases,1140 actual profile selections and3491 native coefficient costs consumed in real reference I-frame RD,37623 symbols, exact tile/recon/ledger. Native I-frame candidate generation/traversal and actual session still pending; reference consumption not native encoder acceptance. Slice02 actual native C++ single key frame at both640x384/native1080, complete proposal identity order3668/26644, selected trial costs and syntax/CDF/replay6720/46761 symbols, exact reference IVF/recon and fresh dual decode; HD key matches archived physical R3. Actual gop1 C ABI Session submit/receive/flush/destroy exact packets and poison/rejection/ownership tests; Release/UBSan actual encodes/session exact. Scoped N02 completed, no I/P, native multi-provider or throughput qualification.
+
+N03 unblocked; next N03/S01/D01/B01. No physical GPU run or frozen performance gate. Methods M25/M26 and receipt `research/hw_r4/results/hw-r4-slice02.json`.

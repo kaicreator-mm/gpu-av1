@@ -1,0 +1,47 @@
+{
+  "algorithm_sha256": "3894789a975f48ff914d85ab224814a969fe97ee08d03e0e45373d7c7605cafe",
+  "canonical_bytes": 381712,
+  "canonical_sha256": "bb3eb8c5cc131e8ea0cbacc7eef213d580d0879a7bf5a0c2af70a9b8917a8b44",
+  "decoders": [
+    {
+      "name": "aomdec",
+      "recon_sha256": "70af50a41557b71ebab4f41d40759090c5b789608e149e244437512a9db08505",
+      "sha256": "5244d38ac0611801c27ed972fffecfeb5fe1fde48636cc5df5035a10258c5e01"
+    },
+    {
+      "name": "dav1d",
+      "recon_sha256": "70af50a41557b71ebab4f41d40759090c5b789608e149e244437512a9db08505",
+      "sha256": "f71f507db513c1e84ef78a287b6e6b08152cd03961a37e405b95ebe5eec08ce3"
+    }
+  ],
+  "dual_decoder_exact": true,
+  "exact": true,
+  "exe_sha256": "6248ef4ec6b5090b7806d3b11abf74920fc06043a0fc2a703bbf6431b0e0ae56",
+  "geometry": [
+    640,
+    384
+  ],
+  "ivf_sha256": "21e5ed38debfd9fa609ae554ac7ae6270fd4c83ba4bad4b3fb03f94f1e7b1adf",
+  "native": {
+    "ac": 1570,
+    "candidates": 3668,
+    "packet_bytes": 1586,
+    "sb": 60,
+    "wall_ns": 156159573
+  },
+  "proposal_bytes": 205408,
+  "proposal_sha256": "159033e1b6386af645bd8061ff9fc0fb29ba4ebdddd8c7b8a94968115f66ae69",
+  "recon_sha256": "70af50a41557b71ebab4f41d40759090c5b789608e149e244437512a9db08505",
+  "reference_calls": {
+    "dc": 1140,
+    "native_ac": 1570,
+    "native_batches": 918,
+    "projections": 1140
+  },
+  "reference_wall_ns": 3258354083,
+  "schema": "hw-r4.n02.native-key.v1",
+  "scope": "one real native key-frame diagnostic, pinned existing scalar native numeric library, exact selected decisions/trial costs/syntax+CDF/arithmetic replay/full packet and recon, fresh dual decode; no P frame or mixed performance qualification",
+  "source_sha256": "d3eb6f76bf24be4702d7ed376692f64810f679c11e981450483273ec84e185e9",
+  "syntax_symbols": 6720,
+  "tile_sha256": "3be284482c346a153ab5b30ae5d0e4799a4297516bbe0266f61d42cb43209b15"
+}

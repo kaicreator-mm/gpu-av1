@@ -7,7 +7,7 @@ extern "C" gav1_status gav1_encoder_config_validate(const gav1_encoder_config *c
     if(!c||c->struct_size!=sizeof(*c))return GAV1_INVALID;
     bool small=c->width==640&&c->height==384,large=c->width==1920&&c->height==1080;
     if(!(small||large)||c->fps_num!=30||c->fps_den!=1||c->qindex!=208||c->strategy!=1||
-       c->gop<2||c->gop>(small?8u:4u))return GAV1_UNSUPPORTED;
+       c->gop<1||c->gop>(small?8u:4u))return GAV1_UNSUPPORTED;
     return GAV1_OK;
 }
 extern "C" gav1_status gav1_packet_create(const uint8_t *data,size_t size,int64_t pts,int64_t dts,uint32_t duration,uint32_t key,gav1_packet **out){

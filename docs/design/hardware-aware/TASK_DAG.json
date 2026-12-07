@@ -73,7 +73,7 @@
   ],
   "stage_gate": {
     "measurement": "pending",
-    "native_session": "pending",
+    "native_session": "key_only_scoped_pass",
     "global_runtime": "pending",
     "resident_providers": "pending",
     "mixed_continuous": "pending",
@@ -103,18 +103,18 @@
   "next_execution": {
     "stage": "native_architecture_first",
     "priority": [
-      "N02",
+      "N03",
       "S01",
       "D01",
       "B01"
     ],
     "parallel_host": [
-      "N02 native intra numeric candidate generation and actual causal key-frame controller/session; reuse native CDF/cost/entropy",
-      "S01 integrate continuous runtime with actual native codec job production; provider completion and true transfer edges",
-      "D01 connect registry to actual host allocation/lease and transfer accounting",
-      "B01 prospective baseline and physical activity/task correlation contract"
+      "N03 native P-frame controller, actual I/P closed GOP and reference publication/session",
+      "S01 actual native codec numeric jobs through continuous runtime with provider completions",
+      "D01 native codec frame/operand allocation and consumer lease integration, transfer accounting",
+      "B01 prospective representative workload baseline and measurement gates"
     ],
-    "instruction": "Continue native controller, global runtime and residency; no Python hot-path optimization. Prioritize actual native I-frame over expanding generic scheduler. Host work first, physical qualification only with actual GPU provider and idle V100. B01 gates remain unfrozen."
+    "instruction": "N02 native one-key vertical scope complete. Reuse real native controller as integration consumer. Implement native P-frame control and genuine multi-frame Session, integrate scheduler and residency with actual codec rather than reference adapters. No Python hot-path tuning; use host work while GPU busy, physical qualification only with actual GPU provider and idle V100. B01 gates remain unfrozen."
   },
   "tasks": [
     {
@@ -171,14 +171,14 @@
       "environment": "host",
       "implementation": "Implement actual C++ session and fixed-strategy key-frame path, native normative CDF registry/contextual Rate/RD, candidate enumeration, intra causal reconstruction, partition/TX selection and frame/tile/OBU/packet assembly. Reuse qualified algorithms. Start 640x384 then native1080p. Python only external oracle.",
       "acceptance": "Native CLI/C ABI accepts real input and emits actual valid key frame, exact decisions/canonical ledger, IVF/pixels and fresh pinned dual decoders; unsupported profiles rejected. No Python in execution or precomputed output fixture.",
-      "status": "in_progress",
-      "host_acceptance": "partial",
+      "status": "completed",
+      "host_acceptance": "pass",
       "physical_acceptance": "not_required",
       "reuse": [
         "R3/P02 Slice05–07",
         "native/src/{coeff,rate,entropy,context,packet}.cpp"
       ],
-      "progress": "Slice01 native immutable key CDF selector:42 pinned profiles,720 context cases,1140 actual profile selections and3491 native coefficient costs consumed in real reference I-frame RD,37623 symbols, exact tile/recon/ledger. Native I-frame candidate generation/traversal and actual session still pending; reference consumption not native encoder acceptance."
+      "progress": "Slice01 native immutable key CDF selector:42 pinned profiles,720 context cases,1140 actual profile selections and3491 native coefficient costs consumed in real reference I-frame RD,37623 symbols, exact tile/recon/ledger. Native I-frame candidate generation/traversal and actual session still pending; reference consumption not native encoder acceptance. Slice02 actual native C++ single key frame at both640x384/native1080, complete proposal identity order3668/26644, selected trial costs and syntax/CDF/replay6720/46761 symbols, exact reference IVF/recon and fresh dual decode; HD key matches archived physical R3. Actual gop1 C ABI Session submit/receive/flush/destroy exact packets and poison/rejection/ownership tests; Release/UBSan actual encodes/session exact. Scoped N02 completed, no I/P, native multi-provider or throughput qualification."
     },
     {
       "id": "N03",
@@ -381,5 +381,5 @@
       "reuse": []
     }
   ],
-  "latest_receipt": "research/hw_r4/results/hw-r4-slice01.json"
+  "latest_receipt": "research/hw_r4/results/hw-r4-slice02.json"
 }

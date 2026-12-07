@@ -53,3 +53,37 @@ actual neighboring contexts and visible weights. Verify all fields,
 then use the native cost in real candidate RD and compare the
 complete tile/reconstruction/ledger. A reference consumption test
 is a bridge to the native controller, not a native encoder session.
+
+## M25 — Deliver a real native vertical codec slice before expanding providers
+
+Evidence: Slice02. Port the actual causal codec control, not a
+binding around the Python controller. Reuse qualified numerics and
+native cost/entropy; regenerate only video-independent pinned
+quantization/basis/CDF assets, not selected outputs. Implement
+trial-local state, deterministic tie order and commit the selected
+reconstruction. Validate native candidate identities (including
+unselected and zero alternatives), trial costs, selected decisions,
+complete symbol/CDF and arithmetic replay, packet/recon and fresh
+dual decoding. A first failed sequence field-count self-check
+caught an omitted one-bit field before any output; retain the
+check and fix the normative field list. The native key path
+produced actual 640x384 and 1080p output exact to the external
+reference, plus the archived physical key. Use the working
+native slice as the integration consumer for runtime and
+residency. Single-frame Session is explicitly scoped, not a
+substitute for I/P or a product-performance claim.
+
+## M26 — Keep verification observability separate from normal execution
+
+Evidence: Slice02. An optional diagnostic ledger records every
+proposal and all selected decisions, CDF and entropy state;
+ordinary C ABI submit omits full diagnostic serialization and
+extra visible recon copy. Both paths yield exactly the same
+packet. Compare complete diagnostics with an independent oracle
+before claiming parity. Native single-frame control reduced the
+observed wall time by a large factor versus the Python reference,
+but runs are not repeated controlled measurement and reference
+diagnostic overhead differs. Do not reinterpret this observation
+as a mixed-pipeline throughput gate or 30fps proof. Verify
+publication/packet ownership, unsupported multi-frame profiles and
+poisoning separately; only promote the actual admitted scope.

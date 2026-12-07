@@ -417,3 +417,56 @@ generation, partition and frame writing; this is not a native
 I-frame/session or dual-decoder qualification. Next N02 implement
 native intra candidate generation and causal I-frame controller
 using these primitives. Release7/7, UBSan7/7.
+
+## HW-R4 Slice02: actual native key encoder and C ABI session
+
+`gav1_key` encodes real one-frame 640x384 or 1920x1080 Q208
+8-bit YUV420 DC intra, with normative partition 64/32,
+uniform intra TX depth (Y64 or four causally predicted Y32),
+chroma32/16, exact anchor/short/full/zero candidate strategy,
+contextual rate/RD and deterministic tie order, trial-local
+reconstruction and ordered SB commits. The native code owns
+all frame control, no Python runtime, no precomputed frame output.
+Reuse existing qualified scalar native intra_anchor and
+inverse_native_on_cpu from the pinned local native algorithm .so;
+the fixed Q208 quantization/basis and syntax tables are generated
+offline from pinned reference sources, independent of video.
+The backend currently loads that native library explicitly and
+requires a single admitted logical CPU affinity (test CPU0);
+future product builds should integrate the backend directly.
+The actual CPU numerical path preserves inverse failure identity,
+range checks, and exact coefficient/profile arithmetic.
+The native code emits sequence, key header, tile OBU and packet,
+and the diagnostic CLI emits actual IVF/reconstruction/selected
+canonical ledger and candidate admission identities. Actual full
+key-frame outputs pass independent scalar reference byte equality,
+including trial costs, selected leaves/coeffs, every syntax/CDF
+and arithmetic state, all candidate proposal identities in order,
+and fresh pinned aomdec/dav1d decoding. Native1080p first packet
+and visible recon also equal archived physical R3 Slice11 key.
+
+The separate `libgav1_encoder.so` C ABI currently exposes
+`gav1_key_session_*`: explicit gop=1, one key frame per session,
+Q208 strategy1 and two geometries, synchronous submit, owned
+packet transfer, flush/EOF, fail-closed errors. General GOP
+configuration validation now permits gop1; this scoped session
+rejects all I/P gop>=2. The C client verifies real packets,
+invalid length, duplicate submit, no packet before submit,
+ownership survives session destruction, flush/empty and failed
+backend poison/no packet. No fabricated output or silent fallback.
+Ordinary session disables complete diagnostic candidate/ledger
+serialization and diagnostic visible-recon copy. It still uses
+syntax rows and full internal reconstructed frame. Not yet a
+persistent multi-frame Session, globally scheduled numeric tasks,
+actual resident registry integration, CPU scaling, GPU or FFmpeg.
+
+Final release diagnostic: small60 SB/3668 proposals/1570 AC/
+6720 emitted symbols, native156ms vs reference3.258s; HD510 SB/
+26644 proposals/10022 AC/46761 emitted symbols, native1.138s vs
+reference22.730s. Same exact candidate order, full output/ledger,
+C ABI actual packet at both resolutions. Single observations
+with different diagnostic overhead and concurrent build activity,
+not controlled throughput or product acceptance. UBSan actual
+key/Session at both geometries also exact, plus CTest7/7 each.
+N02 scoped complete; N03 native I/P/GOP/reference/session and
+S01/D01 actual native integration next. B01 gates pending.

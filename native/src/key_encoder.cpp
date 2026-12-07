@@ -1,0 +1,232 @@
+#include "gav1/key_encoder.hpp"
+#include "gav1/key_profile.h"
+#include "gav1/entropy.h"
+#include "gav1/core.hpp"
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstring>
+#include <dlfcn.h>
+#include <map>
+#include <sched.h>
+#include <stdexcept>
+#include <tuple>
+#include <limits>
+namespace gav1 {
+namespace {
+void need(bool b,const char* m){if(!b)throw std::runtime_error(m);}
+#include "key_assets.inc"
+constexpr int scan32[16]={0,1,32,64,33,2,3,34,65,96,128,97,66,35,4,5};
+using Bytes=std::vector<uint8_t>;
+using Cdf=std::vector<uint16_t>;
+using Ctx=gav1_coeff_context;
+struct Row {int field,x,y,p,ctx,s,ordinal=-1,pos=-1,level=-1;Cdf cdf;};
+using Rows=std::vector<Row>;
+void append(Rows& a,const Rows& b){a.insert(a.end(),b.begin(),b.end());}
+void put(Bytes& b,uint64_t v,unsigned n){for(unsigned i=0;i<n;i++)b.push_back((v>>(8*i))&255);}
+void f64(Bytes& b,double d){uint64_t x;std::memcpy(&x,&d,8);put(b,x,8);}
+struct Sum {double hi{},lo{};void add(double x){double t=hi+x;if(std::abs(hi)>=std::abs(x))lo+=(hi-t)+x;else lo+=(x-t)+hi;hi=t;}double value()const{return lo!=0&&std::isfinite(lo)?hi+lo:hi;}};
+double rate(const Rows& r){std::vector<uint16_t>w;w.reserve(r.size());for(auto& x:r)w.push_back(x.cdf[x.s]-(x.s?x.cdf[x.s-1]:0));double v=0;need(gav1_rate_sum(w.data(),w.size(),&v)==GAV1_OK,"rate");return v;}
+template<size_t N>void sym(Rows& r,int f,int x,int y,int c,int v,const uint16_t(&cdf)[N]){need(v>=0&&size_t(v)<N,"symbol");r.push_back({f,x,y,-1,c,v,-1,-1,-1,Cdf(cdf,cdf+N)});}
+void partition(Rows& r,int x,int y,int n,int c,int v){
+#define P(N,C) if(n==N&&c==C){sym(r,12,x,y,c,v,partition##N##_##C);return;}
+P(64,0)P(64,1)P(64,2)P(64,3)P(32,0)P(32,1)P(32,2)P(32,3)
+#undef P
+throw std::logic_error("partition context");
+}
+void depth(Rows&r,int x,int y,int n,int c,int v){
+#define D(N,C) if(n==N&&c==C){sym(r,16,x,y,c,v,depth##N##_##C);return;}
+D(64,0)D(64,1)D(64,2)D(32,0)D(32,1)D(32,2)
+#undef D
+throw std::logic_error("depth context");
+}
+struct Cell {int size{},skip{},tx{};std::array<Ctx,3> c{};};
+struct Candidate {Bytes recon;Rows rows;std::vector<int> key;Ctx ctx{};std::array<Ctx,4> sub{};bool split{},nonzero{};uint64_t sse{},sse_dc{};double bits{};int dc{};};
+auto score(const Candidate& c){return std::tuple(c.sse+lambda_rd*c.bits,c.bits,c.sse,c.key);}
+using Anchor=int(*)(int,const unsigned char*,int,const int*,const int*,const int64_t*,int*,int64_t*,unsigned char*,int*);
+using Inverse=int(*)(const int*,int*,unsigned,int);
+struct Alg {
+    void* lib{};Anchor anchor{};Inverse inverse{};int cpu{};
+    explicit Alg(const char* path){
+        lib=dlopen(path,RTLD_NOW|RTLD_LOCAL);need(lib,"algorithm library");
+        try{anchor=reinterpret_cast<Anchor>(dlsym(lib,"intra_anchor"));inverse=reinterpret_cast<Inverse>(dlsym(lib,"inverse_native_on_cpu"));need(anchor&&inverse,"algorithm exports");
+            cpu_set_t a;CPU_ZERO(&a);need(sched_getaffinity(0,sizeof a,&a)==0&&CPU_COUNT(&a)==1,"single admitted CPU affinity");cpu=sched_getcpu();need(cpu>=0&&CPU_ISSET(cpu,&a),"CPU");
+        }catch(...){dlclose(lib);throw;}
+    }
+    ~Alg(){dlclose(lib);}
+    Alg(const Alg&)=delete;
+};
+struct Tables {const int* levels;const int* basis;const int64_t* norm;};
+Tables tables(int n){if(n==16)return {levels16,basis16,norm16};if(n==32)return {levels32,basis32,norm32};need(n==64,"TX size");return {levels64,basis64,norm64};}
+uint64_t error(const Bytes& a,const Bytes& b){need(a.size()==b.size(),"SSE shape");uint64_t v=0;for(size_t i=0;i<a.size();i++){int d=int(a[i])-b[i];v+=d*d;}return v;}
+void coeff_rows(Candidate& c,const std::array<int,16>& q,int n,int p,int x,int y,const gav1_rate_profile* profile){
+    gav1_sparse_coeff v{};v.tx_size=n;
+    for(int i=0;i<16;i++){v.scan[i]=q[i];if(q[i])v.eob=i+1;}
+    c.nonzero=v.eob!=0;
+    std::array<gav1_coeff_row,GAV1_COEFF_ROWS_MAX> plan{};size_t count=0;
+    need(gav1_coeff_plan(&v,profile->skip,profile->sign,0,plan.data(),plan.size(),&count,&c.ctx.cul_level,&c.ctx.dc_category)==GAV1_OK,"coeff plan");
+    for(size_t i=0;i<count;i++){
+        auto a=plan[i];auto e=profile->entry[a.field][a.context];need(e.count>=2&&a.symbol>=0&&a.symbol<e.count,"CDF entry");
+        Cdf cdf;uint32_t sum=0;for(unsigned j=0;j<e.count;j++){sum+=profile->widths[e.offset+j];cdf.push_back(sum);}need(sum==32768,"CDF total");
+        c.rows.push_back({a.field,x,y,p,a.context,a.symbol,a.ordinal,a.position,a.level,std::move(cdf)});
+    }
+    gav1_coeff_cost_result cost{};need(gav1_coeff_cost(&v,profile,&cost)==GAV1_OK&&cost.symbols==count&&cost.cul==c.ctx.cul_level&&cost.dc==c.ctx.dc_category,"coeff cost");
+    c.bits=cost.bits;
+    std::array<int,16> order{};for(int i=0;i<16;i++)order[i]=i;
+    std::sort(order.begin(),order.end(),[](int a,int b){return scan32[a]<scan32[b];});
+    for(int i:order)c.key.push_back(q[i]);
+}
+struct Frame {
+    int w,h,vh;bool diagnostic;Alg& alg;gav1_frame_view src{};std::array<Bytes,3> out;std::vector<Cell> cells;Rows rows;KeyOutput result;
+    Frame(gav1_frame_view v,Alg& a,bool diag):w(v.padded_width),h(v.padded_height),vh(v.visible_height),diagnostic(diag),alg(a),src(v),cells(w/32*(h/32)){for(int p=0;p<3;p++)out[p].resize(v.bytes[p]);}
+    Cell get(int x,int y)const{if(x<0||y<0||x>=w/32||y>=h/32)return {};return cells[y*(w/32)+x];}
+    Bytes crop(int p,int x,int y,int n)const{Bytes b; b.reserve(n*n);for(int j=0;j<n;j++){auto z=src.plane[p]+(y+j)*src.stride[p]+x;b.insert(b.end(),z,z+n);}return b;}
+    std::vector<Candidate> candidates(const Bytes&s,int pred,int n,int p,int x,int y,const gav1_rate_profile* profile){
+        auto t=tables(n);Candidate base;base.recon.resize(n*n);int q;int64_t err;std::array<int,16> full{},anchor{},shortq{},zero{};
+        need(alg.anchor(n,s.data(),pred,t.levels,t.basis,t.norm,&q,&err,base.recon.data(),full.data()+1)==0&&err>=0,"intra anchor");
+        full[0]=anchor[0]=q;std::copy_n(full.begin(),5,shortq.begin());base.dc=q;base.sse=base.sse_dc=err;need(error(s,base.recon)==base.sse,"anchor SSE");
+        auto log=[&](const std::array<int,16>& v,int role){
+            if(diagnostic){auto& b=result.proposals;for(int a:{x,y,n,p,pred,role})put(b,a,4);for(int q0:v)put(b,q0,2);}
+        };
+        log(anchor,0);
+        coeff_rows(base,anchor,n,p,x,y,profile);std::vector<Candidate> cs;cs.push_back(std::move(base));++result.candidates;
+        std::array<int,16> previous=anchor;
+        for(auto& v:{shortq,full}){
+            if(v==anchor||v==previous)continue;
+            previous=v;log(v,1);++result.candidates;Candidate c;c.dc=q;c.sse_dc=err;c.recon.resize(n*n);
+            bool ac=std::any_of(v.begin()+1,v.end(),[](int a){return a!=0;});
+            if(!ac)std::fill(c.recon.begin(),c.recon.end(),std::clamp(pred+t.levels[v[0]+1023],0,255));
+            else{
+                ++result.ac;std::array<int,5123> in{};std::array<int,9218> o{};in[0]=n;in[1]=208;
+                int stride=std::min(n,32);for(int i=0;i<16;i++)in[3+scan32[i]/32*stride+scan32[i]%32]=v[i];
+                std::fill_n(in.begin()+1027,n*n,pred);need(alg.inverse(in.data(),o.data(),1,alg.cpu)==0&&o[0]==0&&o[1]>=0,"inverse ABI");
+                if(o[1]){int axis=(o[1]-1)/(64*4096),z=(o[1]-1)%(64*4096),vec=z/4096,stage=(z%4096-1)/128;need(z%4096>0&&axis<2&&vec<n&&stage>=2&&stage<=31,"inverse arithmetic failure identity");continue;}
+                for(int k=0;k<stride*stride;k++)need(o[2+k]>=-32768&&o[2+k]<=32767,"dequant range");
+                for(int k=0;k<n*n;k++){int a=o[5122+k];need(a>=0&&a<=255&&o[1026+k]>=-16384&&o[1026+k]<=16383,"inverse range");c.recon[k]=a;}
+            }
+            c.sse=error(s,c.recon);if(c.sse>uint64_t(err))continue;coeff_rows(c,v,n,p,x,y,profile);cs.push_back(std::move(c));
+        }
+        if(std::none_of(cs.begin(),cs.end(),[](auto& c){return !c.nonzero;})){
+            log(zero,2);Candidate c;c.dc=q;c.sse_dc=err;c.recon.assign(n*n,pred);c.sse=error(s,c.recon);coeff_rows(c,zero,n,p,x,y,profile);cs.push_back(std::move(c));++result.candidates;
+        }
+        return cs;
+    }
+};
+struct Trial {
+    Frame& f;int bx,by;std::array<Cell,4> local{};std::array<Bytes,3> planes;Rows rows;uint64_t sse{};Bytes decisions;
+    Trial(Frame& frame,int x,int y):f(frame),bx(x),by(y){for(int p=0;p<3;p++)planes[p].resize(p?1024:4096);}
+    Cell cell(int x,int y)const{
+        if(x>=2*bx&&x<2*bx+2&&y>=2*by&&y<2*by+2){auto c=local[(y-2*by)*2+x-2*bx];if(c.size)return c;}
+        return f.get(x,y);
+    }
+    uint8_t edge(int p,int x,int y)const{
+        int n=p?32:64,ox=bx*n,oy=by*n;
+        if(x>=ox&&x<ox+n&&y>=oy&&y<oy+n){need(cell(x/(p?16:32),y/(p?16:32)).size,"uncommitted edge");return planes[p][(y-oy)*n+x-ox];}
+        return f.out[p][y*(p?f.w/2:f.w)+x];
+    }
+    int pred(int p,int x,int y,int n)const{
+        int total=0,count=0,vh=f.vh/(p?2:1);
+        if(y)for(int i=0;i<n;i++){total+=edge(p,x+i,y-1);++count;}
+        if(x)for(int i=0;i<n;i++){total+=edge(p,x-1,std::min(y+i,vh-1));++count;}
+        return count?(total+count/2)/count:128;
+    }
+    const gav1_rate_profile* profile(int p,int x,int y,int size,const std::map<std::pair<int,int>,Ctx>* sub=nullptr){
+        int k=size/32,step=p?16:32,vh=f.vh/(p?2:1);
+        std::array<Ctx,2>a{},l{};uint8_t weights[4]{};
+        auto get=[&](int u,int v){if(sub){auto it=sub->find({u,v});if(it!=sub->end())return it->second;}return cell(u,v).c[p];};
+        for(int i=0;i<k;i++){a[i]=get(x+i,y-1);l[i]=get(x-1,y+i);weights[i]=step/4;weights[k+i]=std::min(step,vh-(y+i)*step)/4;}
+        const gav1_rate_profile* z=nullptr;need(gav1_key_profile(p?size/2:size,p,sub!=nullptr,a.data(),l.data(),k,weights,&z)==GAV1_OK,"key profile");return z;
+    }
+    void part(int x,int y,int n,int s){auto a=cell(x,y-1),l=cell(x-1,y);int c=int(a.size&&a.size<n)+2*int(l.size&&l.size<n);partition(rows,x,y,n,c,s);}
+    Candidate split_luma(int x,int y){
+        Candidate r;r.recon.resize(4096);r.split=true;std::array<Candidate,4> parts;std::map<std::pair<int,int>,Ctx> local_ctx;Sum bits;
+        for(int j=0;j<2;j++)for(int i=0;i<2;i++){
+            int a=x+i,b=y+j,px=a*32,py=b*32,last=std::min(31,f.vh-py-1),sum=0,num=0;
+            if(py)for(int k=0;k<32;k++){sum+=j?parts[i].recon[31*32+k]:edge(0,px+k,py-1);++num;}
+            if(px)for(int k=0;k<32;k++){sum+=i?parts[j*2].recon[std::min(k,last)*32+31]:edge(0,px-1,py+std::min(k,last));++num;}
+            int p=num?(sum+num/2)/num:128;
+            auto cs=f.candidates(f.crop(0,px,py,32),p,32,0,a,b,profile(0,a,b,32,&local_ctx));
+            auto it=std::min_element(cs.begin(),cs.end(),[](auto& u,auto& v){return score(u)<score(v);});auto& c=parts[j*2+i];c=std::move(*it);
+            local_ctx[{a,b}]=c.ctx;r.sub[j*2+i]=c.ctx;r.nonzero|=c.nonzero;r.sse+=c.sse;r.sse_dc+=c.sse_dc;bits.add(c.bits);append(r.rows,c.rows);r.key.insert(r.key.end(),c.key.begin(),c.key.end());
+            for(int z=0;z<32;z++)std::copy_n(c.recon.begin()+32*z,32,r.recon.begin()+(j*32+z)*64+i*32);
+        }
+        r.bits=bits.value();return r;
+    }
+    Rows header(int x,int y,int n,int sc,bool skip,bool split){
+        Rows r;if(sc==0)sym(r,13,x,y,sc,skip,skip0);else if(sc==1)sym(r,13,x,y,sc,skip,skip1);else sym(r,13,x,y,sc,skip,skip2);
+        sym(r,14,x,y,0,0,ymode);if(n==64)sym(r,15,x,y,0,0,uv64);else sym(r,15,x,y,0,0,uv32);
+        int dc=int(cell(x,y-1).tx>=n)+int(cell(x-1,y).tx>=n);depth(r,x,y,n,dc,split);return r;
+    }
+    void leaf(int x,int y,int n){
+        int k=n/32;int sc=cell(x,y-1).skip+cell(x-1,y).skip;std::array<std::vector<Candidate>,3> cs;
+        for(int p=0;p<3;p++){int s=p?n/2:n,px=x*(p?16:32),py=y*(p?16:32);cs[p]=f.candidates(f.crop(p,px,py,s),pred(p,px,py,s),s,p,x,y,profile(p,x,y,n));if(p==0&&n==64)cs[0].push_back(split_luma(x,y));}
+        std::array<size_t,3> best{};bool found=false;std::tuple<double,double,uint64_t,std::array<std::vector<int>,3>> bestscore;
+        std::array<Rows,3> hdr{header(x,y,n,sc,false,false),header(x,y,n,sc,true,false),header(x,y,n,sc,false,true)};
+        std::array<double,3> hr{rate(hdr[0]),rate(hdr[1]),rate(hdr[2])};
+        for(size_t a=0;a<cs[0].size();a++)for(size_t b=0;b<cs[1].size();b++)for(size_t c=0;c<cs[2].size();c++){
+            auto& u=cs[0][a];auto& v=cs[1][b];auto& z=cs[2][c];bool skip=!(u.nonzero||v.nonzero||z.nonzero);if(skip&&u.split)continue;
+            Sum sum;sum.add(u.bits);sum.add(v.bits);sum.add(z.bits);double bits=hr[skip?1:u.split?2:0]+(skip?0:sum.value());auto s=u.sse+v.sse+z.sse;
+            auto key=std::tuple(s+lambda_rd*bits,bits,s,std::array{u.key,v.key,z.key});
+            if(!found||key<bestscore){found=true;bestscore=std::move(key);best={a,b,c};}
+        }
+        need(found,"leaf selection");auto& y0=cs[0][best[0]];bool skip=true;for(int p=0;p<3;p++)skip&=!cs[p][best[p]].nonzero;
+        append(rows,hdr[skip?1:y0.split?2:0]);
+        if(f.diagnostic){put(decisions,x,2);put(decisions,y,2);put(decisions,n,2);put(decisions,skip,1);}
+        for(int p=0;p<3;p++){
+            auto& c=cs[p][best[p]];if(!skip)append(rows,c.rows);sse+=c.sse;
+            if(f.diagnostic){put(decisions,c.sse,8);put(decisions,c.sse_dc,8);put(decisions,c.split,1);put(decisions,c.dc,4);
+            put(decisions,c.key.size(),2);for(auto q:c.key)put(decisions,q,2);}
+            int full=p?32:64,s=p?n/2:n,ox=(x-2*bx)*full/2,oy=(y-2*by)*full/2;
+            for(int j=0;j<s;j++)std::copy_n(c.recon.begin()+j*s,s,planes[p].begin()+(oy+j)*full+ox);
+        }
+        for(int j=0;j<k;j++)for(int i=0;i<k;i++){
+            auto& c=local[(y-2*by+j)*2+x-2*bx+i];need(!c.size,"overlap");c.size=n;c.skip=skip;c.tx=y0.split?32:n;
+            for(int p=0;p<3;p++)c.c[p]=skip?Ctx{}:cs[p][best[p]].ctx;
+            if(y0.split)c.c[0]=y0.sub[j*2+i];
+        }
+    }
+    void commit(){
+        for(int j=0;j<2;j++)for(int i=0;i<2;i++){auto c=local[j*2+i];need(c.size,"incomplete SB");f.cells[(by*2+j)*(f.w/32)+bx*2+i]=c;}
+        for(int p=0;p<3;p++){int n=p?32:64,w=p?f.w/2:f.w;for(int j=0;j<n;j++)std::copy_n(planes[p].begin()+j*n,n,f.out[p].begin()+(by*n+j)*w+bx*n);}
+        append(f.rows,rows);
+    }
+};
+struct Bits {Bytes b;unsigned n{};void add(unsigned k,uint64_t v){need(k<64&&v<(uint64_t(1)<<k),"bit field");for(unsigned i=k;i;i--){if(n%8==0)b.push_back(0);b.back()|=((v>>(i-1))&1)<<(7-n%8);++n;}}Bytes finish(size_t size=0){add(1,1);if(size){need(b.size()<=size,"header size");b.resize(size);}return b;}};
+Bytes obu(int type,const Bytes& b){Bytes r{uint8_t((type<<3)|2)};size_t n=b.size();while(n>=128){r.push_back(128|(n&127));n>>=7;}r.push_back(n);r.insert(r.end(),b.begin(),b.end());return r;}
+void cat(Bytes& a,const Bytes& b){a.insert(a.end(),b.begin(),b.end());}
+Bytes sequence(int w,int h){
+    bool hd=w==1920;int wb=hd?11:10,hb=hd?11:9;Bits b;
+    b.add(3,0);b.add(1,0);b.add(1,0);b.add(1,1);b.add(32,1);b.add(32,9000);b.add(1,1);b.add(17,300);
+    b.add(1,0);b.add(1,1);b.add(5,0);b.add(12,0);b.add(5,hd?8:1);if(hd)b.add(1,0);b.add(1,1);b.add(4,0);b.add(4,wb-1);b.add(4,hb-1);b.add(wb,w-1);b.add(hb,h-1);
+    b.add(18,0);b.add(2,0);b.add(1,0);b.add(1,0);need(b.n==unsigned(163+wb+hb-16+hd),"sequence bits");return obu(1,b.finish());
+}
+Bytes key_header(){Bits b;for(auto [n,v]:std::array<std::pair<unsigned,unsigned>,21>{{{1,0},{2,0},{1,1},{1,1},{1,0},{1,0},{1,1},{1,0},{1,0},{8,208},{1,0},{1,0},{1,0},{1,0},{1,0},{1,0},{6,0},{6,0},{3,0},{1,0},{1,1}}})b.add(n,v);b.add(1,1);need(b.n==42,"header bits");return obu(3,b.finish(160));}
+}
+KeyOutput encode_key(uint32_t w,uint32_t h,std::span<const uint8_t> input,const char* library,bool diagnostics){
+    need((w==640&&h==384)||(w==1920&&h==1080),"key geometry");gav1_frame* raw=nullptr;
+    need(gav1_frame_create(w,h,0,input.data(),input.size(),&raw)==GAV1_OK,"frame input");FrameOwner owner(raw);gav1_frame_view view{};need(gav1_frame_get_view(raw,&view)==GAV1_OK,"frame view");Alg a(library);Frame f(view,a,diagnostics);
+    for(int by=0;by<f.h/64;by++)for(int bx=0;bx<f.w/64;bx++){
+        Trial none(f,bx,by),split(f,bx,by);int x=2*bx,y=2*by;none.part(x,y,64,0);none.leaf(x,y,64);
+        double b0=rate(none.rows);auto c0=std::tuple(none.sse+lambda_rd*b0,b0,none.sse,0);
+        bool partial=(by+1)*64>f.vh,chosen=false;double b1=0;uint64_t s1=0;
+        if(!partial){split.part(x,y,64,3);for(int j=0;j<2;j++)for(int i=0;i<2;i++){split.part(x+i,y+j,32,0);split.leaf(x+i,y+j,32);}b1=rate(split.rows);s1=split.sse;chosen=std::tuple(s1+lambda_rd*b1,b1,s1,1)<c0;}
+        auto& t=chosen?split:none;auto& r=f.result.canonical;if(diagnostics){put(r,bx,2);put(r,by,2);put(r,!partial?2:1,1);put(r,chosen,1);
+        f64(r,std::get<0>(c0));f64(r,b0);put(r,none.sse,8);if(!partial){f64(r,s1+lambda_rd*b1);f64(r,b1);put(r,s1,8);}
+        // Selected leaf identity and numeric decisions.
+        put(r,t.decisions.size(),4);cat(r,t.decisions);}t.commit();++f.result.sb;
+    }
+    std::vector<gav1_symbol> symbols;std::vector<uint16_t> cdfs;std::map<Cdf,uint32_t> offsets;
+    for(auto& row:f.rows){auto [it,newone]=offsets.emplace(row.cdf,cdfs.size());if(newone)cdfs.insert(cdfs.end(),row.cdf.begin(),row.cdf.end());symbols.push_back({it->second,uint16_t(row.cdf.size()),uint16_t(row.s)});}
+    need(symbols.size()>0&&symbols.size()<=f.result.sb*3461,"symbol bound");Bytes payload((15+13*symbols.size()+7)/8);std::vector<gav1_entropy_state> states(symbols.size());size_t written=0;
+    need(gav1_entropy_encode(symbols.data(),symbols.size(),cdfs.data(),cdfs.size(),payload.data(),payload.size(),&written,states.data())==GAV1_OK,"entropy");payload.resize(written);
+    auto& r=f.result.canonical;if(diagnostics){put(r,f.rows.size(),4);
+    for(size_t i=0;i<f.rows.size();i++){auto& row=f.rows[i];auto z=states[i];for(int v:{row.field,row.x,row.y,row.p,row.ctx,row.s,row.ordinal,row.pos,row.level})put(r,v,4);put(r,row.cdf.size(),2);for(auto v:row.cdf)put(r,v,2);put(r,z.loaded_bits,4);put(r,z.range,2);put(r,z.replay_value,2);put(r,z.renorm,1);}}
+    f.result.tile=obu(4,payload);f.result.packet=obu(2,{});cat(f.result.packet,sequence(w,h));auto kh=key_header();cat(f.result.packet,kh);cat(f.result.packet,f.result.tile);
+    auto cap=w==640?12500u:50000u;need(f.result.packet.size()<=cap,"packet cap");need(kh.size()+f.result.tile.size()>128,"related bytes");
+    // Same conservative compression-ratio admission as reference.
+    auto related=kh.size()+f.result.tile.size()-128;
+    need(uint64_t(w)*h*15/8*(w==640?2:5)>=related*(w==640?5:22),"compression ratio");
+    if(diagnostics)for(int p=0;p<3;p++){size_t n=(p?w/2:w)*(p?h/2:h);f.result.visible_recon.insert(f.result.visible_recon.end(),f.out[p].begin(),f.out[p].begin()+n);}
+    return std::move(f.result);
+}
+}
