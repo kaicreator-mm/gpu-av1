@@ -1,0 +1,40 @@
+{
+  "search_exact": true,
+  "predictor_context_exact": true,
+  "reference_frames": 3,
+  "frames": [
+    {
+      "frame": 1,
+      "blocks": 510,
+      "search_candidates": 134862,
+      "selected_nonzero": 36,
+      "joint_zero": 0,
+      "signed_negative": 17,
+      "signed_positive": 30,
+      "drl_present": 13,
+      "bottom_nonzero": 1
+    },
+    {
+      "frame": 2,
+      "blocks": 510,
+      "search_candidates": 134862,
+      "selected_nonzero": 77,
+      "joint_zero": 9,
+      "signed_negative": 21,
+      "signed_positive": 60,
+      "drl_present": 45,
+      "bottom_nonzero": 4
+    },
+    {
+      "frame": 3,
+      "blocks": 510,
+      "search_candidates": 134862,
+      "selected_nonzero": 116,
+      "joint_zero": 16,
+      "signed_negative": 26,
+      "signed_positive": 92,
+      "drl_present": 86,
+      "bottom_nonzero": 9
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+[ 12%] Built target gav1_data
+[ 14%] Building C object CMakeFiles/data_smoke.dir/tests/data_smoke.c.o
+[ 16%] Linking C executable data_smoke
+[ 16%] Built target data_smoke
+[ 24%] Built target hetero_runtime_primitives
+[ 27%] Built target gav1_core
+[ 29%] Linking CXX executable core_contract
+[ 30%] Built target core_contract
+[ 33%] Built target runtime_contract
+[ 35%] Linking CXX executable runtime_real
+[ 37%] Built target runtime_real
+[ 40%] Built target executor_contract
+[ 41%] Linking C executable rate_contract
+[ 43%] Built target rate_contract
+[ 45%] Linking CXX shared library libgav1_score.so
+[ 46%] Built target gav1_score
+[ 50%] Built target continuous_contract
+[ 51%] Linking C executable key_profile_contract
+[ 53%] Built target key_profile_contract
+[ 56%] Built target gav1_key
+[ 58%] Building CXX object CMakeFiles/key_real.dir/tests/key_real.cpp.o
+[ 59%] Linking CXX executable key_real
+[ 59%] Built target key_real
+[ 62%] Built target gav1_encoder
+[ 66%] Built target key_session_real
+[ 69%] Built target inter_real
+[ 72%] Built target event_contract
+[ 75%] Built target gav1_cuda
+[ 77%] Linking CXX executable cuda_frontier_real
+[ 79%] Built target cuda_frontier_real
+[ 80%] Linking CXX executable cuda_resident_real
+[ 82%] Built target cuda_resident_real
+[ 87%] Built target hetero_contracts
+[ 90%] Built target hetero_credits_real
+[ 93%] Built target hetero_host_profile_real
+[ 95%] Linking CXX executable hetero_provider_retained_real
+[ 96%] Built target hetero_provider_retained_real
+[100%] Built target hetero_cgroup_root_real

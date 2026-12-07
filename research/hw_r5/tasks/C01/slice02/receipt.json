@@ -1,0 +1,424 @@
+{
+  "status": "C01_SLICE02_SCOPED_INTEGER_SB64_MOTION_PASS_TASK_IMPLEMENTING",
+  "issue": 39,
+  "dispatch": "HW-R5-C01-001",
+  "base": "51487d42289c83d1d8e2b8961b593a39bedfa238",
+  "previous_head": "f2d2210f2823bdf11bba8133b31c6494d0f5acb8",
+  "tested_head": "9a49b2358024d816b29904e70216bf340c0a2af0",
+  "tested_tree": "2d0a54f5379c6ab6d1fe46cdaa57d57788a7be7d",
+  "jobs": [
+    "job_01M98KAF4K0070R52620V1AJ6C",
+    "job_01M98KBRTF00Z8CPG6C5TW2DW1",
+    "job_01M98KCKM4008TR92QKT06TNAX",
+    "job_01M98KDH2R001AMCC4R06G8XEF",
+    "job_01M98KG1DT00V5K9K2FYJWPK14"
+  ],
+  "changed_paths": [
+    "native/include/gav1/encoder.h",
+    "native/include/gav1/key_encoder.hpp",
+    "native/src/inter_controller.inc",
+    "native/src/key_encoder.cpp",
+    "native/src/key_session.cpp",
+    "native/src/motion_controller.inc",
+    "native/tests/inter_real.cpp",
+    "native/tests/session_real.c"
+  ],
+  "tests": {
+    "release_ctest": "11/11",
+    "actual_cases": {
+      "small": {
+        "metrics": {
+          "frames": 4,
+          "gop": 4,
+          "width": 640,
+          "height": 384,
+          "profile": 2,
+          "lifecycle": true
+        },
+        "reference": {
+          "search_exact": true,
+          "predictor_context_exact": true,
+          "reference_frames": 3,
+          "frames": [
+            {
+              "frame": 1,
+              "blocks": 60,
+              "search_candidates": 13244,
+              "selected_nonzero": 6,
+              "joint_zero": 1,
+              "signed_negative": 5,
+              "signed_positive": 1,
+              "drl_present": 2,
+              "bottom_nonzero": 0
+            },
+            {
+              "frame": 2,
+              "blocks": 60,
+              "search_candidates": 13244,
+              "selected_nonzero": 1,
+              "joint_zero": 0,
+              "signed_negative": 0,
+              "signed_positive": 1,
+              "drl_present": 0,
+              "bottom_nonzero": 0
+            },
+            {
+              "frame": 3,
+              "blocks": 60,
+              "search_candidates": 13244,
+              "selected_nonzero": 1,
+              "joint_zero": 0,
+              "signed_negative": 1,
+              "signed_positive": 0,
+              "drl_present": 0,
+              "bottom_nonzero": 0
+            }
+          ]
+        },
+        "source_sha256": "086eb305912c0c0cd77b1979969284be99b8880042a636e3279267c5d044ffe4",
+        "ivf_sha256": "8ab25501022582fa10923496e4f2ed190e520b65175b320fcd3cc44e30793edd",
+        "recon_sha256": "118416da0cb44072efaff2250511a952550d41e5d7b74b74b7fcc47728d98cf0",
+        "record_sha256": "5dbe139438c8ac963c2ed4adae105718a8c04ebf868d4433ad2b4a7c1dcc70ee",
+        "packet_bytes": [
+          1586,
+          252,
+          213,
+          213
+        ],
+        "decoder_exact": [
+          "libaom-av1",
+          "libdav1d"
+        ]
+      },
+      "hd": {
+        "metrics": {
+          "frames": 4,
+          "gop": 4,
+          "width": 1920,
+          "height": 1080,
+          "profile": 2,
+          "lifecycle": true
+        },
+        "reference": {
+          "search_exact": true,
+          "predictor_context_exact": true,
+          "reference_frames": 3,
+          "frames": [
+            {
+              "frame": 1,
+              "blocks": 510,
+              "search_candidates": 134862,
+              "selected_nonzero": 36,
+              "joint_zero": 0,
+              "signed_negative": 17,
+              "signed_positive": 30,
+              "drl_present": 13,
+              "bottom_nonzero": 1
+            },
+            {
+              "frame": 2,
+              "blocks": 510,
+              "search_candidates": 134862,
+              "selected_nonzero": 77,
+              "joint_zero": 9,
+              "signed_negative": 21,
+              "signed_positive": 60,
+              "drl_present": 45,
+              "bottom_nonzero": 4
+            },
+            {
+              "frame": 3,
+              "blocks": 510,
+              "search_candidates": 134862,
+              "selected_nonzero": 116,
+              "joint_zero": 16,
+              "signed_negative": 26,
+              "signed_positive": 92,
+              "drl_present": 86,
+              "bottom_nonzero": 9
+            }
+          ]
+        },
+        "source_sha256": "0aed5919cdebf1fa70d13c9e126600ad67ef183c8e35a1d34f8050597a820daa",
+        "ivf_sha256": "4715b817f988f4a9d8d7c572b6383116797945a81b64a3a7fa445833c97fe884",
+        "recon_sha256": "2598c5b8d939242e2123006f8a5aacffe2e7d048448e49494f15d7f9c42ee248",
+        "record_sha256": "96f374b21c7c2383b4024b11d84d23a9c8e3aa390ff211db399a2137211e112c",
+        "packet_bytes": [
+          9996,
+          919,
+          1156,
+          1221
+        ],
+        "decoder_exact": [
+          "libaom-av1",
+          "libdav1d"
+        ]
+      },
+      "small6": {
+        "metrics": {
+          "frames": 6,
+          "gop": 6,
+          "width": 640,
+          "height": 384,
+          "profile": 2,
+          "lifecycle": true
+        },
+        "reference": {
+          "search_exact": true,
+          "predictor_context_exact": true,
+          "reference_frames": 5,
+          "frames": [
+            {
+              "frame": 1,
+              "blocks": 60,
+              "search_candidates": 13244,
+              "selected_nonzero": 6,
+              "joint_zero": 1,
+              "signed_negative": 5,
+              "signed_positive": 1,
+              "drl_present": 2,
+              "bottom_nonzero": 0
+            },
+            {
+              "frame": 2,
+              "blocks": 60,
+              "search_candidates": 13244,
+              "selected_nonzero": 1,
+              "joint_zero": 0,
+              "signed_negative": 0,
+              "signed_positive": 1,
+              "drl_present": 0,
+              "bottom_nonzero": 0
+            },
+            {
+              "frame": 3,
+              "blocks": 60,
+              "search_candidates": 13244,
+              "selected_nonzero": 1,
+              "joint_zero": 0,
+              "signed_negative": 1,
+              "signed_positive": 0,
+              "drl_present": 0,
+              "bottom_nonzero": 0
+            },
+            {
+              "frame": 4,
+              "blocks": 60,
+              "search_candidates": 13244,
+              "selected_nonzero": 1,
+              "joint_zero": 0,
+              "signed_negative": 0,
+              "signed_positive": 1,
+              "drl_present": 0,
+              "bottom_nonzero": 0
+            },
+            {
+              "frame": 5,
+              "blocks": 60,
+              "search_candidates": 13244,
+              "selected_nonzero": 1,
+              "joint_zero": 0,
+              "signed_negative": 1,
+              "signed_positive": 0,
+              "drl_present": 0,
+              "bottom_nonzero": 0
+            }
+          ]
+        },
+        "source_sha256": "68c942aa2051916034c03bff9c0d92750b47e4181282a4b6d1222b457d20a16c",
+        "ivf_sha256": "4b1cdd2cde4db8ad8773c0538b3e7527eb053b5561c47f6575a30897dde2a0e2",
+        "recon_sha256": "c9c1f7312a0d895ca7b044753df23db93a4327110d6710fa83ac6630e0c4c8c9",
+        "record_sha256": "3bbdfefb17bbc56916efde04cd6aec7a688899e64389c236baa5b232765cede4",
+        "packet_bytes": [
+          1586,
+          252,
+          213,
+          213,
+          213,
+          213
+        ],
+        "decoder_exact": [
+          "libaom-av1",
+          "libdav1d"
+        ]
+      },
+      "hd6": {
+        "metrics": {
+          "frames": 6,
+          "gop": 6,
+          "width": 1920,
+          "height": 1080,
+          "profile": 2,
+          "lifecycle": true
+        },
+        "reference": {
+          "search_exact": true,
+          "predictor_context_exact": true,
+          "reference_frames": 5,
+          "frames": [
+            {
+              "frame": 1,
+              "blocks": 510,
+              "search_candidates": 134862,
+              "selected_nonzero": 36,
+              "joint_zero": 0,
+              "signed_negative": 17,
+              "signed_positive": 30,
+              "drl_present": 13,
+              "bottom_nonzero": 1
+            },
+            {
+              "frame": 2,
+              "blocks": 510,
+              "search_candidates": 134862,
+              "selected_nonzero": 77,
+              "joint_zero": 9,
+              "signed_negative": 21,
+              "signed_positive": 60,
+              "drl_present": 45,
+              "bottom_nonzero": 4
+            },
+            {
+              "frame": 3,
+              "blocks": 510,
+              "search_candidates": 134862,
+              "selected_nonzero": 116,
+              "joint_zero": 16,
+              "signed_negative": 26,
+              "signed_positive": 92,
+              "drl_present": 86,
+              "bottom_nonzero": 9
+            },
+            {
+              "frame": 4,
+              "blocks": 510,
+              "search_candidates": 134862,
+              "selected_nonzero": 172,
+              "joint_zero": 35,
+              "signed_negative": 121,
+              "signed_positive": 48,
+              "drl_present": 139,
+              "bottom_nonzero": 12
+            },
+            {
+              "frame": 5,
+              "blocks": 510,
+              "search_candidates": 134862,
+              "selected_nonzero": 30,
+              "joint_zero": 0,
+              "signed_negative": 11,
+              "signed_positive": 25,
+              "drl_present": 10,
+              "bottom_nonzero": 0
+            }
+          ]
+        },
+        "source_sha256": "ca0341a305edfb52452f42ed90e7379b67686f5070cff9e5a6ccd6494a742a1e",
+        "ivf_sha256": "670127dbbb3ad2431770b04d07ed6c9aec24dd74685b275204a8341b3e6941cd",
+        "recon_sha256": "fec6e478e2a03915cecc9d1f2ca698b57ec0c26b19980255520397d005a4b053",
+        "record_sha256": "b104d5989a93059c4aafde82e1a9c5badf9a3ee3e143edc60020b8d2dddb1b11",
+        "packet_bytes": [
+          9996,
+          919,
+          1156,
+          1221,
+          1394,
+          741
+        ],
+        "decoder_exact": [
+          "libaom-av1",
+          "libdav1d"
+        ]
+      }
+    },
+    "actual_frames": 20,
+    "totals": {
+      "blocks": 4560,
+      "search_candidates": 1184848,
+      "selected_nonzero": 678,
+      "joint_zero": 87,
+      "signed_negative": 273,
+      "signed_positive": 442,
+      "drl_present": 441,
+      "bottom_nonzero": 40
+    },
+    "legacy": {
+      "small": {
+        "hashes": {
+          "ivf": "5cf054a486dad6e4ed4ff273f3374c641ccab4b6a2b19bfd657146347c859d52",
+          "yuv": "78a9a1e8f381097386e7a7b4e6269c23d5d9458dc4f057a309dd1c2088fe8c05",
+          "tile": "bbe002d7a1525cbadd496022c0b8251255c81a9b4aca82f4aa62eb25ad3e9eb9",
+          "ledger": "0b5742cb0ab9d9e84a8594351945f84ab616e17b8b2d0522b78fa2f51dea1735",
+          "proposals": "867995d10f2823501ef3637bab127b04438dd9bfa74a4ba819242cea1a1318ef"
+        },
+        "key_packet_sha256": "d9f78665ced181c9503fb7cb6502a0a4ce0918cb74f216010c0d05e03bbe8b79"
+      },
+      "hd": {
+        "hashes": {
+          "ivf": "9d699aaad3e06f8ce3dc766f95660468d50975d29de00113dfeac62a3abcbdc9",
+          "yuv": "e1f30c94534131b7b2666894527cc00a243af6a68a1e28179328a57be273c068",
+          "tile": "01255b1e51feb1405938326ba14ac4d45cfab1e41cf862c9a8bdaffe3d2a22b5",
+          "ledger": "f0df7a3d0c479a1415a75e3dadcf0717271415ef6f4735eaef1a0f4efa7f09ba",
+          "proposals": "2f3b3351989334861ce5d411d20ec17221e2363bb0ccdf1b3b0d3ead1f4c2399"
+        },
+        "key_packet_sha256": "bd1cfcb667b878f088158815a37df4213d0061d50aef7fe7b7babb220121106c"
+      }
+    },
+    "c_abi_compile": "C11 Werror PASS"
+  },
+  "inputs": {
+    "algorithm_sha256": "3894789a975f48ff914d85ab224814a969fe97ee08d03e0e45373d7c7605cafe",
+    "reference_h01_source": "31118fa01e78f4f3e39b842c926fa06db3b8b011eb0922f2d2ce569f966e2ab1",
+    "reference_h03_source": "58e891e9e0e877894cc60af6fb1ea01de4ca6b4f73a9871a3499ccde5f6f530c",
+    "h01_library_sha256": "6ae2a2ecf04837f4e7e17f9a9c650efc10b24bf1bc9c0408c38f134984e0d04a"
+  },
+  "subjects": {
+    "session_exe_sha256": "3b71da68e2d760b2a99cc91084398ce9de6c0cbd3feb64a66276a267e3853620",
+    "comparator_exe_sha256": "d483a63c8334380cdaa942833f227588c119d93f4397ac3ed265ac09d2784f0d",
+    "encoder_so_sha256": "5438be5c7100cbe04944d3ae9fa1d43ab856727b7147c99a83039c5a7ecf363d",
+    "ffmpeg_sha256": "341447cfff51ff528cf530eb111542306cffc1f1f6a51726e6327b655d6860be"
+  },
+  "limitations": [
+    "INTEGER_SB64 explicit changed strategy, single LAST, even integer offsets +/-16, SB64 partition only, original adaptive luma TX and residual numeric portfolio. No claim partition-motion, fractional refinement, full historical strategy RD parity or production quality/throughput. Full C01 remains implementing.",
+    "Actual H01 search and H03 predictor/context reference replay, direct comparator shares new codec code. No independent full RD or entropy decision oracle; dual fresh decoders validate actual reconstruction. Reference-model joint0/sign/DRL counts from selected vectors, not independently parsed syntax trace.",
+    "Repeated 4/6-frame fixtures overlap; 4560 SB and 678 selected counts across executions, not unique samples. HD bottom padded reference verified on these streams only.",
+    "No GPU/CI, new neutral runtime integration or S02 review subject edits. R01 merge blocker unchanged. No throughput qualification."
+  ],
+  "artifacts": {
+    "build-motion-full.log": "a54f0684078cf0e6e815b945cdbe91987903ea0b6081e404f591dcc3d40a153e",
+    "build-motion.log": "2ba2d6e2b1ce51d9563d1765ebdd7d00cd9d5f682c3a1a999aa88c4e1e973625",
+    "ctest-motion.log": "aae1d6c5ea294424723edd1d7bb9eef4a0da8e4d54d2d92a1586f4f92575b5b4",
+    "decoder-version.log": "de92ef742ee1e11a57ab2969dd21c798331034b4038db7fce2b856fa09e26259",
+    "motion-hd-libaom-av1.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "motion-hd-libdav1d.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "motion-hd-reference.json": "25323ddea3ea970c82195c921cdf08e8da56523879de30fc5997fb22d75a47ab",
+    "motion-hd-session.json": "6996f45802d0a47f9ca0a1fba129ea7393ee4fa8fefee596ca12c2f68ab89d6f",
+    "motion-hd.ivf": "4715b817f988f4a9d8d7c572b6383116797945a81b64a3a7fa445833c97fe884",
+    "motion-hd.log": "b5eb4c7adef53b3b7bb53e1ebbc14a41fe400009cf01b6ad406204b639613dfe",
+    "motion-hd.motion": "96f374b21c7c2383b4024b11d84d23a9c8e3aa390ff211db399a2137211e112c",
+    "motion-hd6-libaom-av1.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "motion-hd6-libdav1d.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "motion-hd6-reference.json": "265666857df3b72d8533a0b58470b73e1de662bd67a7bbc5b88590df5eaa9345",
+    "motion-hd6-session.json": "fd796b5ec11f0f47c977d8d8028561b23f91b5a70390853e927a30a2dff966e9",
+    "motion-hd6.ivf": "670127dbbb3ad2431770b04d07ed6c9aec24dd74685b275204a8341b3e6941cd",
+    "motion-hd6.log": "77c1bbd304cd71c5f55a4865ab74113eccc73aef330c1151ead042c991e00e94",
+    "motion-hd6.motion": "b104d5989a93059c4aafde82e1a9c5badf9a3ee3e143edc60020b8d2dddb1b11",
+    "motion-legacy-hd.json": "3ca327ec6250ddc2859e0a5bb7c33d81ff386e3d1e2516ae5bdc924f23a330e0",
+    "motion-legacy-small.json": "95ed87604c8ceeeec6e70b77ff890dfef294061b0bcd3cda5d15f2d7d9f1909f",
+    "motion-small-libaom-av1.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "motion-small-libdav1d.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "motion-small-reference.json": "f1c11374228b7a3e6d6790588457c1fdb8d3662ee15543a6352416d7e7ef2f56",
+    "motion-small-session.json": "3c981c98172e44abaf0896db4e81de2a5535981ed40b800b3b1d10b2e8e7d9e8",
+    "motion-small.ivf": "8ab25501022582fa10923496e4f2ed190e520b65175b320fcd3cc44e30793edd",
+    "motion-small.log": "1412666f6d474fccfb9d28fd2127f82cc37c8aa01114a8e24dd0a47557a7f851",
+    "motion-small.motion": "5dbe139438c8ac963c2ed4adae105718a8c04ebf868d4433ad2b4a7c1dcc70ee",
+    "motion-small6-libaom-av1.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "motion-small6-libdav1d.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "motion-small6-reference.json": "de1bed48133318ef504ca629556c2ffb1b0d4eb394cf9bbcd8aca97fb9d2f331",
+    "motion-small6-session.json": "b5ea2dd1bf9239fed9224c47eb3bbdd5d2c8c7822c30410f586124fcda04fabd",
+    "motion-small6.ivf": "4b1cdd2cde4db8ad8773c0538b3e7527eb053b5561c47f6575a30897dde2a0e2",
+    "motion-small6.log": "8be49c72bdee4ac971445112df4dbe2b0ac3514b3fa094bec24be92c841efa8e",
+    "motion-small6.motion": "3bbdfefb17bbc56916efde04cd6aec7a688899e64389c236baa5b232765cede4",
+    "replay_motion.py": "8d8e861a7c8a067244c4ca75fe349c4c47debcb7f3079dc2c86a471e1395bed1"
+  }
+}

@@ -1,0 +1,6 @@
+frame=1 motion_selected=6 search_candidates=13244 sb=60
+frame=2 motion_selected=1 search_candidates=13244 sb=60
+frame=3 motion_selected=1 search_candidates=13244 sb=60
+frame=4 motion_selected=1 search_candidates=13244 sb=60
+frame=5 motion_selected=1 search_candidates=13244 sb=60
+serial chain 6 frames gop 6 PASS

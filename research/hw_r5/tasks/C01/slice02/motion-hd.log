@@ -1,0 +1,4 @@
+frame=1 motion_selected=36 search_candidates=134862 sb=510
+frame=2 motion_selected=77 search_candidates=134862 sb=510
+frame=3 motion_selected=116 search_candidates=134862 sb=510
+serial chain 4 frames gop 4 PASS
