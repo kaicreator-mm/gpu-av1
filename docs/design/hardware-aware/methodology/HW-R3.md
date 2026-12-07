@@ -113,3 +113,29 @@ Record true observed in-flight/completion order, not fabricated
 hardware activity or a speedup from a single tiny sample. Failure
 must join accepted workers before any dependent commit/release;
 commit failure requires poison handling, not rollback assumptions.
+
+## M10 — Move compact algorithm contracts without changing numerical decisions
+Evidence: Slice06 P02. Reuse qualified symbol algorithm with an ordinary
+C ABI and bounded typed sparse input/output rather than depending on
+CPython object layout. Validate all context and symbol fields against
+the independent reference, then feed the native plan to real encoding
+and check full output. Preserve CDF and floating Rate semantics until
+a separate exact accumulation contract is established. A language/ABI
+migration is not a new ISA optimization or a performance result.
+
+## M11 — Distinguish computed and committed dependencies
+Evidence: Slice06 P03. Persistent workers should run ready immutable
+numeric tasks independently of codec-owner commits. A task that reads
+published context must depend on the commit event, not just numerical
+completion. Commit ready results in deterministic order while unrelated
+tasks remain active; explicitly test that a commit can unblock a running
+task (a window-end barrier would deadlock that fixture). Reuse workers
+across windows and validate actual candidate bytes, ordered retirement
+and failure poisoning. A failure may race an already-started commit:
+do not claim rollback; drain in-flight operations, block future
+admission, and withhold incomplete product publication. Current window
+executor remains bounded and owner-synchronous, not a device event
+runtime. Record actual core topology and no scaling claim from SMT.
+The recovered six-frame GPU experiment used unchanged bounds after
+measured host conditions improved; it is one baseline observation,
+not a controlled causal attribution or a substitute for repeatability.

@@ -133,3 +133,38 @@ in flight and observed completion 1,0,...; not physical multi-core
 scaling or codec throughput evidence. P03 remains open; next bounded
 persistent executor, explicit computed-vs-committed dependencies and
 event/poison/retirement integration. No CUDA context in this experiment.
+
+## Slice06: compact native coefficient planner and persistent CPU executor
+
+P02 `gav1_coeff_plan` accepts the existing bounded 16-scan-position
+coefficient ABI and produces typed field/symbol/context/ordinal/position/
+level rows, plus coefficient context, without CPython. It derives the
+numerics from the HW-R2 coefficient planner and retains the existing
+scan and context tables. Fixed 512-row workspace; no partial output on
+invalid coefficients or insufficient capacity. 918 independent reference
+row comparisons and actual two-frame consumption (17333 calls, 158640
+symbols), complete IVF/recon/ledger exact. The test adapter still
+selects CDF and materializes Python rows. The original Python rate
+uses version-specific compensated summation and exact precomputed
+double values: port separately with a pinned accumulation contract,
+not arbitrary reassociation or fast-math. No native encoder session.
+
+P03 `Executor` owns persistent native worker threads and runs bounded
+topological windows with separate computed and committed dependencies.
+The submitting owner commits in original index order as each eligible
+result becomes ready, while other tasks may still compute. There is no
+window-end barrier before commit. Run is synchronous for the owner and
+retires all in-flight work before returning or throwing; later windows
+reuse worker threads. Invalid graph admission precedes execution.
+Compute/commit failure poisons the executor; no future dispatch after
+failure observed, no rollback of earlier or already-started commit.
+Do not reenter the executor from callbacks or destroy it while run is
+active. Candidate and frame lifetimes remain caller-owned; no CUDA
+events, dynamic task addition, full byte budgets or asynchronous external
+submission yet. A contract test proves commit can unblock an unfinished
+independent computation and commit-dependent work observes publication.
+The actual inverse/SSE driver executes 24 candidates per arm (serial
+and two successive persistent two-worker windows), with private
+worker buffers and explicit affinity, out-of-order completion, exact
+results and ordered Arena retirement. Single physical core, two SMT
+threads: no multicore scaling, controlled speed or GPU overlap claim.

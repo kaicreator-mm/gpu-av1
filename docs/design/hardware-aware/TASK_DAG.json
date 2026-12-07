@@ -80,11 +80,11 @@
       "B01"
     ],
     "parallel_host": [
-      "P02 native sparse coefficient/contextual rate and CPU key-frame vertical codec",
-      "P03 persistent bounded execution, computed/committed dependencies and event/poison retirement",
-      "B01 host diagnostic/isolated profiler preparation"
+      "P02 contextual CDF and exact compensated Rate, native key-frame vertical codec",
+      "P03 event and retirement integration, actual codec consumer",
+      "B01 calibrated trace adapter and baseline workload preparation"
     ],
-    "instruction": "Continue P02/P03 actual implementation and exact consumer differentials, do not claim full encoder or runtime from partial components. B01 recover controlled workloads/physical trace when GPU idle and host conditions qualify; freeze thresholds before candidate timing. Reuse existing per-CPU native operations, record methodology."
+    "instruction": "Continue native P02 and P03. Preserve exact floating rate contract and prioritize actual native key-frame/session; add runtime event/ownership integration without global waits. B01 additional repeatability and independent workloads, physical timeline before thresholds freeze. Reuse actual evidence and record methodology."
   },
   "tasks": [
     {
@@ -97,7 +97,7 @@
       "status": "in_progress",
       "host_acceptance": "partial",
       "physical_acceptance": "partial",
-      "progress": "Slice01 three native4 pinned physical reference repeats exact, median43144.405ms, range/median0.7008%; actual H2D/D2H/launch counts unchanged, dual decoders. Protocol partial, full-search/six-frame/second real content and actual activity trace pending; numeric thresholds not frozen. V100 occupied after repeats; nsys/ncu not found. Slice02 implemented correlated activity interval accounting,4 fixture tests; physical producer still pending; V100 occupied, no new GPU context. Slice03 V100 SSH banner timeout, availability unknown, no GPU operation; physical producer/remaining baselines/thresholds pending. Slice04 V100 idle/reachable; native6 full-GPU-motion baseline attempt completed first GOP then original115s deadline failed (unpublished), remaining repeats stopped. GPU idle afterward, observed host load14.16/16 logical CPU; cause not proven. Nsight apt candidate discovered only. Physical trace/other baselines/threshold freeze pending. Slice05 V100 initially/finally idle, host end load14.27/13.51/11.46 and26 runnable; prioritized native host implementation rather than uncontrolled retry. No new physical baseline/trace, thresholds pending."
+      "progress": "Slice01 three native4 pinned physical reference repeats exact, median43144.405ms, range/median0.7008%; actual H2D/D2H/launch counts unchanged, dual decoders. Protocol partial, full-search/six-frame/second real content and actual activity trace pending; numeric thresholds not frozen. V100 occupied after repeats; nsys/ncu not found. Slice02 implemented correlated activity interval accounting,4 fixture tests; physical producer still pending; V100 occupied, no new GPU context. Slice03 V100 SSH banner timeout, availability unknown, no GPU operation; physical producer/remaining baselines/thresholds pending. Slice04 V100 idle/reachable; native6 full-GPU-motion baseline attempt completed first GOP then original115s deadline failed (unpublished), remaining repeats stopped. GPU idle afterward, observed host load14.16/16 logical CPU; cause not proven. Nsight apt candidate discovered only. Physical trace/other baselines/threshold freeze pending. Slice05 V100 initially/finally idle, host end load14.27/13.51/11.46 and26 runnable; prioritized native host implementation rather than uncontrolled retry. No new physical baseline/trace, thresholds pending. Slice06 recovered one actual native6 3+3 full GPU motion reference under unchanged115s deadline,69499.713ms, dual decoder and both GOP ledger/IVF/recon/device counts exact Slice53. Low-load retry succeeded, no causal attribution; more repeats/other workload and calibrated timeline/threshold freeze pending."
     },
     {
       "id": "B02",
@@ -137,7 +137,7 @@
       "status": "in_progress",
       "host_acceptance": "partial",
       "physical_acceptance": "pending",
-      "progress": "Slice05 native bounded arithmetic tile payload and per-symbol state consumed by actual two-frame reference,7642 symbol states exact, whole ledger/IVF/recon exact. CDF/coeff syntax/RD/OBU/session still reference. Next native compact coefficient planning/contextual rate, actual CPU key-frame vertical slice."
+      "progress": "Slice05 native bounded arithmetic tile payload and per-symbol state consumed by actual two-frame reference,7642 symbol states exact, whole ledger/IVF/recon exact. CDF/coeff syntax/RD/OBU/session still reference. Next native compact coefficient planning/contextual rate, actual CPU key-frame vertical slice. Slice06 C++ compact coeff plan ABI independent of CPython,918 exact rows cases and17333 actual calls/158640 symbols, exact full ledger/IVF/recon. CDF/Rate still reference, preserve compensated summation. Native key-frame/session pending."
     },
     {
       "id": "P03",
@@ -151,7 +151,7 @@
       "status": "in_progress",
       "host_acceptance": "partial",
       "physical_acceptance": "not_required",
-      "progress": "Slice05 native bounded fixed-window ready graph, worker threads, computed dependencies, error join and caller ordered commit. Actual 24 native inverse/SSE tasks across4 SBs/3 planes on1/2 workers, peak2 in flight and completion1,0,... exact independent consumer, all candidate slots retired. One physical core/2 SMT, no scaling claim. Persistent streaming, explicit commit dependencies and event/poison integration pending."
+      "progress": "Slice05 native bounded fixed-window ready graph, worker threads, computed dependencies, error join and caller ordered commit. Actual 24 native inverse/SSE tasks across4 SBs/3 planes on1/2 workers, peak2 in flight and completion1,0,... exact independent consumer, all candidate slots retired. One physical core/2 SMT, no scaling claim. Persistent streaming, explicit commit dependencies and event/poison integration pending. Slice06 persistent CPU executor, separate computed/committed dependencies, incremental ordered commit, poison/drain on fault. Actual serial and two consecutive 2-worker windows each24 inverse/SSE tasks, out-of-order completion, exact bytes and arena retirement. External async/device events/cancellation/actual codec integration pending."
     },
     {
       "id": "P04",
@@ -309,5 +309,5 @@
       "physical_acceptance": "pending"
     }
   ],
-  "latest_receipt": "research/hw_r3/results/hw-r3-slice05.json"
+  "latest_receipt": "research/hw_r3/results/hw-r3-slice06.json"
 }

@@ -97,3 +97,26 @@ CPUs on one physical core. Four-worker admission rejected before
 running; two-worker runtime differential validates concurrency only,
 not multicore scaling. Nsight installation/clock calibration and
 remaining B01 workload baselines/thresholds still pending.
+
+## Slice06 recovery of the native six-frame baseline
+
+Initial V100 probe: idle 0 MiB/0%, no compute apps, host load
+0.18/5.28/8.82; immediate second probe load0.12/4.86/8.59.
+Retried one native six-frame 3+3 GOP full GPU motion fixed optional
+strategy without the C++ coefficient extension, exact original
+115s application and 120s service bounds. Source
+85f9607d03d4613bc47653fe3d136fab0e1f7ab7, same build, input and
+flags as Slice53 physical stream (source differs; exact results
+and device counts checked). Both GOPs published with fresh dual
+decoder, 69499.713111ms stream wall, service71.010s,
+CPU68.868s, memory235.8M. GOP AC144237/144521, launches39231/39251,
+H2D111311688/111457312B, D2H108394572/108911516B,
+conservative device+scratch bound98193848B each, retired.
+Both GOP ledger/IVF/recon, whole output, quality/rate and counters
+match archived Slice53; also whole IVF/recon match Slice50 CPU.
+Post-run GPU idle, host load0.71/3.56/7.69. Lower load accompanies
+successful recovery, not causal proof of Slice04 timeout.
+Only one fresh complete six-frame reference, not three repetitions
+or a candidate speed result. Full-search/second content, further
+repeats, physical calibrated activity trace and numerical thresholds
+remain pending. Preserve failed and successful receipts together.

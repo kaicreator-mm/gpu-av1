@@ -1,0 +1,234 @@
+{
+  "actual_cpu_reference_encode_frames": 2,
+  "actual_gpu_encodes": 1,
+  "actual_gpu_frames": 6,
+  "artifacts": {
+    "docs/design/hardware-aware/methodology/HW-R3.md": "9c13adb1545e0663a90e340e2cfda5b347731b8bd6416040fa8ac542d8845260",
+    "native/CMakeLists.txt": "0969f11b7a1a808273f59096979904ba0390971e36995cde74f5323501e3bacc",
+    "native/README.md": "4372b0a117bf1cc72e0850130d72f0261732d95c40150f0dd25fcadf754c8a35",
+    "native/include/gav1/coeff.h": "d0c085ede429b5982b35f90b9bff96feca80af513b9ec347da4743bdc6386064",
+    "native/include/gav1/executor.hpp": "cc8b96b360197fbfd6ec6397b1fa778d05dfbeee2d6da8fe1ff3b705081e32bb",
+    "native/src/coeff.cpp": "ec00af2878766f9be1969153716c127094ff33e5cdd3bbf1fdae5a77e4338d5e",
+    "native/src/executor.cpp": "427f8bddf2d8cbf506dcc0349112e0f2fb1ac2d47184536ec676d5df1c85c91b",
+    "native/tests/executor_contract.cpp": "96d2dcf8831683e47993cfeb99724c526c9bcfc4e9282792cecbee9e32f9fca9",
+    "native/tests/runtime_real.cpp": "991523da6662f35ababf1e0e185ebb6df26832379d824b80adcab99f96ec33eb",
+    "research/hw_r3/B01_MEASUREMENT.md": "05359129c0f3a6e4b5756a804ae117df59387d6dad9558d18ce313b97bf2eaef",
+    "research/hw_r3/results/b01-native6/retry06/SHA256SUMS": "f8251ee429283252f470601838cb4f85981206fce30e3c0c4c86d81692f0daee",
+    "research/hw_r3/results/b01-native6/retry06/groups.jsonl": "6766788dd2b26829912fc90e8cfc361665eb1f4e0b5471a45839489e9d633aaa",
+    "research/hw_r3/results/b01-native6/retry06/output.ivf": "38f88a7b8c2a1fa0b669db083a3a537506e68dfd4258eed0b5ff6359e6095a75",
+    "research/hw_r3/results/b01-native6/retry06/quality.json": "ecee0232c025047965ba279375409845a1b002aa5eb260d5c6e87e96b09a6e27",
+    "research/hw_r3/results/b01-native6/retry06/report.json": "3679b46725d022e6454e2fa97c1f9662dad0c245becd8fbb4d801f95f5580dbd",
+    "research/hw_r3/results/p02/coeff06.json": "5fdfeda6b7d0c09b4aa37125bbd147205e42ef13f6e17b7a27d79585a6b9a890",
+    "research/hw_r3/results/p03/persistent06.bin": "2b6f7371150cf302be7b79eb80daf6cee4fc16718d7680217184240ca48284a6",
+    "research/hw_r3/results/p03/persistent06.json": "df478ee245660917c860f4d0a00165cfa1d19e616c85ccd5147281aa4d9f60eb",
+    "research/hw_r3/test_native_coeff.py": "d12284e9852af2d90820aeb5f2a8819dd069b696cd9120f40e9612f5e249a32f",
+    "research/hw_r3/test_runtime_real.py": "bfd25f8798a1c9e7478999309334773f5f3ffb293561b36a6800bb20c84cb2ab"
+  },
+  "base": "240f94223d165bd1abe67a3ef39f230cc233378c",
+  "coeff": {
+    "actual": {
+      "calls": 17333,
+      "symbols": 158640
+    },
+    "cases": 918,
+    "exact": true,
+    "invalid_reject": 1,
+    "ivf_sha256": "804a58ba1599a22b851348e5c012177907765faa28877a3e47fafd25d8963a89",
+    "ledger_sha256": "66a49166b3ce8bddfb8a8611fcc9a1ab793de16c1c3a4ed13e109498d0b53d93",
+    "library_sha256": "76b989e68b75d9adbe9ed6f772481333ffaacf801ebd3f78eb639866db16b128",
+    "recon_sha256": "1ea225b3f92ea0203d5731e8d728c94bba2710937b96a2d4962a1d7a482d72b6",
+    "schema": "hw-r3.p02.coeff.v1",
+    "scope": "C++ compact coefficient planning consumed by real reference encoder; contextual CDF mapping and RD remain Python; no native session or speed claim"
+  },
+  "gpu_baseline": {
+    "after_load": [
+      0.71,
+      3.56,
+      7.69
+    ],
+    "before_load": [
+      0.12,
+      4.86,
+      8.59
+    ],
+    "build_sha256": {
+      "cubin": "f699b6fe53433c8525726511d0e3b7f7e96be437c456d69f677307cf94ee2023",
+      "motion": "2534360932f30a6975b1edae6aeab59941e96c9b4fc6f80951bf2f4beebc5248",
+      "native": "3894789a975f48ff914d85ab224814a969fe97ee08d03e0e45373d7c7605cafe"
+    },
+    "cpu_s": 68.868,
+    "device_counts": {
+      "ac": 288758,
+      "download_bytes": 217306088,
+      "launches": 78482,
+      "upload_bytes": 222769000
+    },
+    "dual_decoder_exact": true,
+    "exact_group_and_device_counts": true,
+    "group_ledgers": [
+      "48096ca24d0537821fc6c99d25b1c6f76d3429eb95de85946bbc97a2fc595350",
+      "50ed431cf91ac7d8eb02cb2e8911996f807bae5d46858c51fb1f51539e296158"
+    ],
+    "input_sha256": "f4c0ab883e937c35e0c7b5a3df40945ba8a70e7e23043e51c61f32aadcb09c7c",
+    "ivf_sha256": "38f88a7b8c2a1fa0b669db083a3a537506e68dfd4258eed0b5ff6359e6095a75",
+    "peak_process_memory": "235.8M",
+    "psnr": 25.02084556717112,
+    "recon_sha256": "f1a284bc8d34f9874f063b8eb9da062387bd809d57bf7d6a59374c3f38250a31",
+    "reference": "research/g06i/results/hw-r2-slice53-stream",
+    "service_elapsed_s": 71.01,
+    "source": {
+      "head": "85f9607d03d4613bc47653fe3d136fab0e1f7ab7",
+      "tree": "5928a7c9665552e367686eae0e743c46717cdff8"
+    },
+    "thresholds_frozen": false,
+    "wall_ms": 69499.71311099944
+  },
+  "jobs": {
+    "coeff_actual": "job_01M97H6E5V007S63V0M0NAA2P3",
+    "executor_contract": "job_01M97H888S00HYCYKBSMVF1CE3",
+    "final_regression": "job_01M97HC3CC00QWTX29AGRBDY06",
+    "gpu_retry": "job_01M97H3NHG00QM5278RSYH6M3T",
+    "probe": "job_01M97H1NWK00Y6H2DF0Y0Z20KS",
+    "runtime_and_gpu_archive": "job_01M97HA98300Q5Y7VR88EP7599"
+  },
+  "limits": [
+    "P02 compact coefficient ABI actual consumption, CDF mapping and compensated Rate/RD remain reference; not a native session or performance result.",
+    "P03 persistent bounded CPU windows, computed/committed dependencies and incremental commit, failure poison/drain; not external asynchronous submission, dynamic task addition, device events, complete resource accounting or actual codec runtime. One physical core/two SMT, no scaling claim.",
+    "B01 one fresh native6 complete reference, no threshold freeze, physical activity trace or independent material/full-search qualification. No causal claim for earlier timeout or controlled speed comparison. No task closure/default promotion."
+  ],
+  "methodology": "docs/design/hardware-aware/methodology/HW-R3.md",
+  "persistent_runtime": {
+    "affinity": [
+      0,
+      1
+    ],
+    "arms": [
+      {
+        "arena_bytes": 122496,
+        "completion_order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23
+        ],
+        "peak_in_flight": 1,
+        "tasks": 24,
+        "wall_ns": 3003972,
+        "workers": 1
+      },
+      {
+        "arena_bytes": 122496,
+        "completion_order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          9,
+          8,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          19,
+          20,
+          18,
+          21,
+          22,
+          23
+        ],
+        "peak_in_flight": 2,
+        "tasks": 24,
+        "wall_ns": 2536392,
+        "workers": 2
+      },
+      {
+        "arena_bytes": 122496,
+        "completion_order": [
+          0,
+          2,
+          1,
+          3,
+          4,
+          5,
+          6,
+          8,
+          7,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23
+        ],
+        "peak_in_flight": 2,
+        "tasks": 24,
+        "wall_ns": 2458694,
+        "workers": 2
+      }
+    ],
+    "cross_sb": 4,
+    "driver_sha256": "b5824b121260a27a596d34216550d69dcb092d7a25bfb0a5cd604babe3c80b0d",
+    "exact": true,
+    "native_sha256": "3894789a975f48ff914d85ab224814a969fe97ee08d03e0e45373d7c7605cafe",
+    "planes": 3,
+    "reference_sha256": "780d24a5c87e1f710fab2d5e2e302b023cdc83a4ed53f856d117acfaf90b1a1f",
+    "result_bytes": 49344,
+    "result_sha256": "2b6f7371150cf302be7b79eb80daf6cee4fc16718d7680217184240ca48284a6",
+    "schema": "hw-r3.p03.real-runtime.v1",
+    "scope": "actual native CPU inverse/SSE on real source/ref fixed hypotheses and candidate arena; one worker reference and two persistent two-worker windows on two logical CPUs of one core, ordered commit, independently compared to existing Python reference; task in-flight not measured core utilization or live codec throughput; no GPU",
+    "source_sha256": "0aed5919cdebf1fa70d13c9e126600ad67ef183c8e35a1d34f8050597a820daa",
+    "tasks": 24
+  },
+  "revision": "HW-R3",
+  "slice": 6,
+  "tasks": {
+    "B01": "in_progress",
+    "P02": "in_progress",
+    "P03": "in_progress"
+  },
+  "tests": {
+    "actual_runtime_tasks_per_arm": 24,
+    "coeff_cases": 918,
+    "prior_dependency_ownership_activity": 13,
+    "release_ctest": 4,
+    "runtime_arms": 3,
+    "ubsan_ctest": 4
+  }
+}

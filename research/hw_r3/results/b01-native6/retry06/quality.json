@@ -1,0 +1,151 @@
+{
+  "decoders": {
+    "aomdec": {
+      "recon_sha256": "f1a284bc8d34f9874f063b8eb9da062387bd809d57bf7d6a59374c3f38250a31",
+      "sha256": "5244d38ac0611801c27ed972fffecfeb5fe1fde48636cc5df5035a10258c5e01"
+    },
+    "dav1d": {
+      "recon_sha256": "f1a284bc8d34f9874f063b8eb9da062387bd809d57bf7d6a59374c3f38250a31",
+      "sha256": "f71f507db513c1e84ef78a287b6e6b08152cd03961a37e405b95ebe5eec08ce3"
+    }
+  },
+  "dual_decoder_exact": true,
+  "encode_fps": 0.08633129161867582,
+  "encoder_receipt_sha256": "3679b46725d022e6454e2fa97c1f9662dad0c245becd8fbb4d801f95f5580dbd",
+  "feedback_error_pct": null,
+  "groups_receipt_sha256": "6766788dd2b26829912fc90e8cfc361665eb1f4e0b5471a45839489e9d633aaa",
+  "input": {
+    "bytes": 18662400,
+    "ffmpeg_version": "ffmpeg version n9.0.1-30-g9258bacca5-20260915 Copyright (c) 2000-2026 the FFmpeg developers",
+    "ffprobe_version": "ffprobe version n9.0.1-30-g9258bacca5-20260915 Copyright (c) 2007-2026 the FFmpeg developers",
+    "filters": [
+      "fps=30"
+    ],
+    "fps": 30,
+    "frames": 6,
+    "geometry": [
+      1920,
+      1080
+    ],
+    "input_sha256": "f4c0ab883e937c35e0c7b5a3df40945ba8a70e7e23043e51c61f32aadcb09c7c",
+    "provenance": "real_video",
+    "resize": false,
+    "schema": "hw-r2.i02.input.v1",
+    "source_sha256": "5f4455bec917bce657ccc6a8ead87e806a6264f9272042f1dbcbe6d7bc75195c",
+    "source_stream": {
+      "avg_frame_rate": "31050000/1034749",
+      "codec_name": "h264",
+      "height": 1080,
+      "pix_fmt": "yuv420p",
+      "width": 1920
+    }
+  },
+  "ivf_sha256": "38f88a7b8c2a1fa0b669db083a3a537506e68dfd4258eed0b5ff6359e6095a75",
+  "producer_device_present": true,
+  "promotion": false,
+  "quality": {
+    "all_samples": {
+      "lossless": false,
+      "mse": 204.64248655049727,
+      "psnr_db": 25.02084556717112,
+      "samples": 18662400,
+      "sse": 3819119941
+    },
+    "frame_plane_sse": [
+      [
+        608878942,
+        7707358,
+        6468757
+      ],
+      [
+        621148701,
+        7805243,
+        6422963
+      ],
+      [
+        625118942,
+        7795071,
+        6433135
+      ],
+      [
+        626761069,
+        7919418,
+        6351665
+      ],
+      [
+        626332154,
+        7876282,
+        6323754
+      ],
+      [
+        625593118,
+        7879100,
+        6304269
+      ]
+    ],
+    "planes": {
+      "U": {
+        "lossless": false,
+        "mse": 15.104961419753087,
+        "psnr_db": 36.339607405078496,
+        "samples": 3110400,
+        "sse": 46982472
+      },
+      "V": {
+        "lossless": false,
+        "mse": 12.314989390432098,
+        "psnr_db": 37.226463188445365,
+        "samples": 3110400,
+        "sse": 38304543
+      },
+      "Y": {
+        "lossless": false,
+        "mse": 300.1087421231996,
+        "psnr_db": 23.35801714324873,
+        "samples": 12441600,
+        "sse": 3733832926
+      }
+    }
+  },
+  "rate": {
+    "container_bitrate_bps": 964960.0,
+    "duration_seconds": 0.2,
+    "feedback_accounted_bits": 192736,
+    "feedback_bitrate_bps": 963680.0,
+    "groups": [
+      {
+        "actual_bits": 96536,
+        "actual_bps": 965360.0,
+        "feedback": null,
+        "first": 0,
+        "frames": 3,
+        "group": 0,
+        "qindex": 208
+      },
+      {
+        "actual_bits": 96200,
+        "actual_bps": 962000.0,
+        "feedback": null,
+        "first": 3,
+        "frames": 3,
+        "group": 1,
+        "qindex": 208
+      }
+    ],
+    "ivf_header_bits": 256,
+    "packet_bytes": [
+      9996,
+      1043,
+      992,
+      9932,
+      1047,
+      1010
+    ],
+    "payload_bitrate_bps": 960800.0
+  },
+  "rate_control_qualified": false,
+  "recon_sha256": "f1a284bc8d34f9874f063b8eb9da062387bd809d57bf7d6a59374c3f38250a31",
+  "schema": "hw-r2.i02.stream-quality.v1",
+  "target_bps": null,
+  "wall_ms": 69499.71311099944
+}

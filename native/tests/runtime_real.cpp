@@ -2,6 +2,7 @@
 // The standalone qualification driver uses a separately pinned existing
 // native algorithm library. No Python invocation on worker threads.
 #include "gav1/runtime.hpp"
+#include "gav1/executor.hpp"
 #include "gav1/core.hpp"
 #include <dlfcn.h>
 #include <algorithm>
@@ -47,7 +48,8 @@ int main(int argc,char**argv){
                 work.push_back(std::move(w));
             }
         }
-        auto run=[&](unsigned workers){
+        std::atomic<unsigned> pool_assigned{0};
+        auto run=[&](unsigned workers,Executor* executor=nullptr){
             cpu_set_t allowed;CPU_ZERO(&allowed);need(sched_getaffinity(0,sizeof allowed,&allowed)==0,"affinity");
             std::vector<int> cpus;for(int c=0;c<CPU_SETSIZE;c++)if(CPU_ISSET(c,&allowed))cpus.push_back(c);
             need(cpus.size()>=workers,"worker CPU count");
@@ -62,7 +64,7 @@ int main(int argc,char**argv){
                 // Existing inverse_native uses a CPU0-bound OpenMP contract.
                 // Worker-specific entrypoint is exact and uses private ABI buffers.
                 thread_local int cpu=-1;
-                if(cpu<0){unsigned slot=assigned.fetch_add(1);need(slot<workers,"worker assignment");cpu=cpus[slot];
+                if(cpu<0){unsigned slot=executor?pool_assigned.fetch_add(1):assigned.fetch_add(1);need(slot<workers,"worker assignment");cpu=cpus[slot];
                     cpu_set_t one;CPU_ZERO(&one);CPU_SET(cpu,&one);need(sched_setaffinity(0,sizeof one,&one)==0,"worker affinity");}
                 std::array<int,5123> in{};std::array<int,9218> out{};
                 constexpr int scan[16]={0,1,32,64,33,2,3,34,65,96,128,97,66,35,4,5};
@@ -80,7 +82,12 @@ int main(int argc,char**argv){
                 result.insert(result.end(),r.recon.begin(),r.recon.begin()+r.pixels);
                 arena.complete(h,w.id);arena.release(h);
             }});
-            auto st=std::chrono::steady_clock::now();auto stats=run_ready_graph(tasks,workers,24);
+            auto st=std::chrono::steady_clock::now();RuntimeStats stats;
+            if(executor){
+                std::vector<ExecutionTask> graph;
+                for(auto& t:tasks)graph.push_back({std::move(t),{}});
+                stats=executor->run(graph);
+            }else stats=run_ready_graph(tasks,workers,24);
             auto ns=std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-st).count();
             arena.finish();need(stats.commit_order.size()==24&&stats.tasks==24,"commit count");
             for(unsigned i=0;i<24;i++)need(stats.commit_order[i]==i,"commit order");
@@ -88,7 +95,10 @@ int main(int argc,char**argv){
             for(size_t i=0;i<stats.completion_order.size();i++)std::cout<<(i?",":"")<<stats.completion_order[i];
             std::cout<<"]}\n";return result;
         };
-        auto serial=run(1),parallel=run(2);need(serial==parallel,"parallel exact");
+        auto serial=run(1);
+        Executor executor(2,24);
+        auto parallel=run(2,&executor),repeated=run(2,&executor);
+        need(serial==parallel&&serial==repeated&&!executor.poisoned(),"parallel exact");
         std::ofstream f(argv[4],std::ios::binary);f.write(reinterpret_cast<const char*>(serial.data()),serial.size());need(bool(f),"output");
         dlclose(lib);return 0;
     }catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}
