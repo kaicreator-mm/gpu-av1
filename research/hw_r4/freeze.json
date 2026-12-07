@@ -1,0 +1,52 @@
+{
+  "artifacts": {
+    "docs/design/hardware-aware/DESIGN.md": "f0304c2b829469dffacfd545fa59a365ae72d163b9a54a0439e7f010766c01b1",
+    "docs/design/hardware-aware/TASK_DAG.json": "95f9667fb5dcf1d8bd2b8cca7129d40f3c18d5af34a9f690977c5e7c2fc25200",
+    "docs/design/hardware-aware/TASK_DAG.md": "b1fb8167520320bcb8d75a8be8772e34506ef1a8e7e5bfb3a17c7ee6a4e969f2",
+    "docs/design/hardware-aware/history/HW-R3/DESIGN.md": "b41a6bd27d6a92995742d0e732b88c8994e5613977517058d571c1378f38ff8e",
+    "docs/design/hardware-aware/history/HW-R3/TASK_DAG.json": "8c78bc0562f0dcff4feea24ac98c462ed271f46a4f54e41d21da6f2a72be73b0",
+    "docs/design/hardware-aware/history/HW-R3/TASK_DAG.md": "e496f496ea41acdf3d7de121987e22e37fba71aa49c281f3fb34d37b74d12e75",
+    "docs/design/hardware-aware/methodology/HW-R3.md": "ac8f43c4b40d77f86e7bec1c704160160e766e8d77c23892c9defb9439b36287",
+    "docs/design/hardware-aware/methodology/HW-R4.md": "3b2b93e664bddbef8a33304db15fddeab044f9a5344ce01ca38cf68c64c1877f",
+    "research/hw_r4/generate_dag.py": "5bdf31a72dcb4e048d730b9efebd044c25bba0c4e3407fc884a1803540c6426c",
+    "research/hw_r4/test_dag.py": "1c37af0b4d7712fad74edd160000a8b3260dabf1cefe3aaa7a5b6f49b31778de"
+  },
+  "base": "4146be960228b10058369a2ec30a4283761e5b31",
+  "base_tree": "692a507ff2203c504343b4151ca4580d2d318f26",
+  "checks": [
+    "acyclic/reachable final graph",
+    "architecture before hotspots",
+    "parallel initial wave",
+    "exact HW-R3 historical snapshots",
+    "all inherited receipt paths exist",
+    "initial status and gates",
+    "readable view consistent"
+  ],
+  "first_wave": [
+    "N02",
+    "S01",
+    "D01",
+    "B01"
+  ],
+  "historical_receipt": "research/hw_r3/results/hw-r3-slice11.json",
+  "kind": "execution_graph_freeze",
+  "limits": [
+    "Design freeze only; no new encoder/runtime code, physical execution, measurement threshold freeze or performance qualification.",
+    "Numerical milestones are proposed, not explicit owner-approved thresholds.",
+    "Only two scoped inherited prerequisites accepted; no native product or physical gate claimed."
+  ],
+  "proposed_targets": {
+    "first_practical_throughput_fps": 1,
+    "historical_four_frame_transfer_ceiling_bytes": 63740569,
+    "historical_speedup_at_1fps": 10.745749117748346,
+    "long_term_realtime_aspiration_fps": 30,
+    "proposed_transfer_reduction_pct": 80,
+    "status": "proposed engineering targets, not owner-confirmed numerical acceptance thresholds; freeze prospectively in B01, no silent weakening"
+  },
+  "revision": "HW-R4",
+  "scoped_inherited": [
+    "B02",
+    "N01"
+  ],
+  "task_count": 16
+}

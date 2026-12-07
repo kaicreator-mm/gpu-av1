@@ -286,3 +286,21 @@ Measure actual CPU and device intervals, bytes and end-to-end
 throughput; optimize selected reconstruction and frame residency
 next because all returned bytes remain unchanged. The original
 window drain still prevents full continuous RD/device overlap.
+
+## M22 — Rebase the execution plan when local improvements do not achieve the system objective
+
+Evidence: Slice09–11 and owner direction 2026-12-07. Wide CUDA
+batching reduced launch count and traced kernel time, and actual
+double-buffer execution preserved exact output, but the latest four
+frames still took42.312s and cross-device traffic remained318.982MB.
+Python still owns codec control and window barriers remain; actual
+useful heterogeneous overlap is unqualified. Stop treating local
+adapter improvements as the primary execution path. Preserve valid
+primitives, physical receipts and independent oracle, then make native
+controller, global dependency runtime and shared data ownership
+parallel critical workstreams with a real mixed Session as their
+integration point. Define actual product consumption and physical
+acceptance before ISA specialization, rather than rewarding task
+counts or isolated device metrics. HW-R3 graph frozen at Slice11;
+HW-R4 is the sole active execution graph. Proposed practical metrics
+are not retrospectively accepted or silently relaxed.
