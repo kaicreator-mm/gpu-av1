@@ -1,0 +1,1 @@
+{"sb":510,"candidates":68982,"ac":34022,"wall_ns":1567975806,"prepared":17010,"conditional":6848,"reused":96,"runtime_jobs":0,"runtime_peak":0,"runtime_bytes":0,"registered_bytes":0,"peak_payload":121376,"gpu_groups":32,"gpu_candidates":43,"h2d":139888,"d2h":78340,"device_bytes":1060864,"pinned_bytes":1060864,"scratch":4227584,"context_destroyed":true}
