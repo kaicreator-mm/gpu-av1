@@ -1,0 +1,14 @@
+pack_id: HW-R5-S05-001
+task_id: HW-R5-S05
+base_sha: c13f5aa0ce8f396a3deb145d679fc33f1d5df117
+task_pack_ref: https://github.com/kaicreator-mm/gpu-av1/blob/d0bad0343230d4edc8ebc20149a79788ebc79dc8/docs/design/hardware-aware/hw-r5/revisions/R3/task-packs/S05.json
+branch: task/hw-r5-s05
+parent_issue: "#56"
+agent_freedom: F1_BOUNDED_IMPLEMENTATION
+pinned_standard_revision: 933c4fd3e0e1b9f1a73ed6a9b552077baaf5376c
+generated_by: chatgpt-web:gpu-av1-r5-control
+dependency_completion: ["S04 #55 closed","R02 #42 closed"]
+core_artifacts: ["MANIFEST.yaml","EXECUTION_CONTRACT.md","TEST_MATRIX.yaml","FAILURE_MATRIX.yaml","IMPLEMENTATION_MAP.md","REVIEW_CHECKLIST.md"]
+retention: durable
+package_excluded: true
+pack_state_at_generation: PACK_CURRENT

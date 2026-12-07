@@ -1,0 +1,6 @@
+failures:
+  missing_gpu_authority: reject_before_context
+  insufficient_budget: reject_before_launch
+  stale_version: reject
+  device_or_worker_failure: quiesce_quarantine_stop
+  busy_v100: host_only_no_physical_claim
