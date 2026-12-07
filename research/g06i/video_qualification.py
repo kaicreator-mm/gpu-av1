@@ -8,6 +8,7 @@ import argparse,hashlib,json,math,struct,subprocess
 from pathlib import Path
 
 PROFILES={(640,384):8,(1920,1080):4,(1920,1088):4}
+STREAM_PROFILES=dict(PROFILES);STREAM_PROFILES[(1920,1080)]=8
 FPS=30
 
 def need(ok,msg):
@@ -26,8 +27,8 @@ def run(cmd,timeout=60):
 def frame_size(g):
     need(g in PROFILES,'bounded geometry');return g[0]*g[1]*3//2
 
-def prepare(source,expected_sha,out,geometry,frames,provenance,ffmpeg='ffmpeg',ffprobe='ffprobe',resize=False):
-    need(provenance in ('synthetic','real_video') and type(frames) is int and 2<=frames<=PROFILES.get(geometry,0),'source scope/frame bound')
+def prepare(source,expected_sha,out,geometry,frames,provenance,ffmpeg='ffmpeg',ffprobe='ffprobe',resize=False,stream=False):
+    need(provenance in ('synthetic','real_video') and type(frames) is int and 2<=frames<=(STREAM_PROFILES if stream else PROFILES).get(geometry,0),'source scope/frame bound')
     need(source.is_file() and file_sha(source)==expected_sha,'source SHA256')
     probe=json.loads(run([ffprobe,'-v','error','-select_streams','v:0','-show_entries','stream=codec_name,width,height,pix_fmt,avg_frame_rate','-of','json',source],20))['streams']
     need(len(probe)==1,'video stream');s=probe[0];actual=(s['width'],s['height'])
@@ -78,7 +79,7 @@ def evaluate(input_dir,encoded,decoders,out):
     (out/'report.json').write_text(json.dumps(report,indent=2,sort_keys=True)+'\n');return report
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);sub=p.add_subparsers(dest='command',required=True);a=sub.add_parser('prepare');a.add_argument('--source',type=Path,required=True);a.add_argument('--source-sha256',required=True);a.add_argument('--out',type=Path,required=True);a.add_argument('--geometry',choices=['640x384','1920x1080','1920x1088'],required=True);a.add_argument('--frames',type=int,required=True);a.add_argument('--provenance',choices=['synthetic','real_video'],required=True);a.add_argument('--resize',action='store_true');a.add_argument('--ffmpeg',default='ffmpeg');a.add_argument('--ffprobe',default='ffprobe');b=sub.add_parser('evaluate');b.add_argument('--input-dir',type=Path,required=True);b.add_argument('--encoded',type=Path,required=True);b.add_argument('--out',type=Path,required=True);b.add_argument('--bin-dir',type=Path,required=True);b.add_argument('--decoder-sha256',nargs=2,required=True);x=p.parse_args()
-    r=prepare(x.source,x.source_sha256,x.out,tuple(map(int,x.geometry.split('x'))),x.frames,x.provenance,x.ffmpeg,x.ffprobe,x.resize) if x.command=='prepare' else evaluate(x.input_dir,x.encoded,[(n,x.bin_dir/n,h) for n,h in zip(('aomdec','dav1d'),x.decoder_sha256)],x.out)
+    p=argparse.ArgumentParser(description=__doc__);sub=p.add_subparsers(dest='command',required=True);a=sub.add_parser('prepare');a.add_argument('--source',type=Path,required=True);a.add_argument('--source-sha256',required=True);a.add_argument('--out',type=Path,required=True);a.add_argument('--geometry',choices=['640x384','1920x1080','1920x1088'],required=True);a.add_argument('--frames',type=int,required=True);a.add_argument('--provenance',choices=['synthetic','real_video'],required=True);a.add_argument('--resize',action='store_true');a.add_argument('--stream',action='store_true',help='bounded multi-GOP qualification input');a.add_argument('--ffmpeg',default='ffmpeg');a.add_argument('--ffprobe',default='ffprobe');b=sub.add_parser('evaluate');b.add_argument('--input-dir',type=Path,required=True);b.add_argument('--encoded',type=Path,required=True);b.add_argument('--out',type=Path,required=True);b.add_argument('--bin-dir',type=Path,required=True);b.add_argument('--decoder-sha256',nargs=2,required=True);x=p.parse_args()
+    r=prepare(x.source,x.source_sha256,x.out,tuple(map(int,x.geometry.split('x'))),x.frames,x.provenance,x.ffmpeg,x.ffprobe,x.resize,x.stream) if x.command=='prepare' else evaluate(x.input_dir,x.encoded,[(n,x.bin_dir/n,h) for n,h in zip(('aomdec','dav1d'),x.decoder_sha256)],x.out)
     print(json.dumps(r,sort_keys=True))
 if __name__=='__main__':main()

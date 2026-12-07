@@ -4,7 +4,7 @@ A target is not a promise; report error even when the controller misses it.
 """
 import argparse,json,math,struct
 from pathlib import Path
-from video_qualification import FPS,PROFILES,need,sha,file_sha,frame_size,ivf_info,quality,run
+from video_qualification import FPS,PROFILES,STREAM_PROFILES,need,sha,file_sha,frame_size,ivf_info,quality,run
 from rate_control import RateControl,check
 from rate_search import BoundedSearch
 
@@ -38,7 +38,7 @@ def audit_groups(blob,recon,g,frames,rows,report):
     return dict(groups=result,feedback_accounted_bits=accounted,ivf_header_bits=256,feedback_bitrate_bps=accounted*FPS/frames,**info)
 
 def evaluate_stream(input_dir,encoded,decoders,out):
-    p=json.loads((input_dir/'input.json').read_text());raw=(input_dir/'input.yuv').read_bytes();g=tuple(p['geometry']);n=p['frames'];need(p['schema']=='hw-r2.i02.input.v1' and p['fps']==FPS and 2<=n<=PROFILES.get(g,0) and len(raw)==frame_size(g)*n and sha(raw)==p['input_sha256'],'input receipt')
+    p=json.loads((input_dir/'input.json').read_text());raw=(input_dir/'input.yuv').read_bytes();g=tuple(p['geometry']);n=p['frames'];need(p['schema']=='hw-r2.i02.input.v1' and p['fps']==FPS and 2<=n<=STREAM_PROFILES.get(g,0) and len(raw)==frame_size(g)*n and sha(raw)==p['input_sha256'],'input receipt')
     r=json.loads((encoded/'report.json').read_text());v=(encoded/'output.ivf').read_bytes();y=(encoded/'recon.yuv').read_bytes();need(r['schema']=='gpu-av1-file-stream-v1' and (r['geometry'],r['frames'],r['input_sha256'],r['ivf_sha256'],r['recon_sha256'])==(list(g),n,sha(raw),sha(v),sha(y)) and len(y)==len(raw),'stream receipt binding')
     rows=[json.loads(line) for line in (encoded/'groups.jsonl').read_text().splitlines()];rate=audit_groups(v,y,g,n,rows,r);wall=r['wall_ms'];need(type(wall) in (int,float) and math.isfinite(wall) and wall>0,'stream wall')
     target=r['target_bps'];err=None if target is None else (rate['feedback_bitrate_bps']/target-1)*100

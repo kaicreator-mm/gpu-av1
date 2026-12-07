@@ -60,15 +60,21 @@ def groups(n,gop):
         need(2<=k<=gop,"short group")
         yield k;n-=k
 
+def native_stream_profile(geometry,adaptive,adaptive_inter,directional,half,partition_motion,deblock_level,deblock_chroma,deblock_sharpness,cdef_params,restoration,target_bps):
+    """Native adaptive stream reuses admitted fixed-Q unfiltered closed GOPs."""
+    if geometry==(1920,1080) and (adaptive or adaptive_inter):
+        need(adaptive and adaptive_inter and not directional and (not half or partition_motion) and not any((deblock_level,deblock_chroma,deblock_sharpness)) and cdef_params is None and restoration is None and target_bps is None,"native adaptive stream requires fixed-Q unfiltered key/inter")
+
 def stream(input_path,out_dir,geometry,gop,native,motion,cubin=None,batch=False,radius=16,rd_zero=False,directional=False,target_bps=None,half=False,adaptive=False,adaptive_inter=False,deblock_level=0,deblock_chroma=0,deblock_sharpness=0,partition_motion=False,tx_select=False,cdef_params=None,restoration=None,intra_tx=False,gpu_adaptive=False,rate_mode="feedback"):
     need(not gpu_adaptive or (cubin is not None and adaptive and adaptive_inter and not batch),"adaptive GPU requires GPU and adaptive key/inter; excludes fixed batch")
     need(not batch or cubin is not None,"GPU residual requires compiled GPU backend")
-    need(not adaptive or (not directional and geometry!=(1920,1080)),"adaptive key partition requires aligned geometry and DC intra")
-    need(not adaptive_inter or ((cubin is None or gpu_adaptive) and (not half or partition_motion) and geometry!=(1920,1080)),"adaptive inter requires aligned adaptive backend")
+    need(not adaptive or not directional,"adaptive key partition requires DC intra")
+    need(not adaptive_inter or ((cubin is None or gpu_adaptive) and (not half or partition_motion)),"adaptive inter requires aligned adaptive backend")
     need(not partition_motion or adaptive_inter,"partition motion requires adaptive inter")
     need(not intra_tx or adaptive,"intra TX requires adaptive key")
     need(not tx_select or adaptive_inter,"TX select requires adaptive inter")
     need(tx_select in (False,True,2),"TX select profile")
+    native_stream_profile(geometry,adaptive,adaptive_inter,directional,half,partition_motion,deblock_level,deblock_chroma,deblock_sharpness,cdef_params,restoration,target_bps)
     from cdef import mode as cdef_config
     cdef_params=cdef_config(cdef_params)
     need(cdef_params is None or (adaptive and adaptive_inter and (cubin is None or gpu_adaptive)),"CDEF requires aligned adaptive key/inter")
@@ -98,7 +104,9 @@ def stream(input_path,out_dir,geometry,gop,native,motion,cubin=None,batch=False,
                 ih.update(raw)
                 if cubin is not None:
                     if number:time.sleep(2)
-                    guard.gpu_snapshot()
+                    from physical_frontier_check import idle
+                    idle()
+                calls_before=dict(getattr(native,"calls",{}))
                 trials=[];attempts=[];best=None;feedback=None
                 if rate_mode=="bounded-search":
                     while True:
@@ -139,7 +147,7 @@ def stream(input_path,out_dir,geometry,gop,native,motion,cubin=None,batch=False,
                 if rate_mode=="bounded-search":need(feedback["actual_bits"]==group_bits,"selected actual bits")
                 else:feedback=rc.update(group_bits,k) if rc else None
                 log.write(json.dumps(dict(**({"rate_trials":trials} if rate_mode=="bounded-search" else {}),qindex=qindex,rate_control=feedback,group=number,frames=k,first=state.index-k,metrics=m,
-                    ivf_sha256=sha(v),recon_sha256=sha(y),timing=state.receipt()))+"\n");log.flush()
+                    ivf_sha256=sha(v),recon_sha256=sha(y),ledger_sha256=sha(json.dumps(l,sort_keys=True,separators=(",",":")).encode()),native_calls={k:native.calls[k]-value for k,value in calls_before.items()},timing=state.receipt()))+"\n");log.flush()
                 number+=1
                 print("GOP",number,"frames",state.index,"/",count,flush=True)
             need(src.read(1)==b"" and state.index==count,"input changed")
@@ -164,8 +172,8 @@ def main():
     need(not a.gpu_residual or a.gpu,"GPU residual requires GPU")
     need(not a.partition_motion or a.adaptive_inter,"partition motion requires adaptive inter")
     need(not (a.tx_select or a.tx16) or a.adaptive_inter,"TX select requires adaptive inter")
-    need(not a.adaptive_partition or (not a.directional_intra and geometry!=(1920,1080)),"adaptive key partition requires aligned geometry and DC intra")
-    need(not a.adaptive_inter or ((not a.gpu or a.gpu_adaptive) and (not a.half_pel or a.partition_motion) and geometry!=(1920,1080)),"adaptive inter requires aligned adaptive backend")
+    need(not a.adaptive_partition or not a.directional_intra,"adaptive key partition requires DC intra")
+    need(not a.adaptive_inter or ((not a.gpu or a.gpu_adaptive) and (not a.half_pel or a.partition_motion)),"adaptive inter requires aligned adaptive backend")
     from deblock import config
     config(a.deblock_level,a.deblock_chroma,a.deblock_sharpness)
     if a.gpu:bounded_gpu();guard.gpu_snapshot()
