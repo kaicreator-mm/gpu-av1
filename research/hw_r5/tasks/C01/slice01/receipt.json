@@ -1,0 +1,324 @@
+{
+  "status": "C01_SLICE01_SCOPED_FIXED_GLOBALMV_SESSION_PASS_TASK_IMPLEMENTING",
+  "issue": 39,
+  "dispatch": "HW-R5-C01-001",
+  "base": "51487d42289c83d1d8e2b8961b593a39bedfa238",
+  "tested_head": "5830d2fc386d3703e2ce86c3cb1ccaac46f99769",
+  "tested_tree": "3eae8647e3e90b9f44b9452cd0cfb23f87af07e3",
+  "jobs": [
+    "job_01M98JHTWB00NHB59C9NBAXVJ9",
+    "job_01M98JKZMN00QS01ASKQ6EY8TA",
+    "job_01M98JNVB30038CYK9CBK0DB6C",
+    "job_01M98JQAE000R3AY2HN887XR7C"
+  ],
+  "changed_paths": [
+    ".agent/execution/C01/EXECUTION_CONTRACT.md",
+    ".agent/execution/C01/FAILURE_MATRIX.yaml",
+    ".agent/execution/C01/IMPLEMENTATION_MAP.md",
+    ".agent/execution/C01/MANIFEST.yaml",
+    ".agent/execution/C01/REVIEW_CHECKLIST.md",
+    ".agent/execution/C01/TEST_MATRIX.yaml",
+    "native/include/gav1/encoder.h",
+    "native/src/key_session.cpp",
+    "native/tests/inter_real.cpp",
+    "native/tests/session_real.c"
+  ],
+  "inputs": {
+    "algorithm_sha256": "3894789a975f48ff914d85ab224814a969fe97ee08d03e0e45373d7c7605cafe",
+    "small2_sha256": "b422499a5225796bcc20cc092c9c6fd1b9b71e52c5c79cbe62dcd068d5488b96",
+    "hd4_sha256": "0aed5919cdebf1fa70d13c9e126600ad67ef183c8e35a1d34f8050597a820daa",
+    "recipe": "small4=small2*2; small6=small2*3; hd6=hd4+first2 of hd4"
+  },
+  "subjects": {
+    "session_exe": "dba83b67138dd1703ae58cea6a19276b6e7cc99ab842dd83cc216d88a961c010",
+    "serial_exe": "b0d3f92ebda498607c25c928959e5c4cc9f1a00d98e07c036945a854d720cee6",
+    "encoder_so": "b2377608fb375e0ba77f89bf3521a0627ce923fa69adff050306fe4336271beb",
+    "ffmpeg_exe": "341447cfff51ff528cf530eb111542306cffc1f1f6a51726e6327b655d6860be"
+  },
+  "tests": {
+    "release_ctest": "11/11 on isolated S01-merged base",
+    "actual_session_frames": 20,
+    "actual_cases": {
+      "small": {
+        "metrics": {
+          "frames": 4,
+          "gop": 3,
+          "width": 640,
+          "height": 384,
+          "abi": "ip_v1_fixed_globalmv",
+          "lifecycle": true
+        },
+        "source_sha256": "086eb305912c0c0cd77b1979969284be99b8880042a636e3279267c5d044ffe4",
+        "ivf_sha256": "9cc087387c0fae91405a8947b19def2e571a48ba149f27f140067c856a1b30aa",
+        "recon_sha256": "ad5cb010f559a5f6984f452b40e5048fb2da881060921c3a5b84e2286e5c9e61",
+        "packets": [
+          {
+            "pts": 0,
+            "bytes": 1586,
+            "sha256": "d9f78665ced181c9503fb7cb6502a0a4ce0918cb74f216010c0d05e03bbe8b79"
+          },
+          {
+            "pts": 1,
+            "bytes": 258,
+            "sha256": "b738196e05e87714c3b12a0fe4e04e83b57707a37af69dc4ef33854940520f09"
+          },
+          {
+            "pts": 2,
+            "bytes": 220,
+            "sha256": "9d761f98378e22de39e4c89ead731aa55f08267331f7990e53b691196193e143"
+          },
+          {
+            "pts": 3,
+            "bytes": 1565,
+            "sha256": "15e27575bb41ec8603eb884d998116fd6657a0d1c8a6d67617818eece5ec7441"
+          }
+        ],
+        "serial_exact": true,
+        "decoder_exact": [
+          "libaom-av1",
+          "libdav1d"
+        ],
+        "tested_source": "0eaac5daa18fa1b2a59dec12f4c1846ccd2afca7"
+      },
+      "hd": {
+        "metrics": {
+          "frames": 4,
+          "gop": 4,
+          "width": 1920,
+          "height": 1080,
+          "abi": "ip_v1_fixed_globalmv",
+          "lifecycle": true
+        },
+        "source_sha256": "0aed5919cdebf1fa70d13c9e126600ad67ef183c8e35a1d34f8050597a820daa",
+        "ivf_sha256": "cb655f174e0ed6d4e283af4fd6bf35b02c03316fb590cb59337edf1adf9fe387",
+        "recon_sha256": "be6d0516642d5922834a38c0b22ca732687207b4b30969aede5d0f4b57179d42",
+        "packets": [
+          {
+            "pts": 0,
+            "bytes": 9996,
+            "sha256": "bd1cfcb667b878f088158815a37df4213d0061d50aef7fe7b7babb220121106c"
+          },
+          {
+            "pts": 1,
+            "bytes": 953,
+            "sha256": "e8651d8725aef612a9cb64409cea42453476accc7a006181424e467c39b32dce"
+          },
+          {
+            "pts": 2,
+            "bytes": 1127,
+            "sha256": "69e861ce50431526bc8ebb84a28648c715b4c09465100fa301a97fc04a5102c4"
+          },
+          {
+            "pts": 3,
+            "bytes": 1888,
+            "sha256": "b4acdaad3309ffa68917d23a6356bd2d42a29c9cd93ac95765f3419b4fd67442"
+          }
+        ],
+        "serial_exact": true,
+        "decoder_exact": [
+          "libaom-av1",
+          "libdav1d"
+        ],
+        "tested_source": "0eaac5daa18fa1b2a59dec12f4c1846ccd2afca7"
+      },
+      "small6": {
+        "metrics": {
+          "frames": 6,
+          "gop": 6,
+          "width": 640,
+          "height": 384,
+          "abi": "ip_v1_fixed_globalmv",
+          "lifecycle": true
+        },
+        "source_sha256": "68c942aa2051916034c03bff9c0d92750b47e4181282a4b6d1222b457d20a16c",
+        "ivf_sha256": "e92b9c2f2e0299e5522fe00c39a77402064816106dda3f979d30e57526ab9cca",
+        "recon_sha256": "253b78b80cb724af4c20064bfdb0a7958f66d6fb54200698aa3602992dde9d57",
+        "packets": [
+          {
+            "pts": 0,
+            "bytes": 1586,
+            "sha256": "d9f78665ced181c9503fb7cb6502a0a4ce0918cb74f216010c0d05e03bbe8b79"
+          },
+          {
+            "pts": 1,
+            "bytes": 258,
+            "sha256": "b738196e05e87714c3b12a0fe4e04e83b57707a37af69dc4ef33854940520f09"
+          },
+          {
+            "pts": 2,
+            "bytes": 220,
+            "sha256": "9d761f98378e22de39e4c89ead731aa55f08267331f7990e53b691196193e143"
+          },
+          {
+            "pts": 3,
+            "bytes": 219,
+            "sha256": "740b940f20bdcbed19ecd3bf284afbe54949f88e5fdac2b47c483e45f76fdf9c"
+          },
+          {
+            "pts": 4,
+            "bytes": 214,
+            "sha256": "64ac13679fd392b7cc25b38456c2c173f4d7ce46009f44d31e1f2cb0d434d0a0"
+          },
+          {
+            "pts": 5,
+            "bytes": 214,
+            "sha256": "0c903abd6b2573c913060510188156f39d216edbc0e68eb133f43253146fb277"
+          }
+        ],
+        "serial_exact": true,
+        "decoder_exact": [
+          "libaom-av1",
+          "libdav1d"
+        ],
+        "tested_source": "5830d2fc386d3703e2ce86c3cb1ccaac46f99769"
+      },
+      "hd6": {
+        "metrics": {
+          "frames": 6,
+          "gop": 6,
+          "width": 1920,
+          "height": 1080,
+          "abi": "ip_v1_fixed_globalmv",
+          "lifecycle": true
+        },
+        "source_sha256": "ca0341a305edfb52452f42ed90e7379b67686f5070cff9e5a6ccd6494a742a1e",
+        "ivf_sha256": "ed83194d87a80202ef97a30cadd6161cb61ef55bebc25d26ad125ac445055656",
+        "recon_sha256": "f816ea9da1438222c187acd8d418c1b296e24cb922e9ca26ac4ee17bb1c237e5",
+        "packets": [
+          {
+            "pts": 0,
+            "bytes": 9996,
+            "sha256": "bd1cfcb667b878f088158815a37df4213d0061d50aef7fe7b7babb220121106c"
+          },
+          {
+            "pts": 1,
+            "bytes": 953,
+            "sha256": "e8651d8725aef612a9cb64409cea42453476accc7a006181424e467c39b32dce"
+          },
+          {
+            "pts": 2,
+            "bytes": 1127,
+            "sha256": "69e861ce50431526bc8ebb84a28648c715b4c09465100fa301a97fc04a5102c4"
+          },
+          {
+            "pts": 3,
+            "bytes": 1888,
+            "sha256": "b4acdaad3309ffa68917d23a6356bd2d42a29c9cd93ac95765f3419b4fd67442"
+          },
+          {
+            "pts": 4,
+            "bytes": 1945,
+            "sha256": "ee3a890c77956a9c2963321b768237bc22431a2b68e3cea8c9ede17e795511f0"
+          },
+          {
+            "pts": 5,
+            "bytes": 717,
+            "sha256": "817d304896112e3f2bc53a50975fca7381dbfe2ae49cd4e3f80ff9ee325f14a6"
+          }
+        ],
+        "serial_exact": true,
+        "decoder_exact": [
+          "libaom-av1",
+          "libdav1d"
+        ],
+        "tested_source": "5830d2fc386d3703e2ce86c3cb1ccaac46f99769"
+      }
+    },
+    "legacy": {
+      "small": {
+        "hashes": {
+          "ivf": "5cf054a486dad6e4ed4ff273f3374c641ccab4b6a2b19bfd657146347c859d52",
+          "yuv": "78a9a1e8f381097386e7a7b4e6269c23d5d9458dc4f057a309dd1c2088fe8c05",
+          "tile": "bbe002d7a1525cbadd496022c0b8251255c81a9b4aca82f4aa62eb25ad3e9eb9",
+          "ledger": "0b5742cb0ab9d9e84a8594351945f84ab616e17b8b2d0522b78fa2f51dea1735",
+          "proposals": "867995d10f2823501ef3637bab127b04438dd9bfa74a4ba819242cea1a1318ef"
+        },
+        "key_packet_sha256": "d9f78665ced181c9503fb7cb6502a0a4ce0918cb74f216010c0d05e03bbe8b79",
+        "metrics": {
+          "sb": 60,
+          "candidates": 8394,
+          "ac": 4296,
+          "wall_ns": 446029116,
+          "prepared": 2100,
+          "conditional": 828,
+          "reused": 33,
+          "runtime_jobs": 60,
+          "runtime_peak": 4,
+          "runtime_bytes": 2097152,
+          "registered_bytes": 737280,
+          "peak_payload": 110360
+        }
+      },
+      "hd": {
+        "hashes": {
+          "ivf": "9d699aaad3e06f8ce3dc766f95660468d50975d29de00113dfeac62a3abcbdc9",
+          "yuv": "e1f30c94534131b7b2666894527cc00a243af6a68a1e28179328a57be273c068",
+          "tile": "01255b1e51feb1405938326ba14ac4d45cfab1e41cf862c9a8bdaffe3d2a22b5",
+          "ledger": "f0df7a3d0c479a1415a75e3dadcf0717271415ef6f4735eaef1a0f4efa7f09ba",
+          "proposals": "2f3b3351989334861ce5d411d20ec17221e2363bb0ccdf1b3b0d3ead1f4c2399"
+        },
+        "key_packet_sha256": "bd1cfcb667b878f088158815a37df4213d0061d50aef7fe7b7babb220121106c",
+        "metrics": {
+          "sb": 510,
+          "candidates": 68982,
+          "ac": 34022,
+          "wall_ns": 3558108549,
+          "prepared": 17010,
+          "conditional": 6848,
+          "reused": 96,
+          "runtime_jobs": 510,
+          "runtime_peak": 4,
+          "runtime_bytes": 2097152,
+          "registered_bytes": 6266880,
+          "peak_payload": 121376
+        }
+      }
+    },
+    "c_abi_compile": "C11 -Wall -Wextra -Wpedantic -Werror PASS",
+    "replay_script": "bash -n PASS; recorded commands executed separately"
+  },
+  "limitations": [
+    "Explicit FIXED_GLOBALMV diagnostic profile only. Nonzero motion selection, normative MV syntax/context, and full motion strategy still required for C01. Legacy per-frame fixed CPU controller reused; not generic scheduler/runtime integration.",
+    "Actual dual decoders libaom-av1 and libdav1d through one local FFmpeg executable, fresh output files, not old pinned CLI binaries; direct serial comparator shares numeric and normative code, not independent implementation. Four-frame test source preceding EOF-only test delta; six-frame final source covers drained EOF and post-flush.",
+    "Small inputs repeated two-frame fixture; HD6 repeats first two of prior HD4. No claim of 20 independent source samples or unrestricted video capability.",
+    "No new neutral contracts, root CMake, packet cap or legacy ABI changes. Test compiled separately due task write set. No GPU/CI, throughput or full C01 acceptance. S02 review head unchanged; R01 merge blocked."
+  ],
+  "normalized_log_original_sha256": {
+    "configure.log": "a7e2e07d635ba116029e7692f0a5fef992dc0161111ef3b1324dc90e829e1832"
+  },
+  "artifacts": {
+    "build-full.log": "1c7e5e49a5f52972c47d29d7af5f7c832c4925c6f435dd333a59acb2035411b9",
+    "build.log": "199d61396c4d6eac01532e12571ae36b3468f1bbc982bfc9777ec13e2aae474f",
+    "configure.log": "2e2e03f00182920cddb57fd2a0d631ee9f6907b5f2f602fe5e65fba6779c4e9d",
+    "ctest.log": "4ca9c75d4e9dbdcb09711401a601744ecab3cbf5df60d79ab5fca26512aea437",
+    "decoder-ldd.log": "214653e93abf9047362fa4f9dd44ba700c72e184c452aa1ec5c85ceb7b989fea",
+    "decoder-version.log": "de92ef742ee1e11a57ab2969dd21c798331034b4038db7fce2b856fa09e26259",
+    "exports.log": "f65678b2174bf5734d150b037c4bb693c767668ae117ed2f526f7369c195a322",
+    "hd-libaom-av1.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "hd-libdav1d.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "hd-serial.log": "25f197ae5572eee418db5f516a17133f6373a1467b1ba2c75b69b242fa1f7ba3",
+    "hd-session.ivf": "cb655f174e0ed6d4e283af4fd6bf35b02c03316fb590cb59337edf1adf9fe387",
+    "hd-session.json": "9473a5e6b706ef50b1f6dc97498ff13fb6fff1527d8b9d3185fff85e66b6c27c",
+    "hd6-libaom-av1.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "hd6-libdav1d.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "hd6-serial.log": "b22f329cf4a063cdb5fac30259efa544d15f7ad16cb2861e5a795354b3c971f7",
+    "hd6-session.ivf": "ed83194d87a80202ef97a30cadd6161cb61ef55bebc25d26ad125ac445055656",
+    "hd6-session.json": "5e67177af3977c7bbfe23cc999060527f39ade6f8daddb7b94a3c7f778111738",
+    "legacy-hd.json": "9016328bf874fe30fcae216dc638e04b385435c924decb25a85122252b566aec",
+    "legacy-hd.log": "7d90a0bb6ef749dbb0d3f2e7acc88da2ba9bdc9e80cb588cf914fc3a36053925",
+    "legacy-small.json": "d0001737656e40e151d3421f266bdb30ac70e5af223aa31b712218764208e6e3",
+    "legacy-small.log": "7d90a0bb6ef749dbb0d3f2e7acc88da2ba9bdc9e80cb588cf914fc3a36053925",
+    "replay_session.sh": "274f9b4c01e5e759b8fd3db8f068d744f242e01faa482b2216bf0ac479c7dbf9",
+    "session-ldd.log": "6ac2a6f5dfd3f38f9cfd025da123895898ae33fa5b783fd7519d920af797a867",
+    "small-libaom-av1.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "small-libdav1d.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "small-serial.log": "08f61e071c078c380d017d4872a5222444dafca8c96af454b2beead4d834ab95",
+    "small-session.ivf": "9cc087387c0fae91405a8947b19def2e571a48ba149f27f140067c856a1b30aa",
+    "small-session.json": "4ff9af6b915ffc861851cec616969b77bc95be3a7349f0a8d30d66249a006bf6",
+    "small6-libaom-av1.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "small6-libdav1d.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "small6-serial.log": "b22f329cf4a063cdb5fac30259efa544d15f7ad16cb2861e5a795354b3c971f7",
+    "small6-session.ivf": "e92b9c2f2e0299e5522fe00c39a77402064816106dda3f979d30e57526ab9cca",
+    "small6-session.json": "c3da74abadff593d564669605bd2bed31da99809ae8eafc405c94205c43d93f2"
+  }
+}

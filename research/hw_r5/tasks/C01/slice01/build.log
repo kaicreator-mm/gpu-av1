@@ -1,0 +1,39 @@
+[  5%] Building CXX object modules/runtime/CMakeFiles/hetero_runtime_primitives.dir/__/__/src/runtime.cpp.o
+[ 10%] Building CXX object modules/runtime/CMakeFiles/hetero_runtime_primitives.dir/__/__/src/executor.cpp.o
+[ 15%] Building CXX object modules/runtime/CMakeFiles/hetero_runtime_primitives.dir/__/__/src/continuous.cpp.o
+[ 21%] Building CXX object modules/runtime/CMakeFiles/hetero_runtime_primitives.dir/__/__/src/residency.cpp.o
+[ 26%] Linking CXX static library libhetero_runtime_primitives.a
+[ 26%] Built target hetero_runtime_primitives
+[ 31%] Building CXX object CMakeFiles/gav1_data.dir/src/data.cpp.o
+[ 36%] Building CXX object CMakeFiles/gav1_data.dir/src/context.cpp.o
+[ 42%] Building CXX object CMakeFiles/gav1_data.dir/src/packet.cpp.o
+[ 47%] Building CXX object CMakeFiles/gav1_data.dir/src/entropy.cpp.o
+[ 52%] Building CXX object CMakeFiles/gav1_data.dir/src/coeff.cpp.o
+[ 57%] Building CXX object CMakeFiles/gav1_data.dir/src/rate.cpp.o
+[ 63%] Building CXX object CMakeFiles/gav1_data.dir/src/key_profile.cpp.o
+[ 68%] Linking CXX shared library libgav1_data.so
+[ 68%] Built target gav1_data
+[ 73%] Building CXX object CMakeFiles/gav1_core.dir/src/core.cpp.o
+[ 78%] Linking CXX static library libgav1_core.a
+[ 78%] Built target gav1_core
+[ 84%] Building CXX object CMakeFiles/gav1_key.dir/src/key_encoder.cpp.o
+[ 89%] Linking CXX static library libgav1_key.a
+[ 89%] Built target gav1_key
+[ 94%] Building CXX object CMakeFiles/gav1_encoder.dir/src/key_session.cpp.o
+[100%] Linking CXX shared library libgav1_encoder.so
+[100%] Built target gav1_encoder
+[ 26%] Built target hetero_runtime_primitives
+[ 68%] Built target gav1_data
+[ 78%] Built target gav1_core
+[ 89%] Built target gav1_key
+[ 94%] Building CXX object CMakeFiles/inter_real.dir/tests/inter_real.cpp.o
+[100%] Linking CXX executable inter_real
+[100%] Built target inter_real
+[ 23%] Built target hetero_runtime_primitives
+[ 61%] Built target gav1_data
+[ 71%] Built target gav1_core
+[ 80%] Built target gav1_key
+[ 90%] Built target gav1_encoder
+[ 95%] Building C object CMakeFiles/key_session_real.dir/tests/key_session_real.c.o
+[100%] Linking C executable key_session_real
+[100%] Built target key_session_real
