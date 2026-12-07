@@ -1,0 +1,59 @@
+.fatal: ambiguous argument '4146be960228b10058369a2ec30a4283761e5b31^{tree}': unknown revision or path not in the working tree.
+Use '--' to separate paths from revisions, like this:
+'git <command> [<revision>...] -- [<file>...]'
+E...E......
+======================================================================
+ERROR: test_history (test_dag.Contract.test_history)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/gav1-r5-preflight.jSdxqg/repo/research/hw_r4/test_dag.py", line 35, in test_history
+    self.assertEqual(subprocess.check_output(["git","rev-parse",J["baseline"]+"^{tree}"],cwd=ROOT,text=True).strip(),J["baseline_tree"])
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 466, in check_output
+    return run(*popenargs, stdout=PIPE, timeout=timeout, check=True,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['git', 'rev-parse', '4146be960228b10058369a2ec30a4283761e5b31^{tree}']' returned non-zero exit status 128.
+
+======================================================================
+ERROR: test_key_profile (unittest.loader._FailedTest.test_key_profile)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_key_profile
+Traceback (most recent call last):
+  File "/usr/lib/python3.12/unittest/loader.py", line 394, in _find_test_path
+    module = self._get_module_from_name(name)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/unittest/loader.py", line 337, in _get_module_from_name
+    __import__(name)
+  File "/tmp/gav1-r5-preflight.jSdxqg/repo/research/hw_r4/test_key_profile.py", line 8, in <module>
+    from test_native_rate import profile,compile_profile,pack,Profile,Cost,ap,ac,bits,Coeff
+  File "/tmp/gav1-r5-preflight.jSdxqg/repo/research/hw_r3/test_native_rate.py", line 11, in <module>
+    from encode_cli import NativeCPU,execute
+  File "/tmp/gav1-r5-preflight.jSdxqg/repo/research/g06i/encode_cli.py", line 10, in <module>
+    from codec_aligned import encode,NativeCPU,MotionEncoder,PROFILES
+  File "/tmp/gav1-r5-preflight.jSdxqg/repo/research/g06i/codec_aligned.py", line 7, in <module>
+    import codec640 as base
+  File "/tmp/gav1-r5-preflight.jSdxqg/repo/research/g06h/h04/codec640.py", line 7, in <module>
+    import codec
+  File "/tmp/gav1-r5-preflight.jSdxqg/repo/research/g06f/integration/codec.py", line 10, in <module>
+    import ac_wire as ac
+  File "/tmp/gav1-r5-preflight.jSdxqg/repo/research/g06f/f01/ac_wire.py", line 64, in <module>
+    CDF, CDF_SHA256 = load_cdf()
+                      ^^^^^^^^^^
+  File "/tmp/gav1-r5-preflight.jSdxqg/repo/research/g06f/f01/ac_wire.py", line 55, in load_cdf
+    raw = CDF_PATH.read_bytes()
+          ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/pathlib.py", line 1021, in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/pathlib.py", line 1015, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/gav1-r5-preflight.jSdxqg/repo/research/g06f/f01/cdf_tables.json'
+
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.012s
+
+FAILED (errors=2)
