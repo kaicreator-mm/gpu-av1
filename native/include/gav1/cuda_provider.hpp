@@ -60,6 +60,9 @@ public:
     CudaFrontierStats stats() const;
     // Explicit teardown proof required for successful qualification.
     void close();
+    // Terminal fault/cancel: synchronize and destroy context, never recycle
+    // uncertain DMA buffers. True certifies quiescence, not success.
+    bool abort() noexcept;
 private:
     struct State;std::shared_ptr<State> state_;
 };

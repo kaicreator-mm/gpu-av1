@@ -1,0 +1,151 @@
+#include "resident_provider.hpp"
+#include "hetero/cuda_completion.hpp"
+#include <algorithm>
+#include <map>
+#include <limits>
+namespace gav1 {
+namespace {
+void need(bool b,const char* why){if(!b)throw std::logic_error(why);}
+bool valid(hetero::DataVersion v){return v.session&&v.object&&v.version;}
+bool same(const hetero::DataAccess& a,const hetero::DataAccess& b){
+    return a.data==b.data&&a.offset==b.offset&&a.bytes==b.bytes&&a.write==b.write;
+}
+}
+struct ResidentProvider::State {
+    std::unique_ptr<CudaFrontier> frontier;
+    Version source,ref;
+    uint64_t frame{};
+    unsigned slots{},groups{};
+    std::map<Version,std::shared_ptr<Score>> retained;
+    std::thread::id owner=std::this_thread::get_id();
+    bool stopped{};
+    void owned()const{need(owner==std::this_thread::get_id(),"resident adapter owner");}
+    void usable()const{owned();need(!stopped,"resident adapter terminal");}
+    bool abort()noexcept{
+        if(owner!=std::this_thread::get_id())return false;
+        stopped=true;
+        return frontier->abort();
+    }
+};
+std::span<const ResidentSummary> ResidentProvider::Score::summaries()const{
+    need(ready_,"score not complete");return summary_;
+}
+std::span<const gav1_score_result> ResidentProvider::Gather::results()const{
+    need(ready_&&results_,"gather not complete");return *results_;
+}
+ResidentProvider::ResidentProvider(const char* cubin,const hetero::ResourceProfile& p,
+    Version source_id,Version ref_id,uint32_t w,uint32_t h,std::span<const uint8_t> source,
+    std::span<const uint8_t> ref,unsigned max_slots,unsigned max_groups){
+    using hetero::Resource;
+    need(p.snapshot&&p.gpu_admitted&&p.admitted.valid()&&p.admitted[Resource::task_slots]&&
+         p.admitted[Resource::event_slots]&&valid(source_id)&&valid(ref_id)&&source_id!=ref_id,
+         "missing explicit GPU/credit authority or source identity");
+    need(max_slots&&max_slots<=8&&max_groups&&max_groups<=32,"adapter limits");
+    // Physical pool authority, not a lease acquisition. Reserve enough
+    // task slots for retained + dependent gather; event slot per lane.
+    auto slots=std::min<uint64_t>({max_slots,p.admitted[Resource::task_slots]/2,p.admitted[Resource::event_slots]});
+    need(slots,"no retained release path slot budget");
+    for(auto k:{Resource::device_bytes,Resource::pinned_bytes,Resource::scratch_bytes})
+        need(p.admitted[k]<=std::numeric_limits<size_t>::max(),"device budget size");
+    CudaFrontierLimits limits{size_t(p.admitted[Resource::device_bytes]),size_t(p.admitted[Resource::pinned_bytes]),
+        size_t(p.admitted[Resource::scratch_bytes]),unsigned(slots),max_groups};
+    auto s=std::make_shared<State>();
+    s->source=source_id;s->ref=ref_id;s->frame=source.size();
+    s->frontier=std::make_unique<CudaFrontier>(cubin,w,h,source,ref,limits);
+    auto stats=s->frontier->stats();s->slots=stats.admitted_slots;s->groups=stats.admitted_groups;
+    state_=std::move(s);
+}
+ResidentProvider::~ResidentProvider(){
+    if(state_&&!state_->stopped)state_->abort();
+}
+std::shared_ptr<const ResidentProvider::Score> ResidentProvider::stage_score(
+    const Op& op,Version output,std::span<const ResidentGroup> groups){
+    auto s=state_;s->usable();
+    need(!staged_&&valid(output)&&output!=s->source&&output!=s->ref&&
+        !s->retained.contains(output)&&s->retained.size()<s->slots&&
+        !groups.empty()&&groups.size()<=s->groups,"score staging/capacity");
+    auto result=std::shared_ptr<Score>(new Score(output));
+    for(auto& g:groups){
+        unsigned n=g.coeff[0].tx_size;
+        need((n==16||n==32||n==64)&&g.count>=1&&g.count<=2,"score shape");
+        result->sizes_.push_back(n*n);result->counts_.push_back(g.count);
+        result->bytes_+=uint64_t(g.count)*(12+n*n);
+    }
+    std::vector<ResidentGroup> copy(groups.begin(),groups.end());
+    staged_=std::make_unique<Command>(Command{op,score_id,
+        {{s->source,0,s->frame,false},{s->ref,0,s->frame,false},{output,0,result->bytes_,true}},
+        [s,result,copy=std::move(copy)]{
+            s->usable();
+            need(s->retained.emplace(result->id_,result).second,"duplicate active score");
+            result->batch_=s->frontier->reserve_resident(copy);
+            need(bool(result->batch_),"admitted physical slot unavailable");
+            result->batch_->start();
+        },
+        [s,result]{
+            s->usable();
+            if(!result->batch_->ready())return false;
+            result->batch_->retire();
+            auto v=result->batch_->summaries();result->summary_.assign(v.begin(),v.end());
+            result->ready_=true;return true;
+        }});
+    return result;
+}
+std::shared_ptr<const ResidentProvider::Gather> ResidentProvider::stage_gather(
+    const Op& op,Version score,Version output,std::span<const uint32_t> choices){
+    auto s=state_;s->usable();auto it=s->retained.find(score);
+    need(!staged_&&it!=s->retained.end()&&valid(output)&&output!=score&&
+         output!=s->source&&output!=s->ref&&!s->retained.contains(output),"gather staging");
+    auto src=it->second;
+    need(src->ready_&&!src->gathered_&&choices.size()==src->sizes_.size(),"score not available");
+    uint64_t bytes=0;size_t offset=0;
+    for(size_t i=0;i<choices.size();++i){
+        auto c=choices[i];
+        if(c!=UINT32_MAX){
+            need(c<src->counts_[i]&&!src->summary_[offset+c].error,"illegal gather choice");
+            bytes+=src->sizes_[i];
+        }
+        offset+=src->counts_[i];
+    }
+    need(bytes,"empty gather unsupported");
+    auto result=std::make_shared<Gather>();
+    auto selection=std::make_shared<SelectionBatch>();
+    std::vector<uint32_t> copy(choices.begin(),choices.end());
+    staged_=std::make_unique<Command>(Command{op,gather_id,
+        {{score,0,src->bytes_,false},{output,0,bytes,true}},
+        [s,src,selection,copy=std::move(copy)]{
+            s->usable();need(!src->gathered_,"duplicate gather");
+            *selection=src->batch_->select(copy);src->gathered_=true;
+            selection->event->start();
+        },
+        [s,src,result,selection]{
+            s->usable();
+            if(!selection->event->ready())return false;
+            selection->event->retire();result->results_=selection->results;result->ready_=true;
+            selection->event.reset();src->batch_.reset();
+            need(s->retained.erase(src->id_)==1,"retained score identity");return true;
+        }});
+    return result;
+}
+std::span<const ResidentProvider::Access> ResidentProvider::staged_accesses()const{
+    state_->usable();need(bool(staged_),"no staged request");return staged_->accesses;
+}
+void ResidentProvider::cancel_stage(){state_->usable();staged_.reset();}
+std::unique_ptr<hetero::CompletionEvent> ResidentProvider::submit(const hetero::Submission& req){
+    auto s=state_;s->usable();
+    need(staged_&&req.operation==staged_->op&&req.implementation==staged_->implementation&&
+         req.payload.empty()&&req.accesses.size()==staged_->accesses.size()&&
+         std::equal(req.accesses.begin(),req.accesses.end(),staged_->accesses.begin(),same),
+         "submission does not match staged immutable descriptor");
+    auto command=std::move(staged_);
+    // CompletionEvent binds the admitted operation before launch. If
+    // binding fails, no GPU submission occurs; caller owns ledger action.
+    return std::make_unique<hetero::CudaCompletion>(command->op,std::move(command->launch),
+        std::move(command->ready),[s]{return s->abort();});
+}
+CudaFrontierStats ResidentProvider::stats()const{state_->owned();return state_->frontier->stats();}
+void ResidentProvider::close(){
+    auto& s=*state_;s.usable();need(!staged_&&s.retained.empty(),"live retained versions");
+    s.frontier->close();s.stopped=true;
+}
+bool ResidentProvider::abort()noexcept{return state_->abort();}
+}

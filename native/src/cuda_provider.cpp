@@ -191,7 +191,7 @@ struct CudaFrontier::State {
                 auto& x=g[i];U n=x.coeff[0].tx_size;
                 need(x.plane<3&&x.qindex==208&&(n==16||n==32||n==64),"resident group shape");
                 U pw=p->width/(x.plane?2:1),ph=p->height/(x.plane?2:1);
-                need(x.src_x<=pw-n&&x.ref_x<=pw-n&&x.src_y<=ph-n&&x.ref_y<=ph-n,"resident crop");
+                need(n<=pw&&n<=ph&&x.src_x<=pw-n&&x.ref_x<=pw-n&&x.src_y<=ph-n&&x.ref_y<=ph-n,"resident crop");
                 U base=x.plane==0?0:x.plane==1?p->width*p->height:p->width*p->height*5/4;
                 U off=32*count+payload.size(),first=records.size();
                 put(payload,n);put(payload,x.qindex);
@@ -372,4 +372,11 @@ FrontierBatch CudaFrontier::reserve(std::span<const gav1_score_group> g){
 }
 CudaFrontierStats CudaFrontier::stats()const{state_->owned();return state_->s;}
 void CudaFrontier::close(){auto& p=*state_;p.owned();need(!p.reserved,"live CUDA reservations");if(p.registry&&!p.s.poisoned){p.registry->retire(p.source_rep);p.registry->retire(p.reference_rep);need(!p.registry->live(),"resident registry retirement");}p.cleanup();need(p.s.context_destroyed&&!p.s.cleanup_errors&&!p.s.quarantined&&!p.s.poisoned,"CUDA cleanup/poison");}
+bool CudaFrontier::abort()noexcept{
+    auto& p=*state_;
+    try{p.owned();p.s.poisoned=true;p.cleanup();
+        return p.s.context_destroyed&&!p.s.cleanup_errors&&!p.s.quarantined;
+    }catch(...){return false;}
+}
+
 }
