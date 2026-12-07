@@ -9,6 +9,7 @@ struct CudaFrontierStats {
     size_t device_bytes{},pinned_bytes{},scratch_bound{},peak_reserved{};
     bool poisoned{},closed{},context_destroyed{},quarantined{};
     unsigned cleanup_errors{};
+    unsigned admitted_slots{},admitted_groups{};
 };
 struct ResidentGroup {
     uint32_t plane{},src_x{},src_y{},ref_x{},ref_y{},count{},qindex{};
@@ -35,11 +36,22 @@ struct FrontierBatch {
 // the cubin digest and obtain exclusive idle-device admission before create.
 // Two reserved slots; submit to Continuous promptly; retry only after
 // progress. Results are owned independently of slot reuse.
+// Explicit adapter limits derived from caller admission. Device cap
+// includes scratch; pinned cap is a subset of caller host authority.
+// Legacy constructors preserve the old bounded two-slot profile.
+struct CudaFrontierLimits {
+    size_t device_bytes=128*1024*1024,pinned_bytes=2*1024*1024,
+           scratch_bytes=128*1024*1024;
+    unsigned max_slots=2,max_groups=32;
+};
 class CudaFrontier {
 public:
     explicit CudaFrontier(const char* cubin);
+    CudaFrontier(const char* cubin,CudaFrontierLimits);
     CudaFrontier(const char* cubin,uint32_t width,uint32_t height,
                  std::span<const uint8_t> source,std::span<const uint8_t> reference);
+    CudaFrontier(const char* cubin,uint32_t width,uint32_t height,
+                 std::span<const uint8_t> source,std::span<const uint8_t> reference,CudaFrontierLimits);
     std::shared_ptr<ResidentBatch> reserve_resident(std::span<const ResidentGroup>);
     ~CudaFrontier();
     CudaFrontier(const CudaFrontier&)=delete;
