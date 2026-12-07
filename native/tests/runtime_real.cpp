@@ -6,6 +6,7 @@
 #include "gav1/continuous.hpp"
 #include "gav1/residency.hpp"
 #include "gav1/core.hpp"
+#include "host_event.hpp"
 #include <dlfcn.h>
 #include <algorithm>
 #include <atomic>
@@ -28,8 +29,8 @@ std::vector<uint8_t> read(const char* p){
 struct Work{TaskId id{};std::vector<uint8_t> src,pred;NumericResult result{};std::array<int,16> q{};};
 int main(int argc,char**argv){
     try{
-        need(argc==5||(argc==6&&std::string(argv[5])=="--continuous"),"usage: runtime_real native.so source4.yuv reference.yuv out [--continuous]");
-        bool continuous=argc==6;
+        need(argc==5||(argc==6&&(std::string(argv[5])=="--continuous"||std::string(argv[5])=="--event-provider")),"usage: runtime_real native.so source4.yuv reference.yuv out [--continuous]");
+        bool continuous=argc==6;bool external=continuous&&std::string(argv[5])=="--event-provider";
         auto raw=read(argv[2]),ref=read(argv[3]);constexpr size_t frame=3110400;
         need(raw.size()==4*frame&&ref.size()==frame,"input shape");
         void* lib=dlopen(argv[1],RTLD_NOW|RTLD_LOCAL);need(lib!=nullptr,"algorithm library");
@@ -52,11 +53,12 @@ int main(int argc,char**argv){
             }
         }
         std::atomic<unsigned> pool_assigned{0};
-        auto run=[&](unsigned workers,Executor* executor=nullptr,Continuous* pipeline=nullptr){
+        auto run=[&](unsigned workers,Executor* executor=nullptr,Continuous* pipeline=nullptr,bool events=false){
             cpu_set_t allowed;CPU_ZERO(&allowed);need(sched_getaffinity(0,sizeof allowed,&allowed)==0,"affinity");
             std::vector<int> cpus;for(int c=0;c<CPU_SETSIZE;c++)if(CPU_ISSET(c,&allowed))cpus.push_back(c);
             need(cpus.size()>=workers,"worker CPU count");
             std::atomic<unsigned> assigned{0};
+            auto transport=events?std::make_unique<test_transport::Service>():nullptr;
             CandidateArena arena(work.size(),1024*1024);std::vector<CandidateHandle> handles;
             for(auto& w:work){handles.push_back(arena.reserve(w.id,std::span(&w.id,1)));arena.begin(handles.back());}
             std::vector<RuntimeTask> tasks;std::vector<uint8_t> result;
@@ -99,6 +101,7 @@ int main(int argc,char**argv){
             }});
             auto st=std::chrono::steady_clock::now();RuntimeStats stats;
             if(pipeline){
+                try {
                 for(size_t i=0;i<tasks.size();i++){
                     auto pair=handles_by_group[i/2];
                     auto c=std::move(tasks[i].commit);
@@ -110,15 +113,18 @@ int main(int argc,char**argv){
                     // Read leases are admitted before submission and held
                     // through computation/commit. Retry only on capacity.
                     registry.begin_read(pair[0],i+1);registry.begin_read(pair[1],i+1);
+                    if(events&&i%2){job.external=std::make_shared<test_transport::Event>(*transport,std::move(job.compute));job.compute={};}
                     uint64_t ticket=0;
                     while(!pipeline->submit(std::move(job),ticket))need(pipeline->progress(true),"backpressure progress");
                     need(ticket==i+1,"ticket identity");
+                    if(events)pipeline->progress(false);
                 }
                 pipeline->drain();auto q=pipeline->stats();
-                need(registry.live()==0&&q.committed==24&&q.admitted==24&&q.computed==24&&q.peak_live<=4&&q.backpressure>0,"continuous retirement");
+                need(registry.live()==0&&q.committed==24&&q.admitted==24&&q.computed==24&&q.peak_live<=4&&(!events?q.backpressure>0:q.external_started==12&&q.external_completed==12),"continuous retirement");
                 arena.finish();
-                std::cout<<"{\"continuous\":true,\"tasks\":"<<q.committed<<",\"peak_live\":"<<q.peak_live<<",\"peak_running\":"<<q.peak_running<<",\"backpressure\":"<<q.backpressure<<",\"peak_declared_bytes\":"<<q.peak_bytes<<",\"registered_operand_bytes\":"<<registered<<",\"registry_live\":"<<registry.live()<<"}\n";
+                std::cout<<"{\"continuous\":true,\"tasks\":"<<q.committed<<",\"peak_live\":"<<q.peak_live<<",\"peak_running\":"<<q.peak_running<<",\"backpressure\":"<<q.backpressure<<",\"peak_declared_bytes\":"<<q.peak_bytes<<",\"registered_operand_bytes\":"<<registered<<",\"external_started\":"<<q.external_started<<",\"external_completed\":"<<q.external_completed<<",\"peak_external\":"<<q.peak_external<<",\"registry_live\":"<<registry.live()<<"}\n";
                 return result;
+                } catch(...) { pipeline->cancel(); registry.poison(); throw; }
             }else if(executor){
                 std::vector<ExecutionTask> graph;
                 for(auto& t:tasks)graph.push_back({std::move(t),{}});
@@ -135,7 +141,7 @@ int main(int argc,char**argv){
         Executor executor(2,24);
         auto parallel=run(2,&executor),repeated=run(2,&executor);
         need(serial==parallel&&serial==repeated&&!executor.poisoned(),"parallel exact");
-        if(continuous){Continuous pipeline(2,4,65536);auto live=run(2,nullptr,&pipeline);need(live==serial&&!pipeline.poisoned(),"continuous exact");}
+        if(continuous){Continuous pipeline(external?1:2,4,65536);auto live=run(2,nullptr,&pipeline,external);need(live==serial&&!pipeline.poisoned(),"continuous exact");}
         std::ofstream f(argv[4],std::ios::binary);f.write(reinterpret_cast<const char*>(serial.data()),serial.size());need(bool(f),"output");
         dlclose(lib);return 0;
     }catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}

@@ -1,0 +1,206 @@
+{
+  "affinity": [
+    0,
+    1
+  ],
+  "correlated_activity": null,
+  "cpu": 0,
+  "dual_decoder_reused": true,
+  "exact_reference": true,
+  "geometry": [
+    1920,
+    1080
+  ],
+  "inputs": {
+    "exe": "5bfc9d4eae60784f549d41c274e6b21438a2392c2116dfcb88bb4f632ab51755",
+    "input": "0aed5919cdebf1fa70d13c9e126600ad67ef183c8e35a1d34f8050597a820daa",
+    "native": "3894789a975f48ff914d85ab224814a969fe97ee08d03e0e45373d7c7605cafe",
+    "reference": "124b9b816915ae5762937510514c0abdc69f78079f0694f1093dc85f9c039d00"
+  },
+  "order": [
+    "serial",
+    "continuous",
+    "continuous",
+    "serial"
+  ],
+  "physical_gpu": false,
+  "physical_transfer_bytes": null,
+  "runs": [
+    {
+      "artifacts": {
+        "ivf": "9d699aaad3e06f8ce3dc766f95660468d50975d29de00113dfeac62a3abcbdc9",
+        "ledger": "f0df7a3d0c479a1415a75e3dadcf0717271415ef6f4735eaef1a0f4efa7f09ba",
+        "proposals": "2f3b3351989334861ce5d411d20ec17221e2363bb0ccdf1b3b0d3ead1f4c2399",
+        "tile": "01255b1e51feb1405938326ba14ac4d45cfab1e41cf862c9a8bdaffe3d2a22b5",
+        "yuv": "e1f30c94534131b7b2666894527cc00a243af6a68a1e28179328a57be273c068"
+      },
+      "load_after": [
+        2.47998046875,
+        1.8017578125,
+        1.28369140625
+      ],
+      "load_before": [
+        2.203125,
+        1.72607421875,
+        1.25341796875
+      ],
+      "mode": "serial",
+      "stats": {
+        "ac": 34022,
+        "candidates": 68982,
+        "conditional": 6848,
+        "peak_payload": 121376,
+        "prepared": 17010,
+        "registered_bytes": 0,
+        "reused": 96,
+        "runtime_bytes": 0,
+        "runtime_jobs": 0,
+        "runtime_peak": 0,
+        "sb": 510,
+        "wall_ns": 13110049995
+      },
+      "system_seconds": 0.10435599999999999,
+      "user_seconds": 4.147673,
+      "wall_ns": 13272439310
+    },
+    {
+      "artifacts": {
+        "ivf": "9d699aaad3e06f8ce3dc766f95660468d50975d29de00113dfeac62a3abcbdc9",
+        "ledger": "f0df7a3d0c479a1415a75e3dadcf0717271415ef6f4735eaef1a0f4efa7f09ba",
+        "proposals": "2f3b3351989334861ce5d411d20ec17221e2363bb0ccdf1b3b0d3ead1f4c2399",
+        "tile": "01255b1e51feb1405938326ba14ac4d45cfab1e41cf862c9a8bdaffe3d2a22b5",
+        "yuv": "e1f30c94534131b7b2666894527cc00a243af6a68a1e28179328a57be273c068"
+      },
+      "load_after": [
+        2.8974609375,
+        1.9267578125,
+        1.3330078125
+      ],
+      "load_before": [
+        2.47998046875,
+        1.8017578125,
+        1.28369140625
+      ],
+      "mode": "continuous",
+      "stats": {
+        "ac": 34022,
+        "candidates": 68982,
+        "conditional": 6848,
+        "peak_payload": 121376,
+        "prepared": 17010,
+        "registered_bytes": 6266880,
+        "reused": 96,
+        "runtime_bytes": 2097152,
+        "runtime_jobs": 510,
+        "runtime_peak": 4,
+        "sb": 510,
+        "wall_ns": 12525091159
+      },
+      "system_seconds": 0.11146199999999999,
+      "user_seconds": 4.126129,
+      "wall_ns": 12652643403
+    },
+    {
+      "artifacts": {
+        "ivf": "9d699aaad3e06f8ce3dc766f95660468d50975d29de00113dfeac62a3abcbdc9",
+        "ledger": "f0df7a3d0c479a1415a75e3dadcf0717271415ef6f4735eaef1a0f4efa7f09ba",
+        "proposals": "2f3b3351989334861ce5d411d20ec17221e2363bb0ccdf1b3b0d3ead1f4c2399",
+        "tile": "01255b1e51feb1405938326ba14ac4d45cfab1e41cf862c9a8bdaffe3d2a22b5",
+        "yuv": "e1f30c94534131b7b2666894527cc00a243af6a68a1e28179328a57be273c068"
+      },
+      "load_after": [
+        3.22216796875,
+        2.0458984375,
+        1.38232421875
+      ],
+      "load_before": [
+        2.8974609375,
+        1.9267578125,
+        1.3330078125
+      ],
+      "mode": "continuous",
+      "stats": {
+        "ac": 34022,
+        "candidates": 68982,
+        "conditional": 6848,
+        "peak_payload": 121376,
+        "prepared": 17010,
+        "registered_bytes": 6266880,
+        "reused": 96,
+        "runtime_bytes": 2097152,
+        "runtime_jobs": 510,
+        "runtime_peak": 4,
+        "sb": 510,
+        "wall_ns": 12818261122
+      },
+      "system_seconds": 0.102637,
+      "user_seconds": 4.226412,
+      "wall_ns": 12953419493
+    },
+    {
+      "artifacts": {
+        "ivf": "9d699aaad3e06f8ce3dc766f95660468d50975d29de00113dfeac62a3abcbdc9",
+        "ledger": "f0df7a3d0c479a1415a75e3dadcf0717271415ef6f4735eaef1a0f4efa7f09ba",
+        "proposals": "2f3b3351989334861ce5d411d20ec17221e2363bb0ccdf1b3b0d3ead1f4c2399",
+        "tile": "01255b1e51feb1405938326ba14ac4d45cfab1e41cf862c9a8bdaffe3d2a22b5",
+        "yuv": "e1f30c94534131b7b2666894527cc00a243af6a68a1e28179328a57be273c068"
+      },
+      "load_after": [
+        3.26806640625,
+        2.09423828125,
+        1.4052734375
+      ],
+      "load_before": [
+        3.22216796875,
+        2.0458984375,
+        1.38232421875
+      ],
+      "mode": "serial",
+      "stats": {
+        "ac": 34022,
+        "candidates": 68982,
+        "conditional": 6848,
+        "peak_payload": 121376,
+        "prepared": 17010,
+        "registered_bytes": 0,
+        "reused": 96,
+        "runtime_bytes": 0,
+        "runtime_jobs": 0,
+        "runtime_peak": 0,
+        "sb": 510,
+        "wall_ns": 12520053473
+      },
+      "system_seconds": 0.10412199999999999,
+      "user_seconds": 4.006744000000001,
+      "wall_ns": 12647197092
+    }
+  ],
+  "schema": "hw-r4.b01.paired-native-host.v1",
+  "scope": "two-frame fixed GLOBALMV diagnostic, single logical CPU, not Q01 or physical GPU acceptance",
+  "source_sha256": "e7a56ee4b79440705c547783696e3f9e249de844672e0548d34f2550fd1e9eef",
+  "summary": {
+    "continuous": {
+      "fps": 0.15621300378141506,
+      "median_seconds": 12.803031448,
+      "range_over_median": 0.02349256824226457,
+      "seconds": [
+        12.652643403,
+        12.953419493
+      ]
+    },
+    "paired_serial_over_continuous": [
+      1.0489854876375513,
+      0.9763597248459774
+    ],
+    "serial": {
+      "fps": 0.15432315245330191,
+      "median_seconds": 12.959818201000001,
+      "range_over_median": 0.048244675064327204,
+      "seconds": [
+        13.27243931,
+        12.647197092
+      ]
+    }
+  },
+  "thresholds_frozen": false
+}

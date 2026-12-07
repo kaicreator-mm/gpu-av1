@@ -1,0 +1,30 @@
+{
+  "artifacts": {
+    "research/hw_r4/B01_PAIRED_HOST.md": "9f226c8b62dea2df04ee59089d19c460bf6e13764eb2a3d7e687119c47412085",
+    "research/hw_r4/paired_native.py": "9904b0f0cf1026f97a9d36fcbf45866023acf7e838eecbcf74d4214421a8b434",
+    "research/hw_r4/results/b01-paired-host/hd.json": "8da8408ba07ce735ac437ad7e72f41421f99a383e7583c0976e13e90f2d6b60a",
+    "research/hw_r4/results/b01-paired-host/small.json": "48f9dbd9df43c4e8c91130a270db8923873d77aa92e311ba031b734375934804",
+    "research/hw_r4/test_paired_native.py": "704496552c20a98eff0533f082068035f76ae30619a65bd9c27f0626186080f9"
+  },
+  "base": "219fe22ee2c4b2dc2c143888d8206c27e7c49f0e",
+  "base_tree": "e3a11ee732adbe500fb34a665fe4cc43231418e0",
+  "jobs": {
+    "actual": "job_01M982PKQC00R4K3ET6177N14T",
+    "build": "job_01M982KBEB00R9VYT2HB9Q93AA",
+    "preflight_missing_temp_library": "job_01M982NP78006R9RPQKEGHAE3J"
+  },
+  "limitations": [
+    "single logical CPU; concurrent host jobs; diagnostic ledger path",
+    "existing decoder exactness reused, no fresh decodes",
+    "GPU not probed or used; no physical trace, threshold freeze or B01 completion",
+    "separate branch to avoid concurrent native controller edits"
+  ],
+  "schema": "hw-r4.b01.paired-host-receipt.v1",
+  "status": "PARTIAL_HOST_DIAGNOSTIC_EXACT_NO_SPEED_QUALIFICATION",
+  "tests": {
+    "actual_encodes": 12,
+    "exact_output_hashes_each": 5,
+    "harness": 6,
+    "release_ctest": 7
+  }
+}
