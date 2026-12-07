@@ -30,7 +30,7 @@ struct Node {
 };
 }
 GraphStats execute_cpu_graph(PlanRequest r,uint64_t overhead,std::span<const GraphInput> inputs,
-                             std::vector<GraphImplementation> impl,GraphCommit commit,GraphExecution mode){
+                             std::vector<GraphImplementation> impl,GraphCommit commit,GraphExecution mode,std::span<const GraphRetention> retention){
     GraphStats stats;
     auto start=Clock::now();
     auto& caps=r.profile.admitted;
@@ -191,6 +191,33 @@ GraphStats execute_cpu_graph(PlanRequest r,uint64_t overhead,std::span<const Gra
         blocks.at(v).remaining=x->after.size();
         for(auto i:x->after){need(i<plan.steps.size(),"retirement step");retire_on[i].push_back(v);}
     }
+    // Retention is explicit and bounded; do not infer release authority
+    // from a numeric output shape. A single ledger owns all operations.
+    struct Pair {size_t producer,release;DataVersion version;Credits kept;};
+    std::vector<Pair> pairs;
+    std::map<size_t,size_t> producing,releasing;
+    std::map<DataVersion,size_t> retained_versions;
+    need(retention.empty()||mode==GraphExecution::rolling,"retention requires rolling profile");
+    for(auto& x:retention){
+        need(compute_step.contains(x.producer)&&compute_step.contains(x.release),"retention task identity");
+        auto a=compute_step.at(x.producer),b=compute_step.at(x.release);
+        need(a<b&&!commit_step.contains(x.producer)&&!commit_step.contains(x.release)&&
+            writer.contains(x.version)&&writer.at(x.version)==a&&blocks.contains(x.version),"retention chain shape");
+        need(!producing.contains(a)&&!releasing.contains(a)&&!producing.contains(b)&&!releasing.contains(b)&&
+            retained_versions.emplace(x.version,pairs.size()).second,"overlapping retained chain");
+        auto& after=obligations.at(x.version)->after;
+        need(after.size()==2&&after[0]==a&&after[1]==b,"retained version must have sole release consumer");
+        auto& work=plan.steps[a].charge;auto& release=plan.steps[b].charge;
+        need(x.retained.valid()&&x.retained[Resource::task_slots]&&
+            !x.retained[Resource::cpu_lanes]&&!x.retained[Resource::event_slots],"retained footprint");
+        for(size_t k=0;k<caps.v.size();k++){
+            need(x.retained.v[k]<=work.v[k]&&x.retained.v[k]<=caps.v[k]&&
+                release.v[k]<=caps.v[k]-x.retained.v[k]&&work.v[k]<=caps.v[k],"retained release envelope");
+        }
+        producing.emplace(a,pairs.size());releasing.emplace(b,pairs.size());
+        pairs.push_back({a,b,x.version,x.retained});
+    }
+    std::vector<std::set<size_t>> all_deps(plan.steps.size());
     size_t edge_count=0;
     for(size_t i=0;i<plan.steps.size();i++){
         auto& s=plan.steps[i];auto& q=tasks.at(s.task)->semantic;
@@ -223,6 +250,21 @@ GraphStats execute_cpu_graph(PlanRequest r,uint64_t overhead,std::span<const Gra
             for(auto a:q.accesses)if(writer.contains(a.data))deps.insert(writer.at(a.data));
             if(prior_commit.contains(i))deps.insert(prior_commit.at(i));
         }
+        all_deps[i]=std::move(deps);
+    }
+    // All release prerequisites except the producer itself must be
+    // satisfied before charging the producer. A future prerequisite
+    // would risk a retained-credit deadlock; reject before launch.
+    for(auto& pair:pairs){
+        auto& d=all_deps[pair.release];
+        need(d.contains(pair.producer),"release missing producer edge");
+        for(auto k:d)if(k!=pair.producer){
+            need(k<pair.producer,"release needs later unrelated operation");
+            all_deps[pair.producer].insert(k);
+        }
+    }
+    for(size_t i=0;i<plan.steps.size();i++){
+        auto& s=plan.steps[i];auto& deps=all_deps[i];
         need(deps.size()<=65536-edge_count,"execution edge budget");edge_count+=deps.size();
         for(auto p:deps){need(p<i,"plan ancestry");users[p].push_back(i);++degree[i];}
         if(!degree[i])(s.kind==StepKind::commit?ready_commit:ready_compute).insert(i);
@@ -254,23 +296,41 @@ GraphStats execute_cpu_graph(PlanRequest r,uint64_t overhead,std::span<const Gra
     std::vector<size_t> epoch_pending;
     for(auto& e:plan.epochs)epoch_pending.push_back(e.end_step-e.first_step);
     size_t oldest=0;
-    auto retire=[&](DataVersion v){
+    size_t retained_live=0;
+    auto update_peak=[&]{
+        for(size_t k=0;k<caps.v.size();k++)
+            stats.peak_charged.v[k]=std::max(stats.peak_charged.v[k],ledger.used().v[k]);
+    };
+    auto retire=[&](DataVersion v,const CompletionProof* proof=nullptr,size_t step=SIZE_MAX){
         auto t=Clock::now();auto& b=blocks.at(v);
         need(!b.retired&&!b.remaining,"retirement obligation");
-        if(b.lifetime){b.lifetime->seal();need(b.lifetime->can_retire(),"live reader");b.lifetime->retire();}
+        if(b.lifetime){
+            b.lifetime->seal();need(b.lifetime->can_retire(),"live reader");
+            if(retained_versions.contains(v)){
+                auto& pair=pairs[retained_versions.at(v)];auto& producer=nodes[pair.producer];
+                need(proof&&step==pair.release&&producer.ticket&&retained_live,"missing retained release proof");
+                ledger.finish_release(*producer.ticket,*proof,*b.lifetime);producer.ticket.reset();
+                --retained_live;++stats.retained_released;
+            }else b.lifetime->retire();
+        }
         b.retired=true;++stats.retired;stats.retirement_ns+=ns(t);
     };
     for(auto& [v,b]:blocks)if(!b.remaining){need(b.initial,"missing produced obligation");retire(v);}
     auto complete=[&](size_t i,const CompletionProof& proof){
         auto& s=plan.steps[i];auto& n=nodes[i];auto& q=tasks.at(s.task)->semantic;
-        need(proof.matches(n.op)&&n.ticket&&!n.done,"completion identity");
+        need(proof.matches(n.op)&&(n.ticket||releasing.contains(i))&&!n.done,"completion identity");
         for(auto v:readers(i)){blocks.at(v).lifetime->release(n.op,proof);++stats.reader_releases;}
         for(auto a:q.accesses)if(a.write){
             auto& life=*blocks.at(a.data).lifetime;
             if(s.kind==StepKind::compute)life.publish(proof);
             if(s.kind==StepKind::commit||!q.commit_domain)life.commit();
         }
-        ledger.complete(*n.ticket,proof);n.ticket.reset();n.done=true;
+        if(!releasing.contains(i)){
+            ledger.complete(*n.ticket,proof);
+            if(producing.contains(i))++stats.retained_published;
+            else n.ticket.reset();
+        }
+        n.done=true;
         ++stats.proofs;
         if(s.kind==StepKind::compute)++stats.computed;else ++stats.committed;
         auto e=epoch_of[i];need(epoch_pending[e]>0,"epoch completion underflow");--epoch_pending[e];
@@ -278,7 +338,7 @@ GraphStats execute_cpu_graph(PlanRequest r,uint64_t overhead,std::span<const Gra
             auto& b=blocks.at(v);need(b.remaining>0,"retirement underflow");
             if(!--b.remaining){
                 if(epoch_pending[e])++stats.early_retirements;
-                retire(v);
+                retire(v,&proof,i);
             }
         }
         if(!epoch_pending[e])++stats.epochs;
@@ -331,26 +391,50 @@ GraphStats execute_cpu_graph(PlanRequest r,uint64_t overhead,std::span<const Gra
                 auto i=*ready_commit.begin();auto& s=plan.steps[i];auto& n=nodes[i];
                 auto ticket=ledger.admit(s.charge,n.op);
                 if(!ticket){++stats.credit_denials;break;}
-                n.ticket=*ticket;begin(i);acquire(i);
+                n.ticket=*ticket;update_peak();begin(i);acquire(i);
                 auto v=views(tasks.at(s.task)->semantic.accesses,true);commit(s.task,v);
                 Immediate event(n.op);auto proof=event.proof();need(bool(proof),"owner commit proof");
                 ready_commit.erase(i);complete(i,*proof);progress=true;
             }
-            for(auto it=ready_compute.begin();it!=ready_compute.end()&&allowed(*it)&&provider.available();){
+            // Release-ready operations use the already reserved
+            // producer ticket, never a second ordinary admission.
+            // They take priority over unrelated new producers.
+            for(bool release_pass:{true,false}){
+              for(auto it=ready_compute.begin();it!=ready_compute.end()&&allowed(*it)&&provider.available();){
                 auto i=*it;auto& s=plan.steps[i];auto& n=nodes[i];
-                auto ticket=ledger.admit(s.charge,n.op);
-                if(!ticket){++stats.credit_denials;++it;continue;}
-                n.ticket=*ticket;begin(i);acquire(i);auto t=Clock::now();
+                bool is_release=releasing.contains(i);
+                if(is_release!=release_pass){++it;continue;}
+                if(is_release){
+                    auto& pair=pairs[releasing.at(i)];auto& producer=nodes[pair.producer];
+                    need(producer.done&&producer.ticket,"retained producer not published");
+                    ledger.begin_release(*producer.ticket,*blocks.at(pair.version).lifetime,n.op);
+                    ++stats.release_priority_launches;
+                }else{
+                    std::optional<Ticket> ticket;
+                    if(producing.contains(i)){
+                        auto& pair=pairs[producing.at(i)];
+                        ticket=ledger.admit_retained(s.charge,pair.kept,plan.steps[pair.release].charge,*blocks.at(pair.version).lifetime);
+                        if(!ticket)++stats.retained_denials;
+                    }else ticket=ledger.admit(s.charge,n.op);
+                    if(!ticket){++stats.credit_denials;++it;continue;}
+                    n.ticket=*ticket;
+                    if(producing.contains(i)){
+                        ++stats.retained_admitted;++retained_live;
+                        stats.peak_retained=std::max<uint64_t>(stats.peak_retained,retained_live);
+                    }
+                }
+                update_peak();begin(i);acquire(i);auto t=Clock::now();
                 n.event=provider.submit({s.implementation,n.op,tasks.at(s.task)->semantic.accesses,{}});
                 stats.dispatch_ns+=ns(t);active.insert(i);stats.peak_live=std::max<uint64_t>(stats.peak_live,active.size());
                 it=ready_compute.erase(it);progress=true;
+              }
             }
             if(!progress&&stats.proofs<plan.steps.size()){
                 need(!active.empty(),"no actual progress with remaining tasks");
                 ++stats.waits;auto t=Clock::now();provider.wait_completion(epoch);stats.wait_ns+=ns(t);
             }
         }
-        need(active.empty()&&stats.epochs==plan.epochs.size()&&stats.retired==blocks.size()&&ledger.live()==0&&ledger.used()==Credits{},"terminal accounting");
+        need(!retained_live&&stats.retained_admitted==pairs.size()&&stats.retained_released==pairs.size()&&active.empty()&&stats.epochs==plan.epochs.size()&&stats.retired==blocks.size()&&ledger.live()==0&&ledger.used()==Credits{},"terminal accounting");
         stats.terminal=ledger.used();stats.provider=provider.stats();stats.wall_ns=ns(start);return stats;
     }catch(...){
         // Keep all backing alive through provider destruction, even if
