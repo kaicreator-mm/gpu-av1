@@ -1,0 +1,8 @@
+failures:
+  infeasible_admission: reject_without_mutation
+  invalid_release: reject_without_mutation
+  unsealed_version: deny_retirement
+  incomplete_reader_or_commit: deny_retirement
+  uncertain_device_event: retain_accounted_resources_and_quarantine
+  stale_base: stop_and_regenerate_pack
+  architecture_contradiction: stop_and_route_L2
