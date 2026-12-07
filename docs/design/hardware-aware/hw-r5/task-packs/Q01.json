@@ -1,0 +1,54 @@
+{
+  "id": "Q01",
+  "title": "资源扩展与实际吞吐寻优",
+  "dependencies": [
+    "B01",
+    "S03",
+    "X02"
+  ],
+  "environment": "admitted_idle_v100",
+  "deliverable": "Staged resource sweep: physical cores/SMT, GPU cap and batch/depth/stream/placement, host/pinned memory; compare actual full-codec plans.",
+  "acceptance": "Use frozen product scope/thresholds and prospective finite calibration/evaluation protocol. Require exact same-workload current CPU-only, serialized and mixed comparator pins from C01/X01 before evaluation, resource-varying mixed adaptation, actual FPS/latency/quality, eligible measured useful CPU/GPU/DMA overlap, bytes/waits/costs/memory; finite search budget, repeats, uncertainty and plateau rule fixed before evaluation. No retroactive target tuning; report near-best feasible and remaining unknowns.",
+  "reuse": "R4 B01/R3 physical methodology",
+  "task_pack": "task-packs/Q01.json",
+  "review_policy": "recommended",
+  "validation_scope": "integration",
+  "allowed_write_set": [
+    "research/hw_r5/throughput/",
+    "research/hw_r5/tasks/Q01/"
+  ],
+  "forbidden_scope": [
+    "All paths outside the explicit allowed set; no modification to frozen Product/L2/DAG or ADS pin.",
+    "No R4 branch mutation, uncommitted N03 takeover or whole research demo merge.",
+    "No hidden quality or resource authority changes; no GPU without authorized idle lease.",
+    "Shared root/legacy file writes serialized via exact owner handoff; no simultaneous overlapping writers."
+  ],
+  "required_gates": [
+    "exact-source-and-scope",
+    "actual-affected-validation",
+    "task-learning-closeout"
+  ],
+  "validation_owner": "current Task builder for actual concern tests; independent role where required by review/closure policy",
+  "agent_freedom": "F1_BOUNDED_IMPLEMENTATION",
+  "risk": "bounded existing scope",
+  "executor": "WEB_BUILDER + exact host execution; V100 only where environment permits",
+  "l3_requirement": "not-required — R2/L2 exact contracts and verifiable task acceptance sufficient; material contradiction reopen L2, no speculative implementation",
+  "execution_pack": "JIT",
+  "input_refs": [
+    "Frozen Product@1a255d961d2b8d8aa88c2733ff064e6cebe91ac8",
+    "Frozen L2@e2d610bde69148bf68da16ee71204ed7ed6ea853",
+    "R2@a21ec6ae361ba86b0084aaa97f6797fd05bfb568",
+    "B01",
+    "S03",
+    "X02"
+  ],
+  "implementation_profile_refs": [
+    "profiles/archetypes/library.md"
+  ],
+  "profile_note": "No pinned C++ language profile; native C++20/CMake project overrides govern. Python profile only for affected research Python.",
+  "project_overrides_ref": ".dev-standard/PROJECT_OVERRIDES.md",
+  "integration_target": "version/hw-r5",
+  "merge_target": "version/hw-r5",
+  "jit_branch": true,
+  "task_learning_closeout": "Record durable exact receipt/method or NONE_MATERIAL at closure; no status inferred."
+}

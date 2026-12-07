@@ -1,0 +1,944 @@
+{
+  "revision": "HW-R5",
+  "status": "FROZEN_PLANNING",
+  "parent_issue": 28,
+  "supersedes_on_activation": "HW-R4",
+  "core_goal": "Maximize useful end-to-end encoding throughput under admitted hardware resources with correctness and quality hard constraints, by elastic execution graph generation and bounded feedback.",
+  "base": "219fe22ee2c4b2dc2c143888d8206c27e7c49f0e",
+  "reuse_open_prs": [
+    29,
+    30,
+    31,
+    32
+  ],
+  "activation_requires": [
+    "Independent exact delta disposition of Issue #33 findings",
+    "ADS Intake: approved immutable standard pin and integration mode",
+    "Product authority freeze: exact scope, quality, safety/admission envelope, success criteria and authorized calibration policy; unresolved viability routed to pre-freeze Product Research/decision",
+    "L2 freeze with material architecture UNKNOWN dispositions and targeted real evidence where required",
+    "Task DAG freeze, single-writer Task Packs, native GitHub dependencies written/read back and legal admission",
+    "Preserve R4 history; no uncommitted overwrite"
+  ],
+  "nodes": [
+    {
+      "id": "R00",
+      "title": "精确集成与迁移基线",
+      "dependencies": [],
+      "environment": "host",
+      "deliverable": "Reconcile committed PR29–32 and any eligible committed N03 state; retain exact available scoped legacy comparator, even if key-only/fixed GLOBALMV; do not wait for uncommitted N03 or infer full native motion baseline. Execute only under separately authorized frozen admission.",
+      "acceptance": "Exact SHA/tree, conflict-resolved builds and affected regressions; no uncommitted-agent overwrite. Import exact preflight fa3e2fec1c1644cff6e55252c1d7e0d6972d2e4e as merge ancestry; current production native tree identical to D02; clean Release CMake -j1, CTest 8/8, unchanged Python discovery 11/11 with exact historical object and CDF SHA, actual native fixed GLOBALMV 640x384 and 1080p all five hashes equal prior reference. No new GPU or decoder gate for byte-identical scoped integration; full motion/dynamic behavior not claimed. Review not-required because mechanical source reconciliation only, no altered algorithm/ABI, exact regression required.",
+      "reuse": "R4 Slice01–03 and PR29–32",
+      "task_pack": "task-packs/R00.json",
+      "review_policy": "not-required",
+      "validation_scope": "integration",
+      "allowed_write_set": [
+        "native/CMakeLists.txt",
+        "native/include/gav1/continuous.hpp",
+        "native/include/gav1/cuda_provider.hpp",
+        "native/src/continuous.cpp",
+        "native/src/cuda_provider.cpp",
+        "native/tests/cuda_frontier_real.cpp",
+        "native/tests/cuda_resident_real.cpp",
+        "native/tests/event_contract.cpp",
+        "native/tests/host_event.hpp",
+        "native/tests/runtime_real.cpp",
+        "research/g06i/batch/adaptive_score.cu",
+        "research/g06i/compile_ptx.py",
+        "research/hw_r4/B01_PAIRED_HOST.md",
+        "research/hw_r4/D02_RESIDENT.md",
+        "research/hw_r4/E02_NATIVE_CUDA.md",
+        "research/hw_r4/S01_EVENT_PROVIDER.md",
+        "research/hw_r4/paired_native.py",
+        "research/hw_r4/results/b01-paired-host/hd.json",
+        "research/hw_r4/results/b01-paired-host/receipt.json",
+        "research/hw_r4/results/b01-paired-host/small.json",
+        "research/hw_r4/results/d02-resident/compile.jsonl",
+        "research/hw_r4/results/d02-resident/e02-regression.jsonl",
+        "research/hw_r4/results/d02-resident/initial-physical.jsonl",
+        "research/hw_r4/results/d02-resident/physical.jsonl",
+        "research/hw_r4/results/d02-resident/receipt.json",
+        "research/hw_r4/results/d02-resident/selected.bin",
+        "research/hw_r4/results/e02-native-cuda/fixed.bin",
+        "research/hw_r4/results/e02-native-cuda/physical.jsonl",
+        "research/hw_r4/results/e02-native-cuda/receipt.json",
+        "research/hw_r4/results/e02-native-cuda/wide.bin",
+        "research/hw_r4/results/s01-event-provider/codec-regression.json",
+        "research/hw_r4/results/s01-event-provider/numeric.bin",
+        "research/hw_r4/results/s01-event-provider/receipt.json",
+        "research/hw_r4/results/s01-event-provider/release.jsonl",
+        "research/hw_r4/results/s01-event-provider/ubsan.jsonl",
+        "research/hw_r4/test_paired_native.py",
+        "research/hw_r5/R2_HOST_PREFLIGHT.md",
+        "research/hw_r5/results/r2-host-preflight/actual.json",
+        "research/hw_r5/results/r2-host-preflight/build.log",
+        "research/hw_r5/results/r2-host-preflight/configure.log",
+        "research/hw_r5/results/r2-host-preflight/ctest.log",
+        "research/hw_r5/results/r2-host-preflight/python-final.log",
+        "research/hw_r5/results/r2-host-preflight/python-initial.log",
+        "research/hw_r5/results/r2-host-preflight/receipt.json",
+        "research/hw_r5/tasks/R00/",
+        ".agent/execution/R00/"
+      ],
+      "forbidden_scope": [
+        "All paths outside the explicit allowed set; no modification to frozen Product/L2/DAG or ADS pin.",
+        "No R4 branch mutation, uncommitted N03 takeover or whole research demo merge.",
+        "No hidden quality or resource authority changes; no GPU without authorized idle lease.",
+        "Shared root/legacy file writes serialized via exact owner handoff; no simultaneous overlapping writers.",
+        "Native and historical files must be byte-identical to preflight source; no new behavior; no H1/H2 research adapter."
+      ],
+      "required_gates": [
+        "exact-source-and-scope",
+        "actual-affected-validation",
+        "task-learning-closeout"
+      ],
+      "validation_owner": "current Task builder for actual concern tests; independent role where required by review/closure policy",
+      "agent_freedom": "F0_MECHANICAL",
+      "risk": "bounded existing scope",
+      "executor": "WEB_BUILDER + exact host execution; V100 only where environment permits",
+      "l3_requirement": "not-required — R2/L2 exact contracts and verifiable task acceptance sufficient; material contradiction reopen L2, no speculative implementation",
+      "execution_pack": "not-required — exact mechanical R00 import, full durable command and validation contract in Task Pack/Issue, no new implementation choices",
+      "input_refs": [
+        "Frozen Product@1a255d961d2b8d8aa88c2733ff064e6cebe91ac8",
+        "Frozen L2@e2d610bde69148bf68da16ee71204ed7ed6ea853",
+        "R2@a21ec6ae361ba86b0084aaa97f6797fd05bfb568"
+      ],
+      "implementation_profile_refs": [
+        "profiles/archetypes/library.md"
+      ],
+      "profile_note": "No pinned C++ language profile; native C++20/CMake project overrides govern. Python profile only for affected research Python.",
+      "project_overrides_ref": ".dev-standard/PROJECT_OVERRIDES.md",
+      "integration_target": "version/hw-r5",
+      "merge_target": "version/hw-r5",
+      "jit_branch": true,
+      "task_learning_closeout": "Record durable exact receipt/method or NONE_MATERIAL at closure; no status inferred."
+    },
+    {
+      "id": "B01",
+      "title": "资源与吞吐测量合同",
+      "dependencies": [
+        "R00"
+      ],
+      "environment": "host_then_admitted_v100",
+      "deliverable": "Implement frozen measurement contract; execute reconciled scoped baseline and authorized calibration, never first establish resource permission or retrospectively define product success. Pin full native CPU comparator after C01 and actual serialized/mixed comparator after X01 when available, before Q01 evaluation.",
+      "acceptance": "Exact available baseline and calibration provenance, resource/copy/task ledger, explicit unknowns; frozen product thresholds and safe admission already authoritative. B01 does not require future full comparator to close: Q01 requires current same-workload C01/X01 comparator pin before evaluation; calibration/evaluation inputs and receipts distinct.",
+      "reuse": "R3 physical traces, R4 PR29",
+      "task_pack": "task-packs/B01.json",
+      "review_policy": "recommended",
+      "validation_scope": "concern",
+      "allowed_write_set": [
+        "research/hw_r5/measurement/",
+        "research/hw_r5/tasks/B01/"
+      ],
+      "forbidden_scope": [
+        "All paths outside the explicit allowed set; no modification to frozen Product/L2/DAG or ADS pin.",
+        "No R4 branch mutation, uncommitted N03 takeover or whole research demo merge.",
+        "No hidden quality or resource authority changes; no GPU without authorized idle lease.",
+        "Shared root/legacy file writes serialized via exact owner handoff; no simultaneous overlapping writers."
+      ],
+      "required_gates": [
+        "exact-source-and-scope",
+        "actual-affected-validation",
+        "task-learning-closeout"
+      ],
+      "validation_owner": "current Task builder for actual concern tests; independent role where required by review/closure policy",
+      "agent_freedom": "F1_BOUNDED_IMPLEMENTATION",
+      "risk": "bounded existing scope",
+      "executor": "WEB_BUILDER + exact host execution; V100 only where environment permits",
+      "l3_requirement": "not-required — R2/L2 exact contracts and verifiable task acceptance sufficient; material contradiction reopen L2, no speculative implementation",
+      "execution_pack": "JIT",
+      "input_refs": [
+        "Frozen Product@1a255d961d2b8d8aa88c2733ff064e6cebe91ac8",
+        "Frozen L2@e2d610bde69148bf68da16ee71204ed7ed6ea853",
+        "R2@a21ec6ae361ba86b0084aaa97f6797fd05bfb568",
+        "R00"
+      ],
+      "implementation_profile_refs": [
+        "profiles/archetypes/library.md"
+      ],
+      "profile_note": "No pinned C++ language profile; native C++20/CMake project overrides govern. Python profile only for affected research Python.",
+      "project_overrides_ref": ".dev-standard/PROJECT_OVERRIDES.md",
+      "integration_target": "version/hw-r5",
+      "merge_target": "version/hw-r5",
+      "jit_branch": true,
+      "task_learning_closeout": "Record durable exact receipt/method or NONE_MATERIAL at closure; no status inferred."
+    },
+    {
+      "id": "S01",
+      "title": "中立任务契约与硬件能力模型",
+      "dependencies": [
+        "R00"
+      ],
+      "environment": "host",
+      "deliverable": "Freeze neutral graph, capability, event/completion/lease and provider submission contract; own shared CMake composition and interface; host discovery/admission with no CUDA context. Implement versioned lifetime, seal/retain, atomic multi-resource credits and bounded release-progress contract.",
+      "acceptance": "Host-only executable contract, include/link boundary, versioned interfaces, no AV1 data dependency; actual retained-result score→dependent selection/gather contract tests under constrained credits, rollback, expansion seals and no early reuse. Physical capability evidence R02/X01, not a host gate.",
+      "reuse": "R4 Continuous/Residency and current CMake",
+      "task_pack": "task-packs/S01.json",
+      "review_policy": "required",
+      "validation_scope": "concern",
+      "allowed_write_set": [
+        "native/modules/contracts/",
+        "native/modules/runtime/CMakeLists.txt",
+        "native/CMakeLists.txt",
+        "native/tests/contracts/",
+        "research/hw_r5/tasks/S01/"
+      ],
+      "forbidden_scope": [
+        "All paths outside the explicit allowed set; no modification to frozen Product/L2/DAG or ADS pin.",
+        "No R4 branch mutation, uncommitted N03 takeover or whole research demo merge.",
+        "No hidden quality or resource authority changes; no GPU without authorized idle lease.",
+        "Shared root/legacy file writes serialized via exact owner handoff; no simultaneous overlapping writers."
+      ],
+      "required_gates": [
+        "exact-source-and-scope",
+        "actual-affected-validation",
+        "task-learning-closeout"
+      ],
+      "validation_owner": "current Task builder for actual concern tests; independent role where required by review/closure policy",
+      "agent_freedom": "F1_BOUNDED_IMPLEMENTATION",
+      "risk": "material contract/physical or integration",
+      "executor": "WEB_BUILDER + exact host execution; V100 only where environment permits",
+      "l3_requirement": "not-required — R2/L2 exact contracts and verifiable task acceptance sufficient; material contradiction reopen L2, no speculative implementation",
+      "execution_pack": "JIT",
+      "input_refs": [
+        "Frozen Product@1a255d961d2b8d8aa88c2733ff064e6cebe91ac8",
+        "Frozen L2@e2d610bde69148bf68da16ee71204ed7ed6ea853",
+        "R2@a21ec6ae361ba86b0084aaa97f6797fd05bfb568",
+        "R00"
+      ],
+      "implementation_profile_refs": [
+        "profiles/archetypes/library.md"
+      ],
+      "profile_note": "No pinned C++ language profile; native C++20/CMake project overrides govern. Python profile only for affected research Python.",
+      "project_overrides_ref": ".dev-standard/PROJECT_OVERRIDES.md",
+      "integration_target": "version/hw-r5",
+      "merge_target": "version/hw-r5",
+      "jit_branch": true,
+      "task_learning_closeout": "Record durable exact receipt/method or NONE_MATERIAL at closure; no status inferred."
+    },
+    {
+      "id": "C01",
+      "title": "原生 AV1 I/P Session 与语义生产基础",
+      "dependencies": [
+        "R00"
+      ],
+      "environment": "host",
+      "deliverable": "Complete actual native CPU closed GOP I/P Session, separate normative decisions and pure numeric operations; preserve existing controller interfaces. Do not consume or independently define neutral scheduling contracts here.",
+      "acceptance": "Actual 640x384 and 1080p 4/6-frame native CPU same-strategy exact output with fresh dual decoder, padded edges and motion; no Python runtime. C01 owns codec controller/algorithm sources, not neutral contract or scheduler. Preserve existing C ABI behavior; new I/P behavior additive versioned entry/profile or explicit compatibility approval; no silent change to legacy key-only submit.",
+      "reuse": "R4 N02/N03 and R2/R3 exact algorithms",
+      "task_pack": "task-packs/C01.json",
+      "review_policy": "required",
+      "validation_scope": "concern",
+      "allowed_write_set": [
+        "native/include/gav1/encoder.h",
+        "native/include/gav1/key_encoder.hpp",
+        "native/src/key_encoder.cpp",
+        "native/src/key_session.cpp",
+        "native/src/inter_controller.inc",
+        "native/src/motion_controller.inc",
+        "native/modules/codec-av1/",
+        "native/tests/session_real.c",
+        "native/tests/inter_real.cpp",
+        "native/tests/key_session_real.c",
+        "native/tests/key_real.cpp",
+        "research/hw_r5/tasks/C01/"
+      ],
+      "forbidden_scope": [
+        "All paths outside the explicit allowed set; no modification to frozen Product/L2/DAG or ADS pin.",
+        "No R4 branch mutation, uncommitted N03 takeover or whole research demo merge.",
+        "No hidden quality or resource authority changes; no GPU without authorized idle lease.",
+        "Shared root/legacy file writes serialized via exact owner handoff; no simultaneous overlapping writers."
+      ],
+      "required_gates": [
+        "exact-source-and-scope",
+        "actual-affected-validation",
+        "task-learning-closeout"
+      ],
+      "validation_owner": "current Task builder for actual concern tests; independent role where required by review/closure policy",
+      "agent_freedom": "F1_BOUNDED_IMPLEMENTATION",
+      "risk": "material contract/physical or integration",
+      "executor": "WEB_BUILDER + exact host execution; V100 only where environment permits",
+      "l3_requirement": "not-required — R2/L2 exact contracts and verifiable task acceptance sufficient; material contradiction reopen L2, no speculative implementation",
+      "execution_pack": "JIT",
+      "input_refs": [
+        "Frozen Product@1a255d961d2b8d8aa88c2733ff064e6cebe91ac8",
+        "Frozen L2@e2d610bde69148bf68da16ee71204ed7ed6ea853",
+        "R2@a21ec6ae361ba86b0084aaa97f6797fd05bfb568",
+        "R00"
+      ],
+      "implementation_profile_refs": [
+        "profiles/archetypes/library.md"
+      ],
+      "profile_note": "No pinned C++ language profile; native C++20/CMake project overrides govern. Python profile only for affected research Python.",
+      "project_overrides_ref": ".dev-standard/PROJECT_OVERRIDES.md",
+      "integration_target": "version/hw-r5",
+      "merge_target": "version/hw-r5",
+      "jit_branch": true,
+      "task_learning_closeout": "Record durable exact receipt/method or NONE_MATERIAL at closure; no status inferred."
+    },
+    {
+      "id": "C02",
+      "title": "AV1 语义图适配与能力注册",
+      "dependencies": [
+        "C01",
+        "S01"
+      ],
+      "environment": "host",
+      "deliverable": "Adapt C01 semantic producer to frozen S01 contracts; own codec graph registration, conditional expansion and commit domains, consume fixed variant descriptors; no scheduler/runtime dependency for serial graph witness.",
+      "acceptance": "Actual native codec graph fragments consumed through serial adapter with identical semantics/decisions/output; registration and exact variant eligibility proven. Not full CPU planner/runtime integration; that is X01H.",
+      "reuse": "C01 native Session and S01 contracts",
+      "task_pack": "task-packs/C02.json",
+      "review_policy": "recommended",
+      "validation_scope": "concern",
+      "allowed_write_set": [
+        "native/modules/codec-av1/graph/",
+        "native/tests/codec_graph/",
+        "research/hw_r5/tasks/C02/"
+      ],
+      "forbidden_scope": [
+        "All paths outside the explicit allowed set; no modification to frozen Product/L2/DAG or ADS pin.",
+        "No R4 branch mutation, uncommitted N03 takeover or whole research demo merge.",
+        "No hidden quality or resource authority changes; no GPU without authorized idle lease.",
+        "Shared root/legacy file writes serialized via exact owner handoff; no simultaneous overlapping writers."
+      ],
+      "required_gates": [
+        "exact-source-and-scope",
+        "actual-affected-validation",
+        "task-learning-closeout"
+      ],
+      "validation_owner": "current Task builder for actual concern tests; independent role where required by review/closure policy",
+      "agent_freedom": "F1_BOUNDED_IMPLEMENTATION",
+      "risk": "bounded existing scope",
+      "executor": "WEB_BUILDER + exact host execution; V100 only where environment permits",
+      "l3_requirement": "not-required — R2/L2 exact contracts and verifiable task acceptance sufficient; material contradiction reopen L2, no speculative implementation",
+      "execution_pack": "JIT",
+      "input_refs": [
+        "Frozen Product@1a255d961d2b8d8aa88c2733ff064e6cebe91ac8",
+        "Frozen L2@e2d610bde69148bf68da16ee71204ed7ed6ea853",
+        "R2@a21ec6ae361ba86b0084aaa97f6797fd05bfb568",
+        "C01",
+        "S01"
+      ],
+      "implementation_profile_refs": [
+        "profiles/archetypes/library.md"
+      ],
+      "profile_note": "No pinned C++ language profile; native C++20/CMake project overrides govern. Python profile only for affected research Python.",
+      "project_overrides_ref": ".dev-standard/PROJECT_OVERRIDES.md",
+      "integration_target": "version/hw-r5",
+      "merge_target": "version/hw-r5",
+      "jit_branch": true,
+      "task_learning_closeout": "Record durable exact receipt/method or NONE_MATERIAL at closure; no status inferred."
+    },
+    {
+      "id": "R01",
+      "title": "独立持续执行运行时与 CPU Provider",
+      "dependencies": [
+        "S01"
+      ],
+      "environment": "host",
+      "deliverable": "Separate worker/event/lease runtime and CPU provider dispatch from codec math; initial real resource-derived workers and bounded host/pinned pools. Full scaling/SMT search in Q01.",
+      "acceptance": "Host actual numeric requests exact on two admitted CPU configurations where available; if only one, scoped host proof and defer physical-core scaling to Q01. Ownership/faults, no single-CPU performance cap, constrained credit progress tests. No V100 dependency.",
+      "reuse": "R4 S01/D01/CPU score",
+      "task_pack": "task-packs/R01.json",
+      "review_policy": "recommended",
+      "validation_scope": "concern",
+      "allowed_write_set": [
+        "native/modules/runtime/",
+        "native/modules/backends/cpu/",
+        "native/modules/codec-av1/algorithms/cpu/",
+        "native/include/gav1/continuous.hpp",
+        "native/include/gav1/residency.hpp",
+        "native/include/gav1/runtime.hpp",
+        "native/include/gav1/executor.hpp",
+        "native/src/continuous.cpp",
+        "native/src/residency.cpp",
+        "native/src/runtime.cpp",
+        "native/src/executor.cpp",
+        "native/src/score.cpp",
+        "native/tests/runtime/",
+        "research/hw_r5/tasks/R01/"
+      ],
+      "forbidden_scope": [
+        "All paths outside the explicit allowed set; no modification to frozen Product/L2/DAG or ADS pin.",
+        "No R4 branch mutation, uncommitted N03 takeover or whole research demo merge.",
+        "No hidden quality or resource authority changes; no GPU without authorized idle lease.",
+        "Shared root/legacy file writes serialized via exact owner handoff; no simultaneous overlapping writers."
+      ],
+      "required_gates": [
+        "exact-source-and-scope",
+        "actual-affected-validation",
+        "task-learning-closeout"
+      ],
+      "validation_owner": "current Task builder for actual concern tests; independent role where required by review/closure policy",
+      "agent_freedom": "F1_BOUNDED_IMPLEMENTATION",
+      "risk": "bounded existing scope",
+      "executor": "WEB_BUILDER + exact host execution; V100 only where environment permits",
+      "l3_requirement": "not-required — R2/L2 exact contracts and verifiable task acceptance sufficient; material contradiction reopen L2, no speculative implementation",
+      "execution_pack": "JIT",
+      "input_refs": [
+        "Frozen Product@1a255d961d2b8d8aa88c2733ff064e6cebe91ac8",
+        "Frozen L2@e2d610bde69148bf68da16ee71204ed7ed6ea853",
+        "R2@a21ec6ae361ba86b0084aaa97f6797fd05bfb568",
+        "S01"
+      ],
+      "implementation_profile_refs": [
+        "profiles/archetypes/library.md"
+      ],
+      "profile_note": "No pinned C++ language profile; native C++20/CMake project overrides govern. Python profile only for affected research Python.",
+      "project_overrides_ref": ".dev-standard/PROJECT_OVERRIDES.md",
+      "integration_target": "version/hw-r5",
+      "merge_target": "version/hw-r5",
+      "jit_branch": true,
+      "task_learning_closeout": "Record durable exact receipt/method or NONE_MATERIAL at closure; no status inferred."
+    },
+    {
+      "id": "R02",
+      "title": "CUDA/DMA Provider 与驻留数据空间",
+      "dependencies": [
+        "S01"
+      ],
+      "environment": "host_then_admitted_v100",
+      "deliverable": "Consume frozen provider interface; own CUDA-specific driver/stream/DMA and codec CUDA adapter only; real fixed-pair score/gather and dynamically derived slots under admitted budgets. Host work independent of GPU lease; physical qualification requires exclusive admission.",
+      "acceptance": "Actual V100 exact supported score/gather, accounting and teardown, including retained score slots and dependent gather at constrained capacity, plan-derived slot/batch limits. No full cross-frame prerequisite or implicit fallback.",
+      "reuse": "PR31/32 and R2/R3 CUDA kernels",
+      "task_pack": "task-packs/R02.json",
+      "review_policy": "required",
+      "validation_scope": "concern",
+      "allowed_write_set": [
+        "native/modules/backends/cuda/",
+        "native/modules/codec-av1/algorithms/cuda/",
+        "native/include/gav1/cuda_provider.hpp",
+        "native/src/cuda_provider.cpp",
+        "native/tests/cuda_frontier_real.cpp",
+        "native/tests/cuda_resident_real.cpp",
+        "research/g06i/batch/adaptive_score.cu",
+        "research/g06i/compile_ptx.py",
+        "research/hw_r5/tasks/R02/"
+      ],
+      "forbidden_scope": [
+        "All paths outside the explicit allowed set; no modification to frozen Product/L2/DAG or ADS pin.",
+        "No R4 branch mutation, uncommitted N03 takeover or whole research demo merge.",
+        "No hidden quality or resource authority changes; no GPU without authorized idle lease.",
+        "Shared root/legacy file writes serialized via exact owner handoff; no simultaneous overlapping writers."
+      ],
+      "required_gates": [
+        "exact-source-and-scope",
+        "actual-affected-validation",
+        "task-learning-closeout"
+      ],
+      "validation_owner": "current Task builder for actual concern tests; independent role where required by review/closure policy",
+      "agent_freedom": "F1_BOUNDED_IMPLEMENTATION",
+      "risk": "material contract/physical or integration",
+      "executor": "WEB_BUILDER + exact host execution; V100 only where environment permits",
+      "l3_requirement": "not-required — R2/L2 exact contracts and verifiable task acceptance sufficient; material contradiction reopen L2, no speculative implementation",
+      "execution_pack": "JIT",
+      "input_refs": [
+        "Frozen Product@1a255d961d2b8d8aa88c2733ff064e6cebe91ac8",
+        "Frozen L2@e2d610bde69148bf68da16ee71204ed7ed6ea853",
+        "R2@a21ec6ae361ba86b0084aaa97f6797fd05bfb568",
+        "S01"
+      ],
+      "implementation_profile_refs": [
+        "profiles/archetypes/library.md"
+      ],
+      "profile_note": "No pinned C++ language profile; native C++20/CMake project overrides govern. Python profile only for affected research Python.",
+      "project_overrides_ref": ".dev-standard/PROJECT_OVERRIDES.md",
+      "integration_target": "version/hw-r5",
+      "merge_target": "version/hw-r5",
+      "jit_branch": true,
+      "task_learning_closeout": "Record durable exact receipt/method or NONE_MATERIAL at closure; no status inferred."
+    },
+    {
+      "id": "S02",
+      "title": "弹性执行图生成器",
+      "dependencies": [
+        "S01"
+      ],
+      "environment": "host",
+      "deliverable": "Build planner using neutral operation fixtures and existing actual numeric descriptors, not depend on final C02 graph; initial measured or conservative cost model and bounded legal alternatives.",
+      "acceptance": "Executable neutral and actual numeric descriptor tests generate legal CPU-only/mixed plans; cost, capacity, explicit transfer and dependency checks; bounded overhead. Actual full codec integration at X01, no claim from fixtures.",
+      "reuse": "R4 dependency and cost contracts",
+      "task_pack": "task-packs/S02.json",
+      "review_policy": "required",
+      "validation_scope": "concern",
+      "allowed_write_set": [
+        "native/modules/scheduler/",
+        "native/tests/scheduler/",
+        "research/hw_r5/tasks/S02/"
+      ],
+      "forbidden_scope": [
+        "All paths outside the explicit allowed set; no modification to frozen Product/L2/DAG or ADS pin.",
+        "No R4 branch mutation, uncommitted N03 takeover or whole research demo merge.",
+        "No hidden quality or resource authority changes; no GPU without authorized idle lease.",
+        "Shared root/legacy file writes serialized via exact owner handoff; no simultaneous overlapping writers."
+      ],
+      "required_gates": [
+        "exact-source-and-scope",
+        "actual-affected-validation",
+        "task-learning-closeout"
+      ],
+      "validation_owner": "current Task builder for actual concern tests; independent role where required by review/closure policy",
+      "agent_freedom": "F1_BOUNDED_IMPLEMENTATION",
+      "risk": "material contract/physical or integration",
+      "executor": "WEB_BUILDER + exact host execution; V100 only where environment permits",
+      "l3_requirement": "not-required — R2/L2 exact contracts and verifiable task acceptance sufficient; material contradiction reopen L2, no speculative implementation",
+      "execution_pack": "JIT",
+      "input_refs": [
+        "Frozen Product@1a255d961d2b8d8aa88c2733ff064e6cebe91ac8",
+        "Frozen L2@e2d610bde69148bf68da16ee71204ed7ed6ea853",
+        "R2@a21ec6ae361ba86b0084aaa97f6797fd05bfb568",
+        "S01"
+      ],
+      "implementation_profile_refs": [
+        "profiles/archetypes/library.md"
+      ],
+      "profile_note": "No pinned C++ language profile; native C++20/CMake project overrides govern. Python profile only for affected research Python.",
+      "project_overrides_ref": ".dev-standard/PROJECT_OVERRIDES.md",
+      "integration_target": "version/hw-r5",
+      "merge_target": "version/hw-r5",
+      "jit_branch": true,
+      "task_learning_closeout": "Record durable exact receipt/method or NONE_MATERIAL at closure; no status inferred."
+    },
+    {
+      "id": "X01H",
+      "title": "真实原生 CPU 弹性执行闭环",
+      "dependencies": [
+        "C02",
+        "R01",
+        "S02"
+      ],
+      "environment": "host",
+      "deliverable": "Integrate actual native Session, semantic graph, planner and runtime with CPU-only admission, using real provider; no GPU discovery context. Own host composition and compatibility tests after prerequisite source handoffs.",
+      "acceptance": "Actual native CPU 640x384 and 1080p 4/6-frame I/P via same semantic producer and generated CPU plan, exact canonical/IVF/recon and fresh dual decoders. Prove genuine resource-derived plan across admitted host configurations; one-core host scope explicit; bounded constrained frontier and no artificial drains. No mixed or physical GPU claim.",
+      "reuse": "C01/C02 and R4 CPU exact references",
+      "task_pack": "task-packs/X01H.json",
+      "review_policy": "required",
+      "validation_scope": "integration",
+      "allowed_write_set": [
+        "native/modules/integration/",
+        "native/modules/codec-av1/graph/",
+        "native/CMakeLists.txt",
+        "native/src/key_session.cpp",
+        "native/src/key_encoder.cpp",
+        "native/src/inter_controller.inc",
+        "native/tests/integration/",
+        "research/hw_r5/tasks/X01H/"
+      ],
+      "forbidden_scope": [
+        "All paths outside the explicit allowed set; no modification to frozen Product/L2/DAG or ADS pin.",
+        "No R4 branch mutation, uncommitted N03 takeover or whole research demo merge.",
+        "No hidden quality or resource authority changes; no GPU without authorized idle lease.",
+        "Shared root/legacy file writes serialized via exact owner handoff; no simultaneous overlapping writers."
+      ],
+      "required_gates": [
+        "exact-source-and-scope",
+        "actual-affected-validation",
+        "task-learning-closeout"
+      ],
+      "validation_owner": "current Task builder for actual concern tests; independent role where required by review/closure policy",
+      "agent_freedom": "F1_BOUNDED_IMPLEMENTATION",
+      "risk": "material contract/physical or integration",
+      "executor": "WEB_BUILDER + exact host execution; V100 only where environment permits",
+      "l3_requirement": "not-required — R2/L2 exact contracts and verifiable task acceptance sufficient; material contradiction reopen L2, no speculative implementation",
+      "execution_pack": "JIT",
+      "input_refs": [
+        "Frozen Product@1a255d961d2b8d8aa88c2733ff064e6cebe91ac8",
+        "Frozen L2@e2d610bde69148bf68da16ee71204ed7ed6ea853",
+        "R2@a21ec6ae361ba86b0084aaa97f6797fd05bfb568",
+        "C02",
+        "R01",
+        "S02"
+      ],
+      "implementation_profile_refs": [
+        "profiles/archetypes/library.md"
+      ],
+      "profile_note": "No pinned C++ language profile; native C++20/CMake project overrides govern. Python profile only for affected research Python.",
+      "project_overrides_ref": ".dev-standard/PROJECT_OVERRIDES.md",
+      "integration_target": "version/hw-r5",
+      "merge_target": "version/hw-r5",
+      "jit_branch": true,
+      "task_learning_closeout": "Record durable exact receipt/method or NONE_MATERIAL at closure; no status inferred."
+    },
+    {
+      "id": "X01",
+      "title": "真实原生 CPU/GPU 异构闭环",
+      "dependencies": [
+        "X01H",
+        "R02"
+      ],
+      "environment": "host_then_admitted_v100",
+      "deliverable": "Integrate actual semantic producer and planner/runtime/provider adapters; early mixed exact path using admitted primitives; no wait for final tuning.",
+      "acceptance": "Actual native two-frame mixed vertical slice first, then 1080p 4/6-frame same-strategy CPU-only/mixed exact canonical/IVF/recon and fresh dual decoders; useful work on both, legal variant and data lease accounting. Unsupported GPU ops use preplanned CPU variants, never silent fault fallback. No final residency/tuning prerequisite. Real two retained score slots with constrained credits: dependent selection/gather, exact commit, no deadlock or reuse before seal/event; physical receipts distinct from X01H.",
+      "reuse": "R4 N03/S01/D01/E02/D02",
+      "task_pack": "task-packs/X01.json",
+      "review_policy": "required",
+      "validation_scope": "integration",
+      "allowed_write_set": [
+        "native/modules/integration/",
+        "native/modules/codec-av1/graph/",
+        "native/CMakeLists.txt",
+        "native/src/key_session.cpp",
+        "native/tests/integration/",
+        "research/hw_r5/tasks/X01/"
+      ],
+      "forbidden_scope": [
+        "All paths outside the explicit allowed set; no modification to frozen Product/L2/DAG or ADS pin.",
+        "No R4 branch mutation, uncommitted N03 takeover or whole research demo merge.",
+        "No hidden quality or resource authority changes; no GPU without authorized idle lease.",
+        "Shared root/legacy file writes serialized via exact owner handoff; no simultaneous overlapping writers."
+      ],
+      "required_gates": [
+        "exact-source-and-scope",
+        "actual-affected-validation",
+        "task-learning-closeout"
+      ],
+      "validation_owner": "current Task builder for actual concern tests; independent role where required by review/closure policy",
+      "agent_freedom": "F1_BOUNDED_IMPLEMENTATION",
+      "risk": "material contract/physical or integration",
+      "executor": "WEB_BUILDER + exact host execution; V100 only where environment permits",
+      "l3_requirement": "not-required — R2/L2 exact contracts and verifiable task acceptance sufficient; material contradiction reopen L2, no speculative implementation",
+      "execution_pack": "JIT",
+      "input_refs": [
+        "Frozen Product@1a255d961d2b8d8aa88c2733ff064e6cebe91ac8",
+        "Frozen L2@e2d610bde69148bf68da16ee71204ed7ed6ea853",
+        "R2@a21ec6ae361ba86b0084aaa97f6797fd05bfb568",
+        "X01H",
+        "R02"
+      ],
+      "implementation_profile_refs": [
+        "profiles/archetypes/library.md"
+      ],
+      "profile_note": "No pinned C++ language profile; native C++20/CMake project overrides govern. Python profile only for affected research Python.",
+      "project_overrides_ref": ".dev-standard/PROJECT_OVERRIDES.md",
+      "integration_target": "version/hw-r5",
+      "merge_target": "version/hw-r5",
+      "jit_branch": true,
+      "task_learning_closeout": "Record durable exact receipt/method or NONE_MATERIAL at closure; no status inferred."
+    },
+    {
+      "id": "S03",
+      "title": "运行反馈与有界在线重规划",
+      "dependencies": [
+        "X01H"
+      ],
+      "environment": "host",
+      "deliverable": "Own planner feedback, cost/plan versions and bounded replan of future work, consume neutral runtime telemetry. Host implementation and actual CPU qualification independent of V100; do not edit shared lifetime/runtime semantics. Mixed adaptation mandatory later Q01.",
+      "acceptance": "Actual CPU same semantic graph under changed admission; verify replan preserves live leases/credits and plan versions, overhead and no thrashing. Mixed physical adaptation validated at Q01, not claimed here.",
+      "reuse": "R4 continuous runtime and physical counters",
+      "task_pack": "task-packs/S03.json",
+      "review_policy": "recommended",
+      "validation_scope": "concern",
+      "allowed_write_set": [
+        "native/modules/scheduler/feedback/",
+        "native/tests/scheduler/feedback/",
+        "research/hw_r5/tasks/S03/"
+      ],
+      "forbidden_scope": [
+        "All paths outside the explicit allowed set; no modification to frozen Product/L2/DAG or ADS pin.",
+        "No R4 branch mutation, uncommitted N03 takeover or whole research demo merge.",
+        "No hidden quality or resource authority changes; no GPU without authorized idle lease.",
+        "Shared root/legacy file writes serialized via exact owner handoff; no simultaneous overlapping writers."
+      ],
+      "required_gates": [
+        "exact-source-and-scope",
+        "actual-affected-validation",
+        "task-learning-closeout"
+      ],
+      "validation_owner": "current Task builder for actual concern tests; independent role where required by review/closure policy",
+      "agent_freedom": "F1_BOUNDED_IMPLEMENTATION",
+      "risk": "bounded existing scope",
+      "executor": "WEB_BUILDER + exact host execution; V100 only where environment permits",
+      "l3_requirement": "not-required — R2/L2 exact contracts and verifiable task acceptance sufficient; material contradiction reopen L2, no speculative implementation",
+      "execution_pack": "JIT",
+      "input_refs": [
+        "Frozen Product@1a255d961d2b8d8aa88c2733ff064e6cebe91ac8",
+        "Frozen L2@e2d610bde69148bf68da16ee71204ed7ed6ea853",
+        "R2@a21ec6ae361ba86b0084aaa97f6797fd05bfb568",
+        "X01H"
+      ],
+      "implementation_profile_refs": [
+        "profiles/archetypes/library.md"
+      ],
+      "profile_note": "No pinned C++ language profile; native C++20/CMake project overrides govern. Python profile only for affected research Python.",
+      "project_overrides_ref": ".dev-standard/PROJECT_OVERRIDES.md",
+      "integration_target": "version/hw-r5",
+      "merge_target": "version/hw-r5",
+      "jit_branch": true,
+      "task_learning_closeout": "Record durable exact receipt/method or NONE_MATERIAL at closure; no status inferred."
+    },
+    {
+      "id": "X02",
+      "title": "跨帧并行与端到端数据驻留",
+      "dependencies": [
+        "X01"
+      ],
+      "environment": "host_then_admitted_v100",
+      "deliverable": "Own codec residency adapter, multi-frame/ref/intermediate pools and reference publication; runtime changes through designated runtime owner handoff, no concurrent shared writer. Preserve reference versions/filter dependencies and future-consumer seals.",
+      "acceptance": "Actual closed GOP sustained execution, correct multi-frame reference versions, filters, event/lease accounting and no early reuse or artificial window drain. Compare actual bytes/frame, waits, overlap where eligible, FPS; beneficial admitted tradeoff or justified no-change allowed, not forced traffic reduction.",
+      "reuse": "R4 D02 resident pair and selected gather",
+      "task_pack": "task-packs/X02.json",
+      "review_policy": "required",
+      "validation_scope": "integration",
+      "allowed_write_set": [
+        "native/modules/codec-av1/graph/residency/",
+        "native/modules/codec-av1/algorithms/cuda/",
+        "native/modules/backends/cuda/",
+        "native/tests/residency/",
+        "research/hw_r5/tasks/X02/"
+      ],
+      "forbidden_scope": [
+        "All paths outside the explicit allowed set; no modification to frozen Product/L2/DAG or ADS pin.",
+        "No R4 branch mutation, uncommitted N03 takeover or whole research demo merge.",
+        "No hidden quality or resource authority changes; no GPU without authorized idle lease.",
+        "Shared root/legacy file writes serialized via exact owner handoff; no simultaneous overlapping writers."
+      ],
+      "required_gates": [
+        "exact-source-and-scope",
+        "actual-affected-validation",
+        "task-learning-closeout"
+      ],
+      "validation_owner": "current Task builder for actual concern tests; independent role where required by review/closure policy",
+      "agent_freedom": "F1_BOUNDED_IMPLEMENTATION",
+      "risk": "material contract/physical or integration",
+      "executor": "WEB_BUILDER + exact host execution; V100 only where environment permits",
+      "l3_requirement": "not-required — R2/L2 exact contracts and verifiable task acceptance sufficient; material contradiction reopen L2, no speculative implementation",
+      "execution_pack": "JIT",
+      "input_refs": [
+        "Frozen Product@1a255d961d2b8d8aa88c2733ff064e6cebe91ac8",
+        "Frozen L2@e2d610bde69148bf68da16ee71204ed7ed6ea853",
+        "R2@a21ec6ae361ba86b0084aaa97f6797fd05bfb568",
+        "X01"
+      ],
+      "implementation_profile_refs": [
+        "profiles/archetypes/library.md"
+      ],
+      "profile_note": "No pinned C++ language profile; native C++20/CMake project overrides govern. Python profile only for affected research Python.",
+      "project_overrides_ref": ".dev-standard/PROJECT_OVERRIDES.md",
+      "integration_target": "version/hw-r5",
+      "merge_target": "version/hw-r5",
+      "jit_branch": true,
+      "task_learning_closeout": "Record durable exact receipt/method or NONE_MATERIAL at closure; no status inferred."
+    },
+    {
+      "id": "I01",
+      "title": "原生 FFmpeg 集成",
+      "dependencies": [
+        "X01H"
+      ],
+      "environment": "host",
+      "deliverable": "Own FFmpeg adapter sources only, consume versioned Session ABI after X01H composition; no shared build root edits without integration owner.",
+      "acceptance": "CPU path actual FFmpeg and dual decoder; final mixed integrated qualification at Q02.",
+      "reuse": "R4 I01 and Session",
+      "task_pack": "task-packs/I01.json",
+      "review_policy": "required",
+      "validation_scope": "integration",
+      "allowed_write_set": [
+        "native/modules/integration/ffmpeg/",
+        "native/tests/ffmpeg/",
+        "tools/ffmpeg/",
+        "research/hw_r5/tasks/I01/"
+      ],
+      "forbidden_scope": [
+        "All paths outside the explicit allowed set; no modification to frozen Product/L2/DAG or ADS pin.",
+        "No R4 branch mutation, uncommitted N03 takeover or whole research demo merge.",
+        "No hidden quality or resource authority changes; no GPU without authorized idle lease.",
+        "Shared root/legacy file writes serialized via exact owner handoff; no simultaneous overlapping writers."
+      ],
+      "required_gates": [
+        "exact-source-and-scope",
+        "actual-affected-validation",
+        "task-learning-closeout"
+      ],
+      "validation_owner": "current Task builder for actual concern tests; independent role where required by review/closure policy",
+      "agent_freedom": "F1_BOUNDED_IMPLEMENTATION",
+      "risk": "material contract/physical or integration",
+      "executor": "WEB_BUILDER + exact host execution; V100 only where environment permits",
+      "l3_requirement": "not-required — R2/L2 exact contracts and verifiable task acceptance sufficient; material contradiction reopen L2, no speculative implementation",
+      "execution_pack": "JIT",
+      "input_refs": [
+        "Frozen Product@1a255d961d2b8d8aa88c2733ff064e6cebe91ac8",
+        "Frozen L2@e2d610bde69148bf68da16ee71204ed7ed6ea853",
+        "R2@a21ec6ae361ba86b0084aaa97f6797fd05bfb568",
+        "X01H"
+      ],
+      "implementation_profile_refs": [
+        "profiles/archetypes/library.md"
+      ],
+      "profile_note": "No pinned C++ language profile; native C++20/CMake project overrides govern. Python profile only for affected research Python.",
+      "project_overrides_ref": ".dev-standard/PROJECT_OVERRIDES.md",
+      "integration_target": "version/hw-r5",
+      "merge_target": "version/hw-r5",
+      "jit_branch": true,
+      "task_learning_closeout": "Record durable exact receipt/method or NONE_MATERIAL at closure; no status inferred."
+    },
+    {
+      "id": "Q01",
+      "title": "资源扩展与实际吞吐寻优",
+      "dependencies": [
+        "B01",
+        "S03",
+        "X02"
+      ],
+      "environment": "admitted_idle_v100",
+      "deliverable": "Staged resource sweep: physical cores/SMT, GPU cap and batch/depth/stream/placement, host/pinned memory; compare actual full-codec plans.",
+      "acceptance": "Use frozen product scope/thresholds and prospective finite calibration/evaluation protocol. Require exact same-workload current CPU-only, serialized and mixed comparator pins from C01/X01 before evaluation, resource-varying mixed adaptation, actual FPS/latency/quality, eligible measured useful CPU/GPU/DMA overlap, bytes/waits/costs/memory; finite search budget, repeats, uncertainty and plateau rule fixed before evaluation. No retroactive target tuning; report near-best feasible and remaining unknowns.",
+      "reuse": "R4 B01/R3 physical methodology",
+      "task_pack": "task-packs/Q01.json",
+      "review_policy": "recommended",
+      "validation_scope": "integration",
+      "allowed_write_set": [
+        "research/hw_r5/throughput/",
+        "research/hw_r5/tasks/Q01/"
+      ],
+      "forbidden_scope": [
+        "All paths outside the explicit allowed set; no modification to frozen Product/L2/DAG or ADS pin.",
+        "No R4 branch mutation, uncommitted N03 takeover or whole research demo merge.",
+        "No hidden quality or resource authority changes; no GPU without authorized idle lease.",
+        "Shared root/legacy file writes serialized via exact owner handoff; no simultaneous overlapping writers."
+      ],
+      "required_gates": [
+        "exact-source-and-scope",
+        "actual-affected-validation",
+        "task-learning-closeout"
+      ],
+      "validation_owner": "current Task builder for actual concern tests; independent role where required by review/closure policy",
+      "agent_freedom": "F1_BOUNDED_IMPLEMENTATION",
+      "risk": "bounded existing scope",
+      "executor": "WEB_BUILDER + exact host execution; V100 only where environment permits",
+      "l3_requirement": "not-required — R2/L2 exact contracts and verifiable task acceptance sufficient; material contradiction reopen L2, no speculative implementation",
+      "execution_pack": "JIT",
+      "input_refs": [
+        "Frozen Product@1a255d961d2b8d8aa88c2733ff064e6cebe91ac8",
+        "Frozen L2@e2d610bde69148bf68da16ee71204ed7ed6ea853",
+        "R2@a21ec6ae361ba86b0084aaa97f6797fd05bfb568",
+        "B01",
+        "S03",
+        "X02"
+      ],
+      "implementation_profile_refs": [
+        "profiles/archetypes/library.md"
+      ],
+      "profile_note": "No pinned C++ language profile; native C++20/CMake project overrides govern. Python profile only for affected research Python.",
+      "project_overrides_ref": ".dev-standard/PROJECT_OVERRIDES.md",
+      "integration_target": "version/hw-r5",
+      "merge_target": "version/hw-r5",
+      "jit_branch": true,
+      "task_learning_closeout": "Record durable exact receipt/method or NONE_MATERIAL at closure; no status inferred."
+    },
+    {
+      "id": "A01",
+      "title": "实测瓶颈定向优化",
+      "dependencies": [
+        "Q01"
+      ],
+      "environment": "host_then_admitted_v100",
+      "deliverable": "Only remaining critical-path optimization; scalar/SIMD/ISA, CUDA fusion, data flow or control as evidenced.",
+      "acceptance": "Exact regression and controlled full-pipeline benefit or justified no-change. Remeasure affected plan using Q01 protocol within this node; no backwards live DAG edge. Material scope change uses approved DAG mutation.",
+      "reuse": "Prior validated algorithms and physical evidence",
+      "task_pack": "task-packs/A01.json",
+      "review_policy": "recommended",
+      "validation_scope": "concern",
+      "allowed_write_set": [
+        "research/hw_r5/hotspots/",
+        "research/hw_r5/tasks/A01/"
+      ],
+      "forbidden_scope": [
+        "All paths outside the explicit allowed set; no modification to frozen Product/L2/DAG or ADS pin.",
+        "No R4 branch mutation, uncommitted N03 takeover or whole research demo merge.",
+        "No hidden quality or resource authority changes; no GPU without authorized idle lease.",
+        "Shared root/legacy file writes serialized via exact owner handoff; no simultaneous overlapping writers.",
+        "No source writes before measured hotspot path-specific authorized Task Pack amendment; no blind optimization."
+      ],
+      "required_gates": [
+        "exact-source-and-scope",
+        "actual-affected-validation",
+        "task-learning-closeout"
+      ],
+      "validation_owner": "current Task builder for actual concern tests; independent role where required by review/closure policy",
+      "agent_freedom": "F1_BOUNDED_IMPLEMENTATION",
+      "risk": "bounded existing scope",
+      "executor": "WEB_BUILDER + exact host execution; V100 only where environment permits",
+      "l3_requirement": "not-required — R2/L2 exact contracts and verifiable task acceptance sufficient; material contradiction reopen L2, no speculative implementation",
+      "execution_pack": "JIT",
+      "input_refs": [
+        "Frozen Product@1a255d961d2b8d8aa88c2733ff064e6cebe91ac8",
+        "Frozen L2@e2d610bde69148bf68da16ee71204ed7ed6ea853",
+        "R2@a21ec6ae361ba86b0084aaa97f6797fd05bfb568",
+        "Q01"
+      ],
+      "implementation_profile_refs": [
+        "profiles/archetypes/library.md"
+      ],
+      "profile_note": "No pinned C++ language profile; native C++20/CMake project overrides govern. Python profile only for affected research Python.",
+      "project_overrides_ref": ".dev-standard/PROJECT_OVERRIDES.md",
+      "integration_target": "version/hw-r5",
+      "merge_target": "version/hw-r5",
+      "jit_branch": true,
+      "task_learning_closeout": "Record durable exact receipt/method or NONE_MATERIAL at closure; no status inferred."
+    },
+    {
+      "id": "Q02",
+      "title": "最终完整编码与产品验收",
+      "dependencies": [
+        "Q01",
+        "A01",
+        "I01"
+      ],
+      "environment": "host_then_admitted_v100",
+      "deliverable": "Native mixed FFmpeg representative multi-GOP, independent content, admitted Q points, single-stream and separately aggregate throughput; freeze verified best policy.",
+      "acceptance": "Prospective owner-confirmed gates, exact outputs/dual decoder, resource safety and fault/compatibility, measured throughput and reproducibility; no promotion if unmet. Recheck final exact integrated HEAD and plan against the frozen protocol, independent qualification/required checks; preserve scoped evidence only where current. Revalidate chosen plan on final integrated FFmpeg comparator and held-out content. If ranking materially changes, bounded affected retest under frozen protocol; no whole-Q01 repetition or threshold changes.",
+      "reuse": "All scoped R5 evidence",
+      "task_pack": "task-packs/Q02.json",
+      "review_policy": "required",
+      "validation_scope": "closure",
+      "allowed_write_set": [
+        "research/hw_r5/qualification/",
+        "research/hw_r5/tasks/Q02/"
+      ],
+      "forbidden_scope": [
+        "All paths outside the explicit allowed set; no modification to frozen Product/L2/DAG or ADS pin.",
+        "No R4 branch mutation, uncommitted N03 takeover or whole research demo merge.",
+        "No hidden quality or resource authority changes; no GPU without authorized idle lease.",
+        "Shared root/legacy file writes serialized via exact owner handoff; no simultaneous overlapping writers."
+      ],
+      "required_gates": [
+        "exact-source-and-scope",
+        "actual-affected-validation",
+        "task-learning-closeout"
+      ],
+      "validation_owner": "current Task builder for actual concern tests; independent role where required by review/closure policy",
+      "agent_freedom": "F1_BOUNDED_IMPLEMENTATION",
+      "risk": "material contract/physical or integration",
+      "executor": "WEB_BUILDER + exact host execution; V100 only where environment permits",
+      "l3_requirement": "not-required — R2/L2 exact contracts and verifiable task acceptance sufficient; material contradiction reopen L2, no speculative implementation",
+      "execution_pack": "JIT",
+      "input_refs": [
+        "Frozen Product@1a255d961d2b8d8aa88c2733ff064e6cebe91ac8",
+        "Frozen L2@e2d610bde69148bf68da16ee71204ed7ed6ea853",
+        "R2@a21ec6ae361ba86b0084aaa97f6797fd05bfb568",
+        "Q01",
+        "A01",
+        "I01"
+      ],
+      "implementation_profile_refs": [
+        "profiles/archetypes/library.md"
+      ],
+      "profile_note": "No pinned C++ language profile; native C++20/CMake project overrides govern. Python profile only for affected research Python.",
+      "project_overrides_ref": ".dev-standard/PROJECT_OVERRIDES.md",
+      "integration_target": "version/hw-r5",
+      "merge_target": "version/hw-r5",
+      "jit_branch": true,
+      "task_learning_closeout": "Record durable exact receipt/method or NONE_MATERIAL at closure; no status inferred."
+    }
+  ],
+  "candidate_revision": "R2_INDEPENDENT_DELTA_REMEDIATION",
+  "ownership_contract": "PROJECT_STRUCTURE.md#single-writer-and-handoff-contract",
+  "lifetime_contract": "DESIGN.md#bounded-progress-and-version-lifetime",
+  "admission_contract": "PRODUCT_L1.md#pre-activation-authority-and-calibration",
+  "authority": {
+    "product": "1a255d961d2b8d8aa88c2733ff064e6cebe91ac8",
+    "l2": "e2d610bde69148bf68da16ee71204ed7ed6ea853",
+    "ads": "933c4fd3e0e1b9f1a73ed6a9b552077baaf5376c",
+    "review": "#33/7482560654"
+  },
+  "integration_target": "version/hw-r5"
+}
