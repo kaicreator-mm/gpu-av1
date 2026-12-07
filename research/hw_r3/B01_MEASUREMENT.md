@@ -26,3 +26,26 @@ nsys/ncu not in PATH and common install locations absent. Actual activity
 trace collection not qualified; investigate supported CUPTI/activity
 or equivalent profiler without interfering with active GPU work.
 No additional GPU run while occupied.
+
+## Slice 02: activity interval accounting
+
+`activity_metrics.py` implements trace accounting for correlated
+monotonic CPU actual run/core, GPU actual kernel, H2D/D2H copy and wait
+intervals. It uses interval unions and intersections, never sums
+overlapping GPU intervals as elapsed time. Each event is attributed to a
+task with a measured consumer disposition; "consumed" means used as an
+input to an actual decision or subsequent stage, not necessarily the
+winning candidate. Report discarded work/traffic separately, copy bytes
+by object and direction, per-core CPU activity and useful CPU/GPU and
+copy/compute overlap. Reject duplicate interval IDs, uncorrelated
+clocks, unattributed tasks, overlapping execution on one logical core
+and submission events presented as execution. Four fixture tests pass.
+
+The producer, trace completeness and clock correlation still need
+physical qualification. No timeline data was manufactured. On current
+probe V100 has 11769 MiB in use, 31% GPU utilization, another compute
+process; no new GPU context. No nsys or libcupti in the checked PATH,
+ldconfig cache or common paths. This does not establish that the tools
+cannot be installed; investigate a pinned supported profiler deployment
+without interfering with the occupied device. B01 thresholds remain
+unfrozen; other workload baselines remain pending.

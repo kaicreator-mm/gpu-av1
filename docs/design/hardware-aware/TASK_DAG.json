@@ -79,10 +79,10 @@
       "B02"
     ],
     "parallel_host": [
-      "B02 granular ownership and dependencies",
-      "B01 trace instrumentation and workload preparation"
+      "B02 live fixed-hypothesis admission/deferred shape and native trace",
+      "B01 profiler adapter and baseline workload preparation"
     ],
-    "instruction": "Continue B01/B02; when V100 occupied implement host-ready trace and granular dependency/ownership validation. When idle recover remaining baseline workloads and physical timeline; freeze numeric gates before candidate timing. P01 waits for B02 host acceptance."
+    "instruction": "Continue B02 native geometry and live fixed-hypothesis admission with deferred contextual shape boundaries; P01 only after B02 host gate. Continue B01 actual trace producer and remaining workload baseline when V100 idle, freeze gates before candidate timing. No candidate/default promotion."
   },
   "tasks": [
     {
@@ -95,7 +95,7 @@
       "status": "in_progress",
       "host_acceptance": "partial",
       "physical_acceptance": "partial",
-      "progress": "Slice01 three native4 pinned physical reference repeats exact, median43144.405ms, range/median0.7008%; actual H2D/D2H/launch counts unchanged, dual decoders. Protocol partial, full-search/six-frame/second real content and actual activity trace pending; numeric thresholds not frozen. V100 occupied after repeats; nsys/ncu not found."
+      "progress": "Slice01 three native4 pinned physical reference repeats exact, median43144.405ms, range/median0.7008%; actual H2D/D2H/launch counts unchanged, dual decoders. Protocol partial, full-search/six-frame/second real content and actual activity trace pending; numeric thresholds not frozen. V100 occupied after repeats; nsys/ncu not found. Slice02 implemented correlated activity interval accounting,4 fixture tests; physical producer still pending; V100 occupied, no new GPU context."
     },
     {
       "id": "B02",
@@ -107,7 +107,7 @@
       "status": "in_progress",
       "host_acceptance": "partial",
       "physical_acceptance": "not_required",
-      "progress": "Slice01 executable conservative SB readiness graph, four unit tests, actual resized640x384 CPU two-frame trace before/after exact ledger/IVF/recon,60 commits each,16 fixed-input samples profile-independent; model initial inter60 vs key1. Granular leaf/plane ownership and native trace pending. No physical parallelism claim."
+      "progress": "Slice01 executable conservative SB readiness graph, four unit tests, actual resized640x384 CPU two-frame trace before/after exact ledger/IVF/recon,60 commits each,16 fixed-input samples profile-independent; model initial inter60 vs key1. Granular leaf/plane ownership and native trace pending. No physical parallelism claim. Slice02 granular fixed-input numeric/consumer identity and bounded generational ownership,5 additional tests; actual resized two-frame CPU reverse replay24 requests across2 inter SBs,29 direct AC comparisons, exact full ledger/IVF/recon and all handles retired. Live admission/deferred shape and native1080 trace pending."
     },
     {
       "id": "P01",
@@ -304,5 +304,5 @@
       "physical_acceptance": "pending"
     }
   ],
-  "latest_receipt": "research/hw_r3/results/hw-r3-slice01.json"
+  "latest_receipt": "research/hw_r3/results/hw-r3-slice02.json"
 }

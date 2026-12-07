@@ -35,3 +35,39 @@ Next: split numeric operations into leaf/plane/TX tasks with explicit
 data identity, producer/consumer ownership, epoch and release rules;
 verify stale handles, cross-leaf/cross-block independence and deferred
 shape expansion; capture native 1080p actual trace when V100 available.
+
+## Slice 02: granular fixed-input ownership and actual reverse replay
+
+`numeric_contract.py` introduces separate numeric identity and consumer
+identity. Numeric identity includes frame/reference epoch, fixed input
+source/prediction SHA256, TX size, Q and zero-candidate policy, scoped to
+the existing implementation/profile. Consumer identity includes frame,
+SB, trial/request identity, plane, location, TX size and ordinal. Shared
+numeric results must exclude consumer-specific metadata or explicitly
+rebind it; actual replay uses distinct numeric keys and preserves its
+original ordinal. Future native contracts must include variant/build and
+all other relevant numerical policy identity. This diagnostic model is
+not a production cache or allocator.
+
+The bounded arena models a single producer, ready publication, multiple
+admitted consumers, acquisition/completion, generation-tagged handle
+reuse, and release only after all consumers finish. Capacity is reserved
+logical payload capacity, not measured memory. Admission history is
+frame-scoped; model uses no GPU or actual asynchronous events.
+
+Actual CPU replay captures 24 distinct admitted numeric inputs across
+two inter SBs (12 each), recomputes all in reverse order using an
+independent NativeCPU, directly compares 29 AC candidates on native
+backends, then consumes the prepared results in original reference
+order. Whole two-frame IVF, reconstruction and ledger are byte/digest
+identical to the original encode and Slice01 observation. All handles
+retire. This validates actual consumer compatibility for fixed admitted
+hypotheses. It does not establish online speculative admission or prove
+that all shape choices can be made before contextual RD. The trial
+identifier here is a diagnostic per-SB request sequence; production
+identity must encode actual partition/motion/TX trial structure.
+
+Next: validate live admission of root and fixed child hypotheses without
+capture, deferred coarse-error shape expansion, and native geometry
+trace. Preserve causality for key/intra and contextual syntax. Do not
+close B02 or begin P01 on this partial replay alone.

@@ -1,0 +1,254 @@
+{
+  "actual_cpu_encodes": 2,
+  "actual_cpu_frames": 4,
+  "actual_gpu_encodes": 0,
+  "artifacts": {
+    "research/hw_r3/activity_metrics.py": "8c0b1b96ee871fb9c05d724270769a19844db78b6240c0b4fcb310695aa44bad",
+    "research/hw_r3/numeric_contract.py": "d1a860d4fa9d6f564968501a85457c89deed816a1d3a2a9e56bc22356d3ba184",
+    "research/hw_r3/replay_numeric.py": "906230062f266a2b81144df09e7d28b6a70832e2463d1eb779101da21ff3fc77",
+    "research/hw_r3/results/b02/replay.json": "5d7f78e794a55e009519faa62fe1ccea11a0b0b17a3fb0b371b43c5cf5297608",
+    "research/hw_r3/test_activity_metrics.py": "f210561773be698d01d07f65a88dca6f88885f9bc35ab1e3dfc335954624baf2",
+    "research/hw_r3/test_numeric_contract.py": "c5bdbc07ea860fb15c431d3a48ec26b0ed925dbfae781ae9c76386fc114fb15f"
+  },
+  "base": "8fb66e33930eb0343d5661ca62f1f65e3d454205",
+  "jobs": {
+    "actual_cpu_replay": "job_01M97E2ZGV00CQAYF89RCY014C",
+    "ownership_tests": "job_01M97E0T8G00BXF3N1FFW0E8YD",
+    "probe": "job_01M97DXPBF009JNG1ARACRGXEW",
+    "trace_accounting_tests": "job_01M97E4SV400WRZBMADJW3FA46"
+  },
+  "limits": [
+    "V100 occupied 11769MiB/31% during probe; no GPU context opened or new hardware evidence. nsys/libcupti not found in checked paths; physical trace producer and remaining baseline workloads/thresholds pending. Activity metrics tested on fixtures only.",
+    "Actual fixed-input reverse replay on two resized real CPU frames; 24 previously admitted requests from two inter SBs, 29 separate native AC candidate comparisons; full codec exact, not live lookahead or actual parallelism. Trial sequence is diagnostic; native structured trial identity, deferred shape admission and native 1080 trace pending.",
+    "Arena capacity logical diagnostic serialization cap, not actual memory, sharing requires consumer-specific metadata rebound or excluded. No new GPU or decoder qualification, no default promotion or task closure."
+  ],
+  "method": "Separate immutable numeric identity from contextual consumer identity, require explicit readiness, admission and last-consumer retirement; prove actual reverse execution can feed causal codec consumption before implementing native runtime; measure overlap using correlated actual intervals and consumed task IDs, not submission counts or additive overlapping times.",
+  "numeric_replay": {
+    "ac_candidate_checks": 29,
+    "arena_retired": true,
+    "causal_consumption": [
+      [
+        0,
+        1
+      ],
+      [
+        0,
+        2
+      ],
+      [
+        0,
+        3
+      ],
+      [
+        0,
+        4
+      ],
+      [
+        0,
+        5
+      ],
+      [
+        0,
+        6
+      ],
+      [
+        0,
+        7
+      ],
+      [
+        0,
+        8
+      ],
+      [
+        0,
+        9
+      ],
+      [
+        0,
+        10
+      ],
+      [
+        0,
+        11
+      ],
+      [
+        0,
+        12
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        1,
+        3
+      ],
+      [
+        1,
+        4
+      ],
+      [
+        1,
+        5
+      ],
+      [
+        1,
+        6
+      ],
+      [
+        1,
+        7
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        1,
+        9
+      ],
+      [
+        1,
+        10
+      ],
+      [
+        1,
+        11
+      ],
+      [
+        1,
+        12
+      ]
+    ],
+    "cross_sb": 2,
+    "exact": true,
+    "frames": 2,
+    "geometry": [
+      640,
+      384
+    ],
+    "input_sha256": "b422499a5225796bcc20cc092c9c6fd1b9b71e52c5c79cbe62dcd068d5488b96",
+    "ivf_sha256": "804a58ba1599a22b851348e5c012177907765faa28877a3e47fafd25d8963a89",
+    "ledger_sha256": "66a49166b3ce8bddfb8a8611fcc9a1ab793de16c1c3a4ed13e109498d0b53d93",
+    "payload_bytes": 265741,
+    "peak_reserved_bytes": 1572864,
+    "qindex": 208,
+    "recon_sha256": "1ea225b3f92ea0203d5731e8d728c94bba2710937b96a2d4962a1d7a482d72b6",
+    "requests": 24,
+    "reverse_order": [
+      [
+        1,
+        12
+      ],
+      [
+        1,
+        11
+      ],
+      [
+        1,
+        10
+      ],
+      [
+        1,
+        9
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        1,
+        7
+      ],
+      [
+        1,
+        6
+      ],
+      [
+        1,
+        5
+      ],
+      [
+        1,
+        4
+      ],
+      [
+        1,
+        3
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        0,
+        12
+      ],
+      [
+        0,
+        11
+      ],
+      [
+        0,
+        10
+      ],
+      [
+        0,
+        9
+      ],
+      [
+        0,
+        8
+      ],
+      [
+        0,
+        7
+      ],
+      [
+        0,
+        6
+      ],
+      [
+        0,
+        5
+      ],
+      [
+        0,
+        4
+      ],
+      [
+        0,
+        3
+      ],
+      [
+        0,
+        2
+      ],
+      [
+        0,
+        1
+      ]
+    ],
+    "schema": "hw-r3.b02.numeric-replay.v1",
+    "scope": "actual serial CPU encoding before/after replay; 24 previously admitted fixed inter numeric preparations, reverse-order recomputation then actual original-order encoder consumption; direct AC duplicate backend comparisons separate; not live pre-admission, physical concurrency or GPU traffic evidence"
+  },
+  "revision": "HW-R3",
+  "slice": 2,
+  "tasks": {
+    "B01": "in_progress",
+    "B02": "in_progress"
+  },
+  "tests": {
+    "activity_accounting_fixture": 4,
+    "coarse_dependency": 4,
+    "numeric_ownership": 5
+  }
+}
