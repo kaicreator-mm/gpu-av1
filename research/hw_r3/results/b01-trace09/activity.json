@@ -1,0 +1,180 @@
+{
+  "activity_sha256": "c406a9379fa8ff9acf6d833d9524b8d0240e8eb50cfd4636d8d67946a453e5fb",
+  "api": [
+    {
+      "count": 1,
+      "name": "cuCtxCreate_v2",
+      "sum_ns": 51560825
+    },
+    {
+      "count": 1,
+      "name": "cuCtxDestroy_v2",
+      "sum_ns": 24778383
+    },
+    {
+      "count": 1,
+      "name": "cuCtxSynchronize",
+      "sum_ns": 15012
+    },
+    {
+      "count": 1,
+      "name": "cuEventCreate",
+      "sum_ns": 1577
+    },
+    {
+      "count": 1,
+      "name": "cuEventDestroy_v2",
+      "sum_ns": 2537
+    },
+    {
+      "count": 56873,
+      "name": "cuEventRecord",
+      "sum_ns": 197810144
+    },
+    {
+      "count": 56873,
+      "name": "cuEventSynchronize",
+      "sum_ns": 3618628346
+    },
+    {
+      "count": 56912,
+      "name": "cuLaunchKernel",
+      "sum_ns": 657420841
+    },
+    {
+      "count": 8,
+      "name": "cuMemAlloc_v2",
+      "sum_ns": 417143
+    },
+    {
+      "count": 8,
+      "name": "cuMemFree_v2",
+      "sum_ns": 1009295
+    },
+    {
+      "count": 56876,
+      "name": "cuMemcpyDtoH_v2",
+      "sum_ns": 870653030
+    },
+    {
+      "count": 56873,
+      "name": "cuMemcpyHtoD_v2",
+      "sum_ns": 778794295
+    },
+    {
+      "count": 56870,
+      "name": "cuMemsetD8_v2",
+      "sum_ns": 326993110
+    },
+    {
+      "count": 1,
+      "name": "cuModuleLoadData",
+      "sum_ns": 7973189
+    },
+    {
+      "count": 1,
+      "name": "cuModuleUnload",
+      "sum_ns": 1452338
+    },
+    {
+      "count": 1,
+      "name": "cuStreamCreate",
+      "sum_ns": 16176
+    },
+    {
+      "count": 1,
+      "name": "cuStreamDestroy_v2",
+      "sum_ns": 12978
+    }
+  ],
+  "counts": {
+    "copy": 113749,
+    "kernel": 56912,
+    "set": 56870
+  },
+  "d2h_bytes": 158059876,
+  "encoder_wall_ms": 45354.50148300151,
+  "exact_counter_match": true,
+  "gpu": "Tesla V100-SXM2-16GB",
+  "gpu_activity_trace_pct": 8.297621285748924,
+  "gpu_activity_union_ns": 3878988320,
+  "h2d_bytes": 160642968,
+  "h2d_d2h_overlap_ns": 0,
+  "kernel_copy_overlap_ns": 0,
+  "kernel_memset_overlap_ns": 0,
+  "kernels": {
+    "adaptive_frontier": {
+      "count": 32385,
+      "grid_histogram": {
+        "2": 1235,
+        "3": 3511,
+        "4": 3263,
+        "5": 4730,
+        "6": 19646
+      },
+      "grid_max": 6,
+      "grid_mean": 5.174648757140652,
+      "grid_min": 2,
+      "sum_ns": 1937865869,
+      "union_ns": 1937865869
+    },
+    "adaptive_score": {
+      "count": 24482,
+      "grid_histogram": {
+        "1": 4180,
+        "2": 20302
+      },
+      "grid_max": 2,
+      "grid_mean": 1.8292623151703291,
+      "grid_min": 1,
+      "sum_ns": 1635398384,
+      "union_ns": 1635398384
+    },
+    "partition_reduce16": {
+      "count": 15,
+      "grid_histogram": {
+        "510": 15
+      },
+      "grid_max": 510,
+      "grid_mean": 510.0,
+      "grid_min": 510,
+      "sum_ns": 635605,
+      "union_ns": 635605
+    },
+    "partition_refine16": {
+      "count": 15,
+      "grid_histogram": {
+        "510": 15
+      },
+      "grid_max": 510,
+      "grid_mean": 510.0,
+      "grid_min": 510,
+      "sum_ns": 34610906,
+      "union_ns": 34610906
+    },
+    "partition_score16": {
+      "count": 15,
+      "grid_histogram": {
+        "147390": 15
+      },
+      "grid_max": 147390,
+      "grid_mean": 147390.0,
+      "grid_min": 147390,
+      "sum_ns": 72261293,
+      "union_ns": 72261293
+    }
+  },
+  "memset_bytes": 157784476,
+  "schema": "hw-r3.cuda-activity-summary.v1",
+  "scope": "actual process CUDA activity trace, not SM utilization/occupancy; no CPU scheduling, task identity/disposition or CPU/GPU useful overlap qualification; instrumented timing excluded from baseline",
+  "sm_count": 80,
+  "sqlite_sha256": "6dacdb20181a12e67c8a5753f20321b9cb7e1dbb575c6eb4ac41bb9706c9845c",
+  "trace_ns": 46748196699,
+  "union_ns": {
+    "copy": 144711923,
+    "d2h": 87687033,
+    "h2d": 57024890,
+    "kernel": 3680772057,
+    "set": 53504340
+  }
+}

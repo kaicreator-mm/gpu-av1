@@ -236,3 +236,35 @@ root path still drains before RD. Next prioritize cross-block bounded
 admission, asynchronous device provider/event ownership, compact
 summary and selected recon handles; port native codec control rather
 than growing Python hot-path adapters. No default promotion.
+
+## Slice09: bounded cross-SB fixed-root preparation and score batching
+
+Native score capacity is twelve groups / twenty-four AC candidates,
+still one live wave and at most three workers. Existing ordinary wave
+validation remains three groups/six AC. Explicit cross admission
+validates up to four distinct aligned SB roots, same inter frame,
+published reference epoch and QIndex, GLOBALMV root-NONE only, no
+child or nonzero MV hypotheses. The reference adapter prepares source/
+prediction and root AC inputs online from the current immutable planes
+for four consecutive SBs; no previous capture or future entropy state.
+All prepared numeric results are consumed under exact original request
+identity, no partial cache hit or silent recompute. Contextual rows,
+TX tree expansion and RD are recomputed in original causal order.
+The cache is bounded to twelve prepared groups/results and is empty
+at each window end. Native score pool copies actual inputs/results;
+this is not GPU/device-resident storage or a memory-usage measurement.
+
+Actual two-frame resized differential: 180/180 preparations consumed,
+123/123 AC groups and 163/163 AC candidates consumed, 58 ordinary
+root waves replaced by 15 cross batches, max observed groups11 vs3,
+overall2598->2555 waves, all5631 groups/9758 candidates and logical
+input/output payload bytes unchanged. Whole ledger/IVF/recon exact.
+Two full differential attempts completed; final elapsed6.739/6.818s
+on one physical core/two SMT, no speedup or controlled timing claim.
+This is a limited initial online cross-SB frontier; all cross-batch
+results are drained before original contextual evaluation, so no
+continuous pipeline or physical overlap claim. It covers a small
+fraction of all work; next extend to mandatory split-leaf and
+coarse-child numeric hypotheses, remove duplicated exact operands
+where proven, then event-backed device batching and selected-result
+residency. Do not admit RD-dependent refinements speculatively.

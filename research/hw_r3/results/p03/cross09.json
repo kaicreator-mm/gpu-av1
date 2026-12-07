@@ -1,0 +1,71 @@
+{
+  "algorithm_sha256": "3894789a975f48ff914d85ab224814a969fe97ee08d03e0e45373d7c7605cafe",
+  "arms": [
+    {
+      "elapsed_s": 6.739114822819829,
+      "ivf_sha256": "804a58ba1599a22b851348e5c012177907765faa28877a3e47fafd25d8963a89",
+      "ledger_sha256": "66a49166b3ce8bddfb8a8611fcc9a1ab793de16c1c3a4ed13e109498d0b53d93",
+      "lookahead": {},
+      "recon_sha256": "1ea225b3f92ea0203d5731e8d728c94bba2710937b96a2d4962a1d7a482d72b6",
+      "stats": {
+        "candidates": 9758,
+        "child_waves": 1720,
+        "cross_waves": 0,
+        "early_groups": 595,
+        "groups": 5631,
+        "input_payload_bytes": 6578232,
+        "max_groups": 3,
+        "peak_in_flight": 2,
+        "per_candidate_operand_bytes": 10684984,
+        "reordered_waves": 842,
+        "result_payload_bytes": 5322976,
+        "root_waves": 878,
+        "ticket_rejects": 2,
+        "waves": 2598
+      },
+      "window": 0
+    },
+    {
+      "elapsed_s": 6.818307112902403,
+      "ivf_sha256": "804a58ba1599a22b851348e5c012177907765faa28877a3e47fafd25d8963a89",
+      "ledger_sha256": "66a49166b3ce8bddfb8a8611fcc9a1ab793de16c1c3a4ed13e109498d0b53d93",
+      "lookahead": {
+        "cache_waves": 58,
+        "candidates_consumed": 163,
+        "cross_batches": 15,
+        "groups_consumed": 123,
+        "ordinary_waves_replaced": 58,
+        "peak_prepared": 12,
+        "peak_results": 11,
+        "prefetched_candidates": 163,
+        "prefetched_groups": 123,
+        "prepared": 180,
+        "prepared_consumed": 180,
+        "window": 4,
+        "windows": 15
+      },
+      "recon_sha256": "1ea225b3f92ea0203d5731e8d728c94bba2710937b96a2d4962a1d7a482d72b6",
+      "stats": {
+        "candidates": 9758,
+        "child_waves": 1720,
+        "cross_waves": 15,
+        "early_groups": 682,
+        "groups": 5631,
+        "input_payload_bytes": 6578232,
+        "max_groups": 11,
+        "peak_in_flight": 2,
+        "per_candidate_operand_bytes": 10684984,
+        "reordered_waves": 828,
+        "result_payload_bytes": 5322976,
+        "root_waves": 820,
+        "ticket_rejects": 2,
+        "waves": 2555
+      },
+      "window": 4
+    }
+  ],
+  "exact": true,
+  "library_sha256": "76d62dc9484db076b6434e35b4ce1e2247ebad42853882cf710bb301e80fbaa0",
+  "schema": "hw-r3.p03.cross-sb.v1",
+  "scope": "real two-frame CPU reference, fixed GLOBALMV root across four consecutive SBs, actual grouped AC consumed, no speculative TX shape, same candidate count; logical batching not GPU occupancy or throughput qualification"
+}

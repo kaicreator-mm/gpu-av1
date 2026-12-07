@@ -194,3 +194,35 @@ resource-aware worker placement, device event completion, compact
 result summaries and reconstruction lifetime, native control and
 calibrated physical measurements. Three valid repeat baselines provide
 a workload-specific noise reference, not a universal performance gate.
+
+## M16 — Expand the actual independent frontier, not merely the queue capacity
+Evidence: Slice09. Start from proven fixed prediction dependencies,
+admit consecutive SB roots from current immutable operands, retain
+exact request identity, batch and consume every original candidate
+without changing RD/context order. Keep ordinary narrow admission
+unchanged and introduce explicit bounded cross-root validation.
+Measure actual candidate counts, consumed versus discarded, batch
+sizes and whole-output parity; distinguish enlarged capacity from
+observed launch size. Four-SB fixed roots replaced58 waves with15,
+but overall only2598->2555, same AC and byte counts; single-core
+timings were slightly worse. Do not mistake local reduction for
+system throughput. Expand mandatory split/coarse work first, keep
+conditional shape generation causal, avoid redundant computation,
+and overlap independent producer/consumer with device events rather
+than draining every prefetch batch.
+
+## M17 — Obtain physical activity evidence before optimizing kernels
+Evidence: Slice09. Use an isolated pinned profiler; target capture
+can succeed while import/export fails. Preserve raw stream provenance
+and resolve importer dependencies without rerunning encoding or
+changing system environment. Validate exported kernel counts and
+actual copy bytes against the independently produced codec receipt.
+Keep sanitized reproducible activity intervals and distinguish kernel
+union, copy union, memset union, intersections and host API spans.
+Actual native4 trace shows only8.30% GPU activity time, zero
+compute/copy overlap and AC grids1..6 on80 SM; prioritize useful
+batch breadth, asynchronous event ownership and operand residency
+before micro-optimizing arithmetic. Activity fraction is not SM
+occupancy; instrumented elapsed time is not a benchmark candidate.
+CPU scheduling, task dispositions and clock correlation still required
+for full useful heterogeneous overlap qualification.

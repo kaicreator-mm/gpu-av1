@@ -41,13 +41,13 @@ struct gav1_score_pool {
     std::mutex m;
     std::condition_variable cv;
     std::thread owner;
-    std::array<Group,3> groups{};
+    std::array<Group,12> groups{};
     size_t count{},next{},published{};
     uint64_t generation{};
     bool active{},done{},fault{},stop{};
     gav1_score_stats stats{};
     gav1_score_pool(const char* path,std::vector<int> allowed):
-        library(path),cpus(std::move(allowed)),executor(cpus.size(),3){
+        library(path),cpus(std::move(allowed)),executor(cpus.size(),12){
         owner=std::thread([this]{loop();});
     }
     ~gav1_score_pool(){
@@ -116,7 +116,7 @@ extern "C" gav1_status gav1_score_create(const char* path,const int* cpus,size_t
     }catch(const std::bad_alloc&){return GAV1_NO_MEMORY;}catch(...){return GAV1_INVALID;}
 }
 extern "C" gav1_status gav1_score_submit(gav1_score_pool* p,const gav1_score_group* g,size_t n,uint64_t* ticket){
-    if(!p||!g||!ticket||n<1||n>3)return GAV1_INVALID;
+    if(!p||!g||!ticket||n<1||n>12)return GAV1_INVALID;
     try{
         std::lock_guard l(p->m);need(!p->active&&!p->fault&&p->generation!=UINT64_MAX);
         uint64_t bytes=0,candidates=0;

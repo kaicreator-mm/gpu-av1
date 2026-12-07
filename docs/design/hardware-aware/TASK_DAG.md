@@ -182,3 +182,7 @@ P02 native exact LUT/compensated Rate, all32768 widths/1024 sums/918 cases; actu
 ## HW-R3 slice 08 — actual codec native asynchronous CPU frontier
 
 P03 live root/child frontier,2598 waves/5631 groups/9758 AC candidates per arm, single/two workers exact whole ledger/IVF/recon,855 reordered waves/570 groups consumed before retirement, peak2. Logical shared ingress6578232B vs hypothetical per-candidate10684984B, not actual PCIe. Single physical core timings6.256/6.513s no acceleration. P02 unchanged; native control and device events/handles next. B01 third valid native6 repeat69.348s, three valid median69.348s range0.72116%, exact dual/GOP/counters. Other workloads/physical trace/gates pending. Release5/UBSan5+13 prior PASS. Receipt `research/hw_r3/results/hw-r3-slice08.json`, method M15.
+
+## HW-R3 slice 09 — actual cross-SB root batches and physical CUDA trace
+
+P03 four-SB fixed GLOBALMV root online lookahead,180 preparations/123 groups/163 AC consumed,58 root waves replaced by15 batches, max11 groups vs3, overall2598->2555, same candidates/bytes and exact whole output, no speedup. B01 real native4 CUDA capture/import/export, exact dual decode and counters,56,912 kernels/113,749 copies, activity3.879s/46.748s=8.30%, zero kernel/copy overlap, AC grid1..6 on80SM; no CPU/task attribution or thresholds. Sanitized activity archive/replay exact. Release5/UBSan5+13 prior+2 cross admission+2 interval tests pass. P02 unchanged. Receipt `research/hw_r3/results/hw-r3-slice09.json`, methods M16/M17.

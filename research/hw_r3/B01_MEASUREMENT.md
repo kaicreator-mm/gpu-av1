@@ -159,3 +159,57 @@ whole: other workloads, physical activity trace and gate freeze pending.
 Archive comparator initially referenced a nonexistent top-level
 physical_cuda field; corrected to actual per-GOP hardware_profile.physical
 and repeated all three comparisons. No new performance candidate on GPU.
+
+## Slice09: first physical CUDA activity export (partial B01)
+
+Isolated Ubuntu packages downloaded on V100, not system installed:
+nsight-systems-target 2023.4.4.54~12.4.1-8 SHA256
+abccf52853868bf5b0191ca0c7ad78b17cd9276bb11a4e541124f2463fd333c3,
+nsight-systems same version SHA256
+633b9ca695a2963bf5ad61f7a9adc42ca139c483024acc451bb2b8f84ee741a2.
+Target-only CLI 2023.4.4.54-234433681190v0 successfully collected
+native4.qdstrm, but could not import without host importer. Host
+package then extracted and dependencies isolated in same root:
+libarrow500_0~~12.4.1-8 SHA256
+b1ba02f3db5307f3dfa184ef995a66fe3f6ed9b752644fd28a4eff191fbe5ea0;
+libpfm4_4.13.0+git106-g3e4031b-1ubuntu0.1 SHA256
+34b1d3923be6ea7b4fde3efaf59165cc8f0ad1999f653051b13d7d1a6623f932;
+libssh-4_0.11.3-1ubuntu2.1 SHA256
+f2c70d1f4c88e3209d858d5a59a36b667e7eb5aa19a10e49675cca89f9905239;
+libssh-dev same version SHA256
+dfdc7cccc3a544f09a7259f8884954fc530e73ecb19b1d4a489d2e4139a1d61e.
+No GPU workload interruption or system installation.
+
+Profiled original native4 Q208 full GPU motion, coarse-error+sse-best
+and pinned C++ coeff extension, source85f9607d exact Slice54 build
+and input, CPU0/OMP1, original115s application/120s service bounds.
+nsys profile --trace=cuda --sample=none --cpuctxsw=none.
+GPU idle immediately before/after. Actual four-frame encode published,
+wall45354.501483ms, service50.984s, CPU51.636s, memory1022.6M
+(includes profiler). Full ledger/IVF/recon/quality/rate and fresh
+dual decode exact Slice54. Instrumented timing excluded from baseline.
+QDSTRM SHA256 f14a484389d8b42cd11441b77fe0577ee1c8eb032c7afacb714b91fa2404a279.
+Importer and SQLite export completed after isolated dependencies;
+no repeat GPU execution needed. Archive sanitized actual kernel/copy/
+memset activity intervals and API aggregate counts, excluding system
+environment, process paths, UUID and raw process/thread identifiers.
+Original QDSTRM/SQLite remain temporary GPU/jump-host files; durable
+sanitized event archive plus source digest and exact codec receipt
+are committed. cuda_activity.py recomputes summary from archive;
+its interval union/intersection tests and byte-identical replay pass.
+
+Physical trace duration46.748196699s, 56912 kernels exact launch count,
+113749 copies exact H2D160642968B/D2H158059876B,56870 memset records.
+Kernel union3.680772057s, copy union0.144711923s, memset0.053504340s,
+combined activity union3.878988320s (8.297621% of trace window).
+Kernel/copy, kernel/memset, H2D/D2H overlap all0ns.
+Actual adaptive_score 24482 launches grid1..2, mean1.8293;
+adaptive_frontier32385 launches grid2..6, mean5.1746.
+V100 has80 SM. These grids evidence very small independent work
+launches, not an occupancy measurement. API event synchronization
+sum3.618628346s is host call duration, not extra GPU busy time.
+Only process CUDA activity was collected: no CPU core intervals,
+task-level useful/discarded attribution, clock calibration against
+external CPU trace or complete cross-device utilization.
+B01 remains open for these and other representative workload
+baselines and pre-candidate numeric threshold freeze.
