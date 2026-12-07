@@ -1,0 +1,70 @@
+[ 13%] Built target gav1_data
+[ 16%] Built target data_smoke
+[ 18%] Building CXX object modules/runtime/CMakeFiles/hetero_runtime_primitives.dir/__/__/src/runtime.cpp.o
+[ 20%] Building CXX object modules/runtime/CMakeFiles/hetero_runtime_primitives.dir/__/__/src/executor.cpp.o
+[ 21%] Building CXX object modules/runtime/CMakeFiles/hetero_runtime_primitives.dir/__/__/src/continuous.cpp.o
+[ 23%] Building CXX object modules/runtime/CMakeFiles/hetero_runtime_primitives.dir/__/__/src/residency.cpp.o
+[ 25%] Linking CXX static library libhetero_runtime_primitives.a
+[ 25%] Built target hetero_runtime_primitives
+[ 26%] Building CXX object CMakeFiles/gav1_core.dir/src/core.cpp.o
+[ 28%] Linking CXX static library libgav1_core.a
+[ 28%] Built target gav1_core
+[ 30%] Building CXX object CMakeFiles/core_contract.dir/tests/core_contract.cpp.o
+[ 31%] Linking CXX executable core_contract
+[ 31%] Built target core_contract
+[ 33%] Building CXX object CMakeFiles/runtime_contract.dir/tests/runtime_contract.cpp.o
+[ 35%] Linking CXX executable runtime_contract
+[ 35%] Built target runtime_contract
+[ 36%] Building CXX object CMakeFiles/runtime_real.dir/tests/runtime_real.cpp.o
+[ 38%] Linking CXX executable runtime_real
+[ 38%] Built target runtime_real
+[ 40%] Building CXX object CMakeFiles/executor_contract.dir/tests/executor_contract.cpp.o
+[ 41%] Linking CXX executable executor_contract
+[ 41%] Built target executor_contract
+[ 45%] Built target rate_contract
+[ 46%] Building CXX object CMakeFiles/gav1_score.dir/src/score.cpp.o
+[ 48%] Linking CXX shared library libgav1_score.so
+[ 48%] Built target gav1_score
+[ 50%] Building CXX object CMakeFiles/continuous_contract.dir/tests/continuous_contract.cpp.o
+[ 51%] Linking CXX executable continuous_contract
+[ 51%] Built target continuous_contract
+[ 55%] Built target key_profile_contract
+[ 56%] Building CXX object CMakeFiles/gav1_key.dir/src/key_encoder.cpp.o
+[ 58%] Linking CXX static library libgav1_key.a
+[ 58%] Built target gav1_key
+[ 60%] Building CXX object CMakeFiles/key_real.dir/tests/key_real.cpp.o
+[ 61%] Linking CXX executable key_real
+[ 61%] Built target key_real
+[ 63%] Building CXX object CMakeFiles/gav1_encoder.dir/src/key_session.cpp.o
+[ 65%] Linking CXX shared library libgav1_encoder.so
+[ 65%] Built target gav1_encoder
+[ 66%] Linking C executable key_session_real
+[ 68%] Built target key_session_real
+[ 70%] Building CXX object CMakeFiles/inter_real.dir/tests/inter_real.cpp.o
+[ 71%] Linking CXX executable inter_real
+[ 71%] Built target inter_real
+[ 73%] Building CXX object CMakeFiles/event_contract.dir/tests/event_contract.cpp.o
+[ 75%] Linking CXX executable event_contract
+[ 75%] Built target event_contract
+[ 76%] Building CXX object CMakeFiles/gav1_cuda.dir/src/cuda_provider.cpp.o
+[ 78%] Linking CXX static library libgav1_cuda.a
+[ 78%] Built target gav1_cuda
+[ 80%] Building CXX object CMakeFiles/cuda_frontier_real.dir/tests/cuda_frontier_real.cpp.o
+[ 81%] Linking CXX executable cuda_frontier_real
+[ 81%] Built target cuda_frontier_real
+[ 83%] Building CXX object CMakeFiles/cuda_resident_real.dir/tests/cuda_resident_real.cpp.o
+[ 85%] Linking CXX executable cuda_resident_real
+[ 85%] Built target cuda_resident_real
+[ 86%] Building CXX object modules/contracts/CMakeFiles/hetero_contracts.dir/src/contracts.cpp.o
+[ 88%] Building CXX object modules/contracts/CMakeFiles/hetero_contracts.dir/src/host_profile.cpp.o
+[ 90%] Linking CXX static library libhetero_contracts.a
+[ 90%] Built target hetero_contracts
+[ 91%] Building CXX object CMakeFiles/hetero_credits_real.dir/tests/contracts/credits_real.cpp.o
+[ 93%] Linking CXX executable hetero_credits_real
+[ 93%] Built target hetero_credits_real
+[ 95%] Building CXX object CMakeFiles/hetero_host_profile_real.dir/tests/contracts/host_profile_real.cpp.o
+[ 96%] Linking CXX executable hetero_host_profile_real
+[ 96%] Built target hetero_host_profile_real
+[ 98%] Building CXX object CMakeFiles/hetero_provider_retained_real.dir/tests/contracts/provider_retained_real.cpp.o
+[100%] Linking CXX executable hetero_provider_retained_real
+[100%] Built target hetero_provider_retained_real
