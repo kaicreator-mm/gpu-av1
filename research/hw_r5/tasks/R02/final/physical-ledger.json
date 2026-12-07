@@ -1,0 +1,92 @@
+{
+  "scope": "physical calibration, not S06/Q01 evaluation",
+  "dma": {
+    "actual_bytes": {
+      "h2d": 65536,
+      "d2d": 65536,
+      "d2h": 65536
+    },
+    "driver_event_ms": {
+      "upload": 0.029312,
+      "dependent_chain": 0.051136
+    },
+    "device_bytes": 131072,
+    "pinned_bytes": 131072,
+    "proofs": 2,
+    "peak_rss_bytes": 103063552,
+    "process_swaps": 0
+  },
+  "neutral_retained": {
+    "candidates": 1024,
+    "selected": 512,
+    "proofs": 80,
+    "retired_versions": 40,
+    "actual_bytes": {
+      "h2d": 6329344,
+      "d2h": 831488
+    },
+    "device_plus_scratch_bytes": 8822640,
+    "pinned_bytes": 497280,
+    "terminal_credits_zero": true,
+    "peak_rss_bytes": 154206208,
+    "process_swaps": 0
+  },
+  "legacy_same_numeric": {
+    "baseline_bytes": 27000832,
+    "resident_bytes": 13741056,
+    "candidates_per_mode": 8192,
+    "peak_rss_bytes": 150376448,
+    "process_swaps": 0
+  },
+  "idle_verified": true,
+  "swap_counters_unchanged": true,
+  "exact_output_sha256": "9ac6cdf633439b907c59176e0720c6a29b6e209b76d1acc06d0b71ea3a74822a",
+  "unknown": {
+    "correlated_cpu_gpu_dma_overlap": {
+      "value": null,
+      "reason": "separate DMA chain event durations are not correlated mixed execution intervals"
+    },
+    "useful_mixed_throughput": {
+      "value": null,
+      "reason": "no S05/S06 actual mixed run or prospective paired evaluation"
+    },
+    "queue_wait_distribution": {
+      "value": null,
+      "reason": "provider witness does not trace every queue timestamp"
+    },
+    "planning_dispatch_overhead": {
+      "value": null,
+      "reason": "no S04/S05 coordinator in this witness"
+    },
+    "per_work_latency_distribution": {
+      "value": null,
+      "reason": "not collected by R02 fixture"
+    },
+    "full_codec_comparator": {
+      "value": null,
+      "reason": "C01 suspended; Q01 pin after C01/X01"
+    },
+    "device_driver_context_overhead": {
+      "value": null,
+      "reason": "explicit allocation plus scratch accounted; driver-private overhead not separately measured"
+    }
+  },
+  "physical_qualification": false,
+  "artifacts": {
+    "after-gpu.csv": "d096034f60f65c169a93a7b23de78d951f3b4508d46f3e3427e28f91621d4e51",
+    "after-memory.txt": "71b88fb1dfdf39d5aa705b93d628481220751f795fd1cada0fe009a1379a526a",
+    "after-swap.txt": "7802cb19bd96d2fe43ab79efa960b6eabf69943142c9fb48d8a79c7dac0537b9",
+    "before-gpu.csv": "d096034f60f65c169a93a7b23de78d951f3b4508d46f3e3427e28f91621d4e51",
+    "before-memory.txt": "f727aa9ec1fbc7737ea3d254bf9766625914ba24d4d5182dd097bbac6a9c6068",
+    "before-swap.txt": "7802cb19bd96d2fe43ab79efa960b6eabf69943142c9fb48d8a79c7dac0537b9",
+    "dma-resource.log": "5b9ea01f467c2bd6d9c9a77d6ab46ca2769cb27e856ecb510cd2c46376849cf8",
+    "dma.jsonl": "39899b82b7c060db03e0f9e7f520e0a6add3bcdfa71b4409a0d35e8db297df71",
+    "idle.log": "25095014203f80a4f3400b3673c49d4fdeca562743cb384ba44dd8990b3d80b6",
+    "legacy-resource.log": "dfcb79430fdcb6cdde2f537b984d4febd4120005c3612c6fe6c9581cd908d6ef",
+    "legacy-selected.bin": "9ac6cdf633439b907c59176e0720c6a29b6e209b76d1acc06d0b71ea3a74822a",
+    "legacy.jsonl": "07f47c4429b75d0a60610e8ac2bf8c857ad0a5a7faed51e9c6036cc89278adf2",
+    "neutral-resource.log": "d2cbc76f5b63a1ba2f54467cbc6e92c13bb35190b245e273d7a39771283bd09d",
+    "neutral.jsonl": "d28641afe29009a0c1e19404b5358674c1984883d98ec30d3687d6c9365d0d61",
+    "selected.bin": "9ac6cdf633439b907c59176e0720c6a29b6e209b76d1acc06d0b71ea3a74822a"
+  }
+}

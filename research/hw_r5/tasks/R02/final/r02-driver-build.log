@@ -1,0 +1,19 @@
+[ 33%] Built target hetero_runtime_primitives
+[ 86%] Built target gav1_data
+[ 93%] Building CXX object CMakeFiles/gav1_cuda.dir/src/cuda_provider.cpp.o
+[100%] Linking CXX static library libgav1_cuda.a
+[100%] Built target gav1_cuda
+[ 26%] Built target hetero_runtime_primitives
+[ 68%] Built target gav1_data
+[ 78%] Built target gav1_score
+[ 89%] Built target gav1_cuda
+[ 94%] Building CXX object CMakeFiles/cuda_frontier_real.dir/tests/cuda_frontier_real.cpp.o
+[100%] Linking CXX executable cuda_frontier_real
+[100%] Built target cuda_frontier_real
+[ 26%] Built target hetero_runtime_primitives
+[ 68%] Built target gav1_data
+[ 78%] Built target gav1_score
+[ 89%] Built target gav1_cuda
+[ 94%] Building CXX object CMakeFiles/cuda_resident_real.dir/tests/cuda_resident_real.cpp.o
+[100%] Linking CXX executable cuda_resident_real
+[100%] Built target cuda_resident_real

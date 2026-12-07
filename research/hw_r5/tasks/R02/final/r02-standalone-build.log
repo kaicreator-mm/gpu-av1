@@ -1,0 +1,13 @@
+[ 11%] Building CXX object contracts/CMakeFiles/hetero_contracts.dir/src/contracts.cpp.o
+[ 22%] Building CXX object contracts/CMakeFiles/hetero_contracts.dir/src/host_profile.cpp.o
+[ 33%] Linking CXX static library libhetero_contracts.a
+[ 33%] Built target hetero_contracts
+[ 44%] Building CXX object CMakeFiles/hetero_cuda_budget.dir/tests/budget.cpp.o
+[ 55%] Linking CXX executable hetero_cuda_budget
+[ 55%] Built target hetero_cuda_budget
+[ 66%] Building CXX object CMakeFiles/hetero_cuda_completion_contract.dir/tests/completion_contract.cpp.o
+[ 77%] Linking CXX executable hetero_cuda_completion_contract
+[ 77%] Built target hetero_cuda_completion_contract
+[ 88%] Building CXX object CMakeFiles/hetero_cuda_dma_real.dir/tests/dma_real.cpp.o
+[100%] Linking CXX executable hetero_cuda_dma_real
+[100%] Built target hetero_cuda_dma_real
