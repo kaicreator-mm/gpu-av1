@@ -19,7 +19,7 @@ def bounded_gpu():
     return scope
 def cuda_source(batch=False):
     r=HERE.parent
-    source=b"\n".join(((r/"g06h/h01/search.cu").read_bytes(),(r/"g06h/h01/motion_warp.h").read_bytes()))
+    source=b"\n".join(((r/"g06h/h01/search.cu").read_bytes(),(r/"g06h/h01/motion_warp.h").read_bytes(),(HERE/"batch/partition_search.cu").read_bytes()))
     if batch:source=b"\n".join(((r/"g06e/inverse.cu").read_bytes(),source,(r/"g06g/native/subpel_math.h").read_bytes(),(HERE/"batch/fractional.cu").read_bytes(),(HERE/"batch/fractional_small.h").read_bytes(),(HERE/"batch/residual.cu").read_bytes(),(HERE/"batch/adaptive_score.cu").read_bytes(),(HERE/"batch/sparse_score.h").read_bytes(),(r/"g06g/native/deblock.h").read_bytes().replace(b"#pragma once",b""),(r/"g06g/native/cdef.h").read_bytes().replace(b"#pragma once",b""),(HERE/"batch/filter_math.h").read_bytes()))
     return source
 def build(d,gpu=False,batch=False):
@@ -71,6 +71,8 @@ def execute(raw,keys,native,motion_lib,cubin=None,fast=True,compact=True,batch=F
     prune_flag=os.environ.get("GPU_AV1_TX_SEARCH","full")
     need(prune_flag in ("full","coarse-error") and (prune_flag=="full" or (tx_select==2 and adaptive_inter and reuse_flag=="1")),"TX search requires direct inter TX16 reuse")
     prune_stats=dict(portfolios=0,full_shapes=0,evaluated_shapes=0,root64=0,refined64=0) if prune_flag=="coarse-error" else None
+    gpu_motion=os.environ.get("GPU_AV1_EXPERIMENTAL_PARTITION_MOTION","0")
+    need(gpu_motion in ("0","1") and (gpu_motion=="0" or (gpu_adaptive and partition_motion and adaptive_inter and radius==16 and visible_geometry==(1920,1080) and not any((deblock_level,deblock_chroma,deblock_sharpness)) and cdef_params is None and restoration is None)),"native GPU integer partition motion profile")
     motion_flag=os.environ.get("GPU_AV1_MOTION_SEARCH","full")
     need(motion_flag in ("full","sse-best") and (motion_flag=="full" or (half and partition_motion and adaptive_inter and schedule=="0" and os.environ.get("GPU_AV1_EXPERIMENTAL_CODEC_OPERATIONS","0")=="0")),"motion search requires direct half-pel inter")
     motion_prune=dict(leaves=0,full_vectors=0,distinct_vectors=0,evaluated_vectors=0,nonzero_evaluated=0) if motion_flag=="sse-best" else None

@@ -35,7 +35,7 @@ def native_adaptive_policy(geometry,env):
 class AdaptiveGPU:
     def __init__(self,cubin,native):
         native_adaptive_policy(native.geometry,os.environ)
-        self.native=native;self.d=None;self.failed=False;self.closed=False;self.transaction=None;self.wave=None;self.source_frame=None;self.filters=None;self.epoch=FrameEpoch(native.geometry[0]*native.geometry[1]*3//2,native.max_frames)
+        self.native=native;self.d=None;self.failed=False;self.closed=False;self.transaction=None;self.wave=None;self.source_frame=None;self.filters=None;self.partition_motion_gpu=None;self.epoch=FrameEpoch(native.geometry[0]*native.geometry[1]*3//2,native.max_frames)
         self.metrics=dict(batches=0,ac=0,dc=0,upload_bytes=0,download_bytes=0,
                           wall_ms=0.0,compact_batches=0,compact_ac=0,serial_batches=0,by_size={16:0,32:0,64:0})
         try:
@@ -103,7 +103,17 @@ class AdaptiveGPU:
                 filter_bytes=sum(self.filters.sizes)
                 self.scratch=max(self.scratch,self.filters.scratch)
                 d.guard_scratch(self.scratch,sum(self.alloc_sizes)+resident_bytes+filter_bytes)
-            self.transaction=BufferTransaction(self.alloc_sizes,self.scratch,CAP-resident_bytes-filter_bytes)
+            motion_flag=os.environ.get("GPU_AV1_EXPERIMENTAL_PARTITION_MOTION","0")
+            need(motion_flag in ("0","1"),"partition motion flag")
+            motion_bytes=0
+            if motion_flag=="1":
+                need(native.geometry==(1920,1088) and self.mixed_enabled and self.child_waves_enabled and resident_bytes==filter_bytes==0 and not self.small_kernels and os.environ.get("GPU_AV1_EXPERIMENTAL_RESOURCE_POLICY","0")=="0","native GPU partition motion requires root/child")
+                from partition_motion_gpu import PartitionMotionGPU
+                self.partition_motion_gpu=PartitionMotionGPU(self)
+                motion_bytes=sum(self.partition_motion_gpu.sizes)
+                self.scratch=max(self.scratch,self.partition_motion_gpu.scratch)
+                d.guard_scratch(self.scratch,sum(self.alloc_sizes)+motion_bytes)
+            self.transaction=BufferTransaction(self.alloc_sizes,self.scratch,CAP-resident_bytes-filter_bytes-motion_bytes)
             resource=os.environ.get("GPU_AV1_EXPERIMENTAL_RESOURCE_POLICY","0")
             need(resource in ("0","1") and (resource=="0" or self.mixed_enabled),"resource policy requires frontier")
             limits=sm70_limits(self.device_profile,max([d.scratch_bound(self.resident_kernel if self.source_frame is not None else self.frontier_kernel,1,64)]+[d.scratch_bound(f,1,v.block) for v,f in self.small_kernels.values()]),sum(self.alloc_sizes)+resident_bytes+filter_bytes,CAP) if resource=="1" else None
@@ -113,6 +123,7 @@ class AdaptiveGPU:
             self.ps=d.reserve(list(self.alloc_sizes))
             if self.source_frame is not None:self.source_ptr=d.reserve([resident_bytes])[0]
             if self.filters is not None:self.filters.allocate()
+            if self.partition_motion_gpu is not None:self.partition_motion_gpu.allocate()
             # The prepared Driver transaction has host-emulated evidence.
             # Keep the physically qualified event path as default until
             # an actual V100 A/B succeeds.
@@ -164,9 +175,18 @@ class AdaptiveGPU:
         except BaseException:
             self.failed=True;self.transaction.poison();raise
 
+    def partition_search(self,*args):
+        if self.partition_motion_gpu is None:return self.native.partition_search(*args)
+        try:
+            need(not self.closed and not self.failed and self.transaction.state=="ready" and self.wave.state=="ready","partition motion state")
+            return self.partition_motion_gpu.search(*args)
+        except BaseException:
+            self.failed=True;self.transaction.poison();raise
+
     def publish_frame(self,index,pixels):
         need(not self.closed and not self.failed and self.transaction.state=="ready" and self.wave.state=="ready","frame publish unavailable")
         if self.filters is not None:self.filters.admit_publication(index,pixels)
+        if self.partition_motion_gpu is not None:self.partition_motion_gpu.publish(index)
         self.epoch.publish(index,pixels)
         if self.filters is not None:self.filters.retire_publication()
         if self.source_frame is not None:
@@ -423,6 +443,7 @@ class AdaptiveGPU:
             if d is None and hasattr(primary,"failure_receipt"):raise primary
             raise failure_receipt(primary,"adaptive_gpu",errors,quarantined=d is not None and not d.context_destroyed)
         if self.epoch.active is not None:errors.append("incomplete frame epoch")
+        if self.partition_motion_gpu is not None and self.partition_motion_gpu.pair is not None:errors.append("incomplete partition motion pair")
         if self.wave is not None and self.wave.state!="ready":errors.append("incomplete score wave")
         if errors or self.failed:raise RuntimeError("adaptive GPU session failed: "+repr(errors))
         if self.stage_ns is not None:
@@ -433,8 +454,11 @@ class AdaptiveGPU:
         filters=self.filters.report() if self.filters else None
         if filters:
             self.metrics["upload_bytes"]+=filters["upload_bytes"];self.metrics["download_bytes"]+=filters["download_bytes"]
-        allocated=sum(self.alloc_sizes)+(resident["capacity"] if resident else 0)+(filters["bytes"] if filters else 0)
-        return dict(profile="adaptive-ac-inverse",**self.metrics,resident_source=resident,loop_filters=filters,hardware_profile=self.device_profile,
+        motion=self.partition_motion_gpu.report() if self.partition_motion_gpu else None
+        if motion:
+            self.metrics["upload_bytes"]+=motion["upload_bytes"];self.metrics["download_bytes"]+=motion["download_bytes"]
+        allocated=sum(self.alloc_sizes)+(resident["capacity"] if resident else 0)+(filters["bytes"] if filters else 0)+(motion["bytes"] if motion else 0)
+        return dict(profile="adaptive-ac-inverse",**self.metrics,**({"partition_motion_gpu":motion} if motion else {}),resident_source=resident,loop_filters=filters,hardware_profile=self.device_profile,
                     buffer_transaction=self.transaction.report(),frame_epoch=self.epoch.report(),score_scheduler=self.wave.report(),device_bytes=allocated,
                     scratch_bytes=self.scratch,device_plus_scratch=allocated+self.scratch,
                     launches=d.launches,context_destroyed=d.context_destroyed,cleanup_errors=errors)

@@ -10,8 +10,8 @@ from physical_hw_r2 import FLAGS,CHILD,need,sha,git_identity,decoder_identity,is
 from video_qualification import evaluate,file_sha
 from physical_frontier_check import idle
 
-def profile(gpu,tx_search="full",motion_search="full"):
-    return dict(CHILD if gpu else FLAGS,GPU_AV1_TX_NUMERIC_REUSE='1',GPU_AV1_TX_SEARCH=tx_search,GPU_AV1_MOTION_SEARCH=motion_search)
+def profile(gpu,tx_search="full",motion_search="full",gpu_motion=False):
+    return dict(CHILD if gpu else FLAGS,GPU_AV1_TX_NUMERIC_REUSE='1',GPU_AV1_TX_SEARCH=tx_search,GPU_AV1_MOTION_SEARCH=motion_search,GPU_AV1_EXPERIMENTAL_PARTITION_MOTION=str(int(gpu_motion)))
 
 def produce(a):
     ident=git_identity(a.expected_head);decoders=decoder_identity(a.bin_dir,a.decoder_sha256)
@@ -22,7 +22,7 @@ def produce(a):
     scope=bounded_gpu() if a.gpu else None
     try:
         before=idle() if a.gpu else None
-        with patch.dict(os.environ,isolated_environment(os.environ,profile(a.gpu,a.tx_search,a.motion_search)),clear=True):
+        with patch.dict(os.environ,isolated_environment(os.environ,profile(a.gpu,a.tx_search,a.motion_search,a.gpu_motion)),clear=True):
             n=NativeCPU(paths[0],(1920,1088),max_frames=4,qindex=208,hardware_mode='reference')
             v,y,l,m=execute(raw,(0,),n,paths[1],paths[2].read_bytes() if a.gpu else None,visible_geometry=(1920,1080),adaptive=True,adaptive_inter=True,rd_zero=True,intra_tx=True,tx_select=2,partition_motion=True,half=True,gpu_adaptive=a.gpu)
         print('ENCODE_COMPLETE',a.gpu,m['wall_ms'],n.calls,m['tx_numeric_reuse'],flush=True)
@@ -37,10 +37,10 @@ def produce(a):
         need(git_identity(a.expected_head)==ident and [file_sha(p) for p in paths]==a.build_sha256,'source/build unchanged')
         with tempfile.TemporaryDirectory(prefix='.native-chain-',dir=out.parent) as t:
             p=Path(t)/'publish';p.mkdir();(p/'output.ivf').write_bytes(v);(p/'recon.yuv').write_bytes(y)
-            r=dict(schema='hw-r2.native-combined-chain.v1',source=ident,build_sha256=dict(zip(('native','motion','cubin'),a.build_sha256)),geometry=[1920,1080],frames=4,keys=[0],qindex=208,input_sha256=sha(raw),ivf_sha256=sha(v),recon_sha256=sha(y),bytes=len(v),level=l['level'],adaptive_partition=True,adaptive_inter=True,rd_zero=True,intra_tx=True,tx_select=True,tx16=True,partition_motion=True,half_pel=True,gpu_adaptive=a.gpu,flags=profile(a.gpu,a.tx_search,a.motion_search),metrics=m,native_calls=n.calls,ledger_sha256=sha(json.dumps(l,sort_keys=True,separators=(',',':')).encode()),before=before,after=after,scope=scope,promotion=False)
+            r=dict(schema='hw-r2.native-combined-chain.v1',source=ident,build_sha256=dict(zip(('native','motion','cubin'),a.build_sha256)),geometry=[1920,1080],frames=4,keys=[0],qindex=208,input_sha256=sha(raw),ivf_sha256=sha(v),recon_sha256=sha(y),bytes=len(v),level=l['level'],adaptive_partition=True,adaptive_inter=True,rd_zero=True,intra_tx=True,tx_select=True,tx16=True,partition_motion=True,half_pel=True,gpu_adaptive=a.gpu,flags=profile(a.gpu,a.tx_search,a.motion_search,a.gpu_motion),metrics=m,native_calls=n.calls,ledger_sha256=sha(json.dumps(l,sort_keys=True,separators=(',',':')).encode()),before=before,after=after,scope=scope,promotion=False)
             (p/'report.json').write_text(json.dumps(r,indent=2,sort_keys=True)+'\n');q=evaluate(a.input_dir,p,[(name,a.bin_dir/name,h) for name,h in zip(('aomdec','dav1d'),a.decoder_sha256)],p/'quality');need(q['dual_decoder_exact'],'dual decode')
             need(not out.exists(),'destination appeared');p.rename(out);print('PUBLISHED',r['ivf_sha256'],r['ledger_sha256'],q['quality']['all_samples']['psnr_db'],flush=True)
     finally:signal.setitimer(signal.ITIMER_REAL,0)
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--gpu',action='store_true');p.add_argument('--motion-search',choices=('full','sse-best'),default='full');p.add_argument('--tx-search',choices=('full','coarse-error'),default='full');p.add_argument('--input-dir',type=Path,required=True);p.add_argument('--build-dir',type=Path,required=True);p.add_argument('--build-sha256',nargs='+',required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--expected-head',required=True);p.add_argument('--bin-dir',type=Path,required=True);p.add_argument('--decoder-sha256',nargs=2,required=True);produce(p.parse_args())
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--gpu',action='store_true');p.add_argument('--gpu-motion',action='store_true');p.add_argument('--motion-search',choices=('full','sse-best'),default='full');p.add_argument('--tx-search',choices=('full','coarse-error'),default='full');p.add_argument('--input-dir',type=Path,required=True);p.add_argument('--build-dir',type=Path,required=True);p.add_argument('--build-sha256',nargs='+',required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--expected-head',required=True);p.add_argument('--bin-dir',type=Path,required=True);p.add_argument('--decoder-sha256',nargs=2,required=True);produce(p.parse_args())
