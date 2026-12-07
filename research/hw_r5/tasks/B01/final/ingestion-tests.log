@@ -1,0 +1,6 @@
+actual physical ledger PASS
+active swap rejected PASS
+idle missing rejected PASS
+incorrect result rejected PASS
+invalid DMA counters rejected PASS
+process failure rejected PASS
