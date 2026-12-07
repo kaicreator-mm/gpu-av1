@@ -50,3 +50,6 @@ target_link_libraries(hetero_device_plan_real PRIVATE hetero_device_plan hetero_
 target_compile_options(hetero_device_plan_real PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME hetero_device_plan_host COMMAND hetero_device_plan_real cpu 2)
 set_tests_properties(hetero_device_plan_host PROPERTIES TIMEOUT 30)
+add_executable(hetero_mixed_score_real ../../../tests/scheduler/heterogeneous/mixed_score_real.cpp)
+target_link_libraries(hetero_mixed_score_real PRIVATE hetero_mixed_frontier gav1_resident_provider gav1_cpu_score_adapter gav1_score)
+target_compile_options(hetero_mixed_score_real PRIVATE -Wall -Wextra -Wpedantic -Werror)

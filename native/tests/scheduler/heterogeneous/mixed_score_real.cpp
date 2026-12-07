@@ -1,0 +1,195 @@
+#include "resident_provider.hpp"
+#include "gav1/cpu_score_adapter.hpp"
+#include "hetero/mixed_frontier.hpp"
+#include "hetero/host_profile.hpp"
+#include <sys/resource.h>
+#include <algorithm>
+#include <fstream>
+#include <iostream>
+#include <iterator>
+#include <stdexcept>
+#include <array>
+#include <cstring>
+#include <chrono>
+#include <sched.h>
+#include <thread>
+#include <map>
+using namespace gav1;
+using Bytes=std::vector<uint8_t>;
+void need(bool v,const char* s){if(!v)throw std::runtime_error(s);}
+Bytes read(const char* f){std::ifstream s(f,std::ios::binary);need(bool(s),"input file");return {std::istreambuf_iterator<char>(s),{}};}
+bool equal(const gav1_score_result& a,const gav1_score_result& b){return a.error==b.error&&a.pixels==b.pixels&&a.sse==b.sse&&!std::memcmp(a.recon,b.recon,a.pixels);}
+struct Group {Bytes src,pred;gav1_score_group g{};};
+int main(int argc,char** argv){
+    try{
+        need(argc==8,"usage: mixed_score cubin native.so source4.yuv ref.yuv selected.bin cpu|serial|mixed slots");
+        auto raw=read(argv[3]),ref=read(argv[4]);constexpr size_t frame=3110400;
+        need(raw.size()==4*frame&&ref.size()==frame,"fixture shape");
+        auto source=std::span(raw).subspan(frame,frame);
+        std::array<Group,64> groups;std::array<gav1_score_group,64> desc;std::array<ResidentGroup,64> rd;
+        for(unsigned i=0;i<groups.size();i++){
+            auto& x=groups[i];auto& d=rd[i];unsigned p=i%3,n=i%4==0?16:i%4==1?64:32;
+            unsigned pw=p?960:1920,ph=p?540:1080;
+            unsigned bx=(i*3)%(pw/n),by=(i*5)%(ph/n),rx=(bx+1)%(pw/n),ry=(by+2)%(ph/n);
+            d.plane=p;d.src_x=bx*n;d.src_y=by*n;d.ref_x=rx*n;d.ref_y=ry*n;d.count=2;d.qindex=208;
+            size_t off=p==0?0:p==1?2073600:2592000;
+            for(unsigned row=0;row<n;row++){
+                size_t k=off+(by*n+row)*pw+bx*n,j=off+(ry*n+row)*pw+rx*n;
+                x.src.insert(x.src.end(),source.begin()+k,source.begin()+k+n);
+                x.pred.insert(x.pred.end(),ref.begin()+j,ref.begin()+j+n);
+            }
+            x.g.count=2;x.g.qindex=208;x.g.source=x.src.data();x.g.prediction=x.pred.data();x.g.pixels=n*n;
+            for(unsigned j=0;j<2;j++){auto& c=x.g.coeff[j];c.tx_size=n;c.eob=4;c.scan[0]=int(i%5)-2;c.scan[1]=j?2:-1;c.scan[3]=p+1;d.coeff[j]=c;}
+            desc[i]=x.g;
+        }
+        std::vector<gav1_score_result> oracle;std::array<uint32_t,64> choice{};
+        {
+            cpu_set_t mask;CPU_ZERO(&mask);need(sched_getaffinity(0,sizeof mask,&mask)==0,"affinity");int cpu=-1;
+            for(int i=0;i<CPU_SETSIZE;i++)if(CPU_ISSET(i,&mask)){cpu=i;break;}
+            gav1_score_pool* pool=nullptr;need(cpu>=0&&gav1_score_create(argv[2],&cpu,1,&pool)==GAV1_OK,"CPU oracle");
+            std::unique_ptr<gav1_score_pool,decltype(&gav1_score_destroy)> owner(pool,gav1_score_destroy);
+            for(size_t i=0;i<desc.size();i++){
+                uint64_t t=0;std::array<gav1_score_result,2> r{};
+                need(gav1_score_submit(pool,&desc[i],1,&t)==GAV1_OK&&gav1_score_consume(pool,t,0,r.data(),2)==GAV1_OK,"CPU score");
+                need(!r[0].error&&!r[1].error,"CPU arithmetic");choice[i]=r[1].sse<r[0].sse?1:0;
+                oracle.insert(oracle.end(),r.begin(),r.end());
+            }
+        }
+
+
+
+        using namespace hetero;
+        std::string mode=argv[6];unsigned slots=std::stoul(argv[7]);
+        need((mode=="cpu"||mode=="serial"||mode=="mixed")&&(slots==1||slots==2),"mode/slots");
+        bool gpu=mode!="cpu";
+        auto before=discover_host(1);HostPolicy hp{};
+        hp.reserve_bytes=256*1024*1024;
+        hp.ceilings[Resource::host_bytes]=256*1024*1024;
+        hp.ceilings[Resource::cpu_lanes]=1;
+        hp.ceilings[Resource::task_slots]=2*slots+1;hp.ceilings[Resource::event_slots]=slots+1;
+        auto p=admit_host(before,hp);need(p.cpu_ids.size()==1&&p.admitted[Resource::host_bytes]==256*1024*1024,"host authority");
+        constexpr uint64_t control=192*1024*1024;
+        auto caps=p.admitted;caps[Resource::host_bytes]-=control;
+        ResourceProfile physical=p;physical.gpu_admitted=gpu;
+        physical.admitted[Resource::host_bytes]=4*1024*1024;
+        physical.admitted[Resource::pinned_bytes]=512*1024;
+        physical.admitted[Resource::device_bytes]=12*1024*1024;
+        physical.admitted[Resource::scratch_bytes]=4*1024*1024;
+        physical.admitted[Resource::task_slots]=2*slots;physical.admitted[Resource::event_slots]=slots;
+        std::unique_ptr<ResidentProvider> provider;
+        CudaFrontierStats initial{};
+        if(gpu){
+            provider=std::make_unique<ResidentProvider>(argv[1],physical,DataVersion{1,1,1},DataVersion{1,2,1},1920,1080,source,ref,slots,8);
+            initial=provider->stats();
+            need(initial.admitted_slots==slots&&initial.admitted_groups==8,"physical layout");
+            need(initial.device_bytes+initial.scratch_bound<=physical.admitted[Resource::device_bytes]&&initial.pinned_bytes<=physical.admitted[Resource::pinned_bytes],"pool authority");
+            // Fixed frame pair remains resident; slot resources charged
+            // through the single owner ledger, not a second GPU ledger.
+            caps[Resource::device_bytes]=initial.device_bytes-2*frame+initial.scratch_bound;
+            caps[Resource::scratch_bytes]=initial.scratch_bound;
+            caps[Resource::pinned_bytes]=initial.pinned_bytes;
+            need(caps.valid(),"global caps");
+        }
+        constexpr size_t rounds=8,batch=8,total=rounds*64/batch;
+        std::vector<CpuScoreWork> cpu_work(1);
+        CpuScoreAdapter adapter(argv[2],cpu_work);
+        auto score_impl=adapter.implementation(1);
+        std::vector<Bytes> outputs(total);
+        struct Batch {
+            std::shared_ptr<const ResidentProvider::Score> score;
+            std::shared_ptr<const ResidentProvider::Gather> gather;
+        };
+        std::vector<Batch> state(total);
+        std::vector<std::pair<uint64_t,uint64_t>> cpu_intervals(total);
+        auto origin=std::chrono::steady_clock::now();
+        auto stamp=[&]{return uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-origin).count());};
+        CpuProvider cpu(p,{1,sizeof(size_t),1},{{1,[&](int lane,std::span<const DataAccess>,std::span<const std::byte> payload){
+            size_t i;std::memcpy(&i,payload.data(),sizeof i);need(i<total,"batch identity");
+            auto begin=stamp();auto start=(i*batch)%64;
+            auto& out=outputs[i];auto& w=cpu_work[0];
+            for(size_t k=start;k<start+batch;k++){
+                w={};w.identity={3,k+1,i+1};w.count=2;w.qindex=208;w.pixels=desc[k].pixels;
+                std::copy(groups[k].src.begin(),groups[k].src.end(),w.source.begin());
+                std::copy(groups[k].pred.begin(),groups[k].pred.end(),w.prediction.begin());
+                for(unsigned j=0;j<2;j++)w.coeff[j]=desc[k].coeff[j];
+                DataAccess a{w.identity,0,sizeof(w),true};size_t index=0;
+                score_impl.execute(lane,std::span(&a,1),std::as_bytes(std::span(&index,1)));
+                for(unsigned j=0;j<2;j++)need(equal(w.result[j],oracle[k*2+j]),"CPU candidate oracle");
+                auto chosen=w.result[1].sse<w.result[0].sse?1:0;
+                auto& r=w.result[chosen];out.insert(out.end(),r.recon,r.recon+r.pixels);
+            }
+            cpu_intervals[i]={begin,stamp()};
+        }}});
+        Credits c{},work{},kept{},release{};
+        c[Resource::cpu_lanes]=c[Resource::task_slots]=c[Resource::event_slots]=1;
+        c[Resource::host_bytes]=256*1024;
+        if(gpu){
+            work[Resource::host_bytes]=2*1024*1024;
+            work[Resource::pinned_bytes]=initial.pinned_bytes/slots;
+            work[Resource::device_bytes]=(initial.device_bytes-2*frame+initial.scratch_bound)/slots;
+            work[Resource::scratch_bytes]=initial.scratch_bound/slots;
+            work[Resource::task_slots]=2;work[Resource::event_slots]=1;
+            kept=work;kept[Resource::task_slots]=1;kept[Resource::event_slots]=0;
+            release[Resource::task_slots]=release[Resource::event_slots]=1;
+        }
+        // Outputs are consumed after the full frontier; each Gather
+        // owns its independent host result, not the retired device slot.
+        std::vector<MixedWork> jobs;size_t gpu_batches=0,cpu_batches=0;
+        for(size_t i=0;i<total;i++){
+            if(gpu&&i%2==1){
+                ++gpu_batches;DataVersion v{2,i+1,1};
+                jobs.push_back({i+1,work,kept,release,v,[]{return true;},
+                    [&,i,v](const Operation& op){
+                        state[i].score=provider->stage_score(op,v,std::span(rd).subspan((i*batch)%64,batch));
+                        return provider->submit({ResidentProvider::score_id,op,provider->staged_accesses(),{}});
+                    },
+                    [&,i,v](const Operation& op){
+                        auto s=state[i].score->summaries();need(s.size()==2*batch,"summary size");
+                        auto start=(i*batch)%64;std::array<uint32_t,batch> choices{};
+                        for(size_t k=0;k<batch;k++){
+                            for(unsigned j=0;j<2;j++){
+                                auto& x=s[2*k+j];auto& y=oracle[2*(start+k)+j];
+                                need(x.error==y.error&&x.pixels==y.pixels&&x.sse==y.sse,"GPU score oracle");
+                            }
+                            choices[k]=s[2*k+1].sse<s[2*k].sse?1:0;
+                        }
+                        state[i].gather=provider->stage_gather(op,v,{4,i+1,1},choices);
+                        return provider->submit({ResidentProvider::gather_id,op,provider->staged_accesses(),{}});
+                    }});
+            }else{
+                ++cpu_batches;
+                jobs.push_back({i+1,c,{},{},{},[&]{return cpu.available();},
+                    [&,i](const Operation& op){return cpu.submit({1,op,{},std::as_bytes(std::span(&i,1))});},{}});
+            }
+        }
+        auto s=execute_mixed_frontier(caps,jobs,mode=="serial");
+        need(s.completed==total&&s.retired==gpu_batches&&s.proofs==total+gpu_batches&&s.terminal==Credits{},"terminal proof counts");
+        Bytes canonical,got,want;
+        for(size_t k=0;k<64;k++){auto& r=oracle[2*k+choice[k]];canonical.insert(canonical.end(),r.recon,r.recon+r.pixels);}
+        for(size_t i=0;i<total;i++){
+            if(state[i].gather){
+                auto res=state[i].gather->results();need(res.size()==batch,"gather size");
+                for(size_t k=0;k<batch;k++){
+                    size_t at=(i*batch)%64+k;auto& r=res[k];
+                    need(equal(r,oracle[2*at+choice[at]]),"GPU gather oracle");
+                    outputs[i].insert(outputs[i].end(),r.recon,r.recon+r.pixels);
+                }
+            }
+            got.insert(got.end(),outputs[i].begin(),outputs[i].end());
+        }
+        for(size_t i=0;i<rounds;i++)want.insert(want.end(),canonical.begin(),canonical.end());
+        need(got==want&&cpu.stats().completed==cpu_batches,"ordered exact output");
+        CudaFrontierStats final{};
+        if(gpu){provider->close();final=provider->stats();need(final.context_destroyed&&!final.cleanup_errors&&final.batches==gpu_batches,"physical teardown");}
+        rusage u{};need(!getrusage(RUSAGE_SELF,&u)&&uint64_t(u.ru_maxrss)*1024<=p.admitted[Resource::host_bytes],"RSS envelope");
+        need(swap_quiet(before,discover_host(2)),"swap quiet");
+        std::ofstream f(argv[5],std::ios::binary);f.write(reinterpret_cast<const char*>(got.data()),got.size());need(bool(f),"output");
+        std::cout<<"{\"mode\":\""<<mode<<"\",\"slots\":"<<slots<<",\"candidates\":"<<rounds*128<<",\"selected\":"<<rounds*64
+            <<",\"cpu_batches\":"<<cpu_batches<<",\"gpu_batches\":"<<gpu_batches<<",\"proofs\":"<<s.proofs<<",\"retired\":"<<s.retired
+            <<",\"peak_active\":"<<s.peak_active<<",\"denials\":"<<s.denials<<",\"polls\":"<<s.polls<<",\"wall_ns\":"<<s.wall_ns<<",\"wait_ns\":"<<s.wait_ns
+            <<",\"h2d\":"<<final.h2d<<",\"d2h\":"<<final.d2h<<",\"peak_reserved\":"<<final.peak_reserved<<",\"device_bytes\":"<<final.device_bytes
+            <<",\"pinned_bytes\":"<<final.pinned_bytes<<",\"scratch_bound\":"<<final.scratch_bound<<",\"rss_bytes\":"<<uint64_t(u.ru_maxrss)*1024
+            <<",\"exact\":true,\"terminal_credits_zero\":true,\"swap_quiet\":true,\"context_destroyed\":"<<(final.context_destroyed?"true":"false")<<"}\n";
+        return 0;
+    }catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}
+}
