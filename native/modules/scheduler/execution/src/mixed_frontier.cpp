@@ -56,6 +56,7 @@ MixedStats execute_mixed_frontier(Credits caps,std::span<const MixedWork> work,b
                     x.releasing=true;x.event=x.work->consume(x.consumer);
                     need(bool(x.event),"missing release event");peak();++it;
                 }else{
+                    need(proof->matches(x.releasing?x.consumer:x.producer),"final result proof identity");
                     if(x.work->finalize)x.work->finalize();
                     if(x.life){
                         need(proof->matches(x.consumer),"release proof");
