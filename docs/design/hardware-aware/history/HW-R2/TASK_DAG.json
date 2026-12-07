@@ -1,0 +1,273 @@
+{
+  "revision": "HW-R2",
+  "parent_issue": 28,
+  "supersedes": "HW-R1",
+  "baseline": "af1896e8b29bb382a491ed66effb7f6de3628971",
+  "baseline_tree": "dc38b402e0700a8992c7edd6babc9ea056a0cab0",
+  "historical_dag": "history/HW-R1/TASK_DAG.json",
+  "inherited_receipts": [
+    "research/g06i/results/hw-r1-slice01.json",
+    "research/g06i/results/hw-r1-slice02.json"
+  ],
+  "inherited_effective_units": 131,
+  "rules": [
+    "Scheduling-first: S01-S09 before new A-stage algorithm implementation; use existing algorithms in S stage.",
+    "S01-S08 host criteria and S09 host acceptance permit offline A-stage work while V100 is busy. S09 physical acceptance remains mandatory before physical A qualification or default promotion; do not mark S09 complete until both pass.",
+    "Dependencies govern acceptance; runnable slices within S stage can overlap, but no A-stage new implementation before S09 host pass. S04 and S03 can progress in parallel; S06/S07 independently after S05. I-stage delivery preparation may reuse existing assets without beginning A implementation or claiming acceptance.",
+    "No fabricated measured costs or physical evidence; unknown costs use conservative policy; retain explicit opt-in and fail-closed resource/idle guards.",
+    "No ordinary independent-review gates; implementation, tests, fixes, durable receipts; GitHub is source of truth."
+  ],
+  "stage_gate": {
+    "S09_host": "passed",
+    "S09_physical": "passed",
+    "A_new_implementation": "allowed_offline",
+    "A_physical_qualification": "allowed"
+  },
+  "next_execution": {
+    "stage": "integration",
+    "priority": [
+      "I02",
+      "I03"
+    ],
+    "instruction": "Keep S01-S09/A01-A05/I01 scoped completion; optimize actual I02 hotspots without reopening framework. Prioritize host CUDA dispatch/packing and anchor projection (explicit ISA or parallel algorithms only where evidence supports), then native coefficient row/rate integration and RD. Qualify exact codec output, controlled representative costs and native FFmpeg libavcodec; keep defaults unchanged."
+  },
+  "tasks": [
+    {
+      "id": "S01",
+      "title": "Hardware capability and resource model",
+      "depends_on": [],
+      "environment": "offline_then_v100",
+      "status": "completed",
+      "inherited": "HW01 CPU ISA/affinity and existing SM70 admission",
+      "acceptance": "Versioned CPU topology/ISA and GPU capability/resource profile, explicit unknowns; capability checks in runtime; no GPU access while occupied.",
+      "progress": "Actual V100 SM70 Driver profile (80 SM, warp32, L2 6MiB, shared/block 48KiB, 2 async engines), resource and eligibility checks consumed in physical scheduler; CPU host profile already accepted.",
+      "host_acceptance": "passed",
+      "physical_acceptance": "passed_scoped"
+    },
+    {
+      "id": "S02",
+      "title": "Unified operation and algorithm interfaces",
+      "depends_on": [
+        "S01"
+      ],
+      "environment": "offline",
+      "status": "completed",
+      "inherited": "HW02/HW03 byte SSE operation and registry",
+      "acceptance": "Actual operation contracts for existing CPU and CUDA paths, variant capability/shape/residency/resource/qualification metadata, registry consumed by scheduler; portable reference and exact/strategy separation.",
+      "progress": "registered AC ScoreWave and synchronous codec operations, actual variant admission and backend owned layout/resource validation; fixed motion strategy separate from exact numeric semantics",
+      "host_acceptance": "passed"
+    },
+    {
+      "id": "S03",
+      "title": "AV1 compute dependencies and ordered commit",
+      "depends_on": [
+        "S02"
+      ],
+      "environment": "offline",
+      "status": "completed",
+      "inherited": "HW02/HW07 immutable root-plane frontier",
+      "acceptance": "Actual codec request identity, reference/trial epochs, ready dependencies and completion/commit rules; independent and dependent cases tested; no early commit.",
+      "progress": "immutable root/child waves, ordered contexts, multi-GOP epochs, stale reference rejection and no early publication",
+      "host_acceptance": "passed"
+    },
+    {
+      "id": "S04",
+      "title": "Data layout, residency and memory lifecycle",
+      "depends_on": [
+        "S01",
+        "S02"
+      ],
+      "environment": "offline_then_v100",
+      "status": "completed",
+      "inherited": "Existing compact transport, bounded buffers and G05 lifecycle",
+      "acceptance": "Typed layouts and ownership/epoch rules for host/device inputs and resident reference data, bounded allocation/scratch/queue, completion and cleanup; exercise actual paths using existing algorithms.",
+      "progress": "Actual adaptive source residency and existing fixed motion radius16 and half-pel BatchMotion radius32 on four distinct I/P/I/P frames; four epochs, two source/LAST pairs per mode, exact CPU ledger/IVF/recon and fresh dual decoders; four batch prediction/propose/recon chunks, 105 fractional blocks; bounded resources and context retirement.",
+      "host_acceptance": "passed",
+      "physical_acceptance": "passed_scoped"
+    },
+    {
+      "id": "S05",
+      "title": "Common AV1 compute scheduler",
+      "depends_on": [
+        "S03",
+        "S04"
+      ],
+      "environment": "offline",
+      "status": "completed",
+      "inherited": "HW04/HW07 actual bounded root-plane planner",
+      "acceptance": "Bounded ready frontier and execution plan, result identity, resource accounting and ordered consumer; actual scheduling of existing operations, failure closed; no generic framework.",
+      "progress": "actual bounded CPU/CUDA plans, ordered consumption, synchronous causal operations, failure/cleanup",
+      "host_acceptance": "passed"
+    },
+    {
+      "id": "S06",
+      "title": "CPU-specific scheduling policy",
+      "depends_on": [
+        "S05"
+      ],
+      "environment": "offline",
+      "status": "completed",
+      "inherited": "Reuse prior AVX2 SSE dispatch as candidate algorithm, not a completed scheduler",
+      "acceptance": "Runtime capability-aware selection, cache/affinity and bounded batch/thread policy for existing CPU operations; actual codec parity; explicit conservative default.",
+      "progress": "CPU ISA/cache/affinity/paired/worker policies and actual host parity, conservative default; SMT scope only",
+      "host_acceptance": "passed"
+    },
+    {
+      "id": "S07",
+      "title": "SM70-specific scheduling policy",
+      "depends_on": [
+        "S05"
+      ],
+      "environment": "offline_then_v100",
+      "status": "completed",
+      "inherited": "HW07 frontier 980 fewer emulated requests; existing compact and prepared Driver paths",
+      "acceptance": "Select eligible existing kernels and launch/batch/residency policy using actual bounds, preserve dependencies and resource caps; protocol/compile tests, idle physical comparison required.",
+      "progress": "Actual idle V100 six same-cubin ABBA comparisons covering existing compact/root/child/resident/resource/operations/prepared serial; exact archived ledger/IVF/recon and dual decoders; actual variant/resource checks, no default promotion.",
+      "host_acceptance": "passed",
+      "physical_acceptance": "passed_scoped"
+    },
+    {
+      "id": "S08",
+      "title": "Measurement and scheduling cost model",
+      "depends_on": [
+        "S06",
+        "S07"
+      ],
+      "environment": "offline_then_v100",
+      "status": "completed",
+      "inherited": "HW01 stage hooks; historical timings and local SSE benchmark",
+      "acceptance": "Versioned stage/workload evidence and cost-based planning on measured inputs, explicit unknown/stale policy; overlap-aware accounting; actual CPU and idle V100 A/B with separate instrumented runs.",
+      "progress": "Six physical ABBA groups and all five eligible separate instrumented pairs, prepared serial excludes event instrumentation. Actual resource-policy dispatch observations on 74 workload shapes. Existing CPU measured-cost host scope retained, overlap-aware evidence, conservative unknown/stale policy. No default promotion; A combinations and workload-specific GPU cost selection downstream I01.",
+      "host_acceptance": "passed",
+      "physical_acceptance": "passed_scoped"
+    },
+    {
+      "id": "S09",
+      "title": "Integrated scheduler qualification with existing algorithms",
+      "depends_on": [
+        "S08"
+      ],
+      "environment": "offline_then_v100",
+      "status": "completed",
+      "inherited": "Historical codec and physical receipts are reference evidence only",
+      "acceptance": "Host: S01-S08 host criteria, actual policy selection and dependency-safe dispatch, CPU/emulated ledger/IVF/recon exact, fresh dual decoders, resource/failure/cleanup tests and SM70 build. Physical: idle V100 real dispatch, same-host timing, resource and cleanup evidence. Record host/physical independently.",
+      "progress": "36 cumulative physical codec runs: 24 ABBA arms, 10 instrumented arms, 2 actual fixed/fractional BatchMotion multi-GOP lifecycle encodes. Same cubin and exact CPU/historical ledger/IVF/recon, fresh pinned dual decoders, real SM70 profile, actual costs, bounded resources and confirmed cleanup. Host and scoped physical conditions passed; A physical qualification now allowed, defaults unchanged.",
+      "host_acceptance": "passed",
+      "physical_acceptance": "passed_scoped"
+    },
+    {
+      "id": "A01",
+      "title": "CPU SIMD and native algorithm specialization",
+      "depends_on": [
+        "S09"
+      ],
+      "environment": "offline",
+      "status": "completed",
+      "inherited": "HW05 AVX2 SSE already implemented and verified locally; further work deferred",
+      "acceptance": "New CPU variants for measured hot operations, ISA checks and exact parity under S scheduler; benchmark applicability, preserve reference.",
+      "host_acceptance": "passed_scoped",
+      "progress": "Exact AVX2 AC projection integrated into existing direct projection and fused intra/inter anchors, actual operation registry and ISA guard; 5880 actual anchor calls, exact codec and dual decoders, actual projection ABBA 2.21x/3.25x/3.38x for TX16/32/64. Reuse prior exact AVX2 SSE. Scope host-only, explicit candidate, no whole-codec/default promotion; further CPU hotspots only with evidence."
+    },
+    {
+      "id": "A02",
+      "title": "SM70 inverse transform and reconstruction specialization",
+      "depends_on": [
+        "S09"
+      ],
+      "environment": "offline_then_v100",
+      "status": "completed",
+      "inherited": "HW06 pending; reuse generic inverse and compact kernels",
+      "acceptance": "TX16/TX32 sparse integer transform, layout/Warp/ISA specialization as justified; exact error/recon/SSE parity, resource inspection, physical cost evidence.",
+      "host_acceptance": "passed_scoped",
+      "physical_acceptance": "passed_scoped",
+      "progress": "Actual V100 same-cubin ABBA and separate stage pair, exact archived ledger/IVF/recon and pinned dual decoders, 9295/9799 AC specialized (TX16 6629, TX32 2666). 1840 physical compact arithmetic cases, 1669 exact recon/SSE and 171 exact arithmetic error identities, generic and small vs CPU. Loaded shared 16644->772 B, local 256->0 B/thread, registers increase; 64->32 threads. GPU event interval 234.12->187.64 ms, wall median 2673.13->2638.06 ms, ranges overlap, no default promotion. Generic fallback retains session bound."
+    },
+    {
+      "id": "A03",
+      "title": "SM70 prediction and motion search specialization",
+      "depends_on": [
+        "S09"
+      ],
+      "environment": "offline_then_v100",
+      "status": "completed",
+      "inherited": "Reuse prior motion and fractional prediction evidence",
+      "acceptance": "Hardware-aware prediction, motion search and data reuse using S interfaces; exact or separately qualified strategy, actual codec integration.",
+      "host_acceptance": "passed_scoped",
+      "physical_acceptance": "passed_scoped",
+      "progress": "All four isolated V100 ABBA groups complete (16 actual encodes), exact archived ledger/IVF/recon and dual decoders; narrow prediction shared 18176->9088 B, prediction event 0.236->0.249 ms, wall 1721.01->1722.25 ms. No stable wall benefit or default promotion."
+    },
+    {
+      "id": "A04",
+      "title": "SM70 loop filter specialization",
+      "depends_on": [
+        "S09"
+      ],
+      "environment": "offline_then_v100",
+      "status": "completed",
+      "inherited": "Reuse existing native deblock/CDEF/restoration",
+      "acceptance": "Exact deblock/CDEF/restoration operations, causal reference publication, actual codec/standard decoder parity and physical qualification.",
+      "host_acceptance": "passed_scoped",
+      "physical_acceptance": "passed_scoped",
+      "progress": "Fixed Wiener/SGR actual V100 ABBA and separate stages (12 encodes), exact ledger/IVF/recon and dual decoders; invariant counters and actual scratch cap verified. Wall median -2.79%/-2.75%, both candidate samples faster within respective group; no default promotion. Physical scratch 15802368 B; total 17392748 B."
+    },
+    {
+      "id": "A05",
+      "title": "Hardware-specific fused algorithms",
+      "depends_on": [
+        "A02",
+        "A03",
+        "A04"
+      ],
+      "environment": "offline_then_v100",
+      "status": "completed",
+      "inherited": "Reuse prior fused native anchor and compact score evidence",
+      "acceptance": "Fuse eligible candidate evaluation and intermediate reuse with S scheduler; exact or separate strategy qualification, whole critical-path cost.",
+      "host_acceptance": "passed_scoped",
+      "physical_acceptance": "passed_scoped",
+      "progress": "18 actual V100 encodes, fixed Wiener/SGR chain and combined ABBA/stages, exact archived ledger/IVF/recon, dual decoders. Six avoided uploads/2211840 B, waits 62/36->6, session bound 17392748 B unchanged vs independent GPU filters. Wall -0.57%/-1.02%/combined -4.27%; no default promotion."
+    },
+    {
+      "id": "I01",
+      "title": "Scheduler and algorithm combination tuning",
+      "depends_on": [
+        "A01",
+        "A02",
+        "A03",
+        "A04",
+        "A05"
+      ],
+      "environment": "v100",
+      "status": "completed",
+      "inherited": "Historical timing baselines retained",
+      "acceptance": "Physical S09 pass and A qualification, same-host stage/ABBA and workload-specific cost selection; bounded resources and exact/strategy contracts.",
+      "progress": "28 actual encodes / 9 groups across slices27/28, exact outputs/dual decoders and resource retirement. Same-baseline projection -1.13%, child -8.29%, serial -2.76%, Wiener combined -7.14%, SGR chain -4.15%. Explicit exact-fixture evidence selection module, budget-aware candidate ordering and reference fallback; 6 selection tests, 5 evidence +4 runner regressions. No production default promotion or direct cross-window winner.",
+      "physical_acceptance": "passed_scoped"
+    },
+    {
+      "id": "I02",
+      "title": "Real video and native 1080p qualification",
+      "depends_on": [
+        "I01"
+      ],
+      "environment": "v100",
+      "status": "in_progress",
+      "inherited": "Existing bounded geometry and stream receipts retained",
+      "acceptance": "Actual native 1080p/multi-GOP/rate control; standard decoders, real-video quality/RD/throughput and reproducibility.",
+      "progress": "Slice54 opt-in C++ bounded coefficient symbol planner, exact 918 row/context cases per host ABI plus malformed/profile/pin scope tests, actual four-frame native Q208 CUDA full motion exact Slice52 ledger/IVF/recon and dual decoders,42982.996ms vs historical48679.395ms (-11.70%, not controlled),375494 native calls/3474899 symbols,212365 AC/56912 launches, retired. Direct synthetic build-host ABBA 306 cases 2448 calls/arm median491.981->385.489ms (1.276x), all candidates faster. No explicit new SIMD instruction or default promotion; Python CDF/rows/rate remain. S/A/I01 scoped completed retained. Next dispatch packing and projection optimizations, reduce row materialization, representative controlled tests and I03.",
+      "physical_acceptance": "partial"
+    },
+    {
+      "id": "I03",
+      "title": "FFmpeg integration and cumulative delivery",
+      "depends_on": [
+        "I02"
+      ],
+      "environment": "offline_then_v100",
+      "status": "pending",
+      "inherited": "Existing integration preparation retained",
+      "acceptance": "Usable FFmpeg integration, resource and failure behavior, actual end-to-end delivery evidence and cumulative acceptance.",
+      "progress": "Slice34 actual V100 ffmpeg_bridge file adapter end-to-end on same real flower input (8 frames/3 GOP): exact normalized input, IVF/recon to CPU bridge, pinned dual decoders and MP4 decoded pixels, all three GPU contexts retired; 36.027s total wall, 30 launches, 16304904B bound. Bounded video-only file adapter, not native libavcodec, formal I03 acceptance retains I02 dependency."
+    }
+  ],
+  "latest_receipt": "research/g06i/results/hw-r2-slice54.json"
+}
