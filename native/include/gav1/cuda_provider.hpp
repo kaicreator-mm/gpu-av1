@@ -5,9 +5,26 @@
 namespace gav1 {
 struct CudaFrontierStats {
     uint64_t batches{},completed{},candidates{},h2d{},d2h{},sentinel_bytes{};
+    uint64_t frame_h2d{},summary_d2h{},selected_d2h{},selected_candidates{};
     size_t device_bytes{},pinned_bytes{},scratch_bound{},peak_reserved{};
     bool poisoned{},closed{},context_destroyed{},quarantined{};
     unsigned cleanup_errors{};
+};
+struct ResidentGroup {
+    uint32_t plane{},src_x{},src_y{},ref_x{},ref_y{},count{},qindex{};
+    gav1_sparse_coeff coeff[2]{};
+};
+struct ResidentSummary {int32_t error{};uint32_t pixels{};uint64_t sse{};};
+struct SelectionBatch {
+    std::shared_ptr<ExternalEvent> event;
+    std::shared_ptr<std::vector<gav1_score_result>> results;
+};
+class ResidentBatch:public ExternalEvent {
+public:
+    virtual std::span<const ResidentSummary> summaries() const=0;
+    // Exactly one successful candidate per group (or UINT32_MAX to skip).
+    // Returned event retains the slot until selected pixels complete.
+    virtual SelectionBatch select(std::span<const uint32_t>)=0;
 };
 struct FrontierBatch {
     std::shared_ptr<ExternalEvent> event;
@@ -21,6 +38,9 @@ struct FrontierBatch {
 class CudaFrontier {
 public:
     explicit CudaFrontier(const char* cubin);
+    CudaFrontier(const char* cubin,uint32_t width,uint32_t height,
+                 std::span<const uint8_t> source,std::span<const uint8_t> reference);
+    std::shared_ptr<ResidentBatch> reserve_resident(std::span<const ResidentGroup>);
     ~CudaFrontier();
     CudaFrontier(const CudaFrontier&)=delete;
     CudaFrontier& operator=(const CudaFrontier&)=delete;
