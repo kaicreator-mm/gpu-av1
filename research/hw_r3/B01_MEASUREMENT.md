@@ -49,3 +49,12 @@ ldconfig cache or common paths. This does not establish that the tools
 cannot be installed; investigate a pinned supported profiler deployment
 without interfering with the occupied device. B01 thresholds remain
 unfrozen; other workload baselines remain pending.
+
+## Slice 03 environment
+
+The V100 SSH probe failed during banner exchange. Current availability
+is unknown; no GPU context was opened and no new physical trace or
+baseline run occurred. Continue independent P01 native work after B02
+host gate. B01 still needs supported physical activity producer,
+remaining workload baselines and numeric threshold freeze before any
+candidate timing. No threshold is inferred from the host ABI tests.

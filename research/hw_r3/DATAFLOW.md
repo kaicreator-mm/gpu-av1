@@ -71,3 +71,37 @@ Next: validate live admission of root and fixed child hypotheses without
 capture, deferred coarse-error shape expansion, and native geometry
 trace. Preserve causality for key/intra and contextual syntax. Do not
 close B02 or begin P01 on this partial replay alone.
+
+## Slice 03: online fixed-hypothesis admission, B02 scoped host gate
+
+`live_numeric.py` derives 14 fixed GLOBALMV requests directly from the
+current source and published reference, without previous captured requests
+or a candidate ledger. The two-SB diagnostic window contains three root
+planes and four mandatory coarse TX32 luma children per SB for the
+root-NONE partition hypothesis. Prepare in reverse SB order; use the
+original prepare/finish and contextual decision path. No future selected
+TX16 shapes are admitted by the lookahead. Track actual coarse decisions
+and refinement expansion; the latter remains in the original path.
+Every prepared request must have an actual consumer, and all handles
+must retire. Context and caller metadata are rebound on consumption.
+The diagnostic rejects duplicate numeric keys; cross-consumer sharing
+of prepared metadata is not yet a production capability.
+
+Actual complete resized 640x384 two-frame CPU differential: 14/14
+prepared requests consumed, 120 coarse decisions and 120 deferred
+refinements in the full P frame, complete original ledger/IVF/recon
+identical to Slice01/02. Actual native 1920x1080 P-frame first two SBs:
+14/14 consumed, four coarse decisions, zero refinements in that local
+sample, exact costs, selected leaves, syntax rows, cells and partial
+recon. Source pinned to archived four-frame input; reference is key
+frame extracted from archived IVF after verifying full reconstruction
+SHA256. Native observation is a prefix, not a full native encoder
+qualification. No actual CPU/GPU concurrency or new speed claim.
+
+B02 host gate satisfied for the admitted initial fixed inter numerical
+path with conservative intra/commit/epoch and deferred shape boundaries.
+P01 can use this contract; non-GLOBALMV live lookahead, all-block
+admission, production trial IDs and physical multi-consumer lifetime
+are implementation/qualification responsibilities in P01/P03/P05,
+not assumed properties. No speculative inference of entire frame
+independence. Use the original reference for incremental exact gates.

@@ -11,8 +11,8 @@ High-performance heterogeneous parallel pipeline: maximize useful CPU multicore/
 | Task | Dependencies | Environment | Status |
 |---|---|---|---|
 | B01 冻结性能基线与验收合同 | — | host_then_idle_v100 | in_progress |
-| B02 AV1 依赖图与数据流分析 | — | host | in_progress |
-| P01 原生数据契约与编码器 API | B02 | host | pending |
+| B02 AV1 依赖图与数据流分析 | — | host | completed |
+| P01 原生数据契约与编码器 API | B02 | host | in_progress |
 | P02 原生编码核心与精确决策迁移 | P01 | host_then_idle_v100 | pending |
 | P03 原生有界 DAG 运行时与异步任务契约 | P01 | host | pending |
 | P04 数据驻留、所有权与传输调度 | P01, P03 | host_then_idle_v100 | pending |
@@ -158,3 +158,7 @@ B01: three actual native4 V100 reference repeats exact, 43081.943/43144.405/4338
 ## HW-R3 slice 02 — granular ownership and actual reverse numeric replay
 
 B02 bounded generation-tagged arena and numeric/consumer identity,5 ownership tests plus4 existing dependency tests. Real resized CPU two-frame reverse replay24 previously admitted numeric requests across2 inter SBs,29 direct native AC checks, actual original-order codec consumption exact ledger/IVF/recon; retired. Not live admission or physical overlap. B01 correlated actual activity accounting4 fixture tests; physical trace producer pending, V100 occupied and no new GPU work. Remaining native trace, deferred shape admission, other baseline workloads and threshold freeze. Receipt `research/hw_r3/results/hw-r3-slice02.json`.
+
+## HW-R3 slice 03 — live fixed admission and native data ABI
+
+B02 scoped host pass: online root-NONE/coarse TX32 GLOBALMV from current source/reference, reverse two-SB lookahead,14/14 consumed on actual resized full two-frame and native1080 two P SB prefix; exact outputs and deferred shape preserved. Not physical parallelism. P01 started: C++20 owned frames and sparse prefix C ABI, real C smoke,510 exact coefficient cases,9 rejections,2 real frame layouts. No native encoder yet. B01 pending physical trace/baselines/gates, SSH banner timeout no GPU work. Receipt `research/hw_r3/results/hw-r3-slice03.json`; reusable methods `methodology/HW-R3.md`. Next P01 and B01 parallel.

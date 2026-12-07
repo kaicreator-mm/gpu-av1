@@ -73,16 +73,16 @@
     }
   },
   "next_execution": {
-    "stage": "baseline_and_dependencies",
+    "stage": "native_data_and_baseline",
     "priority": [
-      "B01",
-      "B02"
+      "P01",
+      "B01"
     ],
     "parallel_host": [
-      "B02 live fixed-hypothesis admission/deferred shape and native trace",
-      "B01 profiler adapter and baseline workload preparation"
+      "P01 typed task/candidate/context/ownership and encoder interface",
+      "B01 physical trace producer preparation and workload recovery"
     ],
-    "instruction": "Continue B02 native geometry and live fixed-hypothesis admission with deferred contextual shape boundaries; P01 only after B02 host gate. Continue B01 actual trace producer and remaining workload baseline when V100 idle, freeze gates before candidate timing. No candidate/default promotion."
+    "instruction": "B02 scoped host gate completed. Continue P01 actual native data and encoder API contract; start P02/P03 only after P01 gate. B01 independently obtain physical trace and remaining workload baselines when V100 reachable and idle; freeze numerical gates before candidate timings. Preserve exact reference. Record reusable methodology in docs/design/hardware-aware/methodology/HW-R3.md."
   },
   "tasks": [
     {
@@ -95,7 +95,7 @@
       "status": "in_progress",
       "host_acceptance": "partial",
       "physical_acceptance": "partial",
-      "progress": "Slice01 three native4 pinned physical reference repeats exact, median43144.405ms, range/median0.7008%; actual H2D/D2H/launch counts unchanged, dual decoders. Protocol partial, full-search/six-frame/second real content and actual activity trace pending; numeric thresholds not frozen. V100 occupied after repeats; nsys/ncu not found. Slice02 implemented correlated activity interval accounting,4 fixture tests; physical producer still pending; V100 occupied, no new GPU context."
+      "progress": "Slice01 three native4 pinned physical reference repeats exact, median43144.405ms, range/median0.7008%; actual H2D/D2H/launch counts unchanged, dual decoders. Protocol partial, full-search/six-frame/second real content and actual activity trace pending; numeric thresholds not frozen. V100 occupied after repeats; nsys/ncu not found. Slice02 implemented correlated activity interval accounting,4 fixture tests; physical producer still pending; V100 occupied, no new GPU context. Slice03 V100 SSH banner timeout, availability unknown, no GPU operation; physical producer/remaining baselines/thresholds pending."
     },
     {
       "id": "B02",
@@ -104,10 +104,10 @@
       "environment": "host",
       "implementation": "Map actual current key/P execution: reference epochs, prediction, sparse anchor, transform, distortion, contextual rate, ordered commit, filters; classify immutable pure computations vs causal/speculative computations; record producers, consumers, bytes, device locality, invalidation, readiness and critical path. Identify safe cross-block inter batches; key intra preserves reconstructed-neighbor dependencies.",
       "acceptance": "Executable dependency/ownership model consumed by tests, trace examples from actual reference, positive cross-leaf/cross-block cases and stale/invalid/early commit negative cases. Not just a diagram.",
-      "status": "in_progress",
-      "host_acceptance": "partial",
+      "status": "completed",
+      "host_acceptance": "pass",
       "physical_acceptance": "not_required",
-      "progress": "Slice01 executable conservative SB readiness graph, four unit tests, actual resized640x384 CPU two-frame trace before/after exact ledger/IVF/recon,60 commits each,16 fixed-input samples profile-independent; model initial inter60 vs key1. Granular leaf/plane ownership and native trace pending. No physical parallelism claim. Slice02 granular fixed-input numeric/consumer identity and bounded generational ownership,5 additional tests; actual resized two-frame CPU reverse replay24 requests across2 inter SBs,29 direct AC comparisons, exact full ledger/IVF/recon and all handles retired. Live admission/deferred shape and native1080 trace pending."
+      "progress": "Slice01 executable conservative SB readiness graph, four unit tests, actual resized640x384 CPU two-frame trace before/after exact ledger/IVF/recon,60 commits each,16 fixed-input samples profile-independent; model initial inter60 vs key1. Granular leaf/plane ownership and native trace pending. No physical parallelism claim. Slice02 granular fixed-input numeric/consumer identity and bounded generational ownership,5 additional tests; actual resized two-frame CPU reverse replay24 requests across2 inter SBs,29 direct AC comparisons, exact full ledger/IVF/recon and all handles retired. Live admission/deferred shape and native1080 trace pending. Slice03 live fixed GLOBALMV root-NONE/coarse TX32 online admission from current source/ref, no prior capture,14/14 consumed each real resized640 full two-frame and native1080 first2 P SBs; exact whole resized ledger/IVF/recon and native prefix costs/syntax/cells/pixels, deferred shape remains causal (120 actual refinements in resized P). Scoped host gate pass; broader actual runtime and live admission in P03/P05."
     },
     {
       "id": "P01",
@@ -118,9 +118,10 @@
       "environment": "host",
       "implementation": "Design C++20 typed sparse-prefix/expandable coefficient buffers, frame/reference and candidate arenas, context grids, stable task/result IDs and explicit ownership. C ABI config/frame/packet/error/lifecycle; Python oracle stays independent. Keep monorepo, incremental source modules core/codec/runtime/backend as needed, avoid generic platform.",
       "acceptance": "Compilable native library, ABI smoke client and differential tests against reference; bounded typed data structures and no Python object in new core interfaces; reject unsupported profiles.",
-      "status": "pending",
-      "host_acceptance": "pending",
-      "physical_acceptance": "not_required"
+      "status": "in_progress",
+      "host_acceptance": "partial",
+      "physical_acceptance": "not_required",
+      "progress": "Slice03 native C++20 data library and C ABI real client,510 exact sparse TX16/32/64 roundtrips,9 invalid rejection,2 actual frame layouts incl native1080 bottom padding exact. Initial data ABI only; typed task/candidate arena/context grid and actual encoder API contract pending."
     },
     {
       "id": "P02",
@@ -304,5 +305,5 @@
       "physical_acceptance": "pending"
     }
   ],
-  "latest_receipt": "research/hw_r3/results/hw-r3-slice02.json"
+  "latest_receipt": "research/hw_r3/results/hw-r3-slice03.json"
 }
