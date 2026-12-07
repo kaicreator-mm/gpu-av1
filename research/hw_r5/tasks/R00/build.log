@@ -1,0 +1,70 @@
+[  2%] Building CXX object CMakeFiles/gav1_data.dir/src/data.cpp.o
+[  4%] Building CXX object CMakeFiles/gav1_data.dir/src/context.cpp.o
+[  6%] Building CXX object CMakeFiles/gav1_data.dir/src/packet.cpp.o
+[  8%] Building CXX object CMakeFiles/gav1_data.dir/src/entropy.cpp.o
+[ 10%] Building CXX object CMakeFiles/gav1_data.dir/src/coeff.cpp.o
+[ 12%] Building CXX object CMakeFiles/gav1_data.dir/src/rate.cpp.o
+[ 14%] Building CXX object CMakeFiles/gav1_data.dir/src/key_profile.cpp.o
+[ 16%] Linking CXX shared library libgav1_data.so
+[ 16%] Built target gav1_data
+[ 18%] Building C object CMakeFiles/data_smoke.dir/tests/data_smoke.c.o
+[ 20%] Linking C executable data_smoke
+[ 20%] Built target data_smoke
+[ 22%] Building CXX object CMakeFiles/gav1_core.dir/src/core.cpp.o
+[ 24%] Building CXX object CMakeFiles/gav1_core.dir/src/runtime.cpp.o
+[ 26%] Building CXX object CMakeFiles/gav1_core.dir/src/executor.cpp.o
+[ 28%] Building CXX object CMakeFiles/gav1_core.dir/src/continuous.cpp.o
+[ 30%] Building CXX object CMakeFiles/gav1_core.dir/src/residency.cpp.o
+[ 32%] Linking CXX static library libgav1_core.a
+[ 32%] Built target gav1_core
+[ 34%] Building CXX object CMakeFiles/core_contract.dir/tests/core_contract.cpp.o
+[ 36%] Linking CXX executable core_contract
+[ 36%] Built target core_contract
+[ 38%] Building CXX object CMakeFiles/runtime_contract.dir/tests/runtime_contract.cpp.o
+[ 40%] Linking CXX executable runtime_contract
+[ 40%] Built target runtime_contract
+[ 42%] Building CXX object CMakeFiles/runtime_real.dir/tests/runtime_real.cpp.o
+[ 44%] Linking CXX executable runtime_real
+[ 44%] Built target runtime_real
+[ 46%] Building CXX object CMakeFiles/executor_contract.dir/tests/executor_contract.cpp.o
+[ 48%] Linking CXX executable executor_contract
+[ 48%] Built target executor_contract
+[ 50%] Building C object CMakeFiles/rate_contract.dir/tests/rate_contract.c.o
+[ 52%] Linking C executable rate_contract
+[ 52%] Built target rate_contract
+[ 54%] Building CXX object CMakeFiles/gav1_score.dir/src/score.cpp.o
+[ 56%] Linking CXX shared library libgav1_score.so
+[ 56%] Built target gav1_score
+[ 58%] Building CXX object CMakeFiles/continuous_contract.dir/tests/continuous_contract.cpp.o
+[ 60%] Linking CXX executable continuous_contract
+[ 60%] Built target continuous_contract
+[ 62%] Building C object CMakeFiles/key_profile_contract.dir/tests/key_profile_contract.c.o
+[ 64%] Linking C executable key_profile_contract
+[ 64%] Built target key_profile_contract
+[ 66%] Building CXX object CMakeFiles/gav1_key.dir/src/key_encoder.cpp.o
+[ 68%] Linking CXX static library libgav1_key.a
+[ 68%] Built target gav1_key
+[ 70%] Building CXX object CMakeFiles/key_real.dir/tests/key_real.cpp.o
+[ 72%] Linking CXX executable key_real
+[ 72%] Built target key_real
+[ 74%] Building CXX object CMakeFiles/gav1_encoder.dir/src/key_session.cpp.o
+[ 76%] Linking CXX shared library libgav1_encoder.so
+[ 76%] Built target gav1_encoder
+[ 78%] Building C object CMakeFiles/key_session_real.dir/tests/key_session_real.c.o
+[ 80%] Linking C executable key_session_real
+[ 80%] Built target key_session_real
+[ 82%] Building CXX object CMakeFiles/inter_real.dir/tests/inter_real.cpp.o
+[ 84%] Linking CXX executable inter_real
+[ 84%] Built target inter_real
+[ 86%] Building CXX object CMakeFiles/event_contract.dir/tests/event_contract.cpp.o
+[ 88%] Linking CXX executable event_contract
+[ 88%] Built target event_contract
+[ 90%] Building CXX object CMakeFiles/gav1_cuda.dir/src/cuda_provider.cpp.o
+[ 92%] Linking CXX static library libgav1_cuda.a
+[ 92%] Built target gav1_cuda
+[ 94%] Building CXX object CMakeFiles/cuda_frontier_real.dir/tests/cuda_frontier_real.cpp.o
+[ 96%] Linking CXX executable cuda_frontier_real
+[ 96%] Built target cuda_frontier_real
+[ 98%] Building CXX object CMakeFiles/cuda_resident_real.dir/tests/cuda_resident_real.cpp.o
+[100%] Linking CXX executable cuda_resident_real
+[100%] Built target cuda_resident_real
