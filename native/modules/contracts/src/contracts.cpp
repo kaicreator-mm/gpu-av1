@@ -50,7 +50,7 @@ bool VersionLifetime::can_retire()const noexcept{
 }
 void VersionLifetime::retire(){require(can_retire(),"version not retireable");retired_=true;}
 CreditLedger::CreditLedger(Credits caps):caps_(caps){require(caps.valid(),"invalid capacity");}
-std::optional<Id> CreditLedger::reserve(Credits work,Credits release,const VersionLifetime* owner,Id producer){
+std::optional<Id> CreditLedger::reserve(Credits work,Credits release,VersionLifetime* owner,Id producer){
     auto output=owner?std::optional<DataVersion>(owner->id()):std::nullopt;
     require(producer&&work.valid()&&release.valid(),"invalid credits");
     require(work[Resource::task_slots]&&work[Resource::event_slots],"missing work credits");
@@ -95,5 +95,5 @@ void CreditLedger::finish_release(Id id,const CompletionProof& event,VersionLife
     auto& e=get(id);require(event.task()==e.release_task&&e.state==State::releasing&&e.owner==&v&&e.output==v.id()&&v.can_retire(),"unsafe release");
     v.retire();erase(id);
 }
-void CreditLedger::quarantine(Id id){get(id).state=State::quarantined;}
+void CreditLedger::quarantine(Id id){auto& e=get(id);e.state=State::quarantined;if(e.owner)e.owner->quarantine();}
 }

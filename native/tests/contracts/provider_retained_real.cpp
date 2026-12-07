@@ -77,8 +77,10 @@ CompletionProof complete(Provider& p,Id impl,Id task,Command cmd,DataVersion ver
     DataAccess a{version,0,2*sizeof(gav1_score_result),write};
     Dependency dep{task>2?task-2:task+2,DependencyKind::published};
     SemanticTask semantic{task,impl,1,task,write?std::span<const Dependency>{}:std::span<const Dependency>(&dep,1),std::span(&a,1),1};
-    Capability capability{impl,impl,1,1,DeviceKind::cpu,1,2,false,true,false,{}};
-    need(eligible(semantic,capability,Credits{}),"actual task capability");
+    Credits cost{};cost[Resource::host_bytes]=(write?2:1)*sizeof(gav1_score_result);
+    cost[Resource::task_slots]=cost[Resource::event_slots]=1;
+    Capability capability{impl,impl,1,1,DeviceKind::cpu,1,2,false,true,false,cost};
+    need(eligible(semantic,capability,cost)&&!eligible(semantic,capability,Credits{}),"actual task capability");
     Submission s{impl,task,std::span(&a,1),std::as_bytes(std::span(&cmd,1))};
     auto e=p.submit(s);need(bool(e),"event");
     const auto end=Clock::now()+std::chrono::seconds(5);

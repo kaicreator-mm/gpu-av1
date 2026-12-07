@@ -11,6 +11,8 @@
 
 namespace hetero {
 inline constexpr uint32_t contract_version=1;
+// Task IDs are unique within the owning live runtime/ledger generation;
+// never reuse a completion identity or mix proofs from another registry.
 using Id=uint64_t;
 struct DataVersion {
     Id session{}, object{}, version{};
@@ -138,11 +140,11 @@ public:
     size_t live()const noexcept{return entries_.size();}
 private:
     enum class State:uint8_t {running,retained,releasing,quarantined};
-    struct Entry {Credits charged{};std::optional<DataVersion> output;const VersionLifetime* owner{};Id producer{},release_task{};State state{};};
+    struct Entry {Credits charged{};std::optional<DataVersion> output;VersionLifetime* owner{};Id producer{},release_task{};State state{};};
     Credits caps_,used_{};
     Id next_=1;
     std::map<Id,Entry> entries_;
-    std::optional<Id> reserve(Credits,Credits,const VersionLifetime*,Id producer);
+    std::optional<Id> reserve(Credits,Credits,VersionLifetime*,Id producer);
     Entry& get(Id);
     void erase(Id);
 };

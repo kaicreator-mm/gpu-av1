@@ -50,6 +50,9 @@ int main(){try{
     auto t=l.admit(credit(1,1,1),20);need(bool(t),"ordinary admit");
     rejects([&]{l.complete(*t,done(21));});l.quarantine(*t);
     rejects([&]{l.complete(*t,done(20));});need(l.live()==1,"quarantine retains charge");
+    CreditLedger ql(credit(32,128,2));VersionLifetime qv({1,4,1},30);
+    auto q=ql.admit_retained(w,r,qv);need(bool(q),"quarantine retained");ql.complete(*q,done(30));qv.publish(done(30));ql.quarantine(*q);
+    need(!qv.available()&&ql.live()==1,"quarantine version and charge");rejects([&]{qv.acquire(31);});
     CreditLedger max(credit(std::numeric_limits<uint64_t>::max(),0,2));
     auto huge=max.admit(credit(std::numeric_limits<uint64_t>::max(),0,1),1);need(bool(huge),"max admit");
     const auto saved=max.used();need(!max.admit(credit(1,0,1),2)&&max.used()==saved,"overflow safe");
