@@ -1,0 +1,40 @@
+[ 10%] Built target gav1_data
+[ 12%] Built target data_smoke
+[ 19%] Built target hetero_runtime_primitives
+[ 22%] Built target gav1_core
+[ 24%] Built target core_contract
+[ 27%] Built target runtime_contract
+[ 29%] Built target runtime_real
+[ 32%] Built target executor_contract
+[ 35%] Built target rate_contract
+[ 37%] Built target gav1_score
+[ 40%] Built target continuous_contract
+[ 42%] Built target key_profile_contract
+[ 45%] Built target gav1_key
+[ 48%] Built target key_real
+[ 50%] Built target gav1_encoder
+[ 53%] Built target key_session_real
+[ 55%] Built target inter_real
+[ 58%] Built target event_contract
+[ 61%] Built target gav1_cuda
+[ 63%] Built target cuda_frontier_real
+[ 66%] Built target cuda_resident_real
+[ 70%] Built target hetero_contracts
+[ 72%] Built target hetero_credits_real
+[ 75%] Built target hetero_host_profile_real
+[ 77%] Built target hetero_provider_retained_real
+[ 80%] Built target hetero_cgroup_root_real
+[ 83%] Built target hetero_cpu_provider
+[ 87%] Built target hetero_cpu_runtime
+[ 88%] Linking CXX executable hetero_cpu_runtime_contract
+[ 89%] Built target hetero_cpu_runtime_contract
+[ 90%] Building CXX object modules/runtime/av1_cpu/CMakeFiles/gav1_cpu_score_adapter.dir/src/cpu_score_adapter.cpp.o
+[ 92%] Linking CXX static library libgav1_cpu_score_adapter.a
+[ 92%] Built target gav1_cpu_score_adapter
+[ 93%] Linking CXX executable hetero_cpu_runtime_real
+[ 94%] Built target hetero_cpu_runtime_real
+[ 96%] Building CXX object modules/runtime/CMakeFiles/hetero_cpu_retained_contract.dir/__/__/tests/runtime/cpu_retained_contract.cpp.o
+[ 97%] Linking CXX executable hetero_cpu_retained_contract
+[ 97%] Built target hetero_cpu_retained_contract
+[ 98%] Linking CXX executable hetero_cpu_retained_real
+[100%] Built target hetero_cpu_retained_real

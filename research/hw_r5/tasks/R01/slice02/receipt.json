@@ -1,0 +1,171 @@
+{
+  "status": "R01_SLICE02_SCOPED_PASS_TASK_IMPLEMENTING",
+  "issue": 41,
+  "dispatch": "HW-R5-R01-001",
+  "base": "51487d42289c83d1d8e2b8961b593a39bedfa238",
+  "previous_head": "25199e05046492eb213f8ad4da41f4cfd2f97fdd",
+  "tested_head": "bcd2620ec649087e5be587c73a88890f7c1d9824",
+  "tested_tree": "c84b04e280d349bfe7399dfa6d43e462c94f71f4",
+  "jobs": [
+    "job_01M98G571600YGWWE6NEEPGGTM",
+    "job_01M98G8GWZ00403YPPS5K3HE6K",
+    "job_01M98GAKNK00EAKY6AFMJ2RNGZ"
+  ],
+  "changed_paths": [
+    "native/modules/backends/cpu/include/hetero/cpu_provider.hpp",
+    "native/modules/backends/cpu/src/cpu_provider.cpp",
+    "native/modules/codec-av1/algorithms/cpu/include/gav1/cpu_score_adapter.hpp",
+    "native/modules/codec-av1/algorithms/cpu/src/cpu_score_adapter.cpp",
+    "native/modules/runtime/CMakeLists.txt",
+    "native/modules/runtime/include/hetero/cpu_runtime.hpp",
+    "native/modules/runtime/include/hetero/host_pool.hpp",
+    "native/modules/runtime/src/cpu_runtime.cpp",
+    "native/modules/runtime/src/host_pool.cpp",
+    "native/tests/runtime/cpu_retained_contract.cpp",
+    "native/tests/runtime/cpu_retained_real.cpp"
+  ],
+  "tests": {
+    "release_ctest": "13/13",
+    "targeted_ubsan": "2/2",
+    "neutral_ldd": "PASS no AV1/CUDA link",
+    "retained_actual": {
+      "physical": {
+        "workers": 1,
+        "physical": 1,
+        "logical": 2,
+        "groups": 36,
+        "candidates": 72,
+        "gathers": 36,
+        "provider_events": 72,
+        "credit_pressure": 35,
+        "pool_pressure": 69,
+        "peak_pool": 2,
+        "pool_bytes": 41344,
+        "peak_live": 2,
+        "selected_bytes": 73728,
+        "all_reference_exact": true,
+        "zero_credits": true,
+        "zero_pool_leases": true,
+        "swap_quiet": true
+      },
+      "smt": {
+        "workers": 2,
+        "physical": 1,
+        "logical": 2,
+        "groups": 36,
+        "candidates": 72,
+        "gathers": 36,
+        "provider_events": 72,
+        "credit_pressure": 35,
+        "pool_pressure": 68,
+        "peak_pool": 2,
+        "pool_bytes": 41344,
+        "peak_live": 2,
+        "selected_bytes": 73728,
+        "all_reference_exact": true,
+        "zero_credits": true,
+        "zero_pool_leases": true,
+        "swap_quiet": true
+      }
+    },
+    "ordinary_actual": {
+      "workers": 1,
+      "physical": 1,
+      "logical": 2,
+      "groups": 36,
+      "candidates": 72,
+      "commits": 36,
+      "pressure": 32,
+      "peak_live": 4,
+      "peak_provider_active": 4,
+      "oracle_bytes": 148032,
+      "all_reference_exact": true,
+      "zero_credits": true,
+      "swap_quiet": true
+    },
+    "actual_blocked_ordinary_head": "PASS two admitted logical lanes, retained producer/consumer committed before ordinary gate opened",
+    "injected_release_fault": "PASS quiesced, quarantined backing survives until runtime destruction, then reusable",
+    "legacy_actual_codec": {
+      "small": {
+        "metrics": {
+          "sb": 60,
+          "candidates": 8394,
+          "ac": 4296,
+          "wall_ns": 438773192,
+          "prepared": 2100,
+          "conditional": 828,
+          "reused": 33,
+          "runtime_jobs": 60,
+          "runtime_peak": 4,
+          "runtime_bytes": 2097152,
+          "registered_bytes": 737280,
+          "peak_payload": 110360
+        },
+        "sha256": {
+          "ivf": "5cf054a486dad6e4ed4ff273f3374c641ccab4b6a2b19bfd657146347c859d52",
+          "yuv": "78a9a1e8f381097386e7a7b4e6269c23d5d9458dc4f057a309dd1c2088fe8c05",
+          "tile": "bbe002d7a1525cbadd496022c0b8251255c81a9b4aca82f4aa62eb25ad3e9eb9",
+          "ledger": "0b5742cb0ab9d9e84a8594351945f84ab616e17b8b2d0522b78fa2f51dea1735",
+          "proposals": "867995d10f2823501ef3637bab127b04438dd9bfa74a4ba819242cea1a1318ef"
+        }
+      },
+      "hd": {
+        "metrics": {
+          "sb": 510,
+          "candidates": 68982,
+          "ac": 34022,
+          "wall_ns": 3865063184,
+          "prepared": 17010,
+          "conditional": 6848,
+          "reused": 96,
+          "runtime_jobs": 510,
+          "runtime_peak": 4,
+          "runtime_bytes": 2097152,
+          "registered_bytes": 6266880,
+          "peak_payload": 121376
+        },
+        "sha256": {
+          "ivf": "9d699aaad3e06f8ce3dc766f95660468d50975d29de00113dfeac62a3abcbdc9",
+          "yuv": "e1f30c94534131b7b2666894527cc00a243af6a68a1e28179328a57be273c068",
+          "tile": "01255b1e51feb1405938326ba14ac4d45cfab1e41cf862c9a8bdaffe3d2a22b5",
+          "ledger": "f0df7a3d0c479a1415a75e3dadcf0717271415ef6f4735eaef1a0f4efa7f09ba",
+          "proposals": "2f3b3351989334861ce5d411d20ec17221e2363bb0ccdf1b3b0d3ead1f4c2399"
+        }
+      }
+    }
+  },
+  "inputs": {
+    "algorithm": "3894789a975f48ff914d85ab224814a969fe97ee08d03e0e45373d7c7605cafe",
+    "source": "0aed5919cdebf1fa70d13c9e126600ad67ef183c8e35a1d34f8050597a820daa",
+    "reference": "780d24a5c87e1f710fab2d5e2e302b023cdc83a4ed53f856d117acfaf90b1a1f",
+    "oracle": "2b6f7371150cf302be7b79eb80daf6cee4fc16718d7680217184240ca48284a6"
+  },
+  "selected_sha256": "b39cc989046dec26f2e56e6c1853bcc85445030cbec6650f4aea0e6b00be8bf1",
+  "exe_sha256": "2b6946dad7fb2f1864104ed0c8ad7f5634ce2cdebd0c335bedc1334e8fc2a86d",
+  "limitations": [
+    "Real host 1 physical core and 2 SMT threads; no two-physical-core scaling or throughput qualification. Each mode repeats the 24-candidate fixture three times.",
+    "Current retained API supports one produced version and one reserved final consumer, independent chains with owner callbacks; no arbitrary DAG fanout, cross-domain semantic commit or production codec Session integration. Ordinary FIFO commit preserved; independent retained release may advance out of order. S02/X01H own general graph/ordered domain integration.",
+    "Aligned ordinary host pool with physically allocated 41344 B in this witness, stable versioned recycled slots and shared lease; separate static reservation deducted once by caller. No universal memory broker, measured process RSS or dynamic pressure re-admission. External fixtures, worker stack/scratch and metadata not exhaustively measured. Pinned memory not authorized or allocated; R02 physical provider must enforce pinned/device admission.",
+    "Completion epoch wait avoids busy polling for idle owner. Runtime cancellation quiesces CPU events and quarantines backing until destruction; no claim of general deadlock freedom or adversarial provider safety. UBSan is not race detection.",
+    "No legacy source/ABI, root CMake or frozen contracts/architecture changes. No V100, CI, fresh decoder, full motion or measured encode throughput. R01 remains implementing pending remaining runtime composition/qualification."
+  ],
+  "normalized_log_original_sha256": {},
+  "artifacts": {
+    "build-s2-final.log": "3d43ae831b99c6efc1549d83c4315a5b4b8b9f98c0b292130e4de6981e773175",
+    "build-s2.log": "49157c65f179fd53a8152bd3c80948dc2038497c1b7d5ffd946db9193ca7699c",
+    "configure-s2.log": "0334de030487b9fabc5591a0391fc5a012e7cff476501de26ca20dc488e3624b",
+    "cpu_retained_contract-s2-ubsan.log": "55ff5d0a537491a577e5ca8371e37d3961fa7cc5157d1a3c6fe523d8b4147bf8",
+    "cpu_runtime_contract-s2-ubsan.log": "d9ad312571fc298520ede2488d55f257c9aa6c871c362416b691fbbc9bedb440",
+    "ctest-s2-final.log": "54c7f6c7362224a92021349368f268fe09f0879f066a817a1c2cb6640605fc7a",
+    "ctest-s2-target.log": "86151519a0cffdbb5eb86e50e2cf83a1d5082d9f408f2d751d0278661e60e00e",
+    "ldd-s2.log": "45a90acf878b8bfbeee111eb1076c36ccdcd9cbc4faf62764686382f8d0a8573",
+    "ordinary-final.json": "f4095e05f514014657e1641d559ce68cc8792c9f41f0e64df25f7adfa24d541f",
+    "retained-contract-final.log": "55ff5d0a537491a577e5ca8371e37d3961fa7cc5157d1a3c6fe523d8b4147bf8",
+    "retained-final-physical.bin": "b39cc989046dec26f2e56e6c1853bcc85445030cbec6650f4aea0e6b00be8bf1",
+    "retained-final-physical.json": "7faff47fe648edac265886c8c519a5127d7fd0e68a70bf6497e772ce591ef3a3",
+    "retained-final-smt.bin": "b39cc989046dec26f2e56e6c1853bcc85445030cbec6650f4aea0e6b00be8bf1",
+    "retained-final-smt.json": "7a1cba12a202e4c9ca1e0211328f6fe3465dcfe7c40fed6cedb7f25f09aac969",
+    "s2-hd.json": "e857184d087ea78e669e7cc65efc274605fde73ef481b1a0b85e368afd34168d",
+    "s2-small.json": "126be54562ce63f92f7376176da86db0961e8751f7ddb62c41c2cde7196f82d2"
+  }
+}

@@ -1,0 +1,6 @@
+failures:
+  no_resource_authority: deny_start
+  pressure: deny_before_submission_without_mutation
+  provider_failure: poison_runtime_quiesce_then_quarantine_or_retire
+  wrong_event_identity: fail_closed
+  stale_base: stop_and_regenerate

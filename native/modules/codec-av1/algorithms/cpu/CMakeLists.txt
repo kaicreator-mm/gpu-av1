@@ -1,0 +1,6 @@
+add_library(gav1_cpu_score_adapter STATIC src/cpu_score_adapter.cpp)
+target_include_directories(gav1_cpu_score_adapter PUBLIC include)
+target_compile_features(gav1_cpu_score_adapter PUBLIC cxx_std_20)
+target_link_libraries(gav1_cpu_score_adapter PUBLIC hetero_cpu_provider gav1_data PRIVATE ${CMAKE_DL_LIBS})
+target_compile_options(gav1_cpu_score_adapter PRIVATE -Wall -Wextra -Wpedantic)
+set_target_properties(gav1_cpu_score_adapter PROPERTIES POSITION_INDEPENDENT_CODE ON)

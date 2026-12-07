@@ -1,0 +1,9 @@
+tests:
+  - admitted physical affinity and worker startup
+  - persistent queue, nonblocking backpressure, actual completion proof
+  - immutable copied descriptors, no early release, safe teardown
+  - actual 24 numeric candidate exact reference, repeated rolling waves
+  - worker failure and no successful proof, quiescence
+  - actual host-derived budget and credit progress
+  - retained and bounded host pools in later slice
+  - legacy CTest and actual affected validation

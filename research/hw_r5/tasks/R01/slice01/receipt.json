@@ -1,0 +1,131 @@
+{
+  "status": "R01_SLICE01_SCOPED_PASS_TASK_IMPLEMENTING",
+  "issue": 41,
+  "dispatch": "HW-R5-R01-001",
+  "base": "51487d42289c83d1d8e2b8961b593a39bedfa238",
+  "tested_head": "706be8764a336a75cff6100a033952a2b95808bc",
+  "tested_tree": "4c7e14cadb04c3c0cf2f25b076f4ce59a0c83743",
+  "jobs": [
+    "job_01M98FE3DJ008A62JTG626CFSC",
+    "job_01M98FMWAS00DJRJEHETEKMH95",
+    "job_01M98FPVJW0059QSKZ12XE4VKV"
+  ],
+  "changed_paths": [
+    ".agent/execution/R01/EXECUTION_CONTRACT.md",
+    ".agent/execution/R01/FAILURE_MATRIX.yaml",
+    ".agent/execution/R01/IMPLEMENTATION_MAP.md",
+    ".agent/execution/R01/MANIFEST.yaml",
+    ".agent/execution/R01/REVIEW_CHECKLIST.md",
+    ".agent/execution/R01/TEST_MATRIX.yaml",
+    "native/modules/backends/cpu/CMakeLists.txt",
+    "native/modules/backends/cpu/include/hetero/cpu_provider.hpp",
+    "native/modules/backends/cpu/src/cpu_provider.cpp",
+    "native/modules/codec-av1/algorithms/cpu/CMakeLists.txt",
+    "native/modules/codec-av1/algorithms/cpu/include/gav1/cpu_score_adapter.hpp",
+    "native/modules/codec-av1/algorithms/cpu/src/cpu_score_adapter.cpp",
+    "native/modules/runtime/CMakeLists.txt",
+    "native/modules/runtime/include/hetero/cpu_runtime.hpp",
+    "native/modules/runtime/src/cpu_runtime.cpp",
+    "native/tests/runtime/cpu_runtime_contract.cpp",
+    "native/tests/runtime/cpu_runtime_real.cpp"
+  ],
+  "tests": {
+    "release_ctest": "12/12",
+    "targeted_ubsan": "PASS",
+    "neutral_ldd": "no AV1/CUDA link",
+    "real_rolling_numeric": {
+      "workers": 1,
+      "physical": 1,
+      "logical": 2,
+      "groups": 36,
+      "candidates": 72,
+      "commits": 36,
+      "pressure": 32,
+      "peak_live": 4,
+      "peak_provider_active": 4,
+      "oracle_bytes": 148032,
+      "all_reference_exact": true,
+      "zero_credits": true,
+      "swap_quiet": true
+    },
+    "legacy_actual_codec": {
+      "small": {
+        "metrics": {
+          "sb": 60,
+          "candidates": 8394,
+          "ac": 4296,
+          "wall_ns": 426409637,
+          "prepared": 2100,
+          "conditional": 828,
+          "reused": 33,
+          "runtime_jobs": 60,
+          "runtime_peak": 4,
+          "runtime_bytes": 2097152,
+          "registered_bytes": 737280,
+          "peak_payload": 110360
+        },
+        "sha256": {
+          "ivf": "5cf054a486dad6e4ed4ff273f3374c641ccab4b6a2b19bfd657146347c859d52",
+          "yuv": "78a9a1e8f381097386e7a7b4e6269c23d5d9458dc4f057a309dd1c2088fe8c05",
+          "tile": "bbe002d7a1525cbadd496022c0b8251255c81a9b4aca82f4aa62eb25ad3e9eb9",
+          "ledger": "0b5742cb0ab9d9e84a8594351945f84ab616e17b8b2d0522b78fa2f51dea1735",
+          "proposals": "867995d10f2823501ef3637bab127b04438dd9bfa74a4ba819242cea1a1318ef"
+        }
+      },
+      "hd": {
+        "metrics": {
+          "sb": 510,
+          "candidates": 68982,
+          "ac": 34022,
+          "wall_ns": 3602366671,
+          "prepared": 17010,
+          "conditional": 6848,
+          "reused": 96,
+          "runtime_jobs": 510,
+          "runtime_peak": 4,
+          "runtime_bytes": 2097152,
+          "registered_bytes": 6266880,
+          "peak_payload": 121376
+        },
+        "sha256": {
+          "ivf": "9d699aaad3e06f8ce3dc766f95660468d50975d29de00113dfeac62a3abcbdc9",
+          "yuv": "e1f30c94534131b7b2666894527cc00a243af6a68a1e28179328a57be273c068",
+          "tile": "01255b1e51feb1405938326ba14ac4d45cfab1e41cf862c9a8bdaffe3d2a22b5",
+          "ledger": "f0df7a3d0c479a1415a75e3dadcf0717271415ef6f4735eaef1a0f4efa7f09ba",
+          "proposals": "2f3b3351989334861ce5d411d20ec17221e2363bb0ccdf1b3b0d3ead1f4c2399"
+        }
+      }
+    }
+  },
+  "inputs": {
+    "algorithm": "3894789a975f48ff914d85ab224814a969fe97ee08d03e0e45373d7c7605cafe",
+    "source": "0aed5919cdebf1fa70d13c9e126600ad67ef183c8e35a1d34f8050597a820daa",
+    "reference": "780d24a5c87e1f710fab2d5e2e302b023cdc83a4ed53f856d117acfaf90b1a1f",
+    "oracle": "2b6f7371150cf302be7b79eb80daf6cee4fc16718d7680217184240ca48284a6"
+  },
+  "output_sha256": "0b6a8b2f02c0b96a181032775f2273bb5eb539b90ef03fd717dea4478282e30c",
+  "exe_sha256": "d04664e7847c5b8353339fdd36ce8999bb26fa45541872ef19309076fc1ad9b1",
+  "limitations": [
+    "One physical core, one admitted worker, no SMT benefit calibration or multicore scaling. Q01 owns scaling; actual host result is not throughput qualification.",
+    "New path is separate native module and real numeric adapter, not yet integrated in codec Session. Repeats one pinned fixture three times, not 72 independent content cases.",
+    "Initial runtime ordinary tasks only: owner FIFO commit, no general dependency graph/retained release integration, no production backing-data pool, physical pinned allocation or pressure re-admission. Declared provider reservation and job charges do not prove process RSS; external fixture buffers are not runtime allocations.",
+    "CPU Provider copies bounded descriptors and uses fixed slots, persistent affinity-pinned workers; slot scan and operation allocation not yet tuned hot path. Fault quiescence quarantines ledger charges; no automatic retry or silent fallback. Tests use actual host plus injected handler failure; UBSan not race detector.",
+    "Generic target linkage independent; module-local CMake orchestrates AV1 adapter/test because root CMake not in current write set. No legacy source or ABI change, no GPU/CI/new decoder."
+  ],
+  "normalized_log_original_sha256": {
+    "configure.log": "6ec44428a9e8897cc056d900661b05eb6a46545791a0f005dc75f20c978d33b6"
+  },
+  "artifacts": {
+    "actual.bin": "0b6a8b2f02c0b96a181032775f2273bb5eb539b90ef03fd717dea4478282e30c",
+    "actual.json": "f4095e05f514014657e1641d559ce68cc8792c9f41f0e64df25f7adfa24d541f",
+    "build-full.log": "f97feddf8f976dcbd53f581c429ee2a9eeea90cfd291632be6b5cfee2622a05b",
+    "build.log": "16f577f084e6cb20ab4a3b2be6fc556277826765448a789f1de8522e28c605e6",
+    "configure.log": "1a37a270e48be8b650c2dca2a6a8baa3d5681d62942e908b8e059951b7e99390",
+    "ctest-full.log": "ecbd9d0d9d274c569c2577a4c1470627e28af35a3803f533e486d8be09896278",
+    "ctest-target.log": "04146cf3487aebf4478e66bf54e15cb0108dcc8df53a1ee2149e23c66705b0f3",
+    "hd.json": "62213a8f1bbd1121b08fb6fb8dc4b698dfee485a0197c55d94156adf72e134f4",
+    "ldd.log": "22bd1573bb5a1958af2212f184dffa1f8ea80e94b772abcdf4d53ba52cb87ed9",
+    "small.json": "aa224ab5a8249fad92a9906f29620777bbe2c969eed6b006efdf944c175b1a38",
+    "ubsan.log": "d9ad312571fc298520ede2488d55f257c9aa6c871c362416b691fbbc9bedb440"
+  }
+}

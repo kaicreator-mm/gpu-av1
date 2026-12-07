@@ -1,0 +1,31 @@
+[ 11%] Building CXX object modules/contracts/CMakeFiles/hetero_contracts.dir/src/contracts.cpp.o
+[ 22%] Building CXX object modules/contracts/CMakeFiles/hetero_contracts.dir/src/host_profile.cpp.o
+[ 33%] Linking CXX static library libhetero_contracts.a
+[ 33%] Built target hetero_contracts
+[ 44%] Building CXX object modules/runtime/cpu/CMakeFiles/hetero_cpu_provider.dir/src/cpu_provider.cpp.o
+[ 55%] Linking CXX static library libhetero_cpu_provider.a
+[ 55%] Built target hetero_cpu_provider
+[ 66%] Building CXX object modules/runtime/CMakeFiles/hetero_cpu_runtime.dir/src/cpu_runtime.cpp.o
+[ 77%] Linking CXX static library libhetero_cpu_runtime.a
+[ 77%] Built target hetero_cpu_runtime
+[ 88%] Building CXX object modules/runtime/CMakeFiles/hetero_cpu_runtime_contract.dir/__/__/tests/runtime/cpu_runtime_contract.cpp.o
+[100%] Linking CXX executable hetero_cpu_runtime_contract
+[100%] Built target hetero_cpu_runtime_contract
+[ 15%] Built target hetero_contracts
+[ 21%] Building CXX object CMakeFiles/gav1_data.dir/src/data.cpp.o
+[ 26%] Building CXX object CMakeFiles/gav1_data.dir/src/context.cpp.o
+[ 31%] Building CXX object CMakeFiles/gav1_data.dir/src/packet.cpp.o
+[ 36%] Building CXX object CMakeFiles/gav1_data.dir/src/entropy.cpp.o
+[ 42%] Building CXX object CMakeFiles/gav1_data.dir/src/coeff.cpp.o
+[ 47%] Building CXX object CMakeFiles/gav1_data.dir/src/rate.cpp.o
+[ 52%] Building CXX object CMakeFiles/gav1_data.dir/src/key_profile.cpp.o
+[ 57%] Linking CXX shared library libgav1_data.so
+[ 57%] Built target gav1_data
+[ 68%] Built target hetero_cpu_provider
+[ 78%] Built target hetero_cpu_runtime
+[ 84%] Building CXX object modules/runtime/av1_cpu/CMakeFiles/gav1_cpu_score_adapter.dir/src/cpu_score_adapter.cpp.o
+[ 89%] Linking CXX static library libgav1_cpu_score_adapter.a
+[ 89%] Built target gav1_cpu_score_adapter
+[ 94%] Building CXX object modules/runtime/CMakeFiles/hetero_cpu_runtime_real.dir/__/__/tests/runtime/cpu_runtime_real.cpp.o
+[100%] Linking CXX executable hetero_cpu_runtime_real
+[100%] Built target hetero_cpu_runtime_real
