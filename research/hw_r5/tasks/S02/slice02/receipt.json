@@ -1,0 +1,172 @@
+{
+  "status": "S02_SLICE02_SCOPED_PASS_TASK_IMPLEMENTING",
+  "issue": 43,
+  "dispatch": "HW-R5-S02-001",
+  "base": "51487d42289c83d1d8e2b8961b593a39bedfa238",
+  "previous_head": "edafeab0827e32600f39af7fe313ef829515fd57",
+  "tested_head": "220f572b571f054b3f1dd3bd5a8b2dae2ca449f1",
+  "tested_tree": "f4a857335695a76605efea587480b2bd4ff884f8",
+  "jobs": [
+    "job_01M98HJGNM003EH7SMQT4C31VN",
+    "job_01M98HMD8200NPY2C6J4MX42B8",
+    "job_01M98HNHPA00E99TXHY7MJ6F9Y",
+    "job_01M98HQBZN00A1Q6ZMK793WRVV"
+  ],
+  "changed_paths": [
+    "native/modules/scheduler/include/hetero/planner.hpp",
+    "native/modules/scheduler/src/planner.cpp",
+    "native/tests/scheduler/planner_real.cpp"
+  ],
+  "tests": {
+    "standalone_release_ctest": "1/1",
+    "targeted_ubsan": "PASS",
+    "neutral_link": "no AV1/CUDA",
+    "actual_descriptor_replay": {
+      "actual_groups": 12,
+      "actual_candidates": 24,
+      "oracle_bytes": 49344,
+      "sse_checksum": 1742196,
+      "semantic_tasks": 24,
+      "cpu_only_steps": 36,
+      "mixed_steps": 51,
+      "mixed_cpu": 19,
+      "mixed_gpu": 5,
+      "explicit_transfers": 15,
+      "transfer_bytes": 69712,
+      "ordered_commits": 12,
+      "cpu_modeled_ns": 368064,
+      "mixed_modeled_ns": 197416,
+      "mixed_attempts": 65,
+      "planning_wall_ns": 934363,
+      "retirements": 17,
+      "gpu_commit_transfer": true,
+      "fanout_retirement": true,
+      "large_tasks": 96,
+      "large_steps": 207,
+      "large_attempts": 261,
+      "large_planning_wall_ns": 16109255,
+      "actual_host_affinity_lanes": 2,
+      "cost_kind": "conservative_model_not_measured",
+      "deterministic": true,
+      "replay_checks": true,
+      "capacity_and_negative_checks": true
+    },
+    "ubsan_replay": {
+      "actual_groups": 12,
+      "actual_candidates": 24,
+      "oracle_bytes": 49344,
+      "sse_checksum": 1742196,
+      "semantic_tasks": 24,
+      "cpu_only_steps": 36,
+      "mixed_steps": 51,
+      "mixed_cpu": 19,
+      "mixed_gpu": 5,
+      "explicit_transfers": 15,
+      "transfer_bytes": 69712,
+      "ordered_commits": 12,
+      "cpu_modeled_ns": 368064,
+      "mixed_modeled_ns": 197416,
+      "mixed_attempts": 65,
+      "planning_wall_ns": 1713304,
+      "retirements": 17,
+      "gpu_commit_transfer": true,
+      "fanout_retirement": true,
+      "large_tasks": 96,
+      "large_steps": 207,
+      "large_attempts": 261,
+      "large_planning_wall_ns": 12617130,
+      "actual_host_affinity_lanes": 2,
+      "cost_kind": "conservative_model_not_measured",
+      "deterministic": true,
+      "replay_checks": true,
+      "capacity_and_negative_checks": true
+    },
+    "map_calendar_negative": {
+      "before": {
+        "n": 12,
+        "median_ns": 1112625.0,
+        "min_ns": 1002773,
+        "max_ns": 1555536
+      },
+      "after": {
+        "n": 12,
+        "median_ns": 1613429.5,
+        "min_ns": 1115470,
+        "max_ns": 2972770
+      },
+      "large_after": {
+        "n": 12,
+        "median_ns": 20713179.5,
+        "min_ns": 12778148,
+        "max_ns": 37859911
+      },
+      "median_reduction_pct": -45.011077407032914
+    },
+    "flat_calendar_comparison": {
+      "before": {
+        "n": 16,
+        "median_ns": 1403205.5,
+        "min_ns": 900909,
+        "max_ns": 3386074
+      },
+      "after": {
+        "n": 16,
+        "median_ns": 1082216.5,
+        "min_ns": 650222,
+        "max_ns": 1350052
+      },
+      "large_after": {
+        "n": 16,
+        "median_ns": 10881432.5,
+        "min_ns": 6862712,
+        "max_ns": 16121662
+      },
+      "median_reduction_pct": 22.875409197013553
+    },
+    "common_plan_summary": {
+      "actual_groups": 12,
+      "actual_candidates": 24,
+      "semantic_tasks": 24,
+      "cpu_only_steps": 36,
+      "mixed_steps": 51,
+      "mixed_cpu": 19,
+      "mixed_gpu": 5,
+      "explicit_transfers": 15,
+      "transfer_bytes": 69712,
+      "ordered_commits": 12,
+      "cpu_modeled_ns": 368064,
+      "mixed_modeled_ns": 197416,
+      "mixed_attempts": 65
+    }
+  },
+  "subjects": {
+    "baseline_source": "a985652c9ed6d68fd16c870859296ae35d071f26",
+    "baseline_exe_sha256": "cf727f68ec6160a884c909a60ca61efe0b9333efeb2b377c93599774a7a69866",
+    "map_calendar_source": "43cab4b7e5bb60aa3d7fc071469ca08a97464bf9",
+    "map_calendar_exe_sha256": "7ef54c22045e4758f3712256106360114564e93979fcdc760366f970f87ae306",
+    "flat_calendar_exe_sha256": "bf99f95432518b33d5fd2add948329a3ea8e3785008624b1a015c9964f1508bb",
+    "oracle_sha256": "2b6f7371150cf302be7b79eb80daf6cee4fc16718d7680217184240ca48284a6"
+  },
+  "limitations": [
+    "Actual host planning time, not measured encoder or physical GPU cost/throughput. Small graph common summary equal, not old/new full plan byte identity. Separate ABBA batches have different baseline medians and noisy ranges; flat median reduction is descriptive, not a predeclared statistical qualification. Large frontier repeated shapes, after only, no matched baseline.",
+    "Retirement output only for explicitly sealed ephemeral versions; proofs include producer/reader/transfer/commit dependencies. All replica bytes still statically charged for full frontier, no physical reuse, no general release reservation or runtime consumption.",
+    "Conservative commit reads all declared task accesses, explicit return transfer when needed; more granular commit inputs require explicit future contract. No arbitrary multi-hop DMA, split/fuse/batch, live replan or production validator.",
+    "Flat timelines reduce repeated scans and nested allocations; still copies candidate states, scans time points, and 96-task median planning remains material. No production performance gate claimed.",
+    "Required S02 independent concern review only after complete implementation. No V100/CI/version branch mutation or change to frozen Product/L2/DAG/contracts. R01 prior merge blocked remains separate."
+  ],
+  "normalized_log_original_sha256": {},
+  "artifacts": {
+    "benchmark_calendar.py": "dd474ec451a6014481d928b7031d700f26bffd1451f6fd508262ec5822a91eb5",
+    "build-calendar-final.log": "777b2b3c2f65403e28a45ee6ac2bfb1a3ea6cacf62eb0bd4f27b6446a47a0634",
+    "build-flat.log": "ff9a57dc7ae4bbec4aa252cb9cf0bb49e171eacd350be365f95199b4e817e3ad",
+    "calendar-final.json": "49ad4661d541b3dd56d947887cfc40f2204e737a9ae27cfa88faae05d94f21eb",
+    "calendar-flat-bench.json": "e4275751819e1ec0b28986cca1440128a254f5bbd3358dd006141b104b73aab2",
+    "calendar-map-bench.json": "535d46e8cc53b3820d6a4b696cfccc3260b817d385effe0ef1d2954118f93874",
+    "calendar-ubsan.json": "4530cd89c9e6b3649fd71584c0c08255dcc643658a00b964355760af90f65858",
+    "ctest-calendar-final.log": "8ee962bec763ee83e7770e0715df5994ef42e4510d808ed4c03aa2b7007082a3",
+    "ctest-flat.log": "8ee962bec763ee83e7770e0715df5994ef42e4510d808ed4c03aa2b7007082a3",
+    "flat-ldd.log": "18b6a21a6dc33b5658026780821330221c1ffdafbeb9fdfea651ef76739b7d10",
+    "flat-ubsan.json": "9d5798bc2bb3ccb4af1934702de231d2eca0c11f22f5f838fe512017a1396b64",
+    "flat.json": "749d15181a2ce0bf4d5df63cef3dfe87b88ca77cf18725653a29806c5ab3ed0d"
+  }
+}

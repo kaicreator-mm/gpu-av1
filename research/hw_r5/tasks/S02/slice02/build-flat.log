@@ -1,0 +1,6 @@
+[ 42%] Built target hetero_contracts
+[ 57%] Building CXX object CMakeFiles/hetero_scheduler.dir/src/planner.cpp.o
+[ 71%] Linking CXX static library libhetero_scheduler.a
+[ 71%] Built target hetero_scheduler
+[ 85%] Linking CXX executable hetero_planner_real
+[100%] Built target hetero_planner_real
