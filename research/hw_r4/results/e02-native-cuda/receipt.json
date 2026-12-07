@@ -1,0 +1,79 @@
+{
+  "artifacts": {
+    "native/CMakeLists.txt": "92a6cb8ba17329111ca63560bca50a2f1c3385b07ce2bf12efac3e9351731273",
+    "native/include/gav1/cuda_provider.hpp": "7d4311d587d5a3114eb72f843c918e90d28d201667e602981a65e2f9cc1aafa7",
+    "native/src/cuda_provider.cpp": "f1ec9ec8a60f2a22769c173c1fde21c7b68aaa0d0784199d334d79ea0fd944a0",
+    "native/tests/cuda_frontier_real.cpp": "c0248f1be0cad6b79c44a11416a3c7210d84ff5d9bd3ecaaf017adf0ba4752c5",
+    "research/hw_r4/E02_NATIVE_CUDA.md": "32c6a22e3f90958b1f2f76d4f19fd801cfe22adec434f3679ec7287fa7b87251",
+    "research/hw_r4/results/e02-native-cuda/fixed.bin": "2b6f7371150cf302be7b79eb80daf6cee4fc16718d7680217184240ca48284a6",
+    "research/hw_r4/results/e02-native-cuda/physical.jsonl": "bbb926bc1adcaf241c90f95645eceedb9eb12c0f14b9b105d7bed7e9d0f289e5",
+    "research/hw_r4/results/e02-native-cuda/wide.bin": "6b146869924e206aac1d9a0c2b7f0633881ea724eb989c4a1cabf59597de9fc6"
+  },
+  "base": "e4a5146571d14fc79b4fe695741d7bf101f513ef",
+  "build_pins": {
+    "algorithm": "3894789a975f48ff914d85ab224814a969fe97ee08d03e0e45373d7c7605cafe",
+    "cubin": "f699b6fe53433c8525726511d0e3b7f7e96be437c456d69f677307cf94ee2023",
+    "data": "395554ff0463e5657ddd72339775a90b402e8ff0ffcbb07f7046620c464200d6",
+    "exe": "0ae2de858c47898dd0a53054a080dc22f298d0177ec22285c5357dff7b474d85",
+    "reference": "780d24a5c87e1f710fab2d5e2e302b023cdc83a4ed53f856d117acfaf90b1a1f",
+    "score": "340142e335fe4667c05b0520eb01f41d8e85f58136ca72d84a31c5988a219f68",
+    "source": "0aed5919cdebf1fa70d13c9e126600ad67ef183c8e35a1d34f8050597a820daa"
+  },
+  "device_after": "0 MiB, 0%",
+  "device_before": "0 MiB, 0%",
+  "jobs": {
+    "build": "job_01M9840FC000BPGGDM3KSP7DDR",
+    "final_physical": "job_01M984189A00MJQT2VX73EYC01",
+    "initial_physical": "job_01M983Z6WS00RPZPM782G440F4",
+    "initial_probe": "job_01M983Y75S00B5QPH3MKP2A6PE"
+  },
+  "limits": [
+    "actual physical fixed numeric work, not actual native mixed codec",
+    "no measured overlap, throughput or traffic savings",
+    "all candidate reconstructions returned; no resident source or reference",
+    "physical success teardown only, native fault injection and sanitizer pending",
+    "stacked branch not merged"
+  ],
+  "physical": [
+    {
+      "external": 4,
+      "mode": "gpu",
+      "peak_external": 2,
+      "tasks": 4
+    },
+    {
+      "cpu_candidates": 12,
+      "external": 6,
+      "mode": "mixed",
+      "peak_external": 2,
+      "tasks": 12
+    },
+    {
+      "candidates": 128,
+      "exact_cpu": true,
+      "groups": 64,
+      "max_grid": 64,
+      "mode": "wide",
+      "output_bytes": 205824,
+      "peak_external": 2
+    },
+    {
+      "batches": 12,
+      "candidates": 164,
+      "cleanup_errors": 0,
+      "completed": 12,
+      "context_destroyed": true,
+      "d2h": 280496,
+      "device_bytes": 1060864,
+      "h2d": 292304,
+      "peak_reserved": 2,
+      "physical_cuda": true,
+      "pinned_bytes": 1060864,
+      "scratch_bound": 4227584,
+      "sentinel_bytes": 280496
+    }
+  ],
+  "release_ctest": 8,
+  "schema": "hw-r4.e02.native-cuda-physical.v1",
+  "status": "PARTIAL_PHYSICAL_NATIVE_NUMERIC_PROVIDER_EXACT"
+}
