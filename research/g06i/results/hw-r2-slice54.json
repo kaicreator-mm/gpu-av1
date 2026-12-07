@@ -1,0 +1,225 @@
+{
+  "actual_gpu_ac": 212365,
+  "actual_gpu_encodes": 1,
+  "actual_gpu_frames": 4,
+  "actual_launches": 56912,
+  "artifacts": {
+    "hw-r2-slice54-coeff/SHA256SUMS": "c749cef32f5e10cdcb64d27e45098dee0f9eec0bd3b7890acb9793c718e2d036",
+    "hw-r2-slice54-coeff/bench.json": "3a50c8f0e5bf2448172ad23acb98bd8546bc94169b3962ead8444837e7dcd791",
+    "hw-r2-slice54-coeff/output.ivf": "7593e004c98a0d9f48b25f69ee3e5dd7b232363248385fc0181fbe89f57a6876",
+    "hw-r2-slice54-coeff/quality.json": "b10d5d1936bbafb2dfa71ea4e88bcc726454381c2901522021fb820774161522",
+    "hw-r2-slice54-coeff/report.json": "7b8e5cb454f773f3d763f001ac748f59c2eedc618e60f0b2c7b512276b4a32a1"
+  },
+  "benchmark": {
+    "affinity": [
+      0
+    ],
+    "binary_sha256": "5573c6f6b409ee83f2a82010467957637cb860cd449c382a1fa4cae9e701762a",
+    "cases": 306,
+    "exact": true,
+    "median_ns": {
+      "candidate": 385488599.0,
+      "reference": 491980924.0
+    },
+    "python": "3.12.3 (main, Nov 25 2026, 18:13:16) [GCC 13.3.0]",
+    "ratio": 1.2762528522925265,
+    "result_sha256": "e9390a46ceb2e97475c50cc8a956d29e332ec73658051cc93e770e48f69d7769",
+    "runs": [
+      {
+        "arm": "reference",
+        "calls": 2448,
+        "wall_ns": 497648491
+      },
+      {
+        "arm": "candidate",
+        "calls": 2448,
+        "wall_ns": 384513878
+      },
+      {
+        "arm": "candidate",
+        "calls": 2448,
+        "wall_ns": 386463320
+      },
+      {
+        "arm": "reference",
+        "calls": 2448,
+        "wall_ns": 486313357
+      }
+    ],
+    "schema": "hw-r2.coeff-plan-bench.v1",
+    "scope": "synthetic bounded TX coefficient rows; single-thread same-host ABBA; no full codec claim"
+  },
+  "build": {
+    "build_flags": "-O3 -std=c++17 -Wall -Wextra -Wno-missing-field-initializers -shared -fPIC $(python3-config --includes)",
+    "host_binary_sha256": "5573c6f6b409ee83f2a82010467957637cb860cd449c382a1fa4cae9e701762a",
+    "host_python": "3.12.3",
+    "source_sha256": "7ba08528a02349443b5fd4fa33794f4e9969e6bd34a436c0552bd3b384a90aac",
+    "v100_host_binary_sha256": "bcff79618724a932b751c64f9db3510cbcc75237c6691a86bddf60266316b381",
+    "v100_host_python": "3.14.4"
+  },
+  "comparison": {
+    "candidate_wall_ms": 42982.996470993385,
+    "controlled_abba": false,
+    "observed_wall_reduction_pct": 11.701867705500668,
+    "prior_profile_report_sha256": "454bcf18c57e70a318071db0b19cecd0f5e31b36f6090780b000100bce0b845c",
+    "reference_report_sha256": "8d19a117fa9dd839eb46a32f7a2e7533773e509705039643969eca9fd222202e",
+    "reference_wall_ms": 48679.39485699753
+  },
+  "ivf_exact": true,
+  "jobs": {
+    "deploy_build_tests": "job_01M97BC256005T7DQM13MVHX5B",
+    "fixed_host_tests_commit": "job_01M97BAW5100S06Q91VTY17WYY",
+    "gpu_encode": "job_01M97BD56700V7KDXM0N6P600G",
+    "host_benchmark": "job_01M97BE7K7008GGTNTYDTT0CE8",
+    "initial_test_profile_error": "job_01M97B949T00MY0NFB9QADJ590",
+    "probe": "job_01M97B48V100Z1HYAXTZCMHRT6",
+    "transfer": "job_01M97BFDG800YRGM8DYZREPCTN"
+  },
+  "ledger_exact": true,
+  "ledger_sha256": "b31fb41f10647f3e389f23933f81bf09c3f8e0b8225cf60845383e0030acd68a",
+  "limits": [
+    "Opt-in CPython C++ coefficient symbol plan for bounded 16/32/64 TX prefix, pinned context tables and binary. Existing Python CDF selection, ledger row construction, rate accumulation and entropy write remain. Native C++ is not a new explicit AVX2/SM70 ISA specialization. No production dispatch/default change.",
+    "918 deterministic row/context comparisons on each of two host ABIs; first test wrongly requested nonexistent root TX16 luma profile and was corrected to actual TX tree subprofile before publication. Not general AV1 full coefficient coverage.",
+    "Synthetic direct-row ABBA on build host 306 cases, 2448 calls/arm; candidate median improvement applies only to this workload. Actual four-frame GPU combined exact prior reference, separate historical timing, not controlled ABBA. No new CUDA kernel, unchanged GPU counts.",
+    "S01-S09, A01-A05 and I01 remain completed within scoped criteria, not claim exhaustive instruction-level optimization. Remaining I02 hot paths dispatch/packing, projection, row materialization and RD. I03 native integration remains."
+  ],
+  "method": "Move measured branch-heavy coefficient planning into native C++ without changing CDF selection or exact row contract. Validate complete rows and context on separate CPython ABIs, independently benchmark direct generation, then require actual codec consumption with full ledger/IVF/recon and dual decoders. Distinguish native language migration from explicit SIMD/ISA work and direct operation cost from whole-codec performance.",
+  "native_coefficient_plan": {
+    "binary_sha256": "bcff79618724a932b751c64f9db3510cbcc75237c6691a86bddf60266316b381",
+    "calls": 375494,
+    "symbols": 3474899
+  },
+  "physical_acceptance": "partial",
+  "promotion": false,
+  "quality": {
+    "decoders": {
+      "aomdec": {
+        "recon_sha256": "790ba859d6c633590dc9808e7e5dfa7762f852810a70a09f14dbb4134f27129d",
+        "sha256": "5244d38ac0611801c27ed972fffecfeb5fe1fde48636cc5df5035a10258c5e01"
+      },
+      "dav1d": {
+        "recon_sha256": "790ba859d6c633590dc9808e7e5dfa7762f852810a70a09f14dbb4134f27129d",
+        "sha256": "f71f507db513c1e84ef78a287b6e6b08152cd03961a37e405b95ebe5eec08ce3"
+      }
+    },
+    "dual_decoder_exact": true,
+    "encode_fps": 0.09306005463577574,
+    "encoder_receipt_sha256": "7b8e5cb454f773f3d763f001ac748f59c2eedc618e60f0b2c7b512276b4a32a1",
+    "input": {
+      "bytes": 12441600,
+      "ffmpeg_version": "ffmpeg version n9.0.1-30-g9258bacca5-20260915 Copyright (c) 2000-2026 the FFmpeg developers",
+      "ffprobe_version": "ffprobe version n9.0.1-30-g9258bacca5-20260915 Copyright (c) 2007-2026 the FFmpeg developers",
+      "filters": [
+        "fps=30"
+      ],
+      "fps": 30,
+      "frames": 4,
+      "geometry": [
+        1920,
+        1080
+      ],
+      "input_sha256": "0aed5919cdebf1fa70d13c9e126600ad67ef183c8e35a1d34f8050597a820daa",
+      "provenance": "real_video",
+      "resize": false,
+      "schema": "hw-r2.i02.input.v1",
+      "source_sha256": "5f4455bec917bce657ccc6a8ead87e806a6264f9272042f1dbcbe6d7bc75195c",
+      "source_stream": {
+        "avg_frame_rate": "31050000/1034749",
+        "codec_name": "h264",
+        "height": 1080,
+        "pix_fmt": "yuv420p",
+        "width": 1920
+      }
+    },
+    "ivf_sha256": "7593e004c98a0d9f48b25f69ee3e5dd7b232363248385fc0181fbe89f57a6876",
+    "keys": [
+      0
+    ],
+    "physical_cuda": true,
+    "promotion": false,
+    "qindex": 208,
+    "quality": {
+      "all_samples": {
+        "lossless": false,
+        "mse": 204.19292269483026,
+        "psnr_db": 25.030396754571132,
+        "samples": 12441600,
+        "sse": 2540486667
+      },
+      "frame_plane_sse": [
+        [
+          608878942,
+          7707358,
+          6468757
+        ],
+        [
+          621148701,
+          7805243,
+          6422963
+        ],
+        [
+          625118942,
+          7795071,
+          6433135
+        ],
+        [
+          628490161,
+          7794613,
+          6422781
+        ]
+      ],
+      "planes": {
+        "U": {
+          "lossless": false,
+          "mse": 14.999172935956791,
+          "psnr_db": 36.37013048429091,
+          "samples": 2073600,
+          "sse": 31102285
+        },
+        "V": {
+          "lossless": false,
+          "mse": 12.416876929012346,
+          "psnr_db": 37.190679842748054,
+          "samples": 2073600,
+          "sse": 25747636
+        },
+        "Y": {
+          "lossless": false,
+          "mse": 299.4353715760031,
+          "psnr_db": 23.367772596741045,
+          "samples": 8294400,
+          "sse": 2483636746
+        }
+      }
+    },
+    "rate": {
+      "container_bitrate_bps": 804780.0,
+      "duration_seconds": 0.13333333333333333,
+      "packet_bytes": [
+        9996,
+        1043,
+        992,
+        1302
+      ],
+      "payload_bitrate_bps": 799980.0
+    },
+    "rate_control_qualified": false,
+    "recon_sha256": "790ba859d6c633590dc9808e7e5dfa7762f852810a70a09f14dbb4134f27129d",
+    "schema": "hw-r2.i02.fixed-q.v1",
+    "wall_ms": 42982.996470993385
+  },
+  "recon_exact": true,
+  "revision": "HW-R2",
+  "slice": 54,
+  "source": {
+    "head": "85f9607d03d4613bc47653fe3d136fab0e1f7ab7",
+    "tree": "5928a7c9665552e367686eae0e743c46717cdff8"
+  },
+  "task": "I02",
+  "tests": {
+    "build_host": 3,
+    "exact_rows_per_host": 918,
+    "invalid_inputs_per_host": 6,
+    "v100_host": 3
+  }
+}

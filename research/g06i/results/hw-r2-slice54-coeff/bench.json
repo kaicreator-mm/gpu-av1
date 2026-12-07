@@ -1,0 +1,39 @@
+{
+  "affinity": [
+    0
+  ],
+  "binary_sha256": "5573c6f6b409ee83f2a82010467957637cb860cd449c382a1fa4cae9e701762a",
+  "cases": 306,
+  "exact": true,
+  "median_ns": {
+    "candidate": 385488599.0,
+    "reference": 491980924.0
+  },
+  "python": "3.12.3 (main, Nov 25 2026, 18:13:16) [GCC 13.3.0]",
+  "ratio": 1.2762528522925265,
+  "result_sha256": "e9390a46ceb2e97475c50cc8a956d29e332ec73658051cc93e770e48f69d7769",
+  "runs": [
+    {
+      "arm": "reference",
+      "calls": 2448,
+      "wall_ns": 497648491
+    },
+    {
+      "arm": "candidate",
+      "calls": 2448,
+      "wall_ns": 384513878
+    },
+    {
+      "arm": "candidate",
+      "calls": 2448,
+      "wall_ns": 386463320
+    },
+    {
+      "arm": "reference",
+      "calls": 2448,
+      "wall_ns": 486313357
+    }
+  ],
+  "schema": "hw-r2.coeff-plan-bench.v1",
+  "scope": "synthetic bounded TX coefficient rows; single-thread same-host ABBA; no full codec claim"
+}

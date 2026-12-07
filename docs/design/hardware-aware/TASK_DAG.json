@@ -29,7 +29,7 @@
       "I02",
       "I03"
     ],
-    "instruction": "Prioritize measured host GPU dispatch/packing, coefficient syntax generation and anchor projection, then leaf/TX RD. Implement exact local syntax and packing improvements and verify actual codec ledger and controlled timings; avoid motion micro-optimization (measured below1%). Advance native libavcodec integration and representative controlled RD/time. Keep defaults unchanged."
+    "instruction": "Keep S01-S09/A01-A05/I01 scoped completion; optimize actual I02 hotspots without reopening framework. Prioritize host CUDA dispatch/packing and anchor projection (explicit ISA or parallel algorithms only where evidence supports), then native coefficient row/rate integration and RD. Qualify exact codec output, controlled representative costs and native FFmpeg libavcodec; keep defaults unchanged."
   },
   "tasks": [
     {
@@ -253,7 +253,7 @@
       "status": "in_progress",
       "inherited": "Existing bounded geometry and stream receipts retained",
       "acceptance": "Actual native 1080p/multi-GOP/rate control; standard decoders, real-video quality/RD/throughput and reproducibility.",
-      "progress": "Slice53 latest GPU integer+fractional native six-frame 3+3 stream exact Slice50 CPU GOP ledgers/whole IVF/recon and dual decoders,68.915s vs prior83.305s,9600 consumed integer/fractional,27309 plane hits/0 misses,288758 AC/78482 launches, all retired. Separate four-frame actual opt-in exclusive host stage profile exact Slice52,52.045s profiled: GPU submit10.154s/19.51%, coefficient syntax9.573s/18.39%, anchor projection8.013s/15.40%, leaf RD other5.521s/10.61%, TX tree other5.337s/10.25%, GPU compact4.429s/8.51%; motion0.232s/0.45% and consume0.028s. API spans include waits and instrumentation, not device time. 11 tests pass. Next prioritize coefficient syntax/host dispatch and anchor projection via exact optimizations, measured stage experiments, I03. No defaults changed.",
+      "progress": "Slice54 opt-in C++ bounded coefficient symbol planner, exact 918 row/context cases per host ABI plus malformed/profile/pin scope tests, actual four-frame native Q208 CUDA full motion exact Slice52 ledger/IVF/recon and dual decoders,42982.996ms vs historical48679.395ms (-11.70%, not controlled),375494 native calls/3474899 symbols,212365 AC/56912 launches, retired. Direct synthetic build-host ABBA 306 cases 2448 calls/arm median491.981->385.489ms (1.276x), all candidates faster. No explicit new SIMD instruction or default promotion; Python CDF/rows/rate remain. S/A/I01 scoped completed retained. Next dispatch packing and projection optimizations, reduce row materialization, representative controlled tests and I03.",
       "physical_acceptance": "partial"
     },
     {
@@ -269,5 +269,5 @@
       "progress": "Slice34 actual V100 ffmpeg_bridge file adapter end-to-end on same real flower input (8 frames/3 GOP): exact normalized input, IVF/recon to CPU bridge, pinned dual decoders and MP4 decoded pixels, all three GPU contexts retired; 36.027s total wall, 30 launches, 16304904B bound. Bounded video-only file adapter, not native libavcodec, formal I03 acceptance retains I02 dependency."
     }
   ],
-  "latest_receipt": "research/g06i/results/hw-r2-slice53.json"
+  "latest_receipt": "research/g06i/results/hw-r2-slice54.json"
 }
