@@ -5,8 +5,14 @@
 #include <stdexcept>
 namespace gav1 {
 namespace {void need(bool b,const char* m){if(!b)throw std::logic_error(m);}}
-CpuScoreAdapter::CpuScoreAdapter(const char* path,std::span<CpuScoreWork> w):work_(w){
-    need(path&&!w.empty(),"score adapter inputs");library_=dlopen(path,RTLD_NOW|RTLD_LOCAL);need(library_,"algorithm load");
+CpuScoreAdapter::CpuScoreAdapter(const char* path,std::span<CpuScoreWork> w){
+    work_.reserve(w.size());for(auto& x:w)work_.push_back(&x);load(path);
+}
+CpuScoreAdapter::CpuScoreAdapter(const char* path,std::span<CpuScoreWork* const> slots):work_(slots.begin(),slots.end()){
+    for(auto* x:work_)need(x,"null score slot");load(path);
+}
+void CpuScoreAdapter::load(const char* path){
+    need(path&&!work_.empty(),"score adapter inputs");library_=dlopen(path,RTLD_NOW|RTLD_LOCAL);need(library_,"algorithm load");
     inverse_=reinterpret_cast<Inverse>(dlsym(library_,"inverse_native_on_cpu"));
     if(!inverse_){dlclose(library_);throw std::runtime_error("algorithm symbol");}
 }
@@ -16,9 +22,11 @@ hetero::CpuImplementation CpuScoreAdapter::implementation(hetero::Id id){
 }
 void CpuScoreAdapter::execute(int cpu,std::span<const hetero::DataAccess> a,std::span<const std::byte> b){
     size_t index{};need(b.size()==sizeof index&&a.size()==1,"score request shape");std::memcpy(&index,b.data(),sizeof index);
-    need(index<work_.size()&&a[0].data==hetero::DataVersion{1,index+1,1}&&a[0].write&&a[0].offset==0&&
+    need(index<work_.size(),"score slot");
+    auto& g=*work_[index];auto expected=g.identity.session?g.identity:hetero::DataVersion{1,index+1,1};
+    need(a[0].data==expected&&a[0].write&&a[0].offset==0&&
          a[0].bytes==sizeof(CpuScoreWork),"score request identity");
-    auto& g=work_[index];unsigned n=g.coeff[0].tx_size,len=n*n,s=std::min(n,32u);
+    unsigned n=g.coeff[0].tx_size,len=n*n,s=std::min(n,32u);
     need(g.count>=1&&g.count<=2&&g.qindex==208&&(n==16||n==32||n==64)&&g.pixels==len,"score group");
     std::array<int,2*5123> in{};std::array<int,2*9218> out{};
     for(unsigned i=0;i<g.count;i++){

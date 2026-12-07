@@ -25,8 +25,8 @@ HostPool::Lease::Lease(std::shared_ptr<State> s,size_t i):state_(std::move(s)),i
 HostPool::Lease::~Lease(){std::lock_guard lock(state_->mutex);state_->free.push_back(index_);}
 std::span<std::byte> HostPool::Lease::bytes()const noexcept{return {state_->data+index_*state_->stride,state_->bytes};}
 std::shared_ptr<HostPool::Lease> HostPool::acquire(){
-    // Allocate lease/control block before removing capacity. Destruction
-    // must not occur while holding the pool mutex.
+    // Reserve a free slot, then allocate its lease outside the mutex.
+    // On allocation failure restore exactly once.
     std::unique_lock lock(state_->mutex);
     if(state_->free.empty())return {};
     auto i=state_->free.back();state_->free.pop_back();lock.unlock();
