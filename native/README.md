@@ -95,3 +95,41 @@ execution behind the same boundary. No Python production hot path.
 P01 scoped data/interface gate complete; P02/P03 can proceed in
 parallel. No claim of actual native encoder, dynamic scheduling,
 device memory, full coefficient syntax or product ABI stability.
+
+## Slice05: actual arithmetic and native ready graph
+
+P02 starts with `gav1_entropy_encode`: bounded native integer arithmetic
+tile writer and replay state, consuming explicit CDF/symbol arrays. It
+uses a bounded MSB-first bit vector and tail carry propagation rather
+than Python arbitrary precision. Output bytes and per-symbol state are
+published only after complete successful validation/replay. Current
+implementation is correctness-first; the byte-per-bit workspace and
+diagnostic replay are not optimized production memory/performance
+claims. Actual two-frame 640x384 reference encode consumes native tile
+payload, with 7642 exact arithmetic states and exact full IVF/recon/
+ledger. Candidate search, coefficient syntax generation and OBU/session
+assembly still use the reference; P02 remains open. Next port sparse
+coefficient symbol planning and exact contextual CDF/rate with compact
+rows, then actual key-frame CPU encoder and session, followed by inter.
+
+P03 starts with `run_ready_graph`: fixed bounded topological window,
+native worker threads, ready queue, dependency completion, exception
+propagation and caller-ordered commit after a window barrier. Independent
+tasks can execute concurrently and finish out of order. Dependencies
+mean computed, not committed; tasks depending on committed codec state
+must be in a subsequent window until an explicit commit dependency
+runtime is built. No persistent workers, dynamic streaming submission,
+GPU events, cancellation/poison integration or full bounded byte
+accounting yet. Compute failure joins all workers before returning
+and prevents any commit; a commit failure may have already committed
+earlier tasks and must poison caller state. The callbacks must not
+wait for unadmitted work. Actual 24 fixed inverse/SSE candidates on
+pinned native source/reference across four SBs and three planes
+consume the existing per-CPU inverse entrypoint using private buffers
+and worker affinity; results go through CandidateArena and are committed
+in original order, exact against independent Python reference consumer.
+Two workers on two SMT logical CPUs of one physical core; peak two
+in flight and observed completion 1,0,...; not physical multi-core
+scaling or codec throughput evidence. P03 remains open; next bounded
+persistent executor, explicit computed-vs-committed dependencies and
+event/poison/retirement integration. No CUDA context in this experiment.

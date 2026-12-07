@@ -80,11 +80,11 @@
       "B01"
     ],
     "parallel_host": [
-      "P02 native exact vertical codec slice and real session",
-      "P03 bounded native ready queue and worker/event ownership",
-      "B01 profiler adapter and baseline diagnosis"
+      "P02 native sparse coefficient/contextual rate and CPU key-frame vertical codec",
+      "P03 persistent bounded execution, computed/committed dependencies and event/poison retirement",
+      "B01 host diagnostic/isolated profiler preparation"
     ],
-    "instruction": "P01 scoped data/interface gate complete. Implement P02 native CPU vertical codec slice with actual packets and exact reference, in parallel P03 native bounded ready graph, independent in-flight tasks and ordered commit; no fake session exports. B01 investigate failed six-frame baseline and collect calibrated hardware timeline/remaining workloads when GPU idle and host conditions measured; freeze thresholds before candidate timing. Reuse existing algorithms and record methodology."
+    "instruction": "Continue P02/P03 actual implementation and exact consumer differentials, do not claim full encoder or runtime from partial components. B01 recover controlled workloads/physical trace when GPU idle and host conditions qualify; freeze thresholds before candidate timing. Reuse existing per-CPU native operations, record methodology."
   },
   "tasks": [
     {
@@ -97,7 +97,7 @@
       "status": "in_progress",
       "host_acceptance": "partial",
       "physical_acceptance": "partial",
-      "progress": "Slice01 three native4 pinned physical reference repeats exact, median43144.405ms, range/median0.7008%; actual H2D/D2H/launch counts unchanged, dual decoders. Protocol partial, full-search/six-frame/second real content and actual activity trace pending; numeric thresholds not frozen. V100 occupied after repeats; nsys/ncu not found. Slice02 implemented correlated activity interval accounting,4 fixture tests; physical producer still pending; V100 occupied, no new GPU context. Slice03 V100 SSH banner timeout, availability unknown, no GPU operation; physical producer/remaining baselines/thresholds pending. Slice04 V100 idle/reachable; native6 full-GPU-motion baseline attempt completed first GOP then original115s deadline failed (unpublished), remaining repeats stopped. GPU idle afterward, observed host load14.16/16 logical CPU; cause not proven. Nsight apt candidate discovered only. Physical trace/other baselines/threshold freeze pending."
+      "progress": "Slice01 three native4 pinned physical reference repeats exact, median43144.405ms, range/median0.7008%; actual H2D/D2H/launch counts unchanged, dual decoders. Protocol partial, full-search/six-frame/second real content and actual activity trace pending; numeric thresholds not frozen. V100 occupied after repeats; nsys/ncu not found. Slice02 implemented correlated activity interval accounting,4 fixture tests; physical producer still pending; V100 occupied, no new GPU context. Slice03 V100 SSH banner timeout, availability unknown, no GPU operation; physical producer/remaining baselines/thresholds pending. Slice04 V100 idle/reachable; native6 full-GPU-motion baseline attempt completed first GOP then original115s deadline failed (unpublished), remaining repeats stopped. GPU idle afterward, observed host load14.16/16 logical CPU; cause not proven. Nsight apt candidate discovered only. Physical trace/other baselines/threshold freeze pending. Slice05 V100 initially/finally idle, host end load14.27/13.51/11.46 and26 runnable; prioritized native host implementation rather than uncontrolled retry. No new physical baseline/trace, thresholds pending."
     },
     {
       "id": "B02",
@@ -134,9 +134,10 @@
       "environment": "host_then_idle_v100",
       "implementation": "Incremental native closed-GOP vertical slice then native key/inter partition/TX candidate, contextual rate/RD, syntax/entropy and reference commit; reuse native coefficient planner and algorithms; separate compact candidate cost from winning syntax materialization while preserving probability/context/arithmetic/tie order. Keep full diagnostic replay and canonical selected ledger.",
       "acceptance": "CPU-only native encoder runs pinned real input; exact equivalent strategy decisions, full reference ledger or canonical independently replayable equivalence plus IVF/recon and fresh pinned dual decoders; no Python hotpath; preserve current feature envelope explicitly.",
-      "status": "pending",
-      "host_acceptance": "pending",
-      "physical_acceptance": "pending"
+      "status": "in_progress",
+      "host_acceptance": "partial",
+      "physical_acceptance": "pending",
+      "progress": "Slice05 native bounded arithmetic tile payload and per-symbol state consumed by actual two-frame reference,7642 symbol states exact, whole ledger/IVF/recon exact. CDF/coeff syntax/RD/OBU/session still reference. Next native compact coefficient planning/contextual rate, actual CPU key-frame vertical slice."
     },
     {
       "id": "P03",
@@ -147,9 +148,10 @@
       "environment": "host",
       "implementation": "Reuse S01-S09 capability/variant/lifetime/ordered commit semantics. Implement readiness queue, task graph execution, multiple in-flight independent tasks, completion events, cancellation, poison and retirement; explicit dependency on immutable input/epoch, deterministic commit independent of completion order. CPU emulation is not physical proof.",
       "acceptance": "Runnable C++ runtime executing existing operations with multiple independent tasks, reordered completion parity, bounded backpressure, failure and lifetime tests; no global sync per ready task.",
-      "status": "pending",
-      "host_acceptance": "pending",
-      "physical_acceptance": "not_required"
+      "status": "in_progress",
+      "host_acceptance": "partial",
+      "physical_acceptance": "not_required",
+      "progress": "Slice05 native bounded fixed-window ready graph, worker threads, computed dependencies, error join and caller ordered commit. Actual 24 native inverse/SSE tasks across4 SBs/3 planes on1/2 workers, peak2 in flight and completion1,0,... exact independent consumer, all candidate slots retired. One physical core/2 SMT, no scaling claim. Persistent streaming, explicit commit dependencies and event/poison integration pending."
     },
     {
       "id": "P04",
@@ -307,5 +309,5 @@
       "physical_acceptance": "pending"
     }
   ],
-  "latest_receipt": "research/hw_r3/results/hw-r3-slice04.json"
+  "latest_receipt": "research/hw_r3/results/hw-r3-slice05.json"
 }

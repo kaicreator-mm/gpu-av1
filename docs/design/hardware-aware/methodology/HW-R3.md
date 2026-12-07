@@ -84,3 +84,32 @@ isolated tooling with actual clock/consumer calibration. Reference
 hashes should come directly from pinned receipts, not manually copied
 strings: a missing digest substring caused an initial assertion;
 corrected test then repeated exact full differential.
+
+## M08 — Native migration must change the actual consumed result
+Evidence: Slice05 P02. Use typed C ABI and native arithmetic output,
+run the independent reference on copied rows, compare every symbol's
+range, renorm, loaded bits and replay value, then return the actual
+native bytes/state to the real encoder. Require complete IVF/recon/
+ledger parity, not only unit-level arithmetic or a wrapper that
+returns reference output. Retain bounded failure-atomic output.
+Distinguish exact migrated component from still-Python syntax,
+decision, assembly and session. Optimize workspace and hot-path
+diagnostics only after correctness and measurement.
+
+## M09 — Qualify concurrency with actual work and explicit execution affinity
+Evidence: Slice05 P03. Use fixed admitted data dependencies, real
+native worker threads and existing codec numerical operations;
+compare serial vs concurrent result bytes and an independent consumer,
+then commit and release by deterministic identity. Distinguish
+computation completion from contextual commit; the current window
+barrier is an intermediate contract, not final streaming runtime.
+Check actual allowed logical CPUs, physical core topology and legacy
+algorithm affinity constraints before claiming parallel scaling.
+The original four-worker test rejected a two-CPU host; the older
+OpenMP inverse entrypoint required CPU0 and rejected an unpinned worker.
+Reuse the already qualified per-CPU inverse entrypoint with private
+buffers and explicit worker affinity, rather than weakening checks.
+Record true observed in-flight/completion order, not fabricated
+hardware activity or a speedup from a single tiny sample. Failure
+must join accepted workers before any dependent commit/release;
+commit failure requires poison handling, not rollback assumptions.

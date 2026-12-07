@@ -82,3 +82,18 @@ only, not a verified compatible profiler. Plan a pinned isolated
 package/profiler deployment and trace adapter calibration; no system
 installation or GPU instrumentation on other workloads. B01 still
 open; other baselines and numerical thresholds not frozen.
+
+## Slice05 environment and native implementation priority
+
+Initial probe V100 0 MiB/0%, no compute apps, host load averages
+3.20/10.31/9.44. End probe V100 0 MiB/0%, no compute apps, host load
+14.27/13.51/11.46, 26 runnable tasks reported. Given Slice04 native6
+deadline failure and unqualified host conditions, this slice prioritized
+P02/P03 host implementation rather than starting another uncontrolled
+baseline. No GPU encoding, new physical activity trace or qualified
+GPU result. Do not attribute the previous failure to load without
+per-core measurements. Jump-host execution environment has two logical
+CPUs on one physical core. Four-worker admission rejected before
+running; two-worker runtime differential validates concurrency only,
+not multicore scaling. Nsight installation/clock calibration and
+remaining B01 workload baselines/thresholds still pending.

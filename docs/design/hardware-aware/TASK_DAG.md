@@ -13,8 +13,8 @@ High-performance heterogeneous parallel pipeline: maximize useful CPU multicore/
 | B01 冻结性能基线与验收合同 | — | host_then_idle_v100 | in_progress |
 | B02 AV1 依赖图与数据流分析 | — | host | completed |
 | P01 原生数据契约与编码器 API | B02 | host | completed |
-| P02 原生编码核心与精确决策迁移 | P01 | host_then_idle_v100 | pending |
-| P03 原生有界 DAG 运行时与异步任务契约 | P01 | host | pending |
+| P02 原生编码核心与精确决策迁移 | P01 | host_then_idle_v100 | in_progress |
+| P03 原生有界 DAG 运行时与异步任务契约 | P01 | host | in_progress |
 | P04 数据驻留、所有权与传输调度 | P01, P03 | host_then_idle_v100 | pending |
 | P05 跨块大批量数值准备与 GPU 计算 | P02, P03, P04 | host_then_idle_v100 | pending |
 | P06 CPU 多核与 SIMD 并行执行 | P02, P03 | host_then_idle_v100 | pending |
@@ -166,3 +166,7 @@ B02 scoped host pass: online root-NONE/coarse TX32 GLOBALMV from current source/
 ## HW-R3 slice 04 — native task/data ownership, committed context and packet ABI
 
 P01 scoped data/interface gate pass: native C++ core and C data ABI, typed IDs, bounded candidate ownership, frame/reference retirement, ContextGrid and config/packet boundary. Real two-frame CPU reference 120 commits/1680 reads/480 cells exact whole ledger/IVF/recon,4 actual archived packets exact,510 coeff/9 rejection/2 real layouts, Release2/UBSan2+13 prior tests pass. Native session planned only; actual encoder/runtime P02/P03. B01 native6 physical repeat timed out original115s after first GOP, unpublished, stopped further repeats; post GPU idle, observed host load but cause unknown. Nsight package candidate discovery only. Receipt `research/hw_r3/results/hw-r3-slice04.json`; methods M06/M07. Next P02/P03 and B01 in parallel.
+
+## HW-R3 slice 05 — native arithmetic and real bounded ready execution
+
+P02 partial actual C++ entropy payload/state consumed by reference two-frame encoder:7642 exact symbols, full ledger/IVF/recon. P03 partial native fixed-window multithreaded ready graph and real 24 fixed inverse/SSE tasks across4 SBs/3 planes,1/2 workers on one physical core, peak2 and completion1,0,..., ordered arena commit and exact independent consumer. No scaling/codec/GPU performance claim. Release3/UBSan3+13 prior tests pass. Initial affinity rejects resolved via actual topology and per-CPU native entrypoint. B01 no new physical run, GPU idle but end host load high; thresholds pending. Receipt `research/hw_r3/results/hw-r3-slice05.json`; methods M08/M09. Next P02 native coefficient/contextual rate and key frame, P03 persistent bounded runtime and commit/event/poison.
