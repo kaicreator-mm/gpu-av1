@@ -22,3 +22,31 @@ confirmed, not current achievement; freeze practical targets and
 latency/quality/resource envelope prospectively before qualification.
 Architecture design and task plan are candidate evidence, not frozen
 Product authority. Owner must approve exact scope and resource contract.
+
+## Pre-activation authority and calibration
+
+Before activation, Product authority must approve exact semantic scope,
+quality, latency/success criteria, safe CPU/host/pinned/device+scratch
+resource ceilings, headroom/no active swap and shared hardware admission
+policy, including any provisional calibration limits. Current R4 limits
+remain binding for current R4 work; higher R5 limits are not authorized
+by this document. If product viability or numerical gate is unknown,
+use separately authorized bounded Product Research/calibration and an
+Owner decision before Product Freeze, or later governed Product amendment.
+Do not derive success thresholds from qualifying results. No freeze is
+implied by a review or calibration receipt.
+
+Resource discovery is a snapshot, not reservation. Acquire a cooperative
+exclusive project GPU lease and verify actual idle/no compute apps under
+lease before creating any context; recheck available memory and admitted
+ceilings including scratch, host/pinned allocations and CPU owner/workers.
+If shared admission cannot be established, use CPU-only legal plan or
+host work; never preempt. Lease persists through confirmed teardown,
+uncertain DMA targets remain accounted/quarantined and fail closed.
+Bounded calibration must be separately authorized with inputs, maximum
+resources and run budget; no hidden elevation. Separate calibration
+inputs/receipts from evaluation. R00 is only the exact available legacy
+scoped comparator. Before Q01 evaluation pin current same-strategy,
+same-workload full native CPU-only and serialized/mixed comparators from
+C01/X01 (X01H CPU runtime comparator as applicable); unknown comparator
+blocks evaluation, not independent host development.

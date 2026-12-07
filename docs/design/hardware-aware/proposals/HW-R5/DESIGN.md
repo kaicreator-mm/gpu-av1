@@ -89,15 +89,14 @@ host memory by evidence; use staged bounded search not Cartesian sweep.
 A resource is saturated only by evidence or an explained true dependency;
 unknown is not fully utilized. Report near-best tested feasible policy
 and residual bottlenecks, not mathematical global optimum.
-The proposed R4 1fps/80% initial milestones remain unconfirmed; B01
-calibrates prospective numeric gates and owner confirms before promotion.
+The proposed R4 1fps/80% initial milestones remain unconfirmed. Product authority resolves binding success criteria before Product Freeze; authorized calibration is distinct from evaluation, not authority to set retrospective thresholds. B01 implements the frozen protocol and Q01 binds current full comparators.
 No performance closure from fixture replay, resource allocation or queue
 depth. Q02 checks actual integrated FFmpeg and representative throughput,
 not just native numeric path.
 
 ## Reuse and branch reconciliation
 
-Main observed 219fe22ee2c4b2dc2c143888d8206c27e7c49f0e (R4 Slice03).
+Active implementation branch research/g06h-motion-inter-ac observed 219fe22ee2c4b2dc2c143888d8206c27e7c49f0e (R4 Slice03).
 PR29 B01 877b9a046dd088695f5959b0e1c03ae1ac39835b.
 Stack PR30 S01/D01 e4a5146571d14fc79b4fe695741d7bf101f513ef,
 PR31 E02 2641e5ed1edae7c17264691868a42a7359d4c31f,
@@ -122,9 +121,8 @@ full physical scaling and cross-frame residency belong to Q01/X02.
 Do not require every GPU operation to exist before mixed integration:
 preplanned exact CPU variants may handle unsupported operations;
 execution fault never silently falls back. S02 can build on neutral
-contracts and actual numeric descriptors; actual full graph validation
-is X01. Measure costs as evidence; unknown costs use bounded conservative
-legal plans, never pretend precise. B01 actual baseline depends on R00,
+contracts and actual numeric descriptors; actual CPU full graph validation is X01H; mixed validation is X01. Measure costs as evidence; unknown costs use bounded conservative
+legal plans, never pretend precise. B01 actual scoped baseline depends on R00,
 protocol preparation can proceed in parallel. A01 remeasurement is
 internal to A01, not a reverse live dependency edge. Q01 finite search
 budget, repeat/uncertainty and plateau rule frozen before qualification.
@@ -137,3 +135,53 @@ project base has no .dev-standard/VERSION; ADS repository main observed
 reference, not automatically adopted or proof of released status.
 Resolve project pin during ADS Intake; preserve historical R4 and avoid
 materializing any implementation Tasks before the applicable freezes.
+
+## Bounded progress and version lifetime
+
+Neutral contracts distinguish producer completion, immutable version
+publication, semantic commit-domain ordering, future-consumer expansion
+seal (or explicit retained owner lease), actual reader/DMA completion,
+and physical retirement. Zero current readers alone is not sufficient:
+an unexpanded conditional successor may still legally consume the
+version. Retire only after all future uses sealed or transferred into
+explicit retained ownership, all declared readers/events completed, and
+required publication/commit obligations discharged. Replan may not
+invalidate a live version, reservation or pending release obligation.
+
+Every admission atomically reserves all required resource credits and
+dependency records, or rolls back without partial publication. Each
+retained-result producer must reserve or otherwise prove a bounded
+release-progress path for required dependent select/gather/copy/commit
+operations before admission. Dedicated progress credits include task
+slots, host/pinned/device/scratch bytes and execution capacity; no
+ordinary producer may exhaust them. Reject an infeasible plan before
+submission, not wait indefinitely. A ready release successor cannot be
+blocked by admission credits held by its own predecessor; service ready
+release work independently of unrelated ordered retirement. Codec commit
+still obeys its true domain order. On cancellation/failure quiesce or
+quarantine unresolved accesses, retain accounted allocations until proof,
+poison incomplete product; no silent CPU fallback. Tests must use actual
+retained score slots and dependent selection at constrained capacity:
+S01 host contract, R02 actual provider, X01 actual mixed slice, X02
+multi-frame/reference/filter seals, S03/Q01 replanning with live credits.
+No claim current PR32 fixture deadlocks.
+
+## R2 independent-review corrections
+
+Host acceptance is independent: S01/R01 host only; C02 serial semantic
+adapter witness; X01H actual CPU planner/runtime/Session and exact
+4/6-frame encoding before mixed X01. S03 host feedback after X01H,
+mixed adaptation validated Q01. R02 physical only gates mixed work.
+Resource admission remains authority-controlled, not a throughput
+calibration result. See Product L1 for pre-freeze distinction; B01 uses
+scoped legacy baseline, Q01 requires final full comparator pins.
+X02 must measure real tradeoffs, not force byte reduction at cost of FPS;
+Q02 rechecks final FFmpeg ranking/holdout with bounded affected retest.
+Independent review identified U1 real mixed semantic frontier, U2
+retained-slot/cross-frame publication, U3 real throughput/overlap/cost.
+During ADS L2, material viability questions U1/U2 use targeted actual
+two-frame mixed/selection/reference witness after Product Freeze, or
+explicit lawful owning-authority conditional disposition if truly safe.
+Physical UNKNOWN stays UNKNOWN if device unavailable. U3 product
+viability/targets routed before Product Freeze as needed; tuning
+unknowns B01/Q01. No toy proof, no repeated prior arithmetic reviews.

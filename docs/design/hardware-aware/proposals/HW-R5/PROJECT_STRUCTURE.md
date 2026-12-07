@@ -69,3 +69,36 @@ Arrows mean dependent -> dependency:
 
 This structure is a proposal, not a completed refactor. No empty module
 scaffolding or generalized API implementation just to match the tree.
+
+## Single-writer and handoff contract
+
+S01 owns the versioned neutral graph/provider submission/event/completion/
+lease/credit interfaces under contracts/ and the shared native/CMakeLists.txt
+composition during dependency split. Its frozen interface is input to
+R01/R02/S02/C02. C01 owns codec controller/bitstream/data/legacy Session
+implementation and ABI; C02 owns new codec graph adapters and semantic
+registration (not implementation-specific math or common contract).
+R01 owns runtime/ and CPU backend, CPU algorithm adapter only; R02 owns
+CUDA backend and codec CUDA adapter/kernel files only. S02 owns scheduler
+planning files. I01 owns FFmpeg integration adapter only. S03 owns
+scheduler feedback/replan files, reads neutral telemetry. X02 owns codec
+residency/reference adapters and their tests, not scheduler/runtime
+shared lifetime rules. X01H then X01 own integration composition and
+controller hook integration via accepted handoffs; C01 and C02 finish
+their relevant writes first. S03/X02 may run in parallel only on disjoint
+write sets. A shared runtime contract/retirement modification is a
+serialized runtime-owner handoff with consumer revalidation, not an
+implicit second writer or cross-branch patch. All edits to shared build
+root are serialized by integration owner (S01 initially, transfer to
+X01H/X01 after S01; later changes coordinated against current exact SHA).
+Prefer module-local CMake target definitions and read-only shared contracts.
+
+Before any implementation dispatch, materialize actual path allow/deny
+sets and ownership of existing source locations (including legacy
+continuous/residency/score/cuda/controller and CMake files) in Task
+Packs and verify no overlapping active writer. These planned directory
+boundaries are not existing anchors or permission to edit all paths.
+Where migration still shares a legacy file, assign single writing
+Task and serialize exact handoff, or leave file in place until consumer
+ready. Independent tasks may continue on their disjoint source sets.
+No implementation claim or actual freeze in this candidate.
