@@ -8,3 +8,13 @@ target_compile_features(hetero_runtime_primitives PUBLIC cxx_std_20)
 target_compile_options(hetero_runtime_primitives PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(hetero_runtime_primitives PUBLIC Threads::Threads)
 set_target_properties(hetero_runtime_primitives PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
+# R01 neutral CPU backend and owner execution, independent of codec math.
+add_subdirectory(../backends/cpu ${CMAKE_CURRENT_BINARY_DIR}/cpu)
+add_library(hetero_cpu_runtime STATIC src/cpu_runtime.cpp)
+target_include_directories(hetero_cpu_runtime PUBLIC include)
+target_compile_features(hetero_cpu_runtime PUBLIC cxx_std_20)
+target_link_libraries(hetero_cpu_runtime PUBLIC hetero_cpu_provider hetero_contracts)
+target_compile_options(hetero_cpu_runtime PRIVATE -Wall -Wextra -Wpedantic)
+set_target_properties(hetero_cpu_runtime PROPERTIES POSITION_INDEPENDENT_CODE ON)
+add_subdirectory(../codec-av1/algorithms/cpu ${CMAKE_CURRENT_BINARY_DIR}/av1_cpu)

@@ -1,0 +1,6 @@
+add_library(hetero_cpu_provider STATIC src/cpu_provider.cpp)
+target_include_directories(hetero_cpu_provider PUBLIC include)
+target_compile_features(hetero_cpu_provider PUBLIC cxx_std_20)
+target_link_libraries(hetero_cpu_provider PUBLIC hetero_contracts Threads::Threads)
+target_compile_options(hetero_cpu_provider PRIVATE -Wall -Wextra -Wpedantic)
+set_target_properties(hetero_cpu_provider PROPERTIES POSITION_INDEPENDENT_CODE ON)
