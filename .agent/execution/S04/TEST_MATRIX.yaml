@@ -1,0 +1,7 @@
+tests:
+  - actual generated CPU graph and independent integer oracle
+  - independent commit while unrelated task blocked
+  - fanout and same-domain ordered commit
+  - credits and bounded resident allocation, no premature reuse
+  - actual worker failure and quiescence
+  - later multi-epoch and retained release credits, score adapter and measured counters
