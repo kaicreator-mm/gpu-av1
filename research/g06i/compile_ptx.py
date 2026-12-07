@@ -21,7 +21,7 @@ def main():
         subprocess.run([a.compiler,"-x","cuda","--cuda-device-only","--cuda-gpu-arch=sm_70","-nocudainc","-nocudalib","-std=c++17","-O2","-Werror","-include",str(d/"prefix.h"),"-S",str(d/"all.cu"),"-o",str(out)],check=True,timeout=35)
         ptx=out.read_bytes()
         entries=re.findall(rb"(?m)^\.visible \.entry (\w+)\(",ptx)
-        expected={b"inverse_blocks",b"score",b"reduce",b"coarse32",b"coarse_reduce32",b"fine32",b"predict_fractional",b"propose",b"reconstruct",b"adaptive_score",b"adaptive_frontier",b"adaptive_resident",b"adaptive_score_small",b"adaptive_frontier_small",b"adaptive_resident_small",b"score_warp",b"coarse32_warp",b"reduce_warp",b"coarse_reduce32_warp",b"fine32_warp",b"predict_fractional_small",b"filter_deblock",b"filter_cdef",b"filter_wiener_h",b"filter_wiener_tile",b"filter_sgr_tile",b"filter_copy_chroma"}
+        expected={b"inverse_blocks",b"score",b"reduce",b"coarse32",b"coarse_reduce32",b"fine32",b"predict_fractional",b"propose",b"reconstruct",b"adaptive_score",b"adaptive_frontier",b"adaptive_resident",b"adaptive_resident_pair",b"adaptive_select_recon",b"adaptive_score_small",b"adaptive_frontier_small",b"adaptive_resident_small",b"score_warp",b"coarse32_warp",b"reduce_warp",b"coarse_reduce32_warp",b"fine32_warp",b"predict_fractional_small",b"filter_deblock",b"filter_cdef",b"filter_wiener_h",b"filter_wiener_tile",b"filter_sgr_tile",b"filter_copy_chroma"}
         if set(entries)!=expected:raise RuntimeError("CUDA entry mismatch "+repr(entries))
         if a.output:a.output.write_bytes(ptx)
         print("SM70 OFFLINE PTX",len(ptx),"bytes",hashlib.sha256(ptx).hexdigest())
