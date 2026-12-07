@@ -1,0 +1,255 @@
+{
+  "artifacts": {
+    "docs/design/hardware-aware/TASK_DAG.json": "fe270334d0b15a5f67593cd7f83d671255ec3deb727f6a639288d5c45995b910",
+    "docs/design/hardware-aware/TASK_DAG.md": "bcce2e7a7aa365cd92a413a96f46e71c141b73a078c28b57967d21366561ecce",
+    "docs/design/hardware-aware/methodology/HW-R4.md": "c00a34b9947ec9ca1a64165520a9fd6c23802a7051db069925864c65f6d3a5cf",
+    "native/CMakeLists.txt": "cea2dddf8e736a8f15a2c22d7c59c44fce568860eb54491333113c8074851976",
+    "native/README.md": "77b97a4edf52583cbd54690cadd4828e75efa62870fc2d78e5c21a40d574328a",
+    "native/include/gav1/key_encoder.hpp": "f76fcc10f0a8aee932433e5b0662165e2b1d01e70d8a7c2be8b3f585c11bc8bc",
+    "native/include/gav1/key_profile.h": "cdf7b3970c0c097526bd3ca7247a94cdd349bca3967dcf04351a4fc9f4605c20",
+    "native/src/inter_controller.inc": "3dfcc90059fc7734333b78d48718d06c3835091578ff4e3b86743609609313e0",
+    "native/src/key_assets.inc": "39e452e56012ac853b8a50fa485bae69bd98c45b2a9ecf2a1a3020cda99109cb",
+    "native/src/key_encoder.cpp": "2adc35507f60999f91633ae86f73d76f39b85aadceb9f712f05faed59c61259d",
+    "native/src/key_profile.cpp": "7352f9707c35e6cdef2d6042e15c84697bfc3b36af48480662b6acb44c8f15d7",
+    "native/src/key_profiles.inc": "fd8a5f89be1bf33b79d76f91452dcd3bb183e0ab55a343e196fdf08ce579faed",
+    "native/tests/inter_real.cpp": "95c965d7fc8a7e7a017e443a2d6be8e1d09818237ae024fedfd5ba0072ff2dac",
+    "research/hw_r4/export_key_assets.py": "6feab0524142cb0621d29173c758d6121884f997daee4f89ca7e40d6f2ff35e4",
+    "research/hw_r4/export_key_profiles.py": "5cc601916c78f3bef50f4217b6a6595bb15efe130d25898e151196771d80e750",
+    "research/hw_r4/results/inter03-hd/SHA256SUMS": "97b1bb041755527b40292b003653e56d4d87390212465adc8d4d0a22889dbe42",
+    "research/hw_r4/results/inter03-hd/ledger.bin.gz": "6056c88d84be3b5d86d27d0dc4136ac9b6ceaeb36a68c690b893a8b1b5c9d9a0",
+    "research/hw_r4/results/inter03-hd/output.ivf": "9d699aaad3e06f8ce3dc766f95660468d50975d29de00113dfeac62a3abcbdc9",
+    "research/hw_r4/results/inter03-hd/proposals.bin.gz": "41ebc22876b2e0c0d25670677646f10328c73d72e179a1c874d9b2bf3df5a6d5",
+    "research/hw_r4/results/inter03-hd/report.json": "124b9b816915ae5762937510514c0abdc69f78079f0694f1093dc85f9c039d00",
+    "research/hw_r4/results/inter03-small/SHA256SUMS": "2c9de1e1002db15eef9f434a3e1047d2ac8c9904957b5884d7997620279a88b4",
+    "research/hw_r4/results/inter03-small/ledger.bin.gz": "2320aa9edc0f7dac055aa79ae3bad730f6f7426bf5a68aee6c80003367eb0993",
+    "research/hw_r4/results/inter03-small/output.ivf": "5cf054a486dad6e4ed4ff273f3374c641ccab4b6a2b19bfd657146347c859d52",
+    "research/hw_r4/results/inter03-small/proposals.bin.gz": "527068e3cf8d7828d6ebd9aff79fe59717271661e495436dd8a4f074d04c5733",
+    "research/hw_r4/results/inter03-small/report.json": "349aadef71dbce7b8b07f642549a150cad7709c03c41235f7b14b1789f226ec3",
+    "research/hw_r4/verify_inter_real.py": "ec2bd313dc47bf40e0e2f9f76e5eab0bc5b945439f856e91a2c816df63b536f4"
+  },
+  "base": "39c39df9f9d2008f65a27d58fb90003f63ca53de",
+  "base_tree": "2c3ed13a46645fea30827b5b4f85fda6711a913c",
+  "build_sha256": {
+    "inter_real": "5553705820bf305e71ee320d4f4ea7ff205aabd09307d2c1eeda2e4f62f957a3",
+    "key_real": "3c899d087873c04d016d9e00fff2fb3b28ebdceec8a1f52b785a64dd72e35386",
+    "libgav1_data": "395554ff0463e5657ddd72339775a90b402e8ff0ffcbb07f7046620c464200d6",
+    "libgav1_encoder": "0d3df8d074af6a9cc6c73551ce08e62fd711cddcbb4fba916ff6784f6a3fbf19"
+  },
+  "gpu": {
+    "initial_probe": "0MiB/0%",
+    "new_runs": 0,
+    "reason": "native host integration; no repeat of old Python GPU path, native provider pending"
+  },
+  "jobs": {
+    "controller": "job_01M9812JY8001KY4M5HZQXS45Q",
+    "hd_reference": "job_01M9816KHP00VNGY1JCV8DQ7GQ",
+    "initial": "job_01M980QW7700ZCZGEWQSPEDNY7",
+    "profile_numeric": "job_01M980Y0PZ00TRVABA1KB68FKE",
+    "regression": "job_01M9818CFT00SEKAEXZWPVS7J5",
+    "small_reference": "job_01M9815AFT001K7SXKQKQDRJ6E"
+  },
+  "limits": [
+    "Restricted fixed GLOBALMV coarse-error TX16 intermediate, no full strategy1 motion search or NEWMV syntax, persistent multi-frame C ABI Session, or representative multi-GOP product acceptance. Existing key Session stays scoped.",
+    "Actual continuous codec preparation/owner commit, one worker and owner on same logical CPU; no physical multicore/GPU/DMA, multi-provider completion or global placement, conditional refinements synchronous. Single observations show scheduling slower than native serial; no paired speed claim.",
+    "Real source/reference host frame allocations with registry leases and logical payload/accounting; registry external allocation and transfer, frame copies/crop/recon copies and map/temporary allocation remain. 2MiB declared budget not total process memory. All slots/leases retired; no transfer savings.",
+    "No new GPU run, B01 unchanged. UBSan instruments new controller, not qualified old algorithm .so. N03/S01/D01 remain partial."
+  ],
+  "reports": {
+    "hd": {
+      "algorithm_sha256": "3894789a975f48ff914d85ab224814a969fe97ee08d03e0e45373d7c7605cafe",
+      "canonical_bytes": 447024,
+      "canonical_sha256": "f0df7a3d0c479a1415a75e3dadcf0717271415ef6f4735eaef1a0f4efa7f09ba",
+      "decoders": [
+        {
+          "name": "aomdec",
+          "recon_sha256": "e1f30c94534131b7b2666894527cc00a243af6a68a1e28179328a57be273c068",
+          "sha256": "5244d38ac0611801c27ed972fffecfeb5fe1fde48636cc5df5035a10258c5e01"
+        },
+        {
+          "name": "dav1d",
+          "recon_sha256": "e1f30c94534131b7b2666894527cc00a243af6a68a1e28179328a57be273c068",
+          "sha256": "f71f507db513c1e84ef78a287b6e6b08152cd03961a37e405b95ebe5eec08ce3"
+        }
+      ],
+      "dual_decoder_exact": true,
+      "exact": true,
+      "exe_sha256": "5553705820bf305e71ee320d4f4ea7ff205aabd09307d2c1eeda2e4f62f957a3",
+      "frames": 2,
+      "geometry": [
+        1920,
+        1080
+      ],
+      "ivf_sha256": "9d699aaad3e06f8ce3dc766f95660468d50975d29de00113dfeac62a3abcbdc9",
+      "native": {
+        "ac": 34022,
+        "candidates": 68982,
+        "conditional": 6848,
+        "peak_payload": 121376,
+        "prepared": 17010,
+        "registered_bytes": 6266880,
+        "reused": 96,
+        "runtime_bytes": 2097152,
+        "runtime_jobs": 510,
+        "runtime_peak": 4,
+        "sb": 510,
+        "wall_ns": 3764445764
+      },
+      "proposal_bytes": 3587064,
+      "proposal_sha256": "2f3b3351989334861ce5d411d20ec17221e2363bb0ccdf1b3b0d3ead1f4c2399",
+      "recon_sha256": "e1f30c94534131b7b2666894527cc00a243af6a68a1e28179328a57be273c068",
+      "reference_ac_p": 34022,
+      "reference_calls": {
+        "dc": 33188,
+        "native_ac": 44044,
+        "native_batches": 24507,
+        "projections": 33188
+      },
+      "reference_wall_ns": 64743544246,
+      "schema": "hw-r4.n03.fixed-global-ip.v1",
+      "scope": "actual native I/P fixed GLOBALMV, coarse-error TX16 with numeric reuse. Continuous 4 in-flight SBs on one admitted CPU, real frame read leases, no motion-search parity or physical overlap/throughput acceptance",
+      "serial": {
+        "ac": 34022,
+        "candidates": 68982,
+        "conditional": 6848,
+        "peak_payload": 121376,
+        "prepared": 17010,
+        "registered_bytes": 0,
+        "reused": 96,
+        "runtime_bytes": 0,
+        "runtime_jobs": 0,
+        "runtime_peak": 0,
+        "sb": 510,
+        "wall_ns": 2971753885
+      },
+      "source_sha256": "e7a56ee4b79440705c547783696e3f9e249de844672e0548d34f2550fd1e9eef",
+      "syntax_symbols": 6060,
+      "tile_sha256": "01255b1e51feb1405938326ba14ac4d45cfab1e41cf862c9a8bdaffe3d2a22b5",
+      "tx_numeric_reuse": {
+        "ac_avoided": 70,
+        "ac_computed": 28685,
+        "hits": 96,
+        "misses": 16568,
+        "peak_entries": 20,
+        "portfolios": 2430,
+        "requests": 16664
+      },
+      "tx_prune": {
+        "evaluated_shapes": 2882,
+        "full_shapes": 4980,
+        "portfolios": 2430,
+        "refined64": 452,
+        "root64": 510
+      },
+      "ubsan_actual_exact": true
+    },
+    "small": {
+      "algorithm_sha256": "3894789a975f48ff914d85ab224814a969fe97ee08d03e0e45373d7c7605cafe",
+      "canonical_bytes": 54751,
+      "canonical_sha256": "0b5742cb0ab9d9e84a8594351945f84ab616e17b8b2d0522b78fa2f51dea1735",
+      "decoders": [
+        {
+          "name": "aomdec",
+          "recon_sha256": "78a9a1e8f381097386e7a7b4e6269c23d5d9458dc4f057a309dd1c2088fe8c05",
+          "sha256": "5244d38ac0611801c27ed972fffecfeb5fe1fde48636cc5df5035a10258c5e01"
+        },
+        {
+          "name": "dav1d",
+          "recon_sha256": "78a9a1e8f381097386e7a7b4e6269c23d5d9458dc4f057a309dd1c2088fe8c05",
+          "sha256": "f71f507db513c1e84ef78a287b6e6b08152cd03961a37e405b95ebe5eec08ce3"
+        }
+      ],
+      "dual_decoder_exact": true,
+      "exact": true,
+      "exe_sha256": "5553705820bf305e71ee320d4f4ea7ff205aabd09307d2c1eeda2e4f62f957a3",
+      "frames": 2,
+      "geometry": [
+        640,
+        384
+      ],
+      "ivf_sha256": "5cf054a486dad6e4ed4ff273f3374c641ccab4b6a2b19bfd657146347c859d52",
+      "native": {
+        "ac": 4296,
+        "candidates": 8394,
+        "conditional": 828,
+        "peak_payload": 110360,
+        "prepared": 2100,
+        "registered_bytes": 737280,
+        "reused": 33,
+        "runtime_bytes": 2097152,
+        "runtime_jobs": 60,
+        "runtime_peak": 4,
+        "sb": 60,
+        "wall_ns": 570511012
+      },
+      "proposal_bytes": 436488,
+      "proposal_sha256": "867995d10f2823501ef3637bab127b04438dd9bfa74a4ba819242cea1a1318ef",
+      "recon_sha256": "78a9a1e8f381097386e7a7b4e6269c23d5d9458dc4f057a309dd1c2088fe8c05",
+      "reference_ac_p": 4296,
+      "reference_calls": {
+        "dc": 4068,
+        "native_ac": 5866,
+        "native_batches": 3387,
+        "projections": 4068
+      },
+      "reference_wall_ns": 8063225533,
+      "schema": "hw-r4.n03.fixed-global-ip.v1",
+      "scope": "actual native I/P fixed GLOBALMV, coarse-error TX16 with numeric reuse. Continuous 4 in-flight SBs on one admitted CPU, real frame read leases, no motion-search parity or physical overlap/throughput acceptance",
+      "serial": {
+        "ac": 4296,
+        "candidates": 8394,
+        "conditional": 828,
+        "peak_payload": 110360,
+        "prepared": 2100,
+        "registered_bytes": 0,
+        "reused": 33,
+        "runtime_bytes": 0,
+        "runtime_jobs": 0,
+        "runtime_peak": 0,
+        "sb": 60,
+        "wall_ns": 337859294
+      },
+      "source_sha256": "b422499a5225796bcc20cc092c9c6fd1b9b71e52c5c79cbe62dcd068d5488b96",
+      "syntax_symbols": 749,
+      "tile_sha256": "bbe002d7a1525cbadd496022c0b8251255c81a9b4aca82f4aa62eb25ad3e9eb9",
+      "tx_numeric_reuse": {
+        "ac_avoided": 30,
+        "ac_computed": 3461,
+        "hits": 33,
+        "misses": 2028,
+        "peak_entries": 20,
+        "portfolios": 300,
+        "requests": 2061
+      },
+      "tx_prune": {
+        "evaluated_shapes": 360,
+        "full_shapes": 600,
+        "portfolios": 300,
+        "refined64": 60,
+        "root64": 60
+      },
+      "ubsan_actual_exact": true
+    }
+  },
+  "revision": "HW-R4",
+  "slice": 3,
+  "tasks": {
+    "B01": "pending",
+    "D01": "in_progress",
+    "N03": "in_progress",
+    "S01": "in_progress"
+  },
+  "tests": {
+    "actual_continuous_ip_frames": 4,
+    "actual_serial_ip_frames": 4,
+    "dag": 5,
+    "dual_decoder_runs": 4,
+    "key_frozen_regression": 2,
+    "key_session_frozen_packet": 2,
+    "p_syntax_symbols": 6809,
+    "proposal_identities": 77376,
+    "reference_ip_frames": 4,
+    "release_ctest": 7,
+    "ubsan_actual_ip_frames": 4,
+    "ubsan_ctest": 7
+  }
+}

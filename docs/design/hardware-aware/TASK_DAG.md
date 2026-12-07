@@ -55,7 +55,7 @@ flowchart TD
 | B02 | 既有因果依赖与正确性契约 | — | host | completed |
 | N01 | 既有原生数据与 ABI 基础 | B02 | host | completed |
 | N02 | 原生 Codec Controller：真实 I 帧垂直闭环 | N01 | host | completed |
-| N03 | 原生 Codec Controller：完整 I/P 与 Session | N02 | host | pending |
+| N03 | 原生 Codec Controller：完整 I/P 与 Session | N02 | host | in_progress |
 | S01 | 全局持续调度核心 | N01 | host | in_progress |
 | D01 | 统一数据句柄、驻留注册表与生命周期 | N01 | host | in_progress |
 | E01 | 原生 CPU 多核执行提供者 | S01, D01 | host_then_idle_v100 | pending |
@@ -221,3 +221,13 @@ Release7/UBSan7; no new GPU run, no B01 threshold freeze, no completed node. Rec
 Slice01 native immutable key CDF selector:42 pinned profiles,720 context cases,1140 actual profile selections and3491 native coefficient costs consumed in real reference I-frame RD,37623 symbols, exact tile/recon/ledger. Native I-frame candidate generation/traversal and actual session still pending; reference consumption not native encoder acceptance. Slice02 actual native C++ single key frame at both640x384/native1080, complete proposal identity order3668/26644, selected trial costs and syntax/CDF/replay6720/46761 symbols, exact reference IVF/recon and fresh dual decode; HD key matches archived physical R3. Actual gop1 C ABI Session submit/receive/flush/destroy exact packets and poison/rejection/ownership tests; Release/UBSan actual encodes/session exact. Scoped N02 completed, no I/P, native multi-provider or throughput qualification.
 
 N03 unblocked; next N03/S01/D01/B01. No physical GPU run or frozen performance gate. Methods M25/M26 and receipt `research/hw_r4/results/hw-r4-slice02.json`.
+
+## HW-R4 Slice03 — actual native fixed GLOBALMV I/P continuous integration
+
+**N03:** Slice03 actual native key/P fixed GLOBALMV intermediate with full native coarse-error TX16 tree, exact inter anchor/candidate reuse, syntax and reconstruction. Actual 640x384 and 1080p I/P two-frame outputs, native serial/continuous and independent same-strategy proposal identities/trial costs/selected coefficients/syntax/CDF/replay/IVF/recon exact, fresh dual decoders. Restricted GLOBALMV only; full strategy motion/NEWMV, persistent reference/GOP Session and representative multi-frame scope pending.
+
+**S01:** Slice03 continuous runtime now consumed by actual native P controller, four live SB jobs,60/510 commits,2100/17010 mandatory numeric groups,828/6848 conditional and33/96 reuse, all groups consumed. Ordered RD/commit with no fixed-window drain; one CPU worker+owner on same admitted logical CPU. No global placement/multi-provider or calibrated overlap. Actual CPU serial/continuous exact; observed continuous slower, not throughput acceptance.
+
+**D01:** Slice03 real native source/reference owned frame backing registered and read leases held until actual SB consumption/commit,737280/6266880B host replica accounting, all retired. Four-slot declared2MiB job budget, peak numeric payload110360/121376B. Still external physical allocation/transfer, frame/crop/recon copies, no actual device replicas or traffic savings.
+
+Release/UBSan7/7 each; actual UBSan I/P both geometries exact, frozen key and C ABI packets unchanged. N03/S01/D01 remain in progress, B01 pending, 3/16 complete. No GPU run or throughput qualification. Methods M27/M28; receipt `research/hw_r4/results/hw-r4-slice03.json`.

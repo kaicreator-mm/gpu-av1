@@ -4,14 +4,14 @@
 #include <iterator>
 namespace {
 struct Row {uint16_t f,c,offset,count;};
-struct Record {uint16_t family,skip,sign;uint32_t row_offset,row_count,width_offset,width_count;};
+struct Record {uint16_t family,skip,sign,inter;uint32_t row_offset,row_count,width_offset,width_count;};
 #include "key_profiles.inc"
 const auto& profiles(){
     static const auto p=[]{
         std::array<gav1_rate_profile,std::size(records)> out{};
         for(size_t i=0;i<out.size();i++){
             const auto& r=records[i];auto& z=out[i];
-            z.skip=r.skip;z.sign=r.sign;z.width_count=r.width_count;
+            z.skip=r.skip;z.sign=r.sign;z.inter=r.inter;z.width_count=r.width_count;
             std::copy_n(widths+r.width_offset,r.width_count,z.widths);
             for(uint32_t j=0;j<r.row_count;j++){auto a=rows[r.row_offset+j];z.entry[a.f][a.c]={a.offset,a.count};}
         }
@@ -20,11 +20,16 @@ const auto& profiles(){
     return p;
 }
 }
-extern "C" gav1_status gav1_key_profile(uint16_t tx,uint8_t p,uint8_t split,
+static gav1_status choose_profile(uint16_t tx,uint8_t p,uint8_t split,bool inter,
     const gav1_coeff_context* a,const gav1_coeff_context* l,size_t n,const uint8_t* weights,const gav1_rate_profile** out){
     if(!a||!l||!out||p>2||split>1)return GAV1_INVALID;
     int family=-1;
-    if(split){if(p==0&&tx==32&&n==1)family=4;}
+    if(inter&&!p){
+        if(n!=tx/16)return GAV1_UNSUPPORTED;
+        if(split){if(tx==32)family=6;else if(tx==16)family=7;}
+        else if(tx==64)family=0;else if(tx==32)family=5;
+    }
+    else if(split){if(p==0&&tx==32&&n==1)family=4;}
     else if(!p){if(tx==64&&n==2)family=0;else if(tx==32&&n==1)family=1;}
     else{if(tx==32&&n==2)family=2;else if(tx==16&&n==1)family=3;}
     if(family<0)return GAV1_UNSUPPORTED;
@@ -45,4 +50,11 @@ extern "C" gav1_status gav1_key_profile(uint16_t tx,uint8_t p,uint8_t split,
     const auto& q=profiles();
     for(size_t i=0;i<std::size(records);i++)if(records[i].family==family&&records[i].skip==skip&&records[i].sign==sign){*out=&q[i];return GAV1_OK;}
     return GAV1_INVALID;
+}
+
+extern "C" gav1_status gav1_key_profile(uint16_t tx,uint8_t p,uint8_t split,const gav1_coeff_context* a,const gav1_coeff_context* l,size_t n,const uint8_t* weights,const gav1_rate_profile** out){
+    return choose_profile(tx,p,split,false,a,l,n,weights,out);
+}
+extern "C" gav1_status gav1_inter_profile(uint16_t tx,uint8_t p,uint8_t split,const gav1_coeff_context* a,const gav1_coeff_context* l,size_t n,const uint8_t* weights,const gav1_rate_profile** out){
+    return choose_profile(tx,p,split,true,a,l,n,weights,out);
 }

@@ -109,12 +109,12 @@
       "B01"
     ],
     "parallel_host": [
-      "N03 native P-frame controller, actual I/P closed GOP and reference publication/session",
-      "S01 actual native codec numeric jobs through continuous runtime with provider completions",
-      "D01 native codec frame/operand allocation and consumer lease integration, transfer accounting",
+      "N03 native integer/half-pel motion portfolio, reference stack, NEWMV syntax and actual I/P multi-frame Session; use actual fixed-global controller as base",
+      "S01 split actual numeric provider interface from native scalar implementation, support native CPU/GPU completion and transfer edges",
+      "D01 native frame/operand ownership and actual backend allocation; eliminate unnecessary copies and integrate transfer/selected result handles",
       "B01 prospective representative workload baseline and measurement gates"
     ],
-    "instruction": "N02 native one-key vertical scope complete. Reuse real native controller as integration consumer. Implement native P-frame control and genuine multi-frame Session, integrate scheduler and residency with actual codec rather than reference adapters. No Python hot-path tuning; use host work while GPU busy, physical qualification only with actual GPU provider and idle V100. B01 gates remain unfrozen."
+    "instruction": "Native fixed GLOBALMV I/P diagnostic now drives actual Continuous and Residency; preserve exact serial and independent reference. Highest priority complete motion-bearing strategy1 native I/P Session and real provider/data interface, not Python optimization or adding isolated scheduler machinery. B01 pending. Physical device qualification only with idle V100 and native provider."
   },
   "tasks": [
     {
@@ -189,12 +189,13 @@
       "environment": "host",
       "implementation": "Extend native controller to actual closed GOP P frames, fixed reference epoch, motion/prediction, mandatory/conditional partition and TX evaluation, rate/entropy, reconstruction/reference publication, bounded frame queue, timestamps and flush. Single-thread CPU path first; no product Python dependency.",
       "acceptance": "Real native CPU-only two-frame 640x384 and 1080p four/six-frame closed-GOP outputs exact pinned strategy with fresh dual decoder, canonical replay and lifecycle; feature envelope explicit. Native session exposes producer/commit hooks to S01.",
-      "status": "pending",
-      "host_acceptance": "pending",
+      "status": "in_progress",
+      "host_acceptance": "partial",
       "physical_acceptance": "not_required",
       "reuse": [
         "R2 motion/AC and R3 exact references"
-      ]
+      ],
+      "progress": " Slice03 actual native key/P fixed GLOBALMV intermediate with full native coarse-error TX16 tree, exact inter anchor/candidate reuse, syntax and reconstruction. Actual 640x384 and 1080p I/P two-frame outputs, native serial/continuous and independent same-strategy proposal identities/trial costs/selected coefficients/syntax/CDF/replay/IVF/recon exact, fresh dual decoders. Restricted GLOBALMV only; full strategy motion/NEWMV, persistent reference/GOP Session and representative multi-frame scope pending."
     },
     {
       "id": "S01",
@@ -212,7 +213,7 @@
         "R3/P03 Slice05–06,08–11",
         "native/src/{executor,runtime,score}.cpp"
       ],
-      "progress": "Slice01 C++ Continuous persistent CPU workers, dynamic admission, bounded live ring and declared byte budget, computed/committed edges, ordered owner progress, backpressure/cancel/fault drain. Real fixed inverse/SSE24 tasks, peak4 live/2 running,20 backpressure,49344 bytes exact R3 independent reference. Slot scan/global ticket order and CPU-only; actual codec dynamic integration, backend completion and transfer dependency pending."
+      "progress": "Slice01 C++ Continuous persistent CPU workers, dynamic admission, bounded live ring and declared byte budget, computed/committed edges, ordered owner progress, backpressure/cancel/fault drain. Real fixed inverse/SSE24 tasks, peak4 live/2 running,20 backpressure,49344 bytes exact R3 independent reference. Slot scan/global ticket order and CPU-only; actual codec dynamic integration, backend completion and transfer dependency pending. Slice03 continuous runtime now consumed by actual native P controller, four live SB jobs,60/510 commits,2100/17010 mandatory numeric groups,828/6848 conditional and33/96 reuse, all groups consumed. Ordered RD/commit with no fixed-window drain; one CPU worker+owner on same admitted logical CPU. No global placement/multi-provider or calibrated overlap. Actual CPU serial/continuous exact; observed continuous slower, not throughput acceptance."
     },
     {
       "id": "D01",
@@ -230,7 +231,7 @@
         "R3/P01 CandidateArena/FramePair",
         "R3/P03 ticket/event contracts"
       ],
-      "progress": "Slice01 native Residency owner registry: logical session/epoch/object/version, generation/registry-qualified handles, location budgets and duplicate checks, producer publish and reader leases/final retirement. Actual numeric driver registers49152 logical shared operand B, retires all. Actual allocation/device transfer/physical completion still external; existing fixture/arena copies remain, no physical memory/traffic claim."
+      "progress": "Slice01 native Residency owner registry: logical session/epoch/object/version, generation/registry-qualified handles, location budgets and duplicate checks, producer publish and reader leases/final retirement. Actual numeric driver registers49152 logical shared operand B, retires all. Actual allocation/device transfer/physical completion still external; existing fixture/arena copies remain, no physical memory/traffic claim. Slice03 real native source/reference owned frame backing registered and read leases held until actual SB consumption/commit,737280/6266880B host replica accounting, all retired. Four-slot declared2MiB job budget, peak numeric payload110360/121376B. Still external physical allocation/transfer, frame/crop/recon copies, no actual device replicas or traffic savings."
     },
     {
       "id": "E01",
@@ -381,5 +382,5 @@
       "reuse": []
     }
   ],
-  "latest_receipt": "research/hw_r4/results/hw-r4-slice02.json"
+  "latest_receipt": "research/hw_r4/results/hw-r4-slice03.json"
 }

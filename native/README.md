@@ -470,3 +470,70 @@ not controlled throughput or product acceptance. UBSan actual
 key/Session at both geometries also exact, plus CTest7/7 each.
 N02 scoped complete; N03 native I/P/GOP/reference/session and
 S01/D01 actual native integration next. B01 gates pending.
+
+## HW-R4 Slice03: native fixed GLOBALMV I/P with actual continuous scheduling
+
+The internal native `encode_global_p` consumes a current visible
+frame and the previous complete visible reconstruction, pads both
+with the existing native frame owner, and produces real P packet,
+reconstruction and optional diagnostic ledgers. It is an explicit
+fixed GLOBALMV intermediate, not the full strategy1 motion path.
+No integer/half-pel NEWMV search, reference stack/NEWMV syntax,
+multi-GOP public Session or filtering extension is claimed.
+The diagnostic CLI chains a real native key to a real native P
+frame, at 640x384 or 1920x1080 Q208, no Python execution.
+Existing key Session continues to reject I/P; no new public
+partial-strategy Session or silent change to the full strategy.
+
+The native inter anchor uses the existing qualified scalar
+library, exact unique residual table and nearest five-plus-zero
+portfolio. Shared numeric preparation no longer reads CDF/context.
+Immutable result carries DC/short/full/zero proposals, successful
+reconstruction/SSE, status and numeric identity. The consumer
+rebinds native immutable coefficient profiles (81 families incl
+the 42 historical key profiles), real 16-pixel TX grid, split
+syntax and contextual RD. Numeric reuse is scoped to root trial
+and fixed prediction; mandatory coarse shapes are always admitted,
+TX16 refinement of root64 is conditional on actual coarse errors,
+and the exact prior coarse-error policy is retained. Contexts
+and selected decisions are never reused as numeric results.
+
+Actual P path uses four live SB jobs on one admitted CPU.
+Producer prepares independent root+split leaf and mandatory coarse
+TX work for each SB; raster owner consumes, binds contexts,
+evaluates conditional refinements, commits exact state, and
+releases actual source/reference frame read leases. Next SB
+admission follows capacity/earliest commit, not window drain.
+Every prepared numeric group is consumed; no speculative TX16
+refinement. Source and reference backing are real native owned
+padded frame allocations, registered once per P frame (two host
+replicas); frame views remain immutable through job commit.
+The registry does not allocate or resolve physical device memory
+yet. Cache storage still owns vectors; source/reference cropped
+copies, duplicate reconstruction copies and per-frame padding
+remain. Per-job 512KiB declared capacity and checked numeric
+vector payload are not whole-process memory accounting (map/
+temporary/entropy/etc allocations separate). Failure cancels/
+drains live callbacks before backing frames are released.
+One persistent CPU worker per P frame and owner on the same
+admitted logical CPU, not physical multicore/CPU-GPU overlap.
+
+Actual native 640x384 I/P: 60 SB jobs, 4 live, 2100 mandatory
++828 conditional numeric groups,33 reuse,8394 proposals/4296
+AC,749 P syntax symbols, registered737280B, peak numeric payload
+110360B. Native1080p I/P:510 SB jobs,4 live,17010 mandatory
++6848 conditional numeric groups,96 reuse,68982 proposals/
+34022 AC,6060 P symbols, registered6266880B, peak numeric
+payload121376B. Both 2MiB declared live-job budget, all retired.
+Exact serial/continuous/independent reference candidate identity
+order, trial costs, selected coefficients, syntax/CDF/replay,
+whole two-frame IVF/recon, fresh pinned dual decoder.
+Single diagnostic 1080p I/P continuous3.764s vs native serial
+2.972s vs Python reference64.744s; small0.571s/0.338s/8.063s.
+Different overhead and concurrent host activity; no paired
+performance claim. Single-CPU scheduling did not improve
+observed wall. Keep serial comparator. Real multicore and
+device providers/placement needed for throughput, not more
+queues. Key exact frozen regression at both geometries, C ABI
+packets unchanged; Release/UBSan7/7, UBSan actual I/P at both
+geometries exact. No new GPU run or B01 gates. N03/S01/D01 partial.

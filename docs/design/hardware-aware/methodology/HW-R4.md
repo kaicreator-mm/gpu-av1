@@ -87,3 +87,37 @@ diagnostic overhead differs. Do not reinterpret this observation
 as a mixed-pipeline throughput gate or 30fps proof. Verify
 publication/packet ownership, unsupported multi-frame profiles and
 poisoning separately; only promote the actual admitted scope.
+
+## M27 — Split numerical preparation from context-dependent decisions in the real codec
+
+Evidence: Slice03. Fixed inter prediction enables numerical
+work for mandatory root/split/coarse TX alternatives independently
+of preceding entropy/context state. Use an immutable numeric result
+and a root-trial-scoped key, then bind actual neighbor CDF and
+evaluate RD in original causal order. Conditional TX refinement
+is only admitted after coarse errors, never guessed. Reuse numeric
+results but not contextual decisions. The actual native controller
+consumed all prepared groups with 60/510 SB jobs and four live
+slots; complete proposal identities, syntax, costs, pixels and
+both decoder outputs matched independent same-strategy reference.
+This is a reusable boundary for CPU and CUDA providers, not
+a full motion-search or hardware-placement qualification.
+
+## M28 — Integrate runtime and residency against actual codec ownership before tuning
+
+Evidence: Slice03. Register actual owned source/reference
+allocations and hold reader leases until native SB consumption
+and commit; explicit cancel/drain before releasing backing.
+Avoid per-window drain; capacity backpressure and true causal
+state determine progress. Check candidate payload and declared
+capacity separately from total physical memory, and report
+remaining copies. One worker and codec owner on the same logical
+CPU are not a multicore pipeline; observed continuous 1080p
+I/P3.764s vs serial2.972s demonstrates that adding an asynchronous
+queue alone need not improve throughput. Preserve exact serial
+baseline and choose providers based on physical locality/cost,
+not queue activity. Next finish real motion and reference chain,
+then bring actual CPU/GPU providers and physical residency into
+this boundary. Do not accept a restricted GLOBALMV strategy as
+the full reference motion strategy or compare their timings as
+if candidate sets were identical.

@@ -1,0 +1,86 @@
+{
+  "algorithm_sha256": "3894789a975f48ff914d85ab224814a969fe97ee08d03e0e45373d7c7605cafe",
+  "canonical_bytes": 447024,
+  "canonical_sha256": "f0df7a3d0c479a1415a75e3dadcf0717271415ef6f4735eaef1a0f4efa7f09ba",
+  "decoders": [
+    {
+      "name": "aomdec",
+      "recon_sha256": "e1f30c94534131b7b2666894527cc00a243af6a68a1e28179328a57be273c068",
+      "sha256": "5244d38ac0611801c27ed972fffecfeb5fe1fde48636cc5df5035a10258c5e01"
+    },
+    {
+      "name": "dav1d",
+      "recon_sha256": "e1f30c94534131b7b2666894527cc00a243af6a68a1e28179328a57be273c068",
+      "sha256": "f71f507db513c1e84ef78a287b6e6b08152cd03961a37e405b95ebe5eec08ce3"
+    }
+  ],
+  "dual_decoder_exact": true,
+  "exact": true,
+  "exe_sha256": "5553705820bf305e71ee320d4f4ea7ff205aabd09307d2c1eeda2e4f62f957a3",
+  "frames": 2,
+  "geometry": [
+    1920,
+    1080
+  ],
+  "ivf_sha256": "9d699aaad3e06f8ce3dc766f95660468d50975d29de00113dfeac62a3abcbdc9",
+  "native": {
+    "ac": 34022,
+    "candidates": 68982,
+    "conditional": 6848,
+    "peak_payload": 121376,
+    "prepared": 17010,
+    "registered_bytes": 6266880,
+    "reused": 96,
+    "runtime_bytes": 2097152,
+    "runtime_jobs": 510,
+    "runtime_peak": 4,
+    "sb": 510,
+    "wall_ns": 3764445764
+  },
+  "proposal_bytes": 3587064,
+  "proposal_sha256": "2f3b3351989334861ce5d411d20ec17221e2363bb0ccdf1b3b0d3ead1f4c2399",
+  "recon_sha256": "e1f30c94534131b7b2666894527cc00a243af6a68a1e28179328a57be273c068",
+  "reference_ac_p": 34022,
+  "reference_calls": {
+    "dc": 33188,
+    "native_ac": 44044,
+    "native_batches": 24507,
+    "projections": 33188
+  },
+  "reference_wall_ns": 64743544246,
+  "schema": "hw-r4.n03.fixed-global-ip.v1",
+  "scope": "actual native I/P fixed GLOBALMV, coarse-error TX16 with numeric reuse. Continuous 4 in-flight SBs on one admitted CPU, real frame read leases, no motion-search parity or physical overlap/throughput acceptance",
+  "serial": {
+    "ac": 34022,
+    "candidates": 68982,
+    "conditional": 6848,
+    "peak_payload": 121376,
+    "prepared": 17010,
+    "registered_bytes": 0,
+    "reused": 96,
+    "runtime_bytes": 0,
+    "runtime_jobs": 0,
+    "runtime_peak": 0,
+    "sb": 510,
+    "wall_ns": 2971753885
+  },
+  "source_sha256": "e7a56ee4b79440705c547783696e3f9e249de844672e0548d34f2550fd1e9eef",
+  "syntax_symbols": 6060,
+  "tile_sha256": "01255b1e51feb1405938326ba14ac4d45cfab1e41cf862c9a8bdaffe3d2a22b5",
+  "tx_numeric_reuse": {
+    "ac_avoided": 70,
+    "ac_computed": 28685,
+    "hits": 96,
+    "misses": 16568,
+    "peak_entries": 20,
+    "portfolios": 2430,
+    "requests": 16664
+  },
+  "tx_prune": {
+    "evaluated_shapes": 2882,
+    "full_shapes": 4980,
+    "portfolios": 2430,
+    "refined64": 452,
+    "root64": 510
+  }
+}

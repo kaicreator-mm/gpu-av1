@@ -24,5 +24,6 @@ for n in (32,64):
     for c in range(3):table(f"depth{n}_{c}",itx.CDF[n][c],"uint16_t")
 for c in range(3):table(f"skip{c}",ap.prior.SKIP[c],"uint16_t")
 table("ymode",ap.prior.Y,"uint16_t");table("uv64",ap.prior.UV,"uint16_t");table("uv32",ap.T["uv32"],"uint16_t")
+for c,cdf in enumerate(ap.T["tx_split"]):table(f"txsplit{c}",cdf,"uint16_t")
 out.append("static constexpr double lambda_rd="+(128*(AC[208]/AC[128])**2).hex()+";")
 p=ROOT/"native/src/key_assets.inc";p.write_text("\n".join(out)+"\n");print(hashlib.sha256(p.read_bytes()).hexdigest())

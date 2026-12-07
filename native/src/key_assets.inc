@@ -2792,4 +2792,67 @@ static constexpr uint16_t uv64[]={
 static constexpr uint16_t uv32[]={
 10407,11208,12900,13181,13823,14175,14899,15656,15986,20086,20995,22455,24212,32768,
 };
+static constexpr uint16_t txsplit0[]={
+28581,32768,
+};
+static constexpr uint16_t txsplit1[]={
+23846,32768,
+};
+static constexpr uint16_t txsplit2[]={
+20847,32768,
+};
+static constexpr uint16_t txsplit3[]={
+24315,32768,
+};
+static constexpr uint16_t txsplit4[]={
+18196,32768,
+};
+static constexpr uint16_t txsplit5[]={
+12133,32768,
+};
+static constexpr uint16_t txsplit6[]={
+18791,32768,
+};
+static constexpr uint16_t txsplit7[]={
+10887,32768,
+};
+static constexpr uint16_t txsplit8[]={
+11005,32768,
+};
+static constexpr uint16_t txsplit9[]={
+27179,32768,
+};
+static constexpr uint16_t txsplit10[]={
+20004,32768,
+};
+static constexpr uint16_t txsplit11[]={
+11281,32768,
+};
+static constexpr uint16_t txsplit12[]={
+26549,32768,
+};
+static constexpr uint16_t txsplit13[]={
+19308,32768,
+};
+static constexpr uint16_t txsplit14[]={
+14224,32768,
+};
+static constexpr uint16_t txsplit15[]={
+28015,32768,
+};
+static constexpr uint16_t txsplit16[]={
+21546,32768,
+};
+static constexpr uint16_t txsplit17[]={
+14400,32768,
+};
+static constexpr uint16_t txsplit18[]={
+28165,32768,
+};
+static constexpr uint16_t txsplit19[]={
+22401,32768,
+};
+static constexpr uint16_t txsplit20[]={
+16088,32768,
+};
 static constexpr double lambda_rd=0x1.1d2637021d9ebp+11;
