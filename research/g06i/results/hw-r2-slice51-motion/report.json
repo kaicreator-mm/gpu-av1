@@ -1,0 +1,298 @@
+{
+  "adaptive_inter": true,
+  "adaptive_partition": true,
+  "after": {
+    "compute_apps": [],
+    "memory_used_mib": 3,
+    "name": "Tesla V100-SXM2-16GB",
+    "utilization_percent": 7
+  },
+  "before": {
+    "compute_apps": [],
+    "memory_used_mib": 0,
+    "name": "Tesla V100-SXM2-16GB",
+    "utilization_percent": 0
+  },
+  "build_sha256": {
+    "cubin": "0182cfbb3e23ad522916062978971a2bdb646d9c825707f4cc1d7bfccd47c80f",
+    "motion": "2534360932f30a6975b1edae6aeab59941e96c9b4fc6f80951bf2f4beebc5248",
+    "native": "3894789a975f48ff914d85ab224814a969fe97ee08d03e0e45373d7c7605cafe"
+  },
+  "bytes": 13413,
+  "flags": {
+    "GPU_AV1_CPU_PROJECTION": "reference",
+    "GPU_AV1_CPU_WORKERS": "1",
+    "GPU_AV1_EXPERIMENTAL_CHILD_WAVES": "1",
+    "GPU_AV1_EXPERIMENTAL_CODEC_OPERATIONS": "0",
+    "GPU_AV1_EXPERIMENTAL_COMPACT_WAVES": "0",
+    "GPU_AV1_EXPERIMENTAL_CPU_SCHEDULER": "0",
+    "GPU_AV1_EXPERIMENTAL_FILTER_CHAIN": "0",
+    "GPU_AV1_EXPERIMENTAL_FRONTIER": "1",
+    "GPU_AV1_EXPERIMENTAL_LOOP_FILTERS": "0",
+    "GPU_AV1_EXPERIMENTAL_MOTION_WARP": "0",
+    "GPU_AV1_EXPERIMENTAL_PARTITION_MOTION": "1",
+    "GPU_AV1_EXPERIMENTAL_PRED_SMALL": "0",
+    "GPU_AV1_EXPERIMENTAL_RESIDENT_SOURCE": "0",
+    "GPU_AV1_EXPERIMENTAL_RESOURCE_POLICY": "0",
+    "GPU_AV1_EXPERIMENTAL_SERIAL": "0",
+    "GPU_AV1_EXPERIMENTAL_SMALL_SCORE": "0",
+    "GPU_AV1_EXPERIMENTAL_SMT": "0",
+    "GPU_AV1_HW_MODE": "reference",
+    "GPU_AV1_MOTION_SEARCH": "sse-best",
+    "GPU_AV1_PROFILE_STAGES": "0",
+    "GPU_AV1_TX_NUMERIC_REUSE": "1",
+    "GPU_AV1_TX_SEARCH": "coarse-error"
+  },
+  "frames": 4,
+  "geometry": [
+    1920,
+    1080
+  ],
+  "gpu_adaptive": true,
+  "half_pel": true,
+  "input_sha256": "0aed5919cdebf1fa70d13c9e126600ad67ef183c8e35a1d34f8050597a820daa",
+  "intra_tx": true,
+  "ivf_sha256": "7593e004c98a0d9f48b25f69ee3e5dd7b232363248385fc0181fbe89f57a6876",
+  "keys": [
+    0
+  ],
+  "ledger_sha256": "b31fb41f10647f3e389f23933f81bf09c3f8e0b8225cf60845383e0030acd68a",
+  "level": {
+    "display_rate": 62208000,
+    "frames": [
+      {
+        "arrival": "833/125000",
+        "index": 0,
+        "packet_bytes": 9996,
+        "presentation": "20387/25344",
+        "removal": "7/9",
+        "slots": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "arrival": "11039/1500000",
+        "index": 1,
+        "packet_bytes": 1043,
+        "presentation": "106159/126720",
+        "removal": "20387/25344",
+        "slots": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "arrival": "12031/1500000",
+        "index": 2,
+        "packet_bytes": 992,
+        "presentation": "110383/126720",
+        "removal": "10531/12672",
+        "slots": [
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "arrival": "13333/1500000",
+        "index": 3,
+        "packet_bytes": 1302,
+        "presentation": "114607/126720",
+        "removal": "21737/25344",
+        "slots": [
+          3,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "max_decode_rate": 77856768,
+    "peak_buffer_bits": 106664,
+    "peak_pool": 3
+  },
+  "metrics": {
+    "device": {
+      "ac": 212365,
+      "batches": 56867,
+      "buffer_transaction": {
+        "cap": 127330688,
+        "capacity_bytes": 114728,
+        "completed": 56867,
+        "failed": false,
+        "generations": 56867,
+        "peak_payload_bytes": 25152,
+        "scratch_bound": 75463680,
+        "state": "retired"
+      },
+      "by_size": {
+        "16": 162535,
+        "32": 44752,
+        "64": 5078
+      },
+      "cleanup_errors": [],
+      "compact_ac": 212365,
+      "compact_batches": 56867,
+      "context_destroyed": true,
+      "dc": 150688,
+      "device_bytes": 7001768,
+      "device_plus_scratch": 82465448,
+      "download_bytes": 110874676,
+      "frame_epoch": {
+        "active": null,
+        "admitted_frontier_groups": 115090,
+        "last_epoch": 3,
+        "published": 4
+      },
+      "frontier_ac": 167581,
+      "frontier_batches": 32385,
+      "frontier_groups": 92399,
+      "frontier_saved_launches": 60014,
+      "hardware_profile": {
+        "async_engines": 2,
+        "capabilities": [
+          "sm70"
+        ],
+        "compute_capability": [
+          7,
+          0
+        ],
+        "l2_bytes": 6291456,
+        "max_threads_per_block": 1024,
+        "max_threads_per_sm": 2048,
+        "physical": true,
+        "schema": "hw-r2.cuda.v1",
+        "shared_bytes_per_block": 49152,
+        "sm_count": 80,
+        "source": "driver_attributes",
+        "warp_size": 32
+      },
+      "launches": 56897,
+      "loop_filters": null,
+      "partition_motion_gpu": {
+        "active": false,
+        "bytes": 6887040,
+        "computed_blocks": 7650,
+        "download_bytes": 91800,
+        "frames": 3,
+        "launches": 30,
+        "scope": "integer nonzero even-pixel search radius16; padded geometry, half-pel CPU",
+        "searches": 7200,
+        "upload_bytes": 18800640
+      },
+      "profile": "adaptive-ac-inverse",
+      "resident_source": null,
+      "score_scheduler": {
+        "candidates": 208888,
+        "child_candidates": 169918,
+        "child_groups": 89423,
+        "child_waves": 40254,
+        "cost_choices": {},
+        "dispatches": {
+          "cuda.sm70.compact": 22691,
+          "cuda.sm70.frontier": 32385
+        },
+        "failed": false,
+        "frontier_pack_count": 32385,
+        "groups": 115090,
+        "limits": null,
+        "observations": null,
+        "operation": "av1.ac_score.sparse16",
+        "peak_groups": 3,
+        "plan_ns": 4023210513,
+        "policy": "cuda_frontier",
+        "state": "ready",
+        "waves": 55076
+      },
+      "scratch_bytes": 75463680,
+      "serial_batches": 0,
+      "small_ac": 0,
+      "small_batches": 0,
+      "small_by_size": {
+        "16": 0,
+        "32": 0
+      },
+      "small_generic_ac": 0,
+      "upload_bytes": 160642968,
+      "wall_ms": 8751.433629193343
+    },
+    "motion_prediction_reuse": {
+      "leaves": 7290,
+      "peak_vectors": 1,
+      "plane_hits": 20538,
+      "plane_misses": 0,
+      "plane_requests": 20538,
+      "retained_vectors": 6846
+    },
+    "motion_search": {
+      "distinct_vectors": 21336,
+      "evaluated_vectors": 14490,
+      "full_vectors": 21336,
+      "leaves": 7290,
+      "nonzero_evaluated": 7200
+    },
+    "search": [],
+    "tx_numeric_reuse": {
+      "ac_avoided": 414,
+      "ac_computed": 169918,
+      "hits": 498,
+      "misses": 97888,
+      "peak_entries": 20,
+      "portfolios": 14490,
+      "requests": 98386
+    },
+    "tx_search": {
+      "evaluated_shapes": 17110,
+      "full_shapes": 29340,
+      "portfolios": 14490,
+      "refined64": 2620,
+      "root64": 2970
+    },
+    "wall_ms": 57966.2096669781
+  },
+  "native_calls": {
+    "dc": 150688,
+    "native_ac": 0,
+    "native_batches": 0,
+    "projections": 150688
+  },
+  "partition_motion": true,
+  "promotion": false,
+  "qindex": 208,
+  "rd_zero": true,
+  "recon_sha256": "790ba859d6c633590dc9808e7e5dfa7762f852810a70a09f14dbb4134f27129d",
+  "schema": "hw-r2.native-combined-chain.v1",
+  "scope": {
+    "cgroup": "/user.slice/user-1000.slice/user@1000.service/app.slice/run-p1706843-i1736733.service",
+    "memory_max": 2147483648,
+    "memory_swap_max": 0
+  },
+  "source": {
+    "head": "b42c047f944bd718816016778bf85e04b848eb37",
+    "tree": "1eb84c2f32137a9cd323038abbeb49a8f057774d"
+  },
+  "tx16": true,
+  "tx_select": true
+}

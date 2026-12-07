@@ -1,0 +1,129 @@
+{
+  "before": {
+    "compute_apps": [],
+    "memory_used_mib": 0,
+    "name": "Tesla V100-SXM2-16GB",
+    "utilization_percent": 0
+  },
+  "blocks": 2550,
+  "cpu_ms": 352.90717700263485,
+  "cubin_sha256": "0182cfbb3e23ad522916062978971a2bdb646d9c825707f4cc1d7bfccd47c80f",
+  "exact": true,
+  "gpu_ms": 32.338589982828125,
+  "input_sha256": "0aed5919cdebf1fa70d13c9e126600ad67ef183c8e35a1d34f8050597a820daa",
+  "metrics": {
+    "ac": 0,
+    "batches": 0,
+    "buffer_transaction": {
+      "cap": 127330688,
+      "capacity_bytes": 114728,
+      "completed": 0,
+      "failed": false,
+      "generations": 0,
+      "peak_payload_bytes": 0,
+      "scratch_bound": 75463680,
+      "state": "retired"
+    },
+    "by_size": {
+      "16": 0,
+      "32": 0,
+      "64": 0
+    },
+    "cleanup_errors": [],
+    "compact_ac": 0,
+    "compact_batches": 0,
+    "context_destroyed": true,
+    "dc": 0,
+    "device_bytes": 7001768,
+    "device_plus_scratch": 82465448,
+    "download_bytes": 30600,
+    "frame_epoch": {
+      "active": null,
+      "admitted_frontier_groups": 0,
+      "last_epoch": 1,
+      "published": 2
+    },
+    "frontier_ac": 0,
+    "frontier_batches": 0,
+    "frontier_groups": 0,
+    "frontier_saved_launches": 0,
+    "hardware_profile": {
+      "async_engines": 2,
+      "capabilities": [
+        "sm70"
+      ],
+      "compute_capability": [
+        7,
+        0
+      ],
+      "l2_bytes": 6291456,
+      "max_threads_per_block": 1024,
+      "max_threads_per_sm": 2048,
+      "physical": true,
+      "schema": "hw-r2.cuda.v1",
+      "shared_bytes_per_block": 49152,
+      "sm_count": 80,
+      "source": "driver_attributes",
+      "warp_size": 32
+    },
+    "launches": 10,
+    "loop_filters": null,
+    "partition_motion_gpu": {
+      "active": false,
+      "bytes": 6887040,
+      "computed_blocks": 2550,
+      "download_bytes": 30600,
+      "frames": 1,
+      "launches": 10,
+      "scope": "integer nonzero even-pixel search radius16; padded geometry, half-pel CPU",
+      "searches": 2550,
+      "upload_bytes": 6266880
+    },
+    "profile": "adaptive-ac-inverse",
+    "resident_source": null,
+    "score_scheduler": {
+      "candidates": 0,
+      "child_candidates": 0,
+      "child_groups": 0,
+      "child_waves": 0,
+      "cost_choices": {},
+      "dispatches": {},
+      "failed": false,
+      "frontier_pack_count": 0,
+      "groups": 0,
+      "limits": null,
+      "observations": null,
+      "operation": "av1.ac_score.sparse16",
+      "peak_groups": 0,
+      "plan_ns": 0,
+      "policy": "cuda_frontier",
+      "state": "ready",
+      "waves": 0
+    },
+    "scratch_bytes": 75463680,
+    "serial_batches": 0,
+    "small_ac": 0,
+    "small_batches": 0,
+    "small_by_size": {
+      "16": 0,
+      "32": 0
+    },
+    "small_generic_ac": 0,
+    "upload_bytes": 6266880,
+    "wall_ms": 0.0
+  },
+  "promotion": false,
+  "reference_frame_sha256": "289f5e8170ec4dd822c1c2e4d852acd7e6251e8de5afeab1dafdd27245ffbbcc",
+  "reference_sha256": "790ba859d6c633590dc9808e7e5dfa7762f852810a70a09f14dbb4134f27129d",
+  "scope": {
+    "cgroup": "/user.slice/user-1000.slice/user@1000.service/app.slice/run-p1706676-i1689729.service",
+    "memory_max": 2147483648,
+    "memory_swap_max": 0
+  },
+  "source": {
+    "head": "b42c047f944bd718816016778bf85e04b848eb37",
+    "tree": "1eb84c2f32137a9cd323038abbeb49a8f057774d"
+  },
+  "source_frame_sha256": "25fe2de7cb666d0d86d14decb4c003932fd5f5ec03587cabf6ac5f72ed22fe97",
+  "vector_sse_sha256": "a1cfef32586658f53d038fa9c1a72410ea1fd0ef889a06cb9395d3323e5b8525"
+}

@@ -29,7 +29,7 @@
       "I02",
       "I03"
     ],
-    "instruction": "Implement native GPU batched motion search with exact CPU numerical reference and bounded device resources; maintain current closed GOP streaming evidence, controlled representative RD/time, and advance I03 native libavcodec. Full search defaults retained."
+    "instruction": "Prioritize GPU half-pel refinement and interpolation using frame-pair resident data with exact CPU candidate semantics; qualify integer GPU motion on native multi-GOP and representative controlled performance. Reduce dominant RDO overhead only with actual evidence. Advance I03 native libavcodec without claiming product completion. Keep current default profiles."
   },
   "tasks": [
     {
@@ -253,7 +253,7 @@
       "status": "in_progress",
       "inherited": "Existing bounded geometry and stream receipts retained",
       "acceptance": "Actual native 1080p/multi-GOP/rate control; standard decoders, real-video quality/RD/throughput and reproducibility.",
-      "progress": "Slice50 native fixed-Q unfiltered adaptive closed-GOP stream integrated, per-GOP ledger and native counters. Real native Q208 six consecutive frames 3+3 CPU/GPU exact both ledgers/whole IVF/recon/dual decoders, CPU119.512s/GPU83.305s, PSNR25.020846dB/payload960800bps, 288758 AC/78422 launches, zero CPU AC fallback, two contexts retired,312896B per GOP, peak pool3. Seven tests pass. Build-host CPU300s timeout after first GOP recovered via V100 host CPU only. No controlled speedup or default change. Next native GPU motion search and I03 native libavcodec.",
+      "progress": "Slice51 opt-in native CUDA batched integer partition motion radius16, 32/64 leaves, 5x510 chunks per P frame, shared AC context/epoch. Physical full2550 CPU/GPU MV+SSE exact, standalone CPU352.907ms/GPU32.339ms (single pair10.913x), allocated7001768B+conservative scratch75463680B. Actual native four-frame Q208 coarse-error+sse-best GPU57966.210ms exact Slice49 CPU ledger/IVF/recon and dual decoders, 7650 computed/7200 consumed integer blocks,30 motion launches,212365 AC/56897 total launches, no CPU AC fallback, all retired. 49 tests, syntax/diff, actual NVRTC compile pass. Half-pel/RDO CPU; no default promotion or controlled speedup. Next GPU fractional search with bounded exactness, native motion multi-GOP, I03.",
       "physical_acceptance": "partial"
     },
     {
@@ -269,5 +269,5 @@
       "progress": "Slice34 actual V100 ffmpeg_bridge file adapter end-to-end on same real flower input (8 frames/3 GOP): exact normalized input, IVF/recon to CPU bridge, pinned dual decoders and MP4 decoded pixels, all three GPU contexts retired; 36.027s total wall, 30 launches, 16304904B bound. Bounded video-only file adapter, not native libavcodec, formal I03 acceptance retains I02 dependency."
     }
   ],
-  "latest_receipt": "research/g06i/results/hw-r2-slice50.json"
+  "latest_receipt": "research/g06i/results/hw-r2-slice51.json"
 }

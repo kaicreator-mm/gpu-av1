@@ -1,0 +1,468 @@
+{
+  "actual_gpu_ac": 212365,
+  "actual_gpu_encodes": 1,
+  "actual_gpu_frames": 4,
+  "actual_integer_search_blocks": 7650,
+  "actual_integer_search_frames": 3,
+  "actual_launches": 56897,
+  "artifacts": {
+    "hw-r2-slice51-motion/SHA256SUMS": "a865cdb983ed7b443dedcd0fd36ff017f83d313388c780ff97f24c61b2aad312",
+    "hw-r2-slice51-motion/output.ivf": "7593e004c98a0d9f48b25f69ee3e5dd7b232363248385fc0181fbe89f57a6876",
+    "hw-r2-slice51-motion/quality.json": "c2a765fd330d0115db414d907ba1164a519df383fa98dffe10ffdb604118f0ee",
+    "hw-r2-slice51-motion/report.json": "5297ee13882ac244c7082472851fe762b80d2ff4ae7bbe52b43e9b5864ca5e62",
+    "hw-r2-slice51-oracle/report.json": "ec3727c4dafdce1076ebbe40492e8dee94926122a37705eb3232af8121ee4585"
+  },
+  "build": {
+    "cubin_bytes": 8524024,
+    "cubin_sha256": "0182cfbb3e23ad522916062978971a2bdb646d9c825707f4cc1d7bfccd47c80f",
+    "cuda_source_sha256": "f60405135e3b9c60201c84e1cce6658439f5e3406d47af19475321b68c334823",
+    "nvrtc": "12.4"
+  },
+  "combined": {
+    "cpu_reference_report_sha256": "60adaac346cd6d47019df6e993b6e236a7e46519b425e4dd727f1a342a315a33",
+    "gpu_wall_ms": 57966.2096669781,
+    "ivf_exact": true,
+    "ledger_exact": true,
+    "ledger_sha256": "b31fb41f10647f3e389f23933f81bf09c3f8e0b8225cf60845383e0030acd68a",
+    "metrics": {
+      "device": {
+        "ac": 212365,
+        "batches": 56867,
+        "buffer_transaction": {
+          "cap": 127330688,
+          "capacity_bytes": 114728,
+          "completed": 56867,
+          "failed": false,
+          "generations": 56867,
+          "peak_payload_bytes": 25152,
+          "scratch_bound": 75463680,
+          "state": "retired"
+        },
+        "by_size": {
+          "16": 162535,
+          "32": 44752,
+          "64": 5078
+        },
+        "cleanup_errors": [],
+        "compact_ac": 212365,
+        "compact_batches": 56867,
+        "context_destroyed": true,
+        "dc": 150688,
+        "device_bytes": 7001768,
+        "device_plus_scratch": 82465448,
+        "download_bytes": 110874676,
+        "frame_epoch": {
+          "active": null,
+          "admitted_frontier_groups": 115090,
+          "last_epoch": 3,
+          "published": 4
+        },
+        "frontier_ac": 167581,
+        "frontier_batches": 32385,
+        "frontier_groups": 92399,
+        "frontier_saved_launches": 60014,
+        "hardware_profile": {
+          "async_engines": 2,
+          "capabilities": [
+            "sm70"
+          ],
+          "compute_capability": [
+            7,
+            0
+          ],
+          "l2_bytes": 6291456,
+          "max_threads_per_block": 1024,
+          "max_threads_per_sm": 2048,
+          "physical": true,
+          "schema": "hw-r2.cuda.v1",
+          "shared_bytes_per_block": 49152,
+          "sm_count": 80,
+          "source": "driver_attributes",
+          "warp_size": 32
+        },
+        "launches": 56897,
+        "loop_filters": null,
+        "partition_motion_gpu": {
+          "active": false,
+          "bytes": 6887040,
+          "computed_blocks": 7650,
+          "download_bytes": 91800,
+          "frames": 3,
+          "launches": 30,
+          "scope": "integer nonzero even-pixel search radius16; padded geometry, half-pel CPU",
+          "searches": 7200,
+          "upload_bytes": 18800640
+        },
+        "profile": "adaptive-ac-inverse",
+        "resident_source": null,
+        "score_scheduler": {
+          "candidates": 208888,
+          "child_candidates": 169918,
+          "child_groups": 89423,
+          "child_waves": 40254,
+          "cost_choices": {},
+          "dispatches": {
+            "cuda.sm70.compact": 22691,
+            "cuda.sm70.frontier": 32385
+          },
+          "failed": false,
+          "frontier_pack_count": 32385,
+          "groups": 115090,
+          "limits": null,
+          "observations": null,
+          "operation": "av1.ac_score.sparse16",
+          "peak_groups": 3,
+          "plan_ns": 4023210513,
+          "policy": "cuda_frontier",
+          "state": "ready",
+          "waves": 55076
+        },
+        "scratch_bytes": 75463680,
+        "serial_batches": 0,
+        "small_ac": 0,
+        "small_batches": 0,
+        "small_by_size": {
+          "16": 0,
+          "32": 0
+        },
+        "small_generic_ac": 0,
+        "upload_bytes": 160642968,
+        "wall_ms": 8751.433629193343
+      },
+      "motion_prediction_reuse": {
+        "leaves": 7290,
+        "peak_vectors": 1,
+        "plane_hits": 20538,
+        "plane_misses": 0,
+        "plane_requests": 20538,
+        "retained_vectors": 6846
+      },
+      "motion_search": {
+        "distinct_vectors": 21336,
+        "evaluated_vectors": 14490,
+        "full_vectors": 21336,
+        "leaves": 7290,
+        "nonzero_evaluated": 7200
+      },
+      "search": [],
+      "tx_numeric_reuse": {
+        "ac_avoided": 414,
+        "ac_computed": 169918,
+        "hits": 498,
+        "misses": 97888,
+        "peak_entries": 20,
+        "portfolios": 14490,
+        "requests": 98386
+      },
+      "tx_search": {
+        "evaluated_shapes": 17110,
+        "full_shapes": 29340,
+        "portfolios": 14490,
+        "refined64": 2620,
+        "root64": 2970
+      },
+      "wall_ms": 57966.2096669781
+    },
+    "native_calls": {
+      "dc": 150688,
+      "native_ac": 0,
+      "native_batches": 0,
+      "projections": 150688
+    },
+    "observed_wall_reduction_pct": 1.8650813241183561,
+    "prior_gpu_report_sha256": "2980dba41d7da3aeb0711c56b66f4fa6ba0946fbde716c176f745029b94f933f",
+    "prior_gpu_wall_ms": 59067.87354502012,
+    "quality": {
+      "decoders": {
+        "aomdec": {
+          "recon_sha256": "790ba859d6c633590dc9808e7e5dfa7762f852810a70a09f14dbb4134f27129d",
+          "sha256": "5244d38ac0611801c27ed972fffecfeb5fe1fde48636cc5df5035a10258c5e01"
+        },
+        "dav1d": {
+          "recon_sha256": "790ba859d6c633590dc9808e7e5dfa7762f852810a70a09f14dbb4134f27129d",
+          "sha256": "f71f507db513c1e84ef78a287b6e6b08152cd03961a37e405b95ebe5eec08ce3"
+        }
+      },
+      "dual_decoder_exact": true,
+      "encode_fps": 0.06900571941792323,
+      "encoder_receipt_sha256": "5297ee13882ac244c7082472851fe762b80d2ff4ae7bbe52b43e9b5864ca5e62",
+      "input": {
+        "bytes": 12441600,
+        "ffmpeg_version": "ffmpeg version n9.0.1-30-g9258bacca5-20260915 Copyright (c) 2000-2026 the FFmpeg developers",
+        "ffprobe_version": "ffprobe version n9.0.1-30-g9258bacca5-20260915 Copyright (c) 2007-2026 the FFmpeg developers",
+        "filters": [
+          "fps=30"
+        ],
+        "fps": 30,
+        "frames": 4,
+        "geometry": [
+          1920,
+          1080
+        ],
+        "input_sha256": "0aed5919cdebf1fa70d13c9e126600ad67ef183c8e35a1d34f8050597a820daa",
+        "provenance": "real_video",
+        "resize": false,
+        "schema": "hw-r2.i02.input.v1",
+        "source_sha256": "5f4455bec917bce657ccc6a8ead87e806a6264f9272042f1dbcbe6d7bc75195c",
+        "source_stream": {
+          "avg_frame_rate": "31050000/1034749",
+          "codec_name": "h264",
+          "height": 1080,
+          "pix_fmt": "yuv420p",
+          "width": 1920
+        }
+      },
+      "ivf_sha256": "7593e004c98a0d9f48b25f69ee3e5dd7b232363248385fc0181fbe89f57a6876",
+      "keys": [
+        0
+      ],
+      "physical_cuda": true,
+      "promotion": false,
+      "qindex": 208,
+      "quality": {
+        "all_samples": {
+          "lossless": false,
+          "mse": 204.19292269483026,
+          "psnr_db": 25.030396754571132,
+          "samples": 12441600,
+          "sse": 2540486667
+        },
+        "frame_plane_sse": [
+          [
+            608878942,
+            7707358,
+            6468757
+          ],
+          [
+            621148701,
+            7805243,
+            6422963
+          ],
+          [
+            625118942,
+            7795071,
+            6433135
+          ],
+          [
+            628490161,
+            7794613,
+            6422781
+          ]
+        ],
+        "planes": {
+          "U": {
+            "lossless": false,
+            "mse": 14.999172935956791,
+            "psnr_db": 36.37013048429091,
+            "samples": 2073600,
+            "sse": 31102285
+          },
+          "V": {
+            "lossless": false,
+            "mse": 12.416876929012346,
+            "psnr_db": 37.190679842748054,
+            "samples": 2073600,
+            "sse": 25747636
+          },
+          "Y": {
+            "lossless": false,
+            "mse": 299.4353715760031,
+            "psnr_db": 23.367772596741045,
+            "samples": 8294400,
+            "sse": 2483636746
+          }
+        }
+      },
+      "rate": {
+        "container_bitrate_bps": 804780.0,
+        "duration_seconds": 0.13333333333333333,
+        "packet_bytes": [
+          9996,
+          1043,
+          992,
+          1302
+        ],
+        "payload_bitrate_bps": 799980.0
+      },
+      "rate_control_qualified": false,
+      "recon_sha256": "790ba859d6c633590dc9808e7e5dfa7762f852810a70a09f14dbb4134f27129d",
+      "schema": "hw-r2.i02.fixed-q.v1",
+      "wall_ms": 57966.2096669781
+    },
+    "recon_exact": true,
+    "report_sha256": "5297ee13882ac244c7082472851fe762b80d2ff4ae7bbe52b43e9b5864ca5e62"
+  },
+  "consumed_integer_search_blocks": 7200,
+  "jobs": {
+    "code_tests_commit": "job_01M9790M6400C4GWWFCNREXY4M",
+    "compile": "job_01M9793BDJ00ZYEAEKGZ8N6SAP",
+    "compile_shell_quote_failure": "job_01M9792RZT000HTMEMK21FKF89",
+    "deploy": "job_01M97921H600W2GDMF0N81C9CA",
+    "encode": "job_01M97972WS00R5NJMX6TBN0RAR",
+    "encode_transfer": "job_01M979A42N007D69ZD49GF1RSZ",
+    "oracle": "job_01M97961JE00GTSX579T6H3GDG",
+    "oracle_transfer": "job_01M9798R2G007XB02R9CD14MT9",
+    "probe": "job_01M978SFJK00T9TSD6SM454HEQ",
+    "regressions": "job_01M9797SE800QAEJ3F2XPHQFGG"
+  },
+  "limits": [
+    "Opt-in GPU integer full search radius16, native padded 1920x1088 domain, root+child only; 32/64 prediction leaves, same CPU tie and SSE. Half-pel refinement and RDO remain CPU. No default policy promotion.",
+    "Physical standalone oracle compares all 2550 block results for one source/reference pair; combined four-frame actual encoding consumes 7200 of7650 results, including no per-leaf CPU integer search fallback in enabled path. 450 precomputed leaves not used at native bottom edge.",
+    "Device allocations 7001768B plus conservative aggregate grid scratch75463680B =82465448B, not actual measured peak VRAM. Existing 128MiB bound retained.",
+    "Standalone timing a single same-host comparison, not repeated ABBA; full encode comparison with Slice49 separate-time and new CUDA binary, no controlled speedup claim.",
+    "First compilation command failed before NVRTC due to shell quoting, corrected and actual NVRTC12.4 compile and physical execution passed. Native multi-GOP with new motion path, fractional GPU search, controlled representative RD/performance and native libavcodec remain."
+  ],
+  "method": "Offload pure frame-pair integer search independently of causal RDO. Batch padded geometry in five 510-block chunks to satisfy conservative scratch bound, share AC context and frame epoch, validate every returned vector/SSE domain and compare entire result table to CPU on actual hardware; qualify codec consumption with exact previous CPU ledger/IVF/reconstruction. Measure operation speed separately from end-to-end gains and preserve fail-closed resources.",
+  "oracle": {
+    "report_sha256": "ec3727c4dafdce1076ebbe40492e8dee94926122a37705eb3232af8121ee4585",
+    "results": {
+      "before": {
+        "compute_apps": [],
+        "memory_used_mib": 0,
+        "name": "Tesla V100-SXM2-16GB",
+        "utilization_percent": 0
+      },
+      "blocks": 2550,
+      "cpu_ms": 352.90717700263485,
+      "cubin_sha256": "0182cfbb3e23ad522916062978971a2bdb646d9c825707f4cc1d7bfccd47c80f",
+      "exact": true,
+      "gpu_ms": 32.338589982828125,
+      "input_sha256": "0aed5919cdebf1fa70d13c9e126600ad67ef183c8e35a1d34f8050597a820daa",
+      "metrics": {
+        "ac": 0,
+        "batches": 0,
+        "buffer_transaction": {
+          "cap": 127330688,
+          "capacity_bytes": 114728,
+          "completed": 0,
+          "failed": false,
+          "generations": 0,
+          "peak_payload_bytes": 0,
+          "scratch_bound": 75463680,
+          "state": "retired"
+        },
+        "by_size": {
+          "16": 0,
+          "32": 0,
+          "64": 0
+        },
+        "cleanup_errors": [],
+        "compact_ac": 0,
+        "compact_batches": 0,
+        "context_destroyed": true,
+        "dc": 0,
+        "device_bytes": 7001768,
+        "device_plus_scratch": 82465448,
+        "download_bytes": 30600,
+        "frame_epoch": {
+          "active": null,
+          "admitted_frontier_groups": 0,
+          "last_epoch": 1,
+          "published": 2
+        },
+        "frontier_ac": 0,
+        "frontier_batches": 0,
+        "frontier_groups": 0,
+        "frontier_saved_launches": 0,
+        "hardware_profile": {
+          "async_engines": 2,
+          "capabilities": [
+            "sm70"
+          ],
+          "compute_capability": [
+            7,
+            0
+          ],
+          "l2_bytes": 6291456,
+          "max_threads_per_block": 1024,
+          "max_threads_per_sm": 2048,
+          "physical": true,
+          "schema": "hw-r2.cuda.v1",
+          "shared_bytes_per_block": 49152,
+          "sm_count": 80,
+          "source": "driver_attributes",
+          "warp_size": 32
+        },
+        "launches": 10,
+        "loop_filters": null,
+        "partition_motion_gpu": {
+          "active": false,
+          "bytes": 6887040,
+          "computed_blocks": 2550,
+          "download_bytes": 30600,
+          "frames": 1,
+          "launches": 10,
+          "scope": "integer nonzero even-pixel search radius16; padded geometry, half-pel CPU",
+          "searches": 2550,
+          "upload_bytes": 6266880
+        },
+        "profile": "adaptive-ac-inverse",
+        "resident_source": null,
+        "score_scheduler": {
+          "candidates": 0,
+          "child_candidates": 0,
+          "child_groups": 0,
+          "child_waves": 0,
+          "cost_choices": {},
+          "dispatches": {},
+          "failed": false,
+          "frontier_pack_count": 0,
+          "groups": 0,
+          "limits": null,
+          "observations": null,
+          "operation": "av1.ac_score.sparse16",
+          "peak_groups": 0,
+          "plan_ns": 0,
+          "policy": "cuda_frontier",
+          "state": "ready",
+          "waves": 0
+        },
+        "scratch_bytes": 75463680,
+        "serial_batches": 0,
+        "small_ac": 0,
+        "small_batches": 0,
+        "small_by_size": {
+          "16": 0,
+          "32": 0
+        },
+        "small_generic_ac": 0,
+        "upload_bytes": 6266880,
+        "wall_ms": 0.0
+      },
+      "promotion": false,
+      "reference_frame_sha256": "289f5e8170ec4dd822c1c2e4d852acd7e6251e8de5afeab1dafdd27245ffbbcc",
+      "reference_sha256": "790ba859d6c633590dc9808e7e5dfa7762f852810a70a09f14dbb4134f27129d",
+      "scope": {
+        "cgroup": "/user.slice/user-1000.slice/user@1000.service/app.slice/run-p1706676-i1689729.service",
+        "memory_max": 2147483648,
+        "memory_swap_max": 0
+      },
+      "source": {
+        "head": "b42c047f944bd718816016778bf85e04b848eb37",
+        "tree": "1eb84c2f32137a9cd323038abbeb49a8f057774d"
+      },
+      "source_frame_sha256": "25fe2de7cb666d0d86d14decb4c003932fd5f5ec03587cabf6ac5f72ed22fe97",
+      "vector_sse_sha256": "a1cfef32586658f53d038fa9c1a72410ea1fd0ef889a06cb9395d3323e5b8525"
+    },
+    "scope": "Single same-host CPU/GPU direct comparison for one source/reference frame pair, includes upload/download and result validation, excludes context creation; all 2550 integer MV and SSE pairs exact; not ABBA.",
+    "speedup": 10.912880777734264
+  },
+  "physical_acceptance": "partial",
+  "promotion": false,
+  "revision": "HW-R2",
+  "slice": 51,
+  "source": {
+    "head": "b42c047f944bd718816016778bf85e04b848eb37",
+    "tree": "1eb84c2f32137a9cd323038abbeb49a8f057774d"
+  },
+  "task": "I02",
+  "tests": {
+    "adaptive_gpu": 6,
+    "child_waves": 5,
+    "half_pel": 10,
+    "integer_motion": 5,
+    "motion_gpu_emulator": 4,
+    "native_edge": 11,
+    "tx_numeric_reuse": 8
+  }
+}
