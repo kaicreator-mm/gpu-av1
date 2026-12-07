@@ -1,0 +1,25 @@
+{
+  "schema": "hw-r5.measurement.v1",
+  "scope": "R3 scheduler measurement contract; calibration is not S06 or Q01 evaluation",
+  "product_authority": "1a255d961d2b8d8aa88c2733ff064e6cebe91ac8",
+  "stage_authority": "d0bad0343230d4edc8ebc20149a79788ebc79dc8",
+  "calibration": {"legacy_geometry": [640,384], "frames": 2, "abba_blocks": 2, "scope": "one admitted logical CPU, diagnostic fixed GLOBALMV, exact R00/R4 reference; no speed qualification"},
+  "qualification": {
+    "pin_before_evaluation": ["exact source/tree and executable/library/kernel SHA256", "input and independent output oracle hashes", "resource snapshot and admitted ceilings", "workload and candidate configurations", "CPU-only/serialized/mixed comparators for same work", "measurement driver and event-counter schema"],
+    "warmup_runs_per_arm": 1,
+    "paired_blocks_per_candidate": 8,
+    "order": ["serialized","mixed","mixed","serialized"],
+    "candidate_budget": 8,
+    "candidate_search": "calibration only; at most eight resource/batch/depth configurations, no evaluation-tuned configuration",
+    "decision": "paired log throughput ratios; deterministic bootstrap percentile lower 95% bound above zero on log ratio and positive median; exact correctness, safety and observed useful overlap required separately",
+    "bootstrap_samples": 10000,
+    "bootstrap_seed": 20261208,
+    "plateau": "calibration stop after two consecutive feasible configurations with <3% median useful-throughput gain over current best; eight configurations maximum",
+    "uncertainty": "preserve block pairing; noisy or incomplete comparison is inconclusive, no silent exclusion; no qualification from synthetic costs or device utilization alone",
+    "latency": "report per-work completion and queue-wait distributions, no new numeric SLA",
+    "metrics": ["wall_ns","useful_work","output_hash","host_rss_bytes","pinned_bytes","device_bytes_including_scratch","swap_in_out","queue_wait_ns","planning_ns","dispatch_ns","cpu_gpu_dma_event_intervals","actual_h2d_d2h_bytes","retained_release_wait_ns","peak_live_tasks","terminal_credits_and_leases","fault_quiescence"]
+  },
+  "full_codec": "Q01 must pin current full same-strategy comparators C01/X01; Q02 independent holdout FFmpeg; >=1 FPS 1080p engineering milestone only, not altered here",
+  "missing_metric": "null plus reason; not zero or inferred",
+  "admission": "frozen Product ceilings; V100 actual exclusive idle lease, no active swap; no interrupt other projects"
+}
