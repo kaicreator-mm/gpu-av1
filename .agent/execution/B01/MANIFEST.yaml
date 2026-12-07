@@ -1,0 +1,31 @@
+{
+  "pack_id": "HW-R5-B01-001",
+  "task_id": "HW-R5-B01",
+  "repository": "kaicreator-mm/gpu-av1",
+  "version": "hw-r5",
+  "base_sha": "55922a3520b4f0a03404bff8031c7f9d2747ff79",
+  "task_pack_ref": "https://github.com/kaicreator-mm/gpu-av1/blob/b36d58851e6ae65053a68556e7294c8661c80bf8/docs/design/hardware-aware/hw-r5/task-packs/B01.json",
+  "branch": "task/hw-r5-b01",
+  "parent_issue": "#37",
+  "agent_freedom": "F1_BOUNDED_IMPLEMENTATION",
+  "pinned_standard_revision": "933c4fd3e0e1b9f1a73ed6a9b552077baaf5376c",
+  "generated_by": "chatgpt-web:gpu-av1-r5-control",
+  "dependency_completion": [
+    "#36 closed"
+  ],
+  "material_paths": [
+    "research/hw_r5/measurement/",
+    "research/hw_r5/tasks/B01/"
+  ],
+  "core_artifacts": [
+    "MANIFEST.yaml",
+    "EXECUTION_CONTRACT.md",
+    "TEST_MATRIX.yaml",
+    "FAILURE_MATRIX.yaml",
+    "IMPLEMENTATION_MAP.md",
+    "REVIEW_CHECKLIST.md"
+  ],
+  "retention": "durable",
+  "package_excluded": true,
+  "pack_state_at_generation": "PACK_CURRENT"
+}

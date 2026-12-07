@@ -1,0 +1,5 @@
+{
+  "tests": [
+    "Run archived R4 host harness on R00 byte-identical numeric baseline, compare exact artifacts and work; unit tests for protocol/measurement rules, record resource/copy/task ledger and UNKNOWN physical counters; calibration separated from qualification."
+  ]
+}

@@ -1,0 +1,157 @@
+{
+  "status": "B01_SCOPED_IMPLEMENTATION_READY",
+  "issue": 37,
+  "dispatch": "HW-R5-B01-001",
+  "base": "55922a3520b4f0a03404bff8031c7f9d2747ff79",
+  "tested_source": "378c203688f4ee1900c11c4a44b249e0e65fbc7b",
+  "tested_tree": "4728298daecf3767ba76cedf29aa3b937508c029",
+  "protocol_head": "e243a6ec6d486a54dfc900f0396961947765dac4",
+  "protocol_sha256": "14b7f95362887fe0ed094f070d6f8031f82497aad6385699b6680cd147e77b55",
+  "evaluation_supplement_sha256": "b71e9639746b21da8d38ba7b30ccfed69f893cd89eaea6e1e56e01d920fa8963",
+  "prior_host_calibration_sha256": "f4a7d452191001db6d657479b4b1f9de3c7ab7e55e3df4dd9f6e8955ecfac7a1",
+  "physical_source_ref": "https://github.com/kaicreator-mm/gpu-av1/tree/451f827c20a2ca2c2206729432c04af548d1da12/research/hw_r5/tasks/R02/final",
+  "physical_receipt_sha256": "9e71f1790c2d95178f54778aab4b115075b98eb623ea7adea18900f7b11e4df6",
+  "physical_source_tree": "a0389b90468ba9a6efedf5072ebb32f3e2cdc76e",
+  "jobs": [
+    "job_01M98MZ0Q300HWHXXJC37KYE47",
+    "job_01M98PKJER00EYK2PZQE98AEQ9",
+    "job_01M98PDKSX00QZCBJQW011PTSM"
+  ],
+  "tests": {
+    "analysis_unit": "8/8",
+    "actual_ingestion": "PASS",
+    "negative_ingestion": "5/5 reject",
+    "host_calibration": {
+      "continuous": {
+        "fps": 4.688872623502349,
+        "median_seconds": 0.426541764,
+        "range_over_median": 0.03300625680349556,
+        "seconds": [
+          0.423801801,
+          0.437880348,
+          0.424315684,
+          0.428767844
+        ]
+      },
+      "paired_serial_over_continuous": [
+        0.8315735897497991,
+        0.7760150428125631,
+        0.8191451061233928,
+        0.8038000839447279
+      ],
+      "serial": {
+        "fps": 5.778511851030773,
+        "median_seconds": 0.3461098725,
+        "range_over_median": 0.03646428201784395,
+        "seconds": [
+          0.352422385,
+          0.339801737,
+          0.347576116,
+          0.344643629
+        ]
+      }
+    },
+    "physical_ledger": {
+      "scope": "physical calibration, not S06/Q01 evaluation",
+      "dma": {
+        "actual_bytes": {
+          "h2d": 65536,
+          "d2d": 65536,
+          "d2h": 65536
+        },
+        "driver_event_ms": {
+          "upload": 0.029312,
+          "dependent_chain": 0.051136
+        },
+        "device_bytes": 131072,
+        "pinned_bytes": 131072,
+        "proofs": 2,
+        "peak_rss_bytes": 103063552,
+        "process_swaps": 0
+      },
+      "neutral_retained": {
+        "candidates": 1024,
+        "selected": 512,
+        "proofs": 80,
+        "retired_versions": 40,
+        "actual_bytes": {
+          "h2d": 6329344,
+          "d2h": 831488
+        },
+        "device_plus_scratch_bytes": 8822640,
+        "pinned_bytes": 497280,
+        "terminal_credits_zero": true,
+        "peak_rss_bytes": 154206208,
+        "process_swaps": 0
+      },
+      "legacy_same_numeric": {
+        "baseline_bytes": 27000832,
+        "resident_bytes": 13741056,
+        "candidates_per_mode": 8192,
+        "peak_rss_bytes": 150376448,
+        "process_swaps": 0
+      },
+      "idle_verified": true,
+      "swap_counters_unchanged": true,
+      "exact_output_sha256": "9ac6cdf633439b907c59176e0720c6a29b6e209b76d1acc06d0b71ea3a74822a",
+      "unknown": {
+        "correlated_cpu_gpu_dma_overlap": {
+          "value": null,
+          "reason": "separate DMA chain event durations are not correlated mixed execution intervals"
+        },
+        "useful_mixed_throughput": {
+          "value": null,
+          "reason": "no S05/S06 actual mixed run or prospective paired evaluation"
+        },
+        "queue_wait_distribution": {
+          "value": null,
+          "reason": "provider witness does not trace every queue timestamp"
+        },
+        "planning_dispatch_overhead": {
+          "value": null,
+          "reason": "no S04/S05 coordinator in this witness"
+        },
+        "per_work_latency_distribution": {
+          "value": null,
+          "reason": "not collected by R02 fixture"
+        },
+        "full_codec_comparator": {
+          "value": null,
+          "reason": "C01 suspended; Q01 pin after C01/X01"
+        },
+        "device_driver_context_overhead": {
+          "value": null,
+          "reason": "explicit allocation plus scratch accounted; driver-private overhead not separately measured"
+        }
+      },
+      "physical_qualification": false,
+      "artifacts": {
+        "after-gpu.csv": "d096034f60f65c169a93a7b23de78d951f3b4508d46f3e3427e28f91621d4e51",
+        "after-memory.txt": "71b88fb1dfdf39d5aa705b93d628481220751f795fd1cada0fe009a1379a526a",
+        "after-swap.txt": "7802cb19bd96d2fe43ab79efa960b6eabf69943142c9fb48d8a79c7dac0537b9",
+        "before-gpu.csv": "d096034f60f65c169a93a7b23de78d951f3b4508d46f3e3427e28f91621d4e51",
+        "before-memory.txt": "f727aa9ec1fbc7737ea3d254bf9766625914ba24d4d5182dd097bbac6a9c6068",
+        "before-swap.txt": "7802cb19bd96d2fe43ab79efa960b6eabf69943142c9fb48d8a79c7dac0537b9",
+        "dma-resource.log": "5b9ea01f467c2bd6d9c9a77d6ab46ca2769cb27e856ecb510cd2c46376849cf8",
+        "dma.jsonl": "39899b82b7c060db03e0f9e7f520e0a6add3bcdfa71b4409a0d35e8db297df71",
+        "idle.log": "25095014203f80a4f3400b3673c49d4fdeca562743cb384ba44dd8990b3d80b6",
+        "legacy-resource.log": "dfcb79430fdcb6cdde2f537b984d4febd4120005c3612c6fe6c9581cd908d6ef",
+        "legacy-selected.bin": "9ac6cdf633439b907c59176e0720c6a29b6e209b76d1acc06d0b71ea3a74822a",
+        "legacy.jsonl": "07f47c4429b75d0a60610e8ac2bf8c857ad0a5a7faed51e9c6036cc89278adf2",
+        "neutral-resource.log": "d2cbc76f5b63a1ba2f54467cbc6e92c13bb35190b245e273d7a39771283bd09d",
+        "neutral.jsonl": "d28641afe29009a0c1e19404b5358674c1984883d98ec30d3687d6c9365d0d61",
+        "selected.bin": "9ac6cdf633439b907c59176e0720c6a29b6e209b76d1acc06d0b71ea3a74822a"
+      }
+    }
+  },
+  "limits": [
+    "Real host legacy fixed strategy and physical R02 calibration only, distinct from evaluation. No S04/S05 actual mixed graph, correlated overlap, Q01 full codec comparator or S06 qualification. Missing metrics explicitly null.",
+    "R3 numerical comparison rules established prospectively, supplement defines CPU-only control and finite finalist count; no product threshold change or retrospective qualification. Actual evaluation workload/configuration manifest must be pinned by owning stage before any evaluation.",
+    "Physical resource ledger reuses exact R02 source and raw hashes; no second GPU job and no independent role verdict. B01 only measurement implementation scope. R01 merge remains separate."
+  ],
+  "artifacts": {
+    "ingestion-tests.log": "ef1a81bf4ccd7aea67c5a6f56d0a96bbef40391f4507a4408561a6be8762a1b2",
+    "physical-ledger.json": "433536bf92f81b4edd09cb97fde03d64bb4b955dcd706aa64f647bb3df5746a8",
+    "unit.log": "b5267b5d5fbe405fccfd846aff0ce9e4fe5ec5849eccdb102120a4ae2665b0b0"
+  }
+}
