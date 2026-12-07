@@ -16,7 +16,11 @@ Bytes ref_crop(const gav1_frame_view& v,int p,int x,int y,int n){
 WorkKey work_key(int x,int y,int root,int p,int a,int b,int n){return {x,y,root,p,a,b,n};}
 Numeric compute_key(const Frame& f,const gav1_frame_view& ref,const WorkKey& key){
     auto [x,y,root,p,a,b,n]=key;(void)x;(void)y;(void)root;
-    return numeric(f.alg,f.crop(p,a,b,n),ref_crop(ref,p,a,b,n),n,-1);
+    ResidentGroup g{};const ResidentGroup* eligible=nullptr;
+    if(l2_retain&&root==64&&p>0&&a+n<=f.w/2&&b+n<=f.vh/2&&l2_retain->groups<16){
+        g.plane=p;g.src_x=g.ref_x=a;g.src_y=g.ref_y=b;eligible=&g;
+    }
+    return numeric(f.alg,f.crop(p,a,b,n),ref_crop(ref,p,a,b,n),n,-1,eligible);
 }
 size_t numeric_bytes(const Numeric& n){
     size_t b=sizeof(Numeric)+n.choices.capacity()*sizeof(NumericChoice)+n.proposals.capacity()*sizeof(decltype(n.proposals)::value_type);
@@ -34,7 +38,7 @@ void precompute(PreparedSB& data,const Frame& f,const gav1_frame_view& ref,int b
     need(data.precomputed<=35&&data.bytes<=512*1024,"mandatory SB payload bound");
 }
 struct InterTrial:Trial {
-    const gav1_frame_view& ref;PreparedSB& data;
+    const gav1_frame_view& ref;PreparedSB& data;uint64_t retained_winners{};
     InterTrial(Frame& f,int bx,int by,const gav1_frame_view& r,PreparedSB& d):Trial(f,bx,by),ref(r),data(d){}
     SmallCell neighbor(const Grid& g,int x,int y)const{
         auto i=g.find({x,y});if(i!=g.end())return i->second;
@@ -133,7 +137,13 @@ struct InterTrial:Trial {
         append(rows,skip?skipped:y0.split?inter_modes(x,y,sc,false,y0.tree_rows):normal);
         if(f.diagnostic){put(decisions,x,2);put(decisions,y,2);put(decisions,n,2);put(decisions,skip,1);}
         for(int p=0;p<3;p++){
-            auto& c=cs[p][best[p]];if(!skip)append(rows,c.rows);sse+=c.sse;
+            auto& c=cs[p][best[p]];
+            if(c.retained){
+                need(l2_retain&&p>0&&n==64,"H2 exact root consumer");
+                l2_retain->gather(c);++retained_winners;
+                need(error(f.crop(p,x*16,y*16,n/2),c.recon)==c.sse,"H2 gathered SSE");
+            }
+            if(!skip)append(rows,c.rows);sse+=c.sse;
             if(f.diagnostic){put(decisions,c.sse,8);put(decisions,c.sse_dc,8);put(decisions,c.split,1);put(decisions,c.dc,4);put(decisions,c.key.size(),2);for(int q:c.key)put(decisions,q,2);}
             int full=p?32:64,s=p?n/2:n,ox=(x-2*bx)*full/2,oy=(y-2*by)*full/2;
             for(int j=0;j<s;j++)std::copy_n(c.recon.begin()+j*s,s,planes[p].begin()+(oy+j)*full+ox);
@@ -154,8 +164,11 @@ void consume_sb(Frame& f,const gav1_frame_view& ref,PreparedSB& data,int bx,int 
     if(!partial){split.part(x,y,64,3);for(int j=0;j<2;j++)for(int i=0;i<2;i++){split.part(x+i,y+j,32,0);split.inter_leaf(x+i,y+j,32);}b1=rate(split.rows);s1=split.sse;chosen=std::tuple(s1+lambda_rd*b1,b1,s1,1)<c0;}
     auto& t=chosen?split:none;
     if(f.diagnostic){auto& r=f.result.canonical;put(r,bx,2);put(r,by,2);put(r,partial?1:2,1);put(r,chosen,1);f64(r,std::get<0>(c0));f64(r,b0);put(r,none.sse,8);if(!partial){f64(r,s1+lambda_rd*b1);f64(r,b1);put(r,s1,8);}put(r,t.decisions.size(),4);cat(r,t.decisions);}
-    t.commit();++f.result.sb;
+    t.commit();++f.result.sb;if(l2_retain)l2_retain->committed+=t.retained_winners;
     need(data.consumed.size()==data.cache.size(),"unconsumed mandatory work");
     f.result.prepared+=data.precomputed;f.result.conditional+=data.late;f.result.reused+=data.hits;
     f.result.peak_payload=std::max(f.result.peak_payload,data.bytes);
+    // The entire SB conditional expansion is now sealed; no future consumer
+    // of these root-trial candidates. Unchosen retained batches may retire.
+    if(l2_retain)data.cache.clear();
 }

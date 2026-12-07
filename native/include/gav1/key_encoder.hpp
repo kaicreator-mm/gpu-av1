@@ -20,4 +20,12 @@ KeyOutput encode_global_p(uint32_t w,uint32_t h,std::span<const uint8_t> input,s
 struct L2ProbeReport {uint64_t groups{},candidates{},h2d{},d2h{},device_bytes{},pinned_bytes{},scratch{};bool context_destroyed{};};
 KeyOutput encode_global_p_l2_probe(uint32_t w,uint32_t h,std::span<const uint8_t> input,std::span<const uint8_t> reference,const char* algorithm_library,const char* cubin,L2ProbeReport&);
 
+struct L2RetainReport {
+    uint64_t groups{},candidates{},gathered{},committed{},gather_bytes{},pressure{},bad_select{},live_close{},
+        frame_h2d{},summary_d2h{},h2d{},d2h{},device_bytes{},pinned_bytes{},scratch{},peak_reserved{};
+    bool context_destroyed{};
+};
+KeyOutput encode_global_p_l2_retained(uint32_t w,uint32_t h,std::span<const uint8_t> input,
+    std::span<const uint8_t> reference,const char* algorithm_library,const char* cubin,L2RetainReport&);
+
 }

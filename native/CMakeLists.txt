@@ -73,3 +73,5 @@ target_link_libraries(cuda_resident_real PRIVATE gav1_cuda gav1_score)
 
 # Isolated research-only provider boundary.
 target_link_libraries(gav1_key PRIVATE gav1_cuda)
+add_executable(l2_retained_real tests/l2_retained_real.cpp)
+target_link_libraries(l2_retained_real PRIVATE gav1_key)

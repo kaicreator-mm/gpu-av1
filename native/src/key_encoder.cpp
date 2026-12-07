@@ -47,7 +47,7 @@ throw std::logic_error("depth context");
 }
 struct SmallCell {int n{64};Ctx c{};};
 struct Cell {int size{},skip{},tx{};std::array<Ctx,3> c{};std::array<SmallCell,4> grid{};};
-struct Candidate {Bytes recon;Rows rows;std::vector<int> key;Ctx ctx{};std::array<Ctx,4> sub{};std::map<std::pair<int,int>,SmallCell> tree_grid;Rows tree_rows;bool split{},nonzero{};uint64_t sse{},sse_dc{};double bits{};int dc{};};
+struct Candidate {std::shared_ptr<ResidentBatch> retained;uint32_t retained_index{};Bytes recon;Rows rows;std::vector<int> key;Ctx ctx{};std::array<Ctx,4> sub{};std::map<std::pair<int,int>,SmallCell> tree_grid;Rows tree_rows;bool split{},nonzero{};uint64_t sse{},sse_dc{};double bits{};int dc{};};
 auto score(const Candidate& c){return std::tuple(c.sse+lambda_rd*c.bits,c.bits,c.sse,c.key);}
 using Anchor=int(*)(int,const unsigned char*,int,const int*,const int*,const int64_t*,int*,int64_t*,unsigned char*,int*);
 using Inverse=int(*)(const int*,int*,unsigned,int);
@@ -111,8 +111,60 @@ struct L2Probe {
     }
 };
 thread_local L2Probe* l2_probe=nullptr;
-struct NumericChoice {std::array<int,16> q{};Bytes recon;uint64_t sse{};};
+// H2 isolated witness: score two actual root chroma groups, retain
+// slots across contextual RD, reserve one event credit for release.
+// No other external work is admitted while these retained slots live.
+struct L2Retain {
+    CudaFrontier gpu;
+    Continuous release_pipe{1,1,2*1024*1024};
+    uint64_t groups{},candidates{},gathered{},committed{},gather_bytes{},pressure{},bad_select{},live_close{};
+    explicit L2Retain(const char* cubin,uint32_t w,uint32_t h,
+        std::span<const uint8_t> src,std::span<const uint8_t> ref):gpu(cubin,w,h,src,ref){}
+    void complete(const std::shared_ptr<ExternalEvent>& event,size_t bytes){
+        uint64_t t=0;bool committed_event=false;
+        Job j{{},bytes,{},[&]{committed_event=true;},event};
+        need(release_pipe.submit(std::move(j),t),"H2 reserved event credit");
+        release_pipe.drain();need(committed_event,"H2 event completion");
+    }
+    std::shared_ptr<ResidentBatch> score_group(ResidentGroup desc,const std::vector<std::array<int,16>>& acs,int n){
+        desc.count=acs.size();desc.qindex=208;
+        for(size_t j=0;j<acs.size();j++){
+            auto& c=desc.coeff[j];c.tx_size=n;
+            for(int i=0;i<16;i++){c.scan[i]=acs[j][i];if(c.scan[i])c.eob=i+1;}
+            need(c.eob>=2,"H2 AC domain");
+        }
+        auto b=gpu.reserve_resident(std::span(&desc,1));need(bool(b),"H2 retained reservation");
+        complete(b,8192);
+        need(b->summaries().size()==acs.size(),"H2 summary identity");
+        if(!pressure&&gpu.stats().peak_reserved==2){
+            need(!gpu.reserve_resident(std::span(&desc,1)),"H2 third slot must reject");
+            ++pressure;bool rejected=false;
+            try{gpu.close();}catch(const std::exception&){rejected=true;}
+            need(rejected&&!gpu.stats().poisoned,"H2 live close rejection");++live_close;
+        }
+        if(!bad_select){
+            uint32_t bad=desc.count;bool rejected=false;
+            try{b->select(std::span(&bad,1));}catch(const std::exception&){rejected=true;}
+            need(rejected&&!gpu.stats().poisoned,"H2 invalid selection rejection");++bad_select;
+        }
+        ++groups;candidates+=acs.size();return b;
+    }
+    void gather(Candidate& c){
+        need(bool(c.retained)&&c.recon.empty(),"H2 selected candidate");
+        auto chosen=c.retained_index;auto batch=c.retained->select(std::span(&chosen,1));
+        complete(batch.event,8192);
+        need(batch.results->size()==1,"H2 gather count");
+        const auto& v=batch.results->front();
+        need(!v.error&&v.sse==c.sse&&v.pixels>0&&v.pixels<=4096,"H2 gathered identity");
+        c.recon.assign(v.recon,v.recon+v.pixels);++gathered;gather_bytes+=v.pixels;
+        c.retained.reset();
+    }
+};
+thread_local L2Retain* l2_retain=nullptr;
+
+struct NumericChoice {std::array<int,16> q{};Bytes recon;uint64_t sse{};std::shared_ptr<ResidentBatch> retained;uint32_t retained_index{};};
 struct Numeric {
+    std::shared_ptr<ResidentBatch> retained; // retain until this root trial consumes/seals
     std::vector<NumericChoice> choices;
     std::vector<std::pair<int,std::array<int,16>>> proposals;
     uint64_t ac{},anchor_sse{};int dc{};
@@ -126,7 +178,7 @@ const std::vector<std::pair<int,int>>& inter_levels(int n){
         }return r;
     }();need(n==16||n==32||n==64,"inter levels");return all[n==16?0:n==32?1:2];
 }
-Numeric numeric(const Alg& alg,const Bytes&s,const Bytes& prediction,int n,int intra){
+Numeric numeric(const Alg& alg,const Bytes&s,const Bytes& prediction,int n,int intra,const ResidentGroup* resident=nullptr){
     auto t=tables(n);Numeric z;NumericChoice base;base.recon.resize(n*n);int q=0;int64_t err=0;
     std::array<int,16> full{},anchor{},shortq{},zero{};
     need(s.size()==size_t(n*n)&&prediction.size()==s.size(),"numeric shape");
@@ -150,6 +202,8 @@ Numeric numeric(const Alg& alg,const Bytes&s,const Bytes& prediction,int n,int i
         if(v==anchor||v==previous)continue;
         previous=v;acs.push_back(v);
     }
+    if(resident&&l2_retain&&!acs.empty()&&l2_retain->groups<16)
+        z.retained=l2_retain->score_group(*resident,acs,n);
     std::vector<gav1_score_result> gpu_results;
     if(intra<0&&l2_probe&&l2_probe->groups<32&&!acs.empty())
         gpu_results=l2_probe->score_group(s,prediction,n,acs);
@@ -157,6 +211,14 @@ Numeric numeric(const Alg& alg,const Bytes&s,const Bytes& prediction,int n,int i
         auto& v=acs[j];z.proposals.push_back({1,v});NumericChoice c;c.q=v;c.recon.resize(n*n);
         need(std::all_of(v.begin()+1,v.end(),[](int a){return a>=-63&&a<=63;}),"AC proposal domain");
         ++z.ac;
+        if(z.retained){
+            auto r=z.retained->summaries()[j];
+            if(r.error)continue;
+            need(r.pixels==uint32_t(n*n),"H2 summary pixels");
+            c.sse=r.sse;
+            if(c.sse<=uint64_t(err)){c.recon.clear();c.retained=z.retained;c.retained_index=j;z.choices.push_back(std::move(c));}
+            continue;
+        }
         if(!gpu_results.empty()){
             const auto& r=gpu_results[j];
             if(r.error)continue; // same qualified arithmetic rejection path
@@ -182,7 +244,7 @@ Numeric numeric(const Alg& alg,const Bytes&s,const Bytes& prediction,int n,int i
 }
 std::vector<Candidate> bind_numeric(const Numeric& z,int n,int p,int x,int y,const gav1_rate_profile* profile){
     std::vector<Candidate> cs;cs.reserve(z.choices.size());
-    for(auto& v:z.choices){Candidate c;c.recon=v.recon;c.dc=z.dc;c.sse_dc=z.anchor_sse;c.sse=v.sse;coeff_rows(c,v.q,n,p,x,y,profile);cs.push_back(std::move(c));}
+    for(auto& v:z.choices){Candidate c;c.recon=v.recon;c.retained=v.retained;c.retained_index=v.retained_index;c.dc=z.dc;c.sse_dc=z.anchor_sse;c.sse=v.sse;coeff_rows(c,v.q,n,p,x,y,profile);cs.push_back(std::move(c));}
     return cs;
 }
 struct Frame {
@@ -366,6 +428,22 @@ KeyOutput encode_global_p_l2_probe(uint32_t w,uint32_t h,std::span<const uint8_t
     need(probe.groups>0&&probe.groups<=32&&st.completed==probe.groups&&st.candidates==probe.candidates
          &&ps.external_completed==probe.groups&&st.context_destroyed&&!st.cleanup_errors,"L2 witness counts");
     report={probe.groups,probe.candidates,st.h2d,st.d2h,st.device_bytes,st.pinned_bytes,st.scratch_bound,st.context_destroyed};
+    return result;
+}
+
+KeyOutput encode_global_p_l2_retained(uint32_t w,uint32_t h,std::span<const uint8_t> input,
+    std::span<const uint8_t> reference,const char* library,const char* cubin,L2RetainReport& report){
+    need(!l2_probe&&!l2_retain,"nested H2 probe");L2Retain probe(cubin,w,h,input,reference);l2_retain=&probe;
+    KeyOutput result;
+    try{result=encode_global_p(w,h,input,reference,library,true,false);}
+    catch(...){l2_retain=nullptr;throw;}
+    l2_retain=nullptr;probe.gpu.close();auto st=probe.gpu.stats();auto ps=probe.release_pipe.stats();
+    need(probe.groups>0&&probe.groups<=16&&st.completed==probe.groups&&st.candidates==probe.candidates
+         &&ps.external_completed==probe.groups+probe.gathered&&st.context_destroyed&&!st.cleanup_errors
+         &&st.selected_candidates==probe.gathered&&st.selected_d2h==probe.gather_bytes,"H2 witness counts");
+    report={probe.groups,probe.candidates,probe.gathered,probe.committed,probe.gather_bytes,
+        probe.pressure,probe.bad_select,probe.live_close,st.frame_h2d,st.summary_d2h,st.h2d,st.d2h,
+        st.device_bytes,st.pinned_bytes,st.scratch_bound,st.peak_reserved,st.context_destroyed};
     return result;
 }
 
