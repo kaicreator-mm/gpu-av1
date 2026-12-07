@@ -33,7 +33,13 @@ int main(int argc,char** argv){
         if(i==frames-1)CHECK(gav1_ip_session_v1_flush(s)==GAV1_OK);
         CHECK(gav1_ip_session_v1_receive(s,&p)==GAV1_OK&&p);
         gav1_packet_view v;CHECK(gav1_packet_get_view(p,&v)==GAV1_OK&&v.pts==i&&v.dts==i&&v.duration==1&&v.key==(i%gop==0));
-        if(i==frames-1){gav1_ip_session_v1_destroy(s);s=0;} // independent packet lifetime
+        if(i==frames-1){
+            gav1_packet* next=0;
+            CHECK(gav1_ip_session_v1_receive(s,&next)==GAV1_EOF&&!next);
+            CHECK(gav1_ip_session_v1_flush(s)==GAV1_OK);
+            CHECK(gav1_ip_session_v1_submit(s,buf,len,i+1)==GAV1_INVALID);
+            gav1_ip_session_v1_destroy(s);s=0; // independent packet lifetime
+        }
         CHECK(put(ivf,v.size,4)&&put(ivf,v.pts,8)&&fwrite(v.data,1,v.size,ivf)==v.size);
         gav1_packet_destroy(p);p=0;
         if(s)CHECK(gav1_ip_session_v1_receive(s,&p)==GAV1_AGAIN&&!p);
