@@ -158,8 +158,9 @@ Numeric numeric(const Alg& alg,const Bytes&s,const Bytes& prediction,int n,int i
         need(std::all_of(v.begin()+1,v.end(),[](int a){return a>=-63&&a<=63;}),"AC proposal domain");
         ++z.ac;
         if(!gpu_results.empty()){
-            const auto& r=gpu_results[j];need(r.pixels==uint32_t(n*n),"L2 pixels");
+            const auto& r=gpu_results[j];
             if(r.error)continue; // same qualified arithmetic rejection path
+            need(r.pixels==uint32_t(n*n),"L2 pixels");
             std::copy_n(r.recon,n*n,c.recon.begin());
             c.sse=error(s,c.recon);need(c.sse==r.sse,"L2 SSE identity");
             if(c.sse<=uint64_t(err))z.choices.push_back(std::move(c));
