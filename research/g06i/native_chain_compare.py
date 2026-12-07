@@ -14,6 +14,7 @@ def profile(gpu,tx_search="full",motion_search="full",gpu_motion=False,gpu_fract
     return dict(CHILD if gpu else FLAGS,GPU_AV1_TX_NUMERIC_REUSE='1',GPU_AV1_TX_SEARCH=tx_search,GPU_AV1_MOTION_SEARCH=motion_search,GPU_AV1_EXPERIMENTAL_PARTITION_MOTION=str(int(gpu_motion)),GPU_AV1_EXPERIMENTAL_PARTITION_FRACTIONAL=str(int(gpu_fractional)))
 
 def produce(a):
+    from host_stage_profile import profile_host
     ident=git_identity(a.expected_head);decoders=decoder_identity(a.bin_dir,a.decoder_sha256)
     i=json.loads((a.input_dir/'input.json').read_text());raw=(a.input_dir/'input.yuv').read_bytes()
     need(i['geometry']==[1920,1080] and i['frames']==4 and i['provenance']=='real_video' and not i['resize'] and len(raw)==12441600 and sha(raw)==i['input_sha256'],'exact native four-frame input')
@@ -24,7 +25,9 @@ def produce(a):
         before=idle() if a.gpu else None
         with patch.dict(os.environ,isolated_environment(os.environ,profile(a.gpu,a.tx_search,a.motion_search,a.gpu_motion,a.gpu_fractional)),clear=True):
             n=NativeCPU(paths[0],(1920,1088),max_frames=4,qindex=208,hardware_mode='reference')
-            v,y,l,m=execute(raw,(0,),n,paths[1],paths[2].read_bytes() if a.gpu else None,visible_geometry=(1920,1080),adaptive=True,adaptive_inter=True,rd_zero=True,intra_tx=True,tx_select=2,partition_motion=True,half=True,gpu_adaptive=a.gpu)
+            with profile_host(a.profile_host) as host_profile:
+                v,y,l,m=execute(raw,(0,),n,paths[1],paths[2].read_bytes() if a.gpu else None,visible_geometry=(1920,1080),adaptive=True,adaptive_inter=True,rd_zero=True,intra_tx=True,tx_select=2,partition_motion=True,half=True,gpu_adaptive=a.gpu)
+        if host_profile is not None:m["host_stage_profile"]=host_profile
         print('ENCODE_COMPLETE',a.gpu,m['wall_ms'],n.calls,m['tx_numeric_reuse'],flush=True)
         s=m['tx_numeric_reuse'];need(s['requests']==s['hits']+s['misses'] and s['hits']>0 and s['ac_avoided']>0 and s['peak_entries']<=20,'numeric reuse coverage')
         if a.tx_search=="coarse-error":
@@ -43,4 +46,4 @@ def produce(a):
     finally:signal.setitimer(signal.ITIMER_REAL,0)
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--gpu',action='store_true');p.add_argument('--gpu-motion',action='store_true');p.add_argument('--gpu-fractional',action='store_true');p.add_argument('--motion-search',choices=('full','sse-best'),default='full');p.add_argument('--tx-search',choices=('full','coarse-error'),default='full');p.add_argument('--input-dir',type=Path,required=True);p.add_argument('--build-dir',type=Path,required=True);p.add_argument('--build-sha256',nargs='+',required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--expected-head',required=True);p.add_argument('--bin-dir',type=Path,required=True);p.add_argument('--decoder-sha256',nargs=2,required=True);produce(p.parse_args())
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--gpu',action='store_true');p.add_argument('--profile-host',action='store_true');p.add_argument('--gpu-motion',action='store_true');p.add_argument('--gpu-fractional',action='store_true');p.add_argument('--motion-search',choices=('full','sse-best'),default='full');p.add_argument('--tx-search',choices=('full','coarse-error'),default='full');p.add_argument('--input-dir',type=Path,required=True);p.add_argument('--build-dir',type=Path,required=True);p.add_argument('--build-sha256',nargs='+',required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--expected-head',required=True);p.add_argument('--bin-dir',type=Path,required=True);p.add_argument('--decoder-sha256',nargs=2,required=True);produce(p.parse_args())
