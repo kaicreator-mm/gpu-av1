@@ -32,7 +32,7 @@ add_test(NAME hetero_cpu_retention_contract COMMAND hetero_cpu_retention_contrac
 set_tests_properties(hetero_cpu_retention_contract PROPERTIES TIMEOUT 20 SKIP_RETURN_CODE 77)
 add_library(hetero_mixed_frontier STATIC src/mixed_frontier.cpp)
 target_include_directories(hetero_mixed_frontier PUBLIC include)
-target_link_libraries(hetero_mixed_frontier PUBLIC hetero_contracts)
+target_link_libraries(hetero_mixed_frontier PUBLIC hetero_scheduler)
 target_compile_features(hetero_mixed_frontier PUBLIC cxx_std_20)
 target_compile_options(hetero_mixed_frontier PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_executable(hetero_mixed_frontier_real ../../../tests/scheduler/heterogeneous/mixed_frontier_real.cpp)

@@ -56,6 +56,7 @@ MixedStats execute_mixed_frontier(Credits caps,std::span<const MixedWork> work,b
                     x.releasing=true;x.event=x.work->consume(x.consumer);
                     need(bool(x.event),"missing release event");peak();++it;
                 }else{
+                    if(x.work->finalize)x.work->finalize();
                     if(x.life){
                         need(proof->matches(x.consumer),"release proof");
                         x.life->release(x.consumer,*proof);
@@ -91,5 +92,41 @@ MixedStats execute_mixed_frontier(Credits caps,std::span<const MixedWork> work,b
         for(auto& x:live)if(x.ticket)ledger.quarantine(*x.ticket);
         throw;
     }
+}
+PlannedFrontierStats execute_planned_frontier(const PlanRequest& req,MixedResolver resolve,bool serialized){
+    need(bool(resolve)&&!req.limits.epoch_tasks&&req.links.empty(),"composite frontier profile");
+    for(auto& t:req.tasks){
+        need(t.semantic.dependencies.empty()&&!t.semantic.commit_domain,"composite dependency unsupported");
+        for(auto a:t.semantic.accesses)need(!a.write,"composite output must be consumed inside capability");
+    }
+    auto start=Clock::now();auto plan=generate_plan(req);PlannedFrontierStats out;
+    out.planning_ns=ns(start);
+    need(plan.status==PlanStatus::ok&&plan.epochs.size()==1&&plan.steps.size()==req.tasks.size(),"no legal composite plan");
+    out.estimated_ns=plan.estimated_ns;out.resident=plan.resident;
+    auto caps=req.profile.admitted;
+    for(size_t k=0;k<caps.v.size();k++){
+        need(plan.resident.v[k]<=caps.v[k],"resident capacity");caps.v[k]-=plan.resident.v[k];
+    }
+    need(caps.valid(),"transient capacity");
+    std::map<Id,DeviceKind> device;
+    for(auto& d:req.devices)device.emplace(d.id,d.kind);
+    std::set<Id> tasks;
+    std::vector<MixedWork> work;
+    work.reserve(plan.steps.size());
+    for(auto& s:plan.steps){
+        need(s.kind==StepKind::compute&&s.predecessors.empty()&&tasks.insert(s.task).second,"unsupported composite step");
+        auto w=resolve(s);
+        need(w.id==s.task,"resolved task identity");
+        for(size_t k=0;k<caps.v.size();k++){
+            need(w.release.v[k]<=UINT64_MAX-w.kept.v[k],"release overflow");
+            need(s.charge.v[k]==std::max(w.work.v[k],w.kept.v[k]+w.release.v[k]),"planned charge mismatch");
+        }
+        auto kind=device.at(s.device);
+        need(kind==DeviceKind::cpu||kind==DeviceKind::cuda,"composite device");
+        if(kind==DeviceKind::cpu)++out.cpu_tasks;else ++out.cuda_tasks;
+        out.route.push_back(s.device);work.push_back(std::move(w));
+    }
+    out.execution=execute_mixed_frontier(caps,work,serialized);
+    return out;
 }
 }

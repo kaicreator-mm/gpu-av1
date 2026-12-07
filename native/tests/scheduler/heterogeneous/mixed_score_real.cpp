@@ -132,13 +132,30 @@ int main(int argc,char** argv){
             kept=work;kept[Resource::task_slots]=1;kept[Resource::event_slots]=0;
             release[Resource::task_slots]=release[Resource::event_slots]=1;
         }
-        // Outputs are consumed after the full frontier; each Gather
-        // owns its independent host result, not the retired device slot.
-        std::vector<MixedWork> jobs;size_t gpu_batches=0,cpu_batches=0;
-        for(size_t i=0;i<total;i++){
-            if(gpu&&i%2==1){
+        // Planner sees immutable pre-resident source/ref replicas;
+        // each whole batch capability includes its internal gather
+        // and host result consumption. Costs are conservative seeds
+        // from slice04, not a new calibrated performance model.
+        auto plan_profile=p;plan_profile.gpu_admitted=gpu;plan_profile.admitted=caps;
+        plan_profile.admitted[Resource::host_bytes]+=2*frame;
+        if(gpu)plan_profile.admitted[Resource::device_bytes]+=2*frame;
+        std::array<Id,2> locations{1,2};
+        auto initial_locations=std::span(locations).first(gpu?2:1);
+        std::array<PlanData,2> data{{{{1,1,1},frame,initial_locations,true},{{1,2,1},frame,initial_locations,true}}};
+        std::array<PlanStorage,2> storage{{{1,Location::host,2*frame},{2,Location::device,2*frame}}};
+        std::array<PlanDevice,2> devices{{{1,DeviceKind::cpu,1,1},{2,DeviceKind::cuda,2,slots}}};
+        std::array<DataAccess,2> inputs{{{{1,1,1},0,frame,false},{{1,2,1},0,frame,false}}};
+        std::array<Variant,2> variants{{{{1,1,1,1,DeviceKind::cpu,8,8,false,false,false,c},{680000,CostKind::conservative}},
+                                        {{1,2,1,2,DeviceKind::cuda,8,8,false,false,false,work},{300000,CostKind::conservative}}}};
+        std::vector<PlanTask> tasks;
+        for(size_t i=0;i<total;i++)tasks.push_back({{i+1,1,0,0,{},inputs,batch},1,std::span(variants).first(gpu?2:1),{}});
+        PlanRequest request{plan_profile,1,std::span(devices).first(gpu?2:1),std::span(storage).first(gpu?2:1),data,{},tasks,{}};
+        size_t gpu_batches=0,cpu_batches=0;
+        auto resolve=[&](const PlanStep& step)->MixedWork{
+            size_t i=step.task-1;need(i<total,"planned batch identity");
+            if(step.device==2&&step.implementation==2&&gpu){
                 ++gpu_batches;DataVersion v{2,i+1,1};
-                jobs.push_back({i+1,work,kept,release,v,[]{return true;},
+                return {i+1,work,kept,release,v,[]{return true;},
                     [&,i,v](const Operation& op){
                         state[i].score=provider->stage_score(op,v,std::span(rd).subspan((i*batch)%64,batch));
                         return provider->submit({ResidentProvider::score_id,op,provider->staged_accesses(),{}});
@@ -155,26 +172,30 @@ int main(int argc,char** argv){
                         }
                         state[i].gather=provider->stage_gather(op,v,{4,i+1,1},choices);
                         return provider->submit({ResidentProvider::gather_id,op,provider->staged_accesses(),{}});
-                    }});
-            }else{
-                ++cpu_batches;
-                jobs.push_back({i+1,c,{},{},{},[&]{return cpu.available();},
-                    [&,i](const Operation& op){return cpu.submit({1,op,{},std::as_bytes(std::span(&i,1))});},{}});
+                    },[&,i]{
+                        auto res=state[i].gather->results();need(res.size()==batch,"gather size");
+                        for(size_t k=0;k<batch;k++){
+                            size_t at=(i*batch)%64+k;auto& r=res[k];
+                            need(equal(r,oracle[2*at+choice[at]]),"GPU gather oracle");
+                            outputs[i].insert(outputs[i].end(),r.recon,r.recon+r.pixels);
+                        }
+                        state[i].gather.reset();state[i].score.reset();
+                    }};
             }
-        }
-        auto s=execute_mixed_frontier(caps,jobs,mode=="serial");
+            need(step.device==1&&step.implementation==1,"CPU planned route");
+            ++cpu_batches;
+            return {i+1,c,{},{},{},[&]{return cpu.available();},
+                    [&,i](const Operation& op){return cpu.submit({1,op,{},std::as_bytes(std::span(&i,1))});},{}};
+        };
+        auto planned=execute_planned_frontier(request,resolve,mode=="serial");
+        auto s=planned.execution;
+        need(planned.cpu_tasks==cpu_batches&&planned.cuda_tasks==gpu_batches&&(!gpu||(cpu_batches&&gpu_batches)),"actual planned placement");
+        uint64_t route_hash=1469598103934665603ULL;
+        for(auto id:planned.route)route_hash=(route_hash^id)*1099511628211ULL;
         need(s.completed==total&&s.retired==gpu_batches&&s.proofs==total+gpu_batches&&s.terminal==Credits{},"terminal proof counts");
         Bytes canonical,got,want;
         for(size_t k=0;k<64;k++){auto& r=oracle[2*k+choice[k]];canonical.insert(canonical.end(),r.recon,r.recon+r.pixels);}
         for(size_t i=0;i<total;i++){
-            if(state[i].gather){
-                auto res=state[i].gather->results();need(res.size()==batch,"gather size");
-                for(size_t k=0;k<batch;k++){
-                    size_t at=(i*batch)%64+k;auto& r=res[k];
-                    need(equal(r,oracle[2*at+choice[at]]),"GPU gather oracle");
-                    outputs[i].insert(outputs[i].end(),r.recon,r.recon+r.pixels);
-                }
-            }
             got.insert(got.end(),outputs[i].begin(),outputs[i].end());
         }
         for(size_t i=0;i<rounds;i++)want.insert(want.end(),canonical.begin(),canonical.end());
@@ -186,7 +207,7 @@ int main(int argc,char** argv){
         std::ofstream f(argv[5],std::ios::binary);f.write(reinterpret_cast<const char*>(got.data()),got.size());need(bool(f),"output");
         std::cout<<"{\"mode\":\""<<mode<<"\",\"slots\":"<<slots<<",\"candidates\":"<<rounds*128<<",\"selected\":"<<rounds*64
             <<",\"cpu_batches\":"<<cpu_batches<<",\"gpu_batches\":"<<gpu_batches<<",\"proofs\":"<<s.proofs<<",\"retired\":"<<s.retired
-            <<",\"peak_active\":"<<s.peak_active<<",\"denials\":"<<s.denials<<",\"polls\":"<<s.polls<<",\"wall_ns\":"<<s.wall_ns<<",\"wait_ns\":"<<s.wait_ns
+            <<",\"planning_ns\":"<<planned.planning_ns<<",\"estimated_ns\":"<<planned.estimated_ns<<",\"route_hash\":"<<route_hash<<",\"peak_active\":"<<s.peak_active<<",\"denials\":"<<s.denials<<",\"polls\":"<<s.polls<<",\"wall_ns\":"<<s.wall_ns<<",\"wait_ns\":"<<s.wait_ns
             <<",\"h2d\":"<<final.h2d<<",\"d2h\":"<<final.d2h<<",\"peak_reserved\":"<<final.peak_reserved<<",\"device_bytes\":"<<final.device_bytes
             <<",\"pinned_bytes\":"<<final.pinned_bytes<<",\"scratch_bound\":"<<final.scratch_bound<<",\"rss_bytes\":"<<uint64_t(u.ru_maxrss)*1024
             <<",\"exact\":true,\"terminal_credits_zero\":true,\"swap_quiet\":true,\"context_destroyed\":"<<(final.context_destroyed?"true":"false")<<"}\n";
