@@ -1,0 +1,4 @@
+{"mode":"baseline","batches":128,"completed":128,"candidates":8192,"h2d":13795328,"d2h":13205504,"frame_h2d":0,"summary_d2h":0,"selected_d2h":0,"selected_candidates":0,"device_bytes":1060864,"pinned_bytes":1060864,"scratch_bound":4227584,"sentinel_bytes":13205504,"peak_reserved":2,"context_destroyed":true,"cleanup_errors":0}
+{"mode":"rolling","summary_batches":128,"selection_batches":128,"slot_backpressure":251,"peak_external":2,"peak_live":3,"end_only_drain":true}
+{"mode":"resident","batches":128,"completed":128,"candidates":8192,"h2d":7089152,"d2h":6651904,"frame_h2d":6220800,"summary_d2h":98304,"selected_d2h":6553600,"selected_candidates":4096,"device_bytes":7543808,"pinned_bytes":1060864,"scratch_bound":4227584,"sentinel_bytes":98304,"peak_reserved":2,"context_destroyed":true,"cleanup_errors":0}
+{"rounds":64,"candidates_per_mode":8192,"selected_per_mode":4096,"selected_fixture_bytes":102400,"exact":true}

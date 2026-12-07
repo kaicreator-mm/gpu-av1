@@ -1,4 +1,5 @@
 #include "gav1/cuda_provider.hpp"
+#include "gav1/residency.hpp"
 #include <algorithm>
 #include <array>
 #include <cstring>
@@ -22,7 +23,7 @@ struct Api {
     I(*load)(V*,const void*){};I(*unload)(V){};I(*function)(V*,V,const char*){};I(*fn_attr)(I*,I,V){};
     I(*alloc)(D*,Z){};I(*free)(D){};I(*pin)(V*,Z,U){};I(*unpin)(V){};
     I(*stream_create)(V*,U){};I(*stream_destroy)(V){};I(*event_create)(V*,U){};I(*event_destroy)(V){};
-    I(*h2d)(D,const void*,Z,V){};I(*d2h)(V,D,Z,V){};I(*memset)(D,unsigned char,Z,V){};
+    I(*upload)(D,const void*,Z){};I(*h2d)(D,const void*,Z,V){};I(*d2h)(V,D,Z,V){};I(*memset)(D,unsigned char,Z,V){};
     I(*launch)(V,U,U,U,U,U,U,U,V,V*,V*){};I(*record)(V,V){};I(*query)(V){};
     template<class F> void bind(F& f,const char* n){f=reinterpret_cast<F>(dlsym(lib,n));need(f,n);}
     Api(){
@@ -34,7 +35,7 @@ struct Api {
             B(load,cuModuleLoadData);B(unload,cuModuleUnload);B(function,cuModuleGetFunction);B(fn_attr,cuFuncGetAttribute);
             B(alloc,cuMemAlloc_v2);B(free,cuMemFree_v2);B(pin,cuMemHostAlloc);B(unpin,cuMemFreeHost);
             B(stream_create,cuStreamCreate);B(stream_destroy,cuStreamDestroy_v2);B(event_create,cuEventCreate);B(event_destroy,cuEventDestroy_v2);
-            B(h2d,cuMemcpyHtoDAsync_v2);B(d2h,cuMemcpyDtoHAsync_v2);B(memset,cuMemsetD8Async);
+            B(upload,cuMemcpyHtoD_v2);B(h2d,cuMemcpyHtoDAsync_v2);B(d2h,cuMemcpyDtoHAsync_v2);B(memset,cuMemsetD8Async);
             B(launch,cuLaunchKernel);B(record,cuEventRecord);B(query,cuEventQuery);
 #undef B
         }catch(...){dlclose(lib);throw;}
@@ -74,11 +75,12 @@ Packed pack(std::span<const gav1_score_group> groups){
 }
 }
 struct CudaFrontier::State {
-    struct Slot {D in{},out{};V hi{},ho{},stream{},event{};bool reserved{};};
-    Api a;V ctx{},module{},fn{};std::array<Slot,2> slots{};
+    struct Slot {D in{},out{},aux{};V hi{},ho{},stream{},event{};bool reserved{};};
+    Api a;V ctx{},module{},fn{},resident_fn{},select_fn{};D source{},reference{};U width{},height{};Z frame_bytes{};
+    std::unique_ptr<Residency> registry;Replica source_rep{},reference_rep{};uint64_t next_reader{1};std::array<Slot,2> slots{};
     CudaFrontierStats s{};size_t reserved{};std::thread::id owner=std::this_thread::get_id();
     void owned()const{need(owner==std::this_thread::get_id(),"CUDA owner thread");}
-    State(const char* path){
+    State(const char* path,U w=0,U h=0,std::span<const uint8_t> src={},std::span<const uint8_t> ref={}):width(w),height(h){
         try{
             need(path&&*path,"cubin path");std::ifstream f(path,std::ios::binary|std::ios::ate);
             need(bool(f),"cubin open");auto len=f.tellg();need(len>0&&len<=32*1024*1024,"cubin bound");
@@ -93,13 +95,37 @@ struct CudaFrontier::State {
             need(local>=0&&shared>=0,"scratch attributes");
             uint64_t scratch=2*64ULL*(64ULL*U(local)+U(shared));
             need(scratch<=cap-2*(input_cap+output_cap),"aggregate scratch cap");
+            if(w||h){
+                need((w==640&&h==384)||(w==1920&&h==1080),"resident geometry");
+                frame_bytes=Z(w)*h*3/2;need(src.size()==frame_bytes&&ref.size()==frame_bytes,"resident frame shape");
+                check(a.function(&resident_fn,module,"adaptive_resident_pair"),"resident function");
+                check(a.function(&select_fn,module,"adaptive_select_recon"),"selection function");
+                check(a.fn_attr(&local,3,resident_fn),"resident local");check(a.fn_attr(&shared,1,resident_fn),"resident shared");
+                need(local>=0&&shared>=0,"resident scratch");
+                scratch=std::max<uint64_t>(scratch,2*64ULL*(64ULL*U(local)+U(shared)));
+                check(a.fn_attr(&local,3,select_fn),"select local");check(a.fn_attr(&shared,1,select_fn),"select shared");
+                need(local>=0&&shared>=0,"select scratch");
+                scratch=std::max<uint64_t>(scratch,2*32ULL*(128ULL*U(local)+U(shared)));
+                need(2*frame_bytes+2*(input_cap+output_cap+32*4096)+scratch<=cap,"resident budget");
+                registry=std::make_unique<Residency>(2,std::array<Z,3>{0,0,2*frame_bytes});
+                check(a.alloc(&source,frame_bytes),"source allocation");check(a.alloc(&reference,frame_bytes),"reference allocation");
+                source_rep=registry->reserve({1,1,1,1},Location::device,frame_bytes,source);
+                reference_rep=registry->reserve({1,0,2,1},Location::device,frame_bytes,reference);
+                check(a.upload(source,src.data(),frame_bytes),"source upload");s.frame_h2d+=frame_bytes;
+                check(a.upload(reference,ref.data(),frame_bytes),"reference upload");s.frame_h2d+=frame_bytes;
+                // Synchronous driver upload is an explicit epoch boundary.
+                check(a.ctx_sync(),"frame upload completion");
+                registry->publish(source_rep,1);registry->publish(reference_rep,2);s.h2d+=s.frame_h2d;
+            }
             s.scratch_bound=scratch;
             for(auto& x:slots){
                 check(a.alloc(&x.in,input_cap),"cuMemAlloc input");check(a.alloc(&x.out,output_cap),"cuMemAlloc output");
+                if(resident_fn)check(a.alloc(&x.aux,32*4096),"resident aux");
                 check(a.pin(&x.hi,input_cap,0),"cuMemHostAlloc input");check(a.pin(&x.ho,output_cap,0),"cuMemHostAlloc output");
                 check(a.stream_create(&x.stream,1),"cuStreamCreate");check(a.event_create(&x.event,2),"cuEventCreate");
             }
             s.device_bytes=s.pinned_bytes=2*(input_cap+output_cap);
+            if(resident_fn)s.device_bytes+=2*frame_bytes+2*32*4096;
         }catch(...){s.poisoned=true;cleanup();throw;}
     }
     ~State(){cleanup();}
@@ -116,14 +142,144 @@ struct CudaFrontier::State {
                 if(x.stream)attempt(a.stream_destroy(x.stream));
                 if(x.in)attempt(a.free(x.in));
                 if(x.out)attempt(a.free(x.out));
+                if(x.aux)attempt(a.free(x.aux));
                 if(x.hi)attempt(a.unpin(x.hi));
                 if(x.ho)attempt(a.unpin(x.ho));
             }
+            if(source)attempt(a.free(source));
+            if(reference)attempt(a.free(reference));
             if(module)attempt(a.unload(module));
         }else{s.quarantined=true;} // do not individually free uncertain DMA targets
         s.context_destroyed=attempt(a.ctx_destroy(ctx));ctx=nullptr;
         if(!s.context_destroyed)s.quarantined=true;
     }
+    struct ResidentOp final:ResidentBatch,std::enable_shared_from_this<ResidentOp> {
+        struct Record {U n,offset,group;};
+        std::shared_ptr<State> p;size_t slot;uint64_t reader{};
+        std::vector<uint8_t> wire;std::vector<Record> records;std::vector<ResidentSummary> values;
+        std::vector<std::pair<U,U>> ranges;
+        bool started{},done{},retired{},released{},selected{},leased{};
+        ResidentOp(std::shared_ptr<State> v,size_t i):p(std::move(v)),slot(i){}
+        ~ResidentOp(){release();}
+        void release()noexcept{
+            if(released)return;
+            released=true;
+            if(started&&!done)p->s.poisoned=true;
+            if(leased){
+                if(!done)p->s.poisoned=true;
+                else try{p->registry->end_read(p->source_rep,reader);p->registry->end_read(p->reference_rep,reader);}catch(...){p->s.poisoned=true;}
+                leased=false;
+            }
+            if(p->slots[slot].reserved){p->slots[slot].reserved=false;--p->reserved;}
+        }
+        void build(std::span<const ResidentGroup> g){
+            need(!g.empty()&&g.size()<=32,"resident groups");
+            U count=0;for(auto& x:g){need(x.count>=1&&x.count<=2,"resident count");count+=x.count;}
+            std::vector<uint8_t> payload;U recon_offset=0;
+            for(U i=0;i<g.size();i++){
+                auto& x=g[i];U n=x.coeff[0].tx_size;
+                need(x.plane<3&&x.qindex==208&&(n==16||n==32||n==64),"resident group shape");
+                U pw=p->width/(x.plane?2:1),ph=p->height/(x.plane?2:1);
+                need(x.src_x<=pw-n&&x.ref_x<=pw-n&&x.src_y<=ph-n&&x.ref_y<=ph-n,"resident crop");
+                U base=x.plane==0?0:x.plane==1?p->width*p->height:p->width*p->height*5/4;
+                U off=32*count+payload.size(),first=records.size();
+                put(payload,n);put(payload,x.qindex);
+                for(U j=0;j<x.count;j++){
+                    auto& c=x.coeff[j];std::array<int32_t,1024> dense{};U t=std::min(n,32u);
+                    need(c.tx_size==n&&c.eob>=2&&gav1_coeff_unpack(&c,dense.data(),t*t)==GAV1_OK,"resident coeff");
+                    for(auto v:c.scan)put(payload,U(int32_t(v)));
+                    for(U v:{off,j,x.count,recon_offset,base+x.src_y*pw+x.src_x,pw,base+x.ref_y*pw+x.ref_x,pw})put(wire,v);
+                    records.push_back({n,recon_offset,i});recon_offset+=n*n;
+                }
+                ranges.emplace_back(first,x.count);
+            }
+            wire.insert(wire.end(),payload.begin(),payload.end());need(wire.size()<=input_cap&&recon_offset<=output_cap,"resident wire cap");
+        }
+        void start()override{
+            p->owned();need(!started&&!released&&!p->s.poisoned&&!p->s.closed,"resident start");started=true;
+            auto& x=p->slots[slot];auto& a=p->a;
+            try{
+                reader=p->next_reader++;p->registry->begin_read(p->source_rep,reader);
+                p->registry->begin_read(p->reference_rep,reader);leased=true;
+                std::memcpy(x.hi,wire.data(),wire.size());
+                check(a.h2d(x.in,x.hi,wire.size(),x.stream),"resident H2D");p->s.h2d+=wire.size();
+                U count=records.size();Z bytes=12*count;
+                check(a.memset(x.aux,255,bytes,x.stream),"resident sentinel");p->s.sentinel_bytes+=bytes;
+                V args[]={&x.in,&x.aux,&count,&p->source,&p->reference,&x.out};
+                check(a.launch(p->resident_fn,count,1,1,64,1,1,0,x.stream,args,nullptr),"resident kernel");
+                ++p->s.batches;p->s.candidates+=count;
+                check(a.d2h(x.ho,x.aux,bytes,x.stream),"summary D2H");p->s.d2h+=bytes;p->s.summary_d2h+=bytes;
+                check(a.record(x.event,x.stream),"resident record");
+            }catch(...){p->s.poisoned=true;throw;}
+        }
+        bool ready()override{
+            p->owned();need(started&&!released&&!p->s.poisoned,"resident query");if(done)return true;
+            auto& x=p->slots[slot];
+            try{
+                I rc=p->a.query(x.event);if(rc==600)return false;check(rc,"resident query");
+                auto* b=static_cast<const uint8_t*>(x.ho);
+                std::vector<ResidentSummary> tmp(records.size());
+                for(U i=0;i<records.size();i++){
+                    U e=get(b+12*i+4),sse=get(b+12*i+8),n=records[i].n;
+                    need(get(b+12*i)==i&&e<=INT32_MAX,"resident identity");
+                    tmp[i].error=I(e);
+                    if(e){U v=e-1,axis=v/(64*4096),vec=(v%(64*4096))/4096,rem=v%4096;
+                        need(axis<=1&&vec<n&&rem>=1&&(rem-1)/128>=2&&(rem-1)/128<=31&&sse==UINT32_MAX,"resident error");}
+                    else{need(sse<=n*n*65025,"resident SSE");tmp[i].pixels=n*n;tmp[i].sse=sse;}
+                }
+                values=std::move(tmp);done=true;++p->s.completed;return true;
+            }catch(...){p->s.poisoned=true;throw;}
+        }
+        void retire()noexcept override{
+            if(retired)return;
+            retired=true;
+            if(!done){release();return;}
+            if(leased){try{p->registry->end_read(p->source_rep,reader);p->registry->end_read(p->reference_rep,reader);}catch(...){p->s.poisoned=true;}leased=false;}
+            // Retain device reconstruction slot beyond summary event.
+        }
+        std::span<const ResidentSummary> summaries()const override{p->owned();need(done&&retired&&!released,"summary availability");return values;}
+        struct Select final:ExternalEvent{
+            std::shared_ptr<ResidentOp> op;std::vector<U> ids,desc;
+            std::shared_ptr<std::vector<gav1_score_result>> results;
+            Z bytes{};bool started{},done{},retired{};
+            Select(std::shared_ptr<ResidentOp> o,std::vector<U> i):op(std::move(o)),ids(std::move(i)),results(std::make_shared<std::vector<gav1_score_result>>()){
+                for(U k:ids){U n=op->records[k].n;desc.insert(desc.end(),{op->records[k].offset,U(bytes),n*n});bytes+=n*n;}
+            }
+            ~Select(){retire();}
+            void start()override{
+                auto& p=*op->p;p.owned();need(!p.s.poisoned&&!started&&!retired&&!op->released,"selection start");started=true;
+                auto& x=p.slots[op->slot];auto& a=p.a;
+                try{
+                    Z len=desc.size()*sizeof(U);std::memcpy(x.hi,desc.data(),len);
+                    check(a.h2d(x.in,x.hi,len,x.stream),"selection H2D");p.s.h2d+=len;
+                    U count=ids.size();V args[]={&x.in,&x.out,&x.aux,&count};
+                    check(a.launch(p.select_fn,count,1,1,128,1,1,0,x.stream,args,nullptr),"selection kernel");
+                    check(a.d2h(x.ho,x.aux,bytes,x.stream),"selected D2H");p.s.d2h+=bytes;p.s.selected_d2h+=bytes;p.s.selected_candidates+=count;
+                    check(a.record(x.event,x.stream),"selection record");
+                }catch(...){p.s.poisoned=true;throw;}
+            }
+            bool ready()override{
+                auto& p=*op->p;p.owned();need(started&&!retired&&!p.s.poisoned,"selection query");if(done)return true;
+                auto& x=p.slots[op->slot];
+                try{
+                    I rc=p.a.query(x.event);if(rc==600)return false;check(rc,"selection query");
+                    std::vector<gav1_score_result> tmp(ids.size());auto* b=static_cast<const uint8_t*>(x.ho);
+                    for(U i=0;i<ids.size();i++){auto v=op->values[ids[i]];auto& z=tmp[i];z.pixels=v.pixels;z.sse=v.sse;std::copy_n(b+desc[3*i+1],z.pixels,z.recon);}
+                    *results=std::move(tmp);done=true;return true;
+                }catch(...){p.s.poisoned=true;throw;}
+            }
+            void retire()noexcept override{if(retired)return;
+            retired=true;if(started&&!done)op->p->s.poisoned=true;op->release();}
+        };
+        SelectionBatch select(std::span<const uint32_t> choices)override{
+            p->owned();need(done&&retired&&!released&&!selected&&!p->s.poisoned&&choices.size()==ranges.size(),"selection state");
+            std::vector<U> ids;
+            for(U i=0;i<choices.size();i++){if(choices[i]==UINT32_MAX)continue;auto [first,count]=ranges[i];
+                need(choices[i]<count&&!values[first+choices[i]].error,"invalid selection");ids.push_back(first+choices[i]);}
+            need(!ids.empty(),"empty selection; discard batch instead");
+            auto ev=std::make_shared<Select>(shared_from_this(),std::move(ids));selected=true;return {ev,ev->results};
+        }
+    };
     struct Operation final:ExternalEvent {
         std::shared_ptr<State> p;size_t slot;Packed wire;
         std::shared_ptr<std::vector<gav1_score_result>> results;
@@ -178,7 +334,16 @@ struct CudaFrontier::State {
     };
 };
 CudaFrontier::CudaFrontier(const char* path):state_(std::make_shared<State>(path)){}
+CudaFrontier::CudaFrontier(const char* path,U w,U h,std::span<const uint8_t> src,std::span<const uint8_t> ref):
+    state_(std::make_shared<State>(path,w,h,src,ref)){}
 CudaFrontier::~CudaFrontier()=default;
+std::shared_ptr<ResidentBatch> CudaFrontier::reserve_resident(std::span<const ResidentGroup> g){
+    auto& p=*state_;p.owned();need(!p.s.poisoned&&!p.s.closed&&p.resident_fn,"resident provider state");
+    if(p.reserved==p.slots.size())return {};
+    auto i=size_t(std::find_if(p.slots.begin(),p.slots.end(),[](auto& x){return !x.reserved;})-p.slots.begin());
+    auto op=std::make_shared<State::ResidentOp>(state_,i);op->build(g);
+    p.slots[i].reserved=true;++p.reserved;p.s.peak_reserved=std::max(p.s.peak_reserved,p.reserved);return op;
+}
 FrontierBatch CudaFrontier::reserve(std::span<const gav1_score_group> g){
     auto& p=*state_;p.owned();need(!p.s.poisoned&&!p.s.closed,"provider state");
     if(p.reserved==p.slots.size())return {};
@@ -190,5 +355,5 @@ FrontierBatch CudaFrontier::reserve(std::span<const gav1_score_group> g){
     p.slots[i].reserved=true;++p.reserved;p.s.peak_reserved=std::max(p.s.peak_reserved,p.reserved);return b;
 }
 CudaFrontierStats CudaFrontier::stats()const{state_->owned();return state_->s;}
-void CudaFrontier::close(){auto& p=*state_;p.owned();need(!p.reserved,"live CUDA reservations");p.cleanup();need(p.s.context_destroyed&&!p.s.cleanup_errors&&!p.s.quarantined&&!p.s.poisoned,"CUDA cleanup/poison");}
+void CudaFrontier::close(){auto& p=*state_;p.owned();need(!p.reserved,"live CUDA reservations");if(p.registry&&!p.s.poisoned){p.registry->retire(p.source_rep);p.registry->retire(p.reference_rep);need(!p.registry->live(),"resident registry retirement");}p.cleanup();need(p.s.context_destroyed&&!p.s.cleanup_errors&&!p.s.quarantined&&!p.s.poisoned,"CUDA cleanup/poison");}
 }
