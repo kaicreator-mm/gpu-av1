@@ -213,3 +213,35 @@ task-level useful/discarded attribution, clock calibration against
 external CPU trace or complete cross-device utilization.
 B01 remains open for these and other representative workload
 baselines and pre-candidate numeric threshold freeze.
+
+## Slice10: physical wide-frontier feasibility, not candidate benchmark
+
+Same V100, source input and algorithm binary pins as Slice09; new
+explicit wide fixed-inter adapter, code
+1f024e8234333ab35a7c5fbee5ff88e2c9f39421. GPU idle before/after
+each run. Two actual four-frame publishes, uninstrumented46.068065730s
+(service47.469s, CPU47.333s, memory231.8M), traced44.259632553s
+(service49.318s, CPU49.866s, memory988M includes profiler). Unchanged
+115s/120s and resource limits, no fallback, fresh exact dual decoder,
+ledger/IVF/recon/quality/rate. No controlled timing conclusion:
+historical reference42.983s uninstrumented, instrumented45.355s;
+runs are not paired and thresholds remain unfrozen.
+
+Physical CUDA trace collected using isolated pinned Slice09 profiler
+with explicit separate QDSTRM importer and SQLite export. QDSTRM
+SHA256 7f4bdc0673dd0635af93d43e640df52945ab155a9b1566317b0014a5accc8a73;
+SQLite SHA256 ad61b3aed86e593c11360461a41065461baf8120f039a24490065c1148eac517.
+Sanitized activity archive replay exact. 39146 kernels,78217 copies,
+39104 memsets; H2D160921528B,D2H158059876B exact independent report.
+Trace45.761045265s, kernel union2.543750977s, copy0.109253259s,
+memset0.037164263s, total2.690161043s (5.878714% trace window).
+Kernel/copy intersection7456ns, kernel/memset and H2D/D2H zero.
+Actual max AC grid63, frontier mean7.6402 (all frontier launches,
+including ordinary batches); baseline max6/mean5.1746.
+Same AC count, 31.22% fewer launches and ~30.89% lower kernel
+activity duration in these two instrumented observations. Copy
+count down, transferred bytes slightly up, GPU duty fraction down.
+These are actual structural/physical observations, not paired speed
+acceptance, SM occupancy, CPU useful activity or designed overlap.
+B01 other workloads, CPU/task correlation and threshold freeze
+still open. Raw QDSTRM/SQLite temporary, sanitized records durable.

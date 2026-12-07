@@ -226,3 +226,33 @@ before micro-optimizing arithmetic. Activity fraction is not SM
 occupancy; instrumented elapsed time is not a benchmark candidate.
 CPU scheduling, task dispositions and clock correlation still required
 for full useful heterogeneous overlap qualification.
+
+## M18 — Widen the useful work frontier using the existing exact kernel
+
+Evidence: Slice10. Admit only proven mandatory fixed-prediction
+numeric work across blocks, including split trials and coarse TX
+whose evaluation is guaranteed; keep conditional refinements causal.
+Use a separate bounded layout rather than weakening legacy operation
+admission. Reuse exact packed kernel and measure actual grid,
+candidate consumption and original output; verify no extra AC
+work, no CPU fallback and full retirement. Wide fixed batches reached
+63 blocks on actual V100, replacing19110 narrow waves by1344 wide
+batches. Local launch reduction is valuable only if the complete
+pipeline benefits; do not promote a slower/unqualified reference
+adapter merely because a single GPU stage improves.
+
+## M19 — Separate device efficiency, traffic volume, and system throughput
+
+Evidence: Slice10. Compare real traces at equal candidate strategy and
+input: kernel activity union decreased3.681->2.544s while logical
+H2D rose slightly and D2H stayed constant. The device activity
+fraction decreased8.30->5.88%; this is not an occupancy metric
+or automatically a regression, because the same work can complete
+faster. Tiny incidental copy/compute overlap is not an asynchronous
+pipeline. Require deliberate overlap with independent useful work,
+bounded event-driven lifetimes, resident operands and selected result
+handles, measured end-to-end on controlled paired repetitions.
+Reduce host serialization, per-candidate Python materialization
+and waiting rather than inflating batch size or optimizing low
+probability cases. Treat unpaired instrumented timing as diagnostic,
+not acceptance. No default promotion without throughput and correctness.

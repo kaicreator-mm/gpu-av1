@@ -1,0 +1,343 @@
+{
+  "actual_cpu_encodes": 0,
+  "actual_gpu_encodes": 2,
+  "actual_gpu_frames": 8,
+  "artifacts": {
+    "docs/design/hardware-aware/methodology/HW-R3.md": "2a6d7c7a9a6a0d0d0ee42cf0488961c747a16a7f6ff219e385b959292bc622bc",
+    "native/README.md": "8804bb960f827222569a4bc8d4ae8b0449ce167eca73ae2689fb12cf22fab416",
+    "research/g06g/native/candidate_frontier.py": "89f63998f0fb3bd4c9f1b64344996dd122a73ef75c4ddfc86a6dbb0f164fcd3c",
+    "research/g06i/adaptive_gpu.py": "996946f986bdc8492c322e3de3eda7735c3e1862dca5f01ed5cd9636f4f94e56",
+    "research/g06i/native_chain_compare.py": "723fb3ace49f93e5deae562e8adc0660bc4cf3bf24f81fd3b10439171f95f4ba",
+    "research/g06i/wide_frontier.py": "52e07c9c24643388e99832f5bcd3ca6cc4487e772fa20d8caea477b044dce995",
+    "research/g06i/wide_mode.py": "9027f69bb2a673d4fbc90fba781be6346b7aab7f9935f05d4f603ab7fe1d1bd1",
+    "research/hw_r3/B01_MEASUREMENT.md": "ab9116806c47afea413de51b46fb3f253fcb05c5b47081a306569b443d3c3473",
+    "research/hw_r3/results/p03/wide-trace10/SHA256SUMS": "da98325b03d56a56cf5c2a91a283daf0d308d66114ce88e0e7fb9c107a930555",
+    "research/hw_r3/results/p03/wide-trace10/activity.json": "78b432d131a4b59bd53f6f126cc5efa0e447f305c0736ace7e6730270fc060d2",
+    "research/hw_r3/results/p03/wide-trace10/events.jsonl.gz": "a9646a95218b979f121a605d327218cfe655dc6bf2c1bdd84de777b9a5370bea",
+    "research/hw_r3/results/p03/wide-trace10/output.ivf": "7593e004c98a0d9f48b25f69ee3e5dd7b232363248385fc0181fbe89f57a6876",
+    "research/hw_r3/results/p03/wide-trace10/quality.json": "88ca15d806ac52c5c2891639adc635805815a91e2ea70f9d35e9c594569810e6",
+    "research/hw_r3/results/p03/wide-trace10/report.json": "6e8e8cc9500600ff8633cb87b661e1e9cdf10c02b465b5bd5b1a3c881dabb400",
+    "research/hw_r3/results/p03/wide10/SHA256SUMS": "eef0c25bcbff1522461de8cfd4ff21b7e02ae22d59d6f484e7cfa2af1c4848d7",
+    "research/hw_r3/results/p03/wide10/output.ivf": "7593e004c98a0d9f48b25f69ee3e5dd7b232363248385fc0181fbe89f57a6876",
+    "research/hw_r3/results/p03/wide10/quality.json": "707ee7355238343e2ea71ac19b9ae6c4ea966ed332bbde7d8838c105c1364ffe",
+    "research/hw_r3/results/p03/wide10/report.json": "0ea2455ae808dba856d42221c18ea968eff313aa2048784d36ccd0730c920b36",
+    "research/hw_r3/test_wide_frontier.py": "f148e45f62de2afe7ec950918b8cc358bd6877e5eb9721e799dd896610f64516"
+  },
+  "base": "2eb1b2ac6eb1f64fa36c5f5e12dc0e985543f5d7",
+  "code": {
+    "head": "1f024e8234333ab35a7c5fbee5ff88e2c9f39421",
+    "tree": "7d84083a01416e0954d18bab173eb29e2f7ff33f"
+  },
+  "jobs": {
+    "archive_valid_then_inspection_failed": "job_01M97V4W8J004CCCYYMR5KN6F8",
+    "code_commit": "job_01M97V0T9H00QQXD0VFTP89XNJ",
+    "corrected_regression": "job_01M97V7FVC0045YV332Z3EWKR6",
+    "initial_tests_missing_native_argument": "job_01M97V3Q5K006GREB334HC8VWZ",
+    "physical": "job_01M97V2E2F006JDTW0HDW8666M",
+    "physical_trace": "job_01M97V6YEA004Z4JK94R9AFC2J",
+    "probe": "job_01M97TS7KW00HW44MMXK6S01DJ",
+    "trace_archive": "job_01M97VA9CG0087H1PRYZ6HC0DX"
+  },
+  "limits": [
+    "Opt-in Python research adapter, bounded32 groups/64 AC, fixed GLOBALMV mandatory root/split/coarse only; no untrusted general admission or native streaming runtime. All batches drain before contextual RD, no asynchronous device overlap or selected recon residency. Host preparation and cache overhead not yet removed; total input bytes slightly increased and output bytes unchanged.",
+    "Two full physical encodes exact; unpaired wall and instrumented activity are not controlled speed acceptance. Trace overlap7456ns incidental, not useful CPU/GPU overlap or occupancy. B01 CPU/task attribution, representative workloads and thresholds pending.",
+    "P02 unchanged; prioritize native control and asynchronous device ownership. Legacy test initially omitted required --native, corrected and passed; archive inspection command ended nonzero after successful actual archive comparisons, subsequent trace comparison passed. Target-only importer diagnostic resolved using existing isolated importer. No default promotion or task closure."
+  ],
+  "methodology": "docs/design/hardware-aware/methodology/HW-R3.md",
+  "revision": "HW-R3",
+  "slice": 10,
+  "tasks": {
+    "B01": "in_progress",
+    "P02": "in_progress",
+    "P03": "in_progress"
+  },
+  "tests": {
+    "activity_replay_exact": true,
+    "cross_admission": 2,
+    "interval": 2,
+    "legacy_frontier": 7,
+    "legacy_scheduler": 7,
+    "prior_dependency_ownership_activity": 13,
+    "release_ctest": 5,
+    "ubsan_ctest": 5,
+    "wide_admission": 3
+  },
+  "trace": {
+    "candidate": {
+      "activity_sha256": "a9646a95218b979f121a605d327218cfe655dc6bf2c1bdd84de777b9a5370bea",
+      "api": [
+        {
+          "count": 1,
+          "name": "cuCtxCreate_v2",
+          "sum_ns": 51141849
+        },
+        {
+          "count": 1,
+          "name": "cuCtxDestroy_v2",
+          "sum_ns": 24466339
+        },
+        {
+          "count": 1,
+          "name": "cuCtxSynchronize",
+          "sum_ns": 15979
+        },
+        {
+          "count": 1,
+          "name": "cuEventCreate",
+          "sum_ns": 1470
+        },
+        {
+          "count": 1,
+          "name": "cuEventDestroy_v2",
+          "sum_ns": 2751
+        },
+        {
+          "count": 39107,
+          "name": "cuEventRecord",
+          "sum_ns": 142019955
+        },
+        {
+          "count": 39107,
+          "name": "cuEventSynchronize",
+          "sum_ns": 2512088598
+        },
+        {
+          "count": 39146,
+          "name": "cuLaunchKernel",
+          "sum_ns": 450811443
+        },
+        {
+          "count": 8,
+          "name": "cuMemAlloc_v2",
+          "sum_ns": 398011
+        },
+        {
+          "count": 8,
+          "name": "cuMemFree_v2",
+          "sum_ns": 1020346
+        },
+        {
+          "count": 39110,
+          "name": "cuMemcpyDtoH_v2",
+          "sum_ns": 627555773
+        },
+        {
+          "count": 39107,
+          "name": "cuMemcpyHtoD_v2",
+          "sum_ns": 571830229
+        },
+        {
+          "count": 39104,
+          "name": "cuMemsetD8_v2",
+          "sum_ns": 236767716
+        },
+        {
+          "count": 1,
+          "name": "cuModuleLoadData",
+          "sum_ns": 7808469
+        },
+        {
+          "count": 1,
+          "name": "cuModuleUnload",
+          "sum_ns": 921289
+        },
+        {
+          "count": 1,
+          "name": "cuStreamCreate",
+          "sum_ns": 16704
+        },
+        {
+          "count": 1,
+          "name": "cuStreamDestroy_v2",
+          "sum_ns": 14036
+        }
+      ],
+      "counts": {
+        "copy": 78217,
+        "kernel": 39146,
+        "set": 39104
+      },
+      "d2h_bytes": 158059876,
+      "encoder_wall_ms": 44259.63255300303,
+      "exact_counter_match": true,
+      "gpu": "Tesla V100-SXM2-16GB",
+      "gpu_activity_trace_pct": 5.878714149603462,
+      "gpu_activity_union_ns": 2690161043,
+      "h2d_bytes": 160921528,
+      "h2d_d2h_overlap_ns": 0,
+      "kernel_copy_overlap_ns": 7456,
+      "kernel_memset_overlap_ns": 0,
+      "kernels": {
+        "adaptive_frontier": {
+          "count": 24213,
+          "grid_histogram": {
+            "1": 4,
+            "10": 1,
+            "11": 8,
+            "12": 7,
+            "13": 5,
+            "15": 4,
+            "16": 5,
+            "17": 21,
+            "18": 28,
+            "19": 10,
+            "2": 689,
+            "20": 19,
+            "21": 11,
+            "22": 5,
+            "23": 2,
+            "24": 5,
+            "25": 9,
+            "26": 3,
+            "27": 12,
+            "28": 8,
+            "29": 11,
+            "3": 2036,
+            "30": 13,
+            "31": 6,
+            "32": 7,
+            "33": 2,
+            "34": 3,
+            "35": 2,
+            "36": 2,
+            "37": 4,
+            "38": 6,
+            "39": 3,
+            "4": 1976,
+            "40": 5,
+            "41": 9,
+            "42": 3,
+            "43": 7,
+            "44": 10,
+            "45": 13,
+            "46": 16,
+            "47": 25,
+            "48": 23,
+            "49": 33,
+            "5": 3334,
+            "50": 36,
+            "51": 48,
+            "52": 66,
+            "53": 80,
+            "54": 93,
+            "55": 107,
+            "56": 125,
+            "57": 107,
+            "58": 81,
+            "59": 70,
+            "6": 14856,
+            "60": 56,
+            "61": 32,
+            "62": 20,
+            "63": 9,
+            "7": 9,
+            "8": 13
+          },
+          "grid_max": 63,
+          "grid_mean": 7.640151984471152,
+          "grid_min": 1,
+          "sum_ns": 1438932302,
+          "union_ns": 1438932302
+        },
+        "adaptive_score": {
+          "count": 14888,
+          "grid_histogram": {
+            "1": 2402,
+            "2": 12486
+          },
+          "grid_max": 2,
+          "grid_mean": 1.8386620096722193,
+          "grid_min": 1,
+          "sum_ns": 997342150,
+          "union_ns": 997342150
+        },
+        "partition_reduce16": {
+          "count": 15,
+          "grid_histogram": {
+            "510": 15
+          },
+          "grid_max": 510,
+          "grid_mean": 510.0,
+          "grid_min": 510,
+          "sum_ns": 633880,
+          "union_ns": 633880
+        },
+        "partition_refine16": {
+          "count": 15,
+          "grid_histogram": {
+            "510": 15
+          },
+          "grid_max": 510,
+          "grid_mean": 510.0,
+          "grid_min": 510,
+          "sum_ns": 34575965,
+          "union_ns": 34575965
+        },
+        "partition_score16": {
+          "count": 15,
+          "grid_histogram": {
+            "147390": 15
+          },
+          "grid_max": 147390,
+          "grid_mean": 147390.0,
+          "grid_min": 147390,
+          "sum_ns": 72266680,
+          "union_ns": 72266680
+        }
+      },
+      "memset_bytes": 157784476,
+      "schema": "hw-r3.cuda-activity-summary.v1",
+      "scope": "actual process CUDA activity trace, not SM utilization/occupancy; no CPU scheduling, task identity/disposition or CPU/GPU useful overlap qualification; instrumented timing excluded from baseline",
+      "sm_count": 80,
+      "sqlite_sha256": "ad61b3aed86e593c11360461a41065461baf8120f039a24490065c1148eac517",
+      "trace_ns": 45761045265,
+      "union_ns": {
+        "copy": 109253259,
+        "d2h": 64117826,
+        "h2d": 45135433,
+        "kernel": 2543750977,
+        "set": 37164263
+      }
+    },
+    "cpu_s": 49.866,
+    "kernel_union_reduction_pct": 30.890831118912722,
+    "peak_memory": "988M",
+    "qdstrm_sha256": "7f4bdc0673dd0635af93d43e640df52945ab155a9b1566317b0014a5accc8a73",
+    "reference": "research/hw_r3/results/b01-trace09/activity.json",
+    "service_s": 49.318,
+    "sqlite_sha256": "ad61b3aed86e593c11360461a41065461baf8120f039a24490065c1148eac517"
+  },
+  "wide": {
+    "ac": 212365,
+    "batches": 39101,
+    "cache_waves": 19110,
+    "candidates_consumed": 63866,
+    "cpu_s": 47.333,
+    "cross_batches": 1344,
+    "device_plus_scratch": 98609552,
+    "download_bytes": 158059876,
+    "dual_decoder_exact": true,
+    "exact": true,
+    "groups_consumed": 36123,
+    "ivf_sha256": "7593e004c98a0d9f48b25f69ee3e5dd7b232363248385fc0181fbe89f57a6876",
+    "launch_reduction_pct": 31.216615125105427,
+    "launches": 39146,
+    "ledger_sha256": "b31fb41f10647f3e389f23933f81bf09c3f8e0b8225cf60845383e0030acd68a",
+    "max_grid": 63,
+    "ordinary_waves_replaced": 19110,
+    "peak_memory": "231.8M",
+    "peak_prepared": 140,
+    "peak_results": 138,
+    "prefetched_candidates": 63866,
+    "prefetched_groups": 36123,
+    "prepared": 51030,
+    "prepared_consumed": 51030,
+    "recon_sha256": "790ba859d6c633590dc9808e7e5dfa7762f852810a70a09f14dbb4134f27129d",
+    "reference_wall_ms": 42982.996470993385,
+    "service_s": 47.469,
+    "upload_bytes": 160921528,
+    "wall_ms": 46068.065729981754,
+    "window": 4,
+    "windows": 384
+  }
+}

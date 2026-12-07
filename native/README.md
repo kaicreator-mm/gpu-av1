@@ -268,3 +268,46 @@ fraction of all work; next extend to mandatory split-leaf and
 coarse-child numeric hypotheses, remove duplicated exact operands
 where proven, then event-backed device batching and selected-result
 residency. Do not admit RD-dependent refinements speculatively.
+
+## Slice10: physical wide fixed inter frontier (opt-in)
+
+The separate `--wide-fixed` research path reuses the existing
+adaptive_frontier kernel and packed offset ABI. It explicitly admits
+up to32 groups/64 AC candidates across at most four consecutive SBs,
+same inter frame/reference epoch/QIndex, fixed GLOBALMV root and
+mandatory split leaves plus the always evaluated coarse TX shape.
+The ordinary narrow operation/implementation bounds remain unchanged.
+It does not precompute conditional refinements or nonzero motion
+hypotheses. Root and child operands are prepared online from current
+source and published reference. Original contextual RD and syntax
+order is preserved; exact prepared inputs and request identities are
+consumed, with all results retired at the four-SB window boundary.
+Capacity checks use a separate wide layout and existing aggregate
+device/scratch guard. This is a research adapter in Python; not a
+native streaming runtime or general untrusted admission API.
+
+Two actual native1080 four-frame encodes, uninstrumented and
+CUDA-traced, use exact code1f024e8234333ab35a7c5fbee5ff88e2c9f39421,
+original pinned algorithm/motion/cubin/coeff extension, same candidate
+strategy and input as Slice54. Both dual decoder/ledger/IVF/recon
+exact. 51030 preparations,36123 groups/63866 candidates all
+consumed,19110 narrow waves replaced by1344 wide batches, observed
+max63 AC grid, 384 windows, peak140 prepared/138 results. Overall
+212365 AC unchanged,56867->39101 AC batches,56912->39146 launches.
+Narrow scheduler report intentionally excludes wide direct dispatch;
+its groups plus wide_groups equal frame admission total115090.
+Device+scratch conservative bound98609552B vs98193848B; all retired.
+H2D160921528B vs160642968B, D2H unchanged158059876B. Wide host
+packing incurs extra headers and still returns every reconstruction.
+No residency/transfer-volume benefit. Uninstrumented wall46.068s
+vs historical42.983s, not paired; no speed claim/default promotion.
+
+Physical trace confirms wider grid and fewer launch/copy calls;
+kernel activity union2.544s vs prior3.681s, but activity fraction
+5.88% vs8.30%, trace window45.761s vs46.748s. Only7456ns measured
+kernel/copy intersection (incidental, not designed overlap).
+All wide prefetch batches drain before contextual processing; native
+control, continuous independent CPU preparation, multi-slot device
+events/pinned async copies, data residency and selected reconstruction
+handles remain the throughput-critical work. Do not expand speculative
+work or tune instruction sets until these bottlenecks are addressed.
