@@ -65,6 +65,9 @@ struct Context {
     std::map<Id,std::set<Id>> parents;
     std::map<Id,Id> prev_commit;
     size_t attempts{};
+    size_t epoch_first{};
+    U epoch_floor{};
+    std::vector<size_t> epoch_barrier;
     explicit Context(const PlanRequest& q):r(q){}
     void count(){if(attempts>=r.limits.attempts)throw Exhausted("candidate budget");++attempts;}
     bool allowed(const PlanDevice& d)const{
@@ -120,7 +123,8 @@ struct Context {
     size_t append(State& s,PlanStep p,U duration){
         if(s.steps.size()>=r.limits.steps)throw Exhausted("step budget");
         feasible(duration&&p.charge.valid()&&allowed(*dev.at(p.device)),"invalid step capacity");
-        dedup(p.predecessors);U t=0;
+        p.predecessors.insert(p.predecessors.end(),epoch_barrier.begin(),epoch_barrier.end());
+        dedup(p.predecessors);U t=epoch_floor;
         for(auto i:p.predecessors){check(i<s.steps.size(),"step predecessor");t=std::max(t,s.steps[i].end_ns);}
         auto start=earliest(s,p.charge,p.device,t,duration);
         auto end=add(start,duration);
@@ -130,21 +134,30 @@ struct Context {
     }
     size_t ensure(State& s,DataVersion version,Id destination,Id task_id){
         auto it=s.replicas.find({version,destination});if(it!=s.replicas.end())return it->second.step;
-        std::optional<State> best;size_t best_step=none;U best_end=UINT64_MAX;Id best_from=UINT64_MAX,best_engine=UINT64_MAX;
-        // Direct route only for initial frontier. Unknown costs and
-        // unauthorized engines cannot be selected.
-        for(const auto& link:r.links){
-            if(link.to!=destination||!known_kind(link.cost_kind)||!allowed(*dev.at(link.engine)))continue;
-            auto source=s.replicas.find({version,link.from});if(source==s.replicas.end())continue;
+        std::vector<const PlanLink*> routes;
+        for(const auto& link:r.links)
+            if(link.to==destination&&known_kind(link.cost_kind)&&allowed(*dev.at(link.engine))&&
+               s.replicas.contains({version,link.from}))routes.push_back(&link);
+        feasible(!routes.empty(),"no legal direct data transfer");
+        auto apply=[&](State& candidate,const PlanLink& link){
             count();
+            auto source=candidate.replicas.at({version,link.from});
+            resident_add(candidate,version,destination);
+            U n=data.at(version)->bytes;
+            U duration=add(link.latency_ns,mul(n/link.bytes_per_us+(n%link.bytes_per_us!=0),1000));
+            Credits c{};c[Resource::task_slots]=c[Resource::event_slots]=1;
+            PlanStep step{StepKind::transfer,task_id,link.engine,0,0,0,c,{},version,link.from,destination,n};
+            if(source.step!=none)step.predecessors.push_back(source.step);
+            auto i=append(candidate,std::move(step),duration);
+            candidate.replicas.emplace(std::make_pair(version,destination),Replica{i});
+            return i;
+        };
+        if(routes.size()==1)return apply(s,*routes.front());
+        std::optional<State> best;size_t best_step=none;U best_end=UINT64_MAX,best_from=UINT64_MAX,best_engine=UINT64_MAX;
+        for(const auto* route:routes){
+            const auto& link=*route;
             try{
-                State candidate=s;resident_add(candidate,version,destination);
-                U n=data.at(version)->bytes;
-                U duration=add(link.latency_ns,mul(n/link.bytes_per_us+(n%link.bytes_per_us!=0),1000));
-                Credits c{};c[Resource::task_slots]=c[Resource::event_slots]=1;
-                PlanStep step{StepKind::transfer,task_id,link.engine,0,0,0,c,{},version,link.from,destination,n};
-                if(source->second.step!=none)step.predecessors.push_back(source->second.step);
-                auto i=append(candidate,std::move(step),duration);candidate.replicas.emplace(std::make_pair(version,destination),Replica{i});
+                State candidate=s;auto i=apply(candidate,link);
                 auto end=candidate.steps[i].end_ns;
                 if(std::tie(end,link.from,link.engine)<std::tie(best_end,best_from,best_engine)){
                     best=std::move(candidate);best_step=i;best_end=end;best_from=link.from;best_engine=link.engine;
@@ -209,6 +222,46 @@ struct Context {
     }
     ExecutionPlan run(){
         State s;validate(s);std::map<Id,Done> done;
+        std::map<DataVersion,size_t> remaining;
+        std::map<Id,std::set<DataVersion>> task_versions;
+        for(const auto& [id,t]:task){
+            auto& versions=task_versions[id];
+            for(auto a:t->semantic.accesses)versions.insert(a.data);
+            for(auto v:versions)++remaining[v];
+        }
+        std::map<std::pair<DataVersion,Id>,Replica> retired;
+        std::vector<PlanEpoch> epochs;
+        Credits peak_resident{};
+        size_t epoch_count=0;
+        auto close_epoch=[&]{
+            PlanEpoch e{epoch_first,s.steps.size(),s.resident,{}};
+            for(size_t k=0;k<peak_resident.v.size();++k)
+                peak_resident.v[k]=std::max(peak_resident.v[k],s.resident.v[k]);
+            // No retirement inferred from estimated times. The complete
+            // prior epoch is the actual proof barrier; all future steps
+            // explicitly depend on its terminal steps.
+            for(auto it=s.replicas.begin();it!=s.replicas.end();){
+                auto [v,loc]=it->first;
+                if(!data.at(v)->sealed_ephemeral||remaining[v]){++it;continue;}
+                e.release.push_back(it->first);
+                check(retired.emplace(it->first,it->second).second,"duplicate retirement");
+                auto bytes=data.at(v)->bytes;
+                auto kind=store.at(loc)->location;
+                s.storage_used[loc]-=bytes;
+                s.resident[kind==Location::device?Resource::device_bytes:Resource::host_bytes]-=bytes;
+                if(kind==Location::pinned)s.resident[Resource::pinned_bytes]-=bytes;
+                it=s.replicas.erase(it);
+            }
+            std::set<size_t> terminal;
+            for(size_t i=epoch_first;i<s.steps.size();++i){
+                terminal.insert(i);
+                for(auto pred:s.steps[i].predecessors)if(pred>=epoch_first)terminal.erase(pred);
+                epoch_floor=std::max(epoch_floor,s.steps[i].end_ns);
+            }
+            epoch_barrier.assign(terminal.begin(),terminal.end());
+            epochs.push_back(std::move(e));
+            epoch_first=s.steps.size();epoch_count=0;s.calendar=Calendar{};
+        };
         while(done.size()<task.size()){
             Id id=0;
             for(const auto& [k,t]:task){(void)t;if(!done.contains(k)&&std::all_of(parents[k].begin(),parents[k].end(),[&](Id p){return done.contains(p);})){id=k;break;}}
@@ -220,7 +273,7 @@ struct Context {
                 if(d.kind!=DeviceKind::cpu&&d.kind!=DeviceKind::cuda)continue;
                 if(!c.resources[Resource::task_slots]||!c.resources[Resource::event_slots]||(d.kind==DeviceKind::cpu&&!c.resources[Resource::cpu_lanes]))continue;
                 try{
-                    State trial=s;std::vector<size_t> deps;
+                    State trial=t.variants.size()==1?std::move(s):s;std::vector<size_t> deps;
                     for(auto dep:q.dependencies){
                         const auto& x=done.at(dep.task);
                         switch(dep.kind){
@@ -255,11 +308,15 @@ struct Context {
                     if(std::tie(end,ce,c.implementation,d.id)<std::tie(best_end,best_compute,best_impl,best_device)){
                         best=std::move(trial);best_done={compute,compute,commit};best_end=end;best_compute=ce;best_impl=c.implementation;best_device=d.id;
                     }
-                }catch(const Infeasible&){}
+                }catch(const Infeasible&){if(t.variants.size()==1)throw;}
             }
             feasible(best.has_value(),"no legal equivalent placement");
             s=std::move(*best);done.emplace(id,best_done);
+            for(auto v:task_versions[id])--remaining[v];
+            ++epoch_count;
+            if(r.limits.epoch_tasks&&epoch_count>=r.limits.epoch_tasks)close_epoch();
         }
+        if(epoch_count)close_epoch();
         U end=0;for(const auto& x:s.steps)end=std::max(end,x.end_ns);
         std::map<std::pair<DataVersion,Id>,std::vector<size_t>> uses;
         for(size_t i=0;i<s.steps.size();++i){
@@ -276,7 +333,8 @@ struct Context {
         for(const auto& [id,t]:task)for(auto a:t->semantic.accesses)
             if(data.at(a.data)->sealed_ephemeral)commits_by_version[a.data].push_back(done.at(id).committed);
         std::vector<ReplicaRetirement> retirements;
-        for(const auto& [key,replica]:s.replicas){
+        retired.insert(s.replicas.begin(),s.replicas.end());
+        for(const auto& [key,replica]:retired){
             const auto& [v,loc]=key;
             if(!data.at(v)->sealed_ephemeral)continue;
             auto after=uses[key];
@@ -287,14 +345,14 @@ struct Context {
             after.insert(after.end(),commits.begin(),commits.end());
             dedup(after);retirements.push_back({v,loc,std::move(after)});
         }
-        return {PlanStatus::ok,"",std::move(s.steps),end,s.resident,attempts,std::move(retirements)};
+        return {PlanStatus::ok,"",std::move(s.steps),end,peak_resident,attempts,std::move(retirements),std::move(epochs)};
     }
 };
 }
 ExecutionPlan generate_plan(const PlanRequest& r){
     Context c(r);try{return c.run();}
-    catch(const Invalid& e){return {PlanStatus::invalid,e.what(),{},0,{},c.attempts,{}};}
-    catch(const Infeasible& e){return {PlanStatus::no_legal_plan,e.what(),{},0,{},c.attempts,{}};}
-    catch(const Exhausted& e){return {PlanStatus::budget_exhausted,e.what(),{},0,{},c.attempts,{}};}
+    catch(const Invalid& e){return {PlanStatus::invalid,e.what(),{},0,{},c.attempts,{},{}};}
+    catch(const Infeasible& e){return {PlanStatus::no_legal_plan,e.what(),{},0,{},c.attempts,{},{}};}
+    catch(const Exhausted& e){return {PlanStatus::budget_exhausted,e.what(),{},0,{},c.attempts,{},{}};}
 }
 }

@@ -68,13 +68,24 @@ Counts verify(const PlanRequest& r,const ExecutionPlan& p){
     std::map<std::pair<DataVersion,Id>,U> ready;
     for(auto& b:r.data)for(auto loc:b.initial_locations)ready[{b.version,loc}]=0;
     std::map<Id,U> computed,committed;
+    std::map<Id,size_t> compute_step,commit_step,last_domain_step;
+    std::map<std::pair<DataVersion,Id>,size_t> replica_step;
+    std::vector<std::set<size_t>> ancestors(p.steps.size());
+    auto depends=[&](size_t current,size_t prior){need(ancestors[current].contains(prior),"actual dependency edge missing");};
+    auto depends_replica=[&](size_t i,DataVersion v,Id loc){
+        auto it=replica_step.find({v,loc});
+        if(it!=replica_step.end())depends(i,it->second);
+    };
     std::map<Id,std::pair<U,U>> last_commit;
     U end=0;Counts counts;
     for(size_t i=0;i<p.steps.size();i++){
         auto& s=p.steps[i];need(s.end_ns>s.start_ns,"nonempty interval");end=std::max(end,s.end_ns);
         need(dev.contains(s.device)&&s.charge.valid(),"step identity");
         auto& d=*dev.at(s.device);need(d.kind==DeviceKind::cpu||r.profile.gpu_admitted,"authority");
-        for(auto pred:s.predecessors)need(pred<i&&p.steps[pred].end_ns<=s.start_ns,"step dependency");
+        for(auto pred:s.predecessors){
+            need(pred<i&&p.steps[pred].end_ns<=s.start_ns,"step dependency");
+            ancestors[i].insert(pred);ancestors[i].insert(ancestors[pred].begin(),ancestors[pred].end());
+        }
         auto& t=*tasks.at(s.task);
         if(s.kind==StepKind::transfer){
             ++counts.transfer;counts.bytes+=s.bytes;
@@ -82,43 +93,40 @@ Counts verify(const PlanRequest& r,const ExecutionPlan& p){
             auto it=std::find_if(r.links.begin(),r.links.end(),[&](auto l){return l.from==s.from&&l.to==s.to&&l.engine==s.device;});
             need(it!=r.links.end()&&it->cost_kind!=CostKind::unknown,"transfer route");
             need(s.end_ns-s.start_ns==it->latency_ns+(s.bytes/it->bytes_per_us+(s.bytes%it->bytes_per_us!=0))*1000,"transfer duration");
-            ready[{s.version,s.to}]=s.end_ns;
+            depends_replica(i,s.version,s.from);
+            ready[{s.version,s.to}]=s.end_ns;replica_step[{s.version,s.to}]=i;
         }else if(s.kind==StepKind::compute){
             need(!computed.contains(s.task),"single semantic execution");
             if(d.kind==DeviceKind::cpu)++counts.cpu;else if(d.kind==DeviceKind::cuda)++counts.gpu;else need(false,"compute kind");
             auto it=std::find_if(t.variants.begin(),t.variants.end(),[&](auto v){return v.capability.device==s.device&&v.capability.implementation==s.implementation;});
             need(it!=t.variants.end()&&it->capability.equivalence==t.equivalence&&it->cost.kind!=CostKind::unknown&&s.charge==it->capability.resources&&s.end_ns-s.start_ns==it->cost.ns,"legal exact variant");
-            for(auto dep:t.semantic.dependencies){auto& times=dep.kind==DependencyKind::committed?committed:computed;need(times.contains(dep.task)&&times.at(dep.task)<=s.start_ns,"semantic dependency");}
-            for(auto a:t.semantic.accesses)if(!a.write){need(ready.contains({a.data,d.storage})&&ready.at({a.data,d.storage})<=s.start_ns,"input replica before actual compute");}
-            for(auto a:t.semantic.accesses)if(a.write){need(!ready.contains({a.data,d.storage}),"immutable result");ready[{a.data,d.storage}]=s.end_ns;}
-            computed[s.task]=s.end_ns;if(!t.semantic.commit_domain)committed[s.task]=s.end_ns;
+            for(auto dep:t.semantic.dependencies){
+                auto& times=dep.kind==DependencyKind::committed?committed:computed;
+                auto& indices=dep.kind==DependencyKind::committed?commit_step:compute_step;
+                need(times.contains(dep.task)&&times.at(dep.task)<=s.start_ns,"semantic dependency");
+                depends(i,indices.at(dep.task));
+            }
+            for(auto a:t.semantic.accesses)if(!a.write){
+                need(ready.contains({a.data,d.storage})&&ready.at({a.data,d.storage})<=s.start_ns,"input replica before actual compute");
+                depends_replica(i,a.data,d.storage);
+            }
+            for(auto a:t.semantic.accesses)if(a.write){need(!ready.contains({a.data,d.storage}),"immutable result");ready[{a.data,d.storage}]=s.end_ns;replica_step[{a.data,d.storage}]=i;}
+            computed[s.task]=s.end_ns;compute_step[s.task]=i;
+            if(!t.semantic.commit_domain){committed[s.task]=s.end_ns;commit_step[s.task]=i;}
         }else{
             ++counts.commit;need(t.semantic.commit_domain&&s.device==r.commit_device&&computed.contains(s.task)&&computed.at(s.task)<=s.start_ns&&!committed.contains(s.task),"commit after compute");
             need(s.end_ns-s.start_ns==t.commit_cost.ns,"commit cost");
-            for(auto a:t.semantic.accesses)
+            depends(i,compute_step.at(s.task));
+            for(auto a:t.semantic.accesses){
                 need(ready.contains({a.data,d.storage})&&ready.at({a.data,d.storage})<=s.start_ns,
                     "commit data physically planned at host");
-            if(last_commit.contains(t.semantic.commit_domain)){auto [seq,when]=last_commit.at(t.semantic.commit_domain);need(seq<t.semantic.sequence&&when<=s.start_ns,"ordered commit domain");}
-            last_commit[t.semantic.commit_domain]={t.semantic.sequence,s.end_ns};committed[s.task]=s.end_ns;
+                depends_replica(i,a.data,d.storage);
+            }
+            if(last_commit.contains(t.semantic.commit_domain)){auto [seq,when]=last_commit.at(t.semantic.commit_domain);need(seq<t.semantic.sequence&&when<=s.start_ns,"ordered commit domain");depends(i,last_domain_step.at(t.semantic.commit_domain));}
+            last_commit[t.semantic.commit_domain]={t.semantic.sequence,s.end_ns};last_domain_step[t.semantic.commit_domain]=i;committed[s.task]=s.end_ns;commit_step[s.task]=i;
         }
     }
     need(computed.size()==tasks.size()&&committed.size()==tasks.size()&&end==p.estimated_ns,"all semantic work");
-    Credits resident{};std::map<Id,U> location_bytes;
-    for(auto& [key,time]:ready){(void)time;auto [v,loc]=key;auto bytes=data.at(v)->bytes;location_bytes[loc]+=bytes;
-        auto kind=storage.at(loc)->location;resident[kind==Location::device?Resource::device_bytes:Resource::host_bytes]+=bytes;
-        if(kind==Location::pinned)resident[Resource::pinned_bytes]+=bytes;
-    }
-    for(auto [loc,bytes]:location_bytes)need(bytes<=storage.at(loc)->bytes,"persistent storage cap");
-    need(resident==p.resident,"all replicas charged");
-    for(const auto& point:p.steps){
-        Credits active=resident;std::map<Id,U> lanes;
-        for(auto& s:p.steps)if(s.start_ns<=point.start_ns&&point.start_ns<s.end_ns){
-            for(size_t k=0;k<active.v.size();k++){need(active.v[k]<=UINT64_MAX-s.charge.v[k],"overflow");active.v[k]+=s.charge.v[k];}
-            lanes[s.device]+=dev.at(s.device)->kind==DeviceKind::cpu?s.charge[Resource::cpu_lanes]:1;
-        }
-        for(size_t k=0;k<active.v.size();k++)need(active.v[k]<=r.profile.admitted.v[k],"global capacity");
-        for(auto [id,n]:lanes)need(n<=dev.at(id)->lanes,"local lanes");
-    }
     // Derive expected retirement sets from the emitted graph and the
     // original semantic graph, independently of planner retirement code.
     std::map<std::pair<DataVersion,Id>,std::set<size_t>> expected;
@@ -144,15 +152,77 @@ Counts verify(const PlanRequest& r,const ExecutionPlan& p){
         expected.erase(it);
     }
     need(expected.empty(),"no missing retirement");
+    // Independently account each epoch: no speculative release from time
+    // alone. All storage remains reserved throughout its epoch.
+    std::set<std::pair<DataVersion,Id>> live;
+    for(auto& b:r.data)for(auto loc:b.initial_locations)live.emplace(b.version,loc);
+    std::map<std::pair<DataVersion,Id>,std::vector<size_t>> retire_after;
+    for(auto& x:p.retirements)retire_after.emplace(std::make_pair(x.version,x.storage),x.after);
+    std::set<std::pair<DataVersion,Id>> released;
+    Credits peak{};size_t cursor=0;
+    std::set<size_t> prior_terminal;
+    need(!p.epochs.empty(),"epoch coverage");
+    for(auto& e:p.epochs){
+        need(e.first_step==cursor&&e.first_step<e.end_step&&e.end_step<=p.steps.size(),"epoch range");
+        std::set<size_t> terminal;
+        size_t semantic=0;
+        for(size_t i=e.first_step;i<e.end_step;i++){
+            auto& s=p.steps[i];auto& t=*tasks.at(s.task);auto loc=dev.at(s.device)->storage;
+            for(auto pred:prior_terminal)depends(i,pred);
+            terminal.insert(i);
+            for(auto pred:s.predecessors)if(pred>=e.first_step)terminal.erase(pred);
+            if(s.kind==StepKind::transfer){
+                need(live.contains({s.version,s.from})&&live.emplace(s.version,s.to).second,"live DMA replicas");
+            }else if(s.kind==StepKind::compute){
+                ++semantic;
+                for(auto a:t.semantic.accesses){
+                    if(a.write)need(live.emplace(a.data,loc).second,"live output allocation");
+                    else need(live.contains({a.data,loc}),"no read of retired replica");
+                }
+            }else for(auto a:t.semantic.accesses)need(live.contains({a.data,loc}),"no commit of retired replica");
+        }
+        if(r.limits.epoch_tasks)need(semantic<=r.limits.epoch_tasks,"epoch task bound");
+        Credits resident{};std::map<Id,U> location_bytes;
+        for(auto [v,loc]:live){
+            auto bytes=data.at(v)->bytes;location_bytes[loc]+=bytes;
+            auto kind=storage.at(loc)->location;
+            resident[kind==Location::device?Resource::device_bytes:Resource::host_bytes]+=bytes;
+            if(kind==Location::pinned)resident[Resource::pinned_bytes]+=bytes;
+        }
+        for(auto [loc,bytes]:location_bytes)need(bytes<=storage.at(loc)->bytes,"epoch storage cap");
+        need(resident==e.resident,"epoch replica reservation");
+        for(size_t k=0;k<peak.v.size();k++)peak.v[k]=std::max(peak.v[k],resident.v[k]);
+        for(size_t i=e.first_step;i<e.end_step;i++){
+            Credits active=resident;std::map<Id,U> lanes;
+            for(auto& s:p.steps)if(s.start_ns<=p.steps[i].start_ns&&p.steps[i].start_ns<s.end_ns){
+                for(size_t k=0;k<active.v.size();k++){need(active.v[k]<=UINT64_MAX-s.charge.v[k],"overflow");active.v[k]+=s.charge.v[k];}
+                lanes[s.device]+=dev.at(s.device)->kind==DeviceKind::cpu?s.charge[Resource::cpu_lanes]:1;
+            }
+            for(size_t k=0;k<active.v.size();k++)need(active.v[k]<=r.profile.admitted.v[k],"global epoch capacity");
+            for(auto [id,n]:lanes)need(n<=dev.at(id)->lanes,"local lanes");
+        }
+        // A sealed version must have no obligation beyond the boundary.
+        // Includes commit on a different replica, not just local readers.
+        std::set<std::pair<DataVersion,Id>> due;
+        for(auto key:live){
+            auto it=retire_after.find(key);
+            if(it!=retire_after.end()&&std::all_of(it->second.begin(),it->second.end(),
+                 [&](size_t n){return n<e.end_step;}))due.insert(key);
+        }
+        need(std::set<std::pair<DataVersion,Id>>(e.release.begin(),e.release.end())==due&&e.release.size()==due.size(),"exact proof-gated retirements");
+        for(auto key:e.release){need(live.erase(key)==1&&released.insert(key).second,"retire once");}
+        cursor=e.end_step;prior_terminal=std::move(terminal);
+    }
+    need(cursor==p.steps.size()&&peak==p.resident&&released.size()==p.retirements.size(),"complete epoch accounting");
     return counts;
 }
 void same(const ExecutionPlan& a,const ExecutionPlan& b){
-    need(a.status==b.status&&a.estimated_ns==b.estimated_ns&&a.resident==b.resident&&a.attempts==b.attempts&&a.steps.size()==b.steps.size()&&a.retirements==b.retirements,"deterministic summary");
+    need(a.status==b.status&&a.estimated_ns==b.estimated_ns&&a.resident==b.resident&&a.attempts==b.attempts&&a.steps.size()==b.steps.size()&&a.retirements==b.retirements&&a.epochs==b.epochs,"deterministic summary");
     for(size_t i=0;i<a.steps.size();i++){auto& x=a.steps[i];auto& y=b.steps[i];
         need(x.kind==y.kind&&x.task==y.task&&x.device==y.device&&x.implementation==y.implementation&&x.start_ns==y.start_ns&&x.end_ns==y.end_ns&&x.charge==y.charge&&x.predecessors==y.predecessors&&x.version==y.version&&x.from==y.from&&x.to==y.to&&x.bytes==y.bytes,"deterministic step");
     }
 }
-void expect(const PlanRequest& r,PlanStatus status){auto p=generate_plan(r);need(p.status==status&&p.steps.empty(),"negative plan must not expose partial work");}
+void expect(const PlanRequest& r,PlanStatus status){auto p=generate_plan(r);need(p.status==status&&p.steps.empty()&&p.epochs.empty()&&p.retirements.empty(),"negative plan must not expose partial work");}
 int main(int argc,char** argv){try{
     need(argc==2,"usage: planner_real pinned-numeric-oracle.bin");
     std::ifstream f(argv[1],std::ios::binary);need(bool(f),"actual oracle input");
@@ -239,6 +309,51 @@ int main(int argc,char** argv){try{
     auto big_req=big.request(large.data,large.tasks);
     auto bt=std::chrono::steady_clock::now();auto big_plan=generate_plan(big_req);auto be=std::chrono::steady_clock::now();
     auto bc=verify(big_req,big_plan);need(bc.cpu+bc.gpu==96,"large frontier");
+    // Real-shaped CPU frontier under the same fixed memory cap. Static
+    // all-replica plan fails; proof-gated windows release sealed scores.
+    World bounded;bounded.p.gpu_admitted=false;bounded.p.admitted[Resource::device_bytes]=0;
+    bounded.p.admitted[Resource::host_bytes]=84*1024;bounded.stores[0].bytes=84*1024;
+    auto er=bounded.request(fixture.data,fixture.tasks);
+    expect(er,PlanStatus::no_legal_plan);
+    er.limits.epoch_tasks=2;
+    auto ep=generate_plan(er);auto ec=verify(er,ep);same(ep,generate_plan(er));
+    need(ep.epochs.size()==12&&ec.cpu==24&&ec.commit==12&&ep.resident[Resource::host_bytes]<b.resident[Resource::host_bytes],"proof gated CPU windows");
+    for(auto& d:fixture.data)d.sealed_ephemeral=false;
+    expect(er,PlanStatus::no_legal_plan);
+    for(size_t i=2;i<fixture.data.size();i+=4)fixture.data[i].sealed_ephemeral=true;
+    // Same memory limit and semantic tasks, with windows too narrow to
+    // keep producer and consumer together; cross-window versions survive.
+    er.limits.epoch_tasks=1;auto split=generate_plan(er);verify(er,split);
+    need(split.epochs.size()==24&&split.epochs.front().release.empty(),"producer survives to future consumer");
+    auto cross=fan_request;cross.limits.epoch_tasks=2;
+    auto cross_plan=generate_plan(cross);verify(cross,cross_plan);
+    need(cross_plan.epochs.size()==2,"cross consumer epochs");
+    for(auto key:cross_plan.epochs[0].release)need(key.first!=fanout.data[2].version,"fanout cannot retire early");
+    need(std::any_of(cross_plan.epochs[1].release.begin(),cross_plan.epochs[1].release.end(),
+        [&](auto key){return key.first==fanout.data[2].version;}),"last consumer retires");
+    // Forced GPU score + host consume; reuse both copied inputs and
+    // output replicas only after real epoch completion obligations.
+    Fixture limited(12);for(size_t i=0;i<12;i++){
+        limited.add(i,i%3?1024:4096);
+        auto& variants=limited.owned[2*i].variants;variants.erase(variants.begin());
+        limited.tasks[2*i].variants=variants;
+        limited.data[4*i].sealed_ephemeral=limited.data[4*i+1].sealed_ephemeral=true;
+    }
+    World device_limit;device_limit.stores[1].bytes=18000;
+    device_limit.p.admitted[Resource::device_bytes]=18000;
+    auto dr=device_limit.request(limited.data,limited.tasks);
+    expect(dr,PlanStatus::no_legal_plan);
+    dr.limits.epoch_tasks=2;auto dp=generate_plan(dr);auto dc=verify(dr,dp);same(dp,generate_plan(dr));
+    need(dp.epochs.size()==12&&dc.gpu==12&&dc.cpu==12&&dc.transfer==36&&dc.commit==12,"proof gated mixed windows");
+    // Explicitly corrupt an epoch proof or reservation: the test-side
+    // replay must reject it. No unsafe plan is handed to a runtime.
+    auto rejects_plan=[&](ExecutionPlan bad){
+        bool rejected=false;try{verify(dr,bad);}catch(const std::runtime_error&){rejected=true;}
+        need(rejected,"invalid epoch plan rejected");
+    };
+    auto bad=dp;bad.epochs[0].release.clear();rejects_plan(bad);
+    bad=dp;bad.steps[bad.epochs[1].first_step].predecessors.clear();rejects_plan(bad);
+    bad=dp;--bad.epochs[0].resident[Resource::device_bytes];rejects_plan(bad);
     auto host=discover_host(1);
     std::cout<<"{\"actual_groups\":12,\"actual_candidates\":24,\"oracle_bytes\":"<<oracle.size()<<",\"sse_checksum\":"<<sse_checksum
       <<",\"semantic_tasks\":24,\"cpu_only_steps\":"<<b.steps.size()<<",\"mixed_steps\":"<<a.steps.size()
@@ -248,6 +363,11 @@ int main(int argc,char** argv){try{
       <<",\"retirements\":"<<a.retirements.size()<<",\"gpu_commit_transfer\":true,\"fanout_retirement\":true"
       <<",\"large_tasks\":96,\"large_steps\":"<<big_plan.steps.size()<<",\"large_attempts\":"<<big_plan.attempts
       <<",\"large_planning_wall_ns\":"<<std::chrono::duration_cast<std::chrono::nanoseconds>(be-bt).count()
+      <<",\"cpu_epoch_count\":"<<ep.epochs.size()<<",\"cpu_epoch_cap_bytes\":"<<er.profile.admitted[Resource::host_bytes]
+      <<",\"cpu_static_resident_bytes\":"<<b.resident[Resource::host_bytes]<<",\"cpu_epoch_peak_bytes\":"<<ep.resident[Resource::host_bytes]
+      <<",\"mixed_epoch_count\":"<<dp.epochs.size()<<",\"mixed_epoch_device_cap_bytes\":"<<dr.profile.admitted[Resource::device_bytes]
+      <<",\"mixed_epoch_device_peak_bytes\":"<<dp.resident[Resource::device_bytes]<<",\"mixed_epoch_transfers\":"<<dc.transfer
+      <<",\"mixed_epoch_retirements\":"<<dp.retirements.size()<<",\"cross_epoch_fanout\":true,\"epoch_negative_checks\":true"
       <<",\"actual_host_affinity_lanes\":"<<host.lanes.size()<<",\"cost_kind\":\"conservative_model_not_measured\",\"deterministic\":true,\"replay_checks\":true,\"capacity_and_negative_checks\":true}\n";
     return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}}

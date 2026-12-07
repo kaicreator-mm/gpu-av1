@@ -21,7 +21,7 @@ struct PlanStorage {Id id;Location location;uint64_t bytes;};
 // needs this version. Default retains it for future consumers.
 struct PlanData {DataVersion version;uint64_t bytes;std::span<const Id> initial_locations;bool sealed_ephemeral{};};
 struct PlanLink {Id from,to,engine;uint64_t bytes_per_us,latency_ns;CostKind cost_kind;};
-struct PlanLimits {size_t tasks=128,variants_per_task=8,steps=1024,attempts=4096,descriptors=4096;};
+struct PlanLimits {size_t tasks=128,variants_per_task=8,steps=1024,attempts=4096,descriptors=4096,epoch_tasks=0;};
 struct PlanRequest {
     ResourceProfile profile;
     Id commit_device;
@@ -48,6 +48,15 @@ struct ReplicaRetirement {
     std::vector<size_t> after;
     bool operator==(const ReplicaRetirement&)const=default;
 };
+// A new epoch may acquire its declared resident reservation only after
+// all previous epoch steps have actually completed and the listed
+// retirements have passed their proof checks. Timestamps are estimates.
+struct PlanEpoch {
+    size_t first_step{},end_step{}; // half-open
+    Credits resident{};
+    std::vector<std::pair<DataVersion,Id>> release;
+    bool operator==(const PlanEpoch&)const=default;
+};
 struct ExecutionPlan {
     PlanStatus status=PlanStatus::invalid;
     std::string reason;
@@ -56,9 +65,11 @@ struct ExecutionPlan {
     Credits resident{};
     size_t attempts{};
     std::vector<ReplicaRetirement> retirements;
+    std::vector<PlanEpoch> epochs;
 };
-// Bounded list scheduler with incremental resource calendar. All replicas
-// remain charged for this frontier; sealed ephemeral retirement proofs
-// describe legal release, not speculative memory reuse.
+// Default: one conservative frontier. Opt-in epoch_tasks bounds the
+// number of semantic tasks per epoch. Every epoch retains all its live
+// replicas, and only sealed versions with no remaining semantic users
+// are released at an explicit completion boundary. No time-based reuse.
 ExecutionPlan generate_plan(const PlanRequest&);
 }
