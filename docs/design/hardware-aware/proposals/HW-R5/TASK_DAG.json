@@ -1,0 +1,192 @@
+{
+  "revision": "HW-R5",
+  "status": "PROPOSED_NOT_ACTIVE",
+  "parent_issue": 28,
+  "supersedes_on_activation": "HW-R4",
+  "core_goal": "Maximize useful end-to-end encoding throughput under admitted hardware resources with correctness and quality hard constraints, by elastic execution graph generation and bounded feedback.",
+  "base": "219fe22ee2c4b2dc2c143888d8206c27e7c49f0e",
+  "reuse_open_prs": [
+    29,
+    30,
+    31,
+    32
+  ],
+  "activation_requires": [
+    "owner confirmation of prospective resource envelope",
+    "activate and preserve HW-R4 history",
+    "committed branch reconciliation; no uncommitted overwrite"
+  ],
+  "nodes": [
+    {
+      "id": "R00",
+      "title": "精确集成与迁移基线",
+      "dependencies": [],
+      "environment": "host",
+      "status": "proposed",
+      "deliverable": "Reconcile committed N03 and PR29–32 in dependency order, preserve R4 historical receipts and existing ABI/build; no unrelated moves.",
+      "acceptance": "Exact SHA/tree, conflict-resolved builds and affected regressions; no uncommitted-agent overwrite.",
+      "reuse": "R4 Slice01–03 and PR29–32"
+    },
+    {
+      "id": "B01",
+      "title": "资源与吞吐测量合同",
+      "dependencies": [],
+      "environment": "host_then_idle_v100",
+      "status": "proposed",
+      "deliverable": "Hardware admission, resource topology and measured costs; pinned representative same-strategy baseline and prospective gates.",
+      "acceptance": "Actual resource-varying baselines, paired timing, resource/copy/task accounting, explicit unknowns and owner-confirmed numerical gates before qualification.",
+      "reuse": "R3 physical traces, R4 PR29"
+    },
+    {
+      "id": "S01",
+      "title": "中立任务契约与硬件能力模型",
+      "dependencies": [
+        "R00"
+      ],
+      "environment": "host_then_idle_v100",
+      "status": "proposed",
+      "deliverable": "Minimal typed TaskGraph/DataHandle/Capability/ResourceGraph contracts; discovery vs admission; dependency split.",
+      "acceptance": "Generic scheduler/runtime do not link/include AV1 data/codec; actual codec operation registration, legal variants, admitted hardware profile and ABI regression.",
+      "reuse": "R4 Continuous/Residency and current CMake"
+    },
+    {
+      "id": "C01",
+      "title": "原生 AV1 完整语义任务生产者",
+      "dependencies": [
+        "R00"
+      ],
+      "environment": "host",
+      "status": "proposed",
+      "deliverable": "Finish native I/P closed GOP Session and actual conditional graph producer; separate pure numeric operations, normative RD/entropy/ref publication.",
+      "acceptance": "Actual 640x384 and 1080p 4/6-frame native CPU output same-strategy exact with fresh dual decoder, padded edges and motion; no Python runtime.",
+      "reuse": "R4 N02/N03 and R2/R3 exact algorithms"
+    },
+    {
+      "id": "R01",
+      "title": "独立持续执行运行时与 CPU Provider",
+      "dependencies": [
+        "S01"
+      ],
+      "environment": "host_then_idle_v100",
+      "status": "proposed",
+      "deliverable": "Resource-derived CPU workers, ready admission, neutral events/leases, physical/pinned pools; split CPU scoring adapter from generic worker.",
+      "acceptance": "Actual codec numeric requests exact; 1/2/4/available-core controlled scaling, no single-CPU constraint in performance profile, faults and ownership.",
+      "reuse": "R4 S01/D01/CPU score"
+    },
+    {
+      "id": "R02",
+      "title": "CUDA/DMA Provider 与驻留数据空间",
+      "dependencies": [
+        "S01"
+      ],
+      "environment": "host_then_idle_v100",
+      "status": "proposed",
+      "deliverable": "Generic CUDA driver/stream/DMA primitives, codec variants, resource-derived slots and batch widths, multi-frame/reference leases and selected device recon consumption.",
+      "acceptance": "Actual physical exact score/prediction/recon and reference updates, resource-derived plans under admitted budget, transfer accounting, cleanup; no fixed frame pair or 64 candidate production cap.",
+      "reuse": "PR31/32 and R2/R3 CUDA kernels"
+    },
+    {
+      "id": "S02",
+      "title": "弹性执行图生成器",
+      "dependencies": [
+        "S01"
+      ],
+      "environment": "host",
+      "status": "proposed",
+      "deliverable": "Initial deterministic resource/cost/locality/critical-path planner, bounded plan templates, transfers, legal split/batch/fusion, explicit placement alternatives.",
+      "acceptance": "Actual AV1 graph fragments generate legal distinct CPU-only/mixed plans for resource changes; no codec-specific scheduling, no exhaustive search, bounded overhead.",
+      "reuse": "R4 dependency and cost contracts"
+    },
+    {
+      "id": "X01",
+      "title": "真实原生异构编码纵向闭环",
+      "dependencies": [
+        "C01",
+        "R01",
+        "R02",
+        "S02"
+      ],
+      "environment": "host_then_idle_v100",
+      "status": "proposed",
+      "deliverable": "Integrate actual semantic producer and planner/runtime/provider adapters; early mixed exact path using admitted primitives; no wait for final tuning.",
+      "acceptance": "Actual 1080p multi-frame CPU-only and mixed, useful CPU/GPU work, correct candidate decisions, canonical/IVF/recon and fresh dual decoders, leases retired; no hardcoded codec placement.",
+      "reuse": "R4 N03/S01/D01/E02/D02"
+    },
+    {
+      "id": "S03",
+      "title": "运行反馈与有界在线重规划",
+      "dependencies": [
+        "X01"
+      ],
+      "environment": "host_then_idle_v100",
+      "status": "proposed",
+      "deliverable": "Calibrate real task/copy cost, critical path and resource pressure, adjust unsubmitted frontier and safe epoch plans, eliminate unnecessary head blocking.",
+      "acceptance": "Actual same semantic codec graph runs with different resource admissions and runtime adaptation; exact output, no in-flight migration, bounded planner overhead and no thrashing.",
+      "reuse": "R4 continuous runtime and physical counters"
+    },
+    {
+      "id": "X02",
+      "title": "跨帧并行与端到端数据驻留",
+      "dependencies": [
+        "X01"
+      ],
+      "environment": "host_then_idle_v100",
+      "status": "proposed",
+      "deliverable": "Persistent multi-frame/ref/intermediate pools, real producer/consumer-driven frame and block concurrency, overlapped DMA/compute, direct selected reconstruction publication.",
+      "acceptance": "Actual closed GOP sustained execution, useful overlap and reference reuse, real bytes/frame and wait reduction, exact output; no artificial window drain.",
+      "reuse": "R4 D02 resident pair and selected gather"
+    },
+    {
+      "id": "I01",
+      "title": "原生 FFmpeg 集成",
+      "dependencies": [
+        "C01"
+      ],
+      "environment": "host_then_idle_v100",
+      "status": "proposed",
+      "deliverable": "Native ABI adapter and actual multi-GOP FFmpeg path, ownership, timestamps, flush and errors.",
+      "acceptance": "CPU path actual FFmpeg and dual decoder; final mixed integrated qualification at Q02.",
+      "reuse": "R4 I01 and Session"
+    },
+    {
+      "id": "Q01",
+      "title": "资源扩展与实际吞吐寻优",
+      "dependencies": [
+        "B01",
+        "S03",
+        "X02"
+      ],
+      "environment": "idle_v100",
+      "status": "proposed",
+      "deliverable": "Staged resource sweep: physical cores/SMT, GPU cap and batch/depth/stream/placement, host/pinned memory; compare actual full-codec plans.",
+      "acceptance": "Pinned paired actual FPS/latency/exactness, useful CPU/GPU/DMA overlap, bytes, waits, costs and memory; find near-best tested feasible configuration, report residual bottleneck and unknowns.",
+      "reuse": "R4 B01/R3 physical methodology"
+    },
+    {
+      "id": "A01",
+      "title": "实测瓶颈定向优化",
+      "dependencies": [
+        "Q01"
+      ],
+      "environment": "host_then_idle_v100",
+      "status": "proposed",
+      "deliverable": "Only remaining critical-path optimization; scalar/SIMD/ISA, CUDA fusion, data flow or control as evidenced.",
+      "acceptance": "Actual controlled throughput gain with exact regression, or justified no-change; return to Q01 if improvement changes resource plan.",
+      "reuse": "Prior validated algorithms and physical evidence"
+    },
+    {
+      "id": "Q02",
+      "title": "最终完整编码与产品验收",
+      "dependencies": [
+        "Q01",
+        "A01",
+        "I01"
+      ],
+      "environment": "host_then_idle_v100",
+      "status": "proposed",
+      "deliverable": "Native mixed FFmpeg representative multi-GOP, independent content, admitted Q points, single-stream and separately aggregate throughput; freeze verified best policy.",
+      "acceptance": "Prospective owner-confirmed gates, exact outputs/dual decoder, resource safety and fault/compatibility, measured throughput and reproducibility; no promotion if unmet.",
+      "reuse": "All scoped R5 evidence"
+    }
+  ]
+}
