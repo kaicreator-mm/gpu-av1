@@ -12,9 +12,11 @@
     32
   ],
   "activation_requires": [
-    "owner confirmation of prospective resource envelope",
-    "activate and preserve HW-R4 history",
-    "committed branch reconciliation; no uncommitted overwrite"
+    "Independent candidate review at exact HEAD; resolve material findings",
+    "ADS project standard pin and Product authority freeze of exact L1 scope and resource/quality constraints",
+    "L2 freeze with explicit disposition of material architectural UNKNOWNs",
+    "Task DAG freeze, GitHub native Issue dependencies written/read back, legal Task/Execution Packs and admission",
+    "preserve HW-R4 history; no uncommitted overwrite"
   ],
   "nodes": [
     {
@@ -30,10 +32,12 @@
     {
       "id": "B01",
       "title": "资源与吞吐测量合同",
-      "dependencies": [],
+      "dependencies": [
+        "R00"
+      ],
       "environment": "host_then_idle_v100",
       "status": "proposed",
-      "deliverable": "Hardware admission, resource topology and measured costs; pinned representative same-strategy baseline and prospective gates.",
+      "deliverable": "Prepare resource/measurement protocol in parallel; execute pinned baseline on reconciled R00. Freeze workload, comparator, accuracy, throughput/latency limits, resource admission and stopping rule prospectively before performance qualification; record measured costs and unknowns.",
       "acceptance": "Actual resource-varying baselines, paired timing, resource/copy/task accounting, explicit unknowns and owner-confirmed numerical gates before qualification.",
       "reuse": "R3 physical traces, R4 PR29"
     },
@@ -46,20 +50,33 @@
       "environment": "host_then_idle_v100",
       "status": "proposed",
       "deliverable": "Minimal typed TaskGraph/DataHandle/Capability/ResourceGraph contracts; discovery vs admission; dependency split.",
-      "acceptance": "Generic scheduler/runtime do not link/include AV1 data/codec; actual codec operation registration, legal variants, admitted hardware profile and ABI regression.",
+      "acceptance": "Generic scheduler/runtime do not link/include AV1 data/codec; actual codec operation registration, legal variants, admitted hardware profile and ABI regression. Shared contract ownership and versioned compatibility frozen for parallel consumers; executable link/include boundary check.",
       "reuse": "R4 Continuous/Residency and current CMake"
     },
     {
       "id": "C01",
-      "title": "原生 AV1 完整语义任务生产者",
+      "title": "原生 AV1 I/P Session 与语义生产基础",
       "dependencies": [
         "R00"
       ],
       "environment": "host",
       "status": "proposed",
-      "deliverable": "Finish native I/P closed GOP Session and actual conditional graph producer; separate pure numeric operations, normative RD/entropy/ref publication.",
-      "acceptance": "Actual 640x384 and 1080p 4/6-frame native CPU output same-strategy exact with fresh dual decoder, padded edges and motion; no Python runtime.",
+      "deliverable": "Complete actual native CPU closed GOP I/P Session, separate normative decisions and pure numeric operations; preserve existing controller interfaces. Do not consume or independently define neutral scheduling contracts here.",
+      "acceptance": "Actual 640x384 and 1080p 4/6-frame native CPU same-strategy exact output with fresh dual decoder, padded edges and motion; no Python runtime. C01 owns codec controller/algorithm sources, not neutral contract or scheduler.",
       "reuse": "R4 N02/N03 and R2/R3 exact algorithms"
+    },
+    {
+      "id": "C02",
+      "title": "AV1 语义图适配与能力注册",
+      "dependencies": [
+        "C01",
+        "S01"
+      ],
+      "environment": "host",
+      "status": "proposed",
+      "deliverable": "Integrate actual native controller with frozen neutral contracts via codec graph adapters; register exact variants, conditional dependencies, commit domains, legal split/batch ranges and data versions. Keep controller semantics unchanged.",
+      "acceptance": "Real codec graph fragments and native CPU encoding consume common contract; identical decisions/output, independent scheduler build; no hardcoded hardware placement in graph producer. Adapter-only write set, no mutation of S01 contract without approved change.",
+      "reuse": "C01 native Session and S01 contracts"
     },
     {
       "id": "R01",
@@ -69,8 +86,8 @@
       ],
       "environment": "host_then_idle_v100",
       "status": "proposed",
-      "deliverable": "Resource-derived CPU workers, ready admission, neutral events/leases, physical/pinned pools; split CPU scoring adapter from generic worker.",
-      "acceptance": "Actual codec numeric requests exact; 1/2/4/available-core controlled scaling, no single-CPU constraint in performance profile, faults and ownership.",
+      "deliverable": "Separate worker/event/lease runtime and CPU provider dispatch from codec math; initial real resource-derived workers and bounded host/pinned pools. Full scaling/SMT search in Q01.",
+      "acceptance": "Actual numeric requests on at least two admitted CPU configurations where available, exact results, ownership/faults, no one-CPU performance restriction. No complete scaling plateau prerequisite for X01.",
       "reuse": "R4 S01/D01/CPU score"
     },
     {
@@ -81,8 +98,8 @@
       ],
       "environment": "host_then_idle_v100",
       "status": "proposed",
-      "deliverable": "Generic CUDA driver/stream/DMA primitives, codec variants, resource-derived slots and batch widths, multi-frame/reference leases and selected device recon consumption.",
-      "acceptance": "Actual physical exact score/prediction/recon and reference updates, resource-derived plans under admitted budget, transfer accounting, cleanup; no fixed frame pair or 64 candidate production cap.",
+      "deliverable": "Generic driver/event/DMA primitives, codec adapters with current fixed-pair exact score and selected gather; resource-derived bounded slots/batches and physical leases sufficient for initial mixed integration. Persistent multi-frame pools/direct reference update belong to X02.",
+      "acceptance": "Actual V100 exact supported numeric score/gather and cleanup; plan changes slot/batch cap within admitted envelope; physical byte/lease accounting. No full cross-frame or padded/fractional GPU coverage prerequisite for X01: explicit legal CPU variants for unsupported operations.",
       "reuse": "PR31/32 and R2/R3 CUDA kernels"
     },
     {
@@ -93,15 +110,15 @@
       ],
       "environment": "host",
       "status": "proposed",
-      "deliverable": "Initial deterministic resource/cost/locality/critical-path planner, bounded plan templates, transfers, legal split/batch/fusion, explicit placement alternatives.",
-      "acceptance": "Actual AV1 graph fragments generate legal distinct CPU-only/mixed plans for resource changes; no codec-specific scheduling, no exhaustive search, bounded overhead.",
+      "deliverable": "Build planner using neutral operation fixtures and existing actual numeric descriptors, not depend on final C02 graph; initial measured or conservative cost model and bounded legal alternatives.",
+      "acceptance": "Executable neutral and actual numeric descriptor tests generate legal CPU-only/mixed plans; cost, capacity, explicit transfer and dependency checks; bounded overhead. Actual full codec integration at X01, no claim from fixtures.",
       "reuse": "R4 dependency and cost contracts"
     },
     {
       "id": "X01",
       "title": "真实原生异构编码纵向闭环",
       "dependencies": [
-        "C01",
+        "C02",
         "R01",
         "R02",
         "S02"
@@ -109,7 +126,7 @@
       "environment": "host_then_idle_v100",
       "status": "proposed",
       "deliverable": "Integrate actual semantic producer and planner/runtime/provider adapters; early mixed exact path using admitted primitives; no wait for final tuning.",
-      "acceptance": "Actual 1080p multi-frame CPU-only and mixed, useful CPU/GPU work, correct candidate decisions, canonical/IVF/recon and fresh dual decoders, leases retired; no hardcoded codec placement.",
+      "acceptance": "Actual native two-frame mixed vertical slice first, then 1080p 4/6-frame same-strategy CPU-only/mixed exact canonical/IVF/recon and fresh dual decoders; useful work on both, legal variant and data lease accounting. Unsupported GPU ops use preplanned CPU variants, never silent fault fallback. No final residency/tuning prerequisite.",
       "reuse": "R4 N03/S01/D01/E02/D02"
     },
     {
@@ -120,7 +137,7 @@
       ],
       "environment": "host_then_idle_v100",
       "status": "proposed",
-      "deliverable": "Calibrate real task/copy cost, critical path and resource pressure, adjust unsubmitted frontier and safe epoch plans, eliminate unnecessary head blocking.",
+      "deliverable": "Calibrate real task/copy cost, critical path and resource pressure, adjust unsubmitted frontier and safe epoch plans, eliminate unnecessary head blocking. Publish resource/plan version; preserve already submitted work and data versions; resource loss drains or fail-closes per contract. Scheduler overhead and replan count observable.",
       "acceptance": "Actual same semantic codec graph runs with different resource admissions and runtime adaptation; exact output, no in-flight migration, bounded planner overhead and no thrashing.",
       "reuse": "R4 continuous runtime and physical counters"
     },
@@ -132,8 +149,8 @@
       ],
       "environment": "host_then_idle_v100",
       "status": "proposed",
-      "deliverable": "Persistent multi-frame/ref/intermediate pools, real producer/consumer-driven frame and block concurrency, overlapped DMA/compute, direct selected reconstruction publication.",
-      "acceptance": "Actual closed GOP sustained execution, useful overlap and reference reuse, real bytes/frame and wait reduction, exact output; no artificial window drain.",
+      "deliverable": "Persistent multi-frame/ref/intermediate pools, real producer/consumer-driven frame and block concurrency, overlapped DMA/compute, direct selected reconstruction publication. Includes GPU padded geometry/fractional prediction only where qualified and beneficial; direct device reference publication with exact filter dependencies or explicit transfer.",
+      "acceptance": "Actual closed GOP sustained execution, useful overlap and reference reuse, real bytes/frame and wait reduction, exact output; no artificial window drain. Compare same-strategy baseline; physical overlap only where eligible and measured. No requirement to force overlap that degrades throughput.",
       "reuse": "R4 D02 resident pair and selected gather"
     },
     {
@@ -159,7 +176,7 @@
       "environment": "idle_v100",
       "status": "proposed",
       "deliverable": "Staged resource sweep: physical cores/SMT, GPU cap and batch/depth/stream/placement, host/pinned memory; compare actual full-codec plans.",
-      "acceptance": "Pinned paired actual FPS/latency/exactness, useful CPU/GPU/DMA overlap, bytes, waits, costs and memory; find near-best tested feasible configuration, report residual bottleneck and unknowns.",
+      "acceptance": "Pinned paired actual FPS/latency/exactness, useful CPU/GPU/DMA overlap, bytes, waits, costs and memory; find near-best tested feasible configuration, report residual bottleneck and unknowns. Prospectively freeze finite candidate budget, repeat count, uncertainty rule, minimum meaningful improvement and plateau criterion; report tested configurations and confidence, no global optimum claim.",
       "reuse": "R4 B01/R3 physical methodology"
     },
     {
@@ -171,7 +188,7 @@
       "environment": "host_then_idle_v100",
       "status": "proposed",
       "deliverable": "Only remaining critical-path optimization; scalar/SIMD/ISA, CUDA fusion, data flow or control as evidenced.",
-      "acceptance": "Actual controlled throughput gain with exact regression, or justified no-change; return to Q01 if improvement changes resource plan.",
+      "acceptance": "Exact regression and controlled full-pipeline benefit or justified no-change. Remeasure affected plan using Q01 protocol within this node; no backwards live DAG edge. Material scope change uses approved DAG mutation.",
       "reuse": "Prior validated algorithms and physical evidence"
     },
     {
@@ -185,8 +202,9 @@
       "environment": "host_then_idle_v100",
       "status": "proposed",
       "deliverable": "Native mixed FFmpeg representative multi-GOP, independent content, admitted Q points, single-stream and separately aggregate throughput; freeze verified best policy.",
-      "acceptance": "Prospective owner-confirmed gates, exact outputs/dual decoder, resource safety and fault/compatibility, measured throughput and reproducibility; no promotion if unmet.",
+      "acceptance": "Prospective owner-confirmed gates, exact outputs/dual decoder, resource safety and fault/compatibility, measured throughput and reproducibility; no promotion if unmet. Recheck final exact integrated HEAD and plan against the frozen protocol, independent qualification/required checks; preserve scoped evidence only where current.",
       "reuse": "All scoped R5 evidence"
     }
-  ]
+  ],
+  "candidate_revision": "R1_ADVERSARIAL_REMEDIATED"
 }

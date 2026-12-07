@@ -111,3 +111,29 @@ statuses proposed; evidence is carry-forward, not automatic completion.
 
 See TASK_DAG.json (candidate source of truth), TASK_DAG.md (generated),
 PROJECT_STRUCTURE.md (module boundaries and incremental migration).
+
+## R1 adversarial corrections
+
+Separate CPU Session completion (C01) from neutral graph adapter (C02),
+which depends on both C01 and S01. S01 owns the shared contracts; C01
+owns codec semantics; C02 owns adapter/registration, with distinct write
+sets. R01/R02 provide only actual admitted capabilities needed by X01;
+full physical scaling and cross-frame residency belong to Q01/X02.
+Do not require every GPU operation to exist before mixed integration:
+preplanned exact CPU variants may handle unsupported operations;
+execution fault never silently falls back. S02 can build on neutral
+contracts and actual numeric descriptors; actual full graph validation
+is X01. Measure costs as evidence; unknown costs use bounded conservative
+legal plans, never pretend precise. B01 actual baseline depends on R00,
+protocol preparation can proceed in parallel. A01 remeasurement is
+internal to A01, not a reverse live dependency edge. Q01 finite search
+budget, repeat/uncertainty and plateau rule frozen before qualification.
+
+Adversarial review is designer self-check, not Independent Review.
+Candidate Product/L1 scope and L2/DAG evidence require exact independent
+review then authority freezes under pinned ADS. Current inspected
+project base has no .dev-standard/VERSION; ADS repository main observed
+933c4fd3e0e1b9f1a73ed6a9b552077baaf5376c VERSION 4.19.0 is a proposed
+reference, not automatically adopted or proof of released status.
+Resolve project pin during ADS Intake; preserve historical R4 and avoid
+materializing any implementation Tasks before the applicable freezes.
