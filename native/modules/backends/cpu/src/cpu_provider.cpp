@@ -35,7 +35,8 @@ struct CpuProvider::Impl {
     };
     const std::thread::id owner=std::this_thread::get_id();
     CpuLimits limits;std::vector<CpuImplementation> implementations;
-    mutable std::mutex m;std::condition_variable ready,started_cv;
+    mutable std::mutex m;std::condition_variable ready,started_cv,completed_cv;
+    uint64_t epoch{};
     std::vector<Slot> slots;std::vector<size_t> queue;size_t head{},tail{},queued{},active{},started{};
     std::vector<std::thread> workers;bool stop{},startup_error{};CpuStats stats;
     void owner_only()const{need(std::this_thread::get_id()==owner,"CPU provider owner");}
@@ -90,6 +91,7 @@ struct CpuProvider::Impl {
              slot.active=false;--active;
              if(result==EventStatus::complete)++stats.completed;else ++stats.failed;}
             state->finish(result);
+            {std::lock_guard lock(m);++epoch;}completed_cv.notify_one();
         }
     }
 };
@@ -117,5 +119,7 @@ std::unique_ptr<CompletionEvent> CpuProvider::submit(const Submission& s){
     ++p.stats.submitted;p.stats.peak_active=std::max(p.stats.peak_active,p.active);
     lock.unlock();p.ready.notify_one();return event;
 }
+uint64_t CpuProvider::completion_epoch()const{impl_->owner_only();std::lock_guard lock(impl_->m);return impl_->epoch;}
+void CpuProvider::wait_completion(uint64_t after){impl_->owner_only();std::unique_lock lock(impl_->m);impl_->completed_cv.wait(lock,[&]{return impl_->epoch!=after;});}
 CpuStats CpuProvider::stats()const{impl_->owner_only();std::lock_guard lock(impl_->m);return impl_->stats;}
 }

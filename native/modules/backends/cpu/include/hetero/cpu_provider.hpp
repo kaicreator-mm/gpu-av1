@@ -20,6 +20,8 @@ public:
     bool available()const;
     std::unique_ptr<CompletionEvent> submit(const Submission&)override;
     CpuStats stats()const;
+    uint64_t completion_epoch()const;
+    void wait_completion(uint64_t after);
 private:
     struct Impl;std::unique_ptr<Impl> impl_;
 };
