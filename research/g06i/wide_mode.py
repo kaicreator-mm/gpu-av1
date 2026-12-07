@@ -33,7 +33,25 @@ class Mandatory(Cross):
     def prime(self,src,g,index,reference,first,visible):
         assert not self.prepared and not self.results and self.pending is None
         w,h=g;waves=[];total=w//64*(h//64)
+        async_pool=getattr(self.pool,"async_pool",None)
+        chunk=[];groups=0
+        def accept(req,results):
+            assert len(req)==len(results)
+            for r,v in zip(req,results):
+                assert r not in self.results
+                self.results[r]=v;self.stats["prefetched_groups"]+=1;self.stats["prefetched_candidates"]+=len(v)
+        def dispatch():
+            self.stats["cross_batches"]+=1;self.stats["ordinary_waves_replaced"]+=len(chunk)
+            if async_pool:
+                for req,results in async_pool.submit(tuple(chunk)):accept(req,results)
+            else:accept(*self.pool.wide(tuple(chunk)))
+        def enqueue(wave):
+            nonlocal chunk,groups
+            if groups+len(wave)>MAX_GROUPS:
+                dispatch();chunk=[];groups=0
+            chunk.append(wave);groups+=len(wave)
         def prep(s,pr,n,p,x,y,ordinal,trial,rootxy=None,child=()):
+            if async_pool:async_pool.prep_started()
             q=self.prepare(self.n,s,pr,n,p,x,y,index,ordinal,None,True)
             k=self.key(s,pr,n,p,x,y,index,ordinal,True)
             self.prepared.setdefault(k,[]).append(q);self.stats["prepared"]+=1
@@ -42,7 +60,9 @@ class Mandatory(Cross):
             return Request(index,a,b,p,ordinal,n,self.n.qindex,bytes(s),bytes(pr),tuple(tuple(v) for v in q["vectors"]),trial=trial,reference_epoch=index-1,child=child)
         def append(rs):
             rs=tuple(r for r in rs if r is not None)
-            if rs:waves.append(rs)
+            if rs:
+                if async_pool:enqueue(rs)
+                else:waves.append(rs)
         for sb in range(first,min(first+self.window,total)):
             bx,by=sb%(w//64),sb//(w//64);x,y=2*bx,2*by
             ordinal=index*self.n.blocks_per_frame+sb*3
@@ -72,18 +92,11 @@ class Mandatory(Cross):
         self.stats["windows"]+=1
         self.stats["peak_prepared"]=max(self.stats["peak_prepared"],sum(map(len,self.prepared.values())))
         assert sum(map(len,self.prepared.values()))<=140
-        chunk=[];groups=0
-        def dispatch():
-            req,results=self.pool.wide(tuple(chunk))
-            self.stats["cross_batches"]+=1;self.stats["ordinary_waves_replaced"]+=len(chunk)
-            for r,v in zip(req,results):
-                assert r not in self.results
-                self.results[r]=v;self.stats["prefetched_groups"]+=1;self.stats["prefetched_candidates"]+=len(v)
-        for wave in waves:
-            if groups+len(wave)>MAX_GROUPS:
-                dispatch();chunk=[];groups=0
-            chunk.append(wave);groups+=len(wave)
+        for wave in waves:enqueue(wave)
         if chunk:dispatch()
+        if async_pool:
+            for req,results in async_pool.drain():accept(req,results)
+            async_pool.require_drained()
         self.stats["peak_results"]=max(self.stats["peak_results"],len(self.results))
     def prepare_candidates(self,native,s,pr,n,p,x,y,index,ordinal,prof,rd_zero=False):
         if native is self.n and type(pr) is not int:
@@ -96,10 +109,18 @@ class Mandatory(Cross):
         return self.prepare(native,s,pr,n,p,x,y,index,ordinal,prof,rd_zero)
 
 class WideGPU(AdaptiveGPU):
+    async_enabled=False
     def __init__(self,cubin,native):
         super().__init__(cubin,native,wide_fixed=True)
-        self.cross=Mandatory(self,Pool(self),4)
-        self.cross_scope=self.cross.instrument();self.cross_scope.__enter__()
+        try:
+            pool=Pool(self)
+            if self.async_enabled:
+                from async_frontier import AsyncFrontier
+                self.async_frontier=AsyncFrontier(self);pool.async_pool=self.async_frontier
+            self.cross=Mandatory(self,pool,4)
+            self.cross_scope=self.cross.instrument();self.cross_scope.__enter__()
+        except BaseException as exc:
+            self.failed=True;self.close(exc)
     def close(self,primary=None):
         if "cross_scope" in self.__dict__:
             try:
@@ -108,12 +129,33 @@ class WideGPU(AdaptiveGPU):
             except BaseException as exc:
                 if primary is None:primary=exc
             del self.cross_scope
-        return super().close(primary)
+        pool=self.__dict__.get("async_frontier")
+        if pool:
+            try:
+                if primary is None:pool.require_drained()
+            except BaseException as exc:primary=exc
+            if primary is not None:pool.poison()
+        try:
+            result=super().close(primary)
+        finally:
+            if pool:async_report=pool.report(self.d.context_destroyed)
+        if pool:
+            result["async_frontier"]=async_report
+            result["wall_ms_scope"]="ordinary synchronous backend spans only; async submit/wait and decode spans separately reported"
+            result["device_bytes"]+=pool.extra_bytes
+            result["scratch_bytes"]=pool.scratch
+            result["device_plus_scratch"]=result["device_bytes"]+pool.scratch
+            ap.ac.need(result["device_plus_scratch"]<=134217728,"async final cap")
+        return result
+
+class AsyncWideGPU(WideGPU):
+    async_enabled=True
 
 @contextmanager
 def wide_mode(enabled,a):
     if not enabled:
+        ap.ac.need(not getattr(a,"async_wide",False),"async requires wide fixed")
         yield;return
     ap.ac.need(a.gpu and a.gpu_motion and a.gpu_fractional and a.tx_search=="coarse-error" and a.motion_search=="sse-best","wide explicit fixed strategy")
     import adaptive_gpu
-    with patch.object(adaptive_gpu,"AdaptiveGPU",WideGPU):yield
+    with patch.object(adaptive_gpu,"AdaptiveGPU",AsyncWideGPU if getattr(a,"async_wide",False) else WideGPU):yield

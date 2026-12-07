@@ -116,11 +116,19 @@ class Device:
             # If completion is unknown, retain allocations and handles until context teardown.
             # A failed synchronization is never evidence of a safe individual release.
             if drained:
+                # Optional async provider owns pinned host buffers until
+                # context synchronization proves every DMA has stopped.
+                for ptr,size in reversed(getattr(self,"pinned_buffers",[])):
+                    attempt(self.pinned_free,ptr)
                 for e in reversed(self.events):attempt(self.event_destroy,e)
                 for s in reversed(self.streams):attempt(self.stream_destroy,s)
                 for p,n in reversed(self.buffers):attempt(self.free,p)
                 if self.mod.value:attempt(self.unload,self.mod)
             self.context_destroyed=attempt(self.ctx_destroy,self.ctx)
+            if not drained and getattr(self,"pinned_buffers",[]):
+                # No individual host allocation is freed on ambiguous
+                # completion. Process isolation is the final quarantine.
+                errors.append("pinned host DMA completion unconfirmed; quarantined until process exit")
         self.cleanup_errors=errors[:]
         return errors
     def reserve(self,sizes):

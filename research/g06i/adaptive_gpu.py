@@ -410,23 +410,7 @@ class AdaptiveGPU:
                 d.invoke(kernel,count,variant.block,[*self.ps,U(count),*extra],self.stream)
                 d.record(self.done,self.stream);d.event_sync(self.done)
                 data=d.download(self.ps[1],length)
-            need(len(data)==length,"frontier output ABI")
-            out=[];group=[]
-            for i,ticket in enumerate(tickets):
-                r=ticket.request;n=r.size;off=ticket.offset
-                identity,e,sse=struct.unpack_from("<iii",data,off)
-                need(identity==i and e>=0,"frontier ticket/status")
-                if e:
-                    axis,v=divmod(e-1,64*4096);vec,rem=divmod(v,4096)
-                    stage,op=divmod(rem-1,128);op,comp=divmod(op,2)
-                    need(axis in (0,1) and 0<=vec<n and 2<=stage<=31 and sse==-1,"frontier failure")
-                    group.append(dict(ordinal=r.ordinal,status="NONCONFORMING_ARITHMETIC",axis=("row","column")[axis],vector=vec,stage=stage,operation=op,component=comp))
-                else:
-                    need(0<=sse<=n*n*65025,"frontier SSE")
-                    group.append(dict(ordinal=r.ordinal,status="OK",recon=list(data[off+12:off+12+n*n]),sse=sse))
-                if ticket.local+1==len(r.vectors):out.append(group);group=[]
-                self.metrics["by_size"][n]+=1
-            need(len(out)==len(requests) and not group,"frontier result grouping")
+            out=self.decode_frontier(requests,packed,data)
             if measured:
                 self.stage_ns["unmarshal"]+=time.perf_counter_ns()-stamp
                 self.stage_count+=1
@@ -444,6 +428,27 @@ class AdaptiveGPU:
             self.failed=True
             if self.transaction is not None:self.transaction.poison()
             raise
+
+    def decode_frontier(self,requests,packed,data):
+        _,length,tickets=packed
+        need(len(data)==length,"frontier output ABI")
+        out=[];group=[]
+        for i,ticket in enumerate(tickets):
+            r=ticket.request;n=r.size;off=ticket.offset
+            identity,e,sse=struct.unpack_from("<iii",data,off)
+            need(identity==i and e>=0,"frontier ticket/status")
+            if e:
+                axis,v=divmod(e-1,64*4096);vec,rem=divmod(v,4096)
+                stage,op=divmod(rem-1,128);op,comp=divmod(op,2)
+                need(axis in (0,1) and 0<=vec<n and 2<=stage<=31 and sse==-1,"frontier failure")
+                group.append(dict(ordinal=r.ordinal,status="NONCONFORMING_ARITHMETIC",axis=("row","column")[axis],vector=vec,stage=stage,operation=op,component=comp))
+            else:
+                need(0<=sse<=n*n*65025,"frontier SSE")
+                group.append(dict(ordinal=r.ordinal,status="OK",recon=list(data[off+12:off+12+n*n]),sse=sse))
+            if ticket.local+1==len(r.vectors):out.append(group);group=[]
+            self.metrics["by_size"][n]+=1
+        need(len(out)==len(requests) and not group,"frontier result grouping")
+        return tuple(out)
 
     def close(self,primary=None):
         if self.closed:
