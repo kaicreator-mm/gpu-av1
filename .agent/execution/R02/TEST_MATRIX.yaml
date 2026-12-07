@@ -1,0 +1,5 @@
+{
+  "tests": [
+    "Host budget derivation and deny before allocation; actual retained score/gather at multiple slot/batch configurations, CPU oracle and physical teardown under exclusive idle lease; neutral provider event and release proof subsequent."
+  ]
+}

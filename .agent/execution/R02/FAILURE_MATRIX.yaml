@@ -1,0 +1,5 @@
+{
+  "failure": [
+    "Unadmitted or insufficient budget reject; no CUDA context on host-only planning; physical busy HOLD; failed event quiesce, no hidden fallback."
+  ]
+}
