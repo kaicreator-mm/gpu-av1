@@ -1,0 +1,6 @@
+mixed_score_real: OK
+libgav1_score.so: OK
+/home/cc/build/hw-r4-e02.pevGAw/pinned-native.so: OK
+/home/cc/build/hw-r4-e02.pevGAw/native44.yuv: OK
+/home/cc/build/hw-r4-e02.pevGAw/r3-ref-key.yuv: OK
+/home/cc/build/hw-r4-e02.pevGAw/resident.cubin: OK

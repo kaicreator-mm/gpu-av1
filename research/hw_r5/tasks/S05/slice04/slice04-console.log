@@ -1,0 +1,29 @@
+mixed_score_real: OK
+libgav1_score.so: OK
+libgav1_data.so: OK
+/home/cc/build/hw-r4-e02.pevGAw/pinned-native.so: OK
+/home/cc/build/hw-r4-e02.pevGAw/native44.yuv: OK
+/home/cc/build/hw-r4-e02.pevGAw/r3-ref-key.yuv: OK
+/home/cc/build/hw-r4-e02.pevGAw/resident.cubin: OK
+	linux-vdso.so.1 (0x000071e731e68000)
+	libgav1_score.so => /home/cc/build/hw-r5-s05-score.z3gkxG/libgav1_score.so (0x000071e731e10000)
+	libgav1_data.so => /home/cc/build/hw-r5-s05-score.z3gkxG/libgav1_data.so (0x000071e731cfc000)
+	libstdc++.so.6 => /usr/lib/x86_64-linux-gnu/libstdc++.so.6 (0x000071e731a00000)
+	libgcc_s.so.1 => /usr/lib/x86_64-linux-gnu/libgcc_s.so.1 (0x000071e731cc3000)
+	libc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6 (0x000071e731600000)
+	/lib64/ld-linux-x86-64.so.2 (0x000071e731e6a000)
+	libm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6 (0x000071e7318da000)
+{"mode":"cpu","slots":2,"candidates":1024,"selected":512,"cpu_batches":64,"gpu_batches":0,"proofs":64,"retired":0,"peak_active":1,"denials":24085,"polls":765,"wall_ns":43924771,"wait_ns":43337152,"h2d":0,"d2h":0,"peak_reserved":0,"device_bytes":0,"pinned_bytes":0,"scratch_bound":0,"rss_bytes":25767936,"exact":true,"terminal_credits_zero":true,"swap_quiet":true,"context_destroyed":false}
+819200 9958bd1210d1554de0a88dd37f03eb2b3f29975c20ab06f884347807a55f3ff9
+{"mode":"serial","slots":1,"candidates":1024,"selected":512,"cpu_batches":32,"gpu_batches":32,"proofs":96,"retired":32,"peak_active":1,"denials":0,"polls":595,"wall_ns":31459508,"wait_ns":30017590,"h2d":6275072,"d2h":415744,"peak_reserved":1,"device_bytes":6386176,"pinned_bytes":132608,"scratch_bound":528448,"rss_bytes":144961536,"exact":true,"terminal_credits_zero":true,"swap_quiet":true,"context_destroyed":true}
+819200 9958bd1210d1554de0a88dd37f03eb2b3f29975c20ab06f884347807a55f3ff9
+{"mode":"mixed","slots":1,"candidates":1024,"selected":512,"cpu_batches":32,"gpu_batches":32,"proofs":96,"retired":32,"peak_active":2,"denials":9886,"polls":610,"wall_ns":21313026,"wait_ns":19447278,"h2d":6275072,"d2h":415744,"peak_reserved":1,"device_bytes":6386176,"pinned_bytes":132608,"scratch_bound":528448,"rss_bytes":144752640,"exact":true,"terminal_credits_zero":true,"swap_quiet":true,"context_destroyed":true}
+819200 9958bd1210d1554de0a88dd37f03eb2b3f29975c20ab06f884347807a55f3ff9
+{"mode":"serial","slots":2,"candidates":1024,"selected":512,"cpu_batches":32,"gpu_batches":32,"proofs":96,"retired":32,"peak_active":1,"denials":0,"polls":602,"wall_ns":31895209,"wait_ns":30402704,"h2d":6275072,"d2h":415744,"peak_reserved":1,"device_bytes":6551552,"pinned_bytes":265216,"scratch_bound":1056896,"rss_bytes":144896000,"exact":true,"terminal_credits_zero":true,"swap_quiet":true,"context_destroyed":true}
+819200 9958bd1210d1554de0a88dd37f03eb2b3f29975c20ab06f884347807a55f3ff9
+{"mode":"mixed","slots":2,"candidates":1024,"selected":512,"cpu_batches":32,"gpu_batches":32,"proofs":96,"retired":32,"peak_active":3,"denials":7682,"polls":580,"wall_ns":21660798,"wait_ns":20074169,"h2d":6275072,"d2h":415744,"peak_reserved":2,"device_bytes":6551552,"pinned_bytes":265216,"scratch_bound":1056896,"rss_bytes":144789504,"exact":true,"terminal_credits_zero":true,"swap_quiet":true,"context_destroyed":true}
+819200 9958bd1210d1554de0a88dd37f03eb2b3f29975c20ab06f884347807a55f3ff9
+sample=1 memory_used_util=0,9 compute_apps=
+sample=2 memory_used_util=0,0 compute_apps=
+sample=3 memory_used_util=0,0 compute_apps=
+PHYSICAL_PASS
