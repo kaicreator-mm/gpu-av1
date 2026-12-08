@@ -1,0 +1,80 @@
+[ 10%] Built target gav1_data
+[ 10%] Built target hetero_runtime_primitives
+[ 12%] Built target hetero_contracts
+[ 13%] Built target data_smoke
+[ 15%] Built target gav1_core
+[ 17%] Built target runtime_contract
+[ 18%] Built target executor_contract
+[ 19%] Built target rate_contract
+[ 21%] Built target gav1_score
+[ 22%] Built target continuous_contract
+[ 24%] Built target key_profile_contract
+[ 26%] Built target gav1_key
+[ 28%] Built target event_contract
+[ 30%] Built target gav1_cuda
+[ 32%] Built target hetero_credits_real
+[ 33%] Built target hetero_host_profile_real
+[ 34%] Built target hetero_provider_retained_real
+[ 36%] Built target hetero_cgroup_root_real
+[ 38%] Built target hetero_cpu_provider
+[ 40%] Built target hetero_scheduler
+[ 41%] Built target hetero_cuda_budget
+[ 43%] Built target hetero_cuda_completion_contract
+[ 45%] Built target hetero_cuda_dma_real
+[ 46%] Built target hetero_cuda_transform
+[ 47%] Built target gav1_resident_provider
+[ 49%] Built target hetero_cpu_graph
+[ 50%] Building CXX object modules/scheduler/execution/CMakeFiles/hetero_device_plan.dir/src/device_plan.cpp.o
+[ 52%] Built target core_contract
+[ 54%] Built target runtime_real
+[ 55%] Built target key_real
+[ 56%] Built target gav1_encoder
+[ 57%] Built target inter_real
+[ 58%] Built target cuda_frontier_real
+[ 60%] Built target cuda_resident_real
+[ 62%] Built target hetero_cpu_runtime
+[ 63%] Built target gav1_cpu_score_adapter
+[ 64%] Built target hetero_cpu_retained_contract
+[ 65%] Built target hetero_cpu_retained_real
+[ 67%] Built target hetero_host_pool_real
+[ 69%] Built target hetero_planner_real
+[ 70%] Built target hetero_cpu_graph_real
+[ 71%] Built target hetero_cpu_epoch_real
+[ 72%] Built target hetero_cpu_score_graph_real
+[ 74%] Built target hetero_cpu_rolling_real
+[ 76%] Built target hetero_cpu_retained_graph_real
+[ 78%] Built target hetero_cpu_retention_contract
+[ 80%] Built target hetero_feedback
+[ 82%] Built target key_session_real
+[ 83%] Built target hetero_cpu_runtime_contract
+[ 85%] Built target hetero_cpu_runtime_real
+[ 86%] Built target hetero_feedback_real
+[ 87%] Linking CXX static library libhetero_device_plan.a
+[ 87%] Built target hetero_device_plan
+[ 88%] Building CXX object modules/scheduler/execution/CMakeFiles/hetero_mixed_frontier.dir/src/mixed_frontier.cpp.o
+[ 88%] Building CXX object modules/scheduler/execution/CMakeFiles/hetero_device_plan_real.dir/__/__/__/tests/scheduler/heterogeneous/device_plan_real.cpp.o
+[ 89%] Linking CXX static library libhetero_mixed_frontier.a
+[ 89%] Built target hetero_mixed_frontier
+[ 90%] Building CXX object modules/scheduler/execution/CMakeFiles/hetero_device_retention_real.dir/__/__/__/tests/scheduler/heterogeneous/device_retention_real.cpp.o
+[ 91%] Linking CXX executable hetero_device_retention_real
+[ 91%] Built target hetero_device_retention_real
+[ 91%] Building CXX object modules/scheduler/execution/CMakeFiles/hetero_device_rolling_contract.dir/__/__/__/tests/scheduler/heterogeneous/device_rolling_contract.cpp.o
+[ 92%] Linking CXX executable hetero_device_plan_real
+[ 92%] Built target hetero_device_plan_real
+[ 93%] Building CXX object modules/scheduler/feedback/CMakeFiles/hetero_device_feedback.dir/src/device_feedback.cpp.o
+[ 94%] Linking CXX executable hetero_device_rolling_contract
+[ 94%] Built target hetero_device_rolling_contract
+[ 95%] Building CXX object modules/scheduler/execution/CMakeFiles/hetero_mixed_frontier_real.dir/__/__/__/tests/scheduler/heterogeneous/mixed_frontier_real.cpp.o
+[ 96%] Linking CXX static library libhetero_device_feedback.a
+[ 96%] Built target hetero_device_feedback
+[ 97%] Building CXX object modules/scheduler/execution/CMakeFiles/hetero_mixed_score_real.dir/__/__/__/tests/scheduler/heterogeneous/mixed_score_real.cpp.o
+[ 97%] Linking CXX executable hetero_mixed_frontier_real
+[ 97%] Built target hetero_mixed_frontier_real
+[ 98%] Building CXX object modules/scheduler/execution/CMakeFiles/hetero_planned_frontier_contract.dir/__/__/__/tests/scheduler/heterogeneous/planned_frontier_contract.cpp.o
+[ 98%] Linking CXX executable hetero_planned_frontier_contract
+[ 98%] Built target hetero_planned_frontier_contract
+[ 98%] Building CXX object modules/scheduler/feedback/CMakeFiles/hetero_device_feedback_real.dir/__/__/__/tests/scheduler/feedback/device_feedback_real.cpp.o
+[ 99%] Linking CXX executable hetero_mixed_score_real
+[ 99%] Built target hetero_mixed_score_real
+[100%] Linking CXX executable hetero_device_feedback_real
+[100%] Built target hetero_device_feedback_real

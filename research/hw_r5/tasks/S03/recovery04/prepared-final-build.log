@@ -1,0 +1,69 @@
+-- Configuring done (0.0s)
+-- Generating done (0.2s)
+-- Build files have been written to: /tmp/gav1-feedback-integration.fteMNV/native-build
+[  8%] Built target hetero_runtime_primitives
+[  9%] Built target gav1_data
+[ 11%] Built target hetero_contracts
+[ 12%] Built target data_smoke
+[ 14%] Built target gav1_core
+[ 15%] Built target executor_contract
+[ 17%] Built target runtime_contract
+[ 18%] Built target rate_contract
+[ 20%] Built target gav1_score
+[ 22%] Built target key_profile_contract
+[ 23%] Built target continuous_contract
+[ 25%] Built target gav1_key
+[ 27%] Built target event_contract
+[ 29%] Built target gav1_cuda
+[ 30%] Built target hetero_credits_real
+[ 31%] Built target hetero_host_profile_real
+[ 33%] Built target hetero_provider_retained_real
+[ 34%] Built target hetero_cgroup_root_real
+[ 35%] Built target hetero_cpu_provider
+[ 37%] Built target hetero_scheduler
+[ 39%] Built target hetero_cuda_budget
+[ 40%] Built target hetero_cuda_completion_contract
+[ 42%] Built target hetero_cuda_dma_real
+[ 43%] Built target hetero_cuda_transform
+[ 44%] Built target gav1_resident_provider
+[ 45%] Built target hetero_cpu_graph
+[ 47%] Built target hetero_device_plan
+[ 49%] Built target core_contract
+[ 51%] Built target runtime_real
+[ 52%] Built target key_real
+[ 53%] Built target gav1_encoder
+[ 54%] Built target inter_real
+[ 55%] Built target cuda_frontier_real
+[ 57%] Built target cuda_resident_real
+[ 59%] Built target hetero_cpu_runtime
+[ 60%] Built target gav1_cpu_score_adapter
+[ 62%] Built target hetero_planner_real
+[ 64%] Built target hetero_cpu_graph_real
+[ 66%] Built target hetero_cpu_epoch_real
+[ 68%] Built target hetero_cpu_score_graph_real
+[ 70%] Built target hetero_cpu_rolling_real
+[ 71%] Built target hetero_cpu_retained_graph_real
+[ 72%] Built target hetero_cpu_retention_contract
+[ 74%] Built target hetero_mixed_frontier
+[ 75%] Built target hetero_device_plan_real
+[ 77%] Built target hetero_feedback
+[ 78%] Built target hetero_planned_frontier_contract
+[ 80%] Built target hetero_device_retention_real
+[ 81%] Built target hetero_device_rolling_contract
+[ 82%] Built target hetero_feedback_real
+[ 84%] Built target hetero_device_feedback
+[ 86%] Built target key_session_real
+[ 88%] Built target hetero_cpu_runtime_contract
+[ 89%] Built target hetero_cpu_runtime_real
+[ 91%] Built target hetero_cpu_retained_contract
+[ 93%] Built target hetero_cpu_retained_real
+[ 95%] Built target hetero_host_pool_real
+[ 96%] Built target hetero_mixed_frontier_real
+[ 97%] Building CXX object modules/scheduler/execution/CMakeFiles/hetero_mixed_score_real.dir/__/__/__/tests/scheduler/heterogeneous/mixed_score_real.cpp.o
+[ 98%] Linking CXX executable hetero_device_feedback_real
+[ 98%] Built target hetero_device_feedback_real
+[ 98%] Building CXX object modules/scheduler/feedback/CMakeFiles/hetero_prepared_routes_real.dir/__/__/__/tests/scheduler/feedback/prepared_routes_real.cpp.o
+[ 99%] Linking CXX executable hetero_prepared_routes_real
+[ 99%] Built target hetero_prepared_routes_real
+[100%] Linking CXX executable hetero_mixed_score_real
+[100%] Built target hetero_mixed_score_real
