@@ -98,3 +98,16 @@ add_subdirectory(modules/scheduler)
 add_subdirectory(modules/backends/cuda)
 add_subdirectory(modules/codec-av1/algorithms/cuda)
 add_subdirectory(modules/scheduler/execution)
+add_subdirectory(modules/scheduler/feedback)
+target_link_libraries(hetero_mixed_score_real PRIVATE hetero_feedback)
+# Test-only score ABI fixture: do not use for codec or hardware qualification.
+find_package(Python3 COMPONENTS Interpreter REQUIRED)
+add_library(hetero_score_dispatch_abi_fixture SHARED tests/scheduler/heterogeneous/score_dispatch_abi_fixture.cpp)
+target_compile_features(hetero_score_dispatch_abi_fixture PRIVATE cxx_std_20)
+target_compile_options(hetero_score_dispatch_abi_fixture PRIVATE -Wall -Wextra -Wpedantic -Werror)
+foreach(n IN ITEMS 1 2)
+  add_test(NAME hetero_score_dispatch_host_${n}
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/scheduler/heterogeneous/score_dispatch_host.py
+    $<TARGET_FILE:hetero_mixed_score_real> $<TARGET_FILE:hetero_score_dispatch_abi_fixture> ${n} smt)
+  set_tests_properties(hetero_score_dispatch_host_${n} PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
+endforeach()

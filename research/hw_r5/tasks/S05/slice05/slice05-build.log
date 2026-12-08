@@ -1,0 +1,26 @@
+-- Configuring done (0.0s)
+-- Generating done (0.1s)
+-- Build files have been written to: /tmp/gav1-r5-s05.VSfUuE/build
+[ 11%] Built target hetero_contracts
+[ 18%] Built target hetero_scheduler
+[ 22%] Building CXX object modules/scheduler/execution/CMakeFiles/hetero_mixed_frontier.dir/src/mixed_frontier.cpp.o
+[ 25%] Linking CXX static library libhetero_mixed_frontier.a
+[ 25%] Built target hetero_mixed_frontier
+[ 48%] Built target gav1_data
+[ 62%] Built target hetero_runtime_primitives
+[ 66%] Built target gav1_score
+[ 74%] Built target gav1_cuda
+[ 77%] Built target hetero_cpu_provider
+[ 85%] Built target gav1_cpu_score_adapter
+[ 92%] Built target gav1_resident_provider
+[ 96%] Building CXX object modules/scheduler/execution/CMakeFiles/hetero_mixed_score_real.dir/__/__/__/tests/scheduler/heterogeneous/mixed_score_real.cpp.o
+[100%] Linking CXX executable hetero_mixed_score_real
+[100%] Built target hetero_mixed_score_real
+[ 27%] Built target hetero_contracts
+[ 45%] Built target hetero_scheduler
+[ 63%] Built target hetero_mixed_frontier
+[ 72%] Built target hetero_cpu_provider
+[ 90%] Built target hetero_cuda_transform
+[100%] Building CXX object modules/scheduler/execution/CMakeFiles/hetero_mixed_frontier_real.dir/__/__/__/tests/scheduler/heterogeneous/mixed_frontier_real.cpp.o
+[100%] Linking CXX executable hetero_mixed_frontier_real
+[100%] Built target hetero_mixed_frontier_real

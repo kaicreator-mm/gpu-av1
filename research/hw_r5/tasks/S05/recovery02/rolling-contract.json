@@ -1,0 +1,1 @@
+{"actual_proofs":4,"physical_slots":3,"replicas_retired":5,"barrier_edges":4,"rolling_edges":2,"alias_edges":0,"cross_epoch_launches":1,"bad_certificates_rejected":5,"workers":2,"physical_cores":1,"exact":true,"terminal_zero":true}

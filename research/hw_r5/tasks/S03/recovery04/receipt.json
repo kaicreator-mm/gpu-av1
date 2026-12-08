@@ -1,0 +1,67 @@
+{
+  "status": "LOCAL_PREPARED_RESIDENT_ROUTE_HOST_PASS_PHYSICAL_PENDING",
+  "issues": [
+    46,
+    56
+  ],
+  "base": "a1dadab73d84e7adf3201af5c0bff7e6513c3883",
+  "source_head": "438b9ca23624bb64965f0dd6a93535460e55ab9c",
+  "source_tree": "de5a8db916ad14dcd5571493509dd1a1f6e78480",
+  "changed_paths": [
+    "native/CMakeLists.txt",
+    "native/modules/scheduler/execution/include/hetero/device_plan.hpp",
+    "native/modules/scheduler/execution/include/hetero/mixed_frontier.hpp",
+    "native/modules/scheduler/execution/src/device_plan.cpp",
+    "native/modules/scheduler/execution/src/mixed_frontier.cpp",
+    "native/modules/scheduler/feedback/CMakeLists.txt",
+    "native/modules/scheduler/feedback/include/hetero/device_feedback.hpp",
+    "native/modules/scheduler/feedback/src/device_feedback.cpp",
+    "native/tests/scheduler/feedback/prepared_routes_real.cpp",
+    "native/tests/scheduler/heterogeneous/mixed_score_real.cpp",
+    "native/tests/scheduler/heterogeneous/planned_frontier_contract.cpp"
+  ],
+  "v100_access": "NONE",
+  "native_release": "31/31 incremental cumulative registered host tests no skip",
+  "ubsan": "2/2 targeted device owner, feedback and composite adapter witnesses; dependency archives Release",
+  "actual": {
+    "prepared_alternatives": 8,
+    "forward_switches": 2,
+    "forward_proofs": 10,
+    "reverse_switches": 2,
+    "reverse_proofs": 14,
+    "retained_forward": 2,
+    "retained_reverse": 6,
+    "actual_input_copies": 2,
+    "uncertified_rejected": true,
+    "unprepared_rejected": true,
+    "failed_cost_rollback": true,
+    "exact": true,
+    "terminal_zero": true
+  },
+  "jobs": [
+    "job_01M9A4BV7X002DC88F0995N6K1",
+    "job_01M9A4G3GK00BA1VHR8E6FBG8C",
+    "job_01M9A4KE1R00T66X1ZHVR3F0F2",
+    "job_01M9A4Q5VE009W4P6180QX0J93"
+  ],
+  "limitations": [
+    "Pre-bound alternatives require single-epoch read-only graph, no transfer links or ordered commits; immutable input replicas conservatively pinned for all potential consumers. No arbitrary migration or external write placement change. Provider preparation/physical backing certificate is explicit caller contract.",
+    "Actual cross-storage and retained route tests use two host copies and one CPU worker, not physical CPU/CUDA. Real score/gather adaptive mode compiled but unexecuted. Diagnostic uniform batch cost book not persistent session or calibrated typed hardware model. No physical throughput claim.",
+    "Initial adapter compilation pointer dereference error corrected. Cumulative host Release incremental, UBSan targeted only. Local combined branch, no remote publication, no formal closure or DAG change."
+  ],
+  "artifacts": {
+    "M43.md": "1fd7122d92c6b7ec1ec8de4ccac2db9704b7ecdba4b71d27859094f82d8d4ee3",
+    "pre-resident-build.log": "4a23b19c8c552c23840636f906a38e58746376f8523c932e5f701d45f5a31b2a",
+    "pre-resident-ctest.log": "a18a5e76abf2643fdc5f4f33b6ab907772ce6a63a4bf0f857f21eed29bb906ed",
+    "prepared-adapter-initial-fail.log": "56ac4abe5098a88707491382d67ecee29eba601b5752d4b71bca691c8e896cbc",
+    "prepared-adapter-ubsan.log": "bbfe6e5fb2ce6bd9e8d98c69feed27675dffbb6c8de2f209b708eaaf60030e9e",
+    "prepared-adapter.json": "bbfe6e5fb2ce6bd9e8d98c69feed27675dffbb6c8de2f209b708eaaf60030e9e",
+    "prepared-final-build.log": "363024861d4337e3de3ccc03532a2148f053240226d027348f1072cc593272a0",
+    "prepared-final-ctest.log": "be374201e75f44e67f0093cc233775e6b2869333109c919651996513513d7496",
+    "prepared-routes.json": "2e556dcf38e3eaa33e4ca7f836421a6a3c4d0ae8e195dae2ea7055ff322876b9",
+    "prepared-seal-build.log": "943bc818a457a602eee83e47ec31412528d51c49046a72e68ec4c861439705fd",
+    "prepared-seal-ctest.log": "72f97379862f9d73bbf7972f3f49e8ed6c7557563a50c5e17426ee7f9a3e8b9b",
+    "prepared-seal.json": "2e556dcf38e3eaa33e4ca7f836421a6a3c4d0ae8e195dae2ea7055ff322876b9",
+    "prepared-ubsan.json": "2e556dcf38e3eaa33e4ca7f836421a6a3c4d0ae8e195dae2ea7055ff322876b9"
+  }
+}

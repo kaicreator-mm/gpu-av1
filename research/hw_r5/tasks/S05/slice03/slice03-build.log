@@ -1,0 +1,9 @@
+[ 22%] Built target hetero_contracts
+[ 33%] Built target hetero_scheduler
+[ 44%] Building CXX object modules/scheduler/execution/CMakeFiles/hetero_device_plan.dir/src/device_plan.cpp.o
+[ 55%] Linking CXX static library libhetero_device_plan.a
+[ 55%] Built target hetero_device_plan
+[ 77%] Built target hetero_cpu_provider
+[ 88%] Building CXX object modules/scheduler/execution/CMakeFiles/hetero_device_plan_real.dir/__/__/__/tests/scheduler/heterogeneous/device_plan_real.cpp.o
+[100%] Linking CXX executable hetero_device_plan_real
+[100%] Built target hetero_device_plan_real

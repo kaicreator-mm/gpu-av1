@@ -19,3 +19,6 @@ endforeach()
 add_test(NAME hetero_cuda_budget COMMAND hetero_cuda_budget)
 add_test(NAME hetero_cuda_completion_contract COMMAND hetero_cuda_completion_contract)
 # DMA witness needs physical idle-device admission. Not automatic CTest.
+add_library(hetero_cuda_transform STATIC src/cuda_transform_pool.cpp)
+target_link_libraries(hetero_cuda_transform PUBLIC hetero_cuda_backend)
+target_compile_options(hetero_cuda_transform PRIVATE -Wall -Wextra -Wpedantic -Werror)

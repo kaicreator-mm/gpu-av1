@@ -1,3 +1,4 @@
+#include <algorithm>
 #include "hetero/cpu_runtime.hpp"
 #include "hetero/host_profile.hpp"
 #include "gav1/cpu_score_adapter.hpp"

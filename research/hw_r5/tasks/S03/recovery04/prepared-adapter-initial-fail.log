@@ -1,0 +1,82 @@
+-- Configuring done (0.0s)
+-- Generating done (0.3s)
+-- Build files have been written to: /tmp/gav1-feedback-integration.fteMNV/native-build
+[  4%] Built target hetero_runtime_primitives
+[ 10%] Built target gav1_data
+[ 13%] Built target data_smoke
+[ 13%] Built target hetero_contracts
+[ 15%] Built target gav1_core
+[ 17%] Built target runtime_contract
+[ 18%] Built target rate_contract
+[ 19%] Built target executor_contract
+[ 21%] Built target gav1_score
+[ 22%] Built target continuous_contract
+[ 24%] Built target key_profile_contract
+[ 26%] Built target gav1_key
+[ 28%] Built target event_contract
+[ 30%] Built target gav1_cuda
+[ 32%] Built target hetero_credits_real
+[ 33%] Built target hetero_host_profile_real
+[ 34%] Built target hetero_provider_retained_real
+[ 36%] Built target hetero_cgroup_root_real
+[ 38%] Built target hetero_cpu_provider
+[ 40%] Built target hetero_scheduler
+[ 41%] Built target hetero_cuda_budget
+[ 43%] Built target hetero_cuda_completion_contract
+[ 45%] Built target hetero_cuda_dma_real
+[ 46%] Built target hetero_cuda_transform
+[ 47%] Built target gav1_resident_provider
+[ 49%] Built target hetero_cpu_graph
+[ 51%] Built target hetero_device_plan
+[ 53%] Built target core_contract
+[ 55%] Built target runtime_real
+[ 56%] Built target key_real
+[ 57%] Built target inter_real
+[ 58%] Built target gav1_encoder
+[ 60%] Built target cuda_resident_real
+[ 61%] Built target cuda_frontier_real
+[ 63%] Built target hetero_cpu_runtime
+[ 64%] Built target gav1_cpu_score_adapter
+[ 66%] Built target hetero_planner_real
+[ 67%] Built target hetero_cpu_graph_real
+[ 68%] Built target hetero_cpu_epoch_real
+[ 69%] Built target hetero_cpu_score_graph_real
+[ 71%] Built target hetero_cpu_rolling_real
+[ 73%] Built target hetero_cpu_retained_graph_real
+[ 75%] Built target hetero_cpu_retention_contract
+[ 76%] Building CXX object modules/scheduler/execution/CMakeFiles/hetero_mixed_frontier.dir/src/mixed_frontier.cpp.o
+[ 77%] Built target hetero_device_plan_real
+[ 79%] Built target hetero_feedback
+[ 81%] Built target hetero_device_retention_real
+[ 82%] Built target hetero_device_rolling_contract
+[ 83%] Built target hetero_feedback_real
+[ 84%] Building CXX object modules/scheduler/feedback/CMakeFiles/hetero_device_feedback.dir/src/device_feedback.cpp.o
+[ 85%] Linking CXX static library libhetero_mixed_frontier.a
+[ 85%] Built target hetero_mixed_frontier
+[ 87%] Built target key_session_real
+[ 88%] Built target hetero_cpu_runtime_contract
+[ 90%] Built target hetero_cpu_runtime_real
+[ 91%] Built target hetero_cpu_retained_contract
+[ 92%] Built target hetero_cpu_retained_real
+[ 94%] Built target hetero_host_pool_real
+[ 95%] Building CXX object modules/scheduler/execution/CMakeFiles/hetero_mixed_frontier_real.dir/__/__/__/tests/scheduler/heterogeneous/mixed_frontier_real.cpp.o
+[ 96%] Linking CXX static library libhetero_device_feedback.a
+[ 96%] Built target hetero_device_feedback
+[ 97%] Building CXX object modules/scheduler/execution/CMakeFiles/hetero_mixed_score_real.dir/__/__/__/tests/scheduler/heterogeneous/mixed_score_real.cpp.o
+/tmp/gav1-feedback-integration.fteMNV/repo/native/tests/scheduler/heterogeneous/mixed_score_real.cpp: In lambda function:
+/tmp/gav1-feedback-integration.fteMNV/repo/native/tests/scheduler/heterogeneous/mixed_score_real.cpp:220:39: error: no match for call to ‘(main(int, char**)::<lambda(const hetero::PlanStep&, std::span<const hetero::Variant>)>::<lambda(const hetero::Variant&)>) (const hetero::Variant*&)’
+  220 |                 if(current&&best&&cost(best)*100<cost(*current)*85)return DeviceRouteChoice{best->capability.device,best->capability.implementation,live_costs.version()};
+      |                                   ~~~~^~~~~~
+/tmp/gav1-feedback-integration.fteMNV/repo/native/tests/scheduler/heterogeneous/mixed_score_real.cpp:217:27: note: candidate: ‘main(int, char**)::<lambda(const hetero::PlanStep&, std::span<const hetero::Variant>)>::<lambda(const hetero::Variant&)>’
+  217 |                 auto cost=[&](const Variant& v){return live_costs.estimate({1,v.capability.implementation,v.capability.device,batch,v.capability.device==1?1u:slots},v.cost).ns;};
+      |                           ^
+/tmp/gav1-feedback-integration.fteMNV/repo/native/tests/scheduler/heterogeneous/mixed_score_real.cpp:217:27: note:   no known conversion for argument 1 from ‘const hetero::Variant*’ to ‘const hetero::Variant&’
+[ 97%] Linking CXX executable hetero_mixed_frontier_real
+[ 97%] Built target hetero_mixed_frontier_real
+[ 98%] Building CXX object modules/scheduler/execution/CMakeFiles/hetero_planned_frontier_contract.dir/__/__/__/tests/scheduler/heterogeneous/planned_frontier_contract.cpp.o
+gmake[2]: *** [modules/scheduler/execution/CMakeFiles/hetero_mixed_score_real.dir/build.make:76: modules/scheduler/execution/CMakeFiles/hetero_mixed_score_real.dir/__/__/__/tests/scheduler/heterogeneous/mixed_score_real.cpp.o] Error 1
+gmake[1]: *** [CMakeFiles/Makefile2:1789: modules/scheduler/execution/CMakeFiles/hetero_mixed_score_real.dir/all] Error 2
+gmake[1]: *** Waiting for unfinished jobs....
+[ 98%] Linking CXX executable hetero_planned_frontier_contract
+[ 98%] Built target hetero_planned_frontier_contract
+gmake: *** [Makefile:101: all] Error 2

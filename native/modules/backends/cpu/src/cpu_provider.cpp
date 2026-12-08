@@ -34,13 +34,13 @@ struct CpuProvider::Impl {
         std::shared_ptr<State> state;
     };
     const std::thread::id owner=std::this_thread::get_id();
-    CpuLimits limits;std::vector<CpuImplementation> implementations;
+    CpuLimits limits;std::vector<CpuImplementation> implementations;std::shared_ptr<CompletionSignal> signal;
     mutable std::mutex m;std::condition_variable ready,started_cv,completed_cv;
     uint64_t epoch{};
     std::vector<Slot> slots;std::vector<size_t> queue;size_t head{},tail{},queued{},active{},started{};
     std::vector<std::thread> workers;bool stop{},startup_error{};CpuStats stats;
     void owner_only()const{need(std::this_thread::get_id()==owner,"CPU provider owner");}
-    Impl(const ResourceProfile& p,CpuLimits l,std::vector<CpuImplementation> handlers):limits(l),implementations(std::move(handlers)){
+    Impl(const ResourceProfile& p,CpuLimits l,std::vector<CpuImplementation> handlers,std::shared_ptr<CompletionSignal> s):limits(l),implementations(std::move(handlers)),signal(std::move(s)){
         need(p.snapshot&&p.admitted.valid()&&p.admitted[Resource::cpu_lanes]&&
              p.cpu_ids.size()==p.admitted[Resource::cpu_lanes]&&l.slots&&l.payload_bytes&&l.accesses&&
              l.slots<=p.admitted[Resource::task_slots]&&l.slots<=p.admitted[Resource::event_slots],"CPU provider admission");
@@ -92,10 +92,11 @@ struct CpuProvider::Impl {
              if(result==EventStatus::complete)++stats.completed;else ++stats.failed;}
             state->finish(result);
             {std::lock_guard lock(m);++epoch;}completed_cv.notify_one();
+            if(signal)signal->notify(CompletionKind::cpu);
         }
     }
 };
-CpuProvider::CpuProvider(const ResourceProfile& p,CpuLimits l,std::vector<CpuImplementation> h):impl_(std::make_unique<Impl>(p,l,std::move(h))){}
+CpuProvider::CpuProvider(const ResourceProfile& p,CpuLimits l,std::vector<CpuImplementation> h,std::shared_ptr<CompletionSignal> s):impl_(std::make_unique<Impl>(p,l,std::move(h),std::move(s))){}
 CpuProvider::~CpuProvider()=default;
 bool CpuProvider::available()const{
     impl_->owner_only();std::lock_guard lock(impl_->m);return !impl_->stop&&impl_->active<impl_->slots.size();

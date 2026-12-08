@@ -1,0 +1,22 @@
+[ 12%] Built target hetero_contracts
+[ 20%] Built target hetero_mixed_frontier
+[ 45%] Built target gav1_data
+[ 62%] Built target hetero_runtime_primitives
+[ 70%] Built target gav1_cuda
+[ 75%] Built target hetero_cpu_provider
+[ 83%] Built target gav1_cpu_score_adapter
+[ 91%] Built target gav1_resident_provider
+[ 95%] Building CXX object modules/scheduler/execution/CMakeFiles/hetero_mixed_score_real.dir/__/__/__/tests/scheduler/heterogeneous/mixed_score_real.cpp.o
+[100%] Linking CXX executable hetero_mixed_score_real
+/usr/bin/ld: CMakeFiles/hetero_mixed_score_real.dir/__/__/__/tests/scheduler/heterogeneous/mixed_score_real.cpp.o: in function `main.cold':
+mixed_score_real.cpp:(.text.unlikely+0x54b): undefined reference to `gav1_score_destroy'
+/usr/bin/ld: CMakeFiles/hetero_mixed_score_real.dir/__/__/__/tests/scheduler/heterogeneous/mixed_score_real.cpp.o: in function `main':
+mixed_score_real.cpp:(.text.startup+0xac7): undefined reference to `gav1_score_submit'
+/usr/bin/ld: mixed_score_real.cpp:(.text.startup+0xaf3): undefined reference to `gav1_score_consume'
+/usr/bin/ld: mixed_score_real.cpp:(.text.startup+0xc84): undefined reference to `gav1_score_create'
+/usr/bin/ld: mixed_score_real.cpp:(.text.startup+0xca2): undefined reference to `gav1_score_destroy'
+collect2: error: ld returned 1 exit status
+gmake[3]: *** [modules/scheduler/execution/CMakeFiles/hetero_mixed_score_real.dir/build.make:105: modules/scheduler/execution/hetero_mixed_score_real] Error 1
+gmake[2]: *** [CMakeFiles/Makefile2:1750: modules/scheduler/execution/CMakeFiles/hetero_mixed_score_real.dir/all] Error 2
+gmake[1]: *** [CMakeFiles/Makefile2:1757: modules/scheduler/execution/CMakeFiles/hetero_mixed_score_real.dir/rule] Error 2
+gmake: *** [Makefile:810: hetero_mixed_score_real] Error 2

@@ -1,0 +1,7 @@
+tests:
+  - bounded host actual provider dispatch and proof
+  - actual V100 CPU-only serialized mixed numeric equality
+  - retained release path and multiple slot generations
+  - physical pinned/device capacity and fault quiescence
+  - actual bytes waits and correlated overlap
+  - existing score/gather adapter read-only integration

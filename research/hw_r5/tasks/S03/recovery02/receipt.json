@@ -1,0 +1,88 @@
+{
+  "status": "LOCAL_S03_S05_FEEDBACK_INTEGRATION_HOST_PASS_PHYSICAL_PENDING",
+  "issue": 46,
+  "integration_base": "ba3e156ef3c3430af9c86fad382057ea024a4219",
+  "s05_parent": "db187ab666ae700ffd0666e2de803b2bb88dc054",
+  "s03_parent": "2e54b33e97a05d768788bc6921ba1a1a4e8500f3",
+  "source_head": "155b514825df58c64ae04719f580a4a6ffaf6b5b",
+  "source_tree": "1f3cff63e8800bc3cf6617672e33e0c9ec8fd05a",
+  "changed_paths": [
+    "native/modules/scheduler/feedback/CMakeLists.txt",
+    "native/modules/scheduler/feedback/include/hetero/device_feedback.hpp",
+    "native/modules/scheduler/feedback/include/hetero/feedback.hpp",
+    "native/modules/scheduler/feedback/src/device_feedback.cpp",
+    "native/tests/scheduler/feedback/device_feedback_real.cpp"
+  ],
+  "v100_access": "NONE",
+  "ctest": "4/4 standalone integration, including earlier S03 actual live CPU replan",
+  "ubsan": "1/1 new integration witness, feedback and device owner instrumented; inherited libraries Release",
+  "runs": {
+    "device-feedback-final.json": {
+      "actual_windows": 4,
+      "failed_window": true,
+      "actual_completed_steps": 32,
+      "first_slow": 8,
+      "second_fast": 8,
+      "fourth_fast": 8,
+      "cost_version_after_first": 2,
+      "cost_version_final": 4,
+      "feedback_ns": 93118,
+      "first_wall_ns": 29785306,
+      "second_wall_ns": 732707,
+      "snapshot_restore": true,
+      "invalid_snapshots_rejected": 4,
+      "restored_fast": 8,
+      "failed_cost_rollback": true,
+      "invalid_requests_rejected": 4,
+      "exact": true,
+      "terminal_zero": true
+    },
+    "device-feedback-ubsan.json": {
+      "actual_windows": 4,
+      "failed_window": true,
+      "actual_completed_steps": 32,
+      "first_slow": 8,
+      "second_fast": 8,
+      "fourth_fast": 8,
+      "cost_version_after_first": 2,
+      "cost_version_final": 4,
+      "feedback_ns": 120754,
+      "first_wall_ns": 29212725,
+      "second_wall_ns": 670445,
+      "snapshot_restore": true,
+      "invalid_snapshots_rejected": 4,
+      "restored_fast": 8,
+      "failed_cost_rollback": true,
+      "invalid_requests_rejected": 4,
+      "exact": true,
+      "terminal_zero": true
+    }
+  },
+  "jobs": [
+    "job_01M9A1K6G200VAJK0REHSJ5KJX",
+    "job_01M9A1NHTE00W73P3NH3E27BRN",
+    "job_01M9A1RTM600GNG40JDR5HDNDX",
+    "job_01M9A1YJ1J00DV4CAAF243HERX",
+    "job_01M9A20JT300AJSCMV526HCRC3"
+  ],
+  "limits": [
+    "Actual CPU route adaptation across sealed independently supplied frontiers; no mid-flight heterogeneous physical-route changes, no live migration, no new owner ledger. Earlier CPU-only live replan separate.",
+    "Compute cost observation includes submission and waiting; no engine-active timestamps. DMA and commits observed only; no calibrated link model. Provider scope and semantic shape identity are caller contract.",
+    "Snapshot version and evidence label validation are not cryptographic authentication. Test digest is a fixture label. Pending cost samples reset on restore. No production hardware cost qualification.",
+    "Standalone build; shared root unchanged, no full native CTest, no V100, no remote publication or official task closure."
+  ],
+  "artifacts": {
+    "M41.md": "d2dee0e5bdfa0bdf27e603a759399a479b9df5d7d596bed75a9cac8d612011b7",
+    "build.log": "24be38b715433a88c68e089b3d75c1fb820e171e06207de5991971bbb5c8c734",
+    "config.log": "319b6b7bbabd2869e08b01abb92b797868ccf57c6ced6208236285c7576628a6",
+    "ctest.log": "422e26ce7179e518a4b0e106979df611c660dc09ddfe08b8ee99c09cff8f1e11",
+    "device-costs.tsv": "f90c2fdfd80d8bb3d984083e7a8bc3741ae6d908e624232fd693398984954aba",
+    "device-feedback-final.json": "34e1a049b0ee7aca7dd93f5b2a5794c77df739d8cf328240c434f304799f6422",
+    "device-feedback-ubsan.json": "4b140b400ddb6f214d84f81ba6c6ce143ffa08ed02d2e69537a2e255252b455f",
+    "device-feedback.json": "27ee486269752458deacbfa99dc2ac45f3264a517b45cad9b29e5e534789ba18",
+    "persist-build.log": "8c64b7604fe8b6682093f397289490c205ac1e99629d429e11367aa7e517b6ad",
+    "persist-ctest.log": "11d327c53ff89240f613f39f4b181930ac49b5f4fa868ec204c40eba08b66226"
+  },
+  "snapshot_original_sha256": "5b7d1a10c1999aa83c4a862c594a15ea397747cbaae3475d0758ba706e67af81",
+  "snapshot_artifact_normalization": "trailing ASCII whitespace only, token sequence unchanged"
+}

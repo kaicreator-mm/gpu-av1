@@ -1,0 +1,71 @@
+Test project /home/cc/build/hw-r5-r3-m44-physical.qWikYA/build
+      Start  1: data_smoke
+ 1/33 Test  #1: data_smoke .........................   Passed    0.00 sec
+      Start  2: core_contract
+ 2/33 Test  #2: core_contract ......................   Passed    0.00 sec
+      Start  3: runtime_contract
+ 3/33 Test  #3: runtime_contract ...................   Passed    0.00 sec
+      Start  4: executor_contract
+ 4/33 Test  #4: executor_contract ..................   Passed    0.00 sec
+      Start  5: rate_contract
+ 5/33 Test  #5: rate_contract ......................   Passed    0.00 sec
+      Start  6: continuous_contract
+ 6/33 Test  #6: continuous_contract ................   Passed    0.00 sec
+      Start  7: key_profile_contract
+ 7/33 Test  #7: key_profile_contract ...............   Passed    0.00 sec
+      Start  8: event_contract
+ 8/33 Test  #8: event_contract .....................   Passed    0.00 sec
+      Start  9: hetero_credits_real
+ 9/33 Test  #9: hetero_credits_real ................   Passed    0.00 sec
+      Start 10: hetero_host_profile_real
+10/33 Test #10: hetero_host_profile_real ...........   Passed    0.00 sec
+      Start 11: hetero_cgroup_root_real
+11/33 Test #11: hetero_cgroup_root_real ............   Passed    0.00 sec
+      Start 12: hetero_score_dispatch_host_1
+12/33 Test #12: hetero_score_dispatch_host_1 .......   Passed    0.44 sec
+      Start 13: hetero_score_dispatch_host_2
+13/33 Test #13: hetero_score_dispatch_host_2 .......   Passed    0.45 sec
+      Start 14: hetero_cpu_runtime_contract
+14/33 Test #14: hetero_cpu_runtime_contract ........   Passed    0.00 sec
+      Start 15: hetero_cpu_retained_contract
+15/33 Test #15: hetero_cpu_retained_contract .......   Passed    0.01 sec
+      Start 16: hetero_host_pool_real
+16/33 Test #16: hetero_host_pool_real ..............   Passed    0.00 sec
+      Start 17: hetero_planner_real
+17/33 Test #17: hetero_planner_real ................   Passed    0.01 sec
+      Start 18: hetero_cuda_budget
+18/33 Test #18: hetero_cuda_budget .................   Passed    0.00 sec
+      Start 19: hetero_cuda_completion_contract
+19/33 Test #19: hetero_cuda_completion_contract ....   Passed    0.00 sec
+      Start 20: hetero_cpu_graph_real
+20/33 Test #20: hetero_cpu_graph_real ..............   Passed    0.01 sec
+      Start 21: hetero_cpu_epoch_real
+21/33 Test #21: hetero_cpu_epoch_real ..............   Passed    0.02 sec
+      Start 22: hetero_cpu_rolling_real
+22/33 Test #22: hetero_cpu_rolling_real ............   Passed    0.50 sec
+      Start 23: hetero_cpu_retention_contract
+23/33 Test #23: hetero_cpu_retention_contract ......   Passed    0.00 sec
+      Start 24: hetero_mixed_frontier_host
+24/33 Test #24: hetero_mixed_frontier_host .........   Passed    0.35 sec
+      Start 25: hetero_device_plan_host
+25/33 Test #25: hetero_device_plan_host ............   Passed    0.68 sec
+      Start 26: hetero_planned_frontier_contract
+26/33 Test #26: hetero_planned_frontier_contract ...   Passed    0.00 sec
+      Start 27: hetero_device_retention_real
+27/33 Test #27: hetero_device_retention_real .......   Passed    0.00 sec
+      Start 28: hetero_device_rolling_contract
+28/33 Test #28: hetero_device_rolling_contract .....   Passed    0.01 sec
+      Start 29: hetero_device_rolling_host
+29/33 Test #29: hetero_device_rolling_host .........   Passed    0.67 sec
+      Start 30: hetero_feedback_one_worker
+30/33 Test #30: hetero_feedback_one_worker .........   Passed    0.13 sec
+      Start 31: hetero_feedback_two_workers
+31/33 Test #31: hetero_feedback_two_workers ........   Passed    0.11 sec
+      Start 32: hetero_device_feedback_real
+32/33 Test #32: hetero_device_feedback_real ........   Passed    0.36 sec
+      Start 33: hetero_prepared_routes_real
+33/33 Test #33: hetero_prepared_routes_real ........   Passed    0.18 sec
+
+100% tests passed, 0 tests failed out of 33
+
+Total Test time (real) =   3.98 sec

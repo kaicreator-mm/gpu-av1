@@ -1,0 +1,15 @@
+[ 33%] Built target hetero_contracts
+[ 55%] Built target hetero_scheduler
+[ 77%] Built target hetero_device_plan
+[ 88%] Built target hetero_cpu_provider
+[100%] Building CXX object modules/scheduler/execution/CMakeFiles/hetero_device_rolling_contract.dir/__/__/__/tests/scheduler/heterogeneous/device_rolling_contract.cpp.o
+[100%] Linking CXX executable hetero_device_rolling_contract
+[100%] Built target hetero_device_rolling_contract
+[ 23%] Built target hetero_contracts
+[ 38%] Built target hetero_scheduler
+[ 53%] Built target hetero_device_plan
+[ 61%] Built target hetero_cpu_provider
+[ 76%] Built target hetero_cuda_transform
+[ 84%] Built target hetero_mixed_frontier
+[ 92%] Linking CXX executable hetero_mixed_frontier_real
+[100%] Built target hetero_mixed_frontier_real

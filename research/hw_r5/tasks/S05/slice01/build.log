@@ -1,0 +1,16 @@
+[ 10%] Building CXX object modules/contracts/CMakeFiles/hetero_contracts.dir/src/contracts.cpp.o
+[ 20%] Building CXX object modules/contracts/CMakeFiles/hetero_contracts.dir/src/host_profile.cpp.o
+[ 20%] Linking CXX static library libhetero_contracts.a
+[ 20%] Built target hetero_contracts
+[ 30%] Building CXX object modules/scheduler/execution/CMakeFiles/hetero_mixed_frontier.dir/src/mixed_frontier.cpp.o
+[ 40%] Linking CXX static library libhetero_mixed_frontier.a
+[ 40%] Built target hetero_mixed_frontier
+[ 50%] Building CXX object modules/runtime/cpu/CMakeFiles/hetero_cpu_provider.dir/src/cpu_provider.cpp.o
+[ 60%] Linking CXX static library libhetero_cpu_provider.a
+[ 60%] Built target hetero_cpu_provider
+[ 70%] Building CXX object modules/backends/cuda/CMakeFiles/hetero_cuda_transform.dir/src/cuda_transform_pool.cpp.o
+[ 80%] Linking CXX static library libhetero_cuda_transform.a
+[ 80%] Built target hetero_cuda_transform
+[ 90%] Building CXX object modules/scheduler/execution/CMakeFiles/hetero_mixed_frontier_real.dir/__/__/__/tests/scheduler/heterogeneous/mixed_frontier_real.cpp.o
+[100%] Linking CXX executable hetero_mixed_frontier_real
+[100%] Built target hetero_mixed_frontier_real

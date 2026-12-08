@@ -1,0 +1,14 @@
+-- Configuring done (0.0s)
+-- Generating done (0.1s)
+-- Build files have been written to: /tmp/gav1-r5-s05.VSfUuE/build
+[ 12%] Built target hetero_contracts
+[ 20%] Built target hetero_mixed_frontier
+[ 44%] Built target gav1_data
+[ 60%] Built target hetero_runtime_primitives
+[ 64%] Built target gav1_score
+[ 72%] Built target gav1_cuda
+[ 76%] Built target hetero_cpu_provider
+[ 84%] Built target gav1_cpu_score_adapter
+[ 92%] Built target gav1_resident_provider
+[ 96%] Linking CXX executable hetero_mixed_score_real
+[100%] Built target hetero_mixed_score_real

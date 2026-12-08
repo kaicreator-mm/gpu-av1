@@ -1,0 +1,348 @@
+{
+  "scope": "development workload diagnosis; not prospective S06 holdout",
+  "source_head": "d3ab8fa4363580deec194c40a04158dc16b452c7",
+  "source_tree": "dcfd4f6b68fd9ead9307e520e328d1502af69f69",
+  "score_runs": 57,
+  "score_observations": 3648,
+  "all_exact": true,
+  "all_safe": true,
+  "output_sha256": "9958bd1210d1554de0a88dd37f03eb2b3f29975c20ab06f884347807a55f3ff9",
+  "arms": {
+    "cpu:cpu": {
+      "n": 8,
+      "median_ms": 11.275729,
+      "min_ms": 10.594022,
+      "max_ms": 11.676143,
+      "route_changes_total": 0,
+      "changed_runs": 0,
+      "median_cpu_batches": 64.0,
+      "median_gpu_batches": 0.0,
+      "max_rss_bytes": 26648576
+    },
+    "serial-fixed:serial": {
+      "n": 16,
+      "median_ms": 32.179864,
+      "min_ms": 30.485724,
+      "max_ms": 48.299126,
+      "route_changes_total": 0,
+      "changed_runs": 0,
+      "median_cpu_batches": 28.0,
+      "median_gpu_batches": 36.0,
+      "max_rss_bytes": 145240064
+    },
+    "serial-fixed:mixed": {
+      "n": 16,
+      "median_ms": 5.9589785,
+      "min_ms": 5.796805,
+      "max_ms": 6.385582,
+      "route_changes_total": 0,
+      "changed_runs": 0,
+      "median_cpu_batches": 28.0,
+      "median_gpu_batches": 36.0,
+      "max_rss_bytes": 145248256
+    },
+    "fixed-adaptive:mixed": {
+      "n": 8,
+      "median_ms": 6.0240315,
+      "min_ms": 5.753192,
+      "max_ms": 6.718036,
+      "route_changes_total": 0,
+      "changed_runs": 0,
+      "median_cpu_batches": 28.0,
+      "median_gpu_batches": 36.0,
+      "max_rss_bytes": 145154048
+    },
+    "fixed-adaptive:adaptive": {
+      "n": 8,
+      "median_ms": 5.9930455,
+      "min_ms": 5.721772,
+      "max_ms": 6.299283,
+      "route_changes_total": 4,
+      "changed_runs": 2,
+      "median_cpu_batches": 28.0,
+      "median_gpu_batches": 36.0,
+      "max_rss_bytes": 145252352
+    }
+  },
+  "serial_fixed": {
+    "blocks": 8,
+    "median_ratio": 5.387487165445378,
+    "bootstrap_ratio_interval": [
+      5.323307764104394,
+      5.65918469598842
+    ],
+    "block_ratios": [
+      7.784048549402497,
+      5.405404472548474,
+      5.323307764104394,
+      5.309602562323673,
+      5.374806817373518,
+      5.324626067899093,
+      5.65918469598842,
+      5.400197429239364
+    ],
+    "positive_timing_evidence": true,
+    "physical_qualification": false
+  },
+  "fixed_adaptive": {
+    "blocks": 4,
+    "median_ratio": 1.0347833419690555,
+    "bootstrap_ratio_interval": [
+      0.9625596851072569,
+      1.0459843273311709
+    ],
+    "block_ratios": [
+      1.0442251757603311,
+      1.0459843273311709,
+      0.9625596851072569,
+      1.0254268807845808
+    ],
+    "positive_timing_evidence": false,
+    "physical_qualification": false
+  },
+  "shape_costs": [
+    {
+      "series": "cpu",
+      "mode": "cpu",
+      "shape": 1,
+      "device": 1,
+      "n": 192,
+      "median_owner_ns": 662470,
+      "median_cpu_worker_ns": 644899
+    },
+    {
+      "series": "cpu",
+      "mode": "cpu",
+      "shape": 2,
+      "device": 1,
+      "n": 192,
+      "median_owner_ns": 663378,
+      "median_cpu_worker_ns": 644575
+    },
+    {
+      "series": "cpu",
+      "mode": "cpu",
+      "shape": 3,
+      "device": 1,
+      "n": 128,
+      "median_owner_ns": 669253,
+      "median_cpu_worker_ns": 645635
+    },
+    {
+      "series": "fixed-adaptive",
+      "mode": "adaptive",
+      "shape": 1,
+      "device": 1,
+      "n": 87,
+      "median_owner_ns": 719380,
+      "median_cpu_worker_ns": 653479
+    },
+    {
+      "series": "fixed-adaptive",
+      "mode": "adaptive",
+      "shape": 1,
+      "device": 2,
+      "n": 105,
+      "median_owner_ns": 306198,
+      "median_cpu_worker_ns": null
+    },
+    {
+      "series": "fixed-adaptive",
+      "mode": "adaptive",
+      "shape": 2,
+      "device": 1,
+      "n": 102,
+      "median_owner_ns": 722760,
+      "median_cpu_worker_ns": 659557
+    },
+    {
+      "series": "fixed-adaptive",
+      "mode": "adaptive",
+      "shape": 2,
+      "device": 2,
+      "n": 90,
+      "median_owner_ns": 304046,
+      "median_cpu_worker_ns": null
+    },
+    {
+      "series": "fixed-adaptive",
+      "mode": "adaptive",
+      "shape": 3,
+      "device": 1,
+      "n": 31,
+      "median_owner_ns": 711269,
+      "median_cpu_worker_ns": 650787
+    },
+    {
+      "series": "fixed-adaptive",
+      "mode": "adaptive",
+      "shape": 3,
+      "device": 2,
+      "n": 97,
+      "median_owner_ns": 303081,
+      "median_cpu_worker_ns": null
+    },
+    {
+      "series": "fixed-adaptive",
+      "mode": "mixed",
+      "shape": 1,
+      "device": 1,
+      "n": 88,
+      "median_owner_ns": 722649,
+      "median_cpu_worker_ns": 657681
+    },
+    {
+      "series": "fixed-adaptive",
+      "mode": "mixed",
+      "shape": 1,
+      "device": 2,
+      "n": 104,
+      "median_owner_ns": 307577,
+      "median_cpu_worker_ns": null
+    },
+    {
+      "series": "fixed-adaptive",
+      "mode": "mixed",
+      "shape": 2,
+      "device": 1,
+      "n": 104,
+      "median_owner_ns": 722334,
+      "median_cpu_worker_ns": 658477
+    },
+    {
+      "series": "fixed-adaptive",
+      "mode": "mixed",
+      "shape": 2,
+      "device": 2,
+      "n": 88,
+      "median_owner_ns": 304310,
+      "median_cpu_worker_ns": null
+    },
+    {
+      "series": "fixed-adaptive",
+      "mode": "mixed",
+      "shape": 3,
+      "device": 1,
+      "n": 32,
+      "median_owner_ns": 714743,
+      "median_cpu_worker_ns": 652158
+    },
+    {
+      "series": "fixed-adaptive",
+      "mode": "mixed",
+      "shape": 3,
+      "device": 2,
+      "n": 96,
+      "median_owner_ns": 305613,
+      "median_cpu_worker_ns": null
+    },
+    {
+      "series": "serial-fixed",
+      "mode": "mixed",
+      "shape": 1,
+      "device": 1,
+      "n": 176,
+      "median_owner_ns": 712267,
+      "median_cpu_worker_ns": 652569
+    },
+    {
+      "series": "serial-fixed",
+      "mode": "mixed",
+      "shape": 1,
+      "device": 2,
+      "n": 208,
+      "median_owner_ns": 303263,
+      "median_cpu_worker_ns": null
+    },
+    {
+      "series": "serial-fixed",
+      "mode": "mixed",
+      "shape": 2,
+      "device": 1,
+      "n": 208,
+      "median_owner_ns": 718443,
+      "median_cpu_worker_ns": 660766
+    },
+    {
+      "series": "serial-fixed",
+      "mode": "mixed",
+      "shape": 2,
+      "device": 2,
+      "n": 176,
+      "median_owner_ns": 301912,
+      "median_cpu_worker_ns": null
+    },
+    {
+      "series": "serial-fixed",
+      "mode": "mixed",
+      "shape": 3,
+      "device": 1,
+      "n": 64,
+      "median_owner_ns": 718073,
+      "median_cpu_worker_ns": 658898
+    },
+    {
+      "series": "serial-fixed",
+      "mode": "mixed",
+      "shape": 3,
+      "device": 2,
+      "n": 192,
+      "median_owner_ns": 301106,
+      "median_cpu_worker_ns": null
+    },
+    {
+      "series": "serial-fixed",
+      "mode": "serial",
+      "shape": 1,
+      "device": 1,
+      "n": 176,
+      "median_owner_ns": 730410,
+      "median_cpu_worker_ns": 651144
+    },
+    {
+      "series": "serial-fixed",
+      "mode": "serial",
+      "shape": 1,
+      "device": 2,
+      "n": 208,
+      "median_owner_ns": 290670,
+      "median_cpu_worker_ns": null
+    },
+    {
+      "series": "serial-fixed",
+      "mode": "serial",
+      "shape": 2,
+      "device": 1,
+      "n": 208,
+      "median_owner_ns": 731394,
+      "median_cpu_worker_ns": 651832
+    },
+    {
+      "series": "serial-fixed",
+      "mode": "serial",
+      "shape": 2,
+      "device": 2,
+      "n": 176,
+      "median_owner_ns": 285173,
+      "median_cpu_worker_ns": null
+    },
+    {
+      "series": "serial-fixed",
+      "mode": "serial",
+      "shape": 3,
+      "device": 1,
+      "n": 64,
+      "median_owner_ns": 694444,
+      "median_cpu_worker_ns": 643748
+    },
+    {
+      "series": "serial-fixed",
+      "mode": "serial",
+      "shape": 3,
+      "device": 2,
+      "n": 192,
+      "median_owner_ns": 283579,
+      "median_cpu_worker_ns": null
+    }
+  ]
+}

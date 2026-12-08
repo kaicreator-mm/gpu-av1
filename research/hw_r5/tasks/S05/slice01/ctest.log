@@ -1,0 +1,8 @@
+Internal ctest changing into directory: /tmp/gav1-r5-s05.VSfUuE/build
+Test project /tmp/gav1-r5-s05.VSfUuE/build
+    Start 22: hetero_mixed_frontier_host
+1/1 Test #22: hetero_mixed_frontier_host .......   Passed    0.65 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.65 sec

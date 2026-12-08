@@ -1,0 +1,18 @@
+[ 14%] Built target hetero_contracts
+[ 23%] Built target hetero_cpu_provider
+[ 33%] Built target hetero_scheduler
+[ 42%] Built target hetero_cpu_graph
+[ 52%] Built target hetero_device_plan
+[ 57%] Building CXX object CMakeFiles/hetero_feedback.dir/src/feedback.cpp.o
+[ 61%] Linking CXX static library libhetero_feedback.a
+[ 61%] Built target hetero_feedback
+[ 66%] Building CXX object CMakeFiles/hetero_feedback_real.dir/tmp/gav1-feedback-integration.fteMNV/repo/native/tests/scheduler/feedback/feedback_real.cpp.o
+[ 71%] Linking CXX executable hetero_feedback_real
+[ 71%] Built target hetero_feedback_real
+[ 76%] Building CXX object CMakeFiles/hetero_device_feedback.dir/src/device_feedback.cpp.o
+[ 80%] Linking CXX static library libhetero_device_feedback.a
+[ 80%] Built target hetero_device_feedback
+[ 85%] Building CXX object CMakeFiles/hetero_device_feedback_real.dir/tmp/gav1-feedback-integration.fteMNV/repo/native/tests/scheduler/feedback/device_feedback_real.cpp.o
+[ 90%] Linking CXX executable hetero_device_feedback_real
+[ 90%] Built target hetero_device_feedback_real
+[100%] Built target hetero_planner_real

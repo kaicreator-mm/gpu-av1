@@ -1,0 +1,21 @@
+mixed_score_real: OK
+libgav1_score.so: OK
+libgav1_data.so: OK
+/home/cc/build/hw-r4-e02.pevGAw/pinned-native.so: OK
+/home/cc/build/hw-r4-e02.pevGAw/native44.yuv: OK
+/home/cc/build/hw-r4-e02.pevGAw/r3-ref-key.yuv: OK
+/home/cc/build/hw-r4-e02.pevGAw/resident.cubin: OK
+{"mode":"cpu","slots":2,"candidates":1024,"selected":512,"cpu_batches":64,"gpu_batches":0,"proofs":64,"retired":0,"planning_ns":119372,"estimated_ns":43520000,"route_hash":2270962426750324419,"peak_active":1,"denials":23618,"polls":747,"wall_ns":42670638,"wait_ns":42105783,"h2d":0,"d2h":0,"peak_reserved":0,"device_bytes":0,"pinned_bytes":0,"scratch_bound":0,"rss_bytes":25866240,"exact":true,"terminal_credits_zero":true,"swap_quiet":true,"context_destroyed":false}
+cpu-2.bin: OK
+{"mode":"serial","slots":1,"candidates":1024,"selected":512,"cpu_batches":19,"gpu_batches":45,"proofs":109,"retired":45,"planning_ns":331919,"estimated_ns":13500000,"route_hash":18067149861158762924,"peak_active":1,"denials":0,"polls":514,"wall_ns":26581119,"wait_ns":24813389,"h2d":6297120,"d2h":584640,"peak_reserved":1,"device_bytes":6386176,"pinned_bytes":132608,"scratch_bound":528448,"rss_bytes":145031168,"exact":true,"terminal_credits_zero":true,"swap_quiet":true,"context_destroyed":true}
+serial-1.bin: OK
+{"mode":"mixed","slots":1,"candidates":1024,"selected":512,"cpu_batches":19,"gpu_batches":45,"proofs":109,"retired":45,"planning_ns":387792,"estimated_ns":13500000,"route_hash":18067149861158762924,"peak_active":2,"denials":8595,"polls":547,"wall_ns":13784423,"wait_ns":11182595,"h2d":6297120,"d2h":584640,"peak_reserved":1,"device_bytes":6386176,"pinned_bytes":132608,"scratch_bound":528448,"rss_bytes":144953344,"exact":true,"terminal_credits_zero":true,"swap_quiet":true,"context_destroyed":true}
+mixed-1.bin: OK
+{"mode":"serial","slots":2,"candidates":1024,"selected":512,"cpu_batches":11,"gpu_batches":53,"proofs":117,"retired":53,"planning_ns":321092,"estimated_ns":8100000,"route_hash":4945598058825248666,"peak_active":1,"denials":0,"polls":465,"wall_ns":23405942,"wait_ns":21425797,"h2d":6310688,"d2h":688576,"peak_reserved":1,"device_bytes":6551552,"pinned_bytes":265216,"scratch_bound":1056896,"rss_bytes":144777216,"exact":true,"terminal_credits_zero":true,"swap_quiet":true,"context_destroyed":true}
+serial-2.bin: OK
+{"mode":"mixed","slots":2,"candidates":1024,"selected":512,"cpu_batches":11,"gpu_batches":53,"proofs":117,"retired":53,"planning_ns":326831,"estimated_ns":8100000,"route_hash":4945598058825248666,"peak_active":3,"denials":4989,"polls":484,"wall_ns":8937644,"wait_ns":6656985,"h2d":6310688,"d2h":688576,"peak_reserved":2,"device_bytes":6551552,"pinned_bytes":265216,"scratch_bound":1056896,"rss_bytes":144986112,"exact":true,"terminal_credits_zero":true,"swap_quiet":true,"context_destroyed":true}
+mixed-2.bin: OK
+sample=1 memory_used_util=0,11 compute_apps=
+sample=2 memory_used_util=0,0 compute_apps=
+sample=3 memory_used_util=0,0 compute_apps=
+PHYSICAL_PASS

@@ -1,0 +1,39 @@
+{
+  "status": "V100_REAL_DEVICE_AND_DEVELOPMENT_PAIRED_DIAGNOSTIC_PASS_S06_PENDING",
+  "issues": [
+    46,
+    56
+  ],
+  "base": "b0c6d7338a902d2dce6d79e6b03b8357f5f5cf87",
+  "source_head": "d3ab8fa4363580deec194c40a04158dc16b452c7",
+  "source_tree": "dcfd4f6b68fd9ead9307e520e328d1502af69f69",
+  "source_delta": "one direct algorithm include in native/tests/runtime/cpu_runtime_real.cpp; requires cross-task integration review",
+  "native_release": "33/33 no skip",
+  "hardware": "V100-SXM2-16GB, 8 physical cores; exclusive project flock and no other compute process at starts",
+  "jobs": [
+    "job_01M9A9RD8V00B4G3D5VSAJFQVQ",
+    "job_01M9A9TJZY009V2EWKYQ3V9KDT",
+    "job_01M9A9W5Z5006PANYT325GTC10",
+    "job_01M9AA77HR0010H1KATVFG3954",
+    "job_01M9AA935E00676NWY9SWZC9MR",
+    "job_01M9AAB37R0056ZCE43E4CMD2N"
+  ],
+  "raw_archive": {
+    "name": "M45-physical-evidence.tar.gz",
+    "sha256": "fbf1801eecb9042b02db6ce08d8b2d8af3bc4c7c001dd559fdd3e943bc7e3ca7",
+    "bytes": 12205711,
+    "intended_drive": "gpu-av1/HW-R5-R3-physical-20261208/M45"
+  },
+  "limits": [
+    "Existing development workload, not pre-pinned independent holdout. Timing diagnostic only, no formal S06 qualification.",
+    "Actual native GPU/DMA graph and real retained faults pass; rolling cross-window launches zero. Correlated overlap estimates not engine activity.",
+    "Adaptive incremental timing inconclusive. No new DMA model, native activity capture, typed calibration or source remote publication.",
+    "Initial SSH interruptions recovered; data retained on V100."
+  ],
+  "artifacts": {
+    "M45.md": "fcfce64b3c7789d6c1c069289aaa66c5d2b74375630105c3d2866c29806e8bb9",
+    "analysis.json": "b2ea2e5e52a9be5b6a38cd7008b9abd348a10fb1baa8508c52aedb7667278981",
+    "artifact-SHA256SUMS": "7b2a9356403cc41edb184a936772f5eb08c644e2f881c6d80b938ff81864b38a",
+    "ctest.log": "040659c11311494f205fb88619987ed34f1f63212b60665ac3f010349fece896"
+  }
+}

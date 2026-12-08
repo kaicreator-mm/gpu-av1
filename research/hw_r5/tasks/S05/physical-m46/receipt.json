@@ -1,0 +1,275 @@
+{
+  "status": "REAL_MEDIA_TYPED_COST_DIAGNOSTIC_PASS_S06_PENDING",
+  "issues": [
+    46,
+    56
+  ],
+  "base": "f5eadef10bba96ae3daf7f0e9c1c74b35bb28cb9",
+  "source_head": "a8ae83c5f67c9e55e419fe81a1a1b2a4dfa57c3c",
+  "source_tree": "8d61830250e1a313a5c26db1047fef1e986daa46",
+  "changed_paths": [
+    "native/src/cuda_provider.cpp",
+    "native/tests/scheduler/heterogeneous/mixed_score_real.cpp"
+  ],
+  "native_release": "33/33 registered host tests",
+  "v100_access": "actual exclusive project lease; no other GPU compute process at run starts",
+  "media_scope": "608x1080 native geometry, calibration 360s, same-video temporal holdout 480s/570s",
+  "analysis": {
+    "scope": "Real-media score/gather development comparison; held-out temporal content from same video, not formal S06 holdout; two synthetic coefficient hypotheses per group, not full encoding",
+    "actual_runs": 36,
+    "observations": 2304,
+    "calibration": [
+      {
+        "tx": 16,
+        "device": 1,
+        "samples": 48,
+        "median_ns": 93325
+      },
+      {
+        "tx": 16,
+        "device": 2,
+        "samples": 48,
+        "median_ns": 111828
+      },
+      {
+        "tx": 32,
+        "device": 1,
+        "samples": 96,
+        "median_ns": 377773
+      },
+      {
+        "tx": 32,
+        "device": 2,
+        "samples": 96,
+        "median_ns": 162275
+      },
+      {
+        "tx": 64,
+        "device": 1,
+        "samples": 48,
+        "median_ns": 1769080
+      },
+      {
+        "tx": 64,
+        "device": 2,
+        "samples": 48,
+        "median_ns": 237230
+      }
+    ],
+    "output_sha256": {
+      "480": "2ee4905f8ebad2794c3d7f7040936ca8e9a3417f7e4ea1db1eeb55d6882b983b",
+      "570": "75d993988184a4d135142b0d58e3098e2a9ed12cd516402044e055f214674110"
+    },
+    "arms": {
+      "480:cpu": {
+        "n": 1,
+        "median_ms": 14.736474,
+        "min_ms": 14.736474,
+        "max_ms": 14.736474,
+        "median_cpu_batches": 64,
+        "median_gpu_batches": 0,
+        "max_rss_bytes": 15360000
+      },
+      "480:gpu": {
+        "n": 1,
+        "median_ms": 6.07508,
+        "min_ms": 6.07508,
+        "max_ms": 6.07508,
+        "median_cpu_batches": 0,
+        "median_gpu_batches": 64,
+        "max_rss_bytes": 131817472
+      },
+      "480:uniform": {
+        "n": 8,
+        "median_ms": 13.142578,
+        "min_ms": 12.903681,
+        "max_ms": 13.196556,
+        "median_cpu_batches": 28.0,
+        "median_gpu_batches": 36.0,
+        "max_rss_bytes": 132141056
+      },
+      "480:typed": {
+        "n": 8,
+        "median_ms": 3.9468975,
+        "min_ms": 3.902701,
+        "max_ms": 4.203837,
+        "median_cpu_batches": 35.0,
+        "median_gpu_batches": 29.0,
+        "max_rss_bytes": 132272128
+      },
+      "570:cpu": {
+        "n": 1,
+        "median_ms": 14.785139,
+        "min_ms": 14.785139,
+        "max_ms": 14.785139,
+        "median_cpu_batches": 64,
+        "median_gpu_batches": 0,
+        "max_rss_bytes": 15622144
+      },
+      "570:gpu": {
+        "n": 1,
+        "median_ms": 6.225844,
+        "min_ms": 6.225844,
+        "max_ms": 6.225844,
+        "median_cpu_batches": 0,
+        "median_gpu_batches": 64,
+        "max_rss_bytes": 131780608
+      },
+      "570:uniform": {
+        "n": 8,
+        "median_ms": 13.11842,
+        "min_ms": 12.899446,
+        "max_ms": 13.48168,
+        "median_cpu_batches": 28.0,
+        "median_gpu_batches": 36.0,
+        "max_rss_bytes": 132190208
+      },
+      "570:typed": {
+        "n": 8,
+        "median_ms": 3.9528765,
+        "min_ms": 3.69497,
+        "max_ms": 4.545,
+        "median_cpu_batches": 35.0,
+        "median_gpu_batches": 29.0,
+        "max_rss_bytes": 132063232
+      }
+    },
+    "route_counts": {
+      "480:cpu": {
+        "16_device1": 16,
+        "32_device1": 32,
+        "64_device1": 16
+      },
+      "480:gpu": {
+        "16_device2": 16,
+        "32_device2": 32,
+        "64_device2": 16
+      },
+      "480:uniform": {
+        "16_device2": 80,
+        "32_device2": 144,
+        "16_device1": 48,
+        "64_device2": 64,
+        "32_device1": 112,
+        "64_device1": 64
+      },
+      "480:typed": {
+        "16_device1": 128,
+        "32_device2": 104,
+        "64_device2": 128,
+        "32_device1": 152
+      },
+      "570:cpu": {
+        "16_device1": 16,
+        "32_device1": 32,
+        "64_device1": 16
+      },
+      "570:gpu": {
+        "16_device2": 16,
+        "32_device2": 32,
+        "64_device2": 16
+      },
+      "570:uniform": {
+        "16_device2": 80,
+        "32_device2": 144,
+        "16_device1": 48,
+        "64_device2": 64,
+        "32_device1": 112,
+        "64_device1": 64
+      },
+      "570:typed": {
+        "32_device2": 104,
+        "16_device1": 128,
+        "64_device2": 128,
+        "32_device1": 152
+      }
+    },
+    "paired": {
+      "480": {
+        "blocks": 4,
+        "median_ratio": 3.276820458910381,
+        "bootstrap_interval": [
+          3.2433477805081097,
+          3.3535477802991025
+        ],
+        "block_ratios": [
+          3.2433477805081097,
+          3.261306796245807,
+          3.3535477802991025,
+          3.2924079182902934
+        ]
+      },
+      "570": {
+        "blocks": 4,
+        "median_ratio": 3.306242955122473,
+        "bootstrap_interval": [
+          2.9489709910005564,
+          3.4295356531377528
+        ],
+        "block_ratios": [
+          3.225962225186944,
+          3.4295356531377528,
+          2.9489709910005564,
+          3.3885215372177884
+        ]
+      }
+    },
+    "pooled_diagnostic": {
+      "blocks": 8,
+      "median_ratio": 3.276820458910381,
+      "bootstrap_interval": [
+        3.225962225186944,
+        3.3885215372177884
+      ],
+      "block_ratios": [
+        3.2433477805081097,
+        3.261306796245807,
+        3.3535477802991025,
+        3.2924079182902934,
+        3.225962225186944,
+        3.4295356531377528,
+        2.9489709910005564,
+        3.3885215372177884
+      ]
+    },
+    "all_exact": true,
+    "all_safe": true
+  },
+  "archive": {
+    "name": "M46-media-evidence.tar.gz",
+    "sha256": "c8c8da13843e7c502367d8d6ef3e6af8ea1e4584b0733c46b38040cb568e8a39",
+    "bytes": 138161,
+    "pixels_included": false
+  },
+  "jobs": [
+    "job_01M9ABG11R005FK680Z8TYBMK4",
+    "job_01M9ABGP1W00V51BDGC0NDKRRJ",
+    "job_01M9ABHJFG008ZMBSXTJR8SFRH",
+    "job_01M9ABM6ZE00F2W47D8SDFA2RE",
+    "job_01M9ABNETK00952TT3VB7Q502G",
+    "job_01M9ABPKRV00861J3VZ46PAHTF"
+  ],
+  "limits": [
+    "Partial source corruption; strict decode only selected valid windows. No original full-file hash or full-video decode qualification.",
+    "Resident host whitelist change outside S05 task pack; cross-task integration approval required. Codec product geometry unchanged.",
+    "Real pixels with fixed synthetic coefficient hypotheses and repeated 64 groups; not end-to-end video encode or formal S06 holdout. Single pure-device controls per holdout.",
+    "Fixed diagnostic cost table, not production persistent session or DMA/kernel active timing. No remote publication or formal closure."
+  ],
+  "artifacts": {
+    "M46.md": "f69180a887d7cfb267f79149cfaf5da512691d31e5b8b68c0f5b8c0f92ecf245",
+    "analysis.json": "e3f688669c7605d997f998d156d659765542e95d27db8f345364f595ef3f1d93",
+    "binary-SHA256SUMS": "3f417931efbcf9ae0cf868aad446cb3082d47d0d1e1423a6f8d0f7c5374bf408",
+    "calibration.json": "a6bd42a07a3b35994d000a0f1b541cce22668ceee35b73fcbeb90e018e045e74",
+    "ctest-geometry.log": "9472ba779c582431b1541a3f02c52d2e820795c45382acaab6e9ae690f94e6f8",
+    "evidence-SHA256SUMS": "9efa6010e3bd23467e9aa1e2afebbf36f11cc8f4ff04fa5675b13e653c4767cf",
+    "frozen-evaluation-SHA256SUMS": "dc8f787e8c95979dbed7139598fe39fa8b53c204f533e6bee1d60dd7a89edb3c",
+    "holdout-order.tsv": "ec8efe41a05df2c063b2e2c0d38de0a11684c6d9417cb73362e93c7e07d69931",
+    "input-SHA256SUMS": "83d89dc25ee8870fe12c6ba19966ca1b155ac63c1b5ee2363689c432a8fa08d4",
+    "media.json": "d73745fbcfda4c1d0e39e3bbdfa092f1d042c6ec9e46339ef209b9883b521b73",
+    "output-SHA256SUMS": "6eb144c1c07f10b78e9c06296eb12057ed8c6991f9a10d652f1a0b21f05c0805",
+    "probe-all.json": "bf396ef21098ec2ce45ed8af9d660ef210afc0d06b301dd50f1c5de2f3bf9f90",
+    "probe-results.tsv": "779d9f11ed4ebb3ff8a003ea91f2ed74dafcbb95d9fbf60ac5da963578784024",
+    "typed-costs.tsv": "15e47501177d45fbfad56280c6b3f57299869dec118362f805e95cb1d7bdd1f8",
+    "windows.tsv": "043fc152af286d1f8ddd97978b8022ce42413c849490d3edaa48d9deb36f8f99"
+  }
+}
