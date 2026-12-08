@@ -1,0 +1,8 @@
+tests:
+  - monotonic future frontier and bounded budget
+  - exact scoped price and pressure identity
+  - baseline tie and insufficient improvement
+  - fault and stale/unknown cost rejection
+  - actual two-region pressure variation and future-only mixed replan
+  - actual oracle, terminal credits and admission
+  - cumulative independent review
