@@ -138,3 +138,6 @@ add_executable(hetero_performance_monitor_contract ../../../tests/scheduler/hete
 target_link_libraries(hetero_performance_monitor_contract PRIVATE hetero_mixed_frontier)
 target_compile_options(hetero_performance_monitor_contract PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME hetero_performance_monitor_contract COMMAND hetero_performance_monitor_contract)
+add_executable(hetero_hardware_envelope_real ../../../tests/scheduler/heterogeneous/hardware_envelope_real.cpp)
+target_link_libraries(hetero_hardware_envelope_real PRIVATE hetero_mixed_frontier gav1_resident_provider gav1_cpu_score_adapter gav1_score)
+target_compile_options(hetero_hardware_envelope_real PRIVATE -Wall -Wextra -Wpedantic -Werror)
