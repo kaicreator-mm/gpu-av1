@@ -1,0 +1,7 @@
+tests:
+  - fanout reduction, canonical ownership, explicit phases, independent commit domains
+  - deterministic output independent of task input order; copy/move ownership
+  - invalid declaration, alias, ranges, cycle, budget rejection
+  - subsequent sealed conditional expansion and cross-window stale rejection
+  - actual neutral numeric oracle with existing execution consumer
+  - standalone Release build and affected registered tests

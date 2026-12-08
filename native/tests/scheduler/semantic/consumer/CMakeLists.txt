@@ -1,0 +1,11 @@
+cmake_minimum_required(VERSION 3.20)
+project(hetero_semantic_consumer LANGUAGES C CXX)
+enable_testing()
+# Test-only composition; no changes to native root or other task ownership.
+add_subdirectory(../../../.. native)
+add_subdirectory(../../../../modules/scheduler/semantic semantic)
+add_executable(hetero_semantic_consumer_real semantic_consumer_real.cpp)
+target_link_libraries(hetero_semantic_consumer_real PRIVATE hetero_semantic hetero_cpu_graph)
+target_compile_options(hetero_semantic_consumer_real PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME hetero_semantic_consumer_real COMMAND hetero_semantic_consumer_real)
+set_tests_properties(hetero_semantic_consumer_real PROPERTIES TIMEOUT 30)

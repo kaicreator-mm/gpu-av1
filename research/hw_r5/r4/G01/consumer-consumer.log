@@ -1,0 +1,9 @@
+mode=epoch gen=1 branch=1 oracle=29,9 proofs=8
+mode=epoch gen=2 branch=0 oracle=30,10 proofs=8
+mode=epoch gen=3 branch=1 oracle=35,11 proofs=8
+mode=epoch gen=4 branch=0 oracle=36,12 proofs=8
+mode=rolling gen=1 branch=1 oracle=29,9 proofs=8
+mode=rolling gen=2 branch=0 oracle=30,10 proofs=8
+mode=rolling gen=3 branch=1 oracle=35,11 proofs=8
+mode=rolling gen=4 branch=0 oracle=36,12 proofs=8
+actual generated windows=8 operations=32 proofs=64 commits=32 retired=40 terminal zero

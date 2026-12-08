@@ -1,0 +1,2 @@
+# Reuse
+Catalog C01/C03/D01/D02/A01/T01: F02 types and validation, prior Planner data producer relation and domain order, earlier reference DAG and finite oracle. G01 owns semantic graph only. Stable task/data IDs, dependency kind retained, commit precedence distinguished from compute prerequisite. G02/G03 lower to existing PlanRequest; O02 checks rewrite; E01 owns actual proof. Use standalone module CMake; central root registration remains owning E01 path.

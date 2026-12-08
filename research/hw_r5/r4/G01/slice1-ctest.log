@@ -1,0 +1,11 @@
+Test project /home/cc/build/hw-r5-r4-g01-semantic.jg9iZP/build
+    Start 1: hetero_semantic_graph_contract
+1/3 Test #1: hetero_semantic_graph_contract ......   Passed    0.00 sec
+    Start 2: hetero_hardware_profile_contract
+2/3 Test #2: hetero_hardware_profile_contract ....   Passed    0.00 sec
+    Start 3: hetero_graph_declaration_contract
+3/3 Test #3: hetero_graph_declaration_contract ...   Passed    0.00 sec
+
+100% tests passed, 0 tests failed out of 3
+
+Total Test time (real) =   0.01 sec
