@@ -183,4 +183,44 @@ OptimizationResult optimize_frontier(const SemanticGraph& g,const HardwareProfil
     out.select_edges=out.edge_plan->plan.estimated_ns<best;
     return out;
 }
+WindowSearchResult choose_residency_window(const SemanticGraph& g,const HardwareProfileView& hw,
+    const OptimizationInput& common,std::span<const WindowCostScope> scopes){
+    WindowSearchResult out;
+    if(!bounded(g,common.variants,common.groups)||scopes.size()>8){
+        out.status=WindowSearchStatus::bounds;return out;
+    }
+    if(scopes.empty()||scopes.front().epoch_tasks!=common.limits.epoch_tasks)return out;
+    std::set<size_t> windows;std::set<Id> pressures;
+    for(const auto& x:scopes){
+        if(!x.pressure||x.epoch_tasks>common.limits.tasks||
+           !windows.insert(x.epoch_tasks).second||!pressures.insert(x.pressure).second)return out;
+        if(x.queries.size()>4096||x.copies.size()>4096||x.commit_queries.size()>4096||
+           x.records.size()>4096||x.fallback.size()>4096){
+            out.status=WindowSearchStatus::bounds;return out;
+        }
+        auto matched=[&](const auto& xs){return std::all_of(xs.begin(),xs.end(),[&](const auto& q){
+            return q.query.key.pressure==x.pressure;});};
+        if(!matched(x.queries)||!matched(x.copies)||!matched(x.commit_queries))return out;
+    }
+    for(const auto& x:scopes){
+        WindowCandidate c;c.epoch_tasks=x.epoch_tasks;c.pressure=x.pressure;
+        auto limits=common.limits;limits.epoch_tasks=x.epoch_tasks;
+        c.physical=lower_baseline_with_commits(g,hw,common.variants,common.replicas,x.queries,x.copies,
+            common.commits,x.commit_queries,x.records,x.fallback,limits,common.control_bytes);
+        if(c.physical.status==PhysicalStatus::valid){
+            for(const auto& step:c.physical.plan.steps)if(step.kind==StepKind::transfer){
+                if(step.bytes>UINT64_MAX-c.transfer_bytes){out.status=WindowSearchStatus::invalid;out.selected.reset();return out;}
+                c.transfer_bytes+=step.bytes;++c.transfers;
+            }
+        }
+        out.candidates.push_back(std::move(c));
+        auto i=out.candidates.size()-1;const auto& current=out.candidates.back().physical;
+        if(!i){
+            if(current.status!=PhysicalStatus::valid){out.status=WindowSearchStatus::no_baseline;return out;}
+            out.selected=0;
+        }else if(current.status==PhysicalStatus::valid&&
+            current.plan.estimated_ns<out.candidates[*out.selected].physical.plan.estimated_ns)out.selected=i;
+    }
+    out.status=WindowSearchStatus::valid;return out;
+}
 }

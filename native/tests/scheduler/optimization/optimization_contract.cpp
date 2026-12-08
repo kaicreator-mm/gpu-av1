@@ -88,6 +88,27 @@ int main(){
         need(!analyze_critical_path(invalid).valid,"reject zero duration");
         invalid=result.registered.baseline.plan;invalid.steps.back().predecessors.push_back(invalid.steps.back().predecessors.front());
         need(!analyze_critical_path(invalid).valid,"reject duplicate edge");
+        auto k2=k;k2.pressure=2;
+        auto q2=q;q2.key=k2;
+        std::array<RouteCostQuery,3> next_queries{{{1,q2},{2,q2},{3,q2}}};
+        std::array<ConservativeCost,1> next_policy{{{k2,1,2,CostWindowKind::route_service,100}}};
+        std::array<WindowCostScope,2> windows{{{0,1,queries,{},{},{},policy},{1,2,next_queries,{},{},{},next_policy}}};
+        auto window=choose_residency_window(g,hw,inq,windows);
+        need(window.status==WindowSearchStatus::valid&&window.selected==0&&window.candidates.size()==2&&
+             window.candidates[1].physical.status==PhysicalStatus::valid,"window no change on equal estimate");
+        next_policy[0].upper_ns=50;
+        window=choose_residency_window(g,hw,inq,windows);
+        need(window.status==WindowSearchStatus::valid&&window.selected==1&&window.candidates[1].physical.request&&
+             window.candidates[1].physical.request->execution_view().limits.epoch_tasks==1,"scoped window cost selects actual generated plan");
+        windows[1].queries=queries;
+        need(choose_residency_window(g,hw,inq,windows).status==WindowSearchStatus::invalid,"reject crossed pressure query");
+        windows[1].queries=next_queries;windows[1].fallback={};
+        window=choose_residency_window(g,hw,inq,windows);
+        need(window.selected==0&&window.candidates[1].physical.status!=PhysicalStatus::valid,"unknown window retains baseline");
+        windows[0].fallback={};
+        need(choose_residency_window(g,hw,inq,windows).status==WindowSearchStatus::no_baseline,"missing baseline fails closed");
+        windows[0].fallback=policy;windows[1].epoch_tasks=0;
+        need(choose_residency_window(g,hw,inq,windows).status==WindowSearchStatus::invalid,"duplicate window");
         inq.fallback={};auto unknown=optimize_frontier(g,hw,inq);
         need(!unknown.registered.selected&&!unknown.select_edges,"unknown cost not selected");
     }

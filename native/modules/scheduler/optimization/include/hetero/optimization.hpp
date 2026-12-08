@@ -63,4 +63,33 @@ struct OptimizationResult {
     RuleDisposition edge_disposition=RuleDisposition::invalid;
 };
 OptimizationResult optimize_frontier(const SemanticGraph&,const HardwareProfileView&,const OptimizationInput&);
+// Bounded residency/window alternatives use the SAME semantic graph,
+// registry, initial replicas and hard caps. Each pressure configuration
+// supplies its own exact cost queries and evidence; no transferred price.
+struct WindowCostScope {
+    size_t epoch_tasks{};
+    Id pressure{};
+    std::span<const RouteCostQuery> queries;
+    std::span<const TransferCostQuery> copies;
+    std::span<const CommitCostQuery> commit_queries;
+    std::span<const ScopedCostRecord> records;
+    std::span<const ConservativeCost> fallback;
+};
+enum class WindowSearchStatus:uint8_t {valid,invalid,bounds,no_baseline};
+struct WindowCandidate {
+    size_t epoch_tasks{};
+    Id pressure{};
+    PhysicalResult physical;
+    uint64_t transfer_bytes{},transfers{};
+};
+struct WindowSearchResult {
+    WindowSearchStatus status=WindowSearchStatus::invalid;
+    std::vector<WindowCandidate> candidates;
+    std::optional<size_t> selected;
+};
+// The first scope is the required baseline (common.limits.epoch_tasks).
+// Common supplies registration, caps, replicas and control only, not prices.
+// Identity lowering only; no implicit combination with group/edge rewrites.
+WindowSearchResult choose_residency_window(const SemanticGraph&,const HardwareProfileView&,
+    const OptimizationInput& common,std::span<const WindowCostScope>);
 }
