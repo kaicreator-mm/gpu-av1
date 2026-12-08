@@ -1,0 +1,6 @@
+failures:
+  missing_or_changed_source: hold record, no applicability
+  missing_scope_or_uncertainty: explicit unknown or approved conservative estimate
+  invalid_or_confounded_measurement: retained excluded evidence
+  gpu_busy: permitted document/code preparation only, no physical execution
+  calibration_failure: preserve failure and no promotion

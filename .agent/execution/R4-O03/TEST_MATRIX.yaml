@@ -1,0 +1,6 @@
+tests:
+  - exact historical source/blob provenance, F01 receipt reconciliation
+  - extraction arithmetic and counts, units and window scope, preserve observer/invalid/negative results
+  - subsequent typed cost lookup exact/mismatch/unknown/conservative, uncertainty/currentness and evidence IDs
+  - selected baseline reproduction and bounded missing calibration with independent holdout
+  - actual V100 affected tests, no repeated historic matrix

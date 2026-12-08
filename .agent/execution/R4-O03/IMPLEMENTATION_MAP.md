@@ -1,0 +1,2 @@
+# Reuse
+Catalog C02/C03/C10/C11/D04/A03/E01/E02/E05 and frozen HARDWARE_EVIDENCE. research/hw_r5/r4/O03/ historical provenance and extracted observations, research/hw_r5/measurement/ bounded experiments, native/modules/scheduler/cost/ typed consumer adapter and own tests. Original CostEvidenceKey is scope authority; FeedbackBook and Planner remain existing consumers. No shared/root or O02 changes.
