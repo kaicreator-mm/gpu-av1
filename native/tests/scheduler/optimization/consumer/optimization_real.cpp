@@ -99,7 +99,7 @@ int main(int argc,char** argv){try{
     std::array<DataAccess,3> join{{{mid,0,32,false},{side,0,32,false},{out,0,32,true}}};
     std::array<Dependency,1> dep1{{{1,DependencyKind::published}}};
     std::array<Dependency,2> dep2{{{1,DependencyKind::published},{2,DependencyKind::published}}};
-    
+
     CostEvidenceKey k{};k.subject=CostSubject::compute;k.hardware=1;k.toolchain=k.driver=k.provider=1;
     k.operation=10;k.implementation=1;k.equivalence=10;k.device=1;k.shape=k.precision=k.layout=k.residency=k.pressure=k.protocol=1;
     k.work_units=4;k.batch=k.workers=1;k.slots=k.link=k.bytes=0;
