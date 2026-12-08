@@ -1,0 +1,3 @@
+mode=epoch output=24 proofs=6 retired=4
+mode=rolling output=24 proofs=6 retired=4
+seam consumer checks passed; actual CPU operations=6, proofs=12, commits=6, oracle=24, terminal zero

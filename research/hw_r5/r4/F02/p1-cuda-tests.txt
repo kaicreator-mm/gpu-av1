@@ -1,0 +1,7 @@
+Test project /home/cc/build/hw-r5-r4-f02-compose.lEWrAS/cuda
+  Test #1: hetero_cuda_budget
+  Test #2: hetero_cuda_completion_contract
+  Test #3: hetero_hardware_profile_contract
+  Test #4: hetero_graph_declaration_contract
+
+Total Tests: 4

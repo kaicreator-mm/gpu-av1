@@ -1,0 +1,97 @@
+Test project /home/cc/build/hw-r5-r4-f02-compose.lEWrAS/root
+      Start  1: data_smoke
+ 1/46 Test  #1: data_smoke ............................   Passed    0.00 sec
+      Start  2: core_contract
+ 2/46 Test  #2: core_contract .........................   Passed    0.00 sec
+      Start  3: runtime_contract
+ 3/46 Test  #3: runtime_contract ......................   Passed    0.00 sec
+      Start  4: executor_contract
+ 4/46 Test  #4: executor_contract .....................   Passed    0.00 sec
+      Start  5: rate_contract
+ 5/46 Test  #5: rate_contract .........................   Passed    0.00 sec
+      Start  6: continuous_contract
+ 6/46 Test  #6: continuous_contract ...................   Passed    0.00 sec
+      Start  7: key_profile_contract
+ 7/46 Test  #7: key_profile_contract ..................   Passed    0.00 sec
+      Start  8: event_contract
+ 8/46 Test  #8: event_contract ........................   Passed    0.00 sec
+      Start  9: hetero_credits_real
+ 9/46 Test  #9: hetero_credits_real ...................   Passed    0.00 sec
+      Start 10: hetero_host_profile_real
+10/46 Test #10: hetero_host_profile_real ..............   Passed    0.00 sec
+      Start 11: hetero_cgroup_root_real
+11/46 Test #11: hetero_cgroup_root_real ...............   Passed    0.00 sec
+      Start 12: hetero_score_dispatch_host_1
+12/46 Test #12: hetero_score_dispatch_host_1 ..........   Passed    0.44 sec
+      Start 13: hetero_score_dispatch_host_2
+13/46 Test #13: hetero_score_dispatch_host_2 ..........   Passed    0.43 sec
+      Start 14: hetero_graph_provider_seam_real
+14/46 Test #14: hetero_graph_provider_seam_real .......   Passed    0.00 sec
+      Start 15: hetero_cpu_runtime_contract
+15/46 Test #15: hetero_cpu_runtime_contract ...........   Passed    0.00 sec
+      Start 16: hetero_cpu_retained_contract
+16/46 Test #16: hetero_cpu_retained_contract ..........   Passed    0.00 sec
+      Start 17: hetero_host_pool_real
+17/46 Test #17: hetero_host_pool_real .................   Passed    0.00 sec
+      Start 18: hetero_hardware_profile_contract
+18/46 Test #18: hetero_hardware_profile_contract ......   Passed    0.00 sec
+      Start 19: hetero_graph_declaration_contract
+19/46 Test #19: hetero_graph_declaration_contract .....   Passed    0.00 sec
+      Start 20: hetero_planner_real
+20/46 Test #20: hetero_planner_real ...................   Passed    0.01 sec
+      Start 21: hetero_cuda_budget
+21/46 Test #21: hetero_cuda_budget ....................   Passed    0.00 sec
+      Start 22: hetero_cuda_completion_contract
+22/46 Test #22: hetero_cuda_completion_contract .......   Passed    0.00 sec
+      Start 23: hetero_cpu_graph_real
+23/46 Test #23: hetero_cpu_graph_real .................   Passed    0.01 sec
+      Start 24: hetero_cpu_epoch_real
+24/46 Test #24: hetero_cpu_epoch_real .................   Passed    0.02 sec
+      Start 25: hetero_cpu_rolling_real
+25/46 Test #25: hetero_cpu_rolling_real ...............   Passed    0.50 sec
+      Start 26: hetero_cpu_retention_contract
+26/46 Test #26: hetero_cpu_retention_contract .........   Passed    0.00 sec
+      Start 27: hetero_mixed_frontier_host
+27/46 Test #27: hetero_mixed_frontier_host ............   Passed    0.33 sec
+      Start 28: hetero_device_plan_host
+28/46 Test #28: hetero_device_plan_host ...............   Passed    0.66 sec
+      Start 29: hetero_planned_frontier_contract
+29/46 Test #29: hetero_planned_frontier_contract ......   Passed    0.00 sec
+      Start 30: hetero_device_retention_real
+30/46 Test #30: hetero_device_retention_real ..........   Passed    0.00 sec
+      Start 31: hetero_device_rolling_contract
+31/46 Test #31: hetero_device_rolling_contract ........   Passed    0.00 sec
+      Start 32: hetero_device_rolling_host
+32/46 Test #32: hetero_device_rolling_host ............   Passed    0.65 sec
+      Start 33: hetero_mixed_queue_contract
+33/46 Test #33: hetero_mixed_queue_contract ...........   Passed    0.00 sec
+      Start 34: hetero_completion_signal_contract
+34/46 Test #34: hetero_completion_signal_contract .....   Passed    0.00 sec
+      Start 35: hetero_batch_partition_contract
+35/46 Test #35: hetero_batch_partition_contract .......   Passed    0.00 sec
+      Start 36: hetero_calibrated_layout_contract
+36/46 Test #36: hetero_calibrated_layout_contract .....   Passed    0.00 sec
+      Start 37: hetero_streaming_frontier_contract
+37/46 Test #37: hetero_streaming_frontier_contract ....   Passed    0.02 sec
+      Start 38: hetero_future_caps_contract
+38/46 Test #38: hetero_future_caps_contract ...........   Passed    0.00 sec
+      Start 39: hetero_resource_route_contract
+39/46 Test #39: hetero_resource_route_contract ........   Passed    0.00 sec
+      Start 40: hetero_rolling_lifetime_contract
+40/46 Test #40: hetero_rolling_lifetime_contract ......   Passed    0.00 sec
+      Start 41: hetero_prepared_binding_contract
+41/46 Test #41: hetero_prepared_binding_contract ......   Passed    0.00 sec
+      Start 42: hetero_performance_monitor_contract
+42/46 Test #42: hetero_performance_monitor_contract ...   Passed    0.00 sec
+      Start 43: hetero_feedback_one_worker
+43/46 Test #43: hetero_feedback_one_worker ............   Passed    0.12 sec
+      Start 44: hetero_feedback_two_workers
+44/46 Test #44: hetero_feedback_two_workers ...........   Passed    0.09 sec
+      Start 45: hetero_device_feedback_real
+45/46 Test #45: hetero_device_feedback_real ...........   Passed    0.32 sec
+      Start 46: hetero_prepared_routes_real
+46/46 Test #46: hetero_prepared_routes_real ...........   Passed    0.15 sec
+
+100% tests passed, 0 tests failed out of 46
+
+Total Test time (real) =   3.84 sec

@@ -1,0 +1,7 @@
+tests:
+  - profile discovery vs admitted caps and provider availability
+  - CPU ISA and GPU shape support; unsupported generic I/O, absent device, invalid capacity
+  - exact scoped evidence matching and unknown/conservative boundary
+  - existing credit and provider tests unchanged
+  - graph/access/alias/observable-output/order/commit and proof/lifetime seams in subsequent F02 slices
+  - clean affected build and registered tests
