@@ -56,8 +56,16 @@ def parse(case, row):
 
 
 def idle():
-    require(run(['nvidia-smi', '--query-gpu=memory.used,utilization.gpu', '--format=csv,noheader,nounits']).strip().replace(' ', '') == '0,0', 'GPU_BUSY')
-    require(not run(['nvidia-smi', '--query-compute-apps=pid', '--format=csv,noheader,nounits']).strip(), 'GPU_COMPUTE_APPS')
+    # Same bounded idle poll as original M66b; locks are held throughout.
+    # No permission to preempt, no change to the required idle predicate.
+    for attempt in range(15):
+        memory = run(['nvidia-smi', '--query-gpu=memory.used,utilization.gpu', '--format=csv,noheader,nounits']).strip().replace(' ', '')
+        apps = run(['nvidia-smi', '--query-compute-apps=pid', '--format=csv,noheader,nounits']).strip()
+        if memory == '0,0' and not apps:
+            return
+        if attempt != 14:
+            time.sleep(1)
+    raise RuntimeError('GPU_BUSY_OR_COMPUTE_APPS_AFTER_BOUNDED_IDLE')
 
 
 def swap():
