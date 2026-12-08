@@ -85,7 +85,7 @@ struct Backend final:DevicePlanBackend{
     struct Interval{char kind;double begin,end;};
     bool gpu,stopped{},safe{},destroyed{},poisoned{};
     bool fault;
-    bool cpu_fault{},dma_fault{},cpu_fault_body{};
+    bool cpu_fault{},dma_fault{},cpu_fault_body{},device_fault_injected{};
     bool boundary{},reduction{};
     std::vector<uint64_t> verified=std::vector<uint64_t>(groups);
     std::vector<uint8_t> verified_ready=std::vector<uint8_t>(groups);
@@ -297,8 +297,8 @@ struct Backend final:DevicePlanBackend{
             check(api->record(l->end,l->stream),"end");
             // Actual device work has been enqueued, then inject owner
             // failure, not a hardware fault. CudaCompletion aborts.
-            if(fault&&kind=='G')throw std::runtime_error("injected after actual CUDA launch");
-            if(dma_fault&&kind=='U')throw std::runtime_error("injected after actual H2D launch");
+            if(fault&&kind=='G'){device_fault_injected=true;throw std::runtime_error("injected after actual CUDA launch");}
+            if(dma_fault&&kind=='U'){device_fault_injected=true;throw std::runtime_error("injected after actual H2D launch");}
         },[this,l,kind]{
             need(!poisoned,"terminal device");int rc=api->query(l->end);if(rc==600)return false;check(rc,"query");
             float begin=0,end=0;check(api->elapsed(&begin,origin,l->begin),"begin timing");check(api->elapsed(&end,origin,l->end),"end timing");
@@ -519,15 +519,15 @@ int main(int argc,char** argv){try{
                 [&](const DeviceObservation&){++prior_proofs;});
         }catch(const std::exception& e){
             std::string message=e.what();
-            rejected_fault=message==(failure==1?"provider failed":failure==2?"injected after actual CUDA launch":"injected after actual H2D launch");
+            rejected_fault=message=="provider failed";
             if(!rejected_fault)throw;
         }
         need(rejected_fault&&failed.stopped&&failed.safe&&!failed.cpu&&!failed.ctx&&(!gpu||failed.destroyed),"certified fault teardown");
         need(failed.commits==0&&prior_proofs<result.plan.steps.size(),"no publication after injected failure");
-        need((failure==1&&failed.cpu_fault_body)||(failure==2&&failed.gpu_ops==1)||(failure==3&&failed.h2d==bytes&&failed.gpu_ops==0),"actual fault work");
+        need((failure==1&&failed.cpu_fault_body)||(failure==2&&failed.device_fault_injected&&failed.gpu_ops==1)||(failure==3&&failed.device_fault_injected&&failed.h2d==bytes&&failed.gpu_ops==0),"actual fault work");
         std::cout<<"{\"fault\":"<<failure<<",\"reduction\":"<<(reduction?"true":"false")<<",\"window\":"<<window
             <<",\"prior_proofs\":"<<prior_proofs<<",\"commits\":"<<failed.commits
-            <<",\"cpu_body\":"<<(failed.cpu_fault_body?"true":"false")<<",\"gpu_launches\":"<<failed.gpu_ops
+            <<",\"device_fault_injected\":"<<(failed.device_fault_injected?"true":"false")<<",\"cpu_body\":"<<(failed.cpu_fault_body?"true":"false")<<",\"gpu_launches\":"<<failed.gpu_ops
             <<",\"h2d_bytes\":"<<failed.h2d<<",\"abort_certified\":true,\"context_destroyed\":"<<(failed.destroyed?"true":"false")<<"}\n";
     }
     // Fresh backend, same immutable request. No retry or reuse of the
