@@ -26,9 +26,10 @@ struct Node{
     std::vector<ReplicaKey> reads,writes;
     bool done{};
     Clock::time_point admitted_at{};
+    Id route_cost_version{};
 };
 }
-DevicePlanStats execute_device_plan(PlanRequest r,uint64_t control,DevicePlanBackend& backend,bool serialized,DeviceDispatch dispatch,bool trace,DeviceExecution execution,DeviceObserver observe){
+DevicePlanStats execute_device_plan(PlanRequest r,uint64_t control,DevicePlanBackend& backend,bool serialized,DeviceDispatch dispatch,bool trace,DeviceExecution execution,DeviceObserver observe,DeviceRouteSelector select){
     auto started=Clock::now();DevicePlanStats stats;
     auto& caps=r.profile.admitted;
     need(control<caps[Resource::host_bytes]&&caps[Resource::pinned_bytes]<=caps[Resource::host_bytes]-control,"precharged frontier");
@@ -76,7 +77,7 @@ DevicePlanStats execute_device_plan(PlanRequest r,uint64_t control,DevicePlanBac
         return rank(a)<rank(b);
     });
     auto enqueue=[&](size_t i){
-        if(dispatch==DeviceDispatch::queues&&!serialized)queues[plan.steps[i].device].insert(i);
+        if(dispatch==DeviceDispatch::queues&&!serialized&&!select)queues[plan.steps[i].device].insert(i);
         else ready.insert(i);
     };
     std::vector<size_t> epoch_of(plan.steps.size());
@@ -289,17 +290,42 @@ DevicePlanStats execute_device_plan(PlanRequest r,uint64_t control,DevicePlanBac
                 if(observe){
                     auto& d=*devices.at(s.device);auto& q=tasks.at(s.task)->semantic;
                     observe({i,s.kind,d.kind,s.task,q.operation,s.implementation,s.device,s.from,s.to,
-                        q.work_items,s.bytes,elapsed,d.lanes,bool(n.held)});
+                        q.work_items,s.bytes,elapsed,d.lanes,bool(n.held),n.route_cost_version});
                 }
                 it=active.erase(it);progress=true;
             }
             auto pump=[&](std::set<size_t>& queue,bool per_device){
                 for(auto it=queue.begin();it!=queue.end()&&(!serialized||active.empty());){
-                    auto i=*it;auto& s=plan.steps[i];auto& n=nodes[i];auto charge=lane_charge(s);
+                    auto i=*it;auto& s=plan.steps[i];auto& n=nodes[i];
                     if(execution==DeviceExecution::epoch_barrier&&epoch_of[i]!=current_epoch)break;
                     ++stats.ready_probes;
-                    auto remaining=devices.at(s.device)->lanes-lanes[s.device];
-                    if(charge>remaining||!backend.available(s)){
+                    // Candidate route is local until actual ticket admission.
+                    // No queue or replica ownership changes, no new transfers.
+                    PlanStep chosen=s;Id chosen_version=0;
+                    if(select&&s.kind==StepKind::compute&&!n.held){
+                        auto policy_start=Clock::now();
+                        auto& task=*tasks.at(s.task);auto proposal=select(s,task.variants);
+                        if(proposal){
+                            auto v=std::find_if(task.variants.begin(),task.variants.end(),[&](const Variant& x){
+                                return x.capability.device==proposal->device&&x.capability.implementation==proposal->implementation;
+                            });
+                            bool valid=v!=task.variants.end()&&proposal->cost_version&&
+                                v->capability.equivalence==task.equivalence&&v->capability.resources==s.charge&&
+                                eligible(task.semantic,v->capability,caps)&&devices.contains(proposal->device)&&
+                                devices.at(proposal->device)->storage==devices.at(s.device)->storage&&
+                                devices.at(proposal->device)->kind==devices.at(s.device)->kind;
+                            if(valid){
+                                chosen.device=proposal->device;chosen.implementation=proposal->implementation;
+                                if((chosen.device!=s.device||chosen.implementation!=s.implementation)&&!backend.can_rebind(s,chosen))valid=false;
+                            }
+                            if(valid)chosen_version=proposal->cost_version;
+                            else{chosen=s;++stats.route_rejections;}
+                        }
+                        stats.route_policy_ns+=ns(policy_start);
+                    }
+                    auto charge=lane_charge(chosen);
+                    auto remaining=devices.at(chosen.device)->lanes-lanes[chosen.device];
+                    if(charge>remaining||!backend.available(chosen)){
                         ++stats.denials;
                         // Saturation is a device property, not a reason
                         // to repeatedly probe every task on that device.
@@ -310,6 +336,12 @@ DevicePlanStats execute_device_plan(PlanRequest r,uint64_t control,DevicePlanBac
                     auto ticket=n.held?ledger.admit_retained(n.work.work,n.work.kept,n.work.release,*n.held):ledger.admit(n.work.work,n.op);
                     if(!ticket){++stats.denials;++it;continue;}
                     n.ticket=*ticket;
+                    if(chosen.device!=s.device||chosen.implementation!=s.implementation){
+                        ++stats.route_changes;stats.live_at_route_change+=active.size();
+                        s=std::move(chosen);
+                        if(trace){stats.trace[i].device=s.device;stats.trace[i].implementation=s.implementation;}
+                    }
+                    n.route_cost_version=chosen_version;
                     for(auto k:n.reads){auto& v=replicas.at(k);need(!v.retired&&(v.initial||(v.life&&v.life->available())),"read unavailable replica");if(v.life)v.life->acquire(n.op);}
                     for(auto k:n.writes)need(!replicas.at(k).retired,"retired write");
                     if(trace)stats.trace[i].admit_ns=stamp();
@@ -321,7 +353,7 @@ DevicePlanStats execute_device_plan(PlanRequest r,uint64_t control,DevicePlanBac
                     it=queue.erase(it);progress=true;
                 }
             };
-            if(dispatch==DeviceDispatch::queues&&!serialized)
+            if(dispatch==DeviceDispatch::queues&&!serialized&&!select)
                 for(auto id:order)pump(queues[id],true);
             else pump(ready,false);
             if(!progress&&stats.completed_steps<plan.steps.size()){

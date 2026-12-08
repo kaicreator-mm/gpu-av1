@@ -15,17 +15,19 @@ struct DeviceFeedbackResult {
 class DeviceFeedbackSession {
     Id scope_{},last_window_{};
     uint64_t control_{};
-    bool busy_{},serialized_{};
+    bool busy_{},serialized_{},live_replan_{};
     DeviceExecution execution_{};
     std::vector<uint64_t> topology_;
     FeedbackBook book_;
     std::map<FeedbackKey,std::vector<uint64_t>> signatures_;
 public:
     DeviceFeedbackSession(Id scope,const PlanRequest&,uint64_t control,
-        DeviceExecution=DeviceExecution::rolling,bool serialized=false);
+        DeviceExecution=DeviceExecution::rolling,bool serialized=false,bool live_replan=false);
     // Each request is a new, sealed frontier with caller-owned input and
-    // backend. The current graph's routes and backing never change.
-    // Costs are promoted atomically only after successful finish.
+    // backend. Backing and transfer topology never change. Optional
+    // live policy can replace only ready unadmitted ordinary computes
+    // with equivalent, equal-charge, same-kind/storage routes certified
+    // by the backend. Costs commit only after successful finish.
     DeviceFeedbackResult execute(Id scope,Id window,PlanRequest,DevicePlanBackend&);
     // Persist completed cost versions only. Caller must authenticate the
     // catalog bytes/evidence independently; a matching digest label is

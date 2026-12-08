@@ -26,7 +26,12 @@ struct DeviceObservation {
     uint64_t items{},bytes{},elapsed_ns{};
     uint32_t lanes{};
     bool retained{};
+    Id route_cost_version{};
 };
+// Only an unadmitted ready ordinary compute may change route. A
+// proposed variant is checked against the immutable physical plan.
+struct DeviceRouteChoice {Id device{},implementation{},cost_version{};};
+using DeviceRouteSelector=std::function<std::optional<DeviceRouteChoice>(const PlanStep&,std::span<const Variant>)>;
 using DeviceObserver=std::function<void(const DeviceObservation&)>;
 struct DevicePlanStats {
     uint64_t computes{},transfers{},commits{},proofs{},retired{},reader_releases{},
@@ -36,6 +41,7 @@ struct DevicePlanStats {
     Credits resident{},peak{},terminal{};
     uint64_t completed_steps{},retained{},estimated_ns{},dependency_edges{},alias_edges{},cross_epoch_launches{},physical_slots{};
     std::vector<DeviceStepTrace> trace;
+    uint64_t route_changes{},route_rejections{},live_at_route_change{},route_policy_ns{};
 };
 // Single owner. prepare validates and allocates exact planned replicas
 // plus bounded backing before any work is launched. The caller supplies
@@ -51,6 +57,9 @@ public:
     // Rolling mode requires a complete immutable mapping of the actual
     // prepared backing. Called after prepare, before any submission.
     virtual std::vector<ReplicaSlot> replica_slots()const{return {};}
+    // Opt-in, side-effect-free certificate: both routes are already
+    // supported by prepared backing. No new allocations or operations.
+    virtual bool can_rebind(const PlanStep&,const PlanStep&)const{return false;}
     virtual bool available(const PlanStep&)const=0;
     virtual std::unique_ptr<CompletionEvent> submit(const PlanStep&,const Operation&,std::span<const DataAccess>)=0;
     virtual std::unique_ptr<CompletionEvent> release(const PlanStep&,const Operation&){return {};}
@@ -71,5 +80,5 @@ public:
 // when the caller has already deducted a separate control envelope.
 enum class DeviceDispatch { scan, queues };
 enum class DeviceExecution { epoch_barrier, rolling };
-DevicePlanStats execute_device_plan(PlanRequest,uint64_t control_bytes,DevicePlanBackend&,bool serialized=false,DeviceDispatch dispatch=DeviceDispatch::queues,bool trace=false,DeviceExecution execution=DeviceExecution::epoch_barrier,DeviceObserver observe={});
+DevicePlanStats execute_device_plan(PlanRequest,uint64_t control_bytes,DevicePlanBackend&,bool serialized=false,DeviceDispatch dispatch=DeviceDispatch::queues,bool trace=false,DeviceExecution execution=DeviceExecution::epoch_barrier,DeviceObserver observe={},DeviceRouteSelector select={});
 }

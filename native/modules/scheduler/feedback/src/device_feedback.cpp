@@ -1,5 +1,6 @@
 #include "hetero/device_feedback.hpp"
 #include <chrono>
+#include <algorithm>
 #include <charconv>
 #include <cctype>
 #include <sstream>
@@ -33,12 +34,13 @@ std::vector<uint64_t> signature(const PlanTask& t,const Variant& v,const std::ma
     return a;
 }
 }
-DeviceFeedbackSession::DeviceFeedbackSession(Id scope,const PlanRequest& r,uint64_t control,DeviceExecution mode,bool serialized):
-    scope_(scope),control_(control),serialized_(serialized),execution_(mode),topology_(topology(r)){
+DeviceFeedbackSession::DeviceFeedbackSession(Id scope,const PlanRequest& r,uint64_t control,DeviceExecution mode,bool serialized,bool live_replan):
+    scope_(scope),control_(control),serialized_(serialized),live_replan_(live_replan),execution_(mode),topology_(topology(r)){
+    if(live_replan_)topology_.push_back(1);
     need(scope&&control&&control<r.profile.admitted[Resource::host_bytes],"feedback session");
 }
 DeviceFeedbackResult DeviceFeedbackSession::execute(Id scope,Id window,PlanRequest r,DevicePlanBackend& backend){
-    need(!busy_&&scope==scope_&&window>last_window_&&topology(r)==topology_,"feedback scope/window/profile");
+    need(!busy_&&scope==scope_&&window>last_window_&&[&]{auto t=topology(r);if(live_replan_)t.push_back(1);return t==topology_;}(),"feedback scope/window/profile");
     need(!r.tasks.empty()&&r.tasks.size()<=128&&r.data.size()<=4096&&r.limits.steps<=1024,"feedback descriptor bounds");
     auto start=Clock::now();DeviceFeedbackResult result;result.window=window;result.cost_before=book_.version();
     auto next=book_;auto sigs=signatures_;
@@ -71,21 +73,40 @@ DeviceFeedbackResult DeviceFeedbackSession::execute(Id scope,Id window,PlanReque
     // authorize replay or publish partial learned costs.
     last_window_=window;busy_=true;
     struct Guard{bool& busy;~Guard(){busy=false;}} guard{busy_};
+    auto ingest=[&](const DeviceObservation& o){
+        if(o.kind!=StepKind::compute)return;
+        FeedbackKey key{o.operation,o.implementation,o.device,o.items,o.lanes};
+        need(sigs.contains(key),"unknown actual route");
+        if(next.observe(key,o.elapsed_ns))++result.updates;
+    };
+    DeviceRouteSelector select;
+    if(live_replan_)select=[&](const PlanStep& step,std::span<const Variant> vs)->std::optional<DeviceRouteChoice>{
+        auto task=std::find_if(tasks.begin(),tasks.end(),[&](const PlanTask& t){return t.semantic.task==step.task;});
+        need(task!=tasks.end(),"feedback task");
+        const auto& d=devices.at(step.device);
+        const Variant* current=nullptr;const Variant* best=nullptr;uint64_t best_ns=UINT64_MAX,current_ns=0;
+        for(const auto& v:vs){
+            const auto& c=v.capability;const auto& target=devices.at(c.device);
+            if(target.storage!=d.storage||target.kind!=d.kind||c.resources!=step.charge||c.equivalence!=task->equivalence)continue;
+            auto cost=next.estimate({c.operation,c.implementation,c.device,task->semantic.work_items,target.lanes},v.cost);
+            if(c.device==step.device&&c.implementation==step.implementation){current=&v;current_ns=cost.ns;}
+            if(cost.ns<best_ns){best=&v;best_ns=cost.ns;}
+        }
+        if(!current||!best||best_ns*100>=current_ns*85)return {};
+        return DeviceRouteChoice{best->capability.device,best->capability.implementation,next.version()};
+    };
     result.execution=execute_device_plan(r,control_,backend,serialized_,DeviceDispatch::queues,false,execution_,[&](const DeviceObservation& o){
         need(result.observations.size()<r.limits.steps,"observation budget");
         result.observations.push_back(o);
-    });
+        if(live_replan_){auto begin=Clock::now();ingest(o);result.feedback_ns+=elapsed(begin);}
+    },std::move(select));
+    result.feedback_ns+=result.execution.route_policy_ns;
     start=Clock::now();
     need(result.execution.terminal==Credits{}&&result.observations.size()==result.execution.completed_steps,"complete observation window");
     std::set<size_t> steps;
     for(auto o:result.observations){
         need(o.step<result.execution.completed_steps&&steps.insert(o.step).second&&o.elapsed_ns,"actual observation identity");
-        // DMA and normative commits are captured for future calibration,
-        // never fit a latency/bandwidth model from a single elapsed size.
-        if(o.kind!=StepKind::compute)continue;
-        FeedbackKey key{o.operation,o.implementation,o.device,o.items,o.lanes};
-        need(sigs.contains(key),"unknown actual route");
-        if(next.observe(key,o.elapsed_ns))++result.updates;
+        if(!live_replan_)ingest(o);
     }
     result.cost_after=next.version();
     book_=std::move(next);signatures_=std::move(sigs);result.feedback_ns+=elapsed(start);

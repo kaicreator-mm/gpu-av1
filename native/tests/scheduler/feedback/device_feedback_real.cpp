@@ -1,6 +1,9 @@
 #include "hetero/device_feedback.hpp"
 #include "hetero/host_profile.hpp"
 #include <array>
+#include <atomic>
+#include <chrono>
+#include <thread>
 #include <cstring>
 #include <iostream>
 #include <sstream>
@@ -33,6 +36,7 @@ struct Fixture {
     Id loc=1;std::array<Variant,2> v{};
     std::vector<PlanData> data;std::array<std::array<DataAccess,2>,count> accesses{};std::vector<PlanTask> tasks;
     Fixture(ResourceProfile profile,Id session):p(std::move(profile)){
+        d.lanes=uint32_t(p.cpu_ids.size());
         Credits c{};c[Resource::cpu_lanes]=c[Resource::task_slots]=c[Resource::event_slots]=1;
         for(Id i=1;i<=2;++i)v[i-1]={{1,i,1,1,DeviceKind::cpu,items,items,false,false,false,c},{i==1?200000ULL:220000ULL,CostKind::conservative}};
         data.push_back({{session,100,1},8,std::span(&loc,1),true});
@@ -49,19 +53,33 @@ struct Backend final:DevicePlanBackend{
     std::array<uint64_t,count+1> backing{};
     std::array<uint64_t,count+1> expected{};
     std::array<bool,count+1> complete{};
-    unsigned slow{},fast{},retired{},launches{};bool finish_ok{},aborted{},fault{};
-    explicit Backend(bool fail=false):fault(fail){backing[0]=7;for(Id i=1;i<=count;++i)expected[i]=oracle(7+i);}
+    unsigned slow{},fast{},retired{},launches{};bool finish_ok{},aborted{},fault{},gate{},allow_rebind{};
+    std::atomic<bool> release_first=false;
+    bool switched_while_live{};
+    explicit Backend(bool fail=false,bool gated=false,bool rebind=false):fault(fail),gate(gated),allow_rebind(rebind){backing[0]=7;for(Id i=1;i<=count;++i)expected[i]=oracle(7+i);}
     Credits prepare(const PlanRequest& r,const ExecutionPlan& p)override{
         need(p.resident[Resource::host_bytes]==sizeof(backing),"actual backing");
         std::vector<CpuImplementation> impl;
         for(Id i=1;i<=2;++i)impl.push_back({i,[&,i](int,std::span<const DataAccess>,std::span<const std::byte> payload){
-            Id id;std::memcpy(&id,payload.data(),sizeof id);backing.at(id)=calc(backing[0]+id,i==2);
+            Id id;std::memcpy(&id,payload.data(),sizeof id);
+            if(gate&&id==1){
+                auto end=std::chrono::steady_clock::now()+std::chrono::seconds(3);
+                while(!release_first&&std::chrono::steady_clock::now()<end)std::this_thread::yield();
+                need(release_first,"live route not changed");
+            }
+            backing.at(id)=calc(backing[0]+id,i==2);
         }});
-        cpu=std::make_unique<CpuProvider>(r.profile,CpuLimits{1,sizeof(Id),2},std::move(impl));return p.resident;
+        cpu=std::make_unique<CpuProvider>(r.profile,CpuLimits{r.profile.cpu_ids.size(),sizeof(Id),2},std::move(impl));return p.resident;
+    }
+    bool can_rebind(const PlanStep& from,const PlanStep& to)const override{
+        return allow_rebind&&from.task==to.task&&from.device==to.device&&to.implementation==2&&!complete[from.task];
     }
     bool available(const PlanStep&)const override{return cpu->available();}
     std::unique_ptr<CompletionEvent> submit(const PlanStep& s,const Operation& op,std::span<const DataAccess> a)override{
-        ++launches;if(s.implementation==1)++slow;else ++fast;
+        ++launches;if(s.implementation==1)++slow;else{
+            ++fast;
+            if(gate){need(s.task!=1&&!complete[1],"live task cannot be rebound");switched_while_live=true;release_first=true;}
+        }
         return cpu->submit({s.implementation,op,a,std::as_bytes(std::span(&s.task,1))});
     }
     void finalize(const PlanStep& s)override{
@@ -73,7 +91,7 @@ struct Backend final:DevicePlanBackend{
     void wait_cpu(uint64_t e)override{cpu->wait_completion(e);}
     void retire(ReplicaKey k)override{if(k.first.object!=100)need(complete.at(k.first.object),"retire proof");++retired;}
     void finish()override{need(retired==count+1&&cpu->stats().completed==count,"terminal actual operations");cpu.reset();finish_ok=true;}
-    bool abort()noexcept override{cpu.reset();aborted=true;return true;}
+    bool abort()noexcept override{release_first=true;cpu.reset();aborted=true;return true;}
 };
 }
 int main(int argc,char** argv){try{
@@ -123,11 +141,42 @@ int main(int argc,char** argv){try{
     if(argc==2){std::ofstream file(argv[1]);restored.write_snapshot(file,evidence);file.close();need(bool(file),"persistent catalog file");}
     Fixture fifth(p,5);Backend resume;auto resumed=restored.execute(42,5,fifth.request(),resume);
     need(resume.finish_ok&&resume.fast==count&&resumed.cost_before==c.cost_after,"restored future actual route");
+    // Explicit negative route certificates, no fabricated completion.
+    Fixture badroute(p,6);
+    Backend unsupported;
+    auto rejected=execute_device_plan(badroute.request(),16*1024*1024,unsupported,false,DeviceDispatch::queues,false,DeviceExecution::epoch_barrier,{},
+        [](const PlanStep&,std::span<const Variant>){return DeviceRouteChoice{1,2,2};});
+    need(unsupported.finish_ok&&unsupported.slow==count&&rejected.route_rejections>=count&&!rejected.route_changes,"provider denied route");
+    Backend unknown(false,false,true);
+    auto invalid=execute_device_plan(badroute.request(),16*1024*1024,unknown,false,DeviceDispatch::queues,false,DeviceExecution::epoch_barrier,{},
+        [](const PlanStep&,std::span<const Variant>){return DeviceRouteChoice{99,2,2};});
+    need(unknown.finish_ok&&unknown.slow==count&&invalid.route_rejections>=count&&!invalid.route_changes,"unknown device denied");
+    Backend over(false,false,true);badroute.v[1].capability.resources[Resource::host_bytes]=4096;
+    auto charge=execute_device_plan(badroute.request(),16*1024*1024,over,false,DeviceDispatch::queues,false,DeviceExecution::epoch_barrier,{},
+        [](const PlanStep&,std::span<const Variant>){return DeviceRouteChoice{1,2,2};});
+    need(over.finish_ok&&over.slow==count&&charge.route_rejections>=count&&!charge.route_changes,"different charge denied");
+    // Real future route adjustment while a prior worker remains in flight.
+    hp.allow_smt=true;hp.ceilings[Resource::cpu_lanes]=hp.ceilings[Resource::task_slots]=hp.ceilings[Resource::event_slots]=2;
+    auto dual=admit_host(before,hp);need(dual.cpu_ids.size()==2,"two actual logical workers required");
+    Fixture live(dual,7);live.v[1].cost.ns=205000;
+    DeviceFeedbackSession live_session(43,live.request(),16*1024*1024,DeviceExecution::epoch_barrier,false,true);
+    Backend gated(false,true,true);auto l=live_session.execute(43,1,live.request(),gated);
+    need(gated.finish_ok&&gated.switched_while_live&&gated.slow==7&&gated.fast==1&&l.execution.route_changes==1&&l.execution.live_at_route_change==1&&l.execution.proofs==count&&l.cost_after==2,"actual in-flight future route");
+    unsigned switched=0;for(auto o:l.observations){
+        if(o.implementation==2){need(o.task==8&&o.route_cost_version==2,"actual changed route version");++switched;}
+        else need(!o.route_cost_version,"old admitted route unchanged");
+    }
+    need(switched==1,"exact changed route evidence");
+    // Same transactional update must not escape a failed active graph.
+    DeviceFeedbackSession rollback(44,live.request(),16*1024*1024,DeviceExecution::epoch_barrier,false,true);
+    Backend failing(true,false,true);bool live_failed=false;
+    try{rollback.execute(44,1,live.request(),failing);}catch(const std::logic_error& e){live_failed=std::string(e.what())=="actual partial frontier failure";}
+    need(live_failed&&failing.aborted&&rollback.cost_version()==1&&rollback.costs().empty(),"tentative live cost rollback");
     need(swap_quiet(before,discover_host(2)),"swap quiet");
     std::cout<<"{\"actual_windows\":4,\"failed_window\":true,\"actual_completed_steps\":"<<a.execution.completed_steps+b.execution.completed_steps+c.execution.completed_steps+resumed.execution.completed_steps
         <<",\"first_slow\":"<<initial.slow<<",\"second_fast\":"<<next.fast<<",\"fourth_fast\":"<<final.fast
         <<",\"cost_version_after_first\":"<<a.cost_after<<",\"cost_version_final\":"<<c.cost_after
         <<",\"feedback_ns\":"<<a.feedback_ns+b.feedback_ns+c.feedback_ns<<",\"first_wall_ns\":"<<a.execution.wall_ns<<",\"second_wall_ns\":"<<b.execution.wall_ns
-        <<",\"snapshot_restore\":true,\"invalid_snapshots_rejected\":4,\"restored_fast\":8,\"failed_cost_rollback\":true,\"invalid_requests_rejected\":4,\"exact\":true,\"terminal_zero\":true}\n";
+        <<",\"live_policy_ns\":"<<l.execution.route_policy_ns<<",\"live_feedback_ns\":"<<l.feedback_ns<<",\"live_route_changes\":1,\"live_preserved\":1,\"live_physical_cores\":"<<dual.physical_cores<<",\"invalid_route_proposals_rejected\":3,\"live_failed_cost_rollback\":true,\"snapshot_restore\":true,\"invalid_snapshots_rejected\":4,\"restored_fast\":8,\"failed_cost_rollback\":true,\"invalid_requests_rejected\":4,\"exact\":true,\"terminal_zero\":true}\n";
     return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}
