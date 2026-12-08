@@ -16,6 +16,7 @@ struct FeedbackEstimate {
     Id version{};
 };
 class FeedbackBook {
+    friend class DeviceFeedbackSession;
     struct Record {
         FeedbackEstimate estimate;
         Cost seed;
