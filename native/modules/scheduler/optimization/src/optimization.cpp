@@ -12,17 +12,39 @@ constexpr std::array<RuleDescriptor,9> rules{{
     {OptimizationRule::prefetch,false},{OptimizationRule::critical_path,false},
     {OptimizationRule::wake,false}}};
 bool bounded(const SemanticGraph& g,std::span<const RegisteredVariant> v,std::span<const RegisteredGroup> groups){
-    return g.nodes.size()<=max_nodes&&g.edges.size()<=max_edges&&v.size()<=max_rules&&groups.size()<=max_rules;
+    if(g.nodes.size()>max_nodes||g.edges.size()>max_edges||g.versions.size()>4096||
+       g.aliases.size()>4096||v.size()>max_rules||groups.size()>max_rules)return false;
+    size_t descriptors=4096;
+    for(const auto& n:g.nodes){
+        if(n.capabilities.size()>8)return false;
+        for(auto count:{n.capabilities.size(),n.dependencies.size(),n.accesses.size()}){
+            if(count>descriptors)return false;
+            descriptors-=count;
+        }
+    }
+    size_t members=4096;
+    for(const auto& group:groups){
+        if(group.exact.members.size()>64||group.exact.members.size()>members)return false;
+        members-=group.exact.members.size();
+    }
+    return true;
 }
-bool protected_target(Id id,std::span<const RegisteredGroup> groups){
-    for(const auto& x:groups)for(const auto& m:x.exact.members)if(m.task==id)return true;
-    return false;
+std::set<Id> protected_targets(std::span<const RegisteredGroup> groups){
+    std::set<Id> out;
+    for(const auto& x:groups)for(const auto& m:x.exact.members)out.insert(m.task);
+    return out;
 }
-bool valid_cert(const SemanticGraph& g,const EdgeCertificate& c,std::span<const RegisteredGroup> groups){
+// Validate the full source via the existing identity verifier's eligible
+// projection; unavailable routes must remain declared but are not selected.
+LogicalAlternatives identity(const SemanticGraph& g,const HardwareProfileView& hw,
+    std::span<const RegisteredVariant> variants){
+    return generate_logical_alternatives(g,hw,variants,{},{},0);
+}
+bool valid_cert(const SemanticGraph& g,const EdgeCertificate& c,const std::set<Id>& protected_ids){
     const auto& e=c.removed;const auto& w=c.witness;
     return e.origin==SemanticEdgeOrigin::explicit_dependency&&e.phase==DependencyKind::published&&!e.version&&
         w.origin==SemanticEdgeOrigin::data_publication&&w.phase==DependencyKind::published&&w.version&&
-        w.from==e.from&&w.to==e.to&&!protected_target(e.to,groups)&&
+        w.from==e.from&&w.to==e.to&&!protected_ids.contains(e.to)&&
         std::binary_search(g.edges.begin(),g.edges.end(),e)&&std::binary_search(g.edges.begin(),g.edges.end(),w);
 }
 std::optional<SemanticGraph> rebuild(const SemanticGraph& g,std::span<const EdgeCertificate> cs){
@@ -45,13 +67,25 @@ std::span<const RuleDescriptor> optimization_registry() noexcept{return rules;}
 bool verify_edge_rewrite(const SemanticGraph& g,const EdgeRewrite& x,const HardwareProfileView& hw,
     std::span<const RegisteredVariant> variants,std::span<const RegisteredGroup> groups){
     if(x.status!=EdgeRewriteStatus::valid||!x.candidate||!bounded(g,variants,groups)||
-       x.certificates.size()>max_changes||!verify_identity_rewrite(g,g,hw,variants))return false;
+       x.certificates.size()>max_changes||!bounded(*x.candidate,variants,groups))return false;
+    if(identity(g,hw,variants).status!=LogicalStatus::valid)return false;
+    auto protected_ids=protected_targets(groups);
     std::set<SemanticEdge> removed;
     for(const auto& c:x.certificates)
-        if(!valid_cert(g,c,groups)||!removed.insert(c.removed).second)return false;
+        if(!valid_cert(g,c,protected_ids)||!removed.insert(c.removed).second)return false;
     auto expected=rebuild(g,x.certificates);
-    if(!expected||!verify_identity_rewrite(*expected,*x.candidate,hw,variants)||
-       !verify_identity_rewrite(*x.candidate,*expected,hw,variants))return false;
+    if(!expected)return false;
+    auto a=identity(*expected,hw,variants),b=identity(*x.candidate,hw,variants);
+    if(a.status!=LogicalStatus::valid||b.status!=LogicalStatus::valid||!a.baseline||!b.baseline||
+       !verify_identity_rewrite(*expected,*b.baseline,hw,variants)||
+       !verify_identity_rewrite(*x.candidate,*a.baseline,hw,variants)||
+       expected->nodes.size()!=x.candidate->nodes.size())return false;
+    // Identity verification permits narrowing eligible routes. This pass
+    // must preserve even unavailable declarations exactly.
+    for(size_t i=0;i<expected->nodes.size();++i){
+        const auto& ac=expected->nodes[i].capabilities;const auto& bc=x.candidate->nodes[i].capabilities;
+        if(!std::equal(ac.begin(),ac.end(),bc.begin(),bc.end(),same_capability))return false;
+    }
     std::vector<SemanticEdge> edges;
     for(const auto& e:g.edges)if(!removed.contains(e))edges.push_back(e);
     return edges==x.candidate->edges;
@@ -60,7 +94,8 @@ EdgeRewrite remove_redundant_publications(const SemanticGraph& g,const HardwareP
     std::span<const RegisteredVariant> variants,std::span<const RegisteredGroup> groups,size_t budget){
     EdgeRewrite out;
     if(!bounded(g,variants,groups)||budget>max_changes){out.status=EdgeRewriteStatus::bounds;return out;}
-    if(!verify_identity_rewrite(g,g,hw,variants))return out;
+    if(identity(g,hw,variants).status!=LogicalStatus::valid)return out;
+    auto protected_ids=protected_targets(groups);
     // One direct witness per (producer, consumer); no transitive phase
     // inference and no dependency removal based on topological order.
     std::map<std::pair<Id,Id>,SemanticEdge> witnesses;
@@ -69,7 +104,7 @@ EdgeRewrite remove_redundant_publications(const SemanticGraph& g,const HardwareP
     for(const auto& e:g.edges){
         if(e.origin!=SemanticEdgeOrigin::explicit_dependency||e.phase!=DependencyKind::published)continue;
         auto it=witnesses.find({e.from,e.to});if(it==witnesses.end())continue;
-        if(protected_target(e.to,groups)){++out.protected_edges;continue;}
+        if(protected_ids.contains(e.to)){++out.protected_edges;continue;}
         if(out.certificates.size()==budget){++out.omitted;continue;}
         out.certificates.push_back({e,it->second});
     }
