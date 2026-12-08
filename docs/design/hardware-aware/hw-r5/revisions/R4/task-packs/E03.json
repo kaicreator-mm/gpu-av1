@@ -1,0 +1,59 @@
+{
+  "required_gates": [
+    "exact-current-source-and-scope",
+    "pre-PR-syntax-build-affected-tests",
+    "actual-affected-validation",
+    "task-learning-closeout"
+  ],
+  "forbidden_scope": [
+    "No writes outside explicit set; path-specific amendment and serialized handoff for shared/legacy paths.",
+    "No changes to frozen authority, caps, quality, ADS pin, public ABI or prior receipts without owning approval.",
+    "No fabricated proof, unbounded search, silent fallback, in-flight mutation or AV1 semantic logic inside neutral scheduler.",
+    "No work or build on aliyun-sg; V100 real work only under shared/project leases and idle check; if unavailable use permitted host preparation, never claim physical PASS."
+  ],
+  "integration_target": "version/hw-r5",
+  "merge_target": "version/hw-r5",
+  "agent_freedom": "F1_BOUNDED_IMPLEMENTATION",
+  "execution_pack": "JIT",
+  "jit_branch": true,
+  "implementation_profile_refs": [
+    "profiles/archetypes/library.md",
+    ".dev-standard/PROJECT_OVERRIDES.md"
+  ],
+  "failure_escalation": "Fail closed; bounded repair within write set; material contradiction to Product/L2/DAG controller. Retain negative evidence and exact currentness; no threshold changes or unauthorized successor admission.",
+  "task_learning_closeout": "Actual durable scoped method, applicability, counterexample, cost and provenance or NONE_MATERIAL; no automatic new authority.",
+  "id": "R4-E03",
+  "title": "通用调度系统累计实机资格",
+  "dependencies": [
+    "R4-O04",
+    "R4-E02"
+  ],
+  "reuse": [
+    "S06"
+  ],
+  "deliverable": "Independent cumulative exact integrated qualification of generated/optimized neutral runtime. Preserve R3 S06 gate; no codec production work admitted before pass. Two small non-AV1 graph families plus existing AV1 numeric read-only witness, no new large application.",
+  "acceptance": "Prospectively frozen finite paired protocol; real CPU/serial/mixed exact, sustained useful overlap, positive useful-throughput beyond uncertainty on at least one prospectively chosen eligible workload; actual fault, resource pressure, future-only replanning, teardown and no active swap. Independently verify no AV1 dependency/manual physical DAG. HOLD successors if unmet.",
+  "allowed_write_set": [
+    "native/tests/scheduler/qualification/",
+    "research/hw_r5/scheduler-qualification/",
+    "research/hw_r5/r4/E03/"
+  ],
+  "review_policy": "required",
+  "validation_scope": "closure",
+  "validation_owner": "Task Builder concern tests; separate independent role for declared cumulative/material gate",
+  "executor": "Independent Validator/Reviewer under existing ADS authority; admitted idle V100",
+  "task_pack": "task-packs/E03.json",
+  "role_conduct_ref": "L2_ARCHITECTURE.md#execution-and-ownership",
+  "l3_requirement": "Frozen L2 and Task Pack define seam; prepare affected executable L3/JIT contract before dispatch where implementation choices remain; no hidden context.",
+  "planning_status": "CANDIDATE_NOT_DISPATCHABLE",
+  "frozen_inputs": {
+    "ads": "933c4fd3e0e1b9f1a73ed6a9b552077baaf5376c",
+    "prior_r3": "d0bad0343230d4edc8ebc20149a79788ebc79dc8",
+    "product": "../PRODUCT_DELTA.md",
+    "l2": "../L2_ARCHITECTURE.md",
+    "dag": "../TASK_DAG.json",
+    "activation": "../ACTIVATION.md"
+  },
+  "claim_required": true,
+  "dependency_currentness": "Native exact issue map/readback required after freeze"
+}

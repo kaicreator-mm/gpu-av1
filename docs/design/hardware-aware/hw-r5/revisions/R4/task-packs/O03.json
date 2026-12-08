@@ -1,0 +1,60 @@
+{
+  "required_gates": [
+    "exact-current-source-and-scope",
+    "pre-PR-syntax-build-affected-tests",
+    "actual-affected-validation",
+    "task-learning-closeout"
+  ],
+  "forbidden_scope": [
+    "No writes outside explicit set; path-specific amendment and serialized handoff for shared/legacy paths.",
+    "No changes to frozen authority, caps, quality, ADS pin, public ABI or prior receipts without owning approval.",
+    "No fabricated proof, unbounded search, silent fallback, in-flight mutation or AV1 semantic logic inside neutral scheduler.",
+    "No work or build on aliyun-sg; V100 real work only under shared/project leases and idle check; if unavailable use permitted host preparation, never claim physical PASS."
+  ],
+  "integration_target": "version/hw-r5",
+  "merge_target": "version/hw-r5",
+  "agent_freedom": "F1_BOUNDED_IMPLEMENTATION",
+  "execution_pack": "JIT",
+  "jit_branch": true,
+  "implementation_profile_refs": [
+    "profiles/archetypes/library.md",
+    ".dev-standard/PROJECT_OVERRIDES.md"
+  ],
+  "failure_escalation": "Fail closed; bounded repair within write set; material contradiction to Product/L2/DAG controller. Retain negative evidence and exact currentness; no threshold changes or unauthorized successor admission.",
+  "task_learning_closeout": "Actual durable scoped method, applicability, counterexample, cost and provenance or NONE_MATERIAL; no automatic new authority.",
+  "id": "R4-O03",
+  "title": "硬件实测成本与资源竞争模型",
+  "dependencies": [
+    "R4-F02"
+  ],
+  "reuse": [
+    "B01",
+    "S03",
+    "S05"
+  ],
+  "deliverable": "Reuse HPM and M66–M68 measurements with precise provenance and uncertainty; measure only missing representative calibration: shape, placement, batch, residency, queue, CPU/GPU/DMA interference. Typed conservative/unknown costs, avoid per-task profiling in production.",
+  "acceptance": "Independent calibration/holdout provenance; measured CPU/GPU/DMA, control and transfer costs, no in-flight as engine busy; reproduce selected baseline, missing counters explicit; bounded sampling overhead. Costs never authorize resource caps.",
+  "allowed_write_set": [
+    "native/modules/scheduler/cost/",
+    "research/hw_r5/measurement/",
+    "research/hw_r5/r4/O03/"
+  ],
+  "review_policy": "recommended",
+  "validation_scope": "concern",
+  "validation_owner": "Task Builder actual concern tests, risk-based independent review",
+  "executor": "WEB_BUILDER + LOCAL_VALIDATION or LOCAL_BUILDER; actual V100 under lease",
+  "task_pack": "task-packs/O03.json",
+  "role_conduct_ref": "L2_ARCHITECTURE.md#execution-and-ownership",
+  "l3_requirement": "Frozen L2 and Task Pack define seam; prepare affected executable L3/JIT contract before dispatch where implementation choices remain; no hidden context.",
+  "planning_status": "CANDIDATE_NOT_DISPATCHABLE",
+  "frozen_inputs": {
+    "ads": "933c4fd3e0e1b9f1a73ed6a9b552077baaf5376c",
+    "prior_r3": "d0bad0343230d4edc8ebc20149a79788ebc79dc8",
+    "product": "../PRODUCT_DELTA.md",
+    "l2": "../L2_ARCHITECTURE.md",
+    "dag": "../TASK_DAG.json",
+    "activation": "../ACTIVATION.md"
+  },
+  "claim_required": true,
+  "dependency_currentness": "Native exact issue map/readback required after freeze"
+}

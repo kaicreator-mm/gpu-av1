@@ -1,0 +1,10 @@
+{
+  "node_count": 16,
+  "edge_count": 23,
+  "acyclic": true,
+  "unique_ids": true,
+  "all_19_r3_nodes_mapped": true,
+  "all_packs_present": true,
+  "neutral_gate_ancestor_of_all_codec": true,
+  "scope": "static author self-check only, not independent review or implementation test"
+}
