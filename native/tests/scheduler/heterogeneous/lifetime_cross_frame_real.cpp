@@ -237,7 +237,7 @@ int main(int argc,char**argv){try{
                 return true;
             };
             auto& target=isgpu?tasks:fragment.alternatives;
-            if(!isgpu&&mode!="reroute"&&!compiled)continue;
+            if(!isgpu&&(chain||(mode!="reroute"&&!compiled)))continue;
             // A device chain is one ordinary operation, not a synthetic
             // producer proof. Keep the same slot envelope and conservative
             // frame lifetime until the real terminal completion.
@@ -304,7 +304,7 @@ int main(int argc,char**argv){try{
                 return sem.accesses.size()==2&&sem.accesses[0].data==version(e)&&sem.accesses[1].data==version(e+1)&&
                     (step.device==1?count==B:count<=initial.admitted_groups)&&
                     step.implementation==step.device&&initial.admitted_slots==slots;
-            });
+            },chain);
             w=std::move(binding.primary);++bound_tasks;
             if(binding.alternative){need(alt!=fragment.alternatives.end(),"missing alternative");*alt=std::move(*binding.alternative);++bound_alternatives;}
         }

@@ -22,6 +22,17 @@ int main(){try{
  v[1].capability.equivalence=8;reject([&]{bind_prepared_compute(t,1,caps,resolver,cert);});v[1].capability.equivalence=7;
  access[0].write=true;reject([&]{bind_prepared_compute(t,1,caps,resolver,cert);});access[0].write=false;
  v[1].capability.resources[Resource::device_bytes]=2;reject([&]{bind_prepared_compute(t,1,caps,resolver,cert);});v[1].capability.resources=prepared_charge(b);
+ // A terminal GPU chain is opt-in and only a fixed primary.
+ auto terminal=b;terminal.retained.reset();terminal.kept={};terminal.release={};terminal.consume={};
+ std::array<Variant,1> tv{{v[1]}};tv[0].capability.resources=prepared_charge(terminal);
+ PlanTask tt{{1,9,0,0,{},access,8},7,tv,{}};
+ auto tr=[&](const PlanStep&){return terminal;};
+ reject([&]{bind_prepared_compute(tt,2,caps,tr,cert);});
+ auto tx=bind_prepared_compute(tt,2,caps,tr,cert,true);need(!tx.primary.retained&&!tx.alternative);
+ terminal.release[Resource::event_slots]=1;
+ reject([&]{bind_prepared_compute(tt,2,caps,tr,cert,true);});
+ terminal.release={};
+ reject([&]{bind_prepared_compute(t,1,caps,[&](const PlanStep& s){return s.device==1?a:terminal;},cert,true);});
  PreparedCostBook book;Credits used{};used[Resource::cpu_lanes]=2;
  need(book.prefer(caps,used));
  for(int i=0;i<8;++i){book.observe(false,100);book.observe(true,300);}

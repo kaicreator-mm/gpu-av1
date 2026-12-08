@@ -21,7 +21,7 @@ struct PreparedBinding {
 };
 using PreparedCertificate=std::function<bool(const PlanStep&,const SemanticTask&)>;
 inline PreparedBinding bind_prepared_compute(const PlanTask& task,Id primary_device,const Credits& caps,
-                                             const MixedResolver& resolve,const PreparedCertificate& certify){
+                                             const MixedResolver& resolve,const PreparedCertificate& certify,bool terminal_device=false){
     auto need=[](bool ok,const char* m){if(!ok)throw std::logic_error(m);};
     need(valid_task(task.semantic)&&task.equivalence&&primary_device&&caps.valid()&&resolve&&certify&&
          !task.semantic.commit_domain&&!task.variants.empty()&&task.variants.size()<=8,"prepared task");
@@ -47,7 +47,13 @@ inline PreparedBinding bind_prepared_compute(const PlanTask& task,Id primary_dev
         auto w=resolve(s);
         need(w.id==s.task&&w.available&&w.launch&&bool(w.retained)==bool(w.consume)&&
              w.work.valid()&&w.kept.valid()&&w.release.valid()&&prepared_charge(w)==s.charge,"prepared resolver contract");
-        need((c.kind==DeviceKind::cuda)==bool(w.retained),"prepared retained route");
+        // Opt-in terminal device operation: no externally consumable
+        // intermediate version, no release callback or release credits.
+        // Dynamic alternatives remain the existing retained contract.
+        if(terminal_device&&c.kind==DeviceKind::cuda&&!w.retained){
+            need(!alternate&&w.kept==Credits{}&&w.release==Credits{}&&bool(w.finalize)&&
+                 w.work[Resource::device_bytes]&&w.work[Resource::event_slots],"prepared terminal device route");
+        }else need((c.kind==DeviceKind::cuda)==bool(w.retained),"prepared retained route");
         return w;
     };
     auto p=bind(*primary);std::optional<MixedWork> a;
