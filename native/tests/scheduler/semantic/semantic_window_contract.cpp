@@ -53,8 +53,11 @@ int main(){
         need(w.window&&w.window->required_predecessor==gen-1&&stream.tracked_objects()==1,"bounded successive windows");
     }
     a[0].semantic.task=66;a[0].semantic.sequence=65;
+    need(stream.compile(65,e,exports).status==W::import,"stale prior input");
+    vs[0].id=vs[1].id;vs[1].id.version++;access[1].data=vs[1].id;exports[0]=vs[1].id;
     vs[0].id.session=2;access[0].data=vs[0].id;need(stream.compile(65,e,exports).status==W::session,"wrong session");
     vs[0].id.session=1;access[0].data=vs[0].id;
     need(stream.generation()==64,"last valid generation unchanged");
+    auto last=stream.compile(65,e,exports);need(last.window&&last.window->required_predecessor==64,"retry valid window after rejection");
     std::cout<<"semantic windows: "<<checks<<" checks, 64 successive windows, one tracked object\n";
 }
