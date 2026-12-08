@@ -23,17 +23,22 @@ bool equal(const gav1_score_result& a,const gav1_score_result& b){return a.error
 struct Group {Bytes src,pred;gav1_score_group g{};};
 int main(int argc,char** argv){
     try{
-        need(argc>=8&&argc<=11,"usage: mixed_score cubin native.so source4.yuv ref.yuv selected.bin cpu|serial|mixed|adaptive slots [none|retained-fault|finalize-fault] [cpu-workers=1..8] [physical|smt]");
-        auto raw=read(argv[3]),ref=read(argv[4]);constexpr size_t frame=3110400;
+        need(argc>=8&&argc<=15,"usage: mixed_score cubin native.so source4.yuv ref.yuv selected.bin cpu|serial|mixed|adaptive slots [none|retained-fault|finalize-fault] [cpu-workers=1..8] [physical|smt] [mixed-shape|typed] [width height] [cost-file]");
+        std::string layout=argc>=12?argv[11]:"mixed-shape";
+        need(layout=="mixed-shape"||layout=="typed","batch layout");
+        need(argc!=13,"width and height required");
+        unsigned width=argc>=14?std::stoul(argv[12]):1920,height=argc>=14?std::stoul(argv[13]):1080;
+        need(width>=128&&width<=1920&&height>=128&&height<=1080&&width%2==0&&height%2==0,"frame geometry");
+        auto raw=read(argv[3]),ref=read(argv[4]);const size_t luma=size_t(width)*height,frame=luma*3/2;
         need(raw.size()==4*frame&&ref.size()==frame,"fixture shape");
         auto source=std::span(raw).subspan(frame,frame);
         std::array<Group,64> groups;std::array<gav1_score_group,64> desc;std::array<ResidentGroup,64> rd;
         for(unsigned i=0;i<groups.size();i++){
             auto& x=groups[i];auto& d=rd[i];unsigned p=i%3,n=i%4==0?16:i%4==1?64:32;
-            unsigned pw=p?960:1920,ph=p?540:1080;
+            unsigned pw=p?width/2:width,ph=p?height/2:height;
             unsigned bx=(i*3)%(pw/n),by=(i*5)%(ph/n),rx=(bx+1)%(pw/n),ry=(by+2)%(ph/n);
             d.plane=p;d.src_x=bx*n;d.src_y=by*n;d.ref_x=rx*n;d.ref_y=ry*n;d.count=2;d.qindex=208;
-            size_t off=p==0?0:p==1?2073600:2592000;
+            size_t off=p==0?0:p==1?luma:luma+luma/4;
             for(unsigned row=0;row<n;row++){
                 size_t k=off+(by*n+row)*pw+bx*n,j=off+(ry*n+row)*pw+rx*n;
                 x.src.insert(x.src.end(),source.begin()+k,source.begin()+k+n);
@@ -61,7 +66,7 @@ int main(int argc,char** argv){
 
         using namespace hetero;
         std::string mode=argv[6];unsigned slots=std::stoul(argv[7]);
-        need((mode=="cpu"||mode=="serial"||mode=="mixed"||mode=="adaptive")&&(slots==1||slots==2),"mode/slots");
+        need((mode=="cpu"||mode=="serial"||mode=="mixed"||mode=="adaptive"||mode=="gpu-only")&&(slots==1||slots==2),"mode/slots");
         bool gpu=mode!="cpu";
         std::string fault=argc>=9?argv[8]:"none";
         unsigned workers=argc>=10?std::stoul(argv[9]):1;
@@ -87,7 +92,7 @@ int main(int argc,char** argv){
         std::unique_ptr<ResidentProvider> provider;
         CudaFrontierStats initial{};
         if(gpu){
-            provider=std::make_unique<ResidentProvider>(argv[1],physical,DataVersion{1,1,1},DataVersion{1,2,1},1920,1080,source,ref,slots,8);
+            provider=std::make_unique<ResidentProvider>(argv[1],physical,DataVersion{1,1,1},DataVersion{1,2,1},width,height,source,ref,slots,8);
             initial=provider->stats();
             need(initial.admitted_slots==slots&&initial.admitted_groups==8,"physical layout");
             need(initial.device_bytes+initial.scratch_bound<=physical.admitted[Resource::device_bytes]&&initial.pinned_bytes<=physical.admitted[Resource::pinned_bytes],"pool authority");
@@ -99,6 +104,18 @@ int main(int argc,char** argv){
             need(caps.valid(),"global caps");
         }
         constexpr size_t rounds=8,batch=8,total=rounds*64/batch;
+        std::array<size_t,64> order{};
+        for(size_t i=0;i<64;++i)order[i]=i;
+        if(layout=="typed"){
+            std::array<std::vector<size_t>,3> bins;
+            for(size_t i=0;i<64;++i){auto n=rd[i].coeff[0].tx_size;bins[n==16?0:n==32?1:2].push_back(i);}
+            std::array<size_t,3> pos{};size_t out=0;
+            for(unsigned cls:{0u,1u,2u,1u,0u,1u,2u,1u})
+                for(unsigned k=0;k<batch;++k)order[out++]=bins[cls].at(pos[cls]++);
+            need(out==64,"typed batch coverage");
+        }
+        std::array<ResidentGroup,64> ordered_rd{};
+        for(size_t k=0;k<64;++k)ordered_rd[k]=rd[order[k]];
         std::array<bool,total> launched{};
         std::optional<size_t> faulted;
         unsigned abort_calls=0;
@@ -124,7 +141,8 @@ int main(int argc,char** argv){
             size_t i;std::memcpy(&i,payload.data(),sizeof i);need(i<total,"batch identity");
             auto begin=stamp();auto start=(i*batch)%64;
             auto index=cpu_slots.at(lane);auto& out=outputs[i];auto& w=cpu_work[index];++worker_batches[index];
-            for(size_t k=start;k<start+batch;k++){
+            for(size_t index_in_batch=start;index_in_batch<start+batch;++index_in_batch){
+                auto k=order[index_in_batch];
                 w={};w.identity={3,k+1,i+1};w.count=2;w.qindex=208;w.pixels=desc[k].pixels;
                 std::copy(groups[k].src.begin(),groups[k].src.end(),w.source.begin());
                 std::copy(groups[k].pred.begin(),groups[k].pred.end(),w.prediction.begin());
@@ -164,12 +182,30 @@ int main(int argc,char** argv){
         std::array<DataAccess,2> inputs{{{{1,1,1},0,frame,false},{{1,2,1},0,frame,false}}};
         std::array<Variant,2> variants{{{{1,1,1,1,DeviceKind::cpu,8,8,false,false,false,c},{680000,CostKind::conservative}},
                                         {{1,2,1,2,DeviceKind::cuda,8,8,false,false,false,work},{300000,CostKind::conservative}}}};
+        std::map<std::pair<unsigned,Id>,uint64_t> calibrated;
+        if(argc==15){
+            need(layout=="typed"&&gpu&&mode!="gpu-only","calibrated typed route scope");
+            std::ifstream f(argv[14]);need(bool(f),"cost file");
+            unsigned n;Id device;uint64_t ns;
+            while(f>>n>>device>>ns){
+                need((n==16||n==32||n==64)&&(device==1||device==2)&&ns>=1000&&ns<=1000000000&&calibrated.emplace(std::make_pair(n,device),ns).second,"cost row");
+            }
+            need(f.eof()&&calibrated.size()==6,"complete typed costs");
+        }
+        std::array<std::array<Variant,2>,total> task_variants{};
         std::vector<PlanTask> tasks;
         std::array<Dependency,total> deps{};
         for(size_t i=0;i<total;i++){
             std::span<const Dependency> pred;
             if(i>=8){deps[i]={i+1-8,DependencyKind::computed};pred=std::span(&deps[i],1);}
-            tasks.push_back({{i+1,1,0,0,pred,inputs,batch},1,std::span(variants).first(gpu?2:1),{}});
+            task_variants[i]=variants;
+            if(!calibrated.empty()){
+                unsigned n=ordered_rd[(i*batch)%64].coeff[0].tx_size;
+                for(auto& v:task_variants[i])v.cost={calibrated.at({n,v.capability.device}),CostKind::conservative};
+            }
+            auto vs=std::span(task_variants[i]).first(gpu?2:1);
+            if(mode=="gpu-only")vs=vs.subspan(1);
+            tasks.push_back({{i+1,1,0,0,pred,inputs,batch},1,vs,{}});
         }
         PlanRequest request{plan_profile,1,std::span(devices).first(gpu?2:1),std::span(storage).first(gpu?2:1),data,{},tasks,{}};
         using Shape=std::array<unsigned,9>;
@@ -178,10 +214,10 @@ int main(int argc,char** argv){
         for(size_t i=0;i<total;++i){
             Shape shape{};
             for(size_t k=(i*batch)%64;k<(i*batch)%64+batch;++k){
-                auto n=rd[k].coeff[0].tx_size;
+                auto n=ordered_rd[k].coeff[0].tx_size;
                 auto size=n==16?0u:n==32?1u:2u;
-                need(rd[k].plane<3&&rd[k].count==2,"score shape");
-                ++shape[rd[k].plane*3+size];
+                need(ordered_rd[k].plane<3&&ordered_rd[k].count==2,"score shape");
+                ++shape[ordered_rd[k].plane*3+size];
             }
             auto [at,inserted]=shapes.try_emplace(shape,shapes.size()+1);
             (void)inserted;classes[i]=at->second;
@@ -193,7 +229,7 @@ int main(int argc,char** argv){
                 DataVersion v{2,i+1,1};
                 return {i+1,work,kept,release,v,[]{return true;},
                     [&,i,v](const Operation& op){
-                        ++gpu_batches;launched[i]=true;state[i].score=provider->stage_score(op,v,std::span(rd).subspan((i*batch)%64,batch));
+                        ++gpu_batches;launched[i]=true;state[i].score=provider->stage_score(op,v,std::span(ordered_rd).subspan((i*batch)%64,batch));
                         return provider->submit({ResidentProvider::score_id,op,provider->staged_accesses(),{}});
                     },
                     [&,i,v](const Operation& op){
@@ -201,7 +237,7 @@ int main(int argc,char** argv){
                         auto start=(i*batch)%64;std::array<uint32_t,batch> choices{};
                         for(size_t k=0;k<batch;k++){
                             for(unsigned j=0;j<2;j++){
-                                auto& x=s[2*k+j];auto& y=oracle[2*(start+k)+j];
+                                auto& x=s[2*k+j];auto& y=oracle[2*order[start+k]+j];
                                 need(x.error==y.error&&x.pixels==y.pixels&&x.sse==y.sse,"GPU score oracle");
                             }
                             choices[k]=s[2*k+1].sse<s[2*k].sse?1:0;
@@ -214,7 +250,7 @@ int main(int argc,char** argv){
                     },[&,i]{
                         auto res=state[i].gather->results();need(res.size()==batch,"gather size");
                         for(size_t k=0;k<batch;k++){
-                            size_t at=(i*batch)%64+k;auto& r=res[k];
+                            size_t at=order[(i*batch)%64+k];auto& r=res[k];
                             need(equal(r,oracle[2*at+choice[at]]),"GPU gather oracle");
                             outputs[i].insert(outputs[i].end(),r.recon,r.recon+r.pixels);
                         }
@@ -238,8 +274,7 @@ int main(int argc,char** argv){
             need(task&&task<=total,"cost task identity");
             return FeedbackKey{1,implementation,device,classes[task-1],device==1?workers:slots};
         };
-        for(auto v:std::span(variants).first(gpu?2:1))
-            for(auto [shape,id]:shapes){(void)shape;live_costs.seed({1,v.capability.implementation,v.capability.device,id,v.capability.device==1?workers:slots},v.cost);}
+        for(auto& t:tasks)for(auto v:t.variants)live_costs.seed(cost_key(t.semantic.task,v.capability.implementation,v.capability.device),v.cost);
         std::vector<DeviceObservation> observations;observations.reserve(total);
         options.observe=[&](const DeviceObservation& o){
             observations.push_back(o);live_costs.observe(cost_key(o.task,o.implementation,o.device),o.elapsed_ns);
@@ -284,14 +319,24 @@ int main(int argc,char** argv){
         trace<<"task,device,implementation,ready_ns,admit_ns,producer_proof_ns,release_submit_ns,final_proof_ns,done_ns\n";
         for(auto t:planned.trace)trace<<t.task<<','<<t.device<<','<<t.implementation<<','<<t.ready_ns<<','<<t.admit_ns<<','<<t.producer_proof_ns<<','<<t.release_submit_ns<<','<<t.final_proof_ns<<','<<t.done_ns<<'\n';
         trace.close();need(bool(trace),"trace output");
-        need(planned.cpu_tasks==cpu_batches&&planned.cuda_tasks==gpu_batches&&(!gpu||mode=="adaptive"||(cpu_batches&&gpu_batches)),"actual planned placement");
+        need(planned.cpu_tasks==cpu_batches&&planned.cuda_tasks==gpu_batches&&(!gpu||mode=="adaptive"||mode=="gpu-only"||(cpu_batches&&gpu_batches)),"actual planned placement");
         uint64_t route_hash=1469598103934665603ULL;
         for(auto id:planned.route)route_hash=(route_hash^id)*1099511628211ULL;
         need(s.completed==total&&s.retired==gpu_batches&&s.proofs==total+gpu_batches&&s.terminal==Credits{},"terminal proof counts");
         Bytes canonical,got,want;
         for(size_t k=0;k<64;k++){auto& r=oracle[2*k+choice[k]];canonical.insert(canonical.end(),r.recon,r.recon+r.pixels);}
-        for(size_t i=0;i<total;i++){
-            got.insert(got.end(),outputs[i].begin(),outputs[i].end());
+        for(size_t r=0;r<rounds;++r){
+            std::array<Bytes,64> restored;
+            for(size_t b=0;b<8;++b){
+                auto& bytes=outputs[r*8+b];size_t off=0;
+                for(size_t k=0;k<batch;++k){
+                    auto at=order[b*batch+k];auto n=desc[at].pixels;
+                    need(off+n<=bytes.size(),"batch output bounds");
+                    restored[at].assign(bytes.begin()+off,bytes.begin()+off+n);off+=n;
+                }
+                need(off==bytes.size(),"batch output exact extent");
+            }
+            for(auto& bytes:restored)got.insert(got.end(),bytes.begin(),bytes.end());
         }
         for(size_t i=0;i<rounds;i++)want.insert(want.end(),canonical.begin(),canonical.end());
         need(got==want&&cpu.stats().completed==cpu_batches,"ordered exact output");
@@ -319,7 +364,7 @@ int main(int argc,char** argv){
         need(swap_quiet(before,discover_host(2)),"swap quiet");
         std::ofstream f(argv[5],std::ios::binary);f.write(reinterpret_cast<const char*>(got.data()),got.size());need(bool(f),"output");
         std::cout<<"{\"mode\":\""<<mode<<"\",\"slots\":"<<slots<<",\"candidates\":"<<rounds*128<<",\"selected\":"<<rounds*64
-            <<",\"cpu_workers\":"<<workers<<",\"cpu_physical_cores\":"<<p.physical_cores<<",\"cpu_peak_active\":"<<cpu.stats().peak_active<<",\"shape_classes\":"<<shapes.size()<<",\"prepared_alternatives\":"<<planned.prepared_alternatives<<",\"route_changes\":"<<planned.route_changes<<",\"cross_storage_changes\":"<<planned.cross_storage_changes<<",\"cost_version\":"<<live_costs.version()<<",\"cpu_batches\":"<<cpu_batches<<",\"gpu_batches\":"<<gpu_batches<<",\"proofs\":"<<s.proofs<<",\"retired\":"<<s.retired
+            <<",\"width\":"<<width<<",\"height\":"<<height<<",\"layout\":\""<<layout<<"\",\"calibrated\":"<<(!calibrated.empty()?"true":"false")<<",\"cpu_workers\":"<<workers<<",\"cpu_physical_cores\":"<<p.physical_cores<<",\"cpu_peak_active\":"<<cpu.stats().peak_active<<",\"shape_classes\":"<<shapes.size()<<",\"prepared_alternatives\":"<<planned.prepared_alternatives<<",\"route_changes\":"<<planned.route_changes<<",\"cross_storage_changes\":"<<planned.cross_storage_changes<<",\"cost_version\":"<<live_costs.version()<<",\"cpu_batches\":"<<cpu_batches<<",\"gpu_batches\":"<<gpu_batches<<",\"proofs\":"<<s.proofs<<",\"retired\":"<<s.retired
             <<",\"planning_ns\":"<<planned.planning_ns<<",\"estimated_ns\":"<<planned.estimated_ns<<",\"route_hash\":"<<route_hash<<",\"peak_active\":"<<s.peak_active<<",\"denials\":"<<s.denials<<",\"polls\":"<<s.polls<<",\"wall_ns\":"<<s.wall_ns<<",\"wait_ns\":"<<s.wait_ns
             <<",\"h2d\":"<<final.h2d<<",\"d2h\":"<<final.d2h<<",\"peak_reserved\":"<<final.peak_reserved<<",\"device_bytes\":"<<final.device_bytes
             <<",\"pinned_bytes\":"<<final.pinned_bytes<<",\"scratch_bound\":"<<final.scratch_bound<<",\"rss_bytes\":"<<uint64_t(u.ru_maxrss)*1024
