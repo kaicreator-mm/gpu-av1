@@ -1,5 +1,5 @@
 #pragma once
-#include "hetero/planner.hpp"
+#include "hetero/device_plan.hpp"
 #include <functional>
 namespace hetero {
 // Bounded independent chains. A retained producer is paired with a
@@ -34,6 +34,7 @@ struct PlannedFrontierOptions {
     std::function<uint64_t()> cpu_epoch{};
     std::function<void(uint64_t)> wait_cpu{};
     bool trace{};
+    DeviceObserver observe{};
 };
 struct PlannedFrontierStats {
     MixedStats execution;

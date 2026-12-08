@@ -1,5 +1,6 @@
 #pragma once
 #include "hetero/planner.hpp"
+#include <functional>
 namespace hetero {
 using ReplicaKey=std::pair<DataVersion,Id>;
 // One exclusive whole physical slot, identified within the backend's
@@ -14,6 +15,19 @@ struct DeviceStepTrace {
     Id task{},device{},implementation{};
     uint64_t ready_ns{},admit_ns{},producer_proof_ns{},release_submit_ns{},final_proof_ns{},done_ns{};
 };
+// Owner-observed admission-to-final-proof interval, including provider
+// submit, waiting and (for retained routes) actual release. Not kernel
+// activity. Emitted only after finalization and retirement accounting.
+struct DeviceObservation {
+    size_t step{};
+    StepKind kind{};
+    DeviceKind device_kind{};
+    Id task{},operation{},implementation{},device{},from{},to{};
+    uint64_t items{},bytes{},elapsed_ns{};
+    uint32_t lanes{};
+    bool retained{};
+};
+using DeviceObserver=std::function<void(const DeviceObservation&)>;
 struct DevicePlanStats {
     uint64_t computes{},transfers{},commits{},proofs{},retired{},reader_releases{},
              peak_active{},denials{},wait_ns{},planning_ns{},setup_ns{},dispatch_ns{},wall_ns{},
@@ -57,5 +71,5 @@ public:
 // when the caller has already deducted a separate control envelope.
 enum class DeviceDispatch { scan, queues };
 enum class DeviceExecution { epoch_barrier, rolling };
-DevicePlanStats execute_device_plan(PlanRequest,uint64_t control_bytes,DevicePlanBackend&,bool serialized=false,DeviceDispatch dispatch=DeviceDispatch::queues,bool trace=false,DeviceExecution execution=DeviceExecution::epoch_barrier);
+DevicePlanStats execute_device_plan(PlanRequest,uint64_t control_bytes,DevicePlanBackend&,bool serialized=false,DeviceDispatch dispatch=DeviceDispatch::queues,bool trace=false,DeviceExecution execution=DeviceExecution::epoch_barrier,DeviceObserver observe={});
 }

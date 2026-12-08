@@ -25,9 +25,10 @@ struct Node{
     std::unique_ptr<CompletionEvent> event;
     std::vector<ReplicaKey> reads,writes;
     bool done{};
+    Clock::time_point admitted_at{};
 };
 }
-DevicePlanStats execute_device_plan(PlanRequest r,uint64_t control,DevicePlanBackend& backend,bool serialized,DeviceDispatch dispatch,bool trace,DeviceExecution execution){
+DevicePlanStats execute_device_plan(PlanRequest r,uint64_t control,DevicePlanBackend& backend,bool serialized,DeviceDispatch dispatch,bool trace,DeviceExecution execution,DeviceObserver observe){
     auto started=Clock::now();DevicePlanStats stats;
     auto& caps=r.profile.admitted;
     need(control<caps[Resource::host_bytes]&&caps[Resource::pinned_bytes]<=caps[Resource::host_bytes]-control,"precharged frontier");
@@ -261,6 +262,7 @@ DevicePlanStats execute_device_plan(PlanRequest r,uint64_t control,DevicePlanBac
                     ++it;progress=true;continue;
                 }
                 if(trace)stats.trace[i].final_proof_ns=stamp();
+                auto elapsed=observe?ns(n.admitted_at):0;
                 backend.finalize(s);
                 if(n.held){
                     n.held->release(n.release_op,*p);ledger.finish_release(*n.ticket,*p,*n.held);++stats.retained;
@@ -284,6 +286,11 @@ DevicePlanStats execute_device_plan(PlanRequest r,uint64_t control,DevicePlanBac
                 auto e=epoch_of[i];need(epoch_remaining[e]&&(execution==DeviceExecution::rolling||e==current_epoch),"epoch proof");
                 if(!--epoch_remaining[e])++stats.epochs;
                 while(current_epoch<epoch_remaining.size()&&!epoch_remaining[current_epoch])++current_epoch;
+                if(observe){
+                    auto& d=*devices.at(s.device);auto& q=tasks.at(s.task)->semantic;
+                    observe({i,s.kind,d.kind,s.task,q.operation,s.implementation,s.device,s.from,s.to,
+                        q.work_items,s.bytes,elapsed,d.lanes,bool(n.held)});
+                }
                 it=active.erase(it);progress=true;
             }
             auto pump=[&](std::set<size_t>& queue,bool per_device){
@@ -306,7 +313,7 @@ DevicePlanStats execute_device_plan(PlanRequest r,uint64_t control,DevicePlanBac
                     for(auto k:n.reads){auto& v=replicas.at(k);need(!v.retired&&(v.initial||(v.life&&v.life->available())),"read unavailable replica");if(v.life)v.life->acquire(n.op);}
                     for(auto k:n.writes)need(!replicas.at(k).retired,"retired write");
                     if(trace)stats.trace[i].admit_ns=stamp();
-                    auto t=Clock::now();n.event=backend.submit(s,n.op,tasks.at(s.task)->semantic.accesses);stats.dispatch_ns+=ns(t);
+                    auto t=Clock::now();if(observe)n.admitted_at=t;n.event=backend.submit(s,n.op,tasks.at(s.task)->semantic.accesses);stats.dispatch_ns+=ns(t);
                     need(bool(n.event),"missing provider event");lanes[s.device]+=charge;active.insert(i);
                     if(epoch_of[i]>current_epoch)++stats.cross_epoch_launches;
                     stats.peak_active=std::max<uint64_t>(stats.peak_active,active.size());

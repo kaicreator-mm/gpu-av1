@@ -137,7 +137,7 @@ PlannedFrontierStats execute_planned_frontier(const PlanRequest& req,MixedResolv
         bool abort()noexcept override{try{return !options.abort_provider||options.abort_provider();}catch(...){return false;}}
     } backend(resolve,options,out);
     for(auto d:req.devices)backend.devices.emplace(d.id,d);
-    auto s=execute_device_plan(req,0,backend,serialized,DeviceDispatch::queues,options.trace);
+    auto s=execute_device_plan(req,0,backend,serialized,DeviceDispatch::queues,options.trace,DeviceExecution::epoch_barrier,std::move(options.observe));
     out.planning_ns=s.planning_ns;out.estimated_ns=s.estimated_ns;out.resident=s.resident;out.dependency_edges=s.dependency_edges;out.cpu_waits=s.cpu_waits;
     out.execution={s.computes,s.computes,s.proofs,s.retained,s.denials,s.event_polls,s.wait_ns,s.wall_ns,s.peak_active,s.peak,s.terminal};
     for(auto t:s.trace)out.trace.push_back({t.task,t.device,t.implementation,t.ready_ns,t.admit_ns,t.producer_proof_ns,t.release_submit_ns,t.final_proof_ns,t.done_ns});

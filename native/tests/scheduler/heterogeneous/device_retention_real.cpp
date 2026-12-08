@@ -72,9 +72,16 @@ int main(){try{
         {{3,1,0,0,std::span(&dep,1),a3,1},1,std::span(&v,1),{}}
     }};
     PlanRequest req{p,1,std::span(&dev,1),std::span(&store,1),data,{},tasks,{}};
-    auto s=execute_device_plan(req,8*1024*1024,b,false,DeviceDispatch::queues,true);
+    std::vector<DeviceObservation> observations;
+    auto s=execute_device_plan(req,8*1024*1024,b,false,DeviceDispatch::queues,true,DeviceExecution::epoch_barrier,[&](const DeviceObservation& o){
+        need(o.elapsed_ns&&o.operation==1&&o.device_kind==DeviceKind::cpu&&o.kind==StepKind::compute&&o.lanes==1&&o.implementation==1,"actual observation");
+        if(o.task==2)need(b.selected_ready&&b.releases==1&&o.retained,"retained final proof observation");
+        else need(!o.retained,"ordinary observation");
+        observations.push_back(o);
+    });
+    need(observations.size()==3&&observations[0].task==1&&observations[1].task==2&&observations[2].task==3,"proof telemetry order");
     need(b.finished&&!b.stopped&&b.launches==3&&b.releases==1&&s.computes==3&&s.completed_steps==3&&s.proofs==4&&s.retained==1&&s.retired==3&&s.reader_releases==2&&s.terminal==Credits{},"unified proof counts");
     need(s.trace.size()==3&&s.trace[0].done_ns<=s.trace[1].ready_ns&&s.trace[1].producer_proof_ns<=s.trace[1].release_submit_ns&&s.trace[1].release_submit_ns<=s.trace[1].final_proof_ns&&s.trace[1].done_ns<=s.trace[2].ready_ns,"proof boundaries");
     need(swap_quiet(before,discover_host(2)),"swap quiet");
-    std::cout<<"{\"actual_compute_steps\":3,\"actual_proofs\":4,\"retained\":1,\"replicas_retired\":3,\"reader_releases\":2,\"exact\":true,\"terminal_zero\":true}\n";return 0;
+    std::cout<<"{\"observations\":3,\"actual_compute_steps\":3,\"actual_proofs\":4,\"retained\":1,\"replicas_retired\":3,\"reader_releases\":2,\"exact\":true,\"terminal_zero\":true}\n";return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}
