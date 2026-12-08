@@ -92,6 +92,51 @@ GroupPhysicalResult lower_group_candidate(const SemanticGraph& g,const LogicalGr
     if(out.physical.status!=PhysicalStatus::valid)return out;
     out.status=GroupPhysicalStatus::valid;out.representative=representative;
     out.members.assign(members.begin(),members.end());out.outputs=candidate.outputs;
+    out.receipt=candidate.provider_receipt;out.implementation=candidate.implementation;
+    out.kind=candidate.kind;out.slices=candidate.slices;
+    return out;
+}
+PhysicalSelection select_physical_candidate(const SemanticGraph& g,const HardwareProfileView& hw,
+    std::span<const RegisteredVariant> variants,std::span<const RegisteredGroup> groups,
+    std::span<const GroupImplementation> mappings,std::span<const RegisteredGroupRoute> bindings,
+    std::span<const InitialReplica> replicas,std::span<const RouteCostQuery> queries,
+    std::span<const GroupCostQuery> group_queries,std::span<const TransferCostQuery> copies,
+    std::span<const RegisteredCommit> commits,std::span<const CommitCostQuery> commit_queries,
+    std::span<const ScopedCostRecord> records,std::span<const ConservativeCost> fallback,
+    PlanLimits limits,uint64_t control_bytes,size_t max_groups){
+    PhysicalSelection out;
+    if(max_groups>64||group_queries.size()>4096||bindings.size()>4096){
+        out.logical_status=LogicalStatus::bounds;return out;
+    }
+    auto logical=generate_logical_alternatives(g,hw,variants,groups,mappings,max_groups);
+    out.logical_status=logical.status;out.omitted=logical.omitted;
+    out.logical_rejections=std::move(logical.rejected);
+    if(logical.status!=LogicalStatus::valid||!logical.baseline)return out;
+    out.baseline=lower_baseline_with_commits(g,hw,variants,replicas,queries,copies,commits,commit_queries,records,fallback,limits,control_bytes);
+    uint64_t best=UINT64_MAX;
+    auto score=[&](Id rule,const PhysicalResult& p,GroupPhysicalStatus gs,bool valid){
+        out.scores.push_back({rule,valid?CandidateDisposition::valid:CandidateDisposition::rejected,
+            p.status,gs,p.plan.estimated_ns,p.plan.steps.size(),p.plan.attempts});
+        if(valid&&(!out.selected||p.plan.estimated_ns<best||
+           (p.plan.estimated_ns==best&&rule<*out.selected))){
+            best=p.plan.estimated_ns;out.selected=rule;
+        }
+    };
+    score(0,out.baseline,GroupPhysicalStatus::valid,out.baseline.status==PhysicalStatus::valid);
+    for(const auto& x:logical.alternatives){
+        const CostQuery* q=nullptr;bool dup=false;
+        for(const auto& e:group_queries)if(e.rule==x.rule){
+            if(q){dup=true;break;}q=&e.query;
+        }
+        if(!q||dup){
+            PhysicalCandidateScore rejected;rejected.rule=x.rule;
+            rejected.disposition=dup?CandidateDisposition::ambiguous_cost:CandidateDisposition::missing_cost;
+            out.scores.push_back(rejected);continue;
+        }
+        auto p=lower_group_candidate(g,x,hw,variants,groups,mappings,bindings,replicas,queries,*q,copies,commits,commit_queries,records,fallback,limits,control_bytes);
+        score(x.rule,p.physical,p.status,p.status==GroupPhysicalStatus::valid);
+        out.groups.push_back(std::move(p));
+    }
     return out;
 }
 }

@@ -72,5 +72,23 @@ int main(){
     bindings[0].work_items=4;need(lower(logical.alternatives[0],q(kc)).status==GroupPhysicalStatus::invalid_binding,"aggregate extent");bindings[0].work_items=8;
     need(lower(logical.alternatives[0],q(k)).status==GroupPhysicalStatus::planning_rejected,"no inherited constituent cost");
     need(g.nodes.size()==3&&g.versions.size()==4,"authoritative source unchanged");
+    std::array<GroupCostQuery,3> group_queries{{{7,q(kc)},{8,q(kb)},{9,q(ks)}}};
+    auto rank=[&](size_t budget=8){return select_physical_candidate(g,hw,variants,groups,impl,bindings,loc,queries,group_queries,{},{},{},{},policies,{},0,budget);};
+    for(size_t i=0;i<3;++i){
+        for(size_t j=1;j<4;++j)policies[j].upper_ns=10000;
+        policies[i+1].upper_ns=1;
+        auto ranked=rank();need(ranked.selected==Id(7+i)&&ranked.baseline.status==PhysicalStatus::valid&&ranked.scores.size()==4,"cost changes group choice");
+    }
+    for(size_t i=1;i<4;++i)policies[i].upper_ns=10000;
+    need(rank().selected==0,"baseline wins expensive groups");
+    auto bounded=rank(1);need(bounded.selected==0&&bounded.omitted==2&&bounded.scores.size()==2,"bounded search");
+    need(rank(65).logical_status==LogicalStatus::bounds,"hard bound");
+    auto empty=rank(0);need(empty.selected==0&&empty.omitted==3,"baseline retained");
+    policies[1].upper_ns=1;
+    group_queries[0].rule=8;
+    auto duplicate=rank();need(duplicate.selected==0&&duplicate.scores[1].disposition==CandidateDisposition::missing_cost&&duplicate.scores[2].disposition==CandidateDisposition::ambiguous_cost,"missing and duplicate group query");
+    group_queries[0].rule=7;
+    auto no_price=select_physical_candidate(g,hw,variants,groups,impl,bindings,loc,queries,group_queries,{},{},{},{},{});
+    need(!no_price.selected,"unknown all candidates");
     std::cout<<"group physical: "<<checks<<" checks, three single-group candidates, no actual group execution\n";
 }
