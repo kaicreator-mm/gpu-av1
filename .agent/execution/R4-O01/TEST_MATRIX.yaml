@@ -1,0 +1,9 @@
+tests:
+  - positive direct duplicate edge in two graph families
+  - negative committed and non-data dependencies, stale graph, group protection
+  - exact canonical edge difference and unchanged versions/access/capability
+  - bounded deterministic search and no-change on equal cost
+  - actual CPU reference outputs pre/post
+  - actual registered group alternatives and scoped costs
+  - later supported priority/reuse/reader/prefetch rules
+  - cumulative independent acceptance

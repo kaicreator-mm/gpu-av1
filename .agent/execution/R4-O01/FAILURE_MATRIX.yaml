@@ -1,0 +1,6 @@
+failure:
+  invalid_graph: reject
+  unknown_cost: retain_identity_if_valid
+  unsupported_rule: explicit_disposition
+  missing_or_stale_registration: reject
+  v100_busy: host_preparation_only
