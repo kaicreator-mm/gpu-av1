@@ -2,12 +2,22 @@
 #include "hetero/planner.hpp"
 namespace hetero {
 using ReplicaKey=std::pair<DataVersion,Id>;
+struct DeviceWork {
+    Credits work{},kept{},release{};
+    std::optional<DataVersion> retained;
+};
+struct DeviceStepTrace {
+    Id task{},device{},implementation{};
+    uint64_t ready_ns{},admit_ns{},producer_proof_ns{},release_submit_ns{},final_proof_ns{},done_ns{};
+};
 struct DevicePlanStats {
     uint64_t computes{},transfers{},commits{},proofs{},retired{},reader_releases{},
              peak_active{},denials{},wait_ns{},planning_ns{},setup_ns{},dispatch_ns{},wall_ns{},
              epochs{},ready_probes{},event_polls{},cpu_waits{};
     uint64_t h2d{},d2h{},d2d{};
     Credits resident{},peak{},terminal{};
+    uint64_t completed_steps{},retained{},estimated_ns{},dependency_edges{};
+    std::vector<DeviceStepTrace> trace;
 };
 // Single owner. prepare validates and allocates exact planned replicas
 // plus bounded backing before any work is launched. The caller supplies
@@ -15,9 +25,15 @@ struct DevicePlanStats {
 class DevicePlanBackend {
 public:
     virtual ~DevicePlanBackend()=default;
+    // Pure route binding; no device operations before prepare/admission.
+    // Composite retained output is internal to the capability; external
+    // version writes and DMA/commit steps remain ordinary operations.
+    virtual DeviceWork describe(const PlanStep& s){return {s.charge,{},{},{}};}
     virtual Credits prepare(const PlanRequest&,const ExecutionPlan&)=0;
     virtual bool available(const PlanStep&)const=0;
     virtual std::unique_ptr<CompletionEvent> submit(const PlanStep&,const Operation&,std::span<const DataAccess>)=0;
+    virtual std::unique_ptr<CompletionEvent> release(const PlanStep&,const Operation&){return {};}
+    virtual void finalize(const PlanStep&){}
     // Optional CPU completion notification; sample before polling.
     virtual std::optional<uint64_t> cpu_epoch()const{return {};}
     virtual void wait_cpu(uint64_t){}
@@ -28,7 +44,9 @@ public:
 // Sealed bounded plan. Multi-epoch backing may alias only across
 // actual completed epoch boundaries; the backend prepares exact peak
 // physical storage and owns the alias mapping. Estimates never authorize
-// publication or reuse. No implicit fused transfer or retained provider.
+// publication or reuse. Explicit internal retained routes keep the same
+// ticket and lane through the final proof. Zero control is only valid
+// when the caller has already deducted a separate control envelope.
 enum class DeviceDispatch { scan, queues };
-DevicePlanStats execute_device_plan(PlanRequest,uint64_t control_bytes,DevicePlanBackend&,bool serialized=false,DeviceDispatch dispatch=DeviceDispatch::queues);
+DevicePlanStats execute_device_plan(PlanRequest,uint64_t control_bytes,DevicePlanBackend&,bool serialized=false,DeviceDispatch dispatch=DeviceDispatch::queues,bool trace=false);
 }

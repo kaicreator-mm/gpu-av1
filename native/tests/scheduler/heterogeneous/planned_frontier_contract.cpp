@@ -83,7 +83,7 @@ int main(){try{
             }
             return w;
         },false,fail_options);}catch(const std::exception& e){
-            failed=std::string(e.what())==(certified?(release_fault?"injected finalization failure":"injected retained failure"):"composite backend abort not certified");
+            failed=std::string(e.what())==(certified?(release_fault?"injected finalization failure":"injected retained failure"):"device backend abort not certified");
         }
         need(failed&&aborts==1&&launches==(release_fault?2:1)&&!finalizes&&!results[1],"fault must deny downstream publication");
     }
