@@ -75,7 +75,8 @@ struct CudaFrontier::State {
             need(local>=0&&shared>=0,"scratch attributes");
             uint64_t normal_cost=64ULL*U(local)+U(shared),resident_cost=0,select_cost=0;
             if(w||h){
-                need((w==640&&h==384)||(w==1920&&h==1080),"resident geometry");
+                // Native portrait media diagnostic; codec session geometry is unchanged.
+                need((w==640&&h==384)||(w==1920&&h==1080)||(w==608&&h==1080),"resident geometry");
                 frame_bytes=Z(w)*h*3/2;need(src.size()==frame_bytes&&ref.size()==frame_bytes,"resident frame shape");
                 check(a.function(&resident_fn,module,"adaptive_resident_pair"),"resident function");
                 check(a.function(&select_fn,module,"adaptive_select_recon"),"selection function");
