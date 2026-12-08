@@ -1,0 +1,6 @@
+failures:
+  invalid_or_ambiguous_declaration: no graph returned
+  budget_or_cycle: reject before dispatch
+  unsealed_or_stale_expansion: reject affected window
+  material_shared_contract_conflict: targeted owner disposition
+  build_or_test_failure: retain actual receipt and scoped repair
