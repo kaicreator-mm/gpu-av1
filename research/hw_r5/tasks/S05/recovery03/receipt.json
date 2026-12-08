@@ -1,0 +1,25 @@
+{
+  "status": "LOCAL_COMPLETION_TELEMETRY_HOST_PASS",
+  "source_head": "909b50edad3ebc58a3ff8c87397e7737ad34ca54",
+  "source_tree": "243c5e87c15672e46f6efc7470e1e90adce063e0",
+  "base": "71eef4fe92cb132609ae5eb106adf7a47877b55b",
+  "v100_access": "NONE",
+  "ctest": "6/6 targeted",
+  "retained_witness": {
+    "observations": 3,
+    "actual_compute_steps": 3,
+    "actual_proofs": 4,
+    "retained": 1,
+    "replicas_retired": 3,
+    "reader_releases": 2,
+    "exact": true,
+    "terminal_zero": true
+  },
+  "job": "job_01M9A1K6G200VAJK0REHSJ5KJX",
+  "limits": "Owner-observed intervals from submission to final proof, not device activity. No feedback decisions or route mutation in executor. No GPU verification or remote publication.",
+  "artifacts": {
+    "feedback-hook-build.log": "0574f2711febe7233c02c5a26cc2e3b0fcc6ac5845dab6ccec9ae7dd11ea3b66",
+    "feedback-hook-ctest.log": "da4e9266f86319f53404e5410b1128c407219dce50f11075fe1c4d8644518f5d",
+    "feedback-hook-retention.json": "93d13ee1d5f0d2d04f3ff284544538aebc1c5cd4ac6ac0005223eb5adf2436a5"
+  }
+}
