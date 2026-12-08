@@ -1,0 +1,2252 @@
+{
+  "schema": "r4-historical-cost-observations-v1",
+  "status": "EXTRACTED_REFERENCE_ONLY",
+  "source_base": "787ee12fad11597c7a5c7d6cf105d1346f1a975f",
+  "sources": [
+    {
+      "id": "M66a",
+      "ref": "787ee12fad11597c7a5c7d6cf105d1346f1a975f",
+      "path": "research/hw_r5/tasks/S05/physical-m66a/analysis.json",
+      "blob": "fab3879c1b77a7f52e9fcb1ec8df2386aeaa0f9c",
+      "original_raw_sha256": "3861ff67fd980bb1773fbbf3a660cc337e056b255271ab75d04deee8655b351c",
+      "raw_reconciled_by": {
+        "ref": "787ee12fad11597c7a5c7d6cf105d1346f1a975f",
+        "path": "research/hw_r5/r4/F01/hardware-evidence-recovery.json",
+        "blob": "13c1e0ca88cf797e82a7b5352ed4c0f66888cf0a"
+      },
+      "currentness": "historical_only; no new raw reread on busy V100"
+    },
+    {
+      "id": "M66b",
+      "ref": "787ee12fad11597c7a5c7d6cf105d1346f1a975f",
+      "path": "research/hw_r5/tasks/S05/physical-m66b/analysis.json",
+      "blob": "02f1faf14355b81f8e0a107ace4602b18c947870",
+      "original_raw_sha256": "453aee9f809e4f85b8513473b7a6d5566a8f93dc276924d51a33a92558314c97",
+      "raw_reconciled_by": {
+        "ref": "787ee12fad11597c7a5c7d6cf105d1346f1a975f",
+        "path": "research/hw_r5/r4/F01/hardware-evidence-recovery.json",
+        "blob": "13c1e0ca88cf797e82a7b5352ed4c0f66888cf0a"
+      },
+      "currentness": "historical_only; no new raw reread on busy V100"
+    },
+    {
+      "id": "M67",
+      "ref": "787ee12fad11597c7a5c7d6cf105d1346f1a975f",
+      "path": "research/hw_r5/tasks/S05/physical-m67/analysis.json",
+      "blob": "5e2120a6a4b8834b728f7ba8dad4d8448b967c02",
+      "original_raw_sha256": "0bb9890c67a9b8d0a637ab14d39e51b3bdba6fd0df91db9eb46de5bdb1d44c1f",
+      "raw_reconciled_by": {
+        "ref": "787ee12fad11597c7a5c7d6cf105d1346f1a975f",
+        "path": "research/hw_r5/r4/F01/hardware-evidence-recovery.json",
+        "blob": "13c1e0ca88cf797e82a7b5352ed4c0f66888cf0a"
+      },
+      "currentness": "historical_only; no new raw reread on busy V100"
+    },
+    {
+      "id": "M68a",
+      "ref": "787ee12fad11597c7a5c7d6cf105d1346f1a975f",
+      "path": "research/hw_r5/tasks/S05/physical-m68a/analysis.json",
+      "blob": "23e8641f674fe498236e74f0ef8d607cc71509d2",
+      "original_raw_sha256": "438356a22a213d920dc9e1f067ff667c9827b8e3c51d76f7aec31807af815b33",
+      "raw_reconciled_by": {
+        "ref": "787ee12fad11597c7a5c7d6cf105d1346f1a975f",
+        "path": "research/hw_r5/r4/F01/hardware-evidence-recovery.json",
+        "blob": "13c1e0ca88cf797e82a7b5352ed4c0f66888cf0a"
+      },
+      "currentness": "historical_only; no new raw reread on busy V100"
+    },
+    {
+      "id": "M68b",
+      "ref": "787ee12fad11597c7a5c7d6cf105d1346f1a975f",
+      "path": "research/hw_r5/tasks/S05/physical-m68b/analysis.json",
+      "blob": "d028b598cc438743b33e57ba2f70ebdc238e2eeb",
+      "original_raw_sha256": "f583d0e92e33725989ce3f3b9fd1736356c8a35cfed8ee45936c69af162bbcf8",
+      "raw_reconciled_by": {
+        "ref": "787ee12fad11597c7a5c7d6cf105d1346f1a975f",
+        "path": "research/hw_r5/r4/F01/hardware-evidence-recovery.json",
+        "blob": "13c1e0ca88cf797e82a7b5352ed4c0f66888cf0a"
+      },
+      "currentness": "historical_only; no new raw reread on busy V100"
+    },
+    {
+      "id": "M69a",
+      "ref": "787ee12fad11597c7a5c7d6cf105d1346f1a975f",
+      "path": "research/hw_r5/tasks/S05/physical-m69a/analysis.json",
+      "blob": "fbb4b3ae4f5db82b866fcc266c77ceb6c4e5f088",
+      "original_raw_sha256": "ce2304c576c758586ff7dbbb1d78761e154e15422221607ef3a7958098eba085",
+      "raw_reconciled_by": {
+        "ref": "787ee12fad11597c7a5c7d6cf105d1346f1a975f",
+        "path": "research/hw_r5/r4/F01/hardware-evidence-recovery.json",
+        "blob": "13c1e0ca88cf797e82a7b5352ed4c0f66888cf0a"
+      },
+      "currentness": "historical_only; no new raw reread on busy V100"
+    }
+  ],
+  "extra_sources": [
+    {
+      "ref": "787ee12fad11597c7a5c7d6cf105d1346f1a975f",
+      "path": "research/hw_r5/tasks/S05/physical-m68b/rolling-analysis.json",
+      "blob": "94270417f80270246bd5f9ecad076efae2e9a28b"
+    },
+    {
+      "ref": "787ee12fad11597c7a5c7d6cf105d1346f1a975f",
+      "path": "research/hw_r5/tasks/S05/physical-m68b/analysis-v2-invalid-dma-timing.json",
+      "blob": "a22b55ae4a5714ea0f1ff16acc378ecb0e9b738b"
+    },
+    {
+      "ref": "787ee12fad11597c7a5c7d6cf105d1346f1a975f",
+      "path": "research/hw_r5/tasks/S05/physical-m69a/analysis-v2-alternative-confound.json",
+      "blob": "0702e7fedc4927dfd7d1a3bf288c1293a7345fdf"
+    },
+    {
+      "ref": "787ee12fad11597c7a5c7d6cf105d1346f1a975f",
+      "path": "research/hw_r5/tasks/S05/physical-m68a/bounded-analysis.json",
+      "blob": "56a978a5b3533112b9b2882b1c165bd636478987"
+    }
+  ],
+  "units": "Rates preserve original physical units; no current cost IDs or planner CostKind measured authorization. Dispersion is observed range only.",
+  "records": [
+    {
+      "id": "M66b-compute-16-cpu-1-8",
+      "source": "M66b",
+      "selector": "configs.16-cpu-1-8",
+      "classification": "historical_effective_rate",
+      "unit": "groups/s",
+      "shape": 16,
+      "device": "cpu",
+      "workers_or_slots": 1,
+      "batch_limit": 8,
+      "smt": false,
+      "work_groups": 1024,
+      "scope": "resident prepared independent repeated hypotheses; eight pairs, two regions, service interval excludes setup/advance/validation",
+      "observations": [
+        {
+          "groups": 1024,
+          "service_ns": 11528824,
+          "rate": 88820.8545815254
+        },
+        {
+          "groups": 1024,
+          "service_ns": 11826989,
+          "rate": 86581.63121653364
+        }
+      ],
+      "summary": {
+        "n": 2,
+        "median": 87701.24289902952,
+        "min": 86581.63121653364,
+        "max": 88820.8545815254,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "qualification": "reference_only"
+    },
+    {
+      "id": "M66b-compute-16-cpu-2-8",
+      "source": "M66b",
+      "selector": "configs.16-cpu-2-8",
+      "classification": "historical_effective_rate",
+      "unit": "groups/s",
+      "shape": 16,
+      "device": "cpu",
+      "workers_or_slots": 2,
+      "batch_limit": 8,
+      "smt": false,
+      "work_groups": 1024,
+      "scope": "resident prepared independent repeated hypotheses; eight pairs, two regions, service interval excludes setup/advance/validation",
+      "observations": [
+        {
+          "groups": 1024,
+          "service_ns": 5964451,
+          "rate": 171683.86495253292
+        },
+        {
+          "groups": 1024,
+          "service_ns": 6375567,
+          "rate": 160613.1658564642
+        }
+      ],
+      "summary": {
+        "n": 2,
+        "median": 166148.51540449855,
+        "min": 160613.1658564642,
+        "max": 171683.86495253292,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "qualification": "reference_only"
+    },
+    {
+      "id": "M66b-compute-16-cpu-4-8",
+      "source": "M66b",
+      "selector": "configs.16-cpu-4-8",
+      "classification": "historical_effective_rate",
+      "unit": "groups/s",
+      "shape": 16,
+      "device": "cpu",
+      "workers_or_slots": 4,
+      "batch_limit": 8,
+      "smt": false,
+      "work_groups": 1024,
+      "scope": "resident prepared independent repeated hypotheses; eight pairs, two regions, service interval excludes setup/advance/validation",
+      "observations": [
+        {
+          "groups": 1024,
+          "service_ns": 3218335,
+          "rate": 318176.94553239486
+        },
+        {
+          "groups": 1024,
+          "service_ns": 4362954,
+          "rate": 234703.36840590113
+        }
+      ],
+      "summary": {
+        "n": 2,
+        "median": 276440.15696914797,
+        "min": 234703.36840590113,
+        "max": 318176.94553239486,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "qualification": "reference_only"
+    },
+    {
+      "id": "M66b-compute-16-cpu-8-8",
+      "source": "M66b",
+      "selector": "configs.16-cpu-8-8",
+      "classification": "historical_effective_rate",
+      "unit": "groups/s",
+      "shape": 16,
+      "device": "cpu",
+      "workers_or_slots": 8,
+      "batch_limit": 8,
+      "smt": false,
+      "work_groups": 1024,
+      "scope": "resident prepared independent repeated hypotheses; eight pairs, two regions, service interval excludes setup/advance/validation",
+      "observations": [
+        {
+          "groups": 1024,
+          "service_ns": 2355628,
+          "rate": 434703.6119455194
+        },
+        {
+          "groups": 1024,
+          "service_ns": 5287070,
+          "rate": 193680.05341332723
+        }
+      ],
+      "summary": {
+        "n": 2,
+        "median": 314191.8326794233,
+        "min": 193680.05341332723,
+        "max": 434703.6119455194,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "qualification": "reference_only"
+    },
+    {
+      "id": "M66b-compute-16-gpu-1-16",
+      "source": "M66b",
+      "selector": "configs.16-gpu-1-16",
+      "classification": "historical_effective_rate",
+      "unit": "groups/s",
+      "shape": 16,
+      "device": "gpu",
+      "workers_or_slots": 1,
+      "batch_limit": 16,
+      "smt": false,
+      "work_groups": 1024,
+      "scope": "resident prepared independent repeated hypotheses; eight pairs, two regions, service interval excludes setup/advance/validation",
+      "observations": [
+        {
+          "groups": 1024,
+          "service_ns": 7966369,
+          "rate": 128540.36763800422
+        },
+        {
+          "groups": 1024,
+          "service_ns": 7898911,
+          "rate": 129638.12353373776
+        }
+      ],
+      "summary": {
+        "n": 2,
+        "median": 129089.24558587099,
+        "min": 128540.36763800422,
+        "max": 129638.12353373776,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "qualification": "reference_only"
+    },
+    {
+      "id": "M66b-compute-16-gpu-1-24",
+      "source": "M66b",
+      "selector": "configs.16-gpu-1-24",
+      "classification": "historical_effective_rate",
+      "unit": "groups/s",
+      "shape": 16,
+      "device": "gpu",
+      "workers_or_slots": 1,
+      "batch_limit": 24,
+      "smt": false,
+      "work_groups": 1024,
+      "scope": "resident prepared independent repeated hypotheses; eight pairs, two regions, service interval excludes setup/advance/validation",
+      "observations": [
+        {
+          "groups": 1024,
+          "service_ns": 6196186,
+          "rate": 165262.9536944178
+        },
+        {
+          "groups": 1024,
+          "service_ns": 6157265,
+          "rate": 166307.6057307912
+        }
+      ],
+      "summary": {
+        "n": 2,
+        "median": 165785.2797126045,
+        "min": 165262.9536944178,
+        "max": 166307.6057307912,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "qualification": "reference_only"
+    },
+    {
+      "id": "M66b-compute-16-gpu-1-8",
+      "source": "M66b",
+      "selector": "configs.16-gpu-1-8",
+      "classification": "historical_effective_rate",
+      "unit": "groups/s",
+      "shape": 16,
+      "device": "gpu",
+      "workers_or_slots": 1,
+      "batch_limit": 8,
+      "smt": false,
+      "work_groups": 1024,
+      "scope": "resident prepared independent repeated hypotheses; eight pairs, two regions, service interval excludes setup/advance/validation",
+      "observations": [
+        {
+          "groups": 1024,
+          "service_ns": 14888683,
+          "rate": 68777.0704769522
+        },
+        {
+          "groups": 1024,
+          "service_ns": 14909435,
+          "rate": 68681.34171415617
+        }
+      ],
+      "summary": {
+        "n": 2,
+        "median": 68729.20609555418,
+        "min": 68681.34171415617,
+        "max": 68777.0704769522,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "qualification": "reference_only"
+    },
+    {
+      "id": "M66b-compute-16-gpu-2-16",
+      "source": "M66b",
+      "selector": "configs.16-gpu-2-16",
+      "classification": "historical_effective_rate",
+      "unit": "groups/s",
+      "shape": 16,
+      "device": "gpu",
+      "workers_or_slots": 2,
+      "batch_limit": 16,
+      "smt": false,
+      "work_groups": 1024,
+      "scope": "resident prepared independent repeated hypotheses; eight pairs, two regions, service interval excludes setup/advance/validation",
+      "observations": [
+        {
+          "groups": 1024,
+          "service_ns": 3961524,
+          "rate": 258486.38049397152
+        },
+        {
+          "groups": 1024,
+          "service_ns": 3617127,
+          "rate": 283097.60757639975
+        }
+      ],
+      "summary": {
+        "n": 2,
+        "median": 270791.99403518566,
+        "min": 258486.38049397152,
+        "max": 283097.60757639975,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "qualification": "reference_only"
+    },
+    {
+      "id": "M66b-compute-16-gpu-2-24",
+      "source": "M66b",
+      "selector": "configs.16-gpu-2-24",
+      "classification": "historical_effective_rate",
+      "unit": "groups/s",
+      "shape": 16,
+      "device": "gpu",
+      "workers_or_slots": 2,
+      "batch_limit": 24,
+      "smt": false,
+      "work_groups": 1024,
+      "scope": "resident prepared independent repeated hypotheses; eight pairs, two regions, service interval excludes setup/advance/validation",
+      "observations": [
+        {
+          "groups": 1024,
+          "service_ns": 2365190,
+          "rate": 432946.1903694841
+        },
+        {
+          "groups": 1024,
+          "service_ns": 2309055,
+          "rate": 443471.4634341755
+        }
+      ],
+      "summary": {
+        "n": 2,
+        "median": 438208.8269018298,
+        "min": 432946.1903694841,
+        "max": 443471.4634341755,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "qualification": "reference_only"
+    },
+    {
+      "id": "M66b-compute-16-gpu-2-8",
+      "source": "M66b",
+      "selector": "configs.16-gpu-2-8",
+      "classification": "historical_effective_rate",
+      "unit": "groups/s",
+      "shape": 16,
+      "device": "gpu",
+      "workers_or_slots": 2,
+      "batch_limit": 8,
+      "smt": false,
+      "work_groups": 1024,
+      "scope": "resident prepared independent repeated hypotheses; eight pairs, two regions, service interval excludes setup/advance/validation",
+      "observations": [
+        {
+          "groups": 1024,
+          "service_ns": 8560053,
+          "rate": 119625.42755284342
+        },
+        {
+          "groups": 1024,
+          "service_ns": 8164939,
+          "rate": 125414.28662234954
+        }
+      ],
+      "summary": {
+        "n": 2,
+        "median": 122519.85708759648,
+        "min": 119625.42755284342,
+        "max": 125414.28662234954,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "qualification": "reference_only"
+    },
+    {
+      "id": "M66b-compute-32-cpu-1-8",
+      "source": "M66b",
+      "selector": "configs.32-cpu-1-8",
+      "classification": "historical_effective_rate",
+      "unit": "groups/s",
+      "shape": 32,
+      "device": "cpu",
+      "workers_or_slots": 1,
+      "batch_limit": 8,
+      "smt": false,
+      "work_groups": 2048,
+      "scope": "resident prepared independent repeated hypotheses; eight pairs, two regions, service interval excludes setup/advance/validation",
+      "observations": [
+        {
+          "groups": 2048,
+          "service_ns": 91154675,
+          "rate": 22467.30625719416
+        },
+        {
+          "groups": 2048,
+          "service_ns": 93933476,
+          "rate": 21802.663834137256
+        }
+      ],
+      "summary": {
+        "n": 2,
+        "median": 22134.985045665708,
+        "min": 21802.663834137256,
+        "max": 22467.30625719416,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "qualification": "reference_only"
+    },
+    {
+      "id": "M66b-compute-32-cpu-2-8",
+      "source": "M66b",
+      "selector": "configs.32-cpu-2-8",
+      "classification": "historical_effective_rate",
+      "unit": "groups/s",
+      "shape": 32,
+      "device": "cpu",
+      "workers_or_slots": 2,
+      "batch_limit": 8,
+      "smt": false,
+      "work_groups": 2048,
+      "scope": "resident prepared independent repeated hypotheses; eight pairs, two regions, service interval excludes setup/advance/validation",
+      "observations": [
+        {
+          "groups": 2048,
+          "service_ns": 46704187,
+          "rate": 43850.45820410063
+        },
+        {
+          "groups": 2048,
+          "service_ns": 46800570,
+          "rate": 43760.15078448831
+        }
+      ],
+      "summary": {
+        "n": 2,
+        "median": 43805.30449429447,
+        "min": 43760.15078448831,
+        "max": 43850.45820410063,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "qualification": "reference_only"
+    },
+    {
+      "id": "M66b-compute-32-cpu-4-8",
+      "source": "M66b",
+      "selector": "configs.32-cpu-4-8",
+      "classification": "historical_effective_rate",
+      "unit": "groups/s",
+      "shape": 32,
+      "device": "cpu",
+      "workers_or_slots": 4,
+      "batch_limit": 8,
+      "smt": false,
+      "work_groups": 2048,
+      "scope": "resident prepared independent repeated hypotheses; eight pairs, two regions, service interval excludes setup/advance/validation",
+      "observations": [
+        {
+          "groups": 2048,
+          "service_ns": 24118853,
+          "rate": 84912.82732226113
+        },
+        {
+          "groups": 2048,
+          "service_ns": 24505805,
+          "rate": 83572.03527898798
+        }
+      ],
+      "summary": {
+        "n": 2,
+        "median": 84242.43130062456,
+        "min": 83572.03527898798,
+        "max": 84912.82732226113,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "qualification": "reference_only"
+    },
+    {
+      "id": "M66b-compute-32-cpu-8-8",
+      "source": "M66b",
+      "selector": "configs.32-cpu-8-8",
+      "classification": "historical_effective_rate",
+      "unit": "groups/s",
+      "shape": 32,
+      "device": "cpu",
+      "workers_or_slots": 8,
+      "batch_limit": 8,
+      "smt": false,
+      "work_groups": 2048,
+      "scope": "resident prepared independent repeated hypotheses; eight pairs, two regions, service interval excludes setup/advance/validation",
+      "observations": [
+        {
+          "groups": 2048,
+          "service_ns": 14051115,
+          "rate": 145753.5576358175
+        },
+        {
+          "groups": 2048,
+          "service_ns": 14886353,
+          "rate": 137575.67081742585
+        }
+      ],
+      "summary": {
+        "n": 2,
+        "median": 141664.6142266217,
+        "min": 137575.67081742585,
+        "max": 145753.5576358175,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "qualification": "reference_only"
+    },
+    {
+      "id": "M66b-compute-32-gpu-1-16",
+      "source": "M66b",
+      "selector": "configs.32-gpu-1-16",
+      "classification": "historical_effective_rate",
+      "unit": "groups/s",
+      "shape": 32,
+      "device": "gpu",
+      "workers_or_slots": 1,
+      "batch_limit": 16,
+      "smt": false,
+      "work_groups": 2048,
+      "scope": "resident prepared independent repeated hypotheses; eight pairs, two regions, service interval excludes setup/advance/validation",
+      "observations": [
+        {
+          "groups": 2048,
+          "service_ns": 17363706,
+          "rate": 117947.17095532487
+        },
+        {
+          "groups": 2048,
+          "service_ns": 17538426,
+          "rate": 116772.16644184604
+        }
+      ],
+      "summary": {
+        "n": 2,
+        "median": 117359.66869858545,
+        "min": 116772.16644184604,
+        "max": 117947.17095532487,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "qualification": "reference_only"
+    },
+    {
+      "id": "M66b-compute-32-gpu-1-24",
+      "source": "M66b",
+      "selector": "configs.32-gpu-1-24",
+      "classification": "historical_effective_rate",
+      "unit": "groups/s",
+      "shape": 32,
+      "device": "gpu",
+      "workers_or_slots": 1,
+      "batch_limit": 24,
+      "smt": false,
+      "work_groups": 2048,
+      "scope": "resident prepared independent repeated hypotheses; eight pairs, two regions, service interval excludes setup/advance/validation",
+      "observations": [
+        {
+          "groups": 2048,
+          "service_ns": 12886825,
+          "rate": 158921.99979436363
+        },
+        {
+          "groups": 2048,
+          "service_ns": 12683241,
+          "rate": 161472.92320630036
+        }
+      ],
+      "summary": {
+        "n": 2,
+        "median": 160197.461500332,
+        "min": 158921.99979436363,
+        "max": 161472.92320630036,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "qualification": "reference_only"
+    },
+    {
+      "id": "M66b-compute-32-gpu-1-8",
+      "source": "M66b",
+      "selector": "configs.32-gpu-1-8",
+      "classification": "historical_effective_rate",
+      "unit": "groups/s",
+      "shape": 32,
+      "device": "gpu",
+      "workers_or_slots": 1,
+      "batch_limit": 8,
+      "smt": false,
+      "work_groups": 2048,
+      "scope": "resident prepared independent repeated hypotheses; eight pairs, two regions, service interval excludes setup/advance/validation",
+      "observations": [
+        {
+          "groups": 2048,
+          "service_ns": 32616650,
+          "rate": 62790.01675524617
+        },
+        {
+          "groups": 2048,
+          "service_ns": 32380648,
+          "rate": 63247.653351470915
+        }
+      ],
+      "summary": {
+        "n": 2,
+        "median": 63018.83505335855,
+        "min": 62790.01675524617,
+        "max": 63247.653351470915,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "qualification": "reference_only"
+    },
+    {
+      "id": "M66b-compute-32-gpu-2-16",
+      "source": "M66b",
+      "selector": "configs.32-gpu-2-16",
+      "classification": "historical_effective_rate",
+      "unit": "groups/s",
+      "shape": 32,
+      "device": "gpu",
+      "workers_or_slots": 2,
+      "batch_limit": 16,
+      "smt": false,
+      "work_groups": 2048,
+      "scope": "resident prepared independent repeated hypotheses; eight pairs, two regions, service interval excludes setup/advance/validation",
+      "observations": [
+        {
+          "groups": 2048,
+          "service_ns": 9975434,
+          "rate": 205304.35066785064
+        },
+        {
+          "groups": 2048,
+          "service_ns": 9897401,
+          "rate": 206923.00938397867
+        }
+      ],
+      "summary": {
+        "n": 2,
+        "median": 206113.68002591465,
+        "min": 205304.35066785064,
+        "max": 206923.00938397867,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "qualification": "reference_only"
+    },
+    {
+      "id": "M66b-compute-32-gpu-2-24",
+      "source": "M66b",
+      "selector": "configs.32-gpu-2-24",
+      "classification": "historical_effective_rate",
+      "unit": "groups/s",
+      "shape": 32,
+      "device": "gpu",
+      "workers_or_slots": 2,
+      "batch_limit": 24,
+      "smt": false,
+      "work_groups": 2048,
+      "scope": "resident prepared independent repeated hypotheses; eight pairs, two regions, service interval excludes setup/advance/validation",
+      "observations": [
+        {
+          "groups": 2048,
+          "service_ns": 7887825,
+          "rate": 259640.64872128883
+        },
+        {
+          "groups": 2048,
+          "service_ns": 7911342,
+          "rate": 258868.8493052127
+        }
+      ],
+      "summary": {
+        "n": 2,
+        "median": 259254.74901325075,
+        "min": 258868.8493052127,
+        "max": 259640.64872128883,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "qualification": "reference_only"
+    },
+    {
+      "id": "M66b-compute-32-gpu-2-8",
+      "source": "M66b",
+      "selector": "configs.32-gpu-2-8",
+      "classification": "historical_effective_rate",
+      "unit": "groups/s",
+      "shape": 32,
+      "device": "gpu",
+      "workers_or_slots": 2,
+      "batch_limit": 8,
+      "smt": false,
+      "work_groups": 2048,
+      "scope": "resident prepared independent repeated hypotheses; eight pairs, two regions, service interval excludes setup/advance/validation",
+      "observations": [
+        {
+          "groups": 2048,
+          "service_ns": 17709913,
+          "rate": 115641.44894444145
+        },
+        {
+          "groups": 2048,
+          "service_ns": 17753250,
+          "rate": 115359.15959049751
+        }
+      ],
+      "summary": {
+        "n": 2,
+        "median": 115500.30426746947,
+        "min": 115359.15959049751,
+        "max": 115641.44894444145,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "qualification": "reference_only"
+    },
+    {
+      "id": "M66b-compute-64-cpu-1-8",
+      "source": "M66b",
+      "selector": "configs.64-cpu-1-8",
+      "classification": "historical_effective_rate",
+      "unit": "groups/s",
+      "shape": 64,
+      "device": "cpu",
+      "workers_or_slots": 1,
+      "batch_limit": 8,
+      "smt": false,
+      "work_groups": 1024,
+      "scope": "resident prepared independent repeated hypotheses; eight pairs, two regions, service interval excludes setup/advance/validation",
+      "observations": [
+        {
+          "groups": 1024,
+          "service_ns": 214594747,
+          "rate": 4771.7850241693
+        },
+        {
+          "groups": 1024,
+          "service_ns": 214192755,
+          "rate": 4780.740599746243
+        }
+      ],
+      "summary": {
+        "n": 2,
+        "median": 4776.262811957771,
+        "min": 4771.7850241693,
+        "max": 4780.740599746243,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "qualification": "reference_only"
+    },
+    {
+      "id": "M66b-compute-64-cpu-2-8",
+      "source": "M66b",
+      "selector": "configs.64-cpu-2-8",
+      "classification": "historical_effective_rate",
+      "unit": "groups/s",
+      "shape": 64,
+      "device": "cpu",
+      "workers_or_slots": 2,
+      "batch_limit": 8,
+      "smt": false,
+      "work_groups": 1024,
+      "scope": "resident prepared independent repeated hypotheses; eight pairs, two regions, service interval excludes setup/advance/validation",
+      "observations": [
+        {
+          "groups": 1024,
+          "service_ns": 112987950,
+          "rate": 9062.913346069205
+        },
+        {
+          "groups": 1024,
+          "service_ns": 110198949,
+          "rate": 9292.284629683718
+        }
+      ],
+      "summary": {
+        "n": 2,
+        "median": 9177.598987876461,
+        "min": 9062.913346069205,
+        "max": 9292.284629683718,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "qualification": "reference_only"
+    },
+    {
+      "id": "M66b-compute-64-cpu-4-8",
+      "source": "M66b",
+      "selector": "configs.64-cpu-4-8",
+      "classification": "historical_effective_rate",
+      "unit": "groups/s",
+      "shape": 64,
+      "device": "cpu",
+      "workers_or_slots": 4,
+      "batch_limit": 8,
+      "smt": false,
+      "work_groups": 1024,
+      "scope": "resident prepared independent repeated hypotheses; eight pairs, two regions, service interval excludes setup/advance/validation",
+      "observations": [
+        {
+          "groups": 1024,
+          "service_ns": 56515189,
+          "rate": 18119.022834728556
+        },
+        {
+          "groups": 1024,
+          "service_ns": 56548862,
+          "rate": 18108.23354853719
+        }
+      ],
+      "summary": {
+        "n": 2,
+        "median": 18113.628191632873,
+        "min": 18108.23354853719,
+        "max": 18119.022834728556,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "qualification": "reference_only"
+    },
+    {
+      "id": "M66b-compute-64-cpu-8-8",
+      "source": "M66b",
+      "selector": "configs.64-cpu-8-8",
+      "classification": "historical_effective_rate",
+      "unit": "groups/s",
+      "shape": 64,
+      "device": "cpu",
+      "workers_or_slots": 8,
+      "batch_limit": 8,
+      "smt": false,
+      "work_groups": 1024,
+      "scope": "resident prepared independent repeated hypotheses; eight pairs, two regions, service interval excludes setup/advance/validation",
+      "observations": [
+        {
+          "groups": 1024,
+          "service_ns": 32656980,
+          "rate": 31356.236859623885
+        },
+        {
+          "groups": 1024,
+          "service_ns": 32940050,
+          "rate": 31086.777342475194
+        }
+      ],
+      "summary": {
+        "n": 2,
+        "median": 31221.507101049538,
+        "min": 31086.777342475194,
+        "max": 31356.236859623885,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "qualification": "reference_only"
+    },
+    {
+      "id": "M66b-compute-64-gpu-1-16",
+      "source": "M66b",
+      "selector": "configs.64-gpu-1-16",
+      "classification": "historical_effective_rate",
+      "unit": "groups/s",
+      "shape": 64,
+      "device": "gpu",
+      "workers_or_slots": 1,
+      "batch_limit": 16,
+      "smt": false,
+      "work_groups": 1024,
+      "scope": "resident prepared independent repeated hypotheses; eight pairs, two regions, service interval excludes setup/advance/validation",
+      "observations": [
+        {
+          "groups": 1024,
+          "service_ns": 17454206,
+          "rate": 58667.80763330054
+        },
+        {
+          "groups": 1024,
+          "service_ns": 17552565,
+          "rate": 58339.05187076647
+        }
+      ],
+      "summary": {
+        "n": 2,
+        "median": 58503.4297520335,
+        "min": 58339.05187076647,
+        "max": 58667.80763330054,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "qualification": "reference_only"
+    },
+    {
+      "id": "M66b-compute-64-gpu-1-24",
+      "source": "M66b",
+      "selector": "configs.64-gpu-1-24",
+      "classification": "historical_effective_rate",
+      "unit": "groups/s",
+      "shape": 64,
+      "device": "gpu",
+      "workers_or_slots": 1,
+      "batch_limit": 24,
+      "smt": false,
+      "work_groups": 1024,
+      "scope": "resident prepared independent repeated hypotheses; eight pairs, two regions, service interval excludes setup/advance/validation",
+      "observations": [
+        {
+          "groups": 1024,
+          "service_ns": 13957620,
+          "rate": 73364.94330695347
+        },
+        {
+          "groups": 1024,
+          "service_ns": 13859331,
+          "rate": 73885.2402038742
+        }
+      ],
+      "summary": {
+        "n": 2,
+        "median": 73625.09175541383,
+        "min": 73364.94330695347,
+        "max": 73885.2402038742,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "qualification": "reference_only"
+    },
+    {
+      "id": "M66b-compute-64-gpu-1-8",
+      "source": "M66b",
+      "selector": "configs.64-gpu-1-8",
+      "classification": "historical_effective_rate",
+      "unit": "groups/s",
+      "shape": 64,
+      "device": "gpu",
+      "workers_or_slots": 1,
+      "batch_limit": 8,
+      "smt": false,
+      "work_groups": 1024,
+      "scope": "resident prepared independent repeated hypotheses; eight pairs, two regions, service interval excludes setup/advance/validation",
+      "observations": [
+        {
+          "groups": 1024,
+          "service_ns": 32811960,
+          "rate": 31208.13264431628
+        },
+        {
+          "groups": 1024,
+          "service_ns": 32596752,
+          "rate": 31414.17279856594
+        }
+      ],
+      "summary": {
+        "n": 2,
+        "median": 31311.15272144111,
+        "min": 31208.13264431628,
+        "max": 31414.17279856594,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "qualification": "reference_only"
+    },
+    {
+      "id": "M66b-compute-64-gpu-2-16",
+      "source": "M66b",
+      "selector": "configs.64-gpu-2-16",
+      "classification": "historical_effective_rate",
+      "unit": "groups/s",
+      "shape": 64,
+      "device": "gpu",
+      "workers_or_slots": 2,
+      "batch_limit": 16,
+      "smt": false,
+      "work_groups": 1024,
+      "scope": "resident prepared independent repeated hypotheses; eight pairs, two regions, service interval excludes setup/advance/validation",
+      "observations": [
+        {
+          "groups": 1024,
+          "service_ns": 9789946,
+          "rate": 104597.104008541
+        },
+        {
+          "groups": 1024,
+          "service_ns": 9544755,
+          "rate": 107284.05286463613
+        }
+      ],
+      "summary": {
+        "n": 2,
+        "median": 105940.57843658858,
+        "min": 104597.104008541,
+        "max": 107284.05286463613,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "qualification": "reference_only"
+    },
+    {
+      "id": "M66b-compute-64-gpu-2-24",
+      "source": "M66b",
+      "selector": "configs.64-gpu-2-24",
+      "classification": "historical_effective_rate",
+      "unit": "groups/s",
+      "shape": 64,
+      "device": "gpu",
+      "workers_or_slots": 2,
+      "batch_limit": 24,
+      "smt": false,
+      "work_groups": 1024,
+      "scope": "resident prepared independent repeated hypotheses; eight pairs, two regions, service interval excludes setup/advance/validation",
+      "observations": [
+        {
+          "groups": 1024,
+          "service_ns": 7874272,
+          "rate": 130043.7678556189
+        },
+        {
+          "groups": 1024,
+          "service_ns": 7755407,
+          "rate": 132036.9130852836
+        }
+      ],
+      "summary": {
+        "n": 2,
+        "median": 131040.34047045125,
+        "min": 130043.7678556189,
+        "max": 132036.9130852836,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "qualification": "reference_only"
+    },
+    {
+      "id": "M66b-compute-64-gpu-2-8",
+      "source": "M66b",
+      "selector": "configs.64-gpu-2-8",
+      "classification": "historical_effective_rate",
+      "unit": "groups/s",
+      "shape": 64,
+      "device": "gpu",
+      "workers_or_slots": 2,
+      "batch_limit": 8,
+      "smt": false,
+      "work_groups": 1024,
+      "scope": "resident prepared independent repeated hypotheses; eight pairs, two regions, service interval excludes setup/advance/validation",
+      "observations": [
+        {
+          "groups": 1024,
+          "service_ns": 17838992,
+          "rate": 57402.346500295534
+        },
+        {
+          "groups": 1024,
+          "service_ns": 17775820,
+          "rate": 57606.34389862184
+        }
+      ],
+      "summary": {
+        "n": 2,
+        "median": 57504.34519945869,
+        "min": 57402.346500295534,
+        "max": 57606.34389862184,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "qualification": "reference_only"
+    },
+    {
+      "id": "M66b-dma-3939840-d2h",
+      "source": "M66b",
+      "selector": "dma.3939840-d2h",
+      "classification": "historical_transfer_bracket",
+      "unit": "decimal_GB/s",
+      "direction": "d2h",
+      "bytes_per_copy": 3939840,
+      "copies_per_block": 8,
+      "scope": "pinned single stream isolated, two regions with eight blocks each; event bracket and host submit-to-sync distinct",
+      "event": {
+        "n": 16,
+        "median": 13.109465157254554,
+        "min": 13.103622600343236,
+        "max": 13.113741362553089,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "host": {
+        "n": 16,
+        "median": 13.063490024084917,
+        "min": 13.057004091250292,
+        "max": 13.069342894686756,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "observations": [
+        {
+          "event_ns": [
+            2404416,
+            2403968,
+            2404704,
+            2403904,
+            2403488,
+            2405344,
+            2404224,
+            2404320
+          ],
+          "wall_ns": [
+            2413167,
+            2412850,
+            2413243,
+            2412294,
+            2411653,
+            2413932,
+            2412200,
+            2412695
+          ]
+        },
+        {
+          "event_ns": [
+            2403936,
+            2404352,
+            2404416,
+            2404320,
+            2403744,
+            2404064,
+            2404864,
+            2403552
+          ],
+          "wall_ns": [
+            2412517,
+            2412772,
+            2413269,
+            2413127,
+            2412649,
+            2412228,
+            2412985,
+            2411693
+          ]
+        }
+      ],
+      "qualification": "reference_only"
+    },
+    {
+      "id": "M66b-dma-3939840-h2d",
+      "source": "M66b",
+      "selector": "dma.3939840-h2d",
+      "classification": "historical_transfer_bracket",
+      "unit": "decimal_GB/s",
+      "direction": "h2d",
+      "bytes_per_copy": 3939840,
+      "copies_per_block": 8,
+      "scope": "pinned single stream isolated, two regions with eight blocks each; event bracket and host submit-to-sync distinct",
+      "event": {
+        "n": 16,
+        "median": 12.510526416569508,
+        "min": 12.486498821023808,
+        "max": 12.528747328788032,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "host": {
+        "n": 16,
+        "median": 12.457091056831189,
+        "min": 12.435985806933738,
+        "max": 12.478771962956497,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "observations": [
+        {
+          "event_ns": [
+            2518848,
+            2519360,
+            2518240,
+            2519360,
+            2521152,
+            2522048,
+            2524224,
+            2515712
+          ],
+          "wall_ns": [
+            2530035,
+            2530117,
+            2528841,
+            2530341,
+            2530747,
+            2532272,
+            2534477,
+            2525787
+          ]
+        },
+        {
+          "event_ns": [
+            2518656,
+            2521088,
+            2518560,
+            2518400,
+            2519392,
+            2523520,
+            2520768,
+            2520576
+          ],
+          "wall_ns": [
+            2528638,
+            2532081,
+            2530046,
+            2529572,
+            2529552,
+            2533963,
+            2530413,
+            2530249
+          ]
+        }
+      ],
+      "qualification": "reference_only"
+    },
+    {
+      "id": "M66b-dma-65536-d2h",
+      "source": "M66b",
+      "selector": "dma.65536-d2h",
+      "classification": "historical_transfer_bracket",
+      "unit": "decimal_GB/s",
+      "direction": "d2h",
+      "bytes_per_copy": 65536,
+      "copies_per_block": 8,
+      "scope": "pinned single stream isolated, two regions with eight blocks each; event bracket and host submit-to-sync distinct",
+      "event": {
+        "n": 16,
+        "median": 9.36265563472059,
+        "min": 9.137757947573899,
+        "max": 9.603751465416178,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "host": {
+        "n": 16,
+        "median": 8.319976626548387,
+        "min": 8.123332455338467,
+        "max": 8.488294530971732,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "observations": [
+        {
+          "event_ns": [
+            54848,
+            55520,
+            54816,
+            54944,
+            55616,
+            54976,
+            54592,
+            55648
+          ],
+          "wall_ns": [
+            61985,
+            62529,
+            61900,
+            61945,
+            62649,
+            61961,
+            61766,
+            62668
+          ]
+        },
+        {
+          "event_ns": [
+            56576,
+            57376,
+            56576,
+            56480,
+            56352,
+            56576,
+            56672,
+            56960
+          ],
+          "wall_ns": [
+            64127,
+            64396,
+            63992,
+            63477,
+            63367,
+            63504,
+            63992,
+            64541
+          ]
+        }
+      ],
+      "qualification": "reference_only"
+    },
+    {
+      "id": "M66b-dma-65536-h2d",
+      "source": "M66b",
+      "selector": "dma.65536-h2d",
+      "classification": "historical_transfer_bracket",
+      "unit": "decimal_GB/s",
+      "direction": "h2d",
+      "bytes_per_copy": 65536,
+      "copies_per_block": 8,
+      "scope": "pinned single stream isolated, two regions with eight blocks each; event bracket and host submit-to-sync distinct",
+      "event": {
+        "n": 16,
+        "median": 8.171579203193218,
+        "min": 7.858033573141487,
+        "max": 8.402051282051282,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "host": {
+        "n": 16,
+        "median": 7.275873101089503,
+        "min": 7.034684485233936,
+        "max": 7.465512331263883,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "observations": [
+        {
+          "event_ns": [
+            66720,
+            62720,
+            63456,
+            63168,
+            62944,
+            62400,
+            64096,
+            63808
+          ],
+          "wall_ns": [
+            74529,
+            70371,
+            71057,
+            70821,
+            70514,
+            70228,
+            71988,
+            71422
+          ]
+        },
+        {
+          "event_ns": [
+            65760,
+            64352,
+            63264,
+            64608,
+            64288,
+            64224,
+            65120,
+            65408
+          ],
+          "wall_ns": [
+            73995,
+            72376,
+            72133,
+            73033,
+            72129,
+            71948,
+            73037,
+            73317
+          ]
+        }
+      ],
+      "qualification": "reference_only"
+    },
+    {
+      "id": "M66b-dma-984960-d2h",
+      "source": "M66b",
+      "selector": "dma.984960-d2h",
+      "classification": "historical_transfer_bracket",
+      "unit": "decimal_GB/s",
+      "direction": "d2h",
+      "bytes_per_copy": 984960,
+      "copies_per_block": 8,
+      "scope": "pinned single stream isolated, two regions with eight blocks each; event bracket and host submit-to-sync distinct",
+      "event": {
+        "n": 16,
+        "median": 12.765163331350456,
+        "min": 12.73545384018619,
+        "max": 12.829009065332917,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "host": {
+        "n": 16,
+        "median": 12.590728253929376,
+        "min": 12.56552918494563,
+        "max": 12.612533013205281,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "observations": [
+        {
+          "event_ns": [
+            617504,
+            618368,
+            617920,
+            617248,
+            617664,
+            617312,
+            617248,
+            618080
+          ],
+          "wall_ns": [
+            625653,
+            626584,
+            626108,
+            625394,
+            625649,
+            626189,
+            625228,
+            626306
+          ]
+        },
+        {
+          "event_ns": [
+            618720,
+            614208,
+            615904,
+            618432,
+            616768,
+            616864,
+            616160,
+            616032
+          ],
+          "wall_ns": [
+            627087,
+            626011,
+            625444,
+            626709,
+            625631,
+            626032,
+            624855,
+            624750
+          ]
+        }
+      ],
+      "qualification": "reference_only"
+    },
+    {
+      "id": "M66b-dma-984960-h2d",
+      "source": "M66b",
+      "selector": "dma.984960-h2d",
+      "classification": "historical_transfer_bracket",
+      "unit": "decimal_GB/s",
+      "direction": "h2d",
+      "bytes_per_copy": 984960,
+      "copies_per_block": 8,
+      "scope": "pinned single stream isolated, two regions with eight blocks each; event bracket and host submit-to-sync distinct",
+      "event": {
+        "n": 16,
+        "median": 12.078286605683541,
+        "min": 12.051093818822492,
+        "max": 12.130049261083744,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "host": {
+        "n": 16,
+        "median": 11.911188860466492,
+        "min": 11.880227964900643,
+        "max": 11.957733462223105,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "observations": [
+        {
+          "event_ns": [
+            649600,
+            650944,
+            651200,
+            652160,
+            652704,
+            652608,
+            653024,
+            653856
+          ],
+          "wall_ns": [
+            658961,
+            660362,
+            659992,
+            661422,
+            662341,
+            661946,
+            662222,
+            663260
+          ]
+        },
+        {
+          "event_ns": [
+            650048,
+            650208,
+            651712,
+            651648,
+            653344,
+            652704,
+            653344,
+            653056
+          ],
+          "wall_ns": [
+            659815,
+            659681,
+            661254,
+            661193,
+            662419,
+            661650,
+            662395,
+            662856
+          ]
+        }
+      ],
+      "qualification": "reference_only"
+    },
+    {
+      "id": "M68b-C",
+      "source": "M68b",
+      "selector": "matrix.C",
+      "classification": "historical_effective_contention",
+      "activity": "C",
+      "shape": 32,
+      "workers": 4,
+      "gpu_slots": 2,
+      "gpu_batch_limit": 24,
+      "cpu_batch": 8,
+      "scope": "independent repeated groups, same context, extra frame-sized DMA, route first-submit to last-finalize spans include control",
+      "rates": {
+        "cpu": 81182.4409839192
+      },
+      "relative": {
+        "cpu": {
+          "n": 2,
+          "median": 1,
+          "min": 1,
+          "max": 1,
+          "dispersion": "observed_range_not_confidence_interval",
+          "observations": [
+            1,
+            1
+          ]
+        }
+      },
+      "service_ms": {
+        "n": 2,
+        "median": 25.462667000000003,
+        "min": 25.445153,
+        "max": 25.480181,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "qualification": "reference_only"
+    },
+    {
+      "id": "M68b-G",
+      "source": "M68b",
+      "selector": "matrix.G",
+      "classification": "historical_effective_contention",
+      "activity": "G",
+      "shape": 32,
+      "workers": 4,
+      "gpu_slots": 2,
+      "gpu_batch_limit": 24,
+      "cpu_batch": 8,
+      "scope": "independent repeated groups, same context, extra frame-sized DMA, route first-submit to last-finalize spans include control",
+      "rates": {
+        "gpu": 254627.62600528868
+      },
+      "relative": {
+        "gpu": {
+          "n": 2,
+          "median": 1,
+          "min": 1,
+          "max": 1,
+          "dispersion": "observed_range_not_confidence_interval",
+          "observations": [
+            1,
+            1
+          ]
+        }
+      },
+      "service_ms": {
+        "n": 2,
+        "median": 8.153404,
+        "min": 8.11826,
+        "max": 8.188548,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "qualification": "reference_only"
+    },
+    {
+      "id": "M68b-H",
+      "source": "M68b",
+      "selector": "matrix.H",
+      "classification": "historical_effective_contention",
+      "activity": "H",
+      "shape": 32,
+      "workers": 4,
+      "gpu_slots": 2,
+      "gpu_batch_limit": 24,
+      "cpu_batch": 8,
+      "scope": "independent repeated groups, same context, extra frame-sized DMA, route first-submit to last-finalize spans include control",
+      "rates": {
+        "up": 12.065376342326045
+      },
+      "relative": {
+        "up": {
+          "n": 2,
+          "median": 1,
+          "min": 1,
+          "max": 1,
+          "dispersion": "observed_range_not_confidence_interval",
+          "observations": [
+            1,
+            1
+          ]
+        }
+      },
+      "service_ms": {
+        "n": 2,
+        "median": 5.5952649999999995,
+        "min": 5.571514,
+        "max": 5.619016,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "qualification": "reference_only"
+    },
+    {
+      "id": "M68b-D",
+      "source": "M68b",
+      "selector": "matrix.D",
+      "classification": "historical_effective_contention",
+      "activity": "D",
+      "shape": 32,
+      "workers": 4,
+      "gpu_slots": 2,
+      "gpu_batch_limit": 24,
+      "cpu_batch": 8,
+      "scope": "independent repeated groups, same context, extra frame-sized DMA, route first-submit to last-finalize spans include control",
+      "rates": {
+        "down": 12.803203232185709
+      },
+      "relative": {
+        "down": {
+          "n": 2,
+          "median": 1,
+          "min": 1,
+          "max": 1,
+          "dispersion": "observed_range_not_confidence_interval",
+          "observations": [
+            1,
+            1
+          ]
+        }
+      },
+      "service_ms": {
+        "n": 2,
+        "median": 5.3789584999999995,
+        "min": 5.369975,
+        "max": 5.387942,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "qualification": "reference_only"
+    },
+    {
+      "id": "M68b-HD",
+      "source": "M68b",
+      "selector": "matrix.HD",
+      "classification": "historical_effective_contention",
+      "activity": "HD",
+      "shape": 32,
+      "workers": 4,
+      "gpu_slots": 2,
+      "gpu_batch_limit": 24,
+      "cpu_batch": 8,
+      "scope": "independent repeated groups, same context, extra frame-sized DMA, route first-submit to last-finalize spans include control",
+      "rates": {
+        "up": 12.150035103631772,
+        "down": 12.762106062024493
+      },
+      "relative": {
+        "up": {
+          "n": 2,
+          "median": 1.0070165743352235,
+          "min": 1.0062176101946623,
+          "max": 1.0078155384757848,
+          "dispersion": "observed_range_not_confidence_interval",
+          "observations": [
+            1.0062176101946623,
+            1.0078155384757848
+          ]
+        },
+        "down": {
+          "n": 2,
+          "median": 0.9967898076220935,
+          "min": 0.9951048860608883,
+          "max": 0.9984747291832986,
+          "dispersion": "observed_range_not_confidence_interval",
+          "observations": [
+            0.9951048860608883,
+            0.9984747291832986
+          ]
+        }
+      },
+      "service_ms": {
+        "n": 2,
+        "median": 10.472999,
+        "min": 10.446053,
+        "max": 10.499945,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "qualification": "reference_only"
+    },
+    {
+      "id": "M68b-CG",
+      "source": "M68b",
+      "selector": "matrix.CG",
+      "classification": "historical_effective_contention",
+      "activity": "CG",
+      "shape": 32,
+      "workers": 4,
+      "gpu_slots": 2,
+      "gpu_batch_limit": 24,
+      "cpu_batch": 8,
+      "scope": "independent repeated groups, same context, extra frame-sized DMA, route first-submit to last-finalize spans include control",
+      "rates": {
+        "cpu": 75442.4345706681,
+        "gpu": 206123.96518259816
+      },
+      "relative": {
+        "cpu": {
+          "n": 2,
+          "median": 0.929296588879951,
+          "min": 0.9275460184607466,
+          "max": 0.9310471592991555,
+          "dispersion": "observed_range_not_confidence_interval",
+          "observations": [
+            0.9310471592991555,
+            0.9275460184607466
+          ]
+        },
+        "gpu": {
+          "n": 2,
+          "median": 0.8094807609757879,
+          "min": 0.8025938928390235,
+          "max": 0.8163676291125523,
+          "dispersion": "observed_range_not_confidence_interval",
+          "observations": [
+            0.8163676291125523,
+            0.8025938928390235
+          ]
+        }
+      },
+      "service_ms": {
+        "n": 2,
+        "median": 27.484763,
+        "min": 27.4679,
+        "max": 27.501626,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "qualification": "reference_only"
+    },
+    {
+      "id": "M68b-CHD",
+      "source": "M68b",
+      "selector": "matrix.CHD",
+      "classification": "historical_effective_contention",
+      "activity": "CHD",
+      "shape": 32,
+      "workers": 4,
+      "gpu_slots": 2,
+      "gpu_batch_limit": 24,
+      "cpu_batch": 8,
+      "scope": "independent repeated groups, same context, extra frame-sized DMA, route first-submit to last-finalize spans include control",
+      "rates": {
+        "cpu": 72759.69046733435,
+        "up": 12.098499971672847,
+        "down": 12.761994988674939
+      },
+      "relative": {
+        "cpu": {
+          "n": 2,
+          "median": 0.8963089595834257,
+          "min": 0.8313375424147212,
+          "max": 0.9612803767521301,
+          "dispersion": "observed_range_not_confidence_interval",
+          "observations": [
+            0.9612803767521301,
+            0.8313375424147212
+          ]
+        },
+        "up": {
+          "n": 2,
+          "median": 1.002745331709407,
+          "min": 1.0026279917967358,
+          "max": 1.0028626716220783,
+          "dispersion": "observed_range_not_confidence_interval",
+          "observations": [
+            1.0026279917967358,
+            1.0028626716220783
+          ]
+        },
+        "down": {
+          "n": 2,
+          "median": 0.9967816212900403,
+          "min": 0.9955154048754602,
+          "max": 0.9980478377046205,
+          "dispersion": "observed_range_not_confidence_interval",
+          "observations": [
+            0.9980478377046205,
+            0.9955154048754602
+          ]
+        }
+      },
+      "service_ms": {
+        "n": 2,
+        "median": 28.5552295,
+        "min": 26.533496,
+        "max": 30.576963,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "qualification": "reference_only"
+    },
+    {
+      "id": "M68b-GHD",
+      "source": "M68b",
+      "selector": "matrix.GHD",
+      "classification": "historical_effective_contention",
+      "activity": "GHD",
+      "shape": 32,
+      "workers": 4,
+      "gpu_slots": 2,
+      "gpu_batch_limit": 24,
+      "cpu_batch": 8,
+      "scope": "independent repeated groups, same context, extra frame-sized DMA, route first-submit to last-finalize spans include control",
+      "rates": {
+        "gpu": 132222.1295468156,
+        "up": 12.083786572129657,
+        "down": 12.774918953028738
+      },
+      "relative": {
+        "gpu": {
+          "n": 2,
+          "median": 0.5192922474359601,
+          "min": 0.5157408746839697,
+          "max": 0.5228436201879506,
+          "dispersion": "observed_range_not_confidence_interval",
+          "observations": [
+            0.5157408746839697,
+            0.5228436201879506
+          ]
+        },
+        "up": {
+          "n": 2,
+          "median": 1.0015257381550544,
+          "min": 1.00039822331138,
+          "max": 1.0026532529987289,
+          "dispersion": "observed_range_not_confidence_interval",
+          "observations": [
+            1.00039822331138,
+            1.0026532529987289
+          ]
+        },
+        "down": {
+          "n": 2,
+          "median": 0.9977906226832528,
+          "min": 0.9964580338526491,
+          "max": 0.9991232115138565,
+          "dispersion": "observed_range_not_confidence_interval",
+          "observations": [
+            0.9964580338526491,
+            0.9991232115138565
+          ]
+        }
+      },
+      "service_ms": {
+        "n": 2,
+        "median": 15.62358,
+        "min": 15.584806,
+        "max": 15.662354,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "qualification": "reference_only"
+    },
+    {
+      "id": "M68b-CGHD",
+      "source": "M68b",
+      "selector": "matrix.CGHD",
+      "classification": "historical_effective_contention",
+      "activity": "CGHD",
+      "shape": 32,
+      "workers": 4,
+      "gpu_slots": 2,
+      "gpu_batch_limit": 24,
+      "cpu_batch": 8,
+      "scope": "independent repeated groups, same context, extra frame-sized DMA, route first-submit to last-finalize spans include control",
+      "rates": {
+        "cpu": 73306.65268970383,
+        "gpu": 124970.91880973591,
+        "up": 12.062751256818647,
+        "down": 12.771373242217821
+      },
+      "relative": {
+        "cpu": {
+          "n": 2,
+          "median": 0.9029893077299477,
+          "min": 0.9000007320297847,
+          "max": 0.9059778834301107,
+          "dispersion": "observed_range_not_confidence_interval",
+          "observations": [
+            0.9059778834301107,
+            0.9000007320297847
+          ]
+        },
+        "gpu": {
+          "n": 2,
+          "median": 0.49083550037448465,
+          "min": 0.48257254078952333,
+          "max": 0.49909845995944596,
+          "dispersion": "observed_range_not_confidence_interval",
+          "observations": [
+            0.48257254078952333,
+            0.49909845995944596
+          ]
+        },
+        "up": {
+          "n": 2,
+          "median": 0.9997826453776066,
+          "min": 0.9979643485915494,
+          "max": 1.001600942163664,
+          "dispersion": "observed_range_not_confidence_interval",
+          "observations": [
+            1.001600942163664,
+            0.9979643485915494
+          ]
+        },
+        "down": {
+          "n": 2,
+          "median": 0.9975138511989804,
+          "min": 0.9971941420425091,
+          "max": 0.9978335603554517,
+          "dispersion": "observed_range_not_confidence_interval",
+          "observations": [
+            0.9971941420425091,
+            0.9978335603554517
+          ]
+        }
+      },
+      "service_ms": {
+        "n": 2,
+        "median": 28.291999500000003,
+        "min": 28.237552,
+        "max": 28.346447,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "qualification": "reference_only"
+    },
+    {
+      "id": "M68b-joint-2-cpu",
+      "source": "M68b",
+      "selector": "joint.2-cpu",
+      "classification": "historical_search_observation",
+      "workers": 2,
+      "order": "cpu",
+      "service_ms": {
+        "n": 2,
+        "median": 50.246172,
+        "min": 49.792292,
+        "max": 50.700052,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "speedup_to_4_interleave": {
+        "n": 2,
+        "median": 0.5631039190352368,
+        "min": 0.5591009453008056,
+        "max": 0.5671068927696681,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "qualification": "reference_only_not_heldout"
+    },
+    {
+      "id": "M68b-joint-2-device",
+      "source": "M68b",
+      "selector": "joint.2-device",
+      "classification": "historical_search_observation",
+      "workers": 2,
+      "order": "device",
+      "service_ms": {
+        "n": 2,
+        "median": 50.6775825,
+        "min": 49.331935,
+        "max": 52.02323,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "speedup_to_4_interleave": {
+        "n": 2,
+        "median": 0.558696897607162,
+        "min": 0.5427873663361541,
+        "max": 0.5746064288781699,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "qualification": "reference_only_not_heldout"
+    },
+    {
+      "id": "M68b-joint-2-interleave",
+      "source": "M68b",
+      "selector": "joint.2-interleave",
+      "classification": "historical_search_observation",
+      "workers": 2,
+      "order": "interleave",
+      "service_ms": {
+        "n": 2,
+        "median": 52.7994515,
+        "min": 51.164505,
+        "max": 54.434398,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "speedup_to_4_interleave": {
+        "n": 2,
+        "median": 0.536321207294534,
+        "min": 0.5207451178205369,
+        "max": 0.5518972967685313,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "qualification": "reference_only_not_heldout"
+    },
+    {
+      "id": "M68b-joint-4-cpu",
+      "source": "M68b",
+      "selector": "joint.4-cpu",
+      "classification": "historical_search_observation",
+      "workers": 4,
+      "order": "cpu",
+      "service_ms": {
+        "n": 2,
+        "median": 28.044694999999997,
+        "min": 27.910268,
+        "max": 28.179122,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "speedup_to_4_interleave": {
+        "n": 2,
+        "median": 1.008850712676725,
+        "min": 1.0020735209564018,
+        "max": 1.0156279043970484,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "qualification": "reference_only_not_heldout"
+    },
+    {
+      "id": "M68b-joint-4-device",
+      "source": "M68b",
+      "selector": "joint.4-device",
+      "classification": "historical_search_observation",
+      "workers": 4,
+      "order": "device",
+      "service_ms": {
+        "n": 2,
+        "median": 26.9881985,
+        "min": 26.935582,
+        "max": 27.040815,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "speedup_to_4_interleave": {
+        "n": 2,
+        "median": 1.0483179597829375,
+        "min": 1.0442566912276867,
+        "max": 1.0523792283381885,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "qualification": "reference_only_not_heldout"
+    },
+    {
+      "id": "M68b-joint-4-interleave",
+      "source": "M68b",
+      "selector": "joint.4-interleave",
+      "classification": "historical_search_observation",
+      "workers": 4,
+      "order": "interleave",
+      "service_ms": {
+        "n": 2,
+        "median": 28.291999500000003,
+        "min": 28.237552,
+        "max": 28.346447,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "speedup_to_4_interleave": {
+        "n": 2,
+        "median": 1,
+        "min": 1,
+        "max": 1,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "qualification": "reference_only_not_heldout"
+    },
+    {
+      "id": "M68b-joint-6-cpu",
+      "source": "M68b",
+      "selector": "joint.6-cpu",
+      "classification": "historical_search_observation",
+      "workers": 6,
+      "order": "cpu",
+      "service_ms": {
+        "n": 2,
+        "median": 20.410745,
+        "min": 20.005209,
+        "max": 20.816281,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "speedup_to_4_interleave": {
+        "n": 2,
+        "median": 1.3866270160408263,
+        "min": 1.3617440598539192,
+        "max": 1.4115099722277333,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "qualification": "reference_only_not_heldout"
+    },
+    {
+      "id": "M68b-joint-6-device",
+      "source": "M68b",
+      "selector": "joint.6-device",
+      "classification": "historical_search_observation",
+      "workers": 6,
+      "order": "device",
+      "service_ms": {
+        "n": 2,
+        "median": 20.819647500000002,
+        "min": 20.50935,
+        "max": 21.129945,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "speedup_to_4_interleave": {
+        "n": 2,
+        "median": 1.3592495792906742,
+        "min": 1.3363760293744258,
+        "max": 1.3821231292069227,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "qualification": "reference_only_not_heldout"
+    },
+    {
+      "id": "M68b-joint-6-interleave",
+      "source": "M68b",
+      "selector": "joint.6-interleave",
+      "classification": "historical_search_observation",
+      "workers": 6,
+      "order": "interleave",
+      "service_ms": {
+        "n": 2,
+        "median": 20.957762000000002,
+        "min": 20.852142,
+        "max": 21.063382,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "speedup_to_4_interleave": {
+        "n": 2,
+        "median": 1.3500006578606507,
+        "min": 1.3405991497471774,
+        "max": 1.359402165974124,
+        "dispersion": "observed_range_not_confidence_interval"
+      },
+      "qualification": "reference_only_not_heldout"
+    }
+  ],
+  "diagnostic_and_negative": [
+    {
+      "source": "M66a",
+      "observation": "bounded HPM trace median overhead +1.425%; owner/worker intervals not engine busy",
+      "classification": "observer_effect"
+    },
+    {
+      "source": "M67",
+      "observation": "HOST/OFF +3.441%, ENGINE/OFF +29.764%; device event brackets include queue gaps; heavy diagnostics excluded from primary timing",
+      "classification": "observer_effect"
+    },
+    {
+      "source": "M68a",
+      "observation": "bounded wake reduces checks/wakes, mixed paired throughput; coalescing not universally beneficial",
+      "classification": "mixed_result",
+      "extra_source": "research/hw_r5/tasks/S05/physical-m68a/bounded-analysis.json"
+    },
+    {
+      "source": "M68b",
+      "observation": "V2 DMA timing rejected due duplicate poll accumulation",
+      "classification": "INVALID_EXCLUDED",
+      "extra_source": "research/hw_r5/tasks/S05/physical-m68b/analysis-v2-invalid-dma-timing.json"
+    },
+    {
+      "source": "M68b",
+      "observation": "6 worker CPU-first isolated joint sampled 1.386627x; actual rolling 6/4 net1.002797x and total0.995922x; retain four default",
+      "classification": "NEGATIVE_TRANSFER",
+      "extra_source": "research/hw_r5/tasks/S05/physical-m68b/rolling-analysis.json"
+    },
+    {
+      "source": "M69a",
+      "observation": "V2 alternate descriptor confound; V3 matched fixed primary chain +6.8451% median net, negative roomy pair and lost early reader opportunities; not default",
+      "classification": "SCOPED_CANDIDATE",
+      "extra_source": "research/hw_r5/tasks/S05/physical-m69a/analysis-v2-alternative-confound.json"
+    }
+  ],
+  "gaps": [
+    "Bind exact current hardware/toolchain/driver/provider/implementation and scope IDs to F02 CostEvidenceKey; no inferred numeric IDs.",
+    "Separate calibration from independent fresh holdout; two regions of one video are historical calibration, not independent heldout.",
+    "Reproduce selected matched baseline and calibrate only materially missing neutral workload/control/competition scopes under V100 lease.",
+    "Provide explicit unknown/qualified conservative estimates on unsupported scopes; resolve uncertainty/currentness without extrapolating to unrelated shape or engine occupancy."
+  ]
+}
