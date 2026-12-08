@@ -1,0 +1,25 @@
+trace task=1 impl=1 plan=1 cost=1 lanes=1 elapsed_ns=3627164
+trace task=2 impl=1 plan=2 cost=1 lanes=1 elapsed_ns=3587403
+trace task=3 impl=1 plan=3 cost=1 lanes=1 elapsed_ns=3583849
+trace task=4 impl=1 plan=4 cost=1 lanes=1 elapsed_ns=3652345
+trace task=5 impl=1 plan=5 cost=1 lanes=1 elapsed_ns=3592725
+trace task=6 impl=1 plan=6 cost=1 lanes=1 elapsed_ns=3644410
+trace task=7 impl=2 plan=7 cost=2 lanes=1 elapsed_ns=47604
+trace task=8 impl=2 plan=8 cost=2 lanes=1 elapsed_ns=46908
+trace task=9 impl=2 plan=9 cost=2 lanes=1 elapsed_ns=46925
+trace task=10 impl=2 plan=10 cost=2 lanes=1 elapsed_ns=47293
+trace task=11 impl=2 plan=11 cost=2 lanes=1 elapsed_ns=47148
+trace task=12 impl=2 plan=12 cost=2 lanes=1 elapsed_ns=46744
+trace task=13 impl=2 plan=13 cost=3 lanes=1 elapsed_ns=47944
+trace task=14 impl=2 plan=14 cost=3 lanes=1 elapsed_ns=49125
+trace task=15 impl=2 plan=15 cost=3 lanes=1 elapsed_ns=67509
+trace task=16 impl=2 plan=16 cost=3 lanes=1 elapsed_ns=51426
+trace task=17 impl=2 plan=17 cost=3 lanes=1 elapsed_ns=47069
+trace task=18 impl=2 plan=18 cost=3 lanes=1 elapsed_ns=48756
+trace task=19 impl=2 plan=19 cost=4 lanes=1 elapsed_ns=46337
+trace task=20 impl=2 plan=20 cost=4 lanes=1 elapsed_ns=46566
+trace task=21 impl=2 plan=21 cost=4 lanes=1 elapsed_ns=60342
+trace task=22 impl=2 plan=22 cost=4 lanes=1 elapsed_ns=46686
+trace task=23 impl=2 plan=23 cost=4 lanes=1 elapsed_ns=46635
+trace task=24 impl=2 plan=24 cost=4 lanes=1 elapsed_ns=46415
+{"workers":1,"physical_cores":1,"computed":24,"proofs":24,"retired":24,"reader_releases":20,"slow":6,"fast":18,"updates":4,"cost_version":5,"replans":24,"planning_ns":712844,"baseline_wall_ns":99214488,"adaptive_wall_ns":24959250,"cap_changes":0,"live_preserved":0,"peak_active":1,"rss_bytes":5373952,"fault_contained":true,"noise_contract":true,"exact":true,"terminal_zero":true,"swap_quiet":true}
