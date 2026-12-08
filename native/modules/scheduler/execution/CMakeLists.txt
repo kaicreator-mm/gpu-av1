@@ -111,3 +111,7 @@ add_executable(hetero_streaming_frontier_contract ../../../tests/scheduler/heter
 target_link_libraries(hetero_streaming_frontier_contract PRIVATE hetero_mixed_frontier)
 target_compile_options(hetero_streaming_frontier_contract PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME hetero_streaming_frontier_contract COMMAND hetero_streaming_frontier_contract)
+add_executable(hetero_future_caps_contract ../../../tests/scheduler/heterogeneous/future_caps_contract.cpp)
+target_link_libraries(hetero_future_caps_contract PRIVATE hetero_mixed_frontier)
+target_compile_options(hetero_future_caps_contract PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME hetero_future_caps_contract COMMAND hetero_future_caps_contract)

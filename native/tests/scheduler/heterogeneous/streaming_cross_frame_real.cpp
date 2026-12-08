@@ -39,7 +39,7 @@ int main(int argc,char**argv){try{
     auto policy_start=Clock::now();std::string mode=argv[6],pressure=argv[8];need(pressure=="tight"||pressure=="roomy","pressure");
     std::vector<std::pair<unsigned,unsigned>> admitted{{1,24},{2,16}};
     if(pressure=="roomy")admitted.push_back({2,24});
-    bool serial=mode=="serial"||mode=="stream-serial";bool streaming=mode=="stream"||mode=="stream-serial";unsigned slots=0;size_t batch_limit=0;
+    bool serial=mode=="serial"||mode=="stream-serial";bool streaming=mode=="stream"||mode=="stream-serial"||mode=="pressure";unsigned slots=0;size_t batch_limit=0;
     if(mode=="auto"||serial||streaming){
         std::ifstream f(argv[9]);need(bool(f),"calibration file");
         std::string profile;LayoutChoice x{};std::vector<LayoutChoice> measured;
@@ -232,6 +232,16 @@ int main(int argc,char**argv){try{
     return fragment;};
     auto thread_ns=[](){timespec t{};need(!clock_gettime(CLOCK_THREAD_CPUTIME_ID,&t),"thread clock");return uint64_t(t.tv_sec)*1000000000+t.tv_nsec;};
     MixedQueueOptions opt{true,{},true,25000,signal,10000};
+    // Controlled logical pressure: preserve physical pool and tickets.
+    // Change only future CPU admissions during the middle half.
+    if(mode=="pressure"){
+        auto total=pairs*(cpu_tasks+gpu_tasks)+pairs-1;
+        opt.future_caps=[caps,total](uint64_t completed,const Credits&)->std::optional<Credits>{
+            auto cap=caps;
+            if(completed>=total/4&&completed<3*total/4)cap[Resource::cpu_lanes]=1;
+            return cap;
+        };
+    }
     size_t next=0;MixedGeneration static_graph;
     if(!streaming)static_graph=make_generation(0,pairs);
     auto owner_start=thread_ns();auto start=Clock::now();
@@ -254,6 +264,6 @@ int main(int argc,char**argv){try{
     }
     need(cpu.stats().completed==cpu_count&&!cpu.stats().failed,"CPU accounting");need(swap_quiet(before,discover_host(2)),"swap");
     struct rusage u{};need(!getrusage(RUSAGE_SELF,&u)&&uint64_t(u.ru_maxrss)*1024<=profile.admitted[Resource::host_bytes],"host RSS");
-    std::cout<<"{\"mode\":\""<<mode<<"\",\"pairs\":"<<pairs<<",\"injected_generations\":"<<s.injected_generations<<",\"retired_generations\":"<<s.retired_generations<<",\"live_injections\":"<<s.live_injections<<",\"descriptor_peak\":"<<s.descriptor_peak<<",\"history_peak\":"<<s.history_peak<<",\"policy_ns\":"<<policy_ns<<",\"service_ns\":"<<service<<",\"validation_ns\":"<<validation_ns<<",\"prepare_ns\":"<<prepare_ns<<",\"early_rotations\":"<<early_rotations<<",\"early_window_dma\":"<<early_window_dma<<",\"early_window_compute\":"<<early_window_compute<<",\"stale_denials\":"<<stale_denials<<",\"reader_denials\":"<<reader_denials<<",\"cpu_batches\":"<<cpu_count<<",\"gpu_groups\":"<<gpu_groups<<",\"gpu_candidates\":"<<final.candidates<<",\"slots\":"<<slots<<",\"batch_limit\":"<<batch_limit<<",\"gpu_batches\":"<<gpu_count<<",\"dma_count\":"<<dma_count<<",\"proofs\":"<<s.proofs<<",\"peak\":"<<s.peak_active<<",\"notified_waits\":"<<s.notified_waits<<",\"timeout_waits\":"<<s.timeout_waits<<",\"cpu_signals\":"<<(signal?signal->count(CompletionKind::cpu):0)<<",\"score_signals\":"<<(signal?signal->count(CompletionKind::score):0)<<",\"gather_signals\":"<<(signal?signal->count(CompletionKind::gather):0)<<",\"dma_signals\":"<<(signal?signal->count(CompletionKind::dma):0)<<",\"spin_budget_denials\":"<<s.spin_budget_denials<<",\"idle_samples\":"<<s.idle_samples<<",\"idle_ema_ns\":"<<s.idle_ema_ns<<",\"adaptive_window_ns\":"<<s.adaptive_window_ns<<",\"owner_cpu_ns\":"<<owner_ns<<",\"sleep_calls\":"<<s.sleep_calls<<",\"spin_ns\":"<<s.spin_ns<<",\"parked_rounds\":"<<s.parked_rounds<<",\"checks\":"<<s.checks<<",\"dependency_edges\":"<<s.dependency_edges<<",\"ready_peak\":"<<s.ready_peak<<",\"credit_denials\":"<<s.credit_denials<<",\"availability_denials\":"<<s.availability_denials<<",\"polls\":"<<s.polls<<",\"denials\":"<<s.denials<<",\"wait_ns\":"<<s.wait_ns<<",\"frame_h2d\":"<<final.frame_h2d<<",\"h2d\":"<<final.h2d<<",\"d2h\":"<<final.d2h<<",\"device_bytes\":"<<final.device_bytes<<",\"pinned_bytes\":"<<final.pinned_bytes<<",\"rss_bytes\":"<<uint64_t(u.ru_maxrss)*1024<<",\"exact\":true,\"terminal_zero\":true,\"context_destroyed\":true}\n";
+    std::cout<<"{\"mode\":\""<<mode<<"\",\"pairs\":"<<pairs<<",\"policy_updates\":"<<s.policy_updates<<",\"policy_denials\":"<<s.policy_denials<<",\"updates_with_live\":"<<s.updates_with_live<<",\"policy_overcommitted\":"<<s.policy_overcommitted<<",\"injected_generations\":"<<s.injected_generations<<",\"retired_generations\":"<<s.retired_generations<<",\"live_injections\":"<<s.live_injections<<",\"descriptor_peak\":"<<s.descriptor_peak<<",\"history_peak\":"<<s.history_peak<<",\"policy_ns\":"<<policy_ns<<",\"service_ns\":"<<service<<",\"validation_ns\":"<<validation_ns<<",\"prepare_ns\":"<<prepare_ns<<",\"early_rotations\":"<<early_rotations<<",\"early_window_dma\":"<<early_window_dma<<",\"early_window_compute\":"<<early_window_compute<<",\"stale_denials\":"<<stale_denials<<",\"reader_denials\":"<<reader_denials<<",\"cpu_batches\":"<<cpu_count<<",\"gpu_groups\":"<<gpu_groups<<",\"gpu_candidates\":"<<final.candidates<<",\"slots\":"<<slots<<",\"batch_limit\":"<<batch_limit<<",\"gpu_batches\":"<<gpu_count<<",\"dma_count\":"<<dma_count<<",\"proofs\":"<<s.proofs<<",\"peak\":"<<s.peak_active<<",\"notified_waits\":"<<s.notified_waits<<",\"timeout_waits\":"<<s.timeout_waits<<",\"cpu_signals\":"<<(signal?signal->count(CompletionKind::cpu):0)<<",\"score_signals\":"<<(signal?signal->count(CompletionKind::score):0)<<",\"gather_signals\":"<<(signal?signal->count(CompletionKind::gather):0)<<",\"dma_signals\":"<<(signal?signal->count(CompletionKind::dma):0)<<",\"spin_budget_denials\":"<<s.spin_budget_denials<<",\"idle_samples\":"<<s.idle_samples<<",\"idle_ema_ns\":"<<s.idle_ema_ns<<",\"adaptive_window_ns\":"<<s.adaptive_window_ns<<",\"owner_cpu_ns\":"<<owner_ns<<",\"sleep_calls\":"<<s.sleep_calls<<",\"spin_ns\":"<<s.spin_ns<<",\"parked_rounds\":"<<s.parked_rounds<<",\"checks\":"<<s.checks<<",\"dependency_edges\":"<<s.dependency_edges<<",\"ready_peak\":"<<s.ready_peak<<",\"credit_denials\":"<<s.credit_denials<<",\"availability_denials\":"<<s.availability_denials<<",\"polls\":"<<s.polls<<",\"denials\":"<<s.denials<<",\"wait_ns\":"<<s.wait_ns<<",\"frame_h2d\":"<<final.frame_h2d<<",\"h2d\":"<<final.h2d<<",\"d2h\":"<<final.d2h<<",\"device_bytes\":"<<final.device_bytes<<",\"pinned_bytes\":"<<final.pinned_bytes<<",\"rss_bytes\":"<<uint64_t(u.ru_maxrss)*1024<<",\"exact\":true,\"terminal_zero\":true,\"context_destroyed\":true}\n";
     return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}
