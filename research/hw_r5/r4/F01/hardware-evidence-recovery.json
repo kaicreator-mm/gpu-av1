@@ -1,0 +1,62 @@
+[
+  {
+    "name": "M66a",
+    "source_ancestor": true,
+    "analysis_path": "/home/cc/build/hw-r5-m66a-hpm.L1sOSS/analysis.json",
+    "analysis_available": true,
+    "sha256": "3861ff67fd980bb1773fbbf3a660cc337e056b255271ab75d04deee8655b351c",
+    "expected": "3861ff67fd980bb1773fbbf3a660cc337e056b255271ab75d04deee8655b351c",
+    "match": true,
+    "scope": "historical measurement; no present performance PASS"
+  },
+  {
+    "name": "M66b",
+    "source_ancestor": true,
+    "analysis_path": "/home/cc/build/hw-r5-m66b-envelope.b6DYtf/analysis.json",
+    "analysis_available": true,
+    "sha256": "453aee9f809e4f85b8513473b7a6d5566a8f93dc276924d51a33a92558314c97",
+    "expected": "453aee9f809e4f85b8513473b7a6d5566a8f93dc276924d51a33a92558314c97",
+    "match": true,
+    "scope": "historical measurement; no present performance PASS"
+  },
+  {
+    "name": "M67",
+    "source_ancestor": true,
+    "analysis_path": "/home/cc/build/hw-r5-m67-engine-trace.t8Bp1C/analysis.json",
+    "analysis_available": true,
+    "sha256": "0bb9890c67a9b8d0a637ab14d39e51b3bdba6fd0df91db9eb46de5bdb1d44c1f",
+    "expected": "0bb9890c67a9b8d0a637ab14d39e51b3bdba6fd0df91db9eb46de5bdb1d44c1f",
+    "match": true,
+    "scope": "historical measurement; no present performance PASS"
+  },
+  {
+    "name": "M68a",
+    "source_ancestor": true,
+    "analysis_path": "/home/cc/build/hw-r5-m68-ready-supply.v05S0Z/analysis.json",
+    "analysis_available": true,
+    "sha256": "438356a22a213d920dc9e1f067ff667c9827b8e3c51d76f7aec31807af815b33",
+    "expected": "438356a22a213d920dc9e1f067ff667c9827b8e3c51d76f7aec31807af815b33",
+    "match": true,
+    "scope": "historical measurement; no present performance PASS"
+  },
+  {
+    "name": "M68b",
+    "source_ancestor": true,
+    "analysis_path": "/home/cc/build/hw-r5-m68b-contention.4DUtbC/analysis.json",
+    "analysis_available": true,
+    "sha256": "f583d0e92e33725989ce3f3b9fd1736356c8a35cfed8ee45936c69af162bbcf8",
+    "expected": "f583d0e92e33725989ce3f3b9fd1736356c8a35cfed8ee45936c69af162bbcf8",
+    "match": true,
+    "scope": "historical measurement; no present performance PASS"
+  },
+  {
+    "name": "M69a",
+    "source_ancestor": true,
+    "analysis_path": "/home/cc/build/hw-r5-m69-device-chain.JWYsFK/analysis.json",
+    "analysis_available": true,
+    "sha256": "ce2304c576c758586ff7dbbb1d78761e154e15422221607ef3a7958098eba085",
+    "expected": "ce2304c576c758586ff7dbbb1d78761e154e15422221607ef3a7958098eba085",
+    "match": true,
+    "scope": "historical measurement; no present performance PASS"
+  }
+]
