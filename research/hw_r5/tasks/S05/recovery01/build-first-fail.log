@@ -1,0 +1,17 @@
+[ 11%] Building CXX object modules/contracts/CMakeFiles/hetero_contracts.dir/src/contracts.cpp.o
+[ 22%] Building CXX object modules/contracts/CMakeFiles/hetero_contracts.dir/src/host_profile.cpp.o
+[ 33%] Linking CXX static library libhetero_contracts.a
+[ 33%] Built target hetero_contracts
+[ 44%] Building CXX object modules/scheduler/CMakeFiles/hetero_scheduler.dir/src/planner.cpp.o
+[ 55%] Linking CXX static library libhetero_scheduler.a
+[ 55%] Built target hetero_scheduler
+[ 66%] Building CXX object modules/scheduler/execution/CMakeFiles/hetero_mixed_frontier.dir/src/mixed_frontier.cpp.o
+/tmp/gav1-s05-recovery.kJuGPJ/repo/native/modules/scheduler/execution/src/mixed_frontier.cpp: In function ‘hetero::MixedStats hetero::{anonymous}::execute_bound(hetero::Credits, std::span<const hetero::MixedWork>, bool, const hetero::ExecutionPlan*, const std::map<long unsigned int, hetero::PlanDevice>&, const hetero::PlannedFrontierOptions&, hetero::PlannedFrontierStats*)’:
+/tmp/gav1-s05-recovery.kJuGPJ/repo/native/modules/scheduler/execution/src/mixed_frontier.cpp:71:18: error: ‘*(std::_Optional_payload_base<long unsigned int>::_Storage<long unsigned int, true>*)((char*)&epoch + offsetof(std::optional<long unsigned int>,std::optional<long unsigned int>::<unnamed>.std::_Optional_base<long unsigned int, true, true>::<unnamed>)).std::_Optional_payload_base<long unsigned int>::_Storage<long unsigned int, true>::_M_value’ may be used uninitialized [-Werror=maybe-uninitialized]
+   71 |             auto epoch=options.cpu_epoch?std::optional<uint64_t>(options.cpu_epoch()):std::nullopt;
+      |                  ^~~~~
+cc1plus: all warnings being treated as errors
+gmake[3]: *** [modules/scheduler/execution/CMakeFiles/hetero_mixed_frontier.dir/build.make:76: modules/scheduler/execution/CMakeFiles/hetero_mixed_frontier.dir/src/mixed_frontier.cpp.o] Error 1
+gmake[2]: *** [CMakeFiles/Makefile2:1635: modules/scheduler/execution/CMakeFiles/hetero_mixed_frontier.dir/all] Error 2
+gmake[1]: *** [CMakeFiles/Makefile2:1792: modules/scheduler/execution/CMakeFiles/hetero_planned_frontier_contract.dir/rule] Error 2
+gmake: *** [Makefile:823: hetero_planned_frontier_contract] Error 2

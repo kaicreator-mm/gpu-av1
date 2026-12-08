@@ -1,0 +1,59 @@
+{
+  "status": "LOCAL_RECOVERY_UNIFIED_DEVICE_PLAN_HOST_PASS_PHYSICAL_AND_DELIVERY_PENDING",
+  "issue": 56,
+  "r3_authority": "d0bad0343230d4edc8ebc20149a79788ebc79dc8",
+  "base": "2a2499833e5037134aba5e043cb49464ecb5fe8b",
+  "integration_base": "c13f5aa0ce8f396a3deb145d679fc33f1d5df117",
+  "source_head": "9f2a60b4a022b70c842bccdc6d37dde51c340b81",
+  "source_tree": "6f9511b1db2c582030572fe27f9dbd2f497e2fd0",
+  "changed_paths": [
+    "native/modules/scheduler/execution/CMakeLists.txt",
+    "native/modules/scheduler/execution/include/hetero/device_plan.hpp",
+    "native/modules/scheduler/execution/include/hetero/mixed_frontier.hpp",
+    "native/modules/scheduler/execution/src/device_plan.cpp",
+    "native/modules/scheduler/execution/src/mixed_frontier.cpp",
+    "native/tests/scheduler/heterogeneous/device_retention_real.cpp",
+    "native/tests/scheduler/heterogeneous/mixed_score_real.cpp",
+    "native/tests/scheduler/heterogeneous/planned_frontier_contract.cpp"
+  ],
+  "v100_access": "NONE",
+  "storage": "Existing /root/build/gpu-av1 Git database, local/hw-r5-s05-recovery branch; disposable worktree. No remote publication.",
+  "tests": "4/4 targeted Release, 2/2 targeted UBSan new executors and witnesses with inherited Release libraries; no full suite claim",
+  "retained_witness": {
+    "actual_compute_steps": 3,
+    "actual_proofs": 4,
+    "retained": 1,
+    "replicas_retired": 3,
+    "reader_releases": 2,
+    "exact": true,
+    "terminal_zero": true
+  },
+  "jobs": [
+    "job_01M9A04ECK00H0WKQPMDVEG464",
+    "job_01M9A07K7E00JREB84WK62C4Q8",
+    "job_01M9A08MSF005H4Q2R4HW46NJ8",
+    "job_01M9A09WG900WHMSNX1MZN9DSS",
+    "job_01M9A0HKBP00XFBG7Z6WTAAWEN",
+    "job_01M9A0NPBN0033YWW0E8P56PNB"
+  ],
+  "limitations": [
+    "Reimplementation on last available S05 slice05, not restoration of lost commits or raw physical records. Preserve existing S05 physical evidence as historical, not current-source qualification.",
+    "Unified planned device owner now supports explicit internal retained routes with final proof and owner consumption, actual dependencies, ordinary replica/DMA routes; retained output cannot alias external graph data or publish an external write. Composite adapter uses pre-resident caller-owned immutable inputs, explicit abort; general multi-epoch physical reuse remains epoch-barrier version. Legacy independent mixed-frontier compatibility path remains.",
+    "Actual new host witnesses validate ordinary and retained CPU operations, producer/consumer failure and certified/uncertified teardown; CUDA adapter compiled but not physically executed. Device trace is owner-observed, not native activity timing. New CUDA fault-mode regression, rolling alias certificate, typed multi-worker costs, S03 runtime feedback adapter and physical holdout still pending.",
+    "No formal dispatch/merge or remote writes attempted. S03 recovery branch remains unchanged, actual future-only feedback not yet connected to unified heterogeneous runtime. No AV1 algorithm changes or new DAG."
+  ],
+  "artifacts": {
+    "build-first-fail.log": "17b0ca81e007b1fcf2c899288b970a7ebc2af76a4b59f117cda602fc6bdf195c",
+    "build-retention.log": "18ec10de2eb69b2b84cc9f98d03e63fb6fe13b44a01bfc78097082d5ef359483",
+    "build-unified.log": "8a5300e5de87bdce1e81c8d0ec42316e3c5642ed30ab1860756e9f2fdc7e960e",
+    "build.log": "b1144a545b6cf319027c6b9180e26f6e58f380ec9c7592403f3119c0b7342f88",
+    "composite-ubsan.log": "96662747454946d89b41e7fdd38f679ff9f673c8bacf88620c20fe1ae93ac29f",
+    "config-retention.log": "66ec18aa8654984906612616dde2810e8ceb00ed47598cb9118095552c142162",
+    "config.log": "24ea0666d4b78bed24274329a7844e75f07fa4c43c0f9f675e1663c0460a000f",
+    "ctest-final.log": "5295e478059397fa7ab42fe366f8892329508d4cd3dbf1274d6affdd6ce1bb56",
+    "ctest-unified.log": "5646ff3843b6994258d975bef243dedbfc538aa95f0d4dfa74c72f5b3dd5ec7d",
+    "ctest.log": "fb60fa6bebd9765d1cc6d6b7117d63ee348b0b50eae279f59b9492ac3c7e5232",
+    "retention-ubsan.log": "53b0cfad985c9feb000edf769a9cd3dc77cc132d476d05fc8149a4116249e8ae",
+    "retention.json": "53b0cfad985c9feb000edf769a9cd3dc77cc132d476d05fc8149a4116249e8ae"
+  }
+}

@@ -1,0 +1,64 @@
+[ 33%] Built target hetero_contracts
+[ 55%] Built target hetero_scheduler
+[ 66%] Building CXX object modules/scheduler/execution/CMakeFiles/hetero_mixed_frontier.dir/src/mixed_frontier.cpp.o
+[ 66%] Linking CXX static library libhetero_mixed_frontier.a
+[ 66%] Built target hetero_mixed_frontier
+[ 77%] Building CXX object modules/runtime/cpu/CMakeFiles/hetero_cpu_provider.dir/src/cpu_provider.cpp.o
+[ 88%] Linking CXX static library libhetero_cpu_provider.a
+[ 88%] Built target hetero_cpu_provider
+[100%] Building CXX object modules/scheduler/execution/CMakeFiles/hetero_planned_frontier_contract.dir/__/__/__/tests/scheduler/heterogeneous/planned_frontier_contract.cpp.o
+[100%] Linking CXX executable hetero_planned_frontier_contract
+[100%] Built target hetero_planned_frontier_contract
+[ 10%] Built target hetero_contracts
+[ 17%] Built target hetero_scheduler
+[ 21%] Built target hetero_mixed_frontier
+[ 25%] Building CXX object CMakeFiles/gav1_data.dir/src/data.cpp.o
+[ 28%] Building CXX object CMakeFiles/gav1_data.dir/src/context.cpp.o
+[ 32%] Building CXX object CMakeFiles/gav1_data.dir/src/packet.cpp.o
+[ 35%] Building CXX object CMakeFiles/gav1_data.dir/src/entropy.cpp.o
+[ 39%] Building CXX object CMakeFiles/gav1_data.dir/src/coeff.cpp.o
+[ 39%] Building CXX object CMakeFiles/gav1_data.dir/src/rate.cpp.o
+[ 42%] Building CXX object CMakeFiles/gav1_data.dir/src/key_profile.cpp.o
+[ 46%] Linking CXX shared library libgav1_data.so
+[ 46%] Built target gav1_data
+[ 50%] Building CXX object modules/runtime/CMakeFiles/hetero_runtime_primitives.dir/__/__/src/runtime.cpp.o
+[ 53%] Building CXX object modules/runtime/CMakeFiles/hetero_runtime_primitives.dir/__/__/src/executor.cpp.o
+[ 53%] Building CXX object modules/runtime/CMakeFiles/hetero_runtime_primitives.dir/__/__/src/continuous.cpp.o
+[ 57%] Building CXX object modules/runtime/CMakeFiles/hetero_runtime_primitives.dir/__/__/src/residency.cpp.o
+[ 60%] Linking CXX static library libhetero_runtime_primitives.a
+[ 60%] Built target hetero_runtime_primitives
+[ 64%] Building CXX object CMakeFiles/gav1_score.dir/src/score.cpp.o
+[ 67%] Linking CXX shared library libgav1_score.so
+[ 67%] Built target gav1_score
+[ 67%] Building CXX object CMakeFiles/gav1_cuda.dir/src/cuda_provider.cpp.o
+[ 71%] Linking CXX static library libgav1_cuda.a
+[ 71%] Built target gav1_cuda
+[ 78%] Built target hetero_cpu_provider
+[ 82%] Building CXX object modules/runtime/av1_cpu/CMakeFiles/gav1_cpu_score_adapter.dir/src/cpu_score_adapter.cpp.o
+[ 85%] Linking CXX static library libgav1_cpu_score_adapter.a
+[ 85%] Built target gav1_cpu_score_adapter
+[ 89%] Building CXX object modules/codec-av1/algorithms/cuda/CMakeFiles/gav1_resident_provider.dir/resident_provider.cpp.o
+[ 92%] Linking CXX static library libgav1_resident_provider.a
+[ 92%] Built target gav1_resident_provider
+[ 96%] Building CXX object modules/scheduler/execution/CMakeFiles/hetero_mixed_score_real.dir/__/__/__/tests/scheduler/heterogeneous/mixed_score_real.cpp.o
+[100%] Linking CXX executable hetero_mixed_score_real
+[100%] Built target hetero_mixed_score_real
+[ 30%] Built target hetero_contracts
+[ 50%] Built target hetero_scheduler
+[ 60%] Building CXX object modules/scheduler/execution/CMakeFiles/hetero_device_plan.dir/src/device_plan.cpp.o
+[ 70%] Linking CXX static library libhetero_device_plan.a
+[ 70%] Built target hetero_device_plan
+[ 90%] Built target hetero_cpu_provider
+[100%] Building CXX object modules/scheduler/execution/CMakeFiles/hetero_device_plan_real.dir/__/__/__/tests/scheduler/heterogeneous/device_plan_real.cpp.o
+[100%] Linking CXX executable hetero_device_plan_real
+[100%] Built target hetero_device_plan_real
+[ 25%] Built target hetero_contracts
+[ 41%] Built target hetero_scheduler
+[ 50%] Built target hetero_mixed_frontier
+[ 66%] Built target hetero_cpu_provider
+[ 75%] Building CXX object modules/backends/cuda/CMakeFiles/hetero_cuda_transform.dir/src/cuda_transform_pool.cpp.o
+[ 83%] Linking CXX static library libhetero_cuda_transform.a
+[ 83%] Built target hetero_cuda_transform
+[ 91%] Building CXX object modules/scheduler/execution/CMakeFiles/hetero_mixed_frontier_real.dir/__/__/__/tests/scheduler/heterogeneous/mixed_frontier_real.cpp.o
+[100%] Linking CXX executable hetero_mixed_frontier_real
+[100%] Built target hetero_mixed_frontier_real
