@@ -1,0 +1,81 @@
+#include "hetero/optimization.hpp"
+#include <array>
+#include <iostream>
+#include <stdexcept>
+using namespace hetero;
+namespace {size_t checks=0;void need(bool b,const char* m){++checks;if(!b)throw std::runtime_error(m);}}
+int main(){
+    HostSnapshot host{};host.generation=1;host.lanes={{0,0,0},{1,0,1}};
+    host.available_bytes=1024*1024;host.memory_available_known=true;
+    ResourceProfile p{};p.snapshot=1;p.cpu_ids={0,1};p.physical_cores=2;
+    p.admitted[Resource::cpu_lanes]=2;p.admitted[Resource::task_slots]=p.admitted[Resource::event_slots]=8;
+    p.admitted[Resource::host_bytes]=65536;
+    std::array<HardwareDevice,1> hd{{{1,1,DeviceKind::cpu,true,2,{}}}};
+    std::array<HardwareStorage,1> hs{{{1,Location::host,65536,64}}};
+    HardwareProfileView hw{1,host,p,hd,hs,{}};
+    Credits c{};c[Resource::cpu_lanes]=c[Resource::task_slots]=c[Resource::event_slots]=1;
+    Capability cap{10,1,10,1,DeviceKind::cpu,1,8,true,true,true,c};
+    std::array<Capability,1> caps{cap};
+    std::array<RegisteredVariant,1> variants{{{cap,{},ReaderProofMode::terminal}}};
+    DataVersion in{1,1,1},mid{1,2,1},side{1,3,1},out{1,4,1};
+    std::array<DeclaredVersion,4> vs{{{in,32,VersionOrigin::external,false,true},
+        {mid,32,VersionOrigin::produced,false,true},{side,32,VersionOrigin::produced,false,true},{out,32,VersionOrigin::produced,false,true}}};
+    std::array<DataAccess,2> a{{{in,0,32,false},{mid,0,32,true}}};
+    std::array<DataAccess,2> b{{{mid,0,32,false},{side,0,32,true}}};
+    std::array<DataAccess,2> d{{{side,0,32,false},{out,0,32,true}}};
+    std::array<DataAccess,3> join{{{mid,0,32,false},{side,0,32,false},{out,0,32,true}}};
+    std::array<Dependency,1> dep1{{{1,DependencyKind::published}}};
+    std::array<Dependency,2> dep2{{{1,DependencyKind::published},{2,DependencyKind::published}}};
+    std::array<Dependency,1> committed{{{1,DependencyKind::committed}}};
+    CostEvidenceKey k{};k.subject=CostSubject::compute;k.hardware=1;k.toolchain=k.driver=k.provider=1;
+    k.operation=10;k.implementation=1;k.equivalence=10;k.device=1;k.shape=k.precision=k.layout=k.residency=k.pressure=k.protocol=1;
+    k.work_units=4;k.batch=k.workers=1;k.slots=k.link=k.bytes=0;
+    CostQuery q{k,1,1,1,CostWindowKind::route_service};
+    std::array<RouteCostQuery,3> queries{{{1,q},{2,q},{3,q}}};
+    std::array<ConservativeCost,1> policy{{{k,1,1,CostWindowKind::route_service,100}}};
+    std::array<InitialReplica,1> loc{{{in,1}}};
+    for(bool fanin:{false,true}){
+        if(fanin)b[0].data=in;
+        std::array<TaskDeclaration,3> ts{{
+            {{1,10,0,0,{},a,4},10,caps},
+            {{2,10,0,0,dep1,b,4},10,caps},
+            {{3,10,0,0,dep2,fanin?std::span<const DataAccess>(join):std::span<const DataAccess>(d),4},10,caps}}};
+        auto gen=generate_semantic_graph({vs,ts,{}});need(bool(gen.graph),"canonical family");
+        auto& g=*gen.graph;
+        auto x=remove_redundant_publications(g,hw,variants);
+        need(x.status==EdgeRewriteStatus::valid&&x.certificates.size()==2&&verify_edge_rewrite(g,x,hw,variants),"certified removal");
+        need(x.candidate->edges.size()+2==g.edges.size(),"exact edge delta");
+        need(x.candidate->nodes[fanin?1:2].dependencies.size()==1,"non-data dependency retained");
+        auto limited=remove_redundant_publications(g,hw,variants,{},1);
+        need(limited.certificates.size()==1&&limited.omitted==1,"bounded removal");
+        auto zero=remove_redundant_publications(g,hw,variants,{},0);
+        need(zero.certificates.empty()&&zero.omitted==2,"identity budget");
+        auto bad=x;bad.certificates[0].witness.version.reset();
+        need(!verify_edge_rewrite(g,bad,hw,variants),"forged witness");
+        bad=x;bad.candidate->nodes[0].accesses[0].bytes=16;
+        need(!verify_edge_rewrite(g,bad,hw,variants),"changed access");
+        bad=x;bad.certificates.push_back(bad.certificates.front());
+        need(!verify_edge_rewrite(g,bad,hw,variants),"duplicate removal");
+        auto forged=g;forged.edges.pop_back();
+        need(remove_redundant_publications(forged,hw,variants).status==EdgeRewriteStatus::invalid_graph,"noncanonical");
+        std::array<GroupMember,1> protected_member{{{x.certificates[0].removed.to,cap}}};
+        RegisteredGroup reg{};reg.exact.members=protected_member;
+        auto protected_result=remove_redundant_publications(g,hw,variants,std::span(&reg,1));
+        need(protected_result.protected_edges&&verify_edge_rewrite(g,protected_result,hw,variants,std::span(&reg,1)),"protect exact group nodes");
+        need(!verify_edge_rewrite(g,x,hw,variants,std::span(&reg,1)),"reject protected change");
+        OptimizationInput inq{};inq.variants=variants;inq.replicas=loc;inq.queries=queries;inq.fallback=policy;
+        auto result=optimize_frontier(g,hw,inq);
+        need(result.registered.selected==0&&result.edge_plan&&result.edge_plan->status==PhysicalStatus::valid,"physical comparison");
+        need(!result.select_edges&&result.edge_plan->plan.estimated_ns==result.registered.baseline.plan.estimated_ns,"no fictional cost benefit");
+        inq.fallback={};auto unknown=optimize_frontier(g,hw,inq);
+        need(!unknown.registered.selected&&!unknown.select_edges,"unknown cost not selected");
+    }
+    b[0].data=mid;
+    std::array<TaskDeclaration,3> ts{{{{1,10,0,0,{},a,4},10,caps},{{2,10,0,0,committed,b,4},10,caps},{{3,10,0,0,{},d,4},10,caps}}};
+    auto gen=generate_semantic_graph({vs,ts,{}});
+    need(bool(gen.graph),"committed dependency graph");
+    need(remove_redundant_publications(*gen.graph,hw,variants).certificates.empty(),"never remove committed phase");
+    need(remove_redundant_publications(*gen.graph,hw,variants,{},257).status==EdgeRewriteStatus::bounds,"hard budget");
+    need(optimization_registry().size()==9&&!optimization_registry()[4].implemented,"unsupported explicit");
+    std::cout<<"optimization: "<<checks<<" checks, two neutral graph families, synthetic planning only\n";
+}

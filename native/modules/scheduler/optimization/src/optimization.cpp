@@ -1,0 +1,108 @@
+#include "hetero/optimization.hpp"
+#include <array>
+#include <algorithm>
+#include <set>
+namespace hetero {
+namespace {
+constexpr size_t max_edges=8192,max_nodes=128,max_rules=4096,max_changes=256;
+constexpr std::array<RuleDescriptor,9> rules{{
+    {OptimizationRule::redundant_publication,true},{OptimizationRule::batch,true},
+    {OptimizationRule::chain,true},{OptimizationRule::split,true},
+    {OptimizationRule::early_reader,false},{OptimizationRule::reuse,false},
+    {OptimizationRule::prefetch,false},{OptimizationRule::critical_path,false},
+    {OptimizationRule::wake,false}}};
+bool bounded(const SemanticGraph& g,std::span<const RegisteredVariant> v,std::span<const RegisteredGroup> groups){
+    return g.nodes.size()<=max_nodes&&g.edges.size()<=max_edges&&v.size()<=max_rules&&groups.size()<=max_rules;
+}
+bool protected_target(Id id,std::span<const RegisteredGroup> groups){
+    for(const auto& x:groups)for(const auto& m:x.exact.members)if(m.task==id)return true;
+    return false;
+}
+bool valid_cert(const SemanticGraph& g,const EdgeCertificate& c,std::span<const RegisteredGroup> groups){
+    const auto& e=c.removed;const auto& w=c.witness;
+    return e.origin==SemanticEdgeOrigin::explicit_dependency&&e.phase==DependencyKind::published&&!e.version&&
+        w.origin==SemanticEdgeOrigin::data_publication&&w.phase==DependencyKind::published&&w.version&&
+        w.from==e.from&&w.to==e.to&&!protected_target(e.to,groups)&&
+        std::binary_search(g.edges.begin(),g.edges.end(),e)&&std::binary_search(g.edges.begin(),g.edges.end(),w);
+}
+std::optional<SemanticGraph> rebuild(const SemanticGraph& g,std::span<const EdgeCertificate> cs){
+    auto nodes=g.nodes;
+    for(const auto& c:cs){
+        auto n=std::find_if(nodes.begin(),nodes.end(),[&](const auto& x){return x.task==c.removed.to;});
+        if(n==nodes.end())return {};
+        auto d=std::find_if(n->dependencies.begin(),n->dependencies.end(),[&](const auto& x){
+            return x.task==c.removed.from&&x.kind==DependencyKind::published;});
+        if(d==n->dependencies.end())return {};
+        n->dependencies.erase(d);
+    }
+    std::vector<TaskDeclaration> ts;
+    for(const auto& n:nodes)ts.push_back(n.declaration());
+    auto result=generate_semantic_graph({g.versions,ts,g.aliases});
+    return std::move(result.graph);
+}
+}
+std::span<const RuleDescriptor> optimization_registry() noexcept{return rules;}
+bool verify_edge_rewrite(const SemanticGraph& g,const EdgeRewrite& x,const HardwareProfileView& hw,
+    std::span<const RegisteredVariant> variants,std::span<const RegisteredGroup> groups){
+    if(x.status!=EdgeRewriteStatus::valid||!x.candidate||!bounded(g,variants,groups)||
+       x.certificates.size()>max_changes||!verify_identity_rewrite(g,g,hw,variants))return false;
+    std::set<SemanticEdge> removed;
+    for(const auto& c:x.certificates)
+        if(!valid_cert(g,c,groups)||!removed.insert(c.removed).second)return false;
+    auto expected=rebuild(g,x.certificates);
+    if(!expected||!verify_identity_rewrite(*expected,*x.candidate,hw,variants)||
+       !verify_identity_rewrite(*x.candidate,*expected,hw,variants))return false;
+    std::vector<SemanticEdge> edges;
+    for(const auto& e:g.edges)if(!removed.contains(e))edges.push_back(e);
+    return edges==x.candidate->edges;
+}
+EdgeRewrite remove_redundant_publications(const SemanticGraph& g,const HardwareProfileView& hw,
+    std::span<const RegisteredVariant> variants,std::span<const RegisteredGroup> groups,size_t budget){
+    EdgeRewrite out;
+    if(!bounded(g,variants,groups)||budget>max_changes){out.status=EdgeRewriteStatus::bounds;return out;}
+    if(!verify_identity_rewrite(g,g,hw,variants))return out;
+    // One direct witness per (producer, consumer); no transitive phase
+    // inference and no dependency removal based on topological order.
+    std::map<std::pair<Id,Id>,SemanticEdge> witnesses;
+    for(const auto& e:g.edges)if(e.origin==SemanticEdgeOrigin::data_publication&&e.phase==DependencyKind::published&&e.version)
+        witnesses.try_emplace({e.from,e.to},e);
+    for(const auto& e:g.edges){
+        if(e.origin!=SemanticEdgeOrigin::explicit_dependency||e.phase!=DependencyKind::published)continue;
+        auto it=witnesses.find({e.from,e.to});if(it==witnesses.end())continue;
+        if(protected_target(e.to,groups)){++out.protected_edges;continue;}
+        if(out.certificates.size()==budget){++out.omitted;continue;}
+        out.certificates.push_back({e,it->second});
+    }
+    out.candidate=rebuild(g,out.certificates);
+    out.status=EdgeRewriteStatus::valid;
+    if(!verify_edge_rewrite(g,out,hw,variants,groups)){
+        out.status=EdgeRewriteStatus::invalid_certificate;out.candidate.reset();
+    }
+    return out;
+}
+OptimizationResult optimize_frontier(const SemanticGraph& g,const HardwareProfileView& hw,const OptimizationInput& in){
+    OptimizationResult out;
+    if(!bounded(g,in.variants,in.groups)||in.max_groups>64||in.max_removals>max_changes)return out;
+    out.registered=select_physical_candidate(g,hw,in.variants,in.groups,in.mappings,in.bindings,in.replicas,
+        in.queries,in.group_queries,in.copies,in.commits,in.commit_queries,in.records,in.fallback,in.limits,in.control_bytes,in.max_groups);
+    out.edges=remove_redundant_publications(g,hw,in.variants,in.groups,in.max_removals);
+    if(out.edges.status!=EdgeRewriteStatus::valid)return out;
+    if(out.edges.certificates.empty()){
+        out.edge_disposition=out.edges.protected_edges?RuleDisposition::protected_source:
+            out.edges.omitted?RuleDisposition::budget:RuleDisposition::no_change;
+        return out;
+    }
+    out.edge_plan=lower_baseline_with_commits(*out.edges.candidate,hw,in.variants,in.replicas,in.queries,
+        in.copies,in.commits,in.commit_queries,in.records,in.fallback,in.limits,in.control_bytes);
+    if(out.edge_plan->status!=PhysicalStatus::valid)return out;
+    out.edge_disposition=RuleDisposition::candidate;
+    // Edge elimination is not a measured control-time saving. Keep the
+    // existing valid selection on ties, including no-change identity.
+    uint64_t best=UINT64_MAX;
+    for(const auto& s:out.registered.scores)
+        if(out.registered.selected&&s.rule==*out.registered.selected&&s.disposition==CandidateDisposition::valid)
+            best=s.estimated_ns;
+    out.select_edges=out.edge_plan->plan.estimated_ns<best;
+    return out;
+}
+}
