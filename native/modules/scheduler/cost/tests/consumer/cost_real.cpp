@@ -54,7 +54,7 @@ int main(int argc,char** argv){
     TaskDeclaration task{{1,operation,0,0,{},access,extent},equivalence,caps};
     need(admit_variant(hw,task,cap,registry)==VariantAdmission::eligible,"real registered variant");
     Bytes a{},b{};
-    CpuProvider provider(p,{1,0,2},{{implementation,[&](int,std::span<const DataAccess> x,std::span<const std::byte>){
+    CpuProvider provider(p,{1,64,2},{{implementation,[&](int,std::span<const DataAccess> x,std::span<const std::byte>){
         need(x.size()==2&&x[0].data==src&&x[1].data==dst&&!x[0].write&&x[1].write,"provider mapping");
         for(size_t i=0;i<a.size();++i)b[i]=static_cast<uint8_t>(a[i]+1);
     }}});
