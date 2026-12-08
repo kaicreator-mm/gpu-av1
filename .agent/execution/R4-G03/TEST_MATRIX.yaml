@@ -1,0 +1,9 @@
+tests:
+  - neutral same declarations CPU-only and mixed eligible plans
+  - exact registration and cost scope, missing or ambiguous queries, stale hardware
+  - change scoped cost changes placement or explicit rejection
+  - external residency, exact transfer sizes and dependencies
+  - grouped boundary/output mapping and ordered commit preservation
+  - bounded descriptor search and proof-dependent retirement
+  - actual generated provider consumer, not handwritten MixedWork
+  - exact cumulative affected tests and required independent acceptance

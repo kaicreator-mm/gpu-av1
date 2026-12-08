@@ -1,0 +1,7 @@
+failure:
+  invalid_graph_or_hardware: reject
+  unknown_cost: trace_and_exclude
+  no_feasible_variant: no_plan
+  unsupported_lowering: explicit_reject
+  exhausted_budget: no_unbounded_search
+  unavailable_gpu: permitted_host_preparation_only
