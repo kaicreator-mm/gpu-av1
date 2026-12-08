@@ -1,0 +1,4 @@
+/home/cc/build/hw-r5-r4-o02-proof.XhFsd0/repo/native/tests/scheduler/legality/group_legality_contract.cpp:42:12: error: expected initializer before ‘.’ token
+/home/cc/build/hw-r5-r4-o02-proof.XhFsd0/repo/native/tests/scheduler/legality/group_legality_contract.cpp:44:5: error: ‘q’ was not declared in this scope
+gmake[1]: *** [CMakeFiles/Makefile2:3681: legality/CMakeFiles/hetero_group_legality_contract.dir/all] Error 2
+gmake: *** [Makefile:101: all] Error 2

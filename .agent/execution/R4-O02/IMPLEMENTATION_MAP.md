@@ -1,0 +1,2 @@
+# Ownership
+Catalog C01/C08/D01/D02/A01/T01: reuse canonical types, semantic graph generation, exact capability admission, credit and lifetime proofs. O02 implements static certificate validation and later proof-bearing transform obligations, not optimization search or execution. First slice finite identity-preserving rewrite subset, conservative phase union order only; future G02/O01 consumes legal candidates. Separate runtime proof and metadata. Own legality source/test CMake; no shared root edits.

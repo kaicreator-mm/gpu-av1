@@ -1,0 +1,15 @@
+Test project /home/cc/build/hw-r5-r4-o02-legality.yCgZgW/build
+    Start 1: hetero_rewrite_legality_contract
+1/5 Test #1: hetero_rewrite_legality_contract ....   Passed    0.00 sec
+    Start 2: hetero_semantic_graph_contract
+2/5 Test #2: hetero_semantic_graph_contract ......   Passed    0.00 sec
+    Start 3: hetero_semantic_window_contract
+3/5 Test #3: hetero_semantic_window_contract .....   Passed    0.00 sec
+    Start 4: hetero_hardware_profile_contract
+4/5 Test #4: hetero_hardware_profile_contract ....   Passed    0.00 sec
+    Start 5: hetero_graph_declaration_contract
+5/5 Test #5: hetero_graph_declaration_contract ...   Passed    0.00 sec
+
+100% tests passed, 0 tests failed out of 5
+
+Total Test time (real) =   0.01 sec
