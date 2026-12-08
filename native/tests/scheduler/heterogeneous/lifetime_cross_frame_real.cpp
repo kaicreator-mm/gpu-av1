@@ -47,6 +47,8 @@ int main(int argc,char**argv){try{
     need(!engine_trace||monitoring,"engine trace requires HPM");
     const bool fixed=std::getenv("HPM_FIXED")!=nullptr;
     bool chain=std::getenv("HPM_DEVICE_CHAIN")!=nullptr;
+    bool fixed_primary=chain||std::getenv("HPM_FIXED_PRIMARY")!=nullptr;
+    need(!fixed_primary||fixed,"fixed primary admission");
     need(!chain||(fixed&&!monitoring),"device chain fixed unmonitored route");
     const char* schedule_env=std::getenv("HPM_SCHEDULE");
     std::string schedule=schedule_env?schedule_env:"baseline";
@@ -237,7 +239,7 @@ int main(int argc,char**argv){try{
                 return true;
             };
             auto& target=isgpu?tasks:fragment.alternatives;
-            if(!isgpu&&(chain||(mode!="reroute"&&!compiled)))continue;
+            if(!isgpu&&(fixed_primary||(mode!="reroute"&&!compiled)))continue;
             // A device chain is one ordinary operation, not a synthetic
             // producer proof. Keep the same slot envelope and conservative
             // frame lifetime until the real terminal completion.
@@ -356,7 +358,7 @@ int main(int argc,char**argv){try{
     opt.bounded_wake=std::getenv("HPM_BOUNDED_WAKE")!=nullptr;
     need(!opt.bounded_wake||fixed,"bounded wake fixed route");
     if(true){
-        opt.park_resources=mode!="fixed";opt.prepared_cpu_to_device=mode=="reroute"||compiled;
+        opt.park_resources=mode!="fixed";opt.prepared_cpu_to_device=!fixed_primary&&(mode=="reroute"||compiled);
         auto total=pairs*(cpu_tasks+gpu_tasks)+pairs-1;
         opt.future_caps=[caps,total,phase=0](uint64_t completed,const Credits& used)mutable->std::optional<Credits>{
             auto cap=caps;
