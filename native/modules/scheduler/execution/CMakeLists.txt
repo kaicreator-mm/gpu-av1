@@ -80,3 +80,8 @@ target_compile_options(hetero_rolling_cross_frame_real PRIVATE -Wall -Wextra -Wp
 add_executable(hetero_continuous_cross_frame_real ../../../tests/scheduler/heterogeneous/continuous_cross_frame_real.cpp)
 target_link_libraries(hetero_continuous_cross_frame_real PRIVATE hetero_mixed_frontier gav1_resident_provider gav1_cpu_score_adapter gav1_score)
 target_compile_options(hetero_continuous_cross_frame_real PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_executable(hetero_mixed_queue_contract ../../../tests/scheduler/heterogeneous/mixed_queue_contract.cpp)
+target_link_libraries(hetero_mixed_queue_contract PRIVATE hetero_mixed_frontier)
+target_compile_options(hetero_mixed_queue_contract PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME hetero_mixed_queue_contract COMMAND hetero_mixed_queue_contract)
+set_tests_properties(hetero_mixed_queue_contract PROPERTIES TIMEOUT 20)

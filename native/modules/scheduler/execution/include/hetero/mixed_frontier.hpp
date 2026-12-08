@@ -19,12 +19,19 @@ struct MixedWork {
 struct MixedStats {
     uint64_t admitted{},completed{},proofs{},retired{},denials{},polls{},wait_ns{},wall_ns{},peak_active{};
     Credits peak{},terminal{};
+    uint64_t checks{},dependency_edges{},ready_peak{},credit_denials{},availability_denials{};
 };
 // Input describes a finite frontier, not an arbitrary dependency graph.
 // Callbacks must not block for other owner work. All physical pools
 // are precharged externally; credits represent additional in-flight
 // work/retained resources. No fallback or nested provider ledger.
-MixedStats execute_mixed_frontier(Credits caps,std::span<const MixedWork> work,bool serialized);
+enum class MixedPhase:uint8_t {submitted,produced,finished};
+struct MixedEdge {Id from,to;MixedPhase phase;};
+struct MixedQueueOptions {
+    bool enabled{};
+    std::span<const MixedEdge> edges{};
+};
+MixedStats execute_mixed_frontier(Credits caps,std::span<const MixedWork> work,bool serialized,MixedQueueOptions={});
 struct CompositeTrace {
     Id task{},device{},implementation{};
     uint64_t ready_ns{},admit_ns{},producer_proof_ns{},release_submit_ns{},final_proof_ns{},done_ns{};

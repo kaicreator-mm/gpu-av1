@@ -20,7 +20,7 @@ struct Live {
     bool releasing{};
 };
 }
-MixedStats execute_mixed_frontier(Credits caps,std::span<const MixedWork> work,bool serialized){
+MixedStats execute_mixed_frontier(Credits caps,std::span<const MixedWork> work,bool serialized,MixedQueueOptions queue){
     need(caps.valid()&&!work.empty()&&work.size()<=4096,"frontier capacity");
     std::set<Id> ids;std::set<DataVersion> versions;
     for(auto& w:work){
@@ -35,8 +35,41 @@ MixedStats execute_mixed_frontier(Credits caps,std::span<const MixedWork> work,b
         for(size_t k=0;k<caps.v.size();k++)
             need(w.work.v[k]<=caps.v[k]&&w.kept.v[k]<=w.work.v[k]&&w.release.v[k]<=caps.v[k]-w.kept.v[k],"release envelope");
     }
+    need(queue.enabled||queue.edges.empty(),"queue edges without queue");
+    need(queue.edges.size()<=65536,"edge budget");
+    std::map<Id,size_t> index;
+    std::vector<std::array<std::vector<size_t>,3>> users(work.size());
+    std::vector<size_t> degree(work.size());
+    std::set<size_t> ready;
+    if(queue.enabled){
+        for(size_t i=0;i<work.size();++i)index.emplace(work[i].id,i);
+        std::set<std::tuple<Id,Id,MixedPhase>> unique;
+        for(auto e:queue.edges){
+            need(index.contains(e.from)&&index.contains(e.to)&&e.from!=e.to&&size_t(e.phase)<3&&unique.emplace(e.from,e.to,e.phase).second,"queue edge identity");
+            auto a=index.at(e.from),b=index.at(e.to);users[a][size_t(e.phase)].push_back(b);++degree[b];
+        }
+        // Reject cycles before any submission, even for phase edges.
+        auto remaining=degree;std::vector<size_t> visit;
+        for(size_t i=0;i<work.size();++i)if(!remaining[i]){visit.push_back(i);ready.insert(i);}
+        for(size_t i=0;i<visit.size();++i)for(auto& group:users[visit[i]])for(auto v:group)if(!--remaining[v])visit.push_back(v);
+        need(visit.size()==work.size(),"queue dependency cycle");
+    }
     CreditLedger ledger(caps);std::list<Live> live;
     std::vector<bool> admitted(work.size());MixedStats stats;auto start=Clock::now();
+    stats.dependency_edges=queue.edges.size();stats.ready_peak=ready.size();
+    auto signal=[&](Id id,MixedPhase phase){
+        if(!queue.enabled)return;
+        for(auto v:users[index.at(id)][size_t(phase)]){
+            need(degree[v]&&!admitted[v],"queue dependency underflow");
+            if(!--degree[v])ready.insert(v);
+        }
+        stats.ready_peak=std::max<uint64_t>(stats.ready_peak,ready.size());
+    };
+    auto fits=[&](const MixedWork& w){
+        for(size_t k=0;k<caps.v.size();++k)
+            if(std::max(w.work.v[k],w.kept.v[k]+w.release.v[k])>caps.v[k]-ledger.used().v[k])return false;
+        return true;
+    };
     auto peak=[&]{
         stats.peak_active=std::max<uint64_t>(stats.peak_active,live.size());
         for(size_t k=0;k<caps.v.size();k++)stats.peak.v[k]=std::max(stats.peak.v[k],ledger.used().v[k]);
@@ -55,7 +88,7 @@ MixedStats execute_mixed_frontier(Credits caps,std::span<const MixedWork> work,b
                     x.event.reset();x.life->acquire(x.consumer);x.life->seal();
                     ledger.begin_release(*x.ticket,*x.life,x.consumer);
                     x.releasing=true;x.event=x.work->consume(x.consumer);
-                    need(bool(x.event),"missing release event");peak();++it;
+                    need(bool(x.event),"missing release event");signal(x.work->id,MixedPhase::produced);peak();++it;
                 }else{
                     need(proof->matches(x.releasing?x.consumer:x.producer),"final result proof identity");
                     if(x.work->finalize)x.work->finalize();
@@ -63,24 +96,35 @@ MixedStats execute_mixed_frontier(Credits caps,std::span<const MixedWork> work,b
                         need(proof->matches(x.consumer),"release proof");
                         x.life->release(x.consumer,*proof);
                         ledger.finish_release(*x.ticket,*proof,*x.life);++stats.retired;
-                    }else ledger.complete(*x.ticket,*proof);
-                    ++stats.completed;it=live.erase(it);
+                    }else {ledger.complete(*x.ticket,*proof);signal(x.work->id,MixedPhase::produced);}
+                    signal(x.work->id,MixedPhase::finished);++stats.completed;it=live.erase(it);
                 }
                 progress=true;
             }
-            for(size_t i=0;i<work.size()&&(!serialized||live.empty());i++){
-                if(admitted[i])continue;
-                auto& w=work[i];
-                if(!w.available()){++stats.denials;continue;}
+            auto admit=[&](size_t i){
+                auto& w=work[i];++stats.checks;
+                // Queue mode avoids allocating an Operation on a known
+                // credit denial. Ledger remains sole admission authority.
+                if(queue.enabled&&!fits(w)){++stats.denials;++stats.credit_denials;return false;}
+                if(!w.available()){++stats.denials;++stats.availability_denials;return false;}
                 auto p=ledger.operation(2*w.id),c=ledger.operation(2*w.id+1);
                 live.push_back({&w,p,c,{},{},{},false});auto& x=live.back();
                 if(w.retained){
                     x.life=std::make_unique<VersionLifetime>(*w.retained,p);
                     x.ticket=ledger.admit_retained(w.work,w.kept,w.release,*x.life);
                 }else x.ticket=ledger.admit(w.work,p);
-                if(!x.ticket){live.pop_back();++stats.denials;continue;}
+                if(!x.ticket){live.pop_back();++stats.denials;++stats.credit_denials;return false;}
                 x.event=w.launch(p);need(bool(x.event),"missing launch event");
                 admitted[i]=true;++stats.admitted;peak();progress=true;
+                signal(w.id,MixedPhase::submitted);return true;
+            };
+            if(queue.enabled){
+                for(auto it=ready.begin();it!=ready.end()&&(!serialized||live.empty());){
+                    auto i=*it;
+                    if(admit(i))it=ready.erase(it);else ++it;
+                }
+            }else for(size_t i=0;i<work.size()&&(!serialized||live.empty());i++){
+                if(!admitted[i])admit(i);
             }
             if(!progress){
                 need(!live.empty(),"no progress with pending frontier");
