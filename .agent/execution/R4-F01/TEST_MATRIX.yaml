@@ -1,0 +1,7 @@
+tests:
+  - exact bundle SHA and prerequisite, source head/tree, no-alternates recovery
+  - source path inventory and historical PR ancestry, owner/scope reconciliation
+  - evidence manifest and selected actual historical source/hash checks
+  - clean Release build and registered affected CTest on V100 under lease
+  - targeted real-media CPU/mixed oracle smoke, no full historical replay
+  - independently scoped integration decision and exact currentness before successor

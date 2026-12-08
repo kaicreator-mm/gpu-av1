@@ -1,0 +1,2 @@
+# One scoped F01 integration review
+Verify exact recovered source/tree/bundle and branch ancestry; path ownership and out-of-pack disposition; evidence applicability including negatives; affected actual build/test/oracle receipts; no new implementation or qualification transfer; exact merge authority, no stale base. HOLD F02 on unmet integration currentness. Do not repeat R4 design or all old experiments.

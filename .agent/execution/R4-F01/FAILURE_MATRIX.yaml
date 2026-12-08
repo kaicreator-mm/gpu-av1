@@ -1,0 +1,7 @@
+failures:
+  bundle_hash_or_tree_mismatch: HOLD, retain diagnostic; do not import
+  missing_ancestry_or_remote_sync: HOLD affected source consumers; keep exact bundle
+  unknown_path_owner_or_material_seam: HOLD source integration, targeted disposition
+  gpu_busy: no physical dispatch, perform permitted read-only preparation
+  build_or_oracle_failure: retain failure, scoped repair only with approved path authority
+  missing_historical_raw_evidence: explicit unavailable, no inherited measurement qualification
