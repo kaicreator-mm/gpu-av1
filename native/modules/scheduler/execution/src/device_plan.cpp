@@ -31,13 +31,27 @@ struct Node{
     std::vector<Alternative> alternatives{};
 };
 }
-DevicePlanStats execute_device_plan(PlanRequest r,uint64_t control,DevicePlanBackend& backend,bool serialized,DeviceDispatch dispatch,bool trace,DeviceExecution execution,DeviceObserver observe,DeviceRouteSelector select){
+static DevicePlanStats execute_device_plan_impl(PlanRequest r,uint64_t control,DevicePlanBackend& backend,bool serialized,DeviceDispatch dispatch,bool trace,DeviceExecution execution,DeviceObserver observe,DeviceRouteSelector select,const ExecutionPlan* expected){
     auto started=Clock::now();DevicePlanStats stats;
     auto& caps=r.profile.admitted;
     need(control<caps[Resource::host_bytes]&&caps[Resource::pinned_bytes]<=caps[Resource::host_bytes]-control,"precharged frontier");
     caps[Resource::host_bytes]-=control;
     auto plan=generate_plan(r);stats.planning_ns=ns(started);
     need(plan.status==PlanStatus::ok&&!plan.epochs.empty()&&!plan.steps.empty(),"no legal device plan");
+    if(expected){
+        need(expected->status==plan.status&&expected->reason==plan.reason&&
+            expected->estimated_ns==plan.estimated_ns&&expected->resident==plan.resident&&
+            expected->attempts==plan.attempts&&expected->epochs==plan.epochs&&
+            expected->retirements==plan.retirements&&expected->steps.size()==plan.steps.size(),
+            "generated plan mismatch");
+        for(size_t i=0;i<plan.steps.size();++i){
+            const auto& a=plan.steps[i];const auto& b=expected->steps[i];
+            need(a.kind==b.kind&&a.task==b.task&&a.device==b.device&&a.implementation==b.implementation&&
+                a.start_ns==b.start_ns&&a.end_ns==b.end_ns&&a.charge==b.charge&&
+                a.predecessors==b.predecessors&&a.version==b.version&&a.from==b.from&&a.to==b.to&&
+                a.bytes==b.bytes,"generated step mismatch");
+        }
+    }
     std::map<Id,const PlanDevice*> devices;
     std::map<Id,Location> storage;
     std::map<Id,const PlanTask*> tasks;
@@ -441,5 +455,11 @@ DevicePlanStats execute_device_plan(PlanRequest r,uint64_t control,DevicePlanBac
         if(!stopped)std::throw_with_nested(std::runtime_error("device backend abort not certified"));
         throw;
     }
+}
+DevicePlanStats execute_device_plan(PlanRequest r,uint64_t control,DevicePlanBackend& backend,bool serialized,DeviceDispatch dispatch,bool trace,DeviceExecution execution,DeviceObserver observe,DeviceRouteSelector select){
+    return execute_device_plan_impl(r,control,backend,serialized,dispatch,trace,execution,std::move(observe),std::move(select),nullptr);
+}
+DevicePlanStats execute_device_plan_checked(PlanRequest r,uint64_t control,const ExecutionPlan& expected,DevicePlanBackend& backend,bool serialized,DeviceDispatch dispatch,bool trace,DeviceExecution execution,DeviceObserver observe){
+    return execute_device_plan_impl(r,control,backend,serialized,dispatch,trace,execution,std::move(observe),{},&expected);
 }
 }
