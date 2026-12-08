@@ -118,7 +118,7 @@ int main(int argc,char**argv){try{
     CpuProvider cpu(profile,{4,sizeof(size_t),1},{{1,[&](int id,std::span<const DataAccess>,std::span<const std::byte> payload){
         size_t x;std::memcpy(&x,payload.data(),sizeof x);auto e=x/T,i=x%T;auto& p=pair.at(e%3);need(p.epoch==e,"worker epoch");auto index=lane.at(id);auto& w=work[index];auto& out=p.output[i];
         auto logical=Id(e*(T+1)+i+2);
-        uint64_t cpu_begin=0;if(monitor){cpu_begin=hpm_clock(CLOCK_THREAD_CPUTIME_ID);monitor->record(index+1,logical,HpmKind::worker_begin,id);}
+        uint64_t cpu_begin=0;if(monitor){monitor->record(index+1,logical,HpmKind::worker_begin,id);cpu_begin=hpm_clock(CLOCK_THREAD_CPUTIME_ID);}
         for(size_t k=(i*B)%N;k<(i*B)%N+B;k++){auto& g=p.groups[p.order[k]];w={};w.identity={3,x+1,p.epoch*64+k+1};w.count=2;w.qindex=208;w.pixels=g.src.size();std::copy(g.src.begin(),g.src.end(),w.source.begin());std::copy(g.ref.begin(),g.ref.end(),w.prediction.begin());for(unsigned j=0;j<2;j++)w.coeff[j]=g.rd.coeff[j];DataAccess a{w.identity,0,sizeof(w),true};impl.execute(id,std::span(&a,1),std::as_bytes(std::span(&index,1)));need(!w.result[0].error&&!w.result[1].error,"CPU arithmetic");auto& r=w.result[w.result[1].sse<w.result[0].sse?1:0];out.insert(out.end(),r.recon,r.recon+r.pixels);}
         if(monitor){auto end=hpm_clock(CLOCK_THREAD_CPUTIME_ID);monitor->record(index+1,logical,HpmKind::worker_end,end>=cpu_begin&&cpu_begin?end-cpu_begin:0);}
     }}},signal);

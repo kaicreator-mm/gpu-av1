@@ -14,8 +14,9 @@ def nvml():
 def gpu(lib,dev,error):
     if lib is None:return {'status':'unobserved','reason':error}
     u=Util();m=Mem();out={'status':'sampled','provenance':'NVML rolling samples, not per-run exact activity'}
-    out['util_gpu_percent']=u.gpu if not lib.nvmlDeviceGetUtilizationRates(dev,c.byref(u)) else None
-    out['util_memory_percent']=u.memory if not lib.nvmlDeviceGetUtilizationRates(dev,c.byref(u)) else None
+    rc=lib.nvmlDeviceGetUtilizationRates(dev,c.byref(u))
+    out['util_gpu_percent']=u.gpu if not rc else None
+    out['util_memory_percent']=u.memory if not rc else None
     out['memory_used_bytes']=m.used if not lib.nvmlDeviceGetMemoryInfo(dev,c.byref(m)) else None
     for name,fn,args in [('power_mw','nvmlDeviceGetPowerUsage',()),('temperature_c','nvmlDeviceGetTemperature',(c.c_uint(0),)),('sm_clock_mhz','nvmlDeviceGetClockInfo',(c.c_uint(1),))]:
         v=c.c_uint()
