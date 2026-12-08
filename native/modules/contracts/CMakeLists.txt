@@ -15,3 +15,10 @@ target_link_libraries(hetero_graph_declaration_contract PRIVATE hetero_contracts
 target_compile_options(hetero_graph_declaration_contract PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME hetero_graph_declaration_contract COMMAND hetero_graph_declaration_contract)
 set_tests_properties(hetero_graph_declaration_contract PROPERTIES TIMEOUT 10)
+
+# Test consumer only; hetero_contracts does not depend on scheduler.
+add_executable(hetero_graph_provider_seam_real ../../tests/scheduler/contracts/graph_provider_seam_real.cpp)
+target_link_libraries(hetero_graph_provider_seam_real PRIVATE hetero_cpu_graph)
+target_compile_options(hetero_graph_provider_seam_real PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME hetero_graph_provider_seam_real COMMAND hetero_graph_provider_seam_real)
+set_tests_properties(hetero_graph_provider_seam_real PROPERTIES TIMEOUT 20)
