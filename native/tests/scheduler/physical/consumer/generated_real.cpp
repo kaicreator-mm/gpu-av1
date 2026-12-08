@@ -311,7 +311,8 @@ struct Backend final:DevicePlanBackend{
 }
 int main(int argc,char** argv){try{
     using namespace hetero;
-    need(argc==3,"usage: physical_generated_real cpu|mixed decoded.yuv");
+    need(argc==3||argc==4,"usage: physical_generated_real cpu|mixed decoded.yuv [observe]");
+    const bool observe=argc==4;need(!observe||std::string(argv[3])=="observe","observe mode");
     const std::string mode=argv[1];need(mode=="cpu"||mode=="mixed","mode");
     const bool gpu=mode=="mixed";constexpr uint32_t lanes=1;
     std::ifstream f(argv[2],std::ios::binary);
@@ -381,7 +382,21 @@ int main(int argc,char** argv){try{
     need(gpu||(!gpu_steps&&!transfers),"generated CPU only");
     Backend backend(gpu);backend.expected_plan=&result.plan;backend.expected_commits=&result.commits;
     auto req=result.request->execution_view();
-    auto s=execute_device_plan(req,result.request->control_bytes(),backend,false,DeviceDispatch::queues,true,DeviceExecution::rolling);
+    std::vector<DeviceObservation> observations;observations.reserve(result.plan.steps.size());
+    DeviceObserver observer;
+    if(observe)observer=[&](const DeviceObservation& o){
+        need(o.step<result.plan.steps.size()&&o.elapsed_ns&&!o.retained,"actual observation");
+        const auto& step=result.plan.steps[o.step];
+        need(o.kind==step.kind&&o.task==step.task&&o.device==step.device&&o.implementation==step.implementation&&
+            o.from==step.from&&o.to==step.to&&o.bytes==step.bytes,"exact observed route");
+        observations.push_back(o);
+    };
+    auto s=execute_device_plan(req,result.request->control_bytes(),backend,false,DeviceDispatch::queues,true,DeviceExecution::rolling,observer);
+    if(observe){
+        need(observations.size()==s.proofs,"complete observation coverage");
+        std::set<size_t> seen;
+        for(const auto& o:observations)need(seen.insert(o.step).second,"unique observed step");
+    }
     need(s.computes==groups*stages&&s.commits==groups&&s.transfers==transfers&&s.proofs==s.computes+s.commits+s.transfers&&s.terminal==Credits{}&&backend.retired==s.retired,"actual proof counts");
     need(backend.gpu_ops==gpu_steps&&backend.commits==groups&&s.epochs==4&&backend.reused>0,"actual generated routes");
     need(backend.reused+backend.pool.size()==s.retired,"actual slot generations");
@@ -397,5 +412,40 @@ int main(int argc,char** argv){try{
         <<",\"estimated_ns\":"<<s.estimated_ns<<",\"cpu_gpu_overlap_estimate_ns\":"<<backend.overlap('G')
         <<",\"cpu_dma_overlap_estimate_ns\":"<<backend.overlap('T')<<",\"anchor_bracket_ns\":"<<backend.origin_uncertainty_ns
         <<",\"digest\":\""<<digest<<"\",\"exact\":true,\"plan_identity\":true,\"terminal_zero\":true,\"context_destroyed\":"<<(backend.destroyed?"true":"false")<<"}\n";
+    if(observe){
+        std::cout<<"{\"observations\":[";
+        for(size_t i=0;i<observations.size();++i){
+            const auto& o=observations[i];
+            const auto& step=result.plan.steps[o.step];
+            const char* category=o.kind==StepKind::commit?"commit":o.kind==StepKind::transfer?(o.from==1?"h2d":"d2h"):(o.device==1?"cpu":"gpu");
+            const Id implementation=o.kind==StepKind::commit?callback.implementation:o.kind==StepKind::transfer?Id(2):o.implementation;
+            const Id operation=o.kind==StepKind::commit?callback.operation:o.kind==StepKind::transfer?Id(1):o.operation;
+            if(i)std::cout<<",";
+            std::cout<<"{\"step\":"<<o.step<<",\"task\":"<<o.task<<",\"category\":\""<<category
+                <<"\",\"device\":"<<o.device<<",\"implementation\":"<<implementation<<",\"operation\":"<<operation
+                <<",\"from\":"<<o.from<<",\"to\":"<<o.to<<",\"items\":"<<o.items<<",\"bytes\":"<<o.bytes
+                <<",\"lanes\":"<<o.lanes<<",\"elapsed_ns\":"<<o.elapsed_ns
+                <<",\"planned_ns\":"<<step.end_ns-step.start_ns<<"}";
+        }
+        std::cout<<"],\"device_events\":[";
+        for(size_t i=0;i<backend.intervals.size();++i){
+            auto x=backend.intervals[i];if(i)std::cout<<",";
+            std::cout<<"{\"kind\":\""<<x.kind<<"\",\"begin_ns\":"<<x.begin<<",\"end_ns\":"<<x.end<<"}";
+        }
+        std::cout<<"],\"cpu_body_intervals\":[";
+        bool first=true;
+        for(size_t i=0;i<backend.cpu_intervals.size();++i){
+            auto x=backend.cpu_intervals[i];if(x.kind!='C')continue;
+            if(!first)std::cout<<",";
+            first=false;
+            std::cout<<"{\"task\":"<<i+1<<",\"begin_ns\":"<<x.begin<<",\"end_ns\":"<<x.end<<"}";
+        }
+        std::cout<<"],\"planning_ns\":"<<s.planning_ns<<",\"setup_ns\":"<<s.setup_ns
+            <<",\"dispatch_ns\":"<<s.dispatch_ns<<",\"wait_ns\":"<<s.wait_ns
+            <<",\"event_polls\":"<<s.event_polls<<",\"cpu_waits\":"<<s.cpu_waits
+            <<",\"dependency_edges\":"<<s.dependency_edges<<",\"alias_edges\":"<<s.alias_edges
+            <<",\"cross_epoch_launches\":"<<s.cross_epoch_launches<<",\"physical_slots\":"<<s.physical_slots
+            <<",\"cpu_id\":"<<profile.cpu_ids.front()<<",\"snapshot\":"<<profile.snapshot<<"}\n";
+    }
     return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}}
