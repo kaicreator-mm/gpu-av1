@@ -72,7 +72,7 @@ DONE: ret;
 std::vector<uint32_t> media(groups*n);
 uint32_t input(size_t g,size_t j){return media.at(g*n+j);}
 uint32_t transform(uint32_t x){for(unsigned i=0;i<32;i++){x=x*1664525U+1013904223U;x^=x>>13;}return x;}
-uint32_t oracle(uint32_t x){uint64_t y=x;for(size_t i=0;i<32*stages;i++){y=(y*1664525ULL+1013904223ULL)&0xffffffffULL;y^=y/8192ULL;}return uint32_t(y);}
+uint32_t oracle(uint32_t x,bool reduction=false){uint64_t y=x;uint64_t first=0;for(size_t i=0;i<(reduction?64:32*stages);i++){y=(y*1664525ULL+1013904223ULL)&0xffffffffULL;y^=y/8192ULL;if(i==31)first=y;}return uint32_t(y+(reduction?first:0));}
 struct Immediate final:CompletionEvent{
     explicit Immediate(const Operation& op):CompletionEvent(op){}
     EventStatus poll()override{return EventStatus::complete;}
@@ -85,7 +85,7 @@ struct Backend final:DevicePlanBackend{
     struct Interval{char kind;double begin,end;};
     bool gpu,stopped{},safe{},destroyed{},poisoned{};
     bool fault;
-    bool boundary{};
+    bool boundary{},reduction{};
     std::vector<uint64_t> verified=std::vector<uint64_t>(groups);
     std::vector<uint8_t> verified_ready=std::vector<uint8_t>(groups);
     const ExecutionPlan* expected_plan{};
@@ -104,8 +104,8 @@ struct Backend final:DevicePlanBackend{
     uint64_t gpu_ops{},h2d{},d2h{},commits{},retired{},gpu_stage_resident_reads{};
     std::vector<uint64_t> digests=std::vector<uint64_t>(groups);
     std::vector<std::vector<uint32_t>> expected;
-    explicit Backend(bool use_gpu,bool fail=false):gpu(use_gpu),fault(fail),expected(groups,std::vector<uint32_t>(n)){
-        for(size_t g=0;g<groups;g++)for(size_t j=0;j<n;j++)expected[g][j]=oracle(input(g,j));
+    explicit Backend(bool use_gpu,bool fail=false,bool reduce=false):gpu(use_gpu),fault(fail),reduction(reduce),expected(groups,std::vector<uint32_t>(n)){
+        for(size_t g=0;g<groups;g++)for(size_t j=0;j<n;j++)expected[g][j]=oracle(input(g,j),reduction);
     }
     ~Backend()override{abort();}
     Buffer& buffer(ReplicaKey k){auto& b=buffers.at(k);auto& x=pool.at(b.slot);need(!b.retired&&x.owner==k,"retired or foreign backing");return x;}
@@ -213,6 +213,18 @@ struct Backend final:DevicePlanBackend{
             verified[g]=hash;verified_ready[g]=1;
             auto end=Clock::now();
             cpu_intervals[id-1]={'C',double(std::chrono::duration_cast<std::chrono::nanoseconds>(begin-clock_origin).count()),double(std::chrono::duration_cast<std::chrono::nanoseconds>(end-clock_origin).count())};
+        }},{6,[this](int,std::span<const DataAccess> a,std::span<const std::byte> payload){
+            Id id;std::memcpy(&id,payload.data(),sizeof id);
+            need(reduction&&id&&id<=groups*stages&&id%stages==0&&a.size()==3&&!a[0].write&&!a[1].write&&a[2].write,"reduction descriptor");
+            const auto g=id/stages;
+            need(a[0].data==DataVersion{1,g,3}&&a[1].data==DataVersion{1,g,4}&&a[2].data==DataVersion{1,g,5},"reduction inputs");
+            auto begin=Clock::now();
+            const auto* left=host(std::as_const(*this).buffer({a[0].data,1}));
+            const auto* right=host(std::as_const(*this).buffer({a[1].data,1}));
+            auto* dst=host(buffer({a[2].data,1}));
+            for(size_t j=0;j<n;++j)dst[j]=left[j]+right[j];
+            auto end=Clock::now();
+            cpu_intervals[id-1]={'C',double(std::chrono::duration_cast<std::chrono::nanoseconds>(begin-clock_origin).count()),double(std::chrono::duration_cast<std::chrono::nanoseconds>(end-clock_origin).count())};
         }}});
         clock_origin=Clock::now();
         if(gpu){check(api->record(origin,compute.at(0).stream),"anchor");check(api->ctx_sync(),"anchor sync");origin_uncertainty_ns=double(std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now()-clock_origin).count());}
@@ -235,23 +247,23 @@ struct Backend final:DevicePlanBackend{
     std::unique_ptr<CompletionEvent> submit(const PlanStep& s,const Operation& op,std::span<const DataAccess> a)override{
         need(!stopped&&!poisoned,"stopped provider");
         if(s.kind==StepKind::commit){
-            need(boundary?(a.size()==1&&!a[0].write):(a.size()==2&&a[1].write),"commit descriptor");
+            need(boundary?(a.size()==1&&!a[0].write):((reduction?a.size()==3:a.size()==2)&&a.back().write),"commit descriptor");
             need(expected_commits&&std::count_if(expected_commits->begin(),expected_commits->end(),[&](const auto& x){
                 return x.selected&&x.task==s.task&&x.device==s.device&&x.implementation==(boundary?5:3);
             })==1,"registered commit binding");
             auto event=std::make_unique<Immediate>(op);
             // Event becomes visible only after synchronous commit returns.
-            const auto& final=a[boundary?0:1];
+            const auto& final=boundary?a[0]:a.back();
             auto g=final.data.object-1;need(g<groups&&final.data.version==stages+1,"final version");
             if(boundary){need(verified_ready[g],"actual verifier proof");digests[g]=verified[g];++commits;return event;}
-            auto* out=host(buffer({a[1].data,1}));uint64_t hash=1469598103934665603ULL;
+            auto* out=host(buffer({final.data,1}));uint64_t hash=1469598103934665603ULL;
             for(size_t j=0;j<n;j++){need(out[j]==expected[g][j],"element oracle");hash=(hash^out[j])*1099511628211ULL;}
             digests[g]=hash;++commits;return event;
         }
         if(s.kind==StepKind::transfer)claim({s.version,s.to});
         else if(s.kind==StepKind::compute)for(auto access:a)if(access.write)claim({access.data,s.device==1?1:2});
         if(s.device==1){
-            need(s.kind==StepKind::compute&&(s.implementation==1||(boundary&&s.implementation==4)),"CPU route");
+            need(s.kind==StepKind::compute&&(s.implementation==1||(boundary&&s.implementation==4)||(reduction&&s.implementation==6)),"CPU route");
             return cpu->submit({s.implementation,op,a,std::as_bytes(std::span(&s.task,1))});
         }
         need(gpu&&api,"GPU authority");
@@ -334,9 +346,14 @@ int main(int argc,char** argv){try{
     const bool feedback=argc>=9;
     const bool boundary=argc>=10;need(!boundary||std::string(argv[9])=="boundary","boundary mode");
     const bool observe=argc>=4;need(!observe||std::string(argv[3])=="observe","observe mode");
-    const std::string mode=argv[1];need(mode=="cpu"||mode=="mixed"||mode=="serialized","mode");
+    std::string mode=argv[1];
+    const bool reduction=mode.ends_with("-reduce12")||mode.ends_with("-reduce24");
+    size_t window=mode.ends_with("-reduce24")?24:12;
+    if(reduction)mode.resize(mode.size()-9);
+    need(mode=="cpu"||mode=="mixed"||mode=="serialized","mode");
+    need(!reduction||!feedback,"reduction uses separate fixed test policies");
     const bool gpu=mode!="cpu";
-    uint32_t gpu_lanes=1,dma_lanes=1;size_t window=12;
+    uint32_t gpu_lanes=1,dma_lanes=1;
     if(argc==13){
         auto parse=[](const char* v){std::string x=v;size_t pos=0;auto n=std::stoull(x,&pos);need(pos==x.size(),"configuration integer");return n;};
         auto g=parse(argv[10]),d=parse(argv[11]),w=parse(argv[12]);
@@ -363,11 +380,12 @@ int main(int argc,char** argv){try{
     std::array<Capability,2> caps{{{1,1,1,1,DeviceKind::cpu,1,n,false,false,false,c},{1,2,1,2,DeviceKind::cuda,1,n,false,false,false,d}}};
     Capability callback{boundary?Id(5):Id(2),boundary?Id(5):Id(3),boundary?Id(5):Id(2),1,DeviceKind::cpu,1,n,false,false,false,c};
     Capability verifier{4,4,4,1,DeviceKind::cpu,1,n,false,false,false,c};
-    std::array<RegisteredVariant,4> registry{{{caps[0],{},ReaderProofMode::terminal},{caps[1],{},ReaderProofMode::terminal},{callback,{},ReaderProofMode::terminal},{verifier,{},ReaderProofMode::terminal}}};
+    Capability reducer{6,6,6,1,DeviceKind::cpu,1,n,false,false,false,c};
+    std::array<RegisteredVariant,5> registry{{{caps[0],{},ReaderProofMode::terminal},{caps[1],{},ReaderProofMode::terminal},{callback,{},ReaderProofMode::terminal},{verifier,{},ReaderProofMode::terminal},{reducer,{},ReaderProofMode::terminal}}};
     auto key=[&](Capability cap){CostEvidenceKey k{};k.subject=CostSubject::compute;k.hardware=7;k.toolchain=k.driver=k.provider=1;
         k.operation=cap.operation;k.implementation=cap.implementation;k.equivalence=cap.equivalence;k.device=cap.device;
-        k.shape=k.precision=k.layout=k.residency=k.pressure=Id(1000+100*gpu_lanes+10*dma_lanes+window/12);k.protocol=1;k.work_units=n;k.batch=1;k.workers=cap.device==1?1:0;k.slots=cap.device==2?gpu_lanes:0;k.link=0;k.bytes=0;return k;};
-    const auto ck=key(caps[0]),dk=key(caps[1]),cc=key(callback),vk=key(verifier);
+        k.shape=k.precision=k.layout=k.residency=k.pressure=Id(1000+100*gpu_lanes+10*dma_lanes+window/12);k.protocol=reduction?2:1;k.work_units=n;k.batch=1;k.workers=cap.device==1?1:0;k.slots=cap.device==2?gpu_lanes:0;k.link=0;k.bytes=0;return k;};
+    const auto ck=key(caps[0]),dk=key(caps[1]),cc=key(callback),vk=key(verifier),rk=key(reducer);
     auto up=dk;up.subject=CostSubject::transfer;up.device=3;up.link=41;up.bytes=bytes;up.work_units=1;up.slots=dma_lanes;
     auto down=up;down.link=42;
     auto query=[&](CostEvidenceKey k,CostWindowKind kind){return CostQuery{k,profile.snapshot,11,12,kind};};
@@ -390,6 +408,7 @@ int main(int argc,char** argv){try{
         }
     }
     std::vector<ConservativeCost> experimental(policies.begin(),policies.end());
+    if(reduction)experimental.push_back({rk,profile.snapshot,406,CostWindowKind::route_service,100000});
     if(boundary){
         // Separate, explicitly experimental scope for verifier and
         // publish-only callback. Do not claim old commit receipt applies.
@@ -402,15 +421,25 @@ int main(int argc,char** argv){try{
     std::vector<RegisteredCommit> commits;std::vector<CommitCostQuery> commit_queries;
     std::array<std::array<DataAccess,2>,groups*stages> access{};
     std::array<DataAccess,groups> verify_access{};
+    std::array<std::array<DataAccess,3>,groups> reduce_access{};
     for(size_t g=0;g<groups;++g){
         DataVersion initial{1,g+1,1};versions.push_back({initial,bytes,VersionOrigin::external,false,true});replicas.push_back({initial,1});
         for(size_t stage=0;stage<stages;++stage){
             size_t i=g*stages+stage;DataVersion in{1,g+1,stage+1},out{1,g+1,stage+2};
-            versions.push_back({out,bytes,VersionOrigin::produced,false,true});access[i]={DataAccess{in,0,bytes,false},DataAccess{out,0,bytes,true}};
+            versions.push_back({out,bytes,VersionOrigin::produced,false,true});
+            if(reduction&&stage==1)in.version=1;
+            if(reduction&&stage==2)in.version=2;
+            access[i]={DataAccess{in,0,bytes,false},DataAccess{out,0,bytes,true}};
             const bool last=stage==stages-1&&!boundary;
-            tasks.push_back({{i+1,1,last?Id(50):0,last?Id(g+1):0,{},access[i],n},1,caps});
-            queries.push_back({i+1,query(ck,CostWindowKind::route_service)});
-            queries.push_back({i+1,query(dk,CostWindowKind::route_service)});
+            if(reduction&&last){
+                reduce_access[g]={DataAccess{{1,g+1,3},0,bytes,false},DataAccess{{1,g+1,4},0,bytes,false},DataAccess{out,0,bytes,true}};
+                tasks.push_back({{i+1,6,50,g+1,{},reduce_access[g],n},6,std::span(&reducer,1)});
+                queries.push_back({i+1,query(rk,CostWindowKind::route_service)});
+            }else{
+                tasks.push_back({{i+1,1,last?Id(50):0,last?Id(g+1):0,{},access[i],n},1,caps});
+                queries.push_back({i+1,query(ck,CostWindowKind::route_service)});
+                queries.push_back({i+1,query(dk,CostWindowKind::route_service)});
+            }
             if(last)commit_queries.push_back({i+1,query(cc,CostWindowKind::route_service)});
         }
     }
@@ -435,7 +464,7 @@ int main(int argc,char** argv){try{
     }
     need(cpu_steps+gpu_steps==groups*(stages+size_t(boundary))&&(feedback||cpu_steps)&&(!gpu||(gpu_steps&&transfers)),"generated route");
     need(gpu||(!gpu_steps&&!transfers),"generated CPU only");
-    Backend backend(gpu);backend.boundary=boundary;backend.expected_plan=&result.plan;backend.expected_commits=&result.commits;
+    Backend backend(gpu,false,reduction);backend.boundary=boundary;backend.expected_plan=&result.plan;backend.expected_commits=&result.commits;
     // Reject a corrupted candidate before any backend method, including
     // pure describe. No provider allocation is used for negative cases.
     struct Untouched final:DevicePlanBackend {
@@ -483,11 +512,11 @@ int main(int argc,char** argv){try{
     need(backend.gpu_ops==gpu_steps&&backend.commits==groups&&s.epochs==result.plan.epochs.size()&&backend.reused>0,"actual generated routes");
     need(backend.reused+backend.pool.size()==s.retired,"actual slot generations");
     uint64_t digest=1469598103934665603ULL;
-    for(size_t g=0;g<groups;++g){uint64_t want=1469598103934665603ULL;for(size_t j=0;j<n;++j)want=(want^oracle(input(g,j)))*1099511628211ULL;need(backend.digests[g]==want,"independent oracle");digest=(digest^want)*1099511628211ULL;}
+    for(size_t g=0;g<groups;++g){uint64_t want=1469598103934665603ULL;for(size_t j=0;j<n;++j)want=(want^oracle(input(g,j),reduction))*1099511628211ULL;need(backend.digests[g]==want,"independent oracle");digest=(digest^want)*1099511628211ULL;}
     need(s.h2d==backend.h2d&&s.d2h==backend.d2h&&swap_quiet(before,discover_host(2)),"actual DMA and swap");
     need(!gpu||backend.destroyed,"CUDA teardown");
     need(rss()<=profile.admitted[Resource::host_bytes],"process RSS over admitted envelope");
-    std::cout<<"{\"mode\":\""<<mode<<"\",\"feedback\":"<<(feedback?"true":"false")<<",\"boundary\":"<<(boundary?"true":"false")<<",\"gpu_lanes\":"<<gpu_lanes<<",\"dma_lanes\":"<<dma_lanes<<",\"window\":"<<window<<",\"rejected_before_backend\":"<<rejected<<",\"groups\":"<<groups<<",\"cpu_compute\":"<<cpu_steps<<",\"gpu_compute\":"<<gpu_steps
+    std::cout<<"{\"mode\":\""<<mode<<"\",\"feedback\":"<<(feedback?"true":"false")<<",\"boundary\":"<<(boundary?"true":"false")<<",\"reduction\":"<<(reduction?"true":"false")<<",\"gpu_lanes\":"<<gpu_lanes<<",\"dma_lanes\":"<<dma_lanes<<",\"window\":"<<window<<",\"rejected_before_backend\":"<<rejected<<",\"groups\":"<<groups<<",\"cpu_compute\":"<<cpu_steps<<",\"gpu_compute\":"<<gpu_steps
         <<",\"transfers\":"<<s.transfers<<",\"commits\":"<<s.commits<<",\"proofs\":"<<s.proofs<<",\"retired\":"<<s.retired
         <<",\"h2d_bytes\":"<<s.h2d<<",\"d2h_bytes\":"<<s.d2h<<",\"reused_slots\":"<<backend.reused
         <<",\"resident_host_bytes\":"<<s.resident[Resource::host_bytes]<<",\"resident_device_bytes\":"<<s.resident[Resource::device_bytes]<<",\"resident_pinned_bytes\":"<<s.resident[Resource::pinned_bytes]<<",\"peak_active\":"<<s.peak_active<<",\"wall_ns\":"<<s.wall_ns<<",\"peak_rss_bytes\":"<<rss()
@@ -499,7 +528,7 @@ int main(int argc,char** argv){try{
         for(size_t i=0;i<observations.size();++i){
             const auto& o=observations[i];
             const auto& step=result.plan.steps[o.step];
-            const char* category=o.kind==StepKind::commit?"commit":o.kind==StepKind::transfer?(o.from==1?"h2d":"d2h"):(o.device==1?(o.implementation==4?"verify":"cpu"):"gpu");
+            const char* category=o.kind==StepKind::commit?"commit":o.kind==StepKind::transfer?(o.from==1?"h2d":"d2h"):(o.device==1?(o.implementation==4?"verify":o.implementation==6?"reduce":"cpu"):"gpu");
             const Id implementation=o.kind==StepKind::commit?callback.implementation:o.kind==StepKind::transfer?Id(2):o.implementation;
             const Id operation=o.kind==StepKind::commit?callback.operation:o.kind==StepKind::transfer?Id(1):o.operation;
             if(i)std::cout<<",";
