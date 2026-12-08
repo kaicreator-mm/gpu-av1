@@ -184,7 +184,8 @@ OptimizationResult optimize_frontier(const SemanticGraph& g,const HardwareProfil
     return out;
 }
 WindowSearchResult choose_residency_window(const SemanticGraph& g,const HardwareProfileView& hw,
-    const OptimizationInput& common,std::span<const WindowCostScope> scopes){
+    const OptimizationInput& common,std::span<const WindowCostScope> scopes,
+    std::optional<WindowGrowthBudget> growth){
     WindowSearchResult out;
     if(!bounded(g,common.variants,common.groups)||scopes.size()>8){
         out.status=WindowSearchStatus::bounds;return out;
@@ -218,8 +219,23 @@ WindowSearchResult choose_residency_window(const SemanticGraph& g,const Hardware
         if(!i){
             if(current.status!=PhysicalStatus::valid){out.status=WindowSearchStatus::no_baseline;return out;}
             out.selected=0;
-        }else if(current.status==PhysicalStatus::valid&&
-            current.plan.estimated_ns<out.candidates[*out.selected].physical.plan.estimated_ns)out.selected=i;
+        }else if(current.status==PhysicalStatus::valid){
+            auto& candidate=out.candidates.back();
+            const auto& baseline=out.candidates.front();
+            if(growth){
+                auto exceeds=[](uint64_t value,uint64_t base,uint64_t allowed){
+                    return value>base&&value-base>allowed;
+                };
+                const auto& a=current.plan.resident;const auto& b=baseline.physical.plan.resident;
+                candidate.growth_rejected=exceeds(a[Resource::host_bytes],b[Resource::host_bytes],growth->host_bytes)||
+                    exceeds(a[Resource::device_bytes],b[Resource::device_bytes],growth->device_bytes)||
+                    exceeds(a[Resource::pinned_bytes],b[Resource::pinned_bytes],growth->pinned_bytes)||
+                    exceeds(candidate.transfer_bytes,baseline.transfer_bytes,growth->transfer_bytes)||
+                    exceeds(candidate.transfers,baseline.transfers,growth->transfers);
+            }
+            if(!candidate.growth_rejected&&current.plan.estimated_ns<out.candidates[*out.selected].physical.plan.estimated_ns)
+                out.selected=i;
+        }
     }
     out.status=WindowSearchStatus::valid;return out;
 }

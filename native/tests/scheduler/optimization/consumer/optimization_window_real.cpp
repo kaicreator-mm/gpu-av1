@@ -330,8 +330,8 @@ struct Backend final:DevicePlanBackend{
 }
 int main(int argc,char** argv){try{
     using namespace hetero;
-    need(argc==3,"optimization_window_real baseline|selected decoded.yuv");
-    const std::string arm=argv[1];need(arm=="baseline"||arm=="selected","arm");
+    need(argc==3,"optimization_window_real baseline|selected|guarded decoded.yuv");
+    const std::string arm=argv[1];need(arm=="baseline"||arm=="selected"||arm=="guarded","arm");
     const std::string mode="mixed";
     const bool gpu=true,feedback=false,boundary=false,observe=false;
     uint32_t gpu_lanes=1,dma_lanes=1;size_t window=12;
@@ -425,8 +425,9 @@ int main(int argc,char** argv){try{
     for(auto& p:price24){p.key.pressure=next_pressure;p.policy+=1000;p.upper_ns/=2;}
     OptimizationInput iq{};iq.variants=registry;iq.replicas=replicas;iq.commits=commits;iq.limits=limits;iq.control_bytes=control_bytes;
     std::array<WindowCostScope,2> scopes{{{12,1111,queries,copies,commit_queries,{},experimental},{24,1112,q24,c24,commit24,{},price24}}};
-    auto search=choose_residency_window(*graph.graph,hw,iq,scopes);
-    need(search.status==WindowSearchStatus::valid&&search.selected==1&&search.candidates.size()==2,"actual window search");
+    auto search=choose_residency_window(*graph.graph,hw,iq,scopes,arm=="guarded"?std::optional<WindowGrowthBudget>(WindowGrowthBudget{}):std::nullopt);
+    need(search.status==WindowSearchStatus::valid&&search.selected==(arm=="guarded"?0:1)&&search.candidates.size()==2,"actual window search");
+    need(search.candidates[1].growth_rejected==(arm=="guarded"),"explicit growth disposition");
     const auto index=arm=="baseline"?size_t(0):*search.selected;
     auto& chosen=search.candidates[index];window=chosen.epoch_tasks;
     auto result=std::move(chosen.physical);

@@ -100,6 +100,10 @@ int main(){
         window=choose_residency_window(g,hw,inq,windows);
         need(window.status==WindowSearchStatus::valid&&window.selected==1&&window.candidates[1].physical.request&&
              window.candidates[1].physical.request->execution_view().limits.epoch_tasks==1,"scoped window cost selects actual generated plan");
+        auto guarded=choose_residency_window(g,hw,inq,windows,WindowGrowthBudget{});
+        need(guarded.status==WindowSearchStatus::valid&&guarded.selected==1&&!guarded.candidates[1].growth_rejected,"non-growing legal candidate retained");
+        guarded=choose_residency_window(g,hw,inq,windows,WindowGrowthBudget{UINT64_MAX,UINT64_MAX,UINT64_MAX,UINT64_MAX,UINT64_MAX});
+        need(guarded.selected==1&&!guarded.candidates[1].growth_rejected,"explicit allowance preserves selection");
         windows[1].queries=queries;
         need(choose_residency_window(g,hw,inq,windows).status==WindowSearchStatus::invalid,"reject crossed pressure query");
         windows[1].queries=next_queries;windows[1].fallback={};

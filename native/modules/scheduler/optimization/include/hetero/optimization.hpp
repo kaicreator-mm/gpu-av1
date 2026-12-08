@@ -76,11 +76,17 @@ struct WindowCostScope {
     std::span<const ConservativeCost> fallback;
 };
 enum class WindowSearchStatus:uint8_t {valid,invalid,bounds,no_baseline};
+// Optional caller-supplied maximum increases relative to the valid baseline.
+// Not performance evidence. Default search retains its existing estimate order.
+struct WindowGrowthBudget {
+    uint64_t host_bytes{},device_bytes{},pinned_bytes{},transfer_bytes{},transfers{};
+};
 struct WindowCandidate {
     size_t epoch_tasks{};
     Id pressure{};
     PhysicalResult physical;
     uint64_t transfer_bytes{},transfers{};
+    bool growth_rejected{};
 };
 struct WindowSearchResult {
     WindowSearchStatus status=WindowSearchStatus::invalid;
@@ -91,5 +97,6 @@ struct WindowSearchResult {
 // Common supplies registration, caps, replicas and control only, not prices.
 // Identity lowering only; no implicit combination with group/edge rewrites.
 WindowSearchResult choose_residency_window(const SemanticGraph&,const HardwareProfileView&,
-    const OptimizationInput& common,std::span<const WindowCostScope>);
+    const OptimizationInput& common,std::span<const WindowCostScope>,
+    std::optional<WindowGrowthBudget> growth={});
 }
