@@ -54,13 +54,13 @@ struct CopyLane{
         if(down){ck(a.h2d(device,host,bytes,stream));ck(a.ctx_sync());}
     }
     struct Event final:CompletionEvent{
-        CopyLane& lane;
+        CopyLane& lane;bool measured{};
         Event(const Operation& op,CopyLane& l):CompletionEvent(op),lane(l){}
         EventStatus poll()override{
             auto rc=lane.a.query(lane.end);
             if(rc==600)return EventStatus::pending;
             if(rc)return EventStatus::failed;
-            float ms{};CopyLane::ck(lane.a.elapsed(&ms,lane.begin,lane.end));lane.elapsed+=uint64_t(ms*1000000+0.5);
+            if(!measured){float ms{};CopyLane::ck(lane.a.elapsed(&ms,lane.begin,lane.end));need(ms>0,"copy elapsed");lane.elapsed+=uint64_t(ms*1000000+0.5);measured=true;}
             return EventStatus::complete;
         }
         bool quiesce()noexcept override{return lane.a.ctx_sync()==0;}
@@ -191,7 +191,7 @@ int main(int argc,char**argv){try{
         if(down)d->verify();
         validation_ns+=ns(val);
     }
-    auto td=Clock::now();auto up_event=h->elapsed,down_event=d->elapsed;h.reset();d.reset();gpu->close();auto final=gpu->stats();
+    auto td=Clock::now();auto up_event=h->elapsed,down_event=d->elapsed;need(up_event<=up_span+20000&&down_event<=down_span+20000,"copy event/host enclosure");h.reset();d.reset();gpu->close();auto final=gpu->stats();
     need(final.context_destroyed&&!final.cleanup_errors&&final.batches==gpu_batches&&final.candidates==2*gpu_groups,"device proof");
     need(cpu->stats().completed==cpu_batches&&!cpu->stats().failed,"CPU proof");cpu.reset();
     auto teardown_ns=ns(td);need(swap_quiet(before,discover_host(2)),"swap quiet");
