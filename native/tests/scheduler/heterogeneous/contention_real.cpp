@@ -119,7 +119,7 @@ int main(int argc,char**argv){try{
     auto setup_ns=ns(setup);Credits c{},g{},kept{},release{},copy{};
     c[Resource::cpu_lanes]=c[Resource::task_slots]=c[Resource::event_slots]=1;c[Resource::host_bytes]=256*1024;
     {g[Resource::host_bytes]=2*1024*1024;g[Resource::device_bytes]=caps[Resource::device_bytes]/slots;g[Resource::pinned_bytes]=caps[Resource::pinned_bytes]/slots;g[Resource::scratch_bytes]=caps[Resource::scratch_bytes]/slots;g[Resource::task_slots]=2;g[Resource::event_slots]=1;kept=g;kept[Resource::task_slots]=1;kept[Resource::event_slots]=0;release[Resource::task_slots]=release[Resource::event_slots]=1;}
-    copy[Resource::device_bytes]=CopyLane::bytes;copy[Resource::pinned_bytes]=2*CopyLane::bytes;copy[Resource::task_slots]=copy[Resource::event_slots]=1;
+    copy[Resource::device_bytes]=CopyLane::bytes;copy[Resource::pinned_bytes]=2*CopyLane::bytes;copy[Resource::host_bytes]=copy[Resource::pinned_bytes];copy[Resource::task_slots]=copy[Resource::event_slots]=1;
     caps[Resource::device_bytes]+=2*copy[Resource::device_bytes];caps[Resource::pinned_bytes]+=2*copy[Resource::pinned_bytes];
     uint64_t cpu_groups=0,gpu_groups=0,cpu_batches=0,gpu_batches=0,cpu_span=0,gpu_span=0,up_span=0,down_span=0,overlap=0,checks=0,wakes=0;
     uint64_t service=0,prepare_ns=0,advance_ns=0,validation_ns=0,worker_ns=0,proofs=0,batches=0,selected=0,peak=0;
