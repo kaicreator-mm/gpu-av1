@@ -1,0 +1,7 @@
+failures:
+  invalid_or_forged_ir: reject
+  unknown_equivalence_or_capability: reject
+  missing_actual_reader_proof: reject release, no synthesized proof
+  resource_envelope_violation: reject candidate
+  material_contract_conflict: hold affected scope for controller
+  build_or_test_failure: preserve actual receipt and bounded repair

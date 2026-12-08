@@ -1,0 +1,7 @@
+tests:
+  - canonical regeneration, candidate edge and descriptor integrity
+  - order changes among independent tasks, phase preservation, capability narrowing and registration/admission
+  - reject observable/data/commit changes, aliases, stale/unknown identities, forged dependencies
+  - subsequent explicit split/batch/fusion certificates, external intermediate readers, release/alias and actual proof tests
+  - two neutral graph families with differential reference execution
+  - actual standalone and composed affected validation
