@@ -40,7 +40,7 @@ public:
     ResidentProvider(const char* cubin,const hetero::ResourceProfile& profile,
                      Version source_id,Version ref_id,uint32_t w,uint32_t h,
                      std::span<const uint8_t> source,std::span<const uint8_t> ref,
-                     unsigned max_slots,unsigned max_groups);
+                     unsigned max_slots,unsigned max_groups,bool prefetch=false);
     ~ResidentProvider()override;
     ResidentProvider(const ResidentProvider&)=delete;
     ResidentProvider& operator=(const ResidentProvider&)=delete;
@@ -49,6 +49,8 @@ public:
     std::span<const Access> staged_accesses()const;
     void cancel_stage();
     void advance_pair(Version source_id,Version expected_ref,std::span<const uint8_t> source);
+    void prefetch_pair(Version source_id,Version expected_ref,std::span<const uint8_t> source);
+    void finish_prefetch();
     std::unique_ptr<hetero::CompletionEvent> submit(const hetero::Submission&)override;
     CudaFrontierStats stats()const;
     void close();

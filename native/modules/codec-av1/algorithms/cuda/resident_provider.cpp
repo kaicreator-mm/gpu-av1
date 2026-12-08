@@ -13,7 +13,7 @@ bool same(const hetero::DataAccess& a,const hetero::DataAccess& b){
 }
 struct ResidentProvider::State {
     std::unique_ptr<CudaFrontier> frontier;
-    Version source,ref;
+    Version source,ref,pending{};bool prefetch_enabled{};
     uint64_t frame{};
     unsigned slots{},groups{};
     std::map<Version,std::shared_ptr<Score>> retained;
@@ -35,7 +35,7 @@ std::span<const gav1_score_result> ResidentProvider::Gather::results()const{
 }
 ResidentProvider::ResidentProvider(const char* cubin,const hetero::ResourceProfile& p,
     Version source_id,Version ref_id,uint32_t w,uint32_t h,std::span<const uint8_t> source,
-    std::span<const uint8_t> ref,unsigned max_slots,unsigned max_groups){
+    std::span<const uint8_t> ref,unsigned max_slots,unsigned max_groups,bool prefetch){
     using hetero::Resource;
     need(p.snapshot&&p.gpu_admitted&&p.admitted.valid()&&p.admitted[Resource::task_slots]&&
          p.admitted[Resource::event_slots]&&valid(source_id)&&valid(ref_id)&&source_id!=ref_id,
@@ -48,9 +48,9 @@ ResidentProvider::ResidentProvider(const char* cubin,const hetero::ResourceProfi
     for(auto k:{Resource::device_bytes,Resource::pinned_bytes,Resource::scratch_bytes})
         need(p.admitted[k]<=std::numeric_limits<size_t>::max(),"device budget size");
     CudaFrontierLimits limits{size_t(p.admitted[Resource::device_bytes]),size_t(p.admitted[Resource::pinned_bytes]),
-        size_t(p.admitted[Resource::scratch_bytes]),unsigned(slots),max_groups};
+        size_t(p.admitted[Resource::scratch_bytes]),unsigned(slots),max_groups,prefetch};
     auto s=std::make_shared<State>();
-    s->source=source_id;s->ref=ref_id;s->frame=source.size();
+    s->source=source_id;s->ref=ref_id;s->prefetch_enabled=prefetch;s->frame=source.size();
     s->frontier=std::make_unique<CudaFrontier>(cubin,w,h,source,ref,limits);
     auto stats=s->frontier->stats();s->slots=stats.admitted_slots;s->groups=stats.admitted_groups;
     state_=std::move(s);
@@ -129,13 +129,25 @@ std::shared_ptr<const ResidentProvider::Gather> ResidentProvider::stage_gather(
 std::span<const ResidentProvider::Access> ResidentProvider::staged_accesses()const{
     state_->usable();need(bool(staged_),"no staged request");return staged_->accesses;
 }
+void ResidentProvider::prefetch_pair(Version source_id,Version expected_ref,std::span<const uint8_t> source){
+    auto s=state_;s->usable();
+    need(s->prefetch_enabled&&!valid(s->pending)&&expected_ref==s->source&&valid(source_id)&&
+         source_id.session==s->source.session&&source_id.version==s->source.version&&
+         s->source.object<UINT64_MAX&&source_id.object==s->source.object+1&&source.size()==s->frame,"prefetch identity");
+    s->frontier->prefetch_resident(source);s->pending=source_id;
+}
+void ResidentProvider::finish_prefetch(){
+    auto s=state_;s->usable();need(!staged_&&s->retained.empty()&&valid(s->pending),"prefetch completion lifetime");
+    s->frontier->finish_prefetch();
+}
 void ResidentProvider::advance_pair(Version source_id,Version expected_ref,std::span<const uint8_t> source){
     auto s=state_;s->usable();
     need(!staged_&&s->retained.empty()&&expected_ref==s->source&&valid(source_id)&&
          source_id.session==s->source.session&&source_id.version==s->source.version&&
          source_id.object>s->source.object&&source.size()==s->frame,"rolling pair identity/lifetime");
+    need(!s->prefetch_enabled||s->pending==source_id,"prefetch version mismatch");
     s->frontier->advance_resident(source);
-    s->ref=expected_ref;s->source=source_id;
+    s->ref=expected_ref;s->source=source_id;s->pending={};
 }
 void ResidentProvider::cancel_stage(){state_->usable();staged_.reset();}
 std::unique_ptr<hetero::CompletionEvent> ResidentProvider::submit(const hetero::Submission& req){
@@ -152,7 +164,7 @@ std::unique_ptr<hetero::CompletionEvent> ResidentProvider::submit(const hetero::
 }
 CudaFrontierStats ResidentProvider::stats()const{state_->owned();return state_->frontier->stats();}
 void ResidentProvider::close(){
-    auto& s=*state_;s.usable();need(!staged_&&s.retained.empty(),"live retained versions");
+    auto& s=*state_;s.usable();need(!staged_&&s.retained.empty()&&!valid(s.pending),"live retained versions or prefetch");
     s.frontier->close();s.stopped=true;
 }
 bool ResidentProvider::abort()noexcept{return state_->abort();}

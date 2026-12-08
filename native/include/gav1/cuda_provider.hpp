@@ -7,6 +7,8 @@ struct CudaFrontierStats {
     uint64_t batches{},completed{},candidates{},h2d{},d2h{},sentinel_bytes{};
     uint64_t frame_h2d{},summary_d2h{},selected_d2h{},selected_candidates{};
     size_t device_bytes{},pinned_bytes{},scratch_bound{},peak_reserved{};
+    size_t frame_storage_bytes{},frame_pinned_bytes{};
+    uint64_t prefetches{},prefetch_ns{},prefetch_score_overlap_ns{};
     bool poisoned{},closed{},context_destroyed{},quarantined{};
     unsigned cleanup_errors{};
     unsigned admitted_slots{},admitted_groups{};
@@ -43,6 +45,7 @@ struct CudaFrontierLimits {
     size_t device_bytes=128*1024*1024,pinned_bytes=2*1024*1024,
            scratch_bytes=128*1024*1024;
     unsigned max_slots=2,max_groups=32;
+    bool prefetch=false;
 };
 class CudaFrontier {
 public:
@@ -55,6 +58,8 @@ public:
     std::shared_ptr<ResidentBatch> reserve_resident(std::span<const ResidentGroup>);
     // Quiescent epoch advance: previous source becomes reference.
     void advance_resident(std::span<const uint8_t> next_source);
+    void prefetch_resident(std::span<const uint8_t> next_source);
+    void finish_prefetch();
     ~CudaFrontier();
     CudaFrontier(const CudaFrontier&)=delete;
     CudaFrontier& operator=(const CudaFrontier&)=delete;

@@ -21,7 +21,7 @@ void need(bool v,const char* s){if(!v)throw std::runtime_error(s);}
 Bytes read(const char* f){std::ifstream s(f,std::ios::binary);need(bool(s),"input file");return {std::istreambuf_iterator<char>(s),{}};}
 bool equal(const gav1_score_result& a,const gav1_score_result& b){return a.error==b.error&&a.pixels==b.pixels&&a.sse==b.sse&&!std::memcmp(a.recon,b.recon,a.pixels);}
 struct Group {Bytes src,pred;gav1_score_group g{};};
-int run_pair(int argc,char** argv,std::unique_ptr<ResidentProvider>* shared=nullptr,size_t epoch=0,bool last=true){
+int run_pair(int argc,char** argv,std::unique_ptr<ResidentProvider>* shared=nullptr,size_t epoch=0,bool last=true,std::string prefetch="none"){
     try{
         need(argc>=8&&argc<=15,"usage: mixed_score cubin native.so source4.yuv ref.yuv selected.bin cpu|serial|mixed|adaptive slots [none|retained-fault|finalize-fault] [cpu-workers=1..8] [physical|smt] [mixed-shape|typed] [width height] [cost-file]");
         std::string layout=argc>=12?argv[11]:"mixed-shape";
@@ -84,8 +84,8 @@ int run_pair(int argc,char** argv,std::unique_ptr<ResidentProvider>* shared=null
         constexpr uint64_t control=192*1024*1024;
         auto caps=p.admitted;caps[Resource::host_bytes]-=control;
         ResourceProfile physical=p;physical.gpu_admitted=gpu;
-        physical.admitted[Resource::host_bytes]=4*1024*1024;
-        physical.admitted[Resource::pinned_bytes]=512*1024;
+        physical.admitted[Resource::host_bytes]=4*1024*1024+(prefetch=="none"?0:frame);
+        physical.admitted[Resource::pinned_bytes]=512*1024+(prefetch=="none"?0:frame);
         physical.admitted[Resource::device_bytes]=12*1024*1024;
         physical.admitted[Resource::scratch_bytes]=4*1024*1024;
         physical.admitted[Resource::task_slots]=2*slots;physical.admitted[Resource::event_slots]=slots;
@@ -102,17 +102,23 @@ int run_pair(int argc,char** argv,std::unique_ptr<ResidentProvider>* shared=null
                 rejected=false;
                 try{provider->advance_pair(ref_id,ref_id,source);}catch(const std::logic_error&){rejected=true;}
                 need(rejected,"nonmonotonic source must be rejected");
+                if(prefetch!="none"){
+                    auto incorrect=Bytes(source.begin(),source.end());incorrect[0]^=1;
+                    rejected=false;
+                    try{provider->advance_pair(source_id,ref_id,incorrect);}catch(const std::runtime_error&){rejected=true;}
+                    need(rejected,"prefetched content mismatch must reject");
+                }
                 provider->advance_pair(source_id,ref_id,source);
             }
-            else provider=std::make_unique<ResidentProvider>(argv[1],physical,source_id,ref_id,width,height,source,ref,slots,8);
+            else provider=std::make_unique<ResidentProvider>(argv[1],physical,source_id,ref_id,width,height,source,ref,slots,8,prefetch!="none");
             initial=provider->stats();
             need(initial.admitted_slots==slots&&initial.admitted_groups==8,"physical layout");
             need(initial.device_bytes+initial.scratch_bound<=physical.admitted[Resource::device_bytes]&&initial.pinned_bytes<=physical.admitted[Resource::pinned_bytes],"pool authority");
             // Fixed frame pair remains resident; slot resources charged
             // through the single owner ledger, not a second GPU ledger.
-            caps[Resource::device_bytes]=initial.device_bytes-2*frame+initial.scratch_bound;
+            caps[Resource::device_bytes]=initial.device_bytes-initial.frame_storage_bytes+initial.scratch_bound;
             caps[Resource::scratch_bytes]=initial.scratch_bound;
-            caps[Resource::pinned_bytes]=initial.pinned_bytes;
+            caps[Resource::pinned_bytes]=initial.pinned_bytes-initial.frame_pinned_bytes;
             need(caps.valid(),"global caps");
         }
         constexpr size_t rounds=8,batch=8,total=rounds*64/batch;
@@ -172,8 +178,8 @@ int run_pair(int argc,char** argv,std::unique_ptr<ResidentProvider>* shared=null
         c[Resource::host_bytes]=256*1024;
         if(gpu){
             work[Resource::host_bytes]=2*1024*1024;
-            work[Resource::pinned_bytes]=initial.pinned_bytes/slots;
-            work[Resource::device_bytes]=(initial.device_bytes-2*frame+initial.scratch_bound)/slots;
+            work[Resource::pinned_bytes]=(initial.pinned_bytes-initial.frame_pinned_bytes)/slots;
+            work[Resource::device_bytes]=(initial.device_bytes-initial.frame_storage_bytes+initial.scratch_bound)/slots;
             work[Resource::scratch_bytes]=initial.scratch_bound/slots;
             work[Resource::task_slots]=2;work[Resource::event_slots]=1;
             kept=work;kept[Resource::task_slots]=1;kept[Resource::event_slots]=0;
@@ -235,13 +241,25 @@ int run_pair(int argc,char** argv,std::unique_ptr<ResidentProvider>* shared=null
             (void)inserted;classes[i]=at->second;
         }
         size_t gpu_batches=0,cpu_batches=0;
+        bool prefetched=false;
+        auto prefetch_next=[&]{
+            auto next=std::span(raw).subspan(2*frame,frame);
+            DataVersion v{1,epoch+3,1};
+            bool rejected=false;
+            try{provider->prefetch_pair(v,ref_id,next);}catch(const std::logic_error&){rejected=true;}
+            need(rejected,"wrong prefetch reference");
+            provider->prefetch_pair(v,source_id,next);prefetched=true;
+            rejected=false;
+            try{provider->prefetch_pair(v,source_id,next);}catch(const std::logic_error&){rejected=true;}
+            need(rejected,"duplicate prefetch");
+        };
         auto resolve=[&](const PlanStep& step)->MixedWork{
             size_t i=step.task-1;need(i<total,"planned batch identity");
             if(step.device==2&&step.implementation==2&&gpu){
                 DataVersion v{2,i+1,epoch+1};
                 return {i+1,work,kept,release,v,[]{return true;},
                     [&,i,v](const Operation& op){
-                        ++gpu_batches;launched[i]=true;state[i].score=provider->stage_score(op,v,std::span(ordered_rd).subspan((i*batch)%64,batch));
+                        ++gpu_batches;if(prefetch=="early"&&!last&&gpu_batches==2)prefetch_next();launched[i]=true;state[i].score=provider->stage_score(op,v,std::span(ordered_rd).subspan((i*batch)%64,batch));
                         if(shared&&gpu_batches==1){
                             bool rejected=false;
                             try{provider->advance_pair({1,epoch+3,1},source_id,source);}catch(const std::logic_error&){rejected=true;}
@@ -330,6 +348,11 @@ int run_pair(int argc,char** argv,std::unique_ptr<ResidentProvider>* shared=null
             return 0;
         }
         need(fault=="none"&&!abort_calls,"unexpected successful fault run");
+        if(prefetch!="none"&&!last){
+            if(prefetch=="late")prefetch_next();
+            need(prefetched,"missing prefetch launch");
+            provider->finish_prefetch();
+        }
         auto s=planned.execution;
         need(planned.dependency_edges==56&&planned.trace.size()==total,"dependency trace");
         std::map<Id,CompositeTrace> by_task;
@@ -386,7 +409,7 @@ int run_pair(int argc,char** argv,std::unique_ptr<ResidentProvider>* shared=null
             final=provider->stats();
             need(final.batches-previous.batches==gpu_batches&&!final.cleanup_errors&&!final.poisoned,"physical epoch accounting");
             if(last||!shared){provider->close();final=provider->stats();need(final.context_destroyed&&!final.cleanup_errors,"physical teardown");}
-            final.h2d-=previous.h2d;final.d2h-=previous.d2h;final.frame_h2d-=previous.frame_h2d;
+            final.h2d-=previous.h2d;final.d2h-=previous.d2h;final.frame_h2d-=previous.frame_h2d;final.prefetches-=previous.prefetches;final.prefetch_ns-=previous.prefetch_ns;final.prefetch_score_overlap_ns-=previous.prefetch_score_overlap_ns;
         }
         rusage u{};need(!getrusage(RUSAGE_SELF,&u)&&uint64_t(u.ru_maxrss)*1024<=p.admitted[Resource::host_bytes],"RSS envelope");
         need(swap_quiet(before,discover_host(2)),"swap quiet");
@@ -394,7 +417,7 @@ int run_pair(int argc,char** argv,std::unique_ptr<ResidentProvider>* shared=null
         std::cout<<"{\"mode\":\""<<mode<<"\",\"slots\":"<<slots<<",\"candidates\":"<<rounds*128<<",\"selected\":"<<rounds*64
             <<",\"width\":"<<width<<",\"height\":"<<height<<",\"layout\":\""<<layout<<"\",\"calibrated\":"<<(!calibrated.empty()?"true":"false")<<",\"cpu_workers\":"<<workers<<",\"cpu_physical_cores\":"<<p.physical_cores<<",\"cpu_peak_active\":"<<cpu.stats().peak_active<<",\"shape_classes\":"<<shapes.size()<<",\"prepared_alternatives\":"<<planned.prepared_alternatives<<",\"route_changes\":"<<planned.route_changes<<",\"cross_storage_changes\":"<<planned.cross_storage_changes<<",\"cost_version\":"<<live_costs.version()<<",\"cpu_batches\":"<<cpu_batches<<",\"gpu_batches\":"<<gpu_batches<<",\"proofs\":"<<s.proofs<<",\"retired\":"<<s.retired
             <<",\"planning_ns\":"<<planned.planning_ns<<",\"estimated_ns\":"<<planned.estimated_ns<<",\"route_hash\":"<<route_hash<<",\"peak_active\":"<<s.peak_active<<",\"denials\":"<<s.denials<<",\"polls\":"<<s.polls<<",\"wall_ns\":"<<s.wall_ns<<",\"wait_ns\":"<<s.wait_ns
-            <<",\"epoch\":"<<epoch<<",\"frame_h2d\":"<<final.frame_h2d<<",\"h2d\":"<<final.h2d<<",\"d2h\":"<<final.d2h<<",\"peak_reserved\":"<<final.peak_reserved<<",\"device_bytes\":"<<final.device_bytes
+            <<",\"prefetches\":"<<final.prefetches<<",\"prefetch_ns\":"<<final.prefetch_ns<<",\"prefetch_score_overlap_ns\":"<<final.prefetch_score_overlap_ns<<",\"frame_storage_bytes\":"<<final.frame_storage_bytes<<",\"frame_pinned_bytes\":"<<final.frame_pinned_bytes<<",\"epoch\":"<<epoch<<",\"frame_h2d\":"<<final.frame_h2d<<",\"h2d\":"<<final.h2d<<",\"d2h\":"<<final.d2h<<",\"peak_reserved\":"<<final.peak_reserved<<",\"device_bytes\":"<<final.device_bytes
             <<",\"pinned_bytes\":"<<final.pinned_bytes<<",\"scratch_bound\":"<<final.scratch_bound<<",\"rss_bytes\":"<<uint64_t(u.ru_maxrss)*1024
             <<",\"worker_batches\":[";for(size_t i=0;i<workers;++i){if(i)std::cout<<',';std::cout<<worker_batches[i];}
         std::cout<<"],\"cpu_ids\":[";
@@ -408,19 +431,20 @@ int main(int argc,char**argv){
     if(argc<2||std::string(argv[1])!="--sequence")return run_pair(argc,argv);
     try{
         need(argc==9,"sequence: --sequence manifest cubin native.so prefix reload|rolling mode costs");
-        std::string arm=argv[6],mode=argv[7];need(arm=="rolling"||arm=="reload","sequence arm");
+        std::string arm=argv[6],mode=argv[7];need(arm=="rolling"||arm=="reload"||arm=="early"||arm=="late","sequence arm");
         need(mode=="mixed"||mode=="serial","sequence mode");
         std::ifstream manifest(argv[2]);need(bool(manifest),"manifest");
         std::vector<std::pair<std::string,std::string>> pairs;std::string a,b;
         while(manifest>>a>>b)pairs.emplace_back(a,b);
         need(manifest.eof()&&!pairs.empty()&&pairs.size()<=32,"sequence bound");
         constexpr size_t frame=608*1080*3/2;
-        Bytes previous_source;
+        Bytes previous_source,previous_next;
         for(auto& pair:pairs){
             auto raw=read(pair.first.c_str()),ref=read(pair.second.c_str());
             need(raw.size()==4*frame&&ref.size()==frame&&std::equal(ref.begin(),ref.end(),raw.begin()),"manifest reference mismatch");
             need(previous_source.empty()||previous_source==ref,"manifest not adjacent");
-            previous_source.assign(raw.begin()+frame,raw.begin()+2*frame);
+            need(previous_next.empty()||std::equal(previous_next.begin(),previous_next.end(),raw.begin()+frame),"manifest prefetch mismatch");
+            previous_source.assign(raw.begin()+frame,raw.begin()+2*frame);previous_next.assign(raw.begin()+2*frame,raw.begin()+3*frame);
         }
         std::unique_ptr<ResidentProvider> shared;
         auto begin=std::chrono::steady_clock::now();
@@ -428,7 +452,7 @@ int main(int argc,char**argv){
             std::vector<std::string> v{argv[0],argv[3],argv[4],pairs[i].first,pairs[i].second,
                 std::string(argv[5])+"-"+std::to_string(i)+".bin",mode,"2","none","4","physical","typed","608","1080",argv[8]};
             std::vector<char*> args;for(auto& x:v)args.push_back(x.data());
-            if(run_pair(int(args.size()),args.data(),arm=="rolling"?&shared:nullptr,i,i+1==pairs.size()))return 1;
+            if(run_pair(int(args.size()),args.data(),arm!="reload"?&shared:nullptr,i,i+1==pairs.size(),(arm=="early"||arm=="late")?arm:"none"))return 1;
         }
         std::cerr<<"sequence_wall_ns="<<std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-begin).count()<<"\n";
         return 0;

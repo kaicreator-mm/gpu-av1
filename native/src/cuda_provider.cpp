@@ -52,9 +52,9 @@ Packed pack(std::span<const gav1_score_group> groups){
 }
 }
 struct CudaFrontier::State {
-    struct Slot {D in{},out{},aux{};V hi{},ho{},stream{},event{};bool reserved{};};
-    Api a;V ctx{},module{},fn{},resident_fn{},select_fn{};D source{},reference{};U width{},height{};Z frame_bytes{};
-    std::unique_ptr<Residency> registry;Replica source_rep{},reference_rep{};uint64_t next_reader{1},next_frame{3};std::vector<Slot> slots;hetero::CudaLayout layout{};
+    struct Slot {D in{},out{},aux{};V hi{},ho{},stream{},event{},score_begin{},score_end{};bool reserved{};};
+    Api a;V ctx{},module{},fn{},resident_fn{},select_fn{};D source{},reference{},spare{};V frame_pin{},frame_stream{},frame_begin{},frame_end{},clock_origin{};U width{},height{};Z frame_bytes{};
+    std::unique_ptr<Residency> registry;Replica source_rep{},reference_rep{};uint64_t next_reader{1},next_frame{3};Replica pending_rep{};bool pending{},prefetch_ready{};std::array<std::pair<double,double>,256> score_intervals{};size_t interval_count{};std::vector<Slot> slots;hetero::CudaLayout layout{};
     CudaFrontierStats s{};size_t reserved{};std::thread::id owner=std::this_thread::get_id();
     void owned()const{need(owner==std::this_thread::get_id(),"CUDA owner thread");}
     State(const char* path,U w=0,U h=0,std::span<const uint8_t> src={},std::span<const uint8_t> ref={},CudaFrontierLimits limits={}):width(w),height(h){
@@ -85,9 +85,11 @@ struct CudaFrontier::State {
                 check(a.fn_attr(&local,3,select_fn),"select local");check(a.fn_attr(&shared,1,select_fn),"select shared");
                 need(local>=0&&shared>=0,"select scratch");select_cost=128ULL*U(local)+U(shared);
             }
+            need(!limits.prefetch||(resident_fn&&limits.pinned_bytes>frame_bytes),"prefetch admission");
+            s.frame_storage_bytes=(limits.prefetch?3:2)*frame_bytes;s.frame_pinned_bytes=limits.prefetch?frame_bytes:0;
             auto chosen=hetero::choose_cuda_layout(
-                hetero::CudaBudget{limits.device_bytes,limits.pinned_bytes,limits.scratch_bytes,limits.max_slots,limits.max_groups},
-                2*frame_bytes,[&](unsigned g){
+                hetero::CudaBudget{limits.device_bytes,limits.pinned_bytes-s.frame_pinned_bytes,limits.scratch_bytes,limits.max_slots,limits.max_groups},
+                s.frame_storage_bytes,[&](unsigned g){
                     return hetero::CudaBatchCost{uint64_t(g)*(32+8+128+8192),
                         uint64_t(g)*2*(12+4096),resident_fn?uint64_t(g)*4096:0,
                         uint64_t(g)*std::max({2*normal_cost,2*resident_cost,select_cost})};
@@ -96,7 +98,7 @@ struct CudaFrontier::State {
             layout=*chosen;slots.resize(layout.slots);
             s.admitted_slots=layout.slots;s.admitted_groups=layout.groups;
             if(resident_fn){
-                registry=std::make_unique<Residency>(2,std::array<Z,3>{0,0,2*frame_bytes});
+                registry=std::make_unique<Residency>(limits.prefetch?3:2,std::array<Z,3>{0,0,s.frame_storage_bytes});
                 check(a.alloc(&source,frame_bytes),"source allocation");check(a.alloc(&reference,frame_bytes),"reference allocation");
                 source_rep=registry->reserve({1,1,1,1},Location::device,frame_bytes,source);
                 reference_rep=registry->reserve({1,0,2,1},Location::device,frame_bytes,reference);
@@ -105,6 +107,16 @@ struct CudaFrontier::State {
                 // Synchronous driver upload is an explicit epoch boundary.
                 check(a.ctx_sync(),"frame upload completion");
                 registry->publish(source_rep,1);registry->publish(reference_rep,2);s.h2d+=s.frame_h2d;
+                if(limits.prefetch){
+                    check(a.alloc(&spare,frame_bytes),"prefetch allocation");
+                    check(a.pin(&frame_pin,frame_bytes,0),"prefetch pinned input");
+                    check(a.stream_create(&frame_stream,1),"prefetch stream");
+                    check(a.event_create(&frame_begin,0),"prefetch begin event");
+                    check(a.event_create(&frame_end,0),"prefetch end event");
+                    check(a.event_create(&clock_origin,0),"prefetch clock");
+                    check(a.record(clock_origin,frame_stream),"prefetch clock record");
+                    check(a.ctx_sync(),"prefetch clock proof");
+                }
             }
             s.scratch_bound=layout.scratch;
             for(auto& x:slots){
@@ -112,11 +124,15 @@ struct CudaFrontier::State {
                 if(resident_fn)check(a.alloc(&x.aux,layout.per_slot.aux),"resident aux");
                 check(a.pin(&x.hi,layout.per_slot.input,0),"cuMemHostAlloc input");check(a.pin(&x.ho,layout.per_slot.output,0),"cuMemHostAlloc output");
                 check(a.stream_create(&x.stream,1),"cuStreamCreate");check(a.event_create(&x.event,2),"cuEventCreate");
+                if(spare){check(a.event_create(&x.score_begin,0),"score begin");check(a.event_create(&x.score_end,0),"score end");}
             }
-            s.device_bytes=layout.device;s.pinned_bytes=layout.pinned;
+            s.device_bytes=layout.device;s.pinned_bytes=layout.pinned+s.frame_pinned_bytes;
         }catch(...){s.poisoned=true;cleanup();throw;}
     }
     ~State(){cleanup();}
+    double time_ms(V e){float ms=0;check(a.elapsed(&ms,clock_origin,e),"event elapsed");return ms;}
+    void poison() noexcept{s.poisoned=true;if(registry)registry->poison();}
+
     void cleanup() noexcept{
         if(s.closed)return;
         s.closed=true;
@@ -127,6 +143,8 @@ struct CudaFrontier::State {
         if(safe){
             for(auto& x:slots){
                 if(x.event)attempt(a.event_destroy(x.event));
+                if(x.score_begin)attempt(a.event_destroy(x.score_begin));
+                if(x.score_end)attempt(a.event_destroy(x.score_end));
                 if(x.stream)attempt(a.stream_destroy(x.stream));
                 if(x.in)attempt(a.free(x.in));
                 if(x.out)attempt(a.free(x.out));
@@ -134,6 +152,12 @@ struct CudaFrontier::State {
                 if(x.hi)attempt(a.unpin(x.hi));
                 if(x.ho)attempt(a.unpin(x.ho));
             }
+            if(clock_origin)attempt(a.event_destroy(clock_origin));
+            if(frame_begin)attempt(a.event_destroy(frame_begin));
+            if(frame_end)attempt(a.event_destroy(frame_end));
+            if(frame_stream)attempt(a.stream_destroy(frame_stream));
+            if(frame_pin)attempt(a.unpin(frame_pin));
+            if(spare)attempt(a.free(spare));
             if(source)attempt(a.free(source));
             if(reference)attempt(a.free(reference));
             if(module)attempt(a.unload(module));
@@ -194,7 +218,9 @@ struct CudaFrontier::State {
                 U count=records.size();Z bytes=12*count;
                 check(a.memset(x.aux,255,bytes,x.stream),"resident sentinel");p->s.sentinel_bytes+=bytes;
                 V args[]={&x.in,&x.aux,&count,&p->source,&p->reference,&x.out};
+                if(x.score_begin)check(a.record(x.score_begin,x.stream),"score clock begin");
                 check(a.launch(p->resident_fn,count,1,1,64,1,1,0,x.stream,args,nullptr),"resident kernel");
+                if(x.score_end)check(a.record(x.score_end,x.stream),"score clock end");
                 ++p->s.batches;p->s.candidates+=count;
                 check(a.d2h(x.ho,x.aux,bytes,x.stream),"summary D2H");p->s.d2h+=bytes;p->s.summary_d2h+=bytes;
                 check(a.record(x.event,x.stream),"resident record");
@@ -214,6 +240,10 @@ struct CudaFrontier::State {
                     if(e){U v=e-1,axis=v/(64*4096),vec=(v%(64*4096))/4096,rem=v%4096;
                         need(axis<=1&&vec<n&&rem>=1&&(rem-1)/128>=2&&(rem-1)/128<=31&&sse==UINT32_MAX,"resident error");}
                     else{need(sse<=n*n*65025,"resident SSE");tmp[i].pixels=n*n;tmp[i].sse=sse;}
+                }
+                if(p->pending&&!p->prefetch_ready&&x.score_begin){
+                    need(p->interval_count<p->score_intervals.size(),"bounded score interval trace");
+                    p->score_intervals[p->interval_count++]={p->time_ms(x.score_begin),p->time_ms(x.score_end)};
                 }
                 values=std::move(tmp);done=true;++p->s.completed;return true;
             }catch(...){p->s.poisoned=true;throw;}
@@ -347,10 +377,54 @@ FrontierBatch CudaFrontier::reserve(std::span<const gav1_score_group> g){
     b.event=std::make_shared<State::Operation>(state_,i,std::move(wire),r);
     p.slots[i].reserved=true;++p.reserved;p.s.peak_reserved=std::max(p.s.peak_reserved,p.reserved);return b;
 }
+void CudaFrontier::prefetch_resident(std::span<const uint8_t> src){
+    auto& p=*state_;p.owned();
+    need(!p.s.poisoned&&!p.s.closed&&p.spare&&!p.pending&&src.size()==p.frame_bytes&&p.next_frame<UINT64_MAX,"prefetch admission");
+    try{
+        p.pending_rep=p.registry->reserve({1,p.next_frame,p.next_frame,1},Location::device,p.frame_bytes,p.spare);
+        p.pending=true;p.prefetch_ready=false;p.interval_count=0;
+        std::memcpy(p.frame_pin,src.data(),src.size());
+        check(p.a.record(p.frame_begin,p.frame_stream),"prefetch begin");
+        check(p.a.h2d(p.spare,p.frame_pin,p.frame_bytes,p.frame_stream),"prefetch H2D");
+        check(p.a.record(p.frame_end,p.frame_stream),"prefetch end");
+        ++p.s.prefetches;p.s.frame_h2d+=p.frame_bytes;p.s.h2d+=p.frame_bytes;
+    }catch(...){p.poison();throw;}
+}
+void CudaFrontier::finish_prefetch(){
+    auto& p=*state_;p.owned();
+    need(!p.s.poisoned&&!p.s.closed&&p.pending&&!p.reserved,"prefetch proof admission");
+    if(p.prefetch_ready)return;
+    try{
+        int(*sync)(V){};p.a.bind(sync,"cuEventSynchronize");check(sync(p.frame_end),"prefetch event proof");
+        double a=p.time_ms(p.frame_begin),b=p.time_ms(p.frame_end);
+        need(b>=a,"prefetch time");
+        auto first=p.score_intervals.begin(),last=first+p.interval_count;
+        std::sort(first,last);double union_ms=0,edge=a;
+        for(auto [x,y]:std::span(first,last)){
+            x=std::max(x,a);y=std::min(y,b);
+            if(y>x&&y>edge){union_ms+=y-std::max(x,edge);edge=y;}
+        }
+        p.s.prefetch_ns+=uint64_t((b-a)*1000000+0.5);
+        p.s.prefetch_score_overlap_ns+=uint64_t(union_ms*1000000+0.5);
+        p.registry->publish(p.pending_rep,p.next_frame);++p.next_frame;p.prefetch_ready=true;
+    }catch(...){p.poison();throw;}
+}
 void CudaFrontier::advance_resident(std::span<const uint8_t> src){
     auto& p=*state_;p.owned();
     need(!p.s.poisoned&&!p.s.closed&&p.resident_fn&&p.registry&&!p.reserved&&
          src.size()==p.frame_bytes&&p.next_frame<UINT64_MAX,"resident epoch admission");
+    if(p.spare){
+        need(p.pending,"prefetch required");
+        finish_prefetch();
+        need(std::memcmp(p.frame_pin,src.data(),src.size())==0,"prefetch content mismatch");
+        try{
+            p.registry->retire(p.reference_rep);
+            auto old=p.reference;p.reference=p.source;p.source=p.spare;p.spare=old;
+            p.reference_rep=p.source_rep;p.source_rep=p.pending_rep;
+            p.pending=false;p.prefetch_ready=false;
+        }catch(...){p.poison();throw;}
+        return;
+    }
     try {
         p.registry->retire(p.reference_rep);
         std::swap(p.source,p.reference);p.reference_rep=p.source_rep;
@@ -363,7 +437,7 @@ void CudaFrontier::advance_resident(std::span<const uint8_t> src){
     } catch(...) {p.s.poisoned=true;p.registry->poison();throw;}
 }
 CudaFrontierStats CudaFrontier::stats()const{state_->owned();return state_->s;}
-void CudaFrontier::close(){auto& p=*state_;p.owned();need(!p.reserved,"live CUDA reservations");if(p.registry&&!p.s.poisoned){p.registry->retire(p.source_rep);p.registry->retire(p.reference_rep);need(!p.registry->live(),"resident registry retirement");}p.cleanup();need(p.s.context_destroyed&&!p.s.cleanup_errors&&!p.s.quarantined&&!p.s.poisoned,"CUDA cleanup/poison");}
+void CudaFrontier::close(){auto& p=*state_;p.owned();need(!p.reserved&&!p.pending,"live CUDA reservations or prefetch");if(p.registry&&!p.s.poisoned){p.registry->retire(p.source_rep);p.registry->retire(p.reference_rep);need(!p.registry->live(),"resident registry retirement");}p.cleanup();need(p.s.context_destroyed&&!p.s.cleanup_errors&&!p.s.quarantined&&!p.s.poisoned,"CUDA cleanup/poison");}
 bool CudaFrontier::abort()noexcept{
     auto& p=*state_;
     try{p.owned();p.s.poisoned=true;p.cleanup();
