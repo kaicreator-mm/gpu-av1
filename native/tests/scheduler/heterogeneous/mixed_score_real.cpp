@@ -22,7 +22,7 @@ bool equal(const gav1_score_result& a,const gav1_score_result& b){return a.error
 struct Group {Bytes src,pred;gav1_score_group g{};};
 int main(int argc,char** argv){
     try{
-        need(argc==8,"usage: mixed_score cubin native.so source4.yuv ref.yuv selected.bin cpu|serial|mixed slots");
+        need(argc==8||argc==9,"usage: mixed_score cubin native.so source4.yuv ref.yuv selected.bin cpu|serial|mixed slots [retained-fault|finalize-fault]");
         auto raw=read(argv[3]),ref=read(argv[4]);constexpr size_t frame=3110400;
         need(raw.size()==4*frame&&ref.size()==frame,"fixture shape");
         auto source=std::span(raw).subspan(frame,frame);
@@ -62,6 +62,8 @@ int main(int argc,char** argv){
         std::string mode=argv[6];unsigned slots=std::stoul(argv[7]);
         need((mode=="cpu"||mode=="serial"||mode=="mixed")&&(slots==1||slots==2),"mode/slots");
         bool gpu=mode!="cpu";
+        std::string fault=argc==9?argv[8]:"none";
+        need(fault=="none"||(mode=="mixed"&&(fault=="retained-fault"||fault=="finalize-fault")),"fault mode");
         auto before=discover_host(1);HostPolicy hp{};
         hp.reserve_bytes=256*1024*1024;
         hp.ceilings[Resource::host_bytes]=256*1024*1024;
@@ -91,6 +93,9 @@ int main(int argc,char** argv){
             need(caps.valid(),"global caps");
         }
         constexpr size_t rounds=8,batch=8,total=rounds*64/batch;
+        std::array<bool,total> launched{};
+        std::optional<size_t> faulted;
+        unsigned abort_calls=0;
         std::vector<CpuScoreWork> cpu_work(1);
         CpuScoreAdapter adapter(argv[2],cpu_work);
         auto score_impl=adapter.implementation(1);
@@ -162,7 +167,7 @@ int main(int argc,char** argv){
                 ++gpu_batches;DataVersion v{2,i+1,1};
                 return {i+1,work,kept,release,v,[]{return true;},
                     [&,i,v](const Operation& op){
-                        state[i].score=provider->stage_score(op,v,std::span(rd).subspan((i*batch)%64,batch));
+                        launched[i]=true;state[i].score=provider->stage_score(op,v,std::span(rd).subspan((i*batch)%64,batch));
                         return provider->submit({ResidentProvider::score_id,op,provider->staged_accesses(),{}});
                     },
                     [&,i,v](const Operation& op){
@@ -175,6 +180,9 @@ int main(int argc,char** argv){
                             }
                             choices[k]=s[2*k+1].sse<s[2*k].sse?1:0;
                         }
+                        if(fault=="retained-fault"){
+                            faulted=i;throw std::logic_error("injected after actual score proof");
+                        }
                         state[i].gather=provider->stage_gather(op,v,{4,i+1,1},choices);
                         return provider->submit({ResidentProvider::gather_id,op,provider->staged_accesses(),{}});
                     },[&,i]{
@@ -184,18 +192,38 @@ int main(int argc,char** argv){
                             need(equal(r,oracle[2*at+choice[at]]),"GPU gather oracle");
                             outputs[i].insert(outputs[i].end(),r.recon,r.recon+r.pixels);
                         }
+                        if(fault=="finalize-fault"){
+                            faulted=i;throw std::logic_error("injected after actual gather proof");
+                        }
                         state[i].gather.reset();state[i].score.reset();
                     }};
             }
             need(step.device==1&&step.implementation==1,"CPU planned route");
             ++cpu_batches;
             return {i+1,c,{},{},{},[&]{return cpu.available();},
-                    [&,i](const Operation& op){return cpu.submit({1,op,{},std::as_bytes(std::span(&i,1))});},{}};
+                    [&,i](const Operation& op){launched[i]=true;return cpu.submit({1,op,{},std::as_bytes(std::span(&i,1))});},{}};
         };
         PlannedFrontierOptions options;
         options.trace=true;options.cpu_epoch=[&]{return cpu.completion_epoch();};options.wait_cpu=[&](uint64_t e){cpu.wait_completion(e);};
-        if(provider)options.abort_provider=[&]{return provider->abort();};
-        auto planned=execute_planned_frontier(request,resolve,mode=="serial",std::move(options));
+        if(provider)options.abort_provider=[&]{++abort_calls;return provider->abort();};
+        PlannedFrontierStats planned;
+        try{planned=execute_planned_frontier(request,resolve,mode=="serial",std::move(options));}
+        catch(const std::logic_error& e){
+            if(fault=="none")throw;
+            need(faulted&&abort_calls==1,"expected actual retained failure");
+            need(std::string(e.what())==(fault=="retained-fault"?"injected after actual score proof":"injected after actual gather proof"),"fault identity");
+            auto i=*faulted;need(launched[i],"actual producer launched");
+            for(auto j=i+8;j<total;j+=8)need(!launched[j],"failed predecessor cannot launch descendants");
+            auto stopped=provider->stats();
+            need(stopped.context_destroyed&&!stopped.cleanup_errors&&!stopped.quarantined&&stopped.poisoned,"actual native teardown");
+            need(stopped.batches&&stopped.summary_d2h,"actual score data movement");
+            if(fault=="finalize-fault")need(stopped.selected_d2h&&!outputs[i].empty(),"actual gathered result");
+            need(swap_quiet(before,discover_host(2)),"swap quiet");
+            std::cout<<"{\"fault\":\""<<fault<<"\",\"actual_score_proof\":true,\"actual_gather_proof\":"<<(fault=="finalize-fault"?"true":"false")
+                     <<",\"dependent_launch_denied\":true,\"provider_abort_calls\":"<<abort_calls<<",\"context_destroyed\":true,\"cleanup_errors\":0}\n";
+            return 0;
+        }
+        need(fault=="none"&&!abort_calls,"unexpected successful fault run");
         auto s=planned.execution;
         need(planned.dependency_edges==56&&planned.trace.size()==total,"dependency trace");
         std::map<Id,CompositeTrace> by_task;

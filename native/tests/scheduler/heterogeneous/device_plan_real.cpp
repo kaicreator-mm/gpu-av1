@@ -188,6 +188,11 @@ struct Backend final:DevicePlanBackend{
         if(gpu){check(api->record(origin,compute.at(0).stream),"anchor");check(api->ctx_sync(),"anchor sync");origin_uncertainty_ns=double(std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now()-clock_origin).count());}
         return allocated;
     }
+    std::vector<ReplicaSlot> replica_slots()const override{
+        std::vector<ReplicaSlot> out;out.reserve(buffers.size());
+        for(auto& [k,b]:buffers)out.push_back({k,b.slot+1,bytes});
+        return out;
+    }
     std::vector<Interval> cpu_intervals;
     std::optional<uint64_t> cpu_epoch()const override{return cpu?std::optional<uint64_t>(cpu->completion_epoch()):std::nullopt;}
     void wait_cpu(uint64_t e)override{cpu->wait_completion(e);}
@@ -290,13 +295,15 @@ struct Backend final:DevicePlanBackend{
 }
 int main(int argc,char** argv){try{
     using namespace hetero;
-    need(argc>=3&&argc<=5,"usage: device_plan_real cpu|serial|mixed|fault 1|2 [full|epoch] [scan|queues]");
+    need(argc>=3&&argc<=6,"usage: device_plan_real cpu|serial|mixed|fault 1|2 [full|epoch] [scan|queues]");
     std::string mode=argv[1];need(mode=="cpu"||mode=="serial"||mode=="mixed"||mode=="fault","mode");
     auto lanes=std::stoul(argv[2]);need(lanes==1||lanes==2,"lanes");
     bool gpu=mode!="cpu";
     std::string layout=argc>=4?argv[3]:"epoch",policy=argc>=5?argv[4]:"queues";
     need((layout=="full"||layout=="epoch")&&(policy=="scan"||policy=="queues"),"layout/policy");
     auto dispatch=policy=="scan"?DeviceDispatch::scan:DeviceDispatch::queues;
+    std::string ordering=argc>=6?argv[5]:"barrier";need(ordering=="barrier"||ordering=="rolling","execution mode");
+    auto execution=ordering=="rolling"?DeviceExecution::rolling:DeviceExecution::epoch_barrier;
     auto before=discover_host(1);HostPolicy h{};h.reserve_bytes=256*1024*1024;h.ceilings[Resource::cpu_lanes]=1;
     h.ceilings[Resource::host_bytes]=host_limit;h.ceilings[Resource::task_slots]=8;h.ceilings[Resource::event_slots]=8;
     auto profile=admit_host(before,h);need(profile.cpu_ids.size()==1&&profile.admitted[Resource::host_bytes]>=control_bytes+48*1024*1024,"host capacity");
@@ -332,13 +339,13 @@ int main(int argc,char** argv){try{
     }
     Backend backend(gpu,mode=="fault");
     if(mode=="fault"){
-        bool failed=false;try{execute_device_plan(req,control_bytes,backend,false,dispatch);}catch(const std::logic_error&){failed=true;}
+        bool failed=false;try{execute_device_plan(req,control_bytes,backend,false,dispatch,false,execution);}catch(const std::logic_error&){failed=true;}
         need(failed&&backend.gpu_ops&&backend.destroyed&&!backend.commits,"actual launch fault quiescence");
         need(rss()<=profile.admitted[Resource::host_bytes],"process RSS over admitted envelope");
         std::cout<<"{\"mode\":\"fault\",\"actual_gpu_launch\":true,\"dependent_commit_denied\":true,\"context_destroyed\":true,\"peak_rss_bytes\":"<<rss()<<",\"host_limit_bytes\":"<<profile.admitted[Resource::host_bytes]<<"}\n";
         return 0;
     }
-    auto s=execute_device_plan(req,control_bytes,backend,mode=="serial",dispatch);
+    auto s=execute_device_plan(req,control_bytes,backend,mode=="serial",dispatch,false,execution);
     need(s.computes==groups*stages&&s.commits==groups&&s.proofs==s.computes+s.commits+s.transfers&&s.terminal==Credits{}&&backend.retired==s.retired,"graph counts");
     need(backend.commits==groups,"commits");
     need(s.epochs==(layout=="epoch"?6:1)&&((layout=="epoch"&&backend.reused>0)||(layout=="full"&&!backend.reused)),"physical reuse");
@@ -360,6 +367,7 @@ int main(int argc,char** argv){try{
         <<",\"layout\":\""<<layout<<"\",\"dispatch\":\""<<policy<<"\",\"epochs\":"<<s.epochs<<",\"reused\":"<<backend.reused
         <<",\"host_slots\":"<<backend.host_slots<<",\"device_slots\":"<<backend.device_slots
         <<",\"ready_probes\":"<<s.ready_probes<<",\"event_polls\":"<<s.event_polls<<",\"cpu_waits\":"<<s.cpu_waits
+        <<",\"ordering\":\""<<ordering<<"\",\"dependency_edges\":"<<s.dependency_edges<<",\"alias_edges\":"<<s.alias_edges<<",\"physical_slots\":"<<s.physical_slots<<",\"cross_epoch_launches\":"<<s.cross_epoch_launches
         <<",\"peak_active\":"<<s.peak_active<<",\"denials\":"<<s.denials<<",\"planning_ns\":"<<s.planning_ns<<",\"setup_ns\":"<<s.setup_ns<<",\"dispatch_ns\":"<<s.dispatch_ns<<",\"wait_ns\":"<<s.wait_ns<<",\"wall_ns\":"<<s.wall_ns
         <<",\"anchor_bracket_ns\":"<<backend.origin_uncertainty_ns<<",\"estimated_cpu_gpu_overlap_ns\":"<<backend.overlap('G')<<",\"estimated_cpu_dma_overlap_ns\":"<<backend.overlap('T')
         <<",\"exact\":true,\"terminal_credits_zero\":true,\"swap_quiet\":true,\"context_destroyed\":"<<(backend.destroyed?"true":"false")<<"}\n";

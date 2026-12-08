@@ -2,6 +2,10 @@
 #include "hetero/planner.hpp"
 namespace hetero {
 using ReplicaKey=std::pair<DataVersion,Id>;
+// One exclusive whole physical slot, identified within the backend's
+// actual allocation. A slot cannot be shared across storage IDs, or
+// used for replicas of unequal sizes. No subrange aliasing in this mode.
+struct ReplicaSlot {ReplicaKey replica;uint64_t slot{},bytes{};};
 struct DeviceWork {
     Credits work{},kept{},release{};
     std::optional<DataVersion> retained;
@@ -16,7 +20,7 @@ struct DevicePlanStats {
              epochs{},ready_probes{},event_polls{},cpu_waits{};
     uint64_t h2d{},d2h{},d2d{};
     Credits resident{},peak{},terminal{};
-    uint64_t completed_steps{},retained{},estimated_ns{},dependency_edges{};
+    uint64_t completed_steps{},retained{},estimated_ns{},dependency_edges{},alias_edges{},cross_epoch_launches{},physical_slots{};
     std::vector<DeviceStepTrace> trace;
 };
 // Single owner. prepare validates and allocates exact planned replicas
@@ -30,6 +34,9 @@ public:
     // version writes and DMA/commit steps remain ordinary operations.
     virtual DeviceWork describe(const PlanStep& s){return {s.charge,{},{},{}};}
     virtual Credits prepare(const PlanRequest&,const ExecutionPlan&)=0;
+    // Rolling mode requires a complete immutable mapping of the actual
+    // prepared backing. Called after prepare, before any submission.
+    virtual std::vector<ReplicaSlot> replica_slots()const{return {};}
     virtual bool available(const PlanStep&)const=0;
     virtual std::unique_ptr<CompletionEvent> submit(const PlanStep&,const Operation&,std::span<const DataAccess>)=0;
     virtual std::unique_ptr<CompletionEvent> release(const PlanStep&,const Operation&){return {};}
@@ -41,12 +48,14 @@ public:
     virtual void finish()=0;
     virtual bool abort()noexcept=0;
 };
-// Sealed bounded plan. Multi-epoch backing may alias only across
-// actual completed epoch boundaries; the backend prepares exact peak
-// physical storage and owns the alias mapping. Estimates never authorize
+// Sealed bounded plan. Barrier mode preserves epoch barriers. Rolling
+// mode reconstructs semantic/replica dependencies and verifies every
+// physical slot reuse against actual prior retirement obligations.
+// Backend owns backing and enforces the certified mapping. Estimates never authorize
 // publication or reuse. Explicit internal retained routes keep the same
 // ticket and lane through the final proof. Zero control is only valid
 // when the caller has already deducted a separate control envelope.
 enum class DeviceDispatch { scan, queues };
-DevicePlanStats execute_device_plan(PlanRequest,uint64_t control_bytes,DevicePlanBackend&,bool serialized=false,DeviceDispatch dispatch=DeviceDispatch::queues,bool trace=false);
+enum class DeviceExecution { epoch_barrier, rolling };
+DevicePlanStats execute_device_plan(PlanRequest,uint64_t control_bytes,DevicePlanBackend&,bool serialized=false,DeviceDispatch dispatch=DeviceDispatch::queues,bool trace=false,DeviceExecution execution=DeviceExecution::epoch_barrier);
 }

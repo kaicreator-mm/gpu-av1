@@ -14,6 +14,7 @@ struct Replica {
     std::unique_ptr<VersionLifetime> life;
     bool initial{},retired{};
     size_t remaining{};
+    std::optional<size_t> birth;
 };
 struct Node{
     Operation op,release_op;
@@ -26,7 +27,7 @@ struct Node{
     bool done{};
 };
 }
-DevicePlanStats execute_device_plan(PlanRequest r,uint64_t control,DevicePlanBackend& backend,bool serialized,DeviceDispatch dispatch,bool trace){
+DevicePlanStats execute_device_plan(PlanRequest r,uint64_t control,DevicePlanBackend& backend,bool serialized,DeviceDispatch dispatch,bool trace,DeviceExecution execution){
     auto started=Clock::now();DevicePlanStats stats;
     auto& caps=r.profile.admitted;
     need(control<caps[Resource::host_bytes]&&caps[Resource::pinned_bytes]<=caps[Resource::host_bytes]-control,"precharged frontier");
@@ -59,6 +60,8 @@ DevicePlanStats execute_device_plan(PlanRequest r,uint64_t control,DevicePlanBac
     std::vector<Node> nodes;nodes.reserve(plan.steps.size());
     std::vector<size_t> degree(plan.steps.size());
     std::vector<std::vector<size_t>> users(plan.steps.size());
+    std::vector<std::set<size_t>> dependencies(plan.steps.size());
+    std::vector<std::vector<ReplicaKey>> prior_slots(plan.steps.size());
     std::vector<std::vector<ReplicaKey>> retire_on(plan.steps.size());
     std::map<Id,uint64_t> lanes;
     std::set<size_t> ready,active;
@@ -88,6 +91,8 @@ DevicePlanStats execute_device_plan(PlanRequest r,uint64_t control,DevicePlanBac
     need(end==plan.steps.size(),"epoch coverage");
     size_t current_epoch=0;
     size_t edges=0;
+    std::map<Id,size_t> computes,commits;
+    std::map<Id,std::map<uint64_t,size_t>> domains;
     for(size_t i=0;i<plan.steps.size();i++){
         auto& s=plan.steps[i];auto& d=*devices.at(s.device);
         need(s.charge.valid()&&s.charge[Resource::task_slots]&&s.charge[Resource::event_slots],"step credits");
@@ -120,20 +125,48 @@ DevicePlanStats execute_device_plan(PlanRequest r,uint64_t control,DevicePlanBac
         for(auto k:n.reads)need(replicas.contains(k),"read has no producer");
         for(auto k:n.writes){
             auto [it,ok]=replicas.try_emplace(k);need(ok,"duplicate replica producer");
-            it->second.life=std::make_unique<VersionLifetime>(k.first,n.op);
+            it->second.life=std::make_unique<VersionLifetime>(k.first,n.op);it->second.birth=i;
         }
-        need(s.predecessors.size()<=65536-edges,"edge budget");edges+=s.predecessors.size();
-        for(auto j:s.predecessors){need(j<i,"ancestry");users[j].push_back(i);++degree[i];}
-        if(!degree[i])enqueue(i);
+        if(s.kind==StepKind::compute)need(computes.emplace(s.task,i).second,"compute identity");
+        if(s.kind==StepKind::commit){
+            auto& q=tasks.at(s.task)->semantic;
+            need(q.commit_domain&&commits.emplace(s.task,i).second&&domains[q.commit_domain].emplace(q.sequence,i).second,"commit identity");
+        }
+        for(auto j:s.predecessors){
+            need(j<i,"ancestry");
+            if(execution==DeviceExecution::epoch_barrier||epoch_of[j]==epoch_of[i])dependencies[i].insert(j);
+        }
+    }
+    // Restore exact semantic edges removed with the artificial barrier.
+    // Actual replica producer edges include H2D/D2H/D2D, host-visible
+    // ordered commits, and the final proof of internal retained work.
+    if(execution==DeviceExecution::rolling){
+        for(size_t i=0;i<plan.steps.size();++i){
+            auto& s=plan.steps[i];auto& dep=dependencies[i];
+            for(auto k:nodes[i].reads)if(auto birth=replicas.at(k).birth)dep.insert(*birth);
+            if(s.kind==StepKind::compute){
+                for(auto d:tasks.at(s.task)->semantic.dependencies){
+                    auto pred=computes.at(d.task);
+                    if(d.kind==DependencyKind::committed&&commits.contains(d.task))pred=commits.at(d.task);
+                    dep.insert(pred);
+                }
+            }else if(s.kind==StepKind::commit)dep.insert(computes.at(s.task));
+        }
+        for(auto& [domain,seq]:domains){
+            (void)domain;std::optional<size_t> previous;
+            for(auto [sequence,i]:seq){(void)sequence;if(previous)dependencies[i].insert(*previous);previous=i;}
+        }
     }
     std::set<ReplicaKey> obligated;
+    std::map<ReplicaKey,const ReplicaRetirement*> obligations;
     for(auto& x:plan.retirements){
         ReplicaKey k{x.version,x.storage};
         need(replicas.contains(k)&&obligated.insert(k).second,"retirement identity");
+        obligations.emplace(k,&x);
         auto& v=replicas.at(k);v.remaining=x.after.size();
         for(auto i:x.after){need(i<plan.steps.size(),"retirement step");retire_on[i].push_back(k);}
     }
-    need(obligated.size()==replicas.size(),"missing retirements");stats.dependency_edges=edges;
+    need(obligated.size()==replicas.size(),"missing retirements");
     auto retire=[&](ReplicaKey k){
         auto& v=replicas.at(k);need(!v.retired&&!v.remaining,"early retire");
         if(v.life){v.life->seal();v.life->commit();need(v.life->can_retire(),"live reader");v.life->retire();}
@@ -145,6 +178,62 @@ DevicePlanStats execute_device_plan(PlanRequest r,uint64_t control,DevicePlanBac
         // in the prepare view; actual resident footprint must match.
         auto prepare_r=r;for(size_t k=0;k<caps.v.size();k++)prepare_r.profile.admitted.v[k]+=plan.resident.v[k];
         need(backend.prepare(prepare_r,plan)==plan.resident,"physical resident mismatch");
+        if(execution==DeviceExecution::rolling){
+            auto certificate=backend.replica_slots();
+            need(certificate.size()==replicas.size(),"physical slot coverage");
+            std::map<DataVersion,uint64_t> sizes;
+            for(auto& d:r.data)sizes.emplace(d.version,d.bytes);
+            std::map<uint64_t,std::vector<ReplicaKey>> slots;
+            std::set<ReplicaKey> mapped;
+            std::map<Id,uint64_t> storage_bytes;
+            Credits physical{};
+            for(auto& x:certificate){
+                need(x.slot&&replicas.contains(x.replica)&&mapped.insert(x.replica).second&&x.bytes==sizes.at(x.replica.first),"invalid physical slot");
+                slots[x.slot].push_back(x.replica);
+            }
+            for(auto& [slot,keys]:slots){
+                (void)slot;auto first=keys.front();auto bytes=sizes.at(first.first);
+                auto loc=storage.at(first.second);
+                need(bytes<=UINT64_MAX-storage_bytes[first.second],"slot byte overflow");
+                storage_bytes[first.second]+=bytes;
+                auto charge=[&](Resource res){need(bytes<=UINT64_MAX-physical[res],"slot footprint overflow");physical[res]+=bytes;};
+                charge(loc==Location::device?Resource::device_bytes:Resource::host_bytes);
+                if(loc==Location::pinned)charge(Resource::pinned_bytes);
+                for(auto k:keys)need(k.second==first.second&&sizes.at(k.first)==bytes,"slot storage or size mismatch");
+                std::sort(keys.begin(),keys.end(),[&](auto a,auto b){return replicas.at(a).birth<replicas.at(b).birth;});
+                for(size_t j=1;j<keys.size();++j){
+                    auto previous=keys[j-1],next=keys[j];auto birth=replicas.at(next).birth;
+                    need(birth.has_value(),"two initial owners of one slot");
+                    auto prior_birth=replicas.at(previous).birth;
+                    // Initial replicas belong to the first epoch. A slot
+                    // certificate can only reuse backing released at a
+                    // strictly earlier epoch, never a same-epoch alias.
+                    auto e=epoch_of[*birth];
+                    need(e>0&&(!prior_birth||epoch_of[*prior_birth]<e),"same epoch physical alias");
+                    auto& after=obligations.at(previous)->after;
+                    bool released=false;
+                    for(size_t ep=0;ep<e;++ep){
+                        auto& keys_release=plan.epochs[ep].release;
+                        if(std::find(keys_release.begin(),keys_release.end(),previous)!=keys_release.end()){
+                            need(std::all_of(after.begin(),after.end(),[&](size_t k){return k<plan.epochs[ep].end_step;}),"slot release before actual obligations");
+                            released=true;break;
+                        }
+                    }
+                    need(released,"slot missing prior epoch release");
+                    prior_slots[*birth].push_back(previous);
+                    for(auto k:after)if(dependencies[*birth].insert(k).second)++stats.alias_edges;
+                }
+            }
+            for(auto& st:r.storage)need(storage_bytes[st.id]<=st.bytes,"physical storage capacity");
+            need(physical==plan.resident,"physical slot footprint mismatch");
+            stats.physical_slots=slots.size();
+        }
+        for(size_t i=0;i<dependencies.size();++i){
+            need(dependencies[i].size()<=65536-edges,"execution edge budget");edges+=dependencies[i].size();
+            for(auto j:dependencies[i]){need(j<i,"execution ancestry");users[j].push_back(i);++degree[i];}
+            if(!degree[i])enqueue(i);
+        }
+        stats.dependency_edges=edges;
         for(auto& [k,v]:replicas)if(!v.remaining){need(v.initial,"unused produced replica");retire(k);}
         stats.setup_ns=ns(started)-stats.planning_ns;
         auto run=Clock::now();auto stamp=[&]{return ns(run)+1;};
@@ -192,14 +281,15 @@ DevicePlanStats execute_device_plan(PlanRequest r,uint64_t control,DevicePlanBac
                 for(auto k:retire_on[i]){auto& v=replicas.at(k);need(v.remaining,"retirement underflow");if(!--v.remaining)retire(k);}
                 if(trace)stats.trace[i].done_ns=stamp();
                 for(auto j:users[i]){need(degree[j],"dependency underflow");if(!--degree[j]){if(trace)stats.trace[j].ready_ns=stamp();enqueue(j);}}
-                auto e=epoch_of[i];need(e==current_epoch&&epoch_remaining[e],"epoch proof");
-                if(!--epoch_remaining[e]){++current_epoch;++stats.epochs;}
+                auto e=epoch_of[i];need(epoch_remaining[e]&&(execution==DeviceExecution::rolling||e==current_epoch),"epoch proof");
+                if(!--epoch_remaining[e])++stats.epochs;
+                while(current_epoch<epoch_remaining.size()&&!epoch_remaining[current_epoch])++current_epoch;
                 it=active.erase(it);progress=true;
             }
             auto pump=[&](std::set<size_t>& queue,bool per_device){
                 for(auto it=queue.begin();it!=queue.end()&&(!serialized||active.empty());){
                     auto i=*it;auto& s=plan.steps[i];auto& n=nodes[i];auto charge=lane_charge(s);
-                    if(epoch_of[i]!=current_epoch)break;
+                    if(execution==DeviceExecution::epoch_barrier&&epoch_of[i]!=current_epoch)break;
                     ++stats.ready_probes;
                     auto remaining=devices.at(s.device)->lanes-lanes[s.device];
                     if(charge>remaining||!backend.available(s)){
@@ -209,6 +299,7 @@ DevicePlanStats execute_device_plan(PlanRequest r,uint64_t control,DevicePlanBac
                         if(per_device&&!remaining)break;
                         ++it;continue;
                     }
+                    for(auto k:prior_slots[i])need(replicas.at(k).retired,"physical predecessor not retired");
                     auto ticket=n.held?ledger.admit_retained(n.work.work,n.work.kept,n.work.release,*n.held):ledger.admit(n.work.work,n.op);
                     if(!ticket){++stats.denials;++it;continue;}
                     n.ticket=*ticket;
@@ -217,6 +308,7 @@ DevicePlanStats execute_device_plan(PlanRequest r,uint64_t control,DevicePlanBac
                     if(trace)stats.trace[i].admit_ns=stamp();
                     auto t=Clock::now();n.event=backend.submit(s,n.op,tasks.at(s.task)->semantic.accesses);stats.dispatch_ns+=ns(t);
                     need(bool(n.event),"missing provider event");lanes[s.device]+=charge;active.insert(i);
+                    if(epoch_of[i]>current_epoch)++stats.cross_epoch_launches;
                     stats.peak_active=std::max<uint64_t>(stats.peak_active,active.size());
                     for(size_t k=0;k<caps.v.size();k++)stats.peak.v[k]=std::max(stats.peak.v[k],ledger.used().v[k]);
                     it=queue.erase(it);progress=true;
