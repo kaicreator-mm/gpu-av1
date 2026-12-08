@@ -21,7 +21,7 @@ void need(bool v,const char* s){if(!v)throw std::runtime_error(s);}
 Bytes read(const char* f){std::ifstream s(f,std::ios::binary);need(bool(s),"input file");return {std::istreambuf_iterator<char>(s),{}};}
 bool equal(const gav1_score_result& a,const gav1_score_result& b){return a.error==b.error&&a.pixels==b.pixels&&a.sse==b.sse&&!std::memcmp(a.recon,b.recon,a.pixels);}
 struct Group {Bytes src,pred;gav1_score_group g{};};
-int main(int argc,char** argv){
+int run_pair(int argc,char** argv,std::unique_ptr<ResidentProvider>* shared=nullptr,size_t epoch=0,bool last=true){
     try{
         need(argc>=8&&argc<=15,"usage: mixed_score cubin native.so source4.yuv ref.yuv selected.bin cpu|serial|mixed|adaptive slots [none|retained-fault|finalize-fault] [cpu-workers=1..8] [physical|smt] [mixed-shape|typed] [width height] [cost-file]");
         std::string layout=argc>=12?argv[11]:"mixed-shape";
@@ -89,10 +89,22 @@ int main(int argc,char** argv){
         physical.admitted[Resource::device_bytes]=12*1024*1024;
         physical.admitted[Resource::scratch_bytes]=4*1024*1024;
         physical.admitted[Resource::task_slots]=2*slots;physical.admitted[Resource::event_slots]=slots;
-        std::unique_ptr<ResidentProvider> provider;
+        std::unique_ptr<ResidentProvider> local;auto& provider=shared?*shared:local;
+        DataVersion source_id{1,epoch+2,1},ref_id{1,epoch+1,1};
+        CudaFrontierStats previous{};
         CudaFrontierStats initial{};
         if(gpu){
-            provider=std::make_unique<ResidentProvider>(argv[1],physical,DataVersion{1,1,1},DataVersion{1,2,1},width,height,source,ref,slots,8);
+            if(provider){
+                previous=provider->stats();
+                bool rejected=false;
+                try{provider->advance_pair(source_id,source_id,source);}catch(const std::logic_error&){rejected=true;}
+                need(rejected,"wrong reference must be rejected");
+                rejected=false;
+                try{provider->advance_pair(ref_id,ref_id,source);}catch(const std::logic_error&){rejected=true;}
+                need(rejected,"nonmonotonic source must be rejected");
+                provider->advance_pair(source_id,ref_id,source);
+            }
+            else provider=std::make_unique<ResidentProvider>(argv[1],physical,source_id,ref_id,width,height,source,ref,slots,8);
             initial=provider->stats();
             need(initial.admitted_slots==slots&&initial.admitted_groups==8,"physical layout");
             need(initial.device_bytes+initial.scratch_bound<=physical.admitted[Resource::device_bytes]&&initial.pinned_bytes<=physical.admitted[Resource::pinned_bytes],"pool authority");
@@ -176,10 +188,10 @@ int main(int argc,char** argv){
         if(gpu)plan_profile.admitted[Resource::device_bytes]+=2*frame;
         std::array<Id,2> locations{1,2};
         auto initial_locations=std::span(locations).first(gpu?2:1);
-        std::array<PlanData,2> data{{{{1,1,1},frame,initial_locations,true},{{1,2,1},frame,initial_locations,true}}};
+        std::array<PlanData,2> data{{{source_id,frame,initial_locations,true},{ref_id,frame,initial_locations,true}}};
         std::array<PlanStorage,2> storage{{{1,Location::host,2*frame},{2,Location::device,2*frame}}};
         std::array<PlanDevice,2> devices{{{1,DeviceKind::cpu,1,workers},{2,DeviceKind::cuda,2,slots}}};
-        std::array<DataAccess,2> inputs{{{{1,1,1},0,frame,false},{{1,2,1},0,frame,false}}};
+        std::array<DataAccess,2> inputs{{{source_id,0,frame,false},{ref_id,0,frame,false}}};
         std::array<Variant,2> variants{{{{1,1,1,1,DeviceKind::cpu,8,8,false,false,false,c},{680000,CostKind::conservative}},
                                         {{1,2,1,2,DeviceKind::cuda,8,8,false,false,false,work},{300000,CostKind::conservative}}}};
         std::map<std::pair<unsigned,Id>,uint64_t> calibrated;
@@ -226,14 +238,25 @@ int main(int argc,char** argv){
         auto resolve=[&](const PlanStep& step)->MixedWork{
             size_t i=step.task-1;need(i<total,"planned batch identity");
             if(step.device==2&&step.implementation==2&&gpu){
-                DataVersion v{2,i+1,1};
+                DataVersion v{2,i+1,epoch+1};
                 return {i+1,work,kept,release,v,[]{return true;},
                     [&,i,v](const Operation& op){
                         ++gpu_batches;launched[i]=true;state[i].score=provider->stage_score(op,v,std::span(ordered_rd).subspan((i*batch)%64,batch));
-                        return provider->submit({ResidentProvider::score_id,op,provider->staged_accesses(),{}});
+                        if(shared&&gpu_batches==1){
+                            bool rejected=false;
+                            try{provider->advance_pair({1,epoch+3,1},source_id,source);}catch(const std::logic_error&){rejected=true;}
+                            need(rejected,"staged score blocks advance");
+                        }
+                        auto event=provider->submit({ResidentProvider::score_id,op,provider->staged_accesses(),{}});
+                        return event;
                     },
                     [&,i,v](const Operation& op){
                         auto s=state[i].score->summaries();need(s.size()==2*batch,"summary size");
+                        if(shared){
+                            bool rejected=false;
+                            try{provider->advance_pair({1,epoch+3,1},source_id,source);}catch(const std::logic_error&){rejected=true;}
+                            need(rejected,"retained result blocks advance");
+                        }
                         auto start=(i*batch)%64;std::array<uint32_t,batch> choices{};
                         for(size_t k=0;k<batch;k++){
                             for(unsigned j=0;j<2;j++){
@@ -245,7 +268,7 @@ int main(int argc,char** argv){
                         if(fault=="retained-fault"){
                             faulted=i;throw std::logic_error("injected after actual score proof");
                         }
-                        state[i].gather=provider->stage_gather(op,v,{4,i+1,1},choices);
+                        state[i].gather=provider->stage_gather(op,v,{4,i+1,epoch+1},choices);
                         return provider->submit({ResidentProvider::gather_id,op,provider->staged_accesses(),{}});
                     },[&,i]{
                         auto res=state[i].gather->results();need(res.size()==batch,"gather size");
@@ -359,19 +382,55 @@ int main(int argc,char** argv){
         for(auto [k,e]:live_costs.snapshot())catalog<<k.items<<','<<k.device<<','<<k.implementation<<','<<k.lanes<<','<<unsigned(e.cost.kind)<<','<<e.cost.ns<<','<<e.samples<<','<<e.p50_ns<<','<<e.p90_ns<<','<<e.version<<'\n';
         catalog.close();need(bool(catalog),"cost catalog");
         CudaFrontierStats final{};
-        if(gpu){provider->close();final=provider->stats();need(final.context_destroyed&&!final.cleanup_errors&&final.batches==gpu_batches,"physical teardown");}
+        if(gpu){
+            final=provider->stats();
+            need(final.batches-previous.batches==gpu_batches&&!final.cleanup_errors&&!final.poisoned,"physical epoch accounting");
+            if(last||!shared){provider->close();final=provider->stats();need(final.context_destroyed&&!final.cleanup_errors,"physical teardown");}
+            final.h2d-=previous.h2d;final.d2h-=previous.d2h;final.frame_h2d-=previous.frame_h2d;
+        }
         rusage u{};need(!getrusage(RUSAGE_SELF,&u)&&uint64_t(u.ru_maxrss)*1024<=p.admitted[Resource::host_bytes],"RSS envelope");
         need(swap_quiet(before,discover_host(2)),"swap quiet");
         std::ofstream f(argv[5],std::ios::binary);f.write(reinterpret_cast<const char*>(got.data()),got.size());need(bool(f),"output");
         std::cout<<"{\"mode\":\""<<mode<<"\",\"slots\":"<<slots<<",\"candidates\":"<<rounds*128<<",\"selected\":"<<rounds*64
             <<",\"width\":"<<width<<",\"height\":"<<height<<",\"layout\":\""<<layout<<"\",\"calibrated\":"<<(!calibrated.empty()?"true":"false")<<",\"cpu_workers\":"<<workers<<",\"cpu_physical_cores\":"<<p.physical_cores<<",\"cpu_peak_active\":"<<cpu.stats().peak_active<<",\"shape_classes\":"<<shapes.size()<<",\"prepared_alternatives\":"<<planned.prepared_alternatives<<",\"route_changes\":"<<planned.route_changes<<",\"cross_storage_changes\":"<<planned.cross_storage_changes<<",\"cost_version\":"<<live_costs.version()<<",\"cpu_batches\":"<<cpu_batches<<",\"gpu_batches\":"<<gpu_batches<<",\"proofs\":"<<s.proofs<<",\"retired\":"<<s.retired
             <<",\"planning_ns\":"<<planned.planning_ns<<",\"estimated_ns\":"<<planned.estimated_ns<<",\"route_hash\":"<<route_hash<<",\"peak_active\":"<<s.peak_active<<",\"denials\":"<<s.denials<<",\"polls\":"<<s.polls<<",\"wall_ns\":"<<s.wall_ns<<",\"wait_ns\":"<<s.wait_ns
-            <<",\"h2d\":"<<final.h2d<<",\"d2h\":"<<final.d2h<<",\"peak_reserved\":"<<final.peak_reserved<<",\"device_bytes\":"<<final.device_bytes
+            <<",\"epoch\":"<<epoch<<",\"frame_h2d\":"<<final.frame_h2d<<",\"h2d\":"<<final.h2d<<",\"d2h\":"<<final.d2h<<",\"peak_reserved\":"<<final.peak_reserved<<",\"device_bytes\":"<<final.device_bytes
             <<",\"pinned_bytes\":"<<final.pinned_bytes<<",\"scratch_bound\":"<<final.scratch_bound<<",\"rss_bytes\":"<<uint64_t(u.ru_maxrss)*1024
             <<",\"worker_batches\":[";for(size_t i=0;i<workers;++i){if(i)std::cout<<',';std::cout<<worker_batches[i];}
         std::cout<<"],\"cpu_ids\":[";
         for(size_t i=0;i<p.cpu_ids.size();++i){if(i)std::cout<<',';std::cout<<p.cpu_ids[i];}
         std::cout<<"],\"exact\":true,\"terminal_credits_zero\":true,\"swap_quiet\":true,\"context_destroyed\":"<<(final.context_destroyed?"true":"false")<<"}\n";
+        return 0;
+    }catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}
+}
+
+int main(int argc,char**argv){
+    if(argc<2||std::string(argv[1])!="--sequence")return run_pair(argc,argv);
+    try{
+        need(argc==9,"sequence: --sequence manifest cubin native.so prefix reload|rolling mode costs");
+        std::string arm=argv[6],mode=argv[7];need(arm=="rolling"||arm=="reload","sequence arm");
+        need(mode=="mixed"||mode=="serial","sequence mode");
+        std::ifstream manifest(argv[2]);need(bool(manifest),"manifest");
+        std::vector<std::pair<std::string,std::string>> pairs;std::string a,b;
+        while(manifest>>a>>b)pairs.emplace_back(a,b);
+        need(manifest.eof()&&!pairs.empty()&&pairs.size()<=32,"sequence bound");
+        constexpr size_t frame=608*1080*3/2;
+        Bytes previous_source;
+        for(auto& pair:pairs){
+            auto raw=read(pair.first.c_str()),ref=read(pair.second.c_str());
+            need(raw.size()==4*frame&&ref.size()==frame&&std::equal(ref.begin(),ref.end(),raw.begin()),"manifest reference mismatch");
+            need(previous_source.empty()||previous_source==ref,"manifest not adjacent");
+            previous_source.assign(raw.begin()+frame,raw.begin()+2*frame);
+        }
+        std::unique_ptr<ResidentProvider> shared;
+        auto begin=std::chrono::steady_clock::now();
+        for(size_t i=0;i<pairs.size();i++){
+            std::vector<std::string> v{argv[0],argv[3],argv[4],pairs[i].first,pairs[i].second,
+                std::string(argv[5])+"-"+std::to_string(i)+".bin",mode,"2","none","4","physical","typed","608","1080",argv[8]};
+            std::vector<char*> args;for(auto& x:v)args.push_back(x.data());
+            if(run_pair(int(args.size()),args.data(),arm=="rolling"?&shared:nullptr,i,i+1==pairs.size()))return 1;
+        }
+        std::cerr<<"sequence_wall_ns="<<std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-begin).count()<<"\n";
         return 0;
     }catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}
 }

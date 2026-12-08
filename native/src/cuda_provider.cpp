@@ -54,7 +54,7 @@ Packed pack(std::span<const gav1_score_group> groups){
 struct CudaFrontier::State {
     struct Slot {D in{},out{},aux{};V hi{},ho{},stream{},event{};bool reserved{};};
     Api a;V ctx{},module{},fn{},resident_fn{},select_fn{};D source{},reference{};U width{},height{};Z frame_bytes{};
-    std::unique_ptr<Residency> registry;Replica source_rep{},reference_rep{};uint64_t next_reader{1};std::vector<Slot> slots;hetero::CudaLayout layout{};
+    std::unique_ptr<Residency> registry;Replica source_rep{},reference_rep{};uint64_t next_reader{1},next_frame{3};std::vector<Slot> slots;hetero::CudaLayout layout{};
     CudaFrontierStats s{};size_t reserved{};std::thread::id owner=std::this_thread::get_id();
     void owned()const{need(owner==std::this_thread::get_id(),"CUDA owner thread");}
     State(const char* path,U w=0,U h=0,std::span<const uint8_t> src={},std::span<const uint8_t> ref={},CudaFrontierLimits limits={}):width(w),height(h){
@@ -346,6 +346,21 @@ FrontierBatch CudaFrontier::reserve(std::span<const gav1_score_group> g){
     FrontierBatch b{{},r,wire.input.size(),wire.output};
     b.event=std::make_shared<State::Operation>(state_,i,std::move(wire),r);
     p.slots[i].reserved=true;++p.reserved;p.s.peak_reserved=std::max(p.s.peak_reserved,p.reserved);return b;
+}
+void CudaFrontier::advance_resident(std::span<const uint8_t> src){
+    auto& p=*state_;p.owned();
+    need(!p.s.poisoned&&!p.s.closed&&p.resident_fn&&p.registry&&!p.reserved&&
+         src.size()==p.frame_bytes&&p.next_frame<UINT64_MAX,"resident epoch admission");
+    try {
+        p.registry->retire(p.reference_rep);
+        std::swap(p.source,p.reference);p.reference_rep=p.source_rep;
+        auto generation=p.next_frame++;
+        p.source_rep=p.registry->reserve({1,generation,generation,1},Location::device,p.frame_bytes,p.source);
+        check(p.a.upload(p.source,src.data(),p.frame_bytes),"rolling source upload");
+        check(p.a.ctx_sync(),"rolling frame completion");
+        p.registry->publish(p.source_rep,generation);
+        p.s.frame_h2d+=p.frame_bytes;p.s.h2d+=p.frame_bytes;
+    } catch(...) {p.s.poisoned=true;p.registry->poison();throw;}
 }
 CudaFrontierStats CudaFrontier::stats()const{state_->owned();return state_->s;}
 void CudaFrontier::close(){auto& p=*state_;p.owned();need(!p.reserved,"live CUDA reservations");if(p.registry&&!p.s.poisoned){p.registry->retire(p.source_rep);p.registry->retire(p.reference_rep);need(!p.registry->live(),"resident registry retirement");}p.cleanup();need(p.s.context_destroyed&&!p.s.cleanup_errors&&!p.s.quarantined&&!p.s.poisoned,"CUDA cleanup/poison");}

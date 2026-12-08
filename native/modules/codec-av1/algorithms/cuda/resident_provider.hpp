@@ -48,6 +48,7 @@ public:
     std::shared_ptr<const Gather> stage_gather(const Op&,Version score,Version output,std::span<const uint32_t>);
     std::span<const Access> staged_accesses()const;
     void cancel_stage();
+    void advance_pair(Version source_id,Version expected_ref,std::span<const uint8_t> source);
     std::unique_ptr<hetero::CompletionEvent> submit(const hetero::Submission&)override;
     CudaFrontierStats stats()const;
     void close();

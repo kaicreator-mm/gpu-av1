@@ -129,6 +129,14 @@ std::shared_ptr<const ResidentProvider::Gather> ResidentProvider::stage_gather(
 std::span<const ResidentProvider::Access> ResidentProvider::staged_accesses()const{
     state_->usable();need(bool(staged_),"no staged request");return staged_->accesses;
 }
+void ResidentProvider::advance_pair(Version source_id,Version expected_ref,std::span<const uint8_t> source){
+    auto s=state_;s->usable();
+    need(!staged_&&s->retained.empty()&&expected_ref==s->source&&valid(source_id)&&
+         source_id.session==s->source.session&&source_id.version==s->source.version&&
+         source_id.object>s->source.object&&source.size()==s->frame,"rolling pair identity/lifetime");
+    s->frontier->advance_resident(source);
+    s->ref=expected_ref;s->source=source_id;
+}
 void ResidentProvider::cancel_stage(){state_->usable();staged_.reset();}
 std::unique_ptr<hetero::CompletionEvent> ResidentProvider::submit(const hetero::Submission& req){
     auto s=state_;s->usable();
