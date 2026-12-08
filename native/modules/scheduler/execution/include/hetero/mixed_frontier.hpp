@@ -20,7 +20,7 @@ struct MixedWork {
 struct MixedStats {
     uint64_t admitted{},completed{},proofs{},retired{},denials{},polls{},wait_ns{},wall_ns{},peak_active{};
     Credits peak{},terminal{};
-    uint64_t checks{},dependency_edges{},ready_peak{},credit_denials{},availability_denials{},spin_ns{},sleep_calls{},parked_rounds{},notified_waits{},timeout_waits{};
+    uint64_t checks{},dependency_edges{},ready_peak{},credit_denials{},availability_denials{},spin_ns{},sleep_calls{},parked_rounds{},notified_waits{},timeout_waits{},spin_budget_denials{},idle_samples{},idle_ema_ns{},adaptive_window_ns{};
 };
 // Input describes a finite frontier, not an arbitrary dependency graph.
 // Callbacks must not block for other owner work. All physical pools
@@ -36,6 +36,10 @@ struct MixedQueueOptions {
     uint64_t device_spin_ns{};
     std::shared_ptr<CompletionSignal> completion_signal{};
     uint64_t notification_timeout_ns=100000;
+    // Adapt short-poll window from observed owner-side no-progress gaps.
+    // Budget is accumulated spin WALL time, not total owner thread CPU.
+    bool adaptive_spin{};
+    uint64_t spin_budget_permille=150;
 };
 MixedStats execute_mixed_frontier(Credits caps,std::span<const MixedWork> work,bool serialized,MixedQueueOptions={});
 struct CompositeTrace {

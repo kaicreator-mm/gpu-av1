@@ -76,7 +76,9 @@ MixedStats execute_mixed_frontier(Credits caps,std::span<const MixedWork> work,b
         stats.peak_active=std::max<uint64_t>(stats.peak_active,live.size());
         for(size_t k=0;k<caps.v.size();k++)stats.peak.v[k]=std::max(stats.peak.v[k],ledger.used().v[k]);
     };
-    bool retry=true;auto idle_since=Clock::now();
+    need(!queue.adaptive_spin||(queue.enabled&&queue.device_spin_ns>=2000&&queue.spin_budget_permille>0&&queue.spin_budget_permille<=1000),"adaptive spin policy");
+    bool retry=true,had_idle=false;auto idle_since=Clock::now();
+    uint64_t idle_ema=queue.device_spin_ns;
     try{
         while(stats.completed<work.size()){
             auto iteration=Clock::now();bool progress=false;
@@ -139,7 +141,14 @@ MixedStats execute_mixed_frontier(Credits caps,std::span<const MixedWork> work,b
                 // short kernel/DMA gaps from always paying OS sleep latency.
                 // Once budget expires, sleep; no indefinite busy-spin.
                 bool device=queue.device_spin_ns&&std::any_of(live.begin(),live.end(),[](const Live& x){return !x.work->work[Resource::cpu_lanes];});
-                if(device&&ns(idle_since)<queue.device_spin_ns){
+                had_idle=true;
+                uint64_t window=queue.adaptive_spin?std::clamp<uint64_t>(idle_ema/2,2000,queue.device_spin_ns):queue.device_spin_ns;
+                stats.adaptive_window_ns=window;
+                // Charge spin iterations to elapsed service wall. A last iteration
+                // may overshoot the soft limit; never claim hard CPU utilization.
+                bool within_budget=!queue.adaptive_spin||stats.spin_ns<ns(start)/1000*queue.spin_budget_permille;
+                if(device&&ns(idle_since)<window&&!within_budget)++stats.spin_budget_denials;
+                if(device&&ns(idle_since)<window&&within_budget){
                     stats.spin_ns+=ns(iteration);continue;
                 }
                 ++stats.sleep_calls;
@@ -148,7 +157,14 @@ MixedStats execute_mixed_frontier(Credits caps,std::span<const MixedWork> work,b
                     else ++stats.timeout_waits;
                 }else std::this_thread::sleep_for(std::chrono::microseconds(10));
                 stats.wait_ns+=ns(t);
-            }else idle_since=Clock::now();
+            }else{
+                if(had_idle){
+                    auto sample=std::min<uint64_t>(ns(idle_since),200000);
+                    idle_ema=(7*idle_ema+sample)/8;
+                    ++stats.idle_samples;stats.idle_ema_ns=idle_ema;
+                }
+                had_idle=false;idle_since=Clock::now();
+            }
         }
         need(live.empty()&&!ledger.live()&&ledger.used()==Credits{},"terminal credits");
         stats.terminal=ledger.used();stats.wall_ns=ns(start);return stats;
