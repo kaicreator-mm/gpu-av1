@@ -29,6 +29,9 @@ struct FutureReceipt {
     size_t epoch_tasks{};
     FutureDecision decision{};
     uint64_t baseline_ns{},candidate_ns{};
+    // Controller-only measured intervals, separate from native execution.
+    uint64_t selection_ns{},binding_ns{},verification_ns{},control_reserved_bytes{};
+    size_t plan_attempts{};
     DevicePlanStats execution;
     std::vector<DeviceObservation> observations;
     std::vector<ScopedFutureObservation> scoped;

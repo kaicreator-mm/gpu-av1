@@ -79,6 +79,8 @@ int main(int argc,char** argv){try{
         auto run=[&](Id w,const FuturePolicy& b,const std::optional<FuturePolicy>& n,FutureDecision expected){
             auto r=session.execute(w,*graph.graph,hw,inq,b,n,factory);
             need(r.decision==expected&&r.observations.size()==3&&r.execution.proofs==3&&r.execution.terminal==Credits{}&&!r.execution.route_changes,"actual future receipt");
+            need(r.plan_attempts==(n&&expected!=FutureDecision::budget?2:1)&&
+                r.control_reserved_bytes==inq.control_bytes,"bounded control accounting");
             ++successful;proofs+=r.execution.proofs;return r;
         };
         next_cost[0].upper_ns=95000;
@@ -95,15 +97,23 @@ int main(int argc,char** argv){try{
             need(failed,"reject stale window or cost");++denied;
         };
         reject(4,base);
-        auto stale=base;stale.cost_version=1;reject(5,stale);
+        // A stale hardware snapshot cannot be used as the required baseline.
+        // It consumes a fresh window only after structural scope admission.
+        auto stale_q=qs;for(auto& q:stale_q)q.query.snapshot=99;
+        auto stale_scope=base;stale_scope.queries=stale_q;
+        size_t factory_calls=0;bool stale_failed=false;
+        try{session.execute(5,*graph.graph,hw,inq,stale_scope,{},[&](const PhysicalResult& x){++factory_calls;return factory(x);});}
+        catch(const std::logic_error& e){stale_failed=std::string(e.what())=="no legal future baseline";}
+        need(stale_failed&&!factory_calls&&session.last_completed_cost_version()==2,"stale scope pre-backend");++denied;
+        auto stale=base;stale.cost_version=1;reject(6,stale);
         bool fault=false;try{
             auto fault_factory=[&](const PhysicalResult&){return std::make_unique<Backend>(data,audit,true);};
             auto newer=base;newer.cost_version=4;
-            session.execute(5,*graph.graph,hw,inq,newer,{},fault_factory);
+            session.execute(6,*graph.graph,hw,inq,newer,{},fault_factory);
         }catch(const std::exception& e){fault=std::string(e.what())=="provider failed";}
         need(fault&&audit.aborts==1&&session.last_completed_cost_version()==2,"actual fault rollback");++failures;
-        reject(5,base);
-        run(6,base,{},FutureDecision::baseline);
+        reject(6,base);
+        run(7,base,{},FutureDecision::baseline);
         need(audit.finishes==5&&audit.verified==15,"complete actual CPU oracle");
         base.cost_version=1;next.cost_version=2;
     }

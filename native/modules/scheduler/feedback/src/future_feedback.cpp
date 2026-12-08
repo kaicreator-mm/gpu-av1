@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <stdexcept>
 #include <set>
+#include <chrono>
 namespace hetero {
 namespace {
 void need(bool b,const char* m){if(!b)throw std::logic_error(m);}
@@ -35,14 +36,19 @@ FutureReceipt FutureFeedbackSession::execute(Id window,const SemanticGraph& g,co
         candidate->epoch_tasks!=baseline.epoch_tasks),"future candidate scope");
     busy_=true;last_window_=window;
     struct Guard{bool& b;~Guard(){b=false;}} guard{busy_};
+    using Clock=std::chrono::steady_clock;
+    auto elapsed=[](Clock::time_point begin){return uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now()-begin).count());};
+    auto selection_start=Clock::now();
     auto current=lower(g,hw,in,baseline);
     need(current.status==PhysicalStatus::valid&&current.request,"no legal future baseline");
     FutureReceipt out;out.window=window;out.cost_version=baseline.cost_version;out.pressure=baseline.pressure;
     out.epoch_tasks=baseline.epoch_tasks;out.baseline_ns=current.plan.estimated_ns;
+    out.plan_attempts=1;out.control_reserved_bytes=in.control_bytes;
     if(candidate){
         if(!remaining_)out.decision=FutureDecision::budget;
         else{
             --remaining_; // consume even if rejected or execution fails
+            ++out.plan_attempts;
             auto next=lower(g,hw,in,*candidate);
             if(next.status!=PhysicalStatus::valid||!next.request)out.decision=FutureDecision::unknown_candidate;
             else{
@@ -54,6 +60,8 @@ FutureReceipt FutureFeedbackSession::execute(Id window,const SemanticGraph& g,co
             }
         }
     }
+    out.selection_ns=elapsed(selection_start);
+    auto binding_start=Clock::now();
     const auto& selected=out.decision==FutureDecision::improved?*candidate:baseline;
     // Bind every selected step to exactly one source cost query. This
     // runs before creating a backend and never grants admission.
@@ -75,6 +83,7 @@ FutureReceipt FutureFeedbackSession::execute(Id window,const SemanticGraph& g,co
         }
         need(match&&match->key.pressure==out.pressure,"missing selected observation scope");bound.push_back(*match);
     }
+    out.binding_ns=elapsed(binding_start);
     auto backend=factory(current);need(bool(backend),"future backend missing");
     const auto owner=current.request;
     out.observations.reserve(current.plan.steps.size());
@@ -84,6 +93,7 @@ FutureReceipt FutureFeedbackSession::execute(Id window,const SemanticGraph& g,co
             need(out.observations.size()<current.plan.steps.size(),"future observation bound");
             out.observations.push_back(o);
         });
+    auto verification_start=Clock::now();
     need(out.execution.terminal==Credits{}&&out.execution.completed_steps==current.plan.steps.size()&&
         out.observations.size()==current.plan.steps.size(),"incomplete future execution");
     std::set<size_t> seen;
@@ -94,6 +104,7 @@ FutureReceipt FutureFeedbackSession::execute(Id window,const SemanticGraph& g,co
             o.from==s.from&&o.to==s.to&&o.bytes==s.bytes&&!o.retained&&!o.route_cost_version,"future observation route");
         out.scoped.push_back({bound[o.step],o.step,o.elapsed_ns});
     }
+    out.verification_ns=elapsed(verification_start);
     last_cost_version_=out.cost_version;
     return out;
 }

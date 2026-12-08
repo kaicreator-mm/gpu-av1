@@ -157,6 +157,8 @@ int main(int argc,char** argv){try{
         ++runs;proofs+=receipt.execution.proofs;final_digest=audit.digest;
         std::cout<<"{\"id\":"<<id<<",\"pressure\":"<<receipt.pressure<<",\"version\":"<<receipt.cost_version<<",\"window\":"<<receipt.epoch_tasks
             <<",\"decision\":"<<int(receipt.decision)<<",\"wall_ns\":"<<receipt.execution.wall_ns<<",\"baseline_ns\":"<<receipt.baseline_ns<<",\"candidate_ns\":"<<receipt.candidate_ns
+            <<",\"plan_attempts\":"<<receipt.plan_attempts<<",\"selection_ns\":"<<receipt.selection_ns<<",\"binding_ns\":"<<receipt.binding_ns<<",\"verification_ns\":"<<receipt.verification_ns<<",\"control_reserved_bytes\":"<<receipt.control_reserved_bytes
+            <<",\"native_planning_ns\":"<<receipt.execution.planning_ns<<",\"native_setup_ns\":"<<receipt.execution.setup_ns<<",\"native_dispatch_ns\":"<<receipt.execution.dispatch_ns
             <<",\"gpu\":"<<audit.gpu<<",\"cpu\":"<<audit.cpu<<",\"h2d\":"<<audit.h2d<<",\"d2h\":"<<audit.d2h<<",\"proofs\":"<<receipt.execution.proofs
             <<",\"device_resident\":"<<receipt.execution.resident[Resource::device_bytes]<<",\"digest\":\""<<audit.digest<<"\",\"terminal_zero\":true}\n";
         return receipt;
