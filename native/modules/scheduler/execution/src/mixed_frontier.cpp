@@ -37,6 +37,7 @@ MixedStats execute_mixed_frontier(Credits caps,std::span<const MixedWork> work,b
     }
     need(queue.enabled||queue.edges.empty(),"queue edges without queue");
     need(queue.edges.size()<=65536,"edge budget");
+    need(queue.device_spin_ns<=50000&&(!queue.wake_on_proof||queue.enabled)&&(!queue.device_spin_ns||queue.enabled),"queue wait policy");
     std::map<Id,size_t> index;
     std::vector<std::array<std::vector<size_t>,3>> users(work.size());
     std::vector<size_t> degree(work.size());
@@ -74,6 +75,7 @@ MixedStats execute_mixed_frontier(Credits caps,std::span<const MixedWork> work,b
         stats.peak_active=std::max<uint64_t>(stats.peak_active,live.size());
         for(size_t k=0;k<caps.v.size();k++)stats.peak.v[k]=std::max(stats.peak.v[k],ledger.used().v[k]);
     };
+    bool retry=true;auto idle_since=Clock::now();
     try{
         while(stats.completed<work.size()){
             bool progress=false;
@@ -119,17 +121,28 @@ MixedStats execute_mixed_frontier(Credits caps,std::span<const MixedWork> work,b
                 signal(w.id,MixedPhase::submitted);return true;
             };
             if(queue.enabled){
+                if(!queue.wake_on_proof||retry||progress){
                 for(auto it=ready.begin();it!=ready.end()&&(!serialized||live.empty());){
                     auto i=*it;
                     if(admit(i))it=ready.erase(it);else ++it;
                 }
+                }else ++stats.parked_rounds;
+                retry=progress;
             }else for(size_t i=0;i<work.size()&&(!serialized||live.empty());i++){
                 if(!admitted[i])admit(i);
             }
             if(!progress){
                 need(!live.empty(),"no progress with pending frontier");
-                auto t=Clock::now();std::this_thread::sleep_for(std::chrono::microseconds(10));stats.wait_ns+=ns(t);
-            }
+                auto t=Clock::now();
+                // A bounded device-only short polling interval prevents
+                // short kernel/DMA gaps from always paying OS sleep latency.
+                // Once budget expires, sleep; no indefinite busy-spin.
+                bool device=queue.device_spin_ns&&std::any_of(live.begin(),live.end(),[](const Live& x){return !x.work->work[Resource::cpu_lanes];});
+                if(device&&ns(idle_since)<queue.device_spin_ns){
+                    auto n=ns(t);stats.spin_ns+=n;continue;
+                }
+                ++stats.sleep_calls;std::this_thread::sleep_for(std::chrono::microseconds(10));stats.wait_ns+=ns(t);
+            }else idle_since=Clock::now();
         }
         need(live.empty()&&!ledger.live()&&ledger.used()==Credits{},"terminal credits");
         stats.terminal=ledger.used();stats.wall_ns=ns(start);return stats;

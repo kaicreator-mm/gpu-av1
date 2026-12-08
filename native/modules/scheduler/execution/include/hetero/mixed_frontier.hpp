@@ -19,7 +19,7 @@ struct MixedWork {
 struct MixedStats {
     uint64_t admitted{},completed{},proofs{},retired{},denials{},polls{},wait_ns{},wall_ns{},peak_active{};
     Credits peak{},terminal{};
-    uint64_t checks{},dependency_edges{},ready_peak{},credit_denials{},availability_denials{};
+    uint64_t checks{},dependency_edges{},ready_peak{},credit_denials{},availability_denials{},spin_ns{},sleep_calls{},parked_rounds{};
 };
 // Input describes a finite frontier, not an arbitrary dependency graph.
 // Callbacks must not block for other owner work. All physical pools
@@ -30,6 +30,9 @@ struct MixedEdge {Id from,to;MixedPhase phase;};
 struct MixedQueueOptions {
     bool enabled{};
     std::span<const MixedEdge> edges{};
+    // Opt-in: availability changes must be driven by this domain's submissions/proofs.
+    bool wake_on_proof{};
+    uint64_t device_spin_ns{};
 };
 MixedStats execute_mixed_frontier(Credits caps,std::span<const MixedWork> work,bool serialized,MixedQueueOptions={});
 struct CompositeTrace {

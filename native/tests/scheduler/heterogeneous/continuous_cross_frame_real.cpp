@@ -32,8 +32,8 @@ struct Pair{
     std::array<unsigned,T> route{};
 };
 int main(int argc,char**argv){try{
-    need(argc==8,"usage cubin native.so consecutive.yuv oracle-prefix pair-count barrier|continuous|queue output-prefix");
-    std::string mode=argv[6];need(mode=="barrier"||mode=="continuous"||mode=="queue","mode");
+    need(argc==8,"usage cubin native.so consecutive.yuv oracle-prefix pair-count barrier|continuous|queue|wake|hybrid output-prefix");
+    std::string mode=argv[6];need(mode=="barrier"||mode=="continuous"||mode=="queue"||mode=="wake"||mode=="hybrid","mode");
     auto read=[](const char* path){std::ifstream f(path,std::ios::binary|std::ios::ate);need(bool(f),"file");auto n=f.tellg();need(n>0,"size");Bytes b(static_cast<size_t>(n));f.seekg(0);f.read(reinterpret_cast<char*>(b.data()),n);need(bool(f),"read");return b;};
     size_t pairs=std::stoul(argv[5]);need(pairs>=2&&pairs<=32&&pairs%2==0,"even bounded pair count");
     std::ifstream input(argv[3],std::ios::binary);need(bool(input),"stream input");
@@ -168,7 +168,8 @@ int main(int argc,char**argv){try{
     auto task_id=[](size_t e,size_t i){return Id(e*T+i+1);};
     auto dma_id=[&](size_t e){return Id(pairs*T+e);};
     auto is_gpu=[](size_t i){unsigned cls=std::array<unsigned,8>{0,1,2,1,0,1,2,1}[i%8];return !(cls==0||(cls==1&&i%8==1));};
-    if(mode=="queue"){
+    bool queued=mode=="queue"||mode=="wake"||mode=="hybrid";
+    if(queued){
         for(size_t e=1;e<pairs;e++){
             if(e>=2)edges.push_back({dma_id(e-1),dma_id(e),MixedPhase::finished});
             if(e>=2)for(size_t i=0;i<T;i++)if(is_gpu(i))
@@ -180,7 +181,8 @@ int main(int argc,char**argv){try{
             if(i>=8)edges.push_back({task_id(e,i-8),task_id(e,i),MixedPhase::finished});
         }
     }
-    auto start=Clock::now();auto s=execute_mixed_frontier(caps,tasks,false,{mode=="queue",edges});auto service=ns(start);
+    auto thread_ns=[](){timespec t{};need(!clock_gettime(CLOCK_THREAD_CPUTIME_ID,&t),"thread clock");return uint64_t(t.tv_sec)*1000000000+t.tv_nsec;};
+    auto owner_start=thread_ns();auto start=Clock::now();auto s=execute_mixed_frontier(caps,tasks,false,{queued,edges,mode=="wake"||mode=="hybrid",mode=="hybrid"?25000ULL:0ULL});auto service=ns(start);auto owner_ns=thread_ns()-owner_start;
     need(input.peek()==EOF&&uploaded==pairs-1,"stream consumption");
     need(s.completed==pairs*T+pairs-1&&s.proofs==pairs*T+gpu_count+dma_count&&s.terminal==Credits{},"neutral proofs");
     for(auto& q:epoch)need(q.finished==T&&q.scores==40,"epoch coverage");
@@ -189,6 +191,6 @@ int main(int argc,char**argv){try{
     need(final.context_destroyed&&!final.cleanup_errors&&final.batches==gpu_count&&final.frame_h2d==(pairs+1)*F,"GPU accounting");
     need(cpu.stats().completed==cpu_count&&!cpu.stats().failed,"CPU accounting");need(swap_quiet(before,discover_host(2)),"swap");
     struct rusage u{};need(!getrusage(RUSAGE_SELF,&u)&&uint64_t(u.ru_maxrss)*1024<=profile.admitted[Resource::host_bytes],"host RSS");
-    std::cout<<"{\"mode\":\""<<mode<<"\",\"pairs\":"<<pairs<<",\"service_ns\":"<<service<<",\"validation_ns\":"<<validation_ns<<",\"prepare_ns\":"<<prepare_ns<<",\"early_rotations\":"<<early_rotations<<",\"early_window_dma\":"<<early_window_dma<<",\"early_window_compute\":"<<early_window_compute<<",\"stale_denials\":"<<stale_denials<<",\"reader_denials\":"<<reader_denials<<",\"cpu_batches\":"<<cpu_count<<",\"gpu_batches\":"<<gpu_count<<",\"dma_count\":"<<dma_count<<",\"proofs\":"<<s.proofs<<",\"peak\":"<<s.peak_active<<",\"checks\":"<<s.checks<<",\"dependency_edges\":"<<s.dependency_edges<<",\"ready_peak\":"<<s.ready_peak<<",\"credit_denials\":"<<s.credit_denials<<",\"availability_denials\":"<<s.availability_denials<<",\"polls\":"<<s.polls<<",\"denials\":"<<s.denials<<",\"wait_ns\":"<<s.wait_ns<<",\"frame_h2d\":"<<final.frame_h2d<<",\"h2d\":"<<final.h2d<<",\"d2h\":"<<final.d2h<<",\"device_bytes\":"<<final.device_bytes<<",\"pinned_bytes\":"<<final.pinned_bytes<<",\"rss_bytes\":"<<uint64_t(u.ru_maxrss)*1024<<",\"exact\":true,\"terminal_zero\":true,\"context_destroyed\":true}\n";
+    std::cout<<"{\"mode\":\""<<mode<<"\",\"pairs\":"<<pairs<<",\"service_ns\":"<<service<<",\"validation_ns\":"<<validation_ns<<",\"prepare_ns\":"<<prepare_ns<<",\"early_rotations\":"<<early_rotations<<",\"early_window_dma\":"<<early_window_dma<<",\"early_window_compute\":"<<early_window_compute<<",\"stale_denials\":"<<stale_denials<<",\"reader_denials\":"<<reader_denials<<",\"cpu_batches\":"<<cpu_count<<",\"gpu_batches\":"<<gpu_count<<",\"dma_count\":"<<dma_count<<",\"proofs\":"<<s.proofs<<",\"peak\":"<<s.peak_active<<",\"owner_cpu_ns\":"<<owner_ns<<",\"sleep_calls\":"<<s.sleep_calls<<",\"spin_ns\":"<<s.spin_ns<<",\"parked_rounds\":"<<s.parked_rounds<<",\"checks\":"<<s.checks<<",\"dependency_edges\":"<<s.dependency_edges<<",\"ready_peak\":"<<s.ready_peak<<",\"credit_denials\":"<<s.credit_denials<<",\"availability_denials\":"<<s.availability_denials<<",\"polls\":"<<s.polls<<",\"denials\":"<<s.denials<<",\"wait_ns\":"<<s.wait_ns<<",\"frame_h2d\":"<<final.frame_h2d<<",\"h2d\":"<<final.h2d<<",\"d2h\":"<<final.d2h<<",\"device_bytes\":"<<final.device_bytes<<",\"pinned_bytes\":"<<final.pinned_bytes<<",\"rss_bytes\":"<<uint64_t(u.ru_maxrss)*1024<<",\"exact\":true,\"terminal_zero\":true,\"context_destroyed\":true}\n";
     return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}
