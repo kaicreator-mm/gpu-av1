@@ -95,5 +95,47 @@ int main(){
     pl[0].exact_bytes=16;need(generate_plan({p,0,pd,ps,pv,pl,pt,{}}).status==PlanStatus::no_legal_plan,"no interpolation");
     pl[0]={1,2,3,1,0,CostKind::conservative};
     need(generate_plan({p,0,pd,ps,pv,pl,pt,{}}).status==PlanStatus::invalid,"mixed price model rejected");
-    std::cout<<"physical resident baseline: "<<checks<<" checks, scoped cost and placement, no physical execution\n";
+    // Mixed graph with a genuine ordered commit domain: no caller picks
+    // a physical route; operation-specific applicable costs do.
+    ts[0].semantic.commit_domain=50;ts[0].semantic.sequence=1;
+    ts[1].semantic.commit_domain=50;ts[1].semantic.sequence=2;
+    auto cg=generate_semantic_graph({vs,ts,{}});need(bool(cg.graph),"commit graph");
+    Capability cc{90,91,92,1,DeviceKind::cpu,1,32,false,false,false,cpu};
+    std::array<RegisteredVariant,3> reg3{registry[0],registry[1],RegisteredVariant{cc,{},ReaderProofMode::terminal}};
+    std::array<RegisteredCommit,1> callbacks{{{50,cc}}};
+    auto commit_key=key(cc);
+    auto second_cpu=ck;second_cpu.shape=3;
+    auto second_gpu=dk;second_gpu.shape=3;
+    auto reverse=tk;reverse.link=42;
+    std::array<RouteCostQuery,4> mq=q;
+    mq[2].query.key=second_cpu;mq[3].query.key=second_gpu;
+    std::array<CommitCostQuery,2> cq{{{1,{commit_key,1,1,1,CostWindowKind::route_service}},
+        {2,{commit_key,1,1,1,CostWindowKind::route_service}}}};
+    std::array<TransferCostQuery,2> both{{tq[0],{42,32,{reverse,1,1,1,CostWindowKind::transfer_host}}}};
+    std::array<ConservativeCost,7> costs{{all[0],all[1],all[2],
+        {reverse,1,301,CostWindowKind::transfer_host,70},
+        {second_cpu,1,400,CostWindowKind::route_service,100},
+        {second_gpu,1,401,CostWindowKind::route_service,5000},
+        {commit_key,1,500,CostWindowKind::route_service,25}}};
+    auto ordered=[&](){return lower_baseline_with_commits(*cg.graph,hw,reg3,std::span(loc).first(1),mq,both,callbacks,cq,{},costs);};
+    auto m=ordered();need(m.status==PhysicalStatus::valid&&m.plan.steps.size()==6,"mixed ordered plan");
+    need(m.plan.steps[0].kind==StepKind::transfer&&m.plan.steps[1].kind==StepKind::compute&&m.plan.steps[1].device==2,"GPU from host");
+    need(m.plan.steps[2].kind==StepKind::transfer&&m.plan.steps[2].from==2&&m.plan.steps[2].to==1&&m.plan.steps[2].version==mid,"D2H before commit");
+    need(m.plan.steps[3].kind==StepKind::commit&&m.plan.steps[3].predecessors==std::vector<size_t>({1,2}),"commit waits host data");
+    need(m.plan.steps[4].kind==StepKind::compute&&m.plan.steps[4].device==1&&m.plan.steps[4].predecessors.empty(),"independent compute not commit-serialized");
+    need(m.plan.steps[5].kind==StepKind::commit&&m.plan.steps[5].predecessors==std::vector<size_t>({3,4}),"ordered commits");
+    need(m.commits.size()==2&&m.commits[0].selected&&m.commits[1].cost.policy==500,"commit provenance");
+    need(m.transfers[0].selected&&m.transfers[1].selected,"both directions selected");
+    bool retires_after=false;for(auto& retirement:m.plan.retirements)if(retirement.version==mid)
+        retires_after|=std::find(retirement.after.begin(),retirement.after.end(),3)!=retirement.after.end();
+    need(retires_after,"commit included in retirement proof");
+    auto no_commit=lower_baseline(*cg.graph,hw,reg3,std::span(loc).first(1),mq,both,{},costs);
+    need(no_commit.status==PhysicalStatus::unsupported_commit,"unregistered commit rejected");
+    cq[0].query.key.implementation=999;need(ordered().status==PhysicalStatus::no_cost,"wrong callback cost");cq[0].query.key=commit_key;
+    callbacks[0].capability.resources[Resource::host_bytes]=8;
+    need(ordered().status==PhysicalStatus::unsupported_commit,"no undercharging commit");
+    callbacks[0].capability=cc;
+    costs[3].upper_ns=10000;auto high=ordered();
+    need(high.status==PhysicalStatus::valid&&high.plan.steps[0].kind==StepKind::compute&&high.plan.steps[0].device==1,"D2H and commit cost affect placement");
+    std::cout<<"physical baseline: "<<checks<<" checks, scoped cost and placement, no physical execution\n";
 }

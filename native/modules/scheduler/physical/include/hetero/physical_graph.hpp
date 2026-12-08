@@ -23,16 +23,29 @@ struct PhysicalTransferTrace {
     ResolvedCost cost;
     bool selected{};
 };
+// Trusted commit callback registration; Planner's current execution
+// seam supports one CPU commit device and a fixed one-lane envelope.
+// Operation/implementation IDs describe the registered callback cost;
+// actual normative commit still belongs to the existing runtime.
+struct RegisteredCommit {Id domain{};Capability capability;};
+struct CommitCostQuery {Id task{};CostQuery query;};
+struct PhysicalCommitTrace {Id task{},domain{},device{},implementation{};RouteDecision decision{};ResolvedCost cost;bool selected{};};
 struct PhysicalResult {
     PhysicalStatus status=PhysicalStatus::invalid_input;
     ExecutionPlan plan;
     std::vector<PhysicalRouteTrace> routes;
     Id rejected_task{};
     std::vector<PhysicalTransferTrace> transfers;
+    std::vector<PhysicalCommitTrace> commits;
 };
-// Identity logical candidate. Exact whole-version transfers only; no
-// ordered commits or group lowering yet. Planner owns placement, global
-// credits, explicit dependencies and retirement.
+// Identity logical candidate with exact whole-version transfers and
+// optional registered ordered commit. No grouped lowering yet.
+PhysicalResult lower_baseline_with_commits(const SemanticGraph&,const HardwareProfileView&,
+    std::span<const RegisteredVariant>,std::span<const InitialReplica>,
+    std::span<const RouteCostQuery>,std::span<const TransferCostQuery>,
+    std::span<const RegisteredCommit>,std::span<const CommitCostQuery>,
+    std::span<const ScopedCostRecord>,std::span<const ConservativeCost>,PlanLimits limits={});
+// Compatibility wrapper: no registered ordered commits.
 PhysicalResult lower_baseline(const SemanticGraph&,const HardwareProfileView&,
     std::span<const RegisteredVariant>,std::span<const InitialReplica>,
     std::span<const RouteCostQuery>,std::span<const TransferCostQuery>,

@@ -4,15 +4,16 @@
 #include <tuple>
 
 namespace hetero {
-PhysicalResult lower_baseline(const SemanticGraph& g,const HardwareProfileView& hw,
+PhysicalResult lower_baseline_with_commits(const SemanticGraph& g,const HardwareProfileView& hw,
     std::span<const RegisteredVariant> variants,std::span<const InitialReplica> replicas,
     std::span<const RouteCostQuery> queries,std::span<const TransferCostQuery> copies,
+    std::span<const RegisteredCommit> commits,std::span<const CommitCostQuery> commit_queries,
     std::span<const ScopedCostRecord> records,
     std::span<const ConservativeCost> fallback,PlanLimits limits){
     PhysicalResult out;
     constexpr size_t bound=4096;
     if(g.nodes.size()>128||replicas.size()>bound||queries.size()>bound||
-       variants.size()>bound||records.size()>bound||fallback.size()>bound||copies.size()>bound||
+       variants.size()>bound||records.size()>bound||fallback.size()>bound||copies.size()>bound||commits.size()>128||commit_queries.size()>bound||
        limits.tasks>128||limits.variants_per_task>8||limits.steps>1024||
        limits.attempts>4096||limits.descriptors>4096){
         out.status=PhysicalStatus::bounds;return out;
@@ -21,9 +22,6 @@ PhysicalResult lower_baseline(const SemanticGraph& g,const HardwareProfileView& 
     auto logical=generate_logical_alternatives(g,hw,variants,{},{},0);
     if(logical.status!=LogicalStatus::valid||!logical.baseline){
         out.status=PhysicalStatus::no_baseline;out.rejected_task=logical.unavailable_task;return out;
-    }
-    for(const auto& n:g.nodes)if(n.commit_domain){
-        out.status=PhysicalStatus::unsupported_commit;out.rejected_task=n.task;return out;
     }
     std::vector<PlanStorage> storage;
     for(const auto& s:hw.storage)if(s.capacity_bytes&&
@@ -88,6 +86,53 @@ PhysicalResult lower_baseline(const SemanticGraph& g,const HardwareProfileView& 
         }
         out.transfers.push_back(tr);
     }
+    std::map<Id,Cost> commit_costs;
+    Id commit_device=0;
+    Credits commit_charge{};
+    commit_charge[Resource::cpu_lanes]=commit_charge[Resource::task_slots]=commit_charge[Resource::event_slots]=1;
+    for(const auto& n:g.nodes)if(n.commit_domain){
+        PhysicalCommitTrace tr{n.task,n.commit_domain,0,0,RouteDecision::missing_query,{},false};
+        const RegisteredCommit* binding=nullptr;bool duplicate=false;
+        for(const auto& b:commits)if(b.domain==n.commit_domain){
+            if(binding){duplicate=true;break;}binding=&b;
+        }
+        auto reject=[&](PhysicalStatus status){
+            out.commits.push_back(tr);out.status=status;out.rejected_task=n.task;
+        };
+        if(!binding||duplicate){
+            if(duplicate)tr.decision=RouteDecision::ambiguous_query;
+            reject(PhysicalStatus::unsupported_commit);return out;
+        }
+        const auto& cap=binding->capability;tr.device=cap.device;tr.implementation=cap.implementation;
+        // Preserve existing planner's commit resource and single owner
+        // contract; never silently undercharge a callback.
+        if(cap.kind!=DeviceKind::cpu||cap.resources!=commit_charge||
+           (commit_device&&commit_device!=cap.device)||
+           std::none_of(devices.begin(),devices.end(),[&](auto d){return d.id==cap.device;})){
+            tr.decision=RouteDecision::ineligible;reject(PhysicalStatus::unsupported_commit);return out;
+        }
+        auto semantic=n.declaration().semantic;semantic.operation=cap.operation;
+        semantic.commit_domain=0;semantic.sequence=0;
+        TaskDeclaration task{semantic,cap.equivalence,std::span(&cap,1)};
+        if(admit_variant(hw,task,cap,variants)!=VariantAdmission::eligible){
+            tr.decision=RouteDecision::ineligible;reject(PhysicalStatus::unsupported_commit);return out;
+        }
+        const CostQuery* q=nullptr;duplicate=false;
+        for(const auto& entry:commit_queries)if(entry.task==n.task){
+            if(q){duplicate=true;break;}q=&entry.query;
+        }
+        tr.decision=duplicate?RouteDecision::ambiguous_query:RouteDecision::missing_query;
+        if(q&&!duplicate){
+            tr.cost=resolve_compute_cost(*q,hw,task,cap,variants,records,fallback);
+            tr.decision=RouteDecision::unresolved;
+            if(tr.cost.planner.ns&&(tr.cost.planner.kind==CostKind::measured||tr.cost.planner.kind==CostKind::conservative)){
+                tr.decision=RouteDecision::usable;
+                commit_device=cap.device;commit_costs.emplace(n.task,tr.cost.planner);
+            }
+        }
+        if(tr.decision!=RouteDecision::usable){reject(PhysicalStatus::no_cost);return out;}
+        out.commits.push_back(tr);
+    }
     std::map<Id,std::vector<Variant>> costs;
     std::vector<PlanTask> tasks;
     bool missing=false;
@@ -119,10 +164,10 @@ PhysicalResult lower_baseline(const SemanticGraph& g,const HardwareProfileView& 
             if(!missing)out.rejected_task=n.task;
             missing=true;
         }
-        tasks.push_back({n.declaration().semantic,n.equivalence,usable,{}});
+        tasks.push_back({n.declaration().semantic,n.equivalence,usable,n.commit_domain?commit_costs.at(n.task):Cost{}});
     }
     if(missing){out.status=PhysicalStatus::no_cost;return out;}
-    out.plan=generate_plan({hw.admission,0,devices,storage,data,links,tasks,limits});
+    out.plan=generate_plan({hw.admission,commit_device,devices,storage,data,links,tasks,limits});
     if(out.plan.status!=PlanStatus::ok){out.status=PhysicalStatus::planner_rejected;return out;}
     for(auto& tr:out.routes)tr.selected=std::any_of(out.plan.steps.begin(),out.plan.steps.end(),[&](const auto& s){
         return s.kind==StepKind::compute&&s.task==tr.task&&s.device==tr.device&&s.implementation==tr.implementation;
@@ -130,7 +175,16 @@ PhysicalResult lower_baseline(const SemanticGraph& g,const HardwareProfileView& 
     for(auto& tr:out.transfers)tr.selected=std::any_of(out.plan.steps.begin(),out.plan.steps.end(),[&](const auto& s){
         return s.kind==StepKind::transfer&&s.from==tr.from&&s.to==tr.to&&s.device==tr.engine&&s.bytes==tr.bytes;
     });
+    for(auto& tr:out.commits)tr.selected=std::any_of(out.plan.steps.begin(),out.plan.steps.end(),[&](const auto& s){
+        return s.kind==StepKind::commit&&s.task==tr.task&&s.device==tr.device;
+    });
     out.status=PhysicalStatus::valid;return out;
+}
+PhysicalResult lower_baseline(const SemanticGraph& g,const HardwareProfileView& hw,
+    std::span<const RegisteredVariant> variants,std::span<const InitialReplica> replicas,
+    std::span<const RouteCostQuery> queries,std::span<const TransferCostQuery> copies,
+    std::span<const ScopedCostRecord> records,std::span<const ConservativeCost> fallback,PlanLimits limits){
+    return lower_baseline_with_commits(g,hw,variants,replicas,queries,copies,{},{},records,fallback,limits);
 }
 PhysicalResult lower_resident_baseline(const SemanticGraph& g,const HardwareProfileView& hw,
     std::span<const RegisteredVariant> variants,std::span<const InitialReplica> replicas,
