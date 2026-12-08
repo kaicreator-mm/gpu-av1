@@ -1,0 +1,41 @@
+{
+  "split": {
+    "pairs": 128,
+    "cpu_batches": 3072,
+    "gpu_batches": 2560,
+    "gpu_groups": 40960,
+    "gpu_candidates": 81920,
+    "dma_count": 127,
+    "proofs": 8319,
+    "device_chains": 0,
+    "exact": true,
+    "terminal_zero": true,
+    "context_destroyed": true,
+    "h2d": 135743360,
+    "d2h": 93257728,
+    "reader_denials": 1,
+    "stale_denials": 126,
+    "device_bytes": 3616384,
+    "pinned_bytes": 1515392
+  },
+  "chain": {
+    "pairs": 128,
+    "cpu_batches": 3072,
+    "gpu_batches": 2560,
+    "gpu_groups": 40960,
+    "gpu_candidates": 81920,
+    "dma_count": 127,
+    "proofs": 5759,
+    "device_chains": 2560,
+    "exact": true,
+    "terminal_zero": true,
+    "context_destroyed": true,
+    "h2d": 135251840,
+    "d2h": 93257728,
+    "reader_denials": 1,
+    "stale_denials": 126,
+    "device_bytes": 3616384,
+    "pinned_bytes": 1515392
+  },
+  "scope": "recovered source currentness smoke; not statistical performance or integration qualification"
+}
