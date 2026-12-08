@@ -148,8 +148,8 @@ int main(int argc,char** argv){try{
     base.fallback=updated_base;alt.fallback=updated_alt;
     std::cout<<"{\"calibration_proposals\":"<<pa.size()+pb.size()<<",\"cross_pressure_rejected\":true,\"measured_qualification\":false}\n";
     read(argv[2]);(void)execute(3,base,{});auto holdout_digest=final_digest;
-    auto d=execute(4,base,alt);need(final_digest==holdout_digest,"evaluation same output");
-    need(d.decision==FutureDecision::improved||d.decision==FutureDecision::hysteresis||d.decision==FutureDecision::unknown_candidate,"bounded disposition");
+    auto chosen=execute(4,base,alt);need(final_digest==holdout_digest,"evaluation same output");
+    need(chosen.decision==FutureDecision::improved||chosen.decision==FutureDecision::hysteresis||chosen.decision==FutureDecision::unknown_candidate,"bounded disposition");
     need(swap_quiet(before,discover_host(2))&&rss()<=profile.admitted[Resource::host_bytes],"resource envelope");
     std::cout<<"{\"runs\":"<<runs<<",\"proofs\":"<<proofs<<",\"rss\":"<<rss()<<",\"calibration_digest\":\""<<cal_digest<<"\",\"evaluation_digest\":\""<<holdout_digest<<"\",\"exact\":true,\"terminal_zero\":true}\n";
     return 0;
