@@ -85,6 +85,7 @@ struct Backend final:DevicePlanBackend{
     struct Interval{char kind;double begin,end;};
     bool gpu,stopped{},safe{},destroyed{},poisoned{};
     bool fault;
+    bool cpu_fault{},dma_fault{},cpu_fault_body{};
     bool boundary{},reduction{};
     std::vector<uint64_t> verified=std::vector<uint64_t>(groups);
     std::vector<uint8_t> verified_ready=std::vector<uint8_t>(groups);
@@ -199,6 +200,7 @@ struct Backend final:DevicePlanBackend{
             auto& src=std::as_const(*this).buffer({a[0].data,1});auto& dst=buffer({a[1].data,1});
             auto* in=host(src);auto* out=host(dst);
             for(size_t j=0;j<n;j++)out[j]=transform(in[j]);
+            if(cpu_fault){cpu_fault_body=true;throw std::runtime_error("injected after actual CPU body");}
             auto end=Clock::now();
             cpu_intervals[id-1]={ 'C',double(std::chrono::duration_cast<std::chrono::nanoseconds>(begin-clock_origin).count()),double(std::chrono::duration_cast<std::chrono::nanoseconds>(end-clock_origin).count()) };
         }},{4,[this](int,std::span<const DataAccess> a,std::span<const std::byte> payload){
@@ -296,6 +298,7 @@ struct Backend final:DevicePlanBackend{
             // Actual device work has been enqueued, then inject owner
             // failure, not a hardware fault. CudaCompletion aborts.
             if(fault&&kind=='G')throw std::runtime_error("injected after actual CUDA launch");
+            if(dma_fault&&kind=='U')throw std::runtime_error("injected after actual H2D launch");
         },[this,l,kind]{
             need(!poisoned,"terminal device");int rc=api->query(l->end);if(rc==600)return false;check(rc,"query");
             float begin=0,end=0;check(api->elapsed(&begin,origin,l->begin),"begin timing");check(api->elapsed(&end,origin,l->end),"end timing");
@@ -347,12 +350,17 @@ int main(int argc,char** argv){try{
     const bool boundary=argc>=10;need(!boundary||std::string(argv[9])=="boundary","boundary mode");
     const bool observe=argc>=4;need(!observe||std::string(argv[3])=="observe","observe mode");
     std::string mode=argv[1];
+    unsigned failure=0;
+    if(mode.starts_with("fault-cpu-")){failure=1;mode.erase(0,10);}
+    else if(mode.starts_with("fault-gpu-")){failure=2;mode.erase(0,10);}
+    else if(mode.starts_with("fault-dma-")){failure=3;mode.erase(0,10);}
     const bool reduction=mode.ends_with("-reduce12")||mode.ends_with("-reduce24");
     size_t window=mode.ends_with("-reduce24")?24:12;
     if(reduction)mode.resize(mode.size()-9);
     need(mode=="cpu"||mode=="mixed"||mode=="serialized","mode");
     need(!reduction||!feedback,"reduction uses separate fixed test policies");
     const bool gpu=mode!="cpu";
+    need(!failure||(!feedback&&((failure==1&&!gpu)||(failure>1&&gpu))),"fault route");
     uint32_t gpu_lanes=1,dma_lanes=1;
     if(argc==13){
         auto parse=[](const char* v){std::string x=v;size_t pos=0;auto n=std::stoull(x,&pos);need(pos==x.size(),"configuration integer");return n;};
@@ -502,6 +510,28 @@ int main(int argc,char** argv){try{
             o.from==step.from&&o.to==step.to&&o.bytes==step.bytes,"exact observed route");
         observations.push_back(o);
     };
+    if(failure){
+        Backend failed(gpu,failure==2,reduction);failed.cpu_fault=failure==1;failed.dma_fault=failure==3;
+        failed.boundary=boundary;failed.expected_plan=&result.plan;failed.expected_commits=&result.commits;
+        bool rejected_fault=false;size_t prior_proofs=0;
+        try{
+            (void)execute_generated_plan(result,failed,false,DeviceDispatch::queues,true,DeviceExecution::rolling,
+                [&](const DeviceObservation&){++prior_proofs;});
+        }catch(const std::exception& e){
+            std::string message=e.what();
+            rejected_fault=message==(failure==1?"provider failed":failure==2?"injected after actual CUDA launch":"injected after actual H2D launch");
+            if(!rejected_fault)throw;
+        }
+        need(rejected_fault&&failed.stopped&&failed.safe&&!failed.cpu&&!failed.ctx&&(!gpu||failed.destroyed),"certified fault teardown");
+        need(failed.commits==0&&prior_proofs<result.plan.steps.size(),"no publication after injected failure");
+        need((failure==1&&failed.cpu_fault_body)||(failure==2&&failed.gpu_ops==1)||(failure==3&&failed.h2d==bytes&&failed.gpu_ops==0),"actual fault work");
+        std::cout<<"{\"fault\":"<<failure<<",\"reduction\":"<<(reduction?"true":"false")<<",\"window\":"<<window
+            <<",\"prior_proofs\":"<<prior_proofs<<",\"commits\":"<<failed.commits
+            <<",\"cpu_body\":"<<(failed.cpu_fault_body?"true":"false")<<",\"gpu_launches\":"<<failed.gpu_ops
+            <<",\"h2d_bytes\":"<<failed.h2d<<",\"abort_certified\":true,\"context_destroyed\":"<<(failed.destroyed?"true":"false")<<"}\n";
+    }
+    // Fresh backend, same immutable request. No retry or reuse of the
+    // quarantined instance; successful proof is independently obtained.
     auto s=execute_generated_plan(result,backend,mode=="serialized",DeviceDispatch::queues,true,DeviceExecution::rolling,observer);
     if(observe){
         need(observations.size()==s.proofs,"complete observation coverage");
