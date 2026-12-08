@@ -25,17 +25,29 @@ struct MixedStats {
 // are precharged externally; credits represent additional in-flight
 // work/retained resources. No fallback or nested provider ledger.
 MixedStats execute_mixed_frontier(Credits caps,std::span<const MixedWork> work,bool serialized);
+struct CompositeTrace {
+    Id task{},device{},implementation{};
+    uint64_t ready_ns{},admit_ns{},producer_proof_ns{},release_submit_ns{},final_proof_ns{},done_ns{};
+};
+struct PlannedFrontierOptions {
+    std::function<bool()> abort_provider{};
+    std::function<uint64_t()> cpu_epoch{};
+    std::function<void(uint64_t)> wait_cpu{};
+    bool trace{};
+};
 struct PlannedFrontierStats {
     MixedStats execution;
     uint64_t planning_ns{},estimated_ns{},cpu_tasks{},cuda_tasks{};
     Credits resident{};
     std::vector<Id> route;
+    std::vector<CompositeTrace> trace;
+    uint64_t dependency_edges{},cpu_waits{};
 };
-// Composite independent chain placement: immutable pre-resident
+// Composite dependency-ordered chain placement: immutable pre-resident
 // inputs only, output host consumption covered by the caller envelope.
-// Reject transfers, commits, write/dependency edges and epochs rather
+// Reject transfers, commits, external writes and epochs rather
 // than silently discard them. Resolver binds the exact chosen capability.
 // Planner charge must equal max(work, kept+release) componentwise.
 using MixedResolver=std::function<MixedWork(const PlanStep&)>;
-PlannedFrontierStats execute_planned_frontier(const PlanRequest&,MixedResolver,bool serialized);
+PlannedFrontierStats execute_planned_frontier(const PlanRequest&,MixedResolver,bool serialized,PlannedFrontierOptions={});
 }

@@ -148,7 +148,12 @@ int main(int argc,char** argv){
         std::array<Variant,2> variants{{{{1,1,1,1,DeviceKind::cpu,8,8,false,false,false,c},{680000,CostKind::conservative}},
                                         {{1,2,1,2,DeviceKind::cuda,8,8,false,false,false,work},{300000,CostKind::conservative}}}};
         std::vector<PlanTask> tasks;
-        for(size_t i=0;i<total;i++)tasks.push_back({{i+1,1,0,0,{},inputs,batch},1,std::span(variants).first(gpu?2:1),{}});
+        std::array<Dependency,total> deps{};
+        for(size_t i=0;i<total;i++){
+            std::span<const Dependency> pred;
+            if(i>=8){deps[i]={i+1-8,DependencyKind::computed};pred=std::span(&deps[i],1);}
+            tasks.push_back({{i+1,1,0,0,pred,inputs,batch},1,std::span(variants).first(gpu?2:1),{}});
+        }
         PlanRequest request{plan_profile,1,std::span(devices).first(gpu?2:1),std::span(storage).first(gpu?2:1),data,{},tasks,{}};
         size_t gpu_batches=0,cpu_batches=0;
         auto resolve=[&](const PlanStep& step)->MixedWork{
@@ -187,8 +192,22 @@ int main(int argc,char** argv){
             return {i+1,c,{},{},{},[&]{return cpu.available();},
                     [&,i](const Operation& op){return cpu.submit({1,op,{},std::as_bytes(std::span(&i,1))});},{}};
         };
-        auto planned=execute_planned_frontier(request,resolve,mode=="serial");
+        PlannedFrontierOptions options;
+        options.trace=true;options.cpu_epoch=[&]{return cpu.completion_epoch();};options.wait_cpu=[&](uint64_t e){cpu.wait_completion(e);};
+        if(provider)options.abort_provider=[&]{return provider->abort();};
+        auto planned=execute_planned_frontier(request,resolve,mode=="serial",std::move(options));
         auto s=planned.execution;
+        need(planned.dependency_edges==56&&planned.trace.size()==total,"dependency trace");
+        std::map<Id,CompositeTrace> by_task;
+        for(auto t:planned.trace){
+            need(t.ready_ns&&t.ready_ns<=t.admit_ns&&t.admit_ns<=t.producer_proof_ns&&t.producer_proof_ns<=t.final_proof_ns&&t.final_proof_ns<=t.done_ns,"proof trace order");
+            by_task.emplace(t.task,t);
+        }
+        for(size_t i=9;i<=total;++i)need(by_task.at(i-8).done_ns<=by_task.at(i).ready_ns,"dependent ready proof");
+        std::ofstream trace(std::string(argv[5])+".trace.csv");
+        trace<<"task,device,implementation,ready_ns,admit_ns,producer_proof_ns,release_submit_ns,final_proof_ns,done_ns\n";
+        for(auto t:planned.trace)trace<<t.task<<','<<t.device<<','<<t.implementation<<','<<t.ready_ns<<','<<t.admit_ns<<','<<t.producer_proof_ns<<','<<t.release_submit_ns<<','<<t.final_proof_ns<<','<<t.done_ns<<'\n';
+        trace.close();need(bool(trace),"trace output");
         need(planned.cpu_tasks==cpu_batches&&planned.cuda_tasks==gpu_batches&&(!gpu||(cpu_batches&&gpu_batches)),"actual planned placement");
         uint64_t route_hash=1469598103934665603ULL;
         for(auto id:planned.route)route_hash=(route_hash^id)*1099511628211ULL;

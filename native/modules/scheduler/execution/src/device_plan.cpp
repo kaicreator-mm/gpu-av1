@@ -1,5 +1,6 @@
 #include "hetero/device_plan.hpp"
 #include <algorithm>
+#include <exception>
 #include <chrono>
 #include <set>
 #include <stdexcept>
@@ -201,10 +202,13 @@ DevicePlanStats execute_device_plan(PlanRequest r,uint64_t control,DevicePlanBac
         need(current_epoch==plan.epochs.size()&&active.empty()&&ledger.live()==0&&ledger.used()==Credits{}&&stats.retired==replicas.size(),"terminal accounting");
         stats.terminal=ledger.used();backend.finish();return stats;
     }catch(...){
-        for(auto& n:nodes)if(n.event)n.event->quiesce();
+        bool stopped=true;
+        for(auto& n:nodes)if(n.event)stopped=n.event->quiesce()&&stopped;
         for(auto& n:nodes)if(n.ticket)ledger.quarantine(*n.ticket);
         for(auto& [k,v]:replicas)if(v.life)v.life->quarantine();
-        backend.abort();throw;
+        stopped=backend.abort()&&stopped;
+        if(!stopped)std::throw_with_nested(std::runtime_error("device backend abort not certified"));
+        throw;
     }
 }
 }
