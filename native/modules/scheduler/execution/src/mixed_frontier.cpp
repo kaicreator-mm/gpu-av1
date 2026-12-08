@@ -139,7 +139,7 @@ void wait_or_progress(bool progress,const MixedQueueOptions& queue,const std::li
 }
 }
 MixedStats execute_mixed_frontier(Credits caps,std::span<const MixedWork> work,bool serialized,MixedQueueOptions queue){
-    need(caps.valid()&&!work.empty()&&work.size()<=4096,"frontier capacity");
+    need(caps.valid()&&!work.empty()&&work.size()<=4096&&!queue.park_resources&&!queue.prepared_cpu_to_device,"frontier capacity");
     std::set<Id> ids;std::set<DataVersion> versions;
     for(auto& w:work){
         need(w.id&&w.id<UINT64_MAX/2&&ids.insert(w.id).second&&w.available&&w.launch&&w.work.valid()&&
@@ -234,6 +234,10 @@ MixedStats execute_streaming_frontier(Credits caps,MixedGenerationSource source,
     using Priority=std::pair<uint64_t,Id>;
     std::set<Priority> ready;
     std::map<Id,uint64_t> priorities;
+    std::map<Id,const MixedWork*> alternatives;
+    using Deficit=std::pair<size_t,uint64_t>;
+    std::array<std::set<std::pair<uint64_t,Priority>>,static_cast<size_t>(Resource::count)> blocked;
+    std::map<Priority,std::vector<Deficit>> parked;
     uint64_t next_priority=0,high_id=0;
     bool eof=false;
     CreditLedger ledger(caps);std::list<Live> live;MixedStats stats;auto start=Clock::now();
@@ -265,6 +269,16 @@ MixedStats execute_streaming_frontier(Credits caps,MixedGenerationSource source,
             need(w.work.v[k]<=caps.v[k]&&w.kept.v[k]<=w.work.v[k]&&w.release.v[k]<=caps.v[k]-w.kept.v[k],"release envelope");
     }
 
+        need(fragment.alternatives.size()<=fragment.work.size(),"alternative bound");
+        std::set<Id> alternate_ids;
+        for(auto& w:fragment.alternatives){
+            need(queue.prepared_cpu_to_device&&ids.contains(w.id)&&alternate_ids.insert(w.id).second,"alternative identity");
+            auto primary=std::find_if(fragment.work.begin(),fragment.work.end(),[&](const MixedWork& a){return a.id==w.id;});
+            need(primary!=fragment.work.end()&&!primary->retained&&primary->work[Resource::cpu_lanes]&&!w.work[Resource::cpu_lanes]&&w.retained&&w.available&&w.launch&&w.consume&&w.finalize,"alternative route contract");
+            auto v=*w.retained;
+            need(v.session&&v.object==w.id&&v.version&&w.work.valid()&&w.kept.valid()&&w.release.valid()&&w.work[Resource::task_slots]&&w.work[Resource::event_slots]&&w.release[Resource::task_slots]&&w.release[Resource::event_slots],"alternative descriptor");
+            for(size_t k=0;k<caps.v.size();++k)need(w.work.v[k]<=caps.v[k]&&w.kept.v[k]<=w.work.v[k]&&w.release.v[k]<=caps.v[k]-w.kept.v[k],"alternative envelope");
+        }
         for(auto& w:fragment.work)need(w.id>high_id,"streaming monotonic identity");
         std::map<Id,size_t> degree;
         std::map<Id,std::vector<Id>> successors;
@@ -282,6 +296,8 @@ MixedStats execute_streaming_frontier(Credits caps,MixedGenerationSource source,
         for(auto& w:generation.fragment.work){
             nodes.emplace(w.id,Node{&w,&generation,0,false,0,{}});priorities.emplace(w.id,next_priority++);
         }
+        for(auto& w:generation.fragment.alternatives)alternatives.emplace(w.id,&w);
+        stats.alternative_peak=std::max<uint64_t>(stats.alternative_peak,alternatives.size());
         for(auto e:generation.fragment.edges){
             if(proved.contains(e.from))continue;
             auto& from=nodes.at(e.from);if(from.phase&(1u<<size_t(e.phase)))continue;
@@ -300,7 +316,7 @@ MixedStats execute_streaming_frontier(Credits caps,MixedGenerationSource source,
             for(auto& w:active.front().fragment.work){
                 auto& n=nodes.at(w.id);need(n.phase==7&&n.admitted,"streaming retirement proof");
                 need(n.users[0].empty()&&n.users[1].empty()&&n.users[2].empty(),"streaming outstanding edge");
-                proved.insert(w.id);retired.push_back(w.id);nodes.erase(w.id);priorities.erase(w.id);
+                proved.insert(w.id);retired.push_back(w.id);nodes.erase(w.id);priorities.erase(w.id);alternatives.erase(w.id);
             }
             active.pop_front();history.push_back(std::move(retired));++stats.retired_generations;progress=true;
             if(history.size()>2){for(auto id:history.front())proved.erase(id);history.pop_front();}
@@ -309,6 +325,55 @@ MixedStats execute_streaming_frontier(Credits caps,MixedGenerationSource source,
         return progress;
     };
     AdmissionPolicy policy{caps,caps,queue};
+    auto headroom=[&](size_t k){auto cap=policy.allowed.v[k],used=ledger.used().v[k];return cap>used?cap-used:0;};
+    auto deficit=[&](const MixedWork& w)->std::optional<Deficit>{
+        for(size_t k=0;k<caps.v.size();++k){
+            auto n=std::max(w.work.v[k],w.kept.v[k]+w.release.v[k]);
+            if(n>headroom(k))return Deficit{k,n};
+        }return {};
+    };
+    auto eligible=[&](Id id)->const MixedWork*{
+        auto it=alternatives.find(id);
+        if(it==alternatives.end()||policy.allowed[Resource::cpu_lanes]>=caps[Resource::cpu_lanes])return nullptr;
+        auto& primary=*nodes.at(id).work;
+        auto cpu=size_t(Resource::cpu_lanes);
+        if(primary.work[Resource::cpu_lanes]<=headroom(cpu))return nullptr;
+        return it->second;
+    };
+    auto park=[&](Priority key){
+        if(!queue.park_resources)return false;
+        auto d=deficit(*nodes.at(key.second).work);
+        if(!d)return false;
+        std::vector<Deficit> needs{*d};
+        if(auto alt=eligible(key.second)){
+            auto other=deficit(*alt);if(!other)return false;
+            if(*other!=*d)needs.push_back(*other);
+        }
+        need(parked.emplace(key,needs).second,"duplicate park");
+        for(auto [k,n]:needs)blocked[k].emplace(n,key);
+        ++stats.resource_parks;stats.blocked_peak=std::max<uint64_t>(stats.blocked_peak,parked.size());return true;
+    };
+    auto unpark=[&](Priority key){
+        auto it=parked.find(key);need(it!=parked.end(),"orphan blocked task");
+        for(auto [j,n]:it->second)blocked[j].erase({n,key});
+        parked.erase(it);ready.insert(key);++stats.resource_wakes;
+    };
+    uint64_t last_policy_updates=0;
+    auto wake=[&](){
+        bool changed=false;
+        // A policy transition may enable an alternative that was not
+        // eligible when this task was parked. Reconsider only these tasks.
+        if(last_policy_updates!=stats.policy_updates){
+            last_policy_updates=stats.policy_updates;
+            std::vector<Priority> reconsider;
+            for(auto& [key,needs]:parked){(void)needs;if(alternatives.contains(key.second))reconsider.push_back(key);}
+            for(auto key:reconsider){unpark(key);changed=true;}
+        }
+        for(size_t k=0;k<blocked.size();++k)while(!blocked[k].empty()&&blocked[k].begin()->first<=headroom(k)){
+            unpark(blocked[k].begin()->second);changed=true;
+        }
+        return changed;
+    };
     bool retry=true,had_idle=false;auto idle_since=Clock::now();uint64_t idle_ema=queue.device_spin_ns;
     try{
         while(!eof||!active.empty()){
@@ -321,20 +386,27 @@ MixedStats execute_streaming_frontier(Credits caps,MixedGenerationSource source,
                 progress=true;
             }
             if(eof&&active.empty())break;
+            if(queue.park_resources&&wake())progress=true;
             auto admit=[&](Id id){
                 auto& node=nodes.at(id);auto& w=*node.work;
+                if(auto alt=eligible(id)){
+                    if(admit_live(*alt,ledger,live,stats,true,caps,policy)){
+                        ++stats.route_changes;node.admitted=true;progress=true;signal(id,MixedPhase::submitted);return true;
+                    }
+                }
                 if(!admit_live(w,ledger,live,stats,true,caps,policy))return false;
                 node.admitted=true;progress=true;signal(w.id,MixedPhase::submitted);return true;
             };
             if(!queue.wake_on_proof||retry||progress){
                 for(auto it=ready.begin();it!=ready.end()&&(!serialized||live.empty());){
-                    auto id=it->second;if(admit(id))it=ready.erase(it);else ++it;
+                    auto key=*it;auto id=key.second;
+                    if(admit(id)||park(key))it=ready.erase(it);else ++it;
                 }
             }else ++stats.parked_rounds;
             retry=progress;
             wait_or_progress(progress,queue,live,stats,start,iteration,had_idle,idle_since,idle_ema);
         }
-        need(stats.injected_generations&&stats.injected_generations==stats.retired_generations&&nodes.empty()&&ready.empty()&&live.empty()&&!ledger.live()&&ledger.used()==Credits{},"streaming terminal credits");
+        need(stats.injected_generations&&stats.injected_generations==stats.retired_generations&&nodes.empty()&&alternatives.empty()&&parked.empty()&&ready.empty()&&live.empty()&&!ledger.live()&&ledger.used()==Credits{},"streaming terminal credits");
         stats.terminal=ledger.used();stats.wall_ns=ns(start);return stats;
     }catch(...){
         quarantine_live(ledger,live);
