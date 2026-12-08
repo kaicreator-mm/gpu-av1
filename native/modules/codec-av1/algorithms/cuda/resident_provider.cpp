@@ -2,6 +2,7 @@
 #include "hetero/cuda_completion.hpp"
 #include <algorithm>
 #include <map>
+#include <set>
 #include <limits>
 namespace gav1 {
 namespace {
@@ -17,6 +18,7 @@ struct ResidentProvider::State {
     uint64_t frame{};
     unsigned slots{},groups{};
     std::map<Version,std::shared_ptr<Score>> retained;
+    std::set<Version> best_active;
     std::thread::id owner=std::this_thread::get_id();
     bool stopped{};
     void owned()const{need(owner==std::this_thread::get_id(),"resident adapter owner");}
@@ -68,7 +70,7 @@ std::shared_ptr<const ResidentProvider::Score> ResidentProvider::stage_score_pai
     bool next=source==s->pending&&ref==s->source&&s->pending_ready;
     need(next||(source==s->source&&ref==s->ref),"score pair identity/readiness");
     need(!staged_&&valid(output)&&output!=s->source&&output!=s->ref&&output!=s->pending&&
-        !s->retained.contains(output)&&s->retained.size()<s->slots&&
+        !s->retained.contains(output)&&!s->best_active.contains(output)&&s->retained.size()+s->best_active.size()<s->slots&&
         !groups.empty()&&groups.size()<=s->groups,"score staging/capacity");
     auto result=std::shared_ptr<Score>(new Score(output));
     for(auto& g:groups){
@@ -96,11 +98,35 @@ std::shared_ptr<const ResidentProvider::Score> ResidentProvider::stage_score_pai
         }});
     return result;
 }
+std::shared_ptr<const ResidentProvider::Gather> ResidentProvider::stage_best_pair(
+    const Op& op,Version output,Version source,Version ref,std::span<const ResidentGroup> groups){
+    auto s=state_;s->usable();
+    bool next=source==s->pending&&ref==s->source&&s->pending_ready;
+    need(next||(source==s->source&&ref==s->ref),"best pair identity/readiness");
+    need(!staged_&&valid(output)&&output!=s->source&&output!=s->ref&&output!=s->pending&&
+        !s->retained.contains(output)&&!s->best_active.contains(output)&&s->retained.size()+s->best_active.size()<s->slots&&
+        !groups.empty()&&groups.size()<=s->groups,"best staging/capacity");
+    uint64_t bytes=0;for(auto& g:groups){auto n=g.coeff[0].tx_size;need(g.count==2&&(n==16||n==32||n==64),"best shape");bytes+=uint64_t(n)*n;}
+    auto result=std::make_shared<Gather>();auto selection=std::make_shared<SelectionBatch>();
+    std::vector<ResidentGroup> copy(groups.begin(),groups.end());
+    staged_=std::make_unique<Command>(Command{op,best_id,
+        {{source,0,s->frame,false},{ref,0,s->frame,false},{output,0,bytes,true}},
+        [s,output,next,selection,copy=std::move(copy)]{
+            s->usable();need(s->best_active.insert(output).second,"duplicate best output");
+            *selection=s->frontier->reserve_resident_best(copy,next);selection->event->start();
+        },
+        [s,output,result,selection]{
+            s->usable();if(!selection->event->ready())return false;
+            selection->event->retire();result->results_=selection->results;result->ready_=true;
+            selection->event.reset();need(s->best_active.erase(output)==1,"best output identity");return true;
+        }});
+    return result;
+}
 std::shared_ptr<const ResidentProvider::Gather> ResidentProvider::stage_gather(
     const Op& op,Version score,Version output,std::span<const uint32_t> choices){
     auto s=state_;s->usable();auto it=s->retained.find(score);
     need(!staged_&&it!=s->retained.end()&&valid(output)&&output!=score&&
-         output!=s->source&&output!=s->ref&&output!=s->pending&&!s->retained.contains(output),"gather staging");
+         output!=s->source&&output!=s->ref&&output!=s->pending&&!s->retained.contains(output)&&!s->best_active.contains(output),"gather staging");
     auto src=it->second;
     need(src->ready_&&!src->gathered_&&choices.size()==src->sizes_.size(),"score not available");
     uint64_t bytes=0;size_t offset=0;
@@ -153,9 +179,9 @@ std::unique_ptr<hetero::CompletionEvent> ResidentProvider::submit_prefetch(const
         s->usable();if(!s->frontier->poll_prefetch())return false;s->pending_ready=true;return true;
     },[s]{return s->abort();});
 }
-void ResidentProvider::enable_completion_signal(std::shared_ptr<hetero::CompletionSignal> signal){state_->usable();need(!staged_&&state_->retained.empty(),"signal lifetime");state_->frontier->enable_completion_signal(std::move(signal));}
+void ResidentProvider::enable_completion_signal(std::shared_ptr<hetero::CompletionSignal> signal){state_->usable();need(!staged_&&state_->retained.empty()&&state_->best_active.empty(),"signal lifetime");state_->frontier->enable_completion_signal(std::move(signal));}
 void ResidentProvider::finish_prefetch(){
-    auto s=state_;s->usable();need(!staged_&&s->retained.empty()&&valid(s->pending),"prefetch completion lifetime");
+    auto s=state_;s->usable();need(!staged_&&s->retained.empty()&&s->best_active.empty()&&valid(s->pending),"prefetch completion lifetime");
     s->frontier->finish_prefetch();s->pending_ready=true;
 }
 void ResidentProvider::rotate_after_readers(Version source_id,Version expected_ref,std::span<const uint8_t> source){
@@ -167,7 +193,7 @@ void ResidentProvider::rotate_after_readers(Version source_id,Version expected_r
 }
 void ResidentProvider::advance_pair(Version source_id,Version expected_ref,std::span<const uint8_t> source){
     auto s=state_;s->usable();
-    need(!staged_&&s->retained.empty()&&expected_ref==s->source&&valid(source_id)&&
+    need(!staged_&&s->retained.empty()&&s->best_active.empty()&&expected_ref==s->source&&valid(source_id)&&
          source_id.session==s->source.session&&source_id.version==s->source.version&&
          source_id.object>s->source.object&&source.size()==s->frame,"rolling pair identity/lifetime");
     need(!s->prefetch_enabled||s->pending==source_id,"prefetch version mismatch");
@@ -191,7 +217,7 @@ void ResidentProvider::enable_timeline(size_t capacity){state_->usable();state_-
 const CudaTimeline& ResidentProvider::timeline()const{state_->owned();return state_->frontier->timeline();}
 CudaFrontierStats ResidentProvider::stats()const{state_->owned();return state_->frontier->stats();}
 void ResidentProvider::close(){
-    auto& s=*state_;s.usable();need(!staged_&&s.retained.empty()&&!valid(s.pending),"live retained versions or prefetch");
+    auto& s=*state_;s.usable();need(!staged_&&s.retained.empty()&&s.best_active.empty()&&!valid(s.pending),"live retained versions or prefetch");
     s.frontier->close();s.stopped=true;
 }
 bool ResidentProvider::abort()noexcept{return state_->abort();}

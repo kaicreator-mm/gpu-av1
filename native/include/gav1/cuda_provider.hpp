@@ -15,7 +15,7 @@ struct CudaTimeline {
 };
 struct CudaFrontierStats {
     uint64_t batches{},completed{},candidates{},h2d{},d2h{},sentinel_bytes{};
-    uint64_t frame_h2d{},summary_d2h{},selected_d2h{},selected_candidates{};
+    uint64_t frame_h2d{},summary_d2h{},selected_d2h{},selected_candidates{},device_chains{};
     size_t device_bytes{},pinned_bytes{},scratch_bound{},peak_reserved{};
     size_t frame_storage_bytes{},frame_pinned_bytes{};
     uint64_t prefetches{},prefetch_ns{},prefetch_score_overlap_ns{};
@@ -66,6 +66,9 @@ public:
     CudaFrontier(const char* cubin,uint32_t width,uint32_t height,
                  std::span<const uint8_t> source,std::span<const uint8_t> reference,CudaFrontierLimits);
     std::shared_ptr<ResidentBatch> reserve_resident(std::span<const ResidentGroup>,bool next_pair=false,uint64_t trace_task=0);
+    // Fixed two-candidate minimum-SSE device chain. One final proof;
+    // retains frame readers conservatively until final host visibility.
+    SelectionBatch reserve_resident_best(std::span<const ResidentGroup>,bool next_pair=false);
     // Quiescent epoch advance: previous source becomes reference.
     void advance_resident(std::span<const uint8_t> next_source);
     // Caller seals future old-pair readers; registry proves active readers drained.

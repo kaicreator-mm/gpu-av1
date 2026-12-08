@@ -56,7 +56,7 @@ Packed pack(std::span<const gav1_score_group> groups){
 }
 struct CudaFrontier::State {
     struct Slot {D in{},out{},aux{};V hi{},ho{},stream{},event{},score_begin{},score_end{};bool reserved{};std::array<V,5> trace{};};
-    Api a;V ctx{},module{},fn{},resident_fn{},select_fn{};D source{},reference{},spare{};V frame_pin{},frame_stream{},frame_begin{},frame_end{},clock_origin{};U width{},height{};Z frame_bytes{};
+    Api a;V ctx{},module{},fn{},resident_fn{},select_fn{},best_fn{};D source{},reference{},spare{};V frame_pin{},frame_stream{},frame_begin{},frame_end{},clock_origin{};U width{},height{};Z frame_bytes{};
     std::unique_ptr<Residency> registry;Replica source_rep{},reference_rep{};uint64_t next_reader{1},next_frame{3};Replica pending_rep{};bool pending{},prefetch_ready{};std::array<std::pair<double,double>,256> score_intervals{};size_t interval_count{};std::vector<Slot> slots;hetero::CudaLayout layout{};
     struct Notice{std::shared_ptr<hetero::CompletionSignal> signal;hetero::CompletionKind kind;};
     std::array<std::unique_ptr<Notice>,3> notices;
@@ -117,6 +117,11 @@ struct CudaFrontier::State {
                 need(local>=0&&shared>=0,"resident scratch");resident_cost=64ULL*U(local)+U(shared);
                 check(a.fn_attr(&local,3,select_fn),"select local");check(a.fn_attr(&shared,1,select_fn),"select shared");
                 need(local>=0&&shared>=0,"select scratch");select_cost=128ULL*U(local)+U(shared);
+                // Optional new cubin symbol; old cubins retain the split path.
+                I rc=a.function(&best_fn,module,"adaptive_select_best_pair");
+                if(rc==500)best_fn=nullptr;
+                else{check(rc,"best function");check(a.fn_attr(&local,3,best_fn),"best local");check(a.fn_attr(&shared,1,best_fn),"best shared");
+                    need(local>=0&&shared>=0,"best scratch");select_cost=std::max<uint64_t>(select_cost,128ULL*U(local)+U(shared));}
             }
             need(!limits.prefetch||(resident_fn&&limits.pinned_bytes>frame_bytes),"prefetch admission");
             s.frame_storage_bytes=(limits.prefetch?3:2)*frame_bytes;s.frame_pinned_bytes=limits.prefetch?frame_bytes:0;
@@ -204,7 +209,9 @@ struct CudaFrontier::State {
         std::shared_ptr<State> p;size_t slot;uint64_t reader{},trace_task{};D src{},ref{};Replica src_rep{},ref_rep{};
         std::vector<uint8_t> wire;std::vector<Record> records;std::vector<ResidentSummary> values;
         std::vector<std::pair<U,U>> ranges;
-        bool started{},done{},retired{},released{},selected{},leased{};
+        bool started{},done{},retired{},released{},selected{},leased{},auto_best{};
+        std::shared_ptr<std::vector<gav1_score_result>> best_results;
+        Z best_bytes{};
         ResidentOp(std::shared_ptr<State> v,size_t i,bool next):p(std::move(v)),slot(i),
             src(next?p->spare:p->source),ref(next?p->source:p->reference),
             src_rep(next?p->pending_rep:p->source_rep),ref_rep(next?p->source_rep:p->reference_rep){}
@@ -252,13 +259,23 @@ struct CudaFrontier::State {
                 std::memcpy(x.hi,wire.data(),wire.size());
                 p->mark(x,0);check(a.h2d(x.in,x.hi,wire.size(),x.stream),"resident H2D");p->s.h2d+=wire.size();p->mark(x,1);
                 U count=records.size();Z bytes=12*count;
-                check(a.memset(x.aux,255,bytes,x.stream),"resident sentinel");p->s.sentinel_bytes+=bytes;p->mark(x,2);
-                V args[]={&x.in,&x.aux,&count,&src,&ref,&x.out};
+                // Summary tail of existing recon allocation is disjoint
+                // from all candidate pixel spans. No additional pool.
+                D summary=auto_best?x.out+p->layout.per_slot.output-bytes:x.aux;
+                if(auto_best){need(p->best_fn&&!p->trace_limit&&count==2*ranges.size()&&best_bytes<=p->layout.per_slot.aux&&2*best_bytes+bytes<=p->layout.per_slot.output,"best layout");}
+                check(a.memset(summary,255,bytes,x.stream),"resident sentinel");p->s.sentinel_bytes+=bytes;p->mark(x,2);
+                V args[]={&x.in,&summary,&count,&src,&ref,&x.out};
                 if(x.score_begin)check(a.record(x.score_begin,x.stream),"score clock begin");
                 check(a.launch(p->resident_fn,count,1,1,64,1,1,0,x.stream,args,nullptr),"resident kernel");
                 if(x.score_end)check(a.record(x.score_end,x.stream),"score clock end");
                 p->mark(x,3);++p->s.batches;p->s.candidates+=count;
-                check(a.d2h(x.ho,x.aux,bytes,x.stream),"summary D2H");p->s.d2h+=bytes;p->s.summary_d2h+=bytes;p->mark(x,4);
+                if(auto_best){
+                    U groups=ranges.size();V choose[]={&x.in,&summary,&x.out,&x.aux,&groups};
+                    check(a.launch(p->best_fn,groups,1,1,128,1,1,0,x.stream,choose,nullptr),"device best selection");
+                    check(a.d2h(static_cast<uint8_t*>(x.ho)+bytes,x.aux,best_bytes,x.stream),"best pixels D2H");
+                    p->s.d2h+=best_bytes;p->s.selected_d2h+=best_bytes;p->s.selected_candidates+=groups;++p->s.device_chains;
+                }
+                check(a.d2h(x.ho,summary,bytes,x.stream),"summary D2H");p->s.d2h+=bytes;p->s.summary_d2h+=bytes;p->mark(x,4);
                 check(a.record(x.event,x.stream),"resident record");p->notify_on(x.stream,0);
             }catch(...){p->s.poisoned=true;throw;}
         }
@@ -285,6 +302,16 @@ struct CudaFrontier::State {
                     need(p->interval_count<p->score_intervals.size(),"bounded score interval trace");
                     p->score_intervals[p->interval_count++]={p->time_ms(x.score_begin),p->time_ms(x.score_end)};
                 }
+                if(auto_best){
+                    std::vector<gav1_score_result> out(ranges.size());Z off=0;
+                    for(U i=0;i<ranges.size();++i){
+                        auto [first,count]=ranges[i];need(count==2&&!tmp[first].error&&!tmp[first+1].error,"best candidate error");
+                        auto v=tmp[first+(tmp[first+1].sse<tmp[first].sse?1:0)];
+                        auto& z=out[i];z.pixels=v.pixels;z.sse=v.sse;
+                        std::copy_n(b+12*records.size()+off,z.pixels,z.recon);off+=z.pixels;
+                    }
+                    need(off==best_bytes,"best result extent");*best_results=std::move(out);
+                }
                 values=std::move(tmp);done=true;++p->s.completed;return true;
             }catch(...){p->s.poisoned=true;throw;}
         }
@@ -293,7 +320,8 @@ struct CudaFrontier::State {
             retired=true;
             if(!done){release();return;}
             if(leased){try{p->registry->end_read(src_rep,reader);p->registry->end_read(ref_rep,reader);}catch(...){p->s.poisoned=true;}leased=false;}
-            // Retain device reconstruction slot beyond summary event.
+            if(auto_best)release();
+            // Split path retains device reconstruction slot beyond summary event.
         }
         std::span<const ResidentSummary> summaries()const override{p->owned();need(done&&retired&&!released,"summary availability");return values;}
         struct Select final:ExternalEvent{
@@ -422,6 +450,17 @@ std::shared_ptr<ResidentBatch> CudaFrontier::reserve_resident(std::span<const Re
     auto i=size_t(std::find_if(p.slots.begin(),p.slots.end(),[](auto& x){return !x.reserved;})-p.slots.begin());
     auto op=std::make_shared<State::ResidentOp>(state_,i,next_pair);op->trace_task=trace_task;op->build(g);
     p.slots[i].reserved=true;++p.reserved;p.s.peak_reserved=std::max(p.s.peak_reserved,p.reserved);return op;
+}
+SelectionBatch CudaFrontier::reserve_resident_best(std::span<const ResidentGroup> g,bool next_pair){
+    auto& p=*state_;p.owned();need(p.best_fn&&!p.trace_limit,"device best capability unavailable");
+    for(auto& x:g)need(x.count==2,"device best requires two candidates");
+    auto base=reserve_resident(g,next_pair);
+    need(bool(base),"best slot unavailable");
+    auto op=std::static_pointer_cast<State::ResidentOp>(base);
+    op->auto_best=true;
+    for(auto& x:g)op->best_bytes+=Z(x.coeff[0].tx_size)*x.coeff[0].tx_size;
+    op->best_results=std::make_shared<std::vector<gav1_score_result>>();
+    return {op,op->best_results};
 }
 FrontierBatch CudaFrontier::reserve(std::span<const gav1_score_group> g){
     auto& p=*state_;p.owned();need(!p.s.poisoned&&!p.s.closed,"provider state");
