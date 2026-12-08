@@ -14,10 +14,10 @@ struct Audit {size_t finishes{},aborts{},verified{};};
 struct Backend final:DevicePlanBackend{
     Vec data;
     Audit& audit;
-    bool fail,retired{};
+    bool fail,certify,retired{};
     std::unique_ptr<CpuProvider> cpu;
     std::array<uint64_t,4> outputs{};
-    Backend(const Vec& v,Audit& a,bool f):data(v),audit(a),fail(f){}
+    Backend(const Vec& v,Audit& a,bool f,bool safe=true):data(v),audit(a),fail(f),certify(safe){}
     Credits prepare(const PlanRequest& req,const ExecutionPlan& plan)override{
         need(req.data.size()==1&&req.data[0].version==input&&req.data[0].bytes==sizeof(Vec)&&plan.resident[Resource::host_bytes]==sizeof(Vec),"actual allocation");
         cpu=std::make_unique<CpuProvider>(req.profile,CpuLimits{1,sizeof(Id),1},std::vector<CpuImplementation>{{1,[this](int,std::span<const DataAccess> a,std::span<const std::byte> p){
@@ -42,7 +42,7 @@ struct Backend final:DevicePlanBackend{
     void wait_cpu(uint64_t e)override{cpu->wait_completion(e);}
     void retire(ReplicaKey k)override{need(k==ReplicaKey{input,1}&&!retired,"actual retire");retired=true;}
     void finish()override{need(retired&&cpu->stats().completed==3,"actual finish");cpu.reset();++audit.finishes;}
-    bool abort()noexcept override{cpu.reset();++audit.aborts;return true;}
+    bool abort()noexcept override{cpu.reset();++audit.aborts;return certify;}
 };
 }
 int main(int argc,char** argv){try{
@@ -71,7 +71,7 @@ int main(int argc,char** argv){try{
     std::array<ConservativeCost,1> base_cost{{{k,1,1,CostWindowKind::route_service,100000}}},next_cost{{{k2,1,2,CostWindowKind::route_service,95000}}};
     FutureInput inq{};inq.variants=variants;inq.replicas=loc;inq.control_bytes=8*1024*1024;
     FuturePolicy base{1,1,0,qs,{},{},{},base_cost},next{2,2,1,qs2,{},{},{},next_cost};
-    size_t successful=0,proofs=0,failures=0,denied=0;
+    size_t successful=0,proofs=0,failures=0,denied=0,uncertified=0,poison_rejects=0,factory_rejects=0;
     for(int region=1;region<=2;++region){
         std::ifstream stream(argv[region],std::ios::binary);Vec data{};stream.read(reinterpret_cast<char*>(data.data()),sizeof(data));need(bool(stream),"actual video record");
         Audit audit;FutureFeedbackSession session(3,15);
@@ -112,12 +112,42 @@ int main(int argc,char** argv){try{
             session.execute(6,*graph.graph,hw,inq,newer,{},fault_factory);
         }catch(const std::exception& e){fault=std::string(e.what())=="provider failed";}
         need(fault&&audit.aborts==1&&session.last_completed_cost_version()==2,"actual fault rollback");++failures;
-        reject(6,base);
-        run(7,base,{},FutureDecision::baseline);
+        need(session.poisoned(),"certified failure conservatively poisons");
+        auto blocked=[&](FutureFeedbackSession& target,Id w){
+            size_t calls=0;bool refused=false;
+            const auto version=target.last_completed_cost_version();const auto budget=target.remaining();
+            try{target.execute(w,*graph.graph,hw,inq,base,next,[&](const PhysicalResult& x){++calls;return factory(x);});}
+            catch(const std::logic_error& e){refused=std::string(e.what())=="future session poisoned";}
+            need(refused&&!calls&&target.poisoned()&&target.last_completed_cost_version()==version&&target.remaining()==budget,"poison before lowering/factory");++poison_rejects;
+        };
+        blocked(session,6);blocked(session,7);
+        // Fixture joined its CPU worker in abort; fresh explicitly
+        // authorized owner, not a reset or retry of the poisoned session.
+        FutureFeedbackSession fresh(0,15);
+        auto recovered=fresh.execute(7,*graph.graph,hw,inq,base,{},factory);
+        need(recovered.execution.proofs==3&&recovered.execution.terminal==Credits{}&&!fresh.poisoned(),"fresh externally safe owner");
+        ++successful;proofs+=recovered.execution.proofs;
         need(audit.finishes==5&&audit.verified==15,"complete actual CPU oracle");
+        // Separate owner for the refusal-to-certify regression. Actual
+        // CPU body runs and worker joins, but backend refuses certification.
+        Audit unsafe;FutureFeedbackSession refused(1,15);
+        auto initial=refused.execute(1,*graph.graph,hw,inq,base,{},[&](const PhysicalResult&){return std::make_unique<Backend>(data,unsafe,false);});
+        need(initial.execution.proofs==3&&!refused.poisoned(),"pre-fault completed owner");
+        ++successful;proofs+=initial.execution.proofs;
+        auto newer=base;newer.cost_version=4;bool unsealed=false;
+        try{refused.execute(2,*graph.graph,hw,inq,newer,{},[&](const PhysicalResult&){return std::make_unique<Backend>(data,unsafe,true,false);});}
+        catch(const std::exception& e){unsealed=std::string(e.what())=="device backend abort not certified";}
+        need(unsealed&&unsafe.aborts==1&&unsafe.finishes==1&&refused.poisoned()&&refused.last_completed_cost_version()==2,"uncertified abort latched");++uncertified;
+        blocked(refused,3);blocked(refused,4);
+        need(unsafe.finishes==1&&unsafe.verified==3,"no execution after refusal");
+        FutureFeedbackSession broken_factory(0,15);bool factory_failed=false;
+        try{broken_factory.execute(1,*graph.graph,hw,inq,base,{},[](const PhysicalResult&)->std::unique_ptr<DevicePlanBackend>{throw std::runtime_error("factory failure");});}
+        catch(const std::runtime_error& e){factory_failed=std::string(e.what())=="factory failure";}
+        need(factory_failed&&broken_factory.poisoned()&&!broken_factory.last_completed_cost_version(),"unknown factory state");++factory_rejects;
+        blocked(broken_factory,2);
         base.cost_version=1;next.cost_version=2;
     }
     need(swap_quiet(host,discover_host(2)),"swap quiet");
-    std::cout<<"{\"successful\":"<<successful<<",\"proofs\":"<<proofs<<",\"faults\":"<<failures<<",\"rejected\":"<<denied<<",\"exact\":true,\"terminal_zero\":true}\n";
+    std::cout<<"{\"successful\":"<<successful<<",\"proofs\":"<<proofs<<",\"faults\":"<<failures<<",\"rejected\":"<<denied<<",\"uncertified\":"<<uncertified<<",\"poison_rejects\":"<<poison_rejects<<",\"factory_rejects\":"<<factory_rejects<<",\"exact\":true,\"terminal_zero\":true}\n";
     return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

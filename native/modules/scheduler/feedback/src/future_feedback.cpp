@@ -29,6 +29,7 @@ FutureFeedbackSession::FutureFeedbackSession(size_t budget,unsigned hysteresis):
 }
 FutureReceipt FutureFeedbackSession::execute(Id window,const SemanticGraph& g,const HardwareProfileView& hw,
     const FutureInput& in,const FuturePolicy& baseline,const std::optional<FuturePolicy>& candidate,FutureBackend factory){
+    need(!poisoned_,"future session poisoned");
     need(!busy_&&window>last_window_&&baseline.cost_version>=last_cost_version_&&
         policy_ok(baseline,in)&&baseline.epoch_tasks==in.limits.epoch_tasks&&bool(factory),"future scope/window");
     need(!candidate||(policy_ok(*candidate,in)&&candidate->cost_version>=baseline.cost_version&&
@@ -84,6 +85,11 @@ FutureReceipt FutureFeedbackSession::execute(Id window,const SemanticGraph& g,co
         need(match&&match->key.pressure==out.pressure,"missing selected observation scope");bound.push_back(*match);
     }
     out.binding_ns=elapsed(binding_start);
+    // Latch BEFORE invoking the factory, which may itself throw after
+    // acquiring resources. Clear only after successful terminal proof,
+    // receipt verification and backend destruction. Never infer safety
+    // from an exception string or a backend abort result alone.
+    poisoned_=true;
     auto backend=factory(current);need(bool(backend),"future backend missing");
     const auto owner=current.request;
     out.observations.reserve(current.plan.steps.size());
@@ -105,7 +111,9 @@ FutureReceipt FutureFeedbackSession::execute(Id window,const SemanticGraph& g,co
         out.scoped.push_back({bound[o.step],o.step,o.elapsed_ns});
     }
     out.verification_ns=elapsed(verification_start);
+    backend.reset();
     last_cost_version_=out.cost_version;
+    poisoned_=false;
     return out;
 }
 std::vector<ConservativeCost> propose_experimental_costs(const FutureReceipt& receipt,const FuturePolicy& target,Id policy){

@@ -47,16 +47,21 @@ class FutureFeedbackSession final {
     Id last_window_{},last_cost_version_{};
     size_t remaining_;
     unsigned hysteresis_;
-    bool busy_{};
+    bool busy_{},poisoned_{};
 public:
     explicit FutureFeedbackSession(size_t replan_budget=4,unsigned hysteresis_percent=15);
     FutureFeedbackSession(const FutureFeedbackSession&)=delete;
     FutureFeedbackSession& operator=(const FutureFeedbackSession&)=delete;
     // Policy is fixed for the complete window. Every attempted window
     // consumes its ID; failures never publish a successful cost version.
+    // Once backend construction begins, any exception latches this session
+    // unusable: the existing execution seam cannot return a typed teardown
+    // certificate on failure. No reset/retry; a separately authorized owner
+    // may construct a fresh session only after externally established quiescence.
     FutureReceipt execute(Id window,const SemanticGraph&,const HardwareProfileView&,
         const FutureInput&,const FuturePolicy& baseline,const std::optional<FuturePolicy>& candidate,
         FutureBackend);
+    bool poisoned()const noexcept{return poisoned_;}
     size_t remaining()const noexcept{return remaining_;}
     Id last_completed_cost_version()const noexcept{return last_cost_version_;}
 };
