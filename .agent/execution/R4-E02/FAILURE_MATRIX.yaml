@@ -1,0 +1,7 @@
+failure:
+  invalid_scope: reject
+  unknown_cost: retain_valid_baseline_or_hold
+  fault: no_new_cost_publication
+  busy: reject_reentrant
+  budget: retain_valid_baseline
+  v100_unavailable: host_preparation_only

@@ -1,0 +1,15 @@
+cmake_minimum_required(VERSION 3.20)
+project(hetero_future_feedback_consumer LANGUAGES C CXX)
+enable_testing()
+add_subdirectory(../../../.. native)
+add_subdirectory(../../../../modules/scheduler/physical physical)
+add_subdirectory(../../../../modules/scheduler/feedback/future future_feedback)
+
+add_executable(hetero_future_feedback_real future_feedback_real.cpp)
+target_link_libraries(hetero_future_feedback_real PRIVATE hetero_future_feedback hetero_cpu_provider)
+target_compile_options(hetero_future_feedback_real PRIVATE -Wall -Wextra -Wpedantic -Werror)
+
+add_subdirectory(../../../../modules/integration/neutral neutral)
+add_executable(hetero_future_mixed_real future_mixed_real.cpp)
+target_link_libraries(hetero_future_mixed_real PRIVATE hetero_future_feedback hetero_generated_execution hetero_cuda_backend hetero_cpu_provider)
+target_compile_options(hetero_future_mixed_real PRIVATE -Wall -Wextra -Wpedantic -Werror)
