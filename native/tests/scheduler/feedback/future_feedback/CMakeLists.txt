@@ -8,3 +8,7 @@ target_include_directories(hetero_future_feedback PUBLIC ../../../../modules/sch
 target_link_libraries(hetero_future_feedback PUBLIC hetero_physical hetero_device_plan)
 target_compile_features(hetero_future_feedback PUBLIC cxx_std_20)
 target_compile_options(hetero_future_feedback PRIVATE -Wall -Wextra -Wpedantic -Werror)
+
+add_executable(hetero_future_feedback_real future_feedback_real.cpp)
+target_link_libraries(hetero_future_feedback_real PRIVATE hetero_future_feedback hetero_cpu_provider)
+target_compile_options(hetero_future_feedback_real PRIVATE -Wall -Wextra -Wpedantic -Werror)
