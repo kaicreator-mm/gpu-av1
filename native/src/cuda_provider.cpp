@@ -12,6 +12,8 @@
 #include <stdexcept>
 #include <string>
 #include <thread>
+#include <ctime>
+#include <cmath>
 namespace gav1 {
 namespace {
 using V=void*;using D=uint64_t;using U=unsigned;using Z=size_t;using I=int;
@@ -53,7 +55,7 @@ Packed pack(std::span<const gav1_score_group> groups){
 }
 }
 struct CudaFrontier::State {
-    struct Slot {D in{},out{},aux{};V hi{},ho{},stream{},event{},score_begin{},score_end{};bool reserved{};};
+    struct Slot {D in{},out{},aux{};V hi{},ho{},stream{},event{},score_begin{},score_end{};bool reserved{};std::array<V,5> trace{};};
     Api a;V ctx{},module{},fn{},resident_fn{},select_fn{};D source{},reference{},spare{};V frame_pin{},frame_stream{},frame_begin{},frame_end{},clock_origin{};U width{},height{};Z frame_bytes{};
     std::unique_ptr<Residency> registry;Replica source_rep{},reference_rep{};uint64_t next_reader{1},next_frame{3};Replica pending_rep{};bool pending{},prefetch_ready{};std::array<std::pair<double,double>,256> score_intervals{};size_t interval_count{};std::vector<Slot> slots;hetero::CudaLayout layout{};
     struct Notice{std::shared_ptr<hetero::CompletionSignal> signal;hetero::CompletionKind kind;};
@@ -69,6 +71,22 @@ struct CudaFrontier::State {
         // Context quiescence uncertain: keep the bounded callback backing
         // alive rather than permit a late callback to touch freed storage.
         for(auto& n:notices)(void)n.release();
+    }
+    CudaTimeline timeline;size_t trace_limit{};uint64_t frame_trace_task{};
+    static uint64_t monotonic_ns(){
+        timespec t{};need(clock_gettime(CLOCK_MONOTONIC,&t)==0,"trace clock");
+        return uint64_t(t.tv_sec)*1000000000ULL+t.tv_nsec;
+    }
+    void mark(Slot& x,size_t i){if(trace_limit)check(a.record(x.trace.at(i),x.stream),"trace record");}
+    void interval(uint64_t task,unsigned stream,CudaTraceKind kind,V begin,V end,uint64_t bytes){
+        if(!trace_limit)return;
+        if(timeline.intervals.size()==trace_limit){++timeline.dropped;return;}
+        auto b=time_ms(begin),e=time_ms(end);
+        need(task&&std::isfinite(b)&&std::isfinite(e)&&b>=0&&e>=b,"trace interval");
+        timeline.intervals.push_back({task,uint64_t(b*1000000+0.5),uint64_t(e*1000000+0.5),bytes,stream,kind});
+    }
+    void slot_interval(size_t slot,uint64_t task,CudaTraceKind kind,size_t b,size_t e,uint64_t bytes){
+        if(trace_limit)interval(task,unsigned(slot),kind,slots[slot].trace[b],slots[slot].trace[e],bytes);
     }
     CudaFrontierStats s{};size_t reserved{};std::thread::id owner=std::this_thread::get_id();
     void owned()const{need(owner==std::this_thread::get_id(),"CUDA owner thread");}
@@ -157,6 +175,7 @@ struct CudaFrontier::State {
         bool safe=attempt(a.ctx_sync());
         if(safe){
             for(auto& x:slots){
+                for(auto ev:x.trace)if(ev)attempt(a.event_destroy(ev));
                 if(x.event)attempt(a.event_destroy(x.event));
                 if(x.score_begin)attempt(a.event_destroy(x.score_begin));
                 if(x.score_end)attempt(a.event_destroy(x.score_end));
@@ -182,7 +201,7 @@ struct CudaFrontier::State {
     }
     struct ResidentOp final:ResidentBatch,std::enable_shared_from_this<ResidentOp> {
         struct Record {U n,offset,group;};
-        std::shared_ptr<State> p;size_t slot;uint64_t reader{};D src{},ref{};Replica src_rep{},ref_rep{};
+        std::shared_ptr<State> p;size_t slot;uint64_t reader{},trace_task{};D src{},ref{};Replica src_rep{},ref_rep{};
         std::vector<uint8_t> wire;std::vector<Record> records;std::vector<ResidentSummary> values;
         std::vector<std::pair<U,U>> ranges;
         bool started{},done{},retired{},released{},selected{},leased{};
@@ -231,15 +250,15 @@ struct CudaFrontier::State {
                 reader=p->next_reader++;p->registry->begin_read(src_rep,reader);
                 p->registry->begin_read(ref_rep,reader);leased=true;
                 std::memcpy(x.hi,wire.data(),wire.size());
-                check(a.h2d(x.in,x.hi,wire.size(),x.stream),"resident H2D");p->s.h2d+=wire.size();
+                p->mark(x,0);check(a.h2d(x.in,x.hi,wire.size(),x.stream),"resident H2D");p->s.h2d+=wire.size();p->mark(x,1);
                 U count=records.size();Z bytes=12*count;
-                check(a.memset(x.aux,255,bytes,x.stream),"resident sentinel");p->s.sentinel_bytes+=bytes;
+                check(a.memset(x.aux,255,bytes,x.stream),"resident sentinel");p->s.sentinel_bytes+=bytes;p->mark(x,2);
                 V args[]={&x.in,&x.aux,&count,&src,&ref,&x.out};
                 if(x.score_begin)check(a.record(x.score_begin,x.stream),"score clock begin");
                 check(a.launch(p->resident_fn,count,1,1,64,1,1,0,x.stream,args,nullptr),"resident kernel");
                 if(x.score_end)check(a.record(x.score_end,x.stream),"score clock end");
-                ++p->s.batches;p->s.candidates+=count;
-                check(a.d2h(x.ho,x.aux,bytes,x.stream),"summary D2H");p->s.d2h+=bytes;p->s.summary_d2h+=bytes;
+                p->mark(x,3);++p->s.batches;p->s.candidates+=count;
+                check(a.d2h(x.ho,x.aux,bytes,x.stream),"summary D2H");p->s.d2h+=bytes;p->s.summary_d2h+=bytes;p->mark(x,4);
                 check(a.record(x.event,x.stream),"resident record");p->notify_on(x.stream,0);
             }catch(...){p->s.poisoned=true;throw;}
         }
@@ -248,6 +267,10 @@ struct CudaFrontier::State {
             auto& x=p->slots[slot];
             try{
                 I rc=p->a.query(x.event);if(rc==600)return false;check(rc,"resident query");
+                p->slot_interval(slot,trace_task,CudaTraceKind::score_h2d,0,1,wire.size());
+                p->slot_interval(slot,trace_task,CudaTraceKind::score_clear,1,2,12*records.size());
+                if(p->trace_limit)p->interval(trace_task,unsigned(slot),CudaTraceKind::score_kernel,x.score_begin,x.score_end,0);
+                p->slot_interval(slot,trace_task,CudaTraceKind::score_d2h,3,4,12*records.size());
                 auto* b=static_cast<const uint8_t*>(x.ho);
                 std::vector<ResidentSummary> tmp(records.size());
                 for(U i=0;i<records.size();i++){
@@ -286,10 +309,10 @@ struct CudaFrontier::State {
                 auto& x=p.slots[op->slot];auto& a=p.a;
                 try{
                     Z len=desc.size()*sizeof(U);std::memcpy(x.hi,desc.data(),len);
-                    check(a.h2d(x.in,x.hi,len,x.stream),"selection H2D");p.s.h2d+=len;
+                    p.mark(x,0);check(a.h2d(x.in,x.hi,len,x.stream),"selection H2D");p.s.h2d+=len;p.mark(x,1);
                     U count=ids.size();V args[]={&x.in,&x.out,&x.aux,&count};
-                    check(a.launch(p.select_fn,count,1,1,128,1,1,0,x.stream,args,nullptr),"selection kernel");
-                    check(a.d2h(x.ho,x.aux,bytes,x.stream),"selected D2H");p.s.d2h+=bytes;p.s.selected_d2h+=bytes;p.s.selected_candidates+=count;
+                    check(a.launch(p.select_fn,count,1,1,128,1,1,0,x.stream,args,nullptr),"selection kernel");p.mark(x,2);
+                    check(a.d2h(x.ho,x.aux,bytes,x.stream),"selected D2H");p.s.d2h+=bytes;p.s.selected_d2h+=bytes;p.s.selected_candidates+=count;p.mark(x,3);
                     check(a.record(x.event,x.stream),"selection record");p.notify_on(x.stream,1);
                 }catch(...){p.s.poisoned=true;throw;}
             }
@@ -298,6 +321,9 @@ struct CudaFrontier::State {
                 auto& x=p.slots[op->slot];
                 try{
                     I rc=p.a.query(x.event);if(rc==600)return false;check(rc,"selection query");
+                    p.slot_interval(op->slot,op->trace_task,CudaTraceKind::gather_h2d,0,1,desc.size()*sizeof(U));
+                    p.slot_interval(op->slot,op->trace_task,CudaTraceKind::gather_kernel,1,2,0);
+                    p.slot_interval(op->slot,op->trace_task,CudaTraceKind::gather_d2h,2,3,bytes);
                     std::vector<gav1_score_result> tmp(ids.size());auto* b=static_cast<const uint8_t*>(x.ho);
                     for(U i=0;i<ids.size();i++){auto v=op->values[ids[i]];auto& z=tmp[i];z.pixels=v.pixels;z.sse=v.sse;std::copy_n(b+desc[3*i+1],z.pixels,z.recon);}
                     *results=std::move(tmp);done=true;return true;
@@ -375,12 +401,26 @@ CudaFrontier::CudaFrontier(const char* path,CudaFrontierLimits l):state_(std::ma
 CudaFrontier::CudaFrontier(const char* path,U w,U h,std::span<const uint8_t> src,std::span<const uint8_t> ref,CudaFrontierLimits l):
     state_(std::make_shared<State>(path,w,h,src,ref,l)){}
 CudaFrontier::~CudaFrontier()=default;
-std::shared_ptr<ResidentBatch> CudaFrontier::reserve_resident(std::span<const ResidentGroup> g,bool next_pair){
+void CudaFrontier::enable_timeline(size_t capacity){
+    auto& p=*state_;p.owned();
+    need(p.clock_origin&&!p.s.closed&&!p.s.poisoned&&!p.reserved&&!p.pending&&!p.s.batches&&!p.s.prefetches&&!p.trace_limit&&capacity&&capacity<=262144,"timeline admission");
+    try{
+        p.timeline.intervals.reserve(capacity);
+        for(auto& x:p.slots)for(auto& ev:x.trace)check(p.a.event_create(&ev,0),"timeline event");
+        p.timeline.origin_lower_ns=State::monotonic_ns();
+        check(p.a.record(p.clock_origin,p.frame_stream),"timeline origin");
+        check(p.a.ctx_sync(),"timeline origin proof");
+        p.timeline.origin_upper_ns=State::monotonic_ns();p.trace_limit=capacity;
+    }catch(...){p.poison();throw;}
+}
+const CudaTimeline& CudaFrontier::timeline()const{state_->owned();return state_->timeline;}
+
+std::shared_ptr<ResidentBatch> CudaFrontier::reserve_resident(std::span<const ResidentGroup> g,bool next_pair,uint64_t trace_task){
     auto& p=*state_;p.owned();need(!p.s.poisoned&&!p.s.closed&&p.resident_fn,"resident provider state");
     need(!next_pair||(p.pending&&p.prefetch_ready),"next pair requires completed upload");
     if(p.reserved==p.slots.size())return {};
     auto i=size_t(std::find_if(p.slots.begin(),p.slots.end(),[](auto& x){return !x.reserved;})-p.slots.begin());
-    auto op=std::make_shared<State::ResidentOp>(state_,i,next_pair);op->build(g);
+    auto op=std::make_shared<State::ResidentOp>(state_,i,next_pair);op->trace_task=trace_task;op->build(g);
     p.slots[i].reserved=true;++p.reserved;p.s.peak_reserved=std::max(p.s.peak_reserved,p.reserved);return op;
 }
 FrontierBatch CudaFrontier::reserve(std::span<const gav1_score_group> g){
@@ -395,12 +435,12 @@ FrontierBatch CudaFrontier::reserve(std::span<const gav1_score_group> g){
     b.event=std::make_shared<State::Operation>(state_,i,std::move(wire),r);
     p.slots[i].reserved=true;++p.reserved;p.s.peak_reserved=std::max(p.s.peak_reserved,p.reserved);return b;
 }
-void CudaFrontier::prefetch_resident(std::span<const uint8_t> src){
+void CudaFrontier::prefetch_resident(std::span<const uint8_t> src,uint64_t trace_task){
     auto& p=*state_;p.owned();
     need(!p.s.poisoned&&!p.s.closed&&p.spare&&!p.pending&&src.size()==p.frame_bytes&&p.next_frame<UINT64_MAX,"prefetch admission");
     try{
         p.pending_rep=p.registry->reserve({1,p.next_frame,p.next_frame,1},Location::device,p.frame_bytes,p.spare);
-        p.pending=true;p.prefetch_ready=false;p.interval_count=0;
+        p.pending=true;p.prefetch_ready=false;p.interval_count=0;p.frame_trace_task=trace_task;
         std::memcpy(p.frame_pin,src.data(),src.size());
         check(p.a.record(p.frame_begin,p.frame_stream),"prefetch begin");
         check(p.a.h2d(p.spare,p.frame_pin,p.frame_bytes,p.frame_stream),"prefetch H2D");
@@ -437,6 +477,7 @@ bool CudaFrontier::poll_prefetch(){
             x=std::max(x,a);y=std::min(y,b);
             if(y>x&&y>edge){union_ms+=y-std::max(x,edge);edge=y;}
         }
+        p.interval(p.frame_trace_task,unsigned(p.slots.size()),CudaTraceKind::frame_h2d,p.frame_begin,p.frame_end,p.frame_bytes);
         p.s.prefetch_ns+=uint64_t((b-a)*1000000+0.5);
         p.s.prefetch_score_overlap_ns+=uint64_t(union_ms*1000000+0.5);
         p.registry->publish(p.pending_rep,p.next_frame);++p.next_frame;p.prefetch_ready=true;return true;

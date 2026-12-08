@@ -30,7 +30,7 @@ bool poll_live(CreditLedger& ledger,std::list<Live>& live,MixedStats& stats,Sign
     bool progress=false;
             for(auto it=live.begin();it!=live.end();){
                 auto& x=*it;++stats.polls;
-                auto state=x.event->poll();need(state!=EventStatus::failed,"physical operation failure");
+                auto tick=monitor?hpm_clock(CLOCK_THREAD_CPUTIME_ID):0;auto state=x.event->poll();if(monitor)stats.poll_cpu_ns+=hpm_clock(CLOCK_THREAD_CPUTIME_ID)-tick;need(state!=EventStatus::failed,"physical operation failure");
                 if(state!=EventStatus::complete){++it;continue;}
                 auto proof=x.event->proof();need(bool(proof),"missing actual proof");++stats.proofs;
                 if(monitor)monitor->record(0,x.work->id,x.life&&!x.releasing?HpmKind::producer_proof:HpmKind::final_proof);
@@ -39,11 +39,11 @@ bool poll_live(CreditLedger& ledger,std::list<Live>& live,MixedStats& stats,Sign
                     x.life->publish(*proof);x.life->commit();ledger.complete(*x.ticket,*proof);
                     x.event.reset();x.life->acquire(x.consumer);x.life->seal();
                     ledger.begin_release(*x.ticket,*x.life,x.consumer);
-                    x.releasing=true;if(monitor)monitor->record(0,x.work->id,HpmKind::release_submit);x.event=x.work->consume(x.consumer);
+                    x.releasing=true;if(monitor)monitor->record(0,x.work->id,HpmKind::release_submit);tick=monitor?hpm_clock(CLOCK_THREAD_CPUTIME_ID):0;x.event=x.work->consume(x.consumer);if(monitor)stats.consume_cpu_ns+=hpm_clock(CLOCK_THREAD_CPUTIME_ID)-tick;
                     need(bool(x.event),"missing release event");signal(x.work->id,MixedPhase::produced);peak_live(stats,ledger,live);++it;
                 }else{
                     need(proof->matches(x.releasing?x.consumer:x.producer),"final result proof identity");
-                    if(x.work->finalize)x.work->finalize();
+                    tick=monitor?hpm_clock(CLOCK_THREAD_CPUTIME_ID):0;if(x.work->finalize)x.work->finalize();if(monitor)stats.finalize_cpu_ns+=hpm_clock(CLOCK_THREAD_CPUTIME_ID)-tick;
                     if(x.life){
                         need(proof->matches(x.consumer),"release proof");
                         x.life->release(x.consumer,*proof);
@@ -99,7 +99,7 @@ bool admit_live(const MixedWork& w,CreditLedger& ledger,std::list<Live>& live,Mi
     }else x.ticket=ledger.admit(w.work,p);
     if(!x.ticket){live.pop_back();++stats.denials;++stats.credit_denials;return false;}
     if(policy.options.monitor)policy.options.monitor->record(0,w.id,HpmKind::submit,w.work[Resource::cpu_lanes]?1:w.retained?2:3);
-    x.event=w.launch(p);need(bool(x.event),"missing launch event");
+    auto tick=policy.options.monitor?hpm_clock(CLOCK_THREAD_CPUTIME_ID):0;x.event=w.launch(p);if(policy.options.monitor)stats.launch_cpu_ns+=hpm_clock(CLOCK_THREAD_CPUTIME_ID)-tick;need(bool(x.event),"missing launch event");
     ++stats.admitted;peak_live(stats,ledger,live);return true;
 }
 void quarantine_live(CreditLedger& ledger,std::list<Live>& live)noexcept{
@@ -256,7 +256,7 @@ MixedStats execute_streaming_frontier(Credits caps,MixedGenerationSource source,
         stats.ready_peak=std::max<uint64_t>(stats.ready_peak,ready.size());
     };
     auto inject=[&](){
-        auto item=source();if(!item){eof=true;return false;}
+        auto tick=queue.monitor?hpm_clock(CLOCK_THREAD_CPUTIME_ID):0;auto item=source();if(queue.monitor)stats.source_cpu_ns+=hpm_clock(CLOCK_THREAD_CPUTIME_ID)-tick;if(!item){eof=true;return false;}
         auto& fragment=*item;
         need(!fragment.work.empty()&&fragment.work.size()<=descriptors-nodes.size()&&fragment.edges.size()<=65536,"streaming descriptor bound");
     std::set<Id> ids;std::set<DataVersion> versions;

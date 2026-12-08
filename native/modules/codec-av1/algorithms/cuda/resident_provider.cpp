@@ -83,7 +83,7 @@ std::shared_ptr<const ResidentProvider::Score> ResidentProvider::stage_score_pai
         [s,result,next,copy=std::move(copy)]{
             s->usable();
             need(s->retained.emplace(result->id_,result).second,"duplicate active score");
-            result->batch_=s->frontier->reserve_resident(copy,next);
+            result->batch_=s->frontier->reserve_resident(copy,next,result->id_.object);
             need(bool(result->batch_),"admitted physical slot unavailable");
             result->batch_->start();
         },
@@ -147,8 +147,8 @@ std::unique_ptr<hetero::CompletionEvent> ResidentProvider::submit_prefetch(const
     need(!staged_&&s->prefetch_enabled&&!valid(s->pending)&&ref==s->source&&valid(source)&&
          source.session==s->source.session&&source.version==s->source.version&&
          s->source.object<UINT64_MAX&&source.object==s->source.object+1&&bytes.size()==s->frame,"graph DMA identity");
-    return std::make_unique<hetero::CudaCompletion>(op,[s,source,bytes]{
-        s->frontier->prefetch_resident(bytes);s->pending=source;s->pending_ready=false;
+    return std::make_unique<hetero::CudaCompletion>(op,[s,source,bytes,op]{
+        s->frontier->prefetch_resident(bytes,op.task()/2);s->pending=source;s->pending_ready=false;
     },[s]{
         s->usable();if(!s->frontier->poll_prefetch())return false;s->pending_ready=true;return true;
     },[s]{return s->abort();});
@@ -187,6 +187,8 @@ std::unique_ptr<hetero::CompletionEvent> ResidentProvider::submit(const hetero::
     return std::make_unique<hetero::CudaCompletion>(command->op,std::move(command->launch),
         std::move(command->ready),[s]{return s->abort();});
 }
+void ResidentProvider::enable_timeline(size_t capacity){state_->usable();state_->frontier->enable_timeline(capacity);}
+const CudaTimeline& ResidentProvider::timeline()const{state_->owned();return state_->frontier->timeline();}
 CudaFrontierStats ResidentProvider::stats()const{state_->owned();return state_->frontier->stats();}
 void ResidentProvider::close(){
     auto& s=*state_;s.usable();need(!staged_&&s.retained.empty()&&!valid(s.pending),"live retained versions or prefetch");

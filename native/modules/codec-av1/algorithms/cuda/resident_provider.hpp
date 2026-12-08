@@ -57,6 +57,8 @@ public:
     std::unique_ptr<hetero::CompletionEvent> submit_prefetch(const Op&,Version source,Version ref,std::span<const uint8_t>);
     std::unique_ptr<hetero::CompletionEvent> submit(const hetero::Submission&)override;
     CudaFrontierStats stats()const;
+    void enable_timeline(size_t capacity);
+    const CudaTimeline& timeline()const;
     void close();
     bool abort()noexcept;
 private:

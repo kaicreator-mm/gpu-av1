@@ -2,8 +2,17 @@
 #include "gav1/continuous.hpp"
 #include "gav1/score.h"
 #include <span>
+#include <vector>
 namespace hetero {class CompletionSignal;}
 namespace gav1 {
+// Diagnostic CUDA event brackets on one context clock. These are
+// stream-operation intervals, not SM occupancy or exact engine counters.
+enum class CudaTraceKind:uint8_t {score_h2d,score_clear,score_kernel,score_d2h,gather_h2d,gather_kernel,gather_d2h,frame_h2d};
+struct CudaTraceInterval {uint64_t task,begin_ns,end_ns,bytes;unsigned stream;CudaTraceKind kind;};
+struct CudaTimeline {
+    uint64_t origin_lower_ns{},origin_upper_ns{},dropped{};
+    std::vector<CudaTraceInterval> intervals;
+};
 struct CudaFrontierStats {
     uint64_t batches{},completed{},candidates{},h2d{},d2h{},sentinel_bytes{};
     uint64_t frame_h2d{},summary_d2h{},selected_d2h{},selected_candidates{};
@@ -56,12 +65,12 @@ public:
                  std::span<const uint8_t> source,std::span<const uint8_t> reference);
     CudaFrontier(const char* cubin,uint32_t width,uint32_t height,
                  std::span<const uint8_t> source,std::span<const uint8_t> reference,CudaFrontierLimits);
-    std::shared_ptr<ResidentBatch> reserve_resident(std::span<const ResidentGroup>,bool next_pair=false);
+    std::shared_ptr<ResidentBatch> reserve_resident(std::span<const ResidentGroup>,bool next_pair=false,uint64_t trace_task=0);
     // Quiescent epoch advance: previous source becomes reference.
     void advance_resident(std::span<const uint8_t> next_source);
     // Caller seals future old-pair readers; registry proves active readers drained.
     void rotate_after_readers(std::span<const uint8_t> next_source);
-    void prefetch_resident(std::span<const uint8_t> next_source);
+    void prefetch_resident(std::span<const uint8_t> next_source,uint64_t trace_task=0);
     void finish_prefetch();
     bool poll_prefetch();
     void enable_completion_signal(std::shared_ptr<hetero::CompletionSignal>);
@@ -70,6 +79,8 @@ public:
     CudaFrontier& operator=(const CudaFrontier&)=delete;
     FrontierBatch reserve(std::span<const gav1_score_group>);
     CudaFrontierStats stats() const;
+    void enable_timeline(size_t capacity);
+    const CudaTimeline& timeline() const;
     // Explicit teardown proof required for successful qualification.
     void close();
     // Terminal fault/cancel: synchronize and destroy context, never recycle

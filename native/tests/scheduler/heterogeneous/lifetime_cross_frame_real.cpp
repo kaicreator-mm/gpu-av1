@@ -40,6 +40,8 @@ struct Pair{
 int main(int argc,char**argv){try{
     need(argc==10,"usage cubin native.so consecutive.yuv oracle-prefix pair-count barrier|continuous|queue|wake|hybrid|notify|notify-hybrid output-prefix");
     const bool monitoring=std::getenv("HPM_TRACE")!=nullptr;
+    const bool engine_trace=std::getenv("HPM_ENGINE")!=nullptr;
+    need(!engine_trace||monitoring,"engine trace requires HPM");
     const bool fixed=std::getenv("HPM_FIXED")!=nullptr;
     const bool serial_monitor=std::getenv("HPM_SERIAL")!=nullptr;
     need(!serial_monitor||fixed,"HPM serial requires fixed route");
@@ -107,6 +109,7 @@ int main(int argc,char**argv){try{
     physical.admitted[Resource::task_slots]=2*slots;physical.admitted[Resource::event_slots]=slots;
     DataVersion f0{1,1,1},f1{1,2,1};
     ResidentProvider gpu(argv[1],physical,f1,f0,W,H,frames[1],frames[0],slots,batch_limit,true);
+    if(engine_trace)gpu.enable_timeline(65536);
     bool device_notifying=mode=="notify"||mode=="notify-hybrid";
     bool cpu_only=true;
     bool notifying=device_notifying||cpu_only;
@@ -127,10 +130,10 @@ int main(int argc,char**argv){try{
     struct Epoch{std::array<bool,T> done{};size_t finished{},scores{};bool prepared{},dma_ready{};};
     std::vector<Epoch> epochs(streaming?8:pairs);auto epoch=[&](size_t e)->Epoch&{return epochs.at(e%epochs.size());};epoch(0).prepared=epoch(0).dma_ready=true;
     size_t switched=0;size_t current=0,uploaded=0,cpu_count=0,gpu_count=0,gpu_groups=0,dma_count=0,early_rotations=0,early_window_dma=0,early_window_compute=0,stale_denials=0,reader_denials=0;
-    uint64_t validation_ns=0,prepare_ns=0,validated=0;
+    uint64_t validation_ns=0,prepare_ns=0,validated=0,validation_cpu_ns=0,prepare_cpu_ns=0;
     auto version=[](size_t frame){return DataVersion{1,frame+1,1};};
     auto validate=[&](size_t e){
-        auto t=Clock::now();auto& p=pair[e%3];need(p.epoch==e,"result epoch");Bytes result;
+        auto t=Clock::now();auto tick=monitor?hpm_clock(CLOCK_THREAD_CPUTIME_ID):0;auto& p=pair[e%3];need(p.epoch==e,"result epoch");Bytes result;
         for(size_t round=0;round<8;round++){
             std::array<Bytes,N> restored;
             for(size_t b=0;b<8;b++){auto& bytes=p.output[round*8+b];size_t off=0;
@@ -141,7 +144,7 @@ int main(int argc,char**argv){try{
         }
         auto oracle=read((std::string(argv[4])+std::to_string(e)+".bin").c_str());need(result==oracle,"frozen oracle mismatch");
         std::ofstream o(std::string(argv[7])+"-"+std::to_string(e)+".bin",std::ios::binary);o.write(reinterpret_cast<const char*>(result.data()),result.size());need(bool(o),"output");
-        validation_ns+=ns(t);
+        validation_ns+=ns(t);if(monitor)validation_cpu_ns+=hpm_clock(CLOCK_THREAD_CPUTIME_ID)-tick;
     };
     auto finish=[&](size_t e,size_t i){
         auto& q=epoch(e);need(!q.done[i],"duplicate completion");q.done[i]=true;
@@ -191,7 +194,7 @@ int main(int argc,char**argv){try{
         },[&,e](const Operation& op){
             if(e>=2)rotate(e-1,&op);
             if(e%2==0&&epoch(e-1).finished<T)++early_window_dma;
-            auto t=Clock::now();next_frame(frames[(e+1)%3]);prepare(e);prepare_ns+=ns(t);
+            auto t=Clock::now();auto tick=monitor?hpm_clock(CLOCK_THREAD_CPUTIME_ID):0;next_frame(frames[(e+1)%3]);prepare(e);prepare_ns+=ns(t);if(monitor)prepare_cpu_ns+=hpm_clock(CLOCK_THREAD_CPUTIME_ID)-tick;
             epoch(e).prepared=true;uploaded=e;++dma_count;
             return gpu.submit_prefetch(op,version(e+1),version(e),frames[(e+1)%3]);
         },{},[&,e]{need(!epoch(e).dma_ready,"duplicate DMA proof");epoch(e).dma_ready=true;}});
@@ -364,6 +367,10 @@ int main(int argc,char**argv){try{
     need(cpu.stats().completed==cpu_count&&!cpu.stats().failed,"CPU accounting");need(swap_quiet(before,discover_host(2)),"swap");
     struct rusage u{};need(!getrusage(RUSAGE_SELF,&u)&&uint64_t(u.ru_maxrss)*1024<=profile.admitted[Resource::host_bytes],"host RSS");
     if(monitor){std::ofstream trace(std::string(argv[7])+".hpm.csv");monitor->csv(trace);}
-    std::cout<<"{\"hpm_events\":"<<(monitor?monitor->size():0)<<",\"hpm_dropped\":"<<(monitor?monitor->dropped():0)<<",\"hpm_capacity_bytes\":"<<(monitor?monitor->capacity_bytes():0)<<",\"hpm_service_begin_ns\":"<<service_begin<<",\"hpm_service_end_ns\":"<<service_end<<",\"prefetch_ns\":"<<final.prefetch_ns<<",\"prefetch_score_overlap_ns\":"<<final.prefetch_score_overlap_ns<<",\"mode\":\""<<mode<<"\",\"pairs\":"<<pairs<<",\"bound_tasks\":"<<bound_tasks<<",\"bound_alternatives\":"<<bound_alternatives<<",\"cost_vetoes\":"<<s.cost_vetoes<<",\"cpu_cost_samples\":"<<cost_book.samples(false)<<",\"gpu_cost_samples\":"<<cost_book.samples(true)<<",\"cpu_cost_ns\":"<<cost_book.cost(false)<<",\"gpu_cost_ns\":"<<cost_book.cost(true)<<",\"lifetime_slots\":"<<lifetime.slots()<<",\"lifetime_reader_peak\":"<<lifetime.reader_peak()<<",\"switched\":"<<switched<<",\"resource_parks\":"<<s.resource_parks<<",\"resource_wakes\":"<<s.resource_wakes<<",\"blocked_peak\":"<<s.blocked_peak<<",\"alternative_peak\":"<<s.alternative_peak<<",\"policy_updates\":"<<s.policy_updates<<",\"policy_denials\":"<<s.policy_denials<<",\"updates_with_live\":"<<s.updates_with_live<<",\"policy_overcommitted\":"<<s.policy_overcommitted<<",\"injected_generations\":"<<s.injected_generations<<",\"retired_generations\":"<<s.retired_generations<<",\"live_injections\":"<<s.live_injections<<",\"descriptor_peak\":"<<s.descriptor_peak<<",\"history_peak\":"<<s.history_peak<<",\"policy_ns\":"<<policy_ns<<",\"service_ns\":"<<service<<",\"validation_ns\":"<<validation_ns<<",\"prepare_ns\":"<<prepare_ns<<",\"early_rotations\":"<<early_rotations<<",\"early_window_dma\":"<<early_window_dma<<",\"early_window_compute\":"<<early_window_compute<<",\"stale_denials\":"<<stale_denials<<",\"reader_denials\":"<<reader_denials<<",\"cpu_batches\":"<<cpu_count<<",\"gpu_groups\":"<<gpu_groups<<",\"gpu_candidates\":"<<final.candidates<<",\"slots\":"<<slots<<",\"batch_limit\":"<<batch_limit<<",\"gpu_batches\":"<<gpu_count<<",\"dma_count\":"<<dma_count<<",\"proofs\":"<<s.proofs<<",\"peak\":"<<s.peak_active<<",\"notified_waits\":"<<s.notified_waits<<",\"timeout_waits\":"<<s.timeout_waits<<",\"cpu_signals\":"<<(signal?signal->count(CompletionKind::cpu):0)<<",\"score_signals\":"<<(signal?signal->count(CompletionKind::score):0)<<",\"gather_signals\":"<<(signal?signal->count(CompletionKind::gather):0)<<",\"dma_signals\":"<<(signal?signal->count(CompletionKind::dma):0)<<",\"spin_budget_denials\":"<<s.spin_budget_denials<<",\"idle_samples\":"<<s.idle_samples<<",\"idle_ema_ns\":"<<s.idle_ema_ns<<",\"adaptive_window_ns\":"<<s.adaptive_window_ns<<",\"owner_cpu_ns\":"<<owner_ns<<",\"sleep_calls\":"<<s.sleep_calls<<",\"spin_ns\":"<<s.spin_ns<<",\"parked_rounds\":"<<s.parked_rounds<<",\"checks\":"<<s.checks<<",\"dependency_edges\":"<<s.dependency_edges<<",\"ready_peak\":"<<s.ready_peak<<",\"credit_denials\":"<<s.credit_denials<<",\"availability_denials\":"<<s.availability_denials<<",\"polls\":"<<s.polls<<",\"denials\":"<<s.denials<<",\"wait_ns\":"<<s.wait_ns<<",\"frame_h2d\":"<<final.frame_h2d<<",\"h2d\":"<<final.h2d<<",\"d2h\":"<<final.d2h<<",\"device_bytes\":"<<final.device_bytes<<",\"pinned_bytes\":"<<final.pinned_bytes<<",\"rss_bytes\":"<<uint64_t(u.ru_maxrss)*1024<<",\"exact\":true,\"terminal_zero\":true,\"context_destroyed\":true}\n";
+    const auto& device_trace=gpu.timeline();
+    if(engine_trace){std::ofstream out(std::string(argv[7])+".device.csv");out<<"task,stream,kind,begin_ns,end_ns,bytes\n";
+        for(auto a:device_trace.intervals)out<<a.task<<','<<a.stream<<','<<unsigned(a.kind)<<','<<a.begin_ns<<','<<a.end_ns<<','<<a.bytes<<'\n';
+        need(bool(out),"device export");}
+    std::cout<<"{\"device_events\":"<<device_trace.intervals.size()<<",\"device_dropped\":"<<device_trace.dropped<<",\"device_origin_lower_ns\":"<<device_trace.origin_lower_ns<<",\"device_origin_upper_ns\":"<<device_trace.origin_upper_ns<<",\"poll_cpu_ns\":"<<s.poll_cpu_ns<<",\"launch_cpu_ns\":"<<s.launch_cpu_ns<<",\"consume_cpu_ns\":"<<s.consume_cpu_ns<<",\"finalize_cpu_ns\":"<<s.finalize_cpu_ns<<",\"source_cpu_ns\":"<<s.source_cpu_ns<<",\"prepare_cpu_ns\":"<<prepare_cpu_ns<<",\"validation_cpu_ns\":"<<validation_cpu_ns<<",\"hpm_events\":"<<(monitor?monitor->size():0)<<",\"hpm_dropped\":"<<(monitor?monitor->dropped():0)<<",\"hpm_capacity_bytes\":"<<(monitor?monitor->capacity_bytes():0)<<",\"hpm_service_begin_ns\":"<<service_begin<<",\"hpm_service_end_ns\":"<<service_end<<",\"prefetch_ns\":"<<final.prefetch_ns<<",\"prefetch_score_overlap_ns\":"<<final.prefetch_score_overlap_ns<<",\"mode\":\""<<mode<<"\",\"pairs\":"<<pairs<<",\"bound_tasks\":"<<bound_tasks<<",\"bound_alternatives\":"<<bound_alternatives<<",\"cost_vetoes\":"<<s.cost_vetoes<<",\"cpu_cost_samples\":"<<cost_book.samples(false)<<",\"gpu_cost_samples\":"<<cost_book.samples(true)<<",\"cpu_cost_ns\":"<<cost_book.cost(false)<<",\"gpu_cost_ns\":"<<cost_book.cost(true)<<",\"lifetime_slots\":"<<lifetime.slots()<<",\"lifetime_reader_peak\":"<<lifetime.reader_peak()<<",\"switched\":"<<switched<<",\"resource_parks\":"<<s.resource_parks<<",\"resource_wakes\":"<<s.resource_wakes<<",\"blocked_peak\":"<<s.blocked_peak<<",\"alternative_peak\":"<<s.alternative_peak<<",\"policy_updates\":"<<s.policy_updates<<",\"policy_denials\":"<<s.policy_denials<<",\"updates_with_live\":"<<s.updates_with_live<<",\"policy_overcommitted\":"<<s.policy_overcommitted<<",\"injected_generations\":"<<s.injected_generations<<",\"retired_generations\":"<<s.retired_generations<<",\"live_injections\":"<<s.live_injections<<",\"descriptor_peak\":"<<s.descriptor_peak<<",\"history_peak\":"<<s.history_peak<<",\"policy_ns\":"<<policy_ns<<",\"service_ns\":"<<service<<",\"validation_ns\":"<<validation_ns<<",\"prepare_ns\":"<<prepare_ns<<",\"early_rotations\":"<<early_rotations<<",\"early_window_dma\":"<<early_window_dma<<",\"early_window_compute\":"<<early_window_compute<<",\"stale_denials\":"<<stale_denials<<",\"reader_denials\":"<<reader_denials<<",\"cpu_batches\":"<<cpu_count<<",\"gpu_groups\":"<<gpu_groups<<",\"gpu_candidates\":"<<final.candidates<<",\"slots\":"<<slots<<",\"batch_limit\":"<<batch_limit<<",\"gpu_batches\":"<<gpu_count<<",\"dma_count\":"<<dma_count<<",\"proofs\":"<<s.proofs<<",\"peak\":"<<s.peak_active<<",\"notified_waits\":"<<s.notified_waits<<",\"timeout_waits\":"<<s.timeout_waits<<",\"cpu_signals\":"<<(signal?signal->count(CompletionKind::cpu):0)<<",\"score_signals\":"<<(signal?signal->count(CompletionKind::score):0)<<",\"gather_signals\":"<<(signal?signal->count(CompletionKind::gather):0)<<",\"dma_signals\":"<<(signal?signal->count(CompletionKind::dma):0)<<",\"spin_budget_denials\":"<<s.spin_budget_denials<<",\"idle_samples\":"<<s.idle_samples<<",\"idle_ema_ns\":"<<s.idle_ema_ns<<",\"adaptive_window_ns\":"<<s.adaptive_window_ns<<",\"owner_cpu_ns\":"<<owner_ns<<",\"sleep_calls\":"<<s.sleep_calls<<",\"spin_ns\":"<<s.spin_ns<<",\"parked_rounds\":"<<s.parked_rounds<<",\"checks\":"<<s.checks<<",\"dependency_edges\":"<<s.dependency_edges<<",\"ready_peak\":"<<s.ready_peak<<",\"credit_denials\":"<<s.credit_denials<<",\"availability_denials\":"<<s.availability_denials<<",\"polls\":"<<s.polls<<",\"denials\":"<<s.denials<<",\"wait_ns\":"<<s.wait_ns<<",\"frame_h2d\":"<<final.frame_h2d<<",\"h2d\":"<<final.h2d<<",\"d2h\":"<<final.d2h<<",\"device_bytes\":"<<final.device_bytes<<",\"pinned_bytes\":"<<final.pinned_bytes<<",\"rss_bytes\":"<<uint64_t(u.ru_maxrss)*1024<<",\"exact\":true,\"terminal_zero\":true,\"context_destroyed\":true}\n";
     return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}
