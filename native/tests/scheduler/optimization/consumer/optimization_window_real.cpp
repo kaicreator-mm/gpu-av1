@@ -30,7 +30,7 @@ constexpr size_t n=131072,bytes=n*4,groups=12,stages=4;
 // earlier 128 MiB diagnostic exceeded its whole-process RSS envelope.
 // This is a conservative, explicit calibration reservation, not a
 // change to the product resource policy.
-constexpr uint64_t host_limit=256ULL*1024*1024,control_bytes=192ULL*1024*1024;
+constexpr uint64_t host_limit=256ULL*1024*1024,control_bytes=192ULL*1024*1024+device_priority_control_bytes;
 uint64_t rss(){
     rusage usage{};need(getrusage(RUSAGE_SELF,&usage)==0,"RSS observation");
     return uint64_t(usage.ru_maxrss)*1024;
@@ -330,8 +330,8 @@ struct Backend final:DevicePlanBackend{
 }
 int main(int argc,char** argv){try{
     using namespace hetero;
-    need(argc==3,"optimization_window_real baseline|selected|guarded decoded.yuv");
-    const std::string arm=argv[1];need(arm=="baseline"||arm=="selected"||arm=="guarded","arm");
+    need(argc==3,"optimization_window_real baseline|selected|guarded|priority decoded.yuv");
+    const std::string arm=argv[1];need(arm=="baseline"||arm=="selected"||arm=="guarded"||arm=="priority","arm");
     const std::string mode="mixed";
     const bool gpu=true,feedback=false,boundary=false,observe=false;
     uint32_t gpu_lanes=1,dma_lanes=1;size_t window=12;
@@ -428,7 +428,7 @@ int main(int argc,char** argv){try{
     auto search=choose_residency_window(*graph.graph,hw,iq,scopes,arm=="guarded"?std::optional<WindowGrowthBudget>(WindowGrowthBudget{}):std::nullopt);
     need(search.status==WindowSearchStatus::valid&&search.selected==(arm=="guarded"?0:1)&&search.candidates.size()==2,"actual window search");
     need(search.candidates[1].growth_rejected==(arm=="guarded"),"explicit growth disposition");
-    const auto index=arm=="baseline"?size_t(0):*search.selected;
+    const auto index=(arm=="baseline"||arm=="priority")?size_t(0):*search.selected;
     auto& chosen=search.candidates[index];window=chosen.epoch_tasks;
     auto result=std::move(chosen.physical);
     need(result.request&&result.request->execution_view().limits.epoch_tasks==window,"selected immutable request");
@@ -453,7 +453,16 @@ int main(int argc,char** argv){try{
             o.from==step.from&&o.to==step.to&&o.bytes==step.bytes,"exact observed route");
         observations.push_back(o);
     };
-    auto s=execute_device_plan(req,result.request->control_bytes(),backend,false,DeviceDispatch::queues,true,DeviceExecution::rolling,observer);
+    auto path=analyze_critical_path(result.plan);need(path.valid,"actual exact path");
+    std::vector<uint64_t> ranks(result.plan.steps.size());
+    for(const auto& p:path.priorities)ranks.at(p.step)=p.remaining_ns;
+    auto s=arm=="priority"?execute_device_plan_prioritized(req,result.request->control_bytes(),result.plan,backend,{ranks,32},true,observer):
+        execute_device_plan_checked(req,result.request->control_bytes(),result.plan,backend,false,DeviceDispatch::queues,true,DeviceExecution::rolling,observer);
+    std::vector<size_t> launch_order(s.trace.size());for(size_t i=0;i<launch_order.size();++i)launch_order[i]=i;
+    std::sort(launch_order.begin(),launch_order.end(),[&](auto a,auto b){return s.trace[a].admit_ns!=s.trace[b].admit_ns?s.trace[a].admit_ns<s.trace[b].admit_ns:a<b;});
+    uint64_t launch_digest=1469598103934665603ULL;
+    for(auto i:launch_order)launch_digest=(launch_digest^i)*1099511628211ULL;
+    need(arm=="priority"||(!s.priority_passes&&!s.priority_reorders),"default priority disabled");
     if(observe){
         need(observations.size()==s.proofs,"complete observation coverage");
         std::set<size_t> seen;
@@ -471,7 +480,7 @@ int main(int argc,char** argv){try{
         <<",\"transfers\":"<<s.transfers<<",\"commits\":"<<s.commits<<",\"proofs\":"<<s.proofs<<",\"retired\":"<<s.retired
         <<",\"h2d_bytes\":"<<s.h2d<<",\"d2h_bytes\":"<<s.d2h<<",\"reused_slots\":"<<backend.reused
         <<",\"resident_host_bytes\":"<<s.resident[Resource::host_bytes]<<",\"resident_device_bytes\":"<<s.resident[Resource::device_bytes]<<",\"resident_pinned_bytes\":"<<s.resident[Resource::pinned_bytes]<<",\"peak_active\":"<<s.peak_active<<",\"wall_ns\":"<<s.wall_ns<<",\"peak_rss_bytes\":"<<rss()
-        <<",\"estimated_ns\":"<<s.estimated_ns<<",\"cpu_gpu_overlap_estimate_ns\":"<<backend.overlap('G')
+        <<",\"priority_passes\":"<<s.priority_passes<<",\"priority_reorders\":"<<s.priority_reorders<<",\"priority_ns\":"<<s.priority_ns<<",\"launch_digest\":\""<<launch_digest<<"\""<<",\"estimated_ns\":"<<s.estimated_ns<<",\"cpu_gpu_overlap_estimate_ns\":"<<backend.overlap('G')
         <<",\"cpu_dma_overlap_estimate_ns\":"<<backend.overlap('T')<<",\"anchor_bracket_ns\":"<<backend.origin_uncertainty_ns
         <<",\"digest\":\""<<digest<<"\",\"exact\":true,\"plan_identity\":true,\"terminal_zero\":true,\"context_destroyed\":"<<(backend.destroyed?"true":"false")<<"}\n";
     if(observe){
