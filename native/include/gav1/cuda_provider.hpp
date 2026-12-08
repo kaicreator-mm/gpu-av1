@@ -60,6 +60,7 @@ public:
     void advance_resident(std::span<const uint8_t> next_source);
     void prefetch_resident(std::span<const uint8_t> next_source);
     void finish_prefetch();
+    bool poll_prefetch();
     ~CudaFrontier();
     CudaFrontier(const CudaFrontier&)=delete;
     CudaFrontier& operator=(const CudaFrontier&)=delete;

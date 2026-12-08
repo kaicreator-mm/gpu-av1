@@ -142,6 +142,17 @@ void ResidentProvider::prefetch_pair(Version source_id,Version expected_ref,std:
          s->source.object<UINT64_MAX&&source_id.object==s->source.object+1&&source.size()==s->frame,"prefetch identity");
     s->frontier->prefetch_resident(source);s->pending=source_id;s->pending_ready=false;
 }
+std::unique_ptr<hetero::CompletionEvent> ResidentProvider::submit_prefetch(const Op& op,Version source,Version ref,std::span<const uint8_t> bytes){
+    auto s=state_;s->usable();
+    need(!staged_&&s->prefetch_enabled&&!valid(s->pending)&&ref==s->source&&valid(source)&&
+         source.session==s->source.session&&source.version==s->source.version&&
+         s->source.object<UINT64_MAX&&source.object==s->source.object+1&&bytes.size()==s->frame,"graph DMA identity");
+    return std::make_unique<hetero::CudaCompletion>(op,[s,source,bytes]{
+        s->frontier->prefetch_resident(bytes);s->pending=source;s->pending_ready=false;
+    },[s]{
+        s->usable();if(!s->frontier->poll_prefetch())return false;s->pending_ready=true;return true;
+    },[s]{return s->abort();});
+}
 void ResidentProvider::finish_prefetch(){
     auto s=state_;s->usable();need(!staged_&&s->retained.empty()&&valid(s->pending),"prefetch completion lifetime");
     s->frontier->finish_prefetch();s->pending_ready=true;

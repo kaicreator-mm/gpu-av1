@@ -96,7 +96,7 @@ MixedStats execute_mixed_frontier(Credits caps,std::span<const MixedWork> work,b
     }
 }
 PlannedFrontierStats execute_planned_frontier(const PlanRequest& req,MixedResolver resolve,bool serialized,PlannedFrontierOptions options){
-    need(bool(resolve)&&!req.limits.epoch_tasks&&req.links.empty()&&bool(options.cpu_epoch)==bool(options.wait_cpu),"composite frontier profile");
+    need(bool(resolve)&&!req.limits.epoch_tasks&&(req.links.empty()||options.explicit_transfers)&&bool(options.cpu_epoch)==bool(options.wait_cpu),"composite frontier profile");
     for(auto& t:req.tasks){
         need(!t.semantic.commit_domain,"composite commit unsupported");
         for(auto d:t.semantic.dependencies)need(d.kind!=DependencyKind::committed,"composite commit dependency unsupported");
@@ -115,18 +115,19 @@ PlannedFrontierStats execute_planned_frontier(const PlanRequest& req,MixedResolv
         static Key key(const PlanStep& s){return {s.task,s.device,s.implementation};}
         Adapter(MixedResolver& r,PlannedFrontierOptions& o,PlannedFrontierStats& s):resolve(r),options(o),out(s){}
         DeviceWork bind(const PlanStep& s){
-            need(s.kind==StepKind::compute,"unsupported composite step");
+            need(s.kind==StepKind::compute||(options.explicit_transfers&&s.kind==StepKind::transfer),"unsupported composite step");
             auto kind=devices.at(s.device).kind;
-            need(kind==DeviceKind::cpu||kind==DeviceKind::cuda,"composite device");
+            need((s.kind==StepKind::compute&&(kind==DeviceKind::cpu||kind==DeviceKind::cuda))||(s.kind==StepKind::transfer&&kind==DeviceKind::dma),"composite device");
             auto w=resolve(s);
             need(w.id==s.task&&w.available&&w.launch&&bool(w.retained)==bool(w.consume),"resolved task identity");
-            if(kind==DeviceKind::cuda)need(bool(options.abort_provider),"CUDA composite requires explicit abort authority");
+            if(kind!=DeviceKind::cpu)need(bool(options.abort_provider),"device composite requires explicit abort authority");
+            if(s.kind==StepKind::transfer)need(!w.retained,"transfer retention unsupported");
             DeviceWork d{w.work,w.kept,w.release,w.retained};
             need(work.emplace(key(s),std::move(w)).second,"duplicate composite task");
             return d;
         }
         DeviceWork describe(const PlanStep& s)override{
-            index.emplace(s.task,out.route.size());out.route.push_back(s.device);return bind(s);
+            if(s.kind==StepKind::compute){index.emplace(s.task,out.route.size());out.route.push_back(s.device);}return bind(s);
         }
         std::optional<DeviceWork> describe_alternative(const PlanStep&,const PlanStep& s)override{
             if(!options.prepared_alternatives)return {};
@@ -138,8 +139,10 @@ PlannedFrontierStats execute_planned_frontier(const PlanRequest& req,MixedResolv
         Credits prepare(const PlanRequest&,const ExecutionPlan& p)override{return p.resident;}
         bool available(const PlanStep& s)const override{return work.at(key(s)).available();}
         std::unique_ptr<CompletionEvent> submit(const PlanStep& s,const Operation& op,std::span<const DataAccess>)override{
-            out.route.at(index.at(s.task))=s.device;
-            if(devices.at(s.device).kind==DeviceKind::cpu)++out.cpu_tasks;else ++out.cuda_tasks;
+            if(s.kind==StepKind::compute){
+                out.route.at(index.at(s.task))=s.device;
+                if(devices.at(s.device).kind==DeviceKind::cpu)++out.cpu_tasks;else ++out.cuda_tasks;
+            }
             return work.at(key(s)).launch(op);
         }
         std::unique_ptr<CompletionEvent> release(const PlanStep& s,const Operation& op)override{return work.at(key(s)).consume(op);}
@@ -153,6 +156,7 @@ PlannedFrontierStats execute_planned_frontier(const PlanRequest& req,MixedResolv
     for(auto d:req.devices)backend.devices.emplace(d.id,d);
     auto s=execute_device_plan(req,0,backend,serialized,DeviceDispatch::queues,options.trace,DeviceExecution::epoch_barrier,std::move(options.observe),std::move(options.select));
     out.planning_ns=s.planning_ns;out.estimated_ns=s.estimated_ns;out.resident=s.resident;out.dependency_edges=s.dependency_edges;out.cpu_waits=s.cpu_waits;
+    out.transfers=s.transfers;out.h2d=s.h2d;out.d2h=s.d2h;out.d2d=s.d2d;
     out.prepared_alternatives=s.prepared_alternatives;out.route_changes=s.route_changes;out.cross_storage_changes=s.cross_storage_changes;
     out.execution={s.computes,s.computes,s.proofs,s.retained,s.denials,s.event_polls,s.wait_ns,s.wall_ns,s.peak_active,s.peak,s.terminal};
     for(auto t:s.trace)out.trace.push_back({t.task,t.device,t.implementation,t.ready_ns,t.admit_ns,t.producer_proof_ns,t.release_submit_ns,t.final_proof_ns,t.done_ns});

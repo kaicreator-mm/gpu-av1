@@ -399,6 +399,15 @@ void CudaFrontier::finish_prefetch(){
     if(p.prefetch_ready)return;
     try{
         int(*sync)(V){};p.a.bind(sync,"cuEventSynchronize");check(sync(p.frame_end),"prefetch event proof");
+        need(poll_prefetch(),"synchronized prefetch must complete");
+    }catch(...){p.poison();throw;}
+}
+bool CudaFrontier::poll_prefetch(){
+    auto& p=*state_;p.owned();
+    need(!p.s.poisoned&&!p.s.closed&&p.pending,"prefetch poll admission");
+    if(p.prefetch_ready)return true;
+    try{
+        auto rc=p.a.query(p.frame_end);if(rc==600)return false;check(rc,"prefetch query");
         double a=p.time_ms(p.frame_begin),b=p.time_ms(p.frame_end);
         need(b>=a,"prefetch time");
         auto first=p.score_intervals.begin(),last=first+p.interval_count;
@@ -409,7 +418,7 @@ void CudaFrontier::finish_prefetch(){
         }
         p.s.prefetch_ns+=uint64_t((b-a)*1000000+0.5);
         p.s.prefetch_score_overlap_ns+=uint64_t(union_ms*1000000+0.5);
-        p.registry->publish(p.pending_rep,p.next_frame);++p.next_frame;p.prefetch_ready=true;
+        p.registry->publish(p.pending_rep,p.next_frame);++p.next_frame;p.prefetch_ready=true;return true;
     }catch(...){p.poison();throw;}
 }
 void CudaFrontier::advance_resident(std::span<const uint8_t> src){
