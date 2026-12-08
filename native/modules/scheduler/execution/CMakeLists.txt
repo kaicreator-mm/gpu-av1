@@ -71,3 +71,6 @@ add_test(NAME hetero_device_rolling_contract COMMAND hetero_device_rolling_contr
 set_tests_properties(hetero_device_rolling_contract PROPERTIES TIMEOUT 20 SKIP_RETURN_CODE 77)
 add_test(NAME hetero_device_rolling_host COMMAND hetero_device_plan_real cpu 2 epoch queues rolling)
 set_tests_properties(hetero_device_rolling_host PROPERTIES TIMEOUT 30)
+add_executable(hetero_cross_frame_real ../../../tests/scheduler/heterogeneous/cross_frame_real.cpp)
+target_link_libraries(hetero_cross_frame_real PRIVATE hetero_mixed_frontier gav1_resident_provider gav1_cpu_score_adapter gav1_score)
+target_compile_options(hetero_cross_frame_real PRIVATE -Wall -Wextra -Wpedantic -Werror)

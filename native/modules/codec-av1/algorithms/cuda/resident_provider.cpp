@@ -13,7 +13,7 @@ bool same(const hetero::DataAccess& a,const hetero::DataAccess& b){
 }
 struct ResidentProvider::State {
     std::unique_ptr<CudaFrontier> frontier;
-    Version source,ref,pending{};bool prefetch_enabled{};
+    Version source,ref,pending{};bool prefetch_enabled{},pending_ready{};
     uint64_t frame{};
     unsigned slots{},groups{};
     std::map<Version,std::shared_ptr<Score>> retained;
@@ -60,8 +60,14 @@ ResidentProvider::~ResidentProvider(){
 }
 std::shared_ptr<const ResidentProvider::Score> ResidentProvider::stage_score(
     const Op& op,Version output,std::span<const ResidentGroup> groups){
+    return stage_score_pair(op,output,state_->source,state_->ref,groups);
+}
+std::shared_ptr<const ResidentProvider::Score> ResidentProvider::stage_score_pair(
+    const Op& op,Version output,Version source,Version ref,std::span<const ResidentGroup> groups){
     auto s=state_;s->usable();
-    need(!staged_&&valid(output)&&output!=s->source&&output!=s->ref&&
+    bool next=source==s->pending&&ref==s->source&&s->pending_ready;
+    need(next||(source==s->source&&ref==s->ref),"score pair identity/readiness");
+    need(!staged_&&valid(output)&&output!=s->source&&output!=s->ref&&output!=s->pending&&
         !s->retained.contains(output)&&s->retained.size()<s->slots&&
         !groups.empty()&&groups.size()<=s->groups,"score staging/capacity");
     auto result=std::shared_ptr<Score>(new Score(output));
@@ -73,11 +79,11 @@ std::shared_ptr<const ResidentProvider::Score> ResidentProvider::stage_score(
     }
     std::vector<ResidentGroup> copy(groups.begin(),groups.end());
     staged_=std::make_unique<Command>(Command{op,score_id,
-        {{s->source,0,s->frame,false},{s->ref,0,s->frame,false},{output,0,result->bytes_,true}},
-        [s,result,copy=std::move(copy)]{
+        {{source,0,s->frame,false},{ref,0,s->frame,false},{output,0,result->bytes_,true}},
+        [s,result,next,copy=std::move(copy)]{
             s->usable();
             need(s->retained.emplace(result->id_,result).second,"duplicate active score");
-            result->batch_=s->frontier->reserve_resident(copy);
+            result->batch_=s->frontier->reserve_resident(copy,next);
             need(bool(result->batch_),"admitted physical slot unavailable");
             result->batch_->start();
         },
@@ -94,7 +100,7 @@ std::shared_ptr<const ResidentProvider::Gather> ResidentProvider::stage_gather(
     const Op& op,Version score,Version output,std::span<const uint32_t> choices){
     auto s=state_;s->usable();auto it=s->retained.find(score);
     need(!staged_&&it!=s->retained.end()&&valid(output)&&output!=score&&
-         output!=s->source&&output!=s->ref&&!s->retained.contains(output),"gather staging");
+         output!=s->source&&output!=s->ref&&output!=s->pending&&!s->retained.contains(output),"gather staging");
     auto src=it->second;
     need(src->ready_&&!src->gathered_&&choices.size()==src->sizes_.size(),"score not available");
     uint64_t bytes=0;size_t offset=0;
@@ -134,11 +140,11 @@ void ResidentProvider::prefetch_pair(Version source_id,Version expected_ref,std:
     need(s->prefetch_enabled&&!valid(s->pending)&&expected_ref==s->source&&valid(source_id)&&
          source_id.session==s->source.session&&source_id.version==s->source.version&&
          s->source.object<UINT64_MAX&&source_id.object==s->source.object+1&&source.size()==s->frame,"prefetch identity");
-    s->frontier->prefetch_resident(source);s->pending=source_id;
+    s->frontier->prefetch_resident(source);s->pending=source_id;s->pending_ready=false;
 }
 void ResidentProvider::finish_prefetch(){
     auto s=state_;s->usable();need(!staged_&&s->retained.empty()&&valid(s->pending),"prefetch completion lifetime");
-    s->frontier->finish_prefetch();
+    s->frontier->finish_prefetch();s->pending_ready=true;
 }
 void ResidentProvider::advance_pair(Version source_id,Version expected_ref,std::span<const uint8_t> source){
     auto s=state_;s->usable();
@@ -147,7 +153,7 @@ void ResidentProvider::advance_pair(Version source_id,Version expected_ref,std::
          source_id.object>s->source.object&&source.size()==s->frame,"rolling pair identity/lifetime");
     need(!s->prefetch_enabled||s->pending==source_id,"prefetch version mismatch");
     s->frontier->advance_resident(source);
-    s->ref=expected_ref;s->source=source_id;s->pending={};
+    s->ref=expected_ref;s->source=source_id;s->pending={};s->pending_ready=false;
 }
 void ResidentProvider::cancel_stage(){state_->usable();staged_.reset();}
 std::unique_ptr<hetero::CompletionEvent> ResidentProvider::submit(const hetero::Submission& req){

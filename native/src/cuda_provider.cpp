@@ -167,11 +167,13 @@ struct CudaFrontier::State {
     }
     struct ResidentOp final:ResidentBatch,std::enable_shared_from_this<ResidentOp> {
         struct Record {U n,offset,group;};
-        std::shared_ptr<State> p;size_t slot;uint64_t reader{};
+        std::shared_ptr<State> p;size_t slot;uint64_t reader{};D src{},ref{};Replica src_rep{},ref_rep{};
         std::vector<uint8_t> wire;std::vector<Record> records;std::vector<ResidentSummary> values;
         std::vector<std::pair<U,U>> ranges;
         bool started{},done{},retired{},released{},selected{},leased{};
-        ResidentOp(std::shared_ptr<State> v,size_t i):p(std::move(v)),slot(i){}
+        ResidentOp(std::shared_ptr<State> v,size_t i,bool next):p(std::move(v)),slot(i),
+            src(next?p->spare:p->source),ref(next?p->source:p->reference),
+            src_rep(next?p->pending_rep:p->source_rep),ref_rep(next?p->source_rep:p->reference_rep){}
         ~ResidentOp(){release();}
         void release()noexcept{
             if(released)return;
@@ -179,7 +181,7 @@ struct CudaFrontier::State {
             if(started&&!done)p->s.poisoned=true;
             if(leased){
                 if(!done)p->s.poisoned=true;
-                else try{p->registry->end_read(p->source_rep,reader);p->registry->end_read(p->reference_rep,reader);}catch(...){p->s.poisoned=true;}
+                else try{p->registry->end_read(src_rep,reader);p->registry->end_read(ref_rep,reader);}catch(...){p->s.poisoned=true;}
                 leased=false;
             }
             if(p->slots[slot].reserved){p->slots[slot].reserved=false;--p->reserved;}
@@ -211,13 +213,13 @@ struct CudaFrontier::State {
             p->owned();need(!started&&!released&&!p->s.poisoned&&!p->s.closed,"resident start");started=true;
             auto& x=p->slots[slot];auto& a=p->a;
             try{
-                reader=p->next_reader++;p->registry->begin_read(p->source_rep,reader);
-                p->registry->begin_read(p->reference_rep,reader);leased=true;
+                reader=p->next_reader++;p->registry->begin_read(src_rep,reader);
+                p->registry->begin_read(ref_rep,reader);leased=true;
                 std::memcpy(x.hi,wire.data(),wire.size());
                 check(a.h2d(x.in,x.hi,wire.size(),x.stream),"resident H2D");p->s.h2d+=wire.size();
                 U count=records.size();Z bytes=12*count;
                 check(a.memset(x.aux,255,bytes,x.stream),"resident sentinel");p->s.sentinel_bytes+=bytes;
-                V args[]={&x.in,&x.aux,&count,&p->source,&p->reference,&x.out};
+                V args[]={&x.in,&x.aux,&count,&src,&ref,&x.out};
                 if(x.score_begin)check(a.record(x.score_begin,x.stream),"score clock begin");
                 check(a.launch(p->resident_fn,count,1,1,64,1,1,0,x.stream,args,nullptr),"resident kernel");
                 if(x.score_end)check(a.record(x.score_end,x.stream),"score clock end");
@@ -252,7 +254,7 @@ struct CudaFrontier::State {
             if(retired)return;
             retired=true;
             if(!done){release();return;}
-            if(leased){try{p->registry->end_read(p->source_rep,reader);p->registry->end_read(p->reference_rep,reader);}catch(...){p->s.poisoned=true;}leased=false;}
+            if(leased){try{p->registry->end_read(src_rep,reader);p->registry->end_read(ref_rep,reader);}catch(...){p->s.poisoned=true;}leased=false;}
             // Retain device reconstruction slot beyond summary event.
         }
         std::span<const ResidentSummary> summaries()const override{p->owned();need(done&&retired&&!released,"summary availability");return values;}
@@ -358,11 +360,12 @@ CudaFrontier::CudaFrontier(const char* path,CudaFrontierLimits l):state_(std::ma
 CudaFrontier::CudaFrontier(const char* path,U w,U h,std::span<const uint8_t> src,std::span<const uint8_t> ref,CudaFrontierLimits l):
     state_(std::make_shared<State>(path,w,h,src,ref,l)){}
 CudaFrontier::~CudaFrontier()=default;
-std::shared_ptr<ResidentBatch> CudaFrontier::reserve_resident(std::span<const ResidentGroup> g){
+std::shared_ptr<ResidentBatch> CudaFrontier::reserve_resident(std::span<const ResidentGroup> g,bool next_pair){
     auto& p=*state_;p.owned();need(!p.s.poisoned&&!p.s.closed&&p.resident_fn,"resident provider state");
+    need(!next_pair||(p.pending&&p.prefetch_ready),"next pair requires completed upload");
     if(p.reserved==p.slots.size())return {};
     auto i=size_t(std::find_if(p.slots.begin(),p.slots.end(),[](auto& x){return !x.reserved;})-p.slots.begin());
-    auto op=std::make_shared<State::ResidentOp>(state_,i);op->build(g);
+    auto op=std::make_shared<State::ResidentOp>(state_,i,next_pair);op->build(g);
     p.slots[i].reserved=true;++p.reserved;p.s.peak_reserved=std::max(p.s.peak_reserved,p.reserved);return op;
 }
 FrontierBatch CudaFrontier::reserve(std::span<const gav1_score_group> g){

@@ -55,7 +55,7 @@ public:
                  std::span<const uint8_t> source,std::span<const uint8_t> reference);
     CudaFrontier(const char* cubin,uint32_t width,uint32_t height,
                  std::span<const uint8_t> source,std::span<const uint8_t> reference,CudaFrontierLimits);
-    std::shared_ptr<ResidentBatch> reserve_resident(std::span<const ResidentGroup>);
+    std::shared_ptr<ResidentBatch> reserve_resident(std::span<const ResidentGroup>,bool next_pair=false);
     // Quiescent epoch advance: previous source becomes reference.
     void advance_resident(std::span<const uint8_t> next_source);
     void prefetch_resident(std::span<const uint8_t> next_source);

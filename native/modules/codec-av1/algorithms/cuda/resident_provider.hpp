@@ -45,6 +45,7 @@ public:
     ResidentProvider(const ResidentProvider&)=delete;
     ResidentProvider& operator=(const ResidentProvider&)=delete;
     std::shared_ptr<const Score> stage_score(const Op&,Version output,std::span<const ResidentGroup>);
+    std::shared_ptr<const Score> stage_score_pair(const Op&,Version output,Version source,Version ref,std::span<const ResidentGroup>);
     std::shared_ptr<const Gather> stage_gather(const Op&,Version score,Version output,std::span<const uint32_t>);
     std::span<const Access> staged_accesses()const;
     void cancel_stage();
