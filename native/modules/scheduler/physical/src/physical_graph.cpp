@@ -1,16 +1,18 @@
 #include "hetero/physical_graph.hpp"
 #include <algorithm>
 #include <set>
+#include <tuple>
 
 namespace hetero {
-PhysicalResult lower_resident_baseline(const SemanticGraph& g,const HardwareProfileView& hw,
+PhysicalResult lower_baseline(const SemanticGraph& g,const HardwareProfileView& hw,
     std::span<const RegisteredVariant> variants,std::span<const InitialReplica> replicas,
-    std::span<const RouteCostQuery> queries,std::span<const ScopedCostRecord> records,
+    std::span<const RouteCostQuery> queries,std::span<const TransferCostQuery> copies,
+    std::span<const ScopedCostRecord> records,
     std::span<const ConservativeCost> fallback,PlanLimits limits){
     PhysicalResult out;
     constexpr size_t bound=4096;
     if(g.nodes.size()>128||replicas.size()>bound||queries.size()>bound||
-       variants.size()>bound||records.size()>bound||fallback.size()>bound||
+       variants.size()>bound||records.size()>bound||fallback.size()>bound||copies.size()>bound||
        limits.tasks>128||limits.variants_per_task>8||limits.steps>1024||
        limits.attempts>4096||limits.descriptors>4096){
         out.status=PhysicalStatus::bounds;return out;
@@ -49,6 +51,43 @@ PhysicalResult lower_resident_baseline(const SemanticGraph& g,const HardwareProf
         if(v.origin==VersionOrigin::external&&loc.empty())return out;
         data.push_back({v.id,v.bytes,loc,v.sealed_ephemeral});
     }
+    std::vector<PlanLink> links;
+    // Each direction/engine/extent identifies at most one physical link
+    // in the current Planner IR. Reject ambiguous hardware descriptors.
+    std::set<std::tuple<Id,Id,Id>> link_ids;
+    for(const auto& l:hw.links)if(!link_ids.emplace(l.from,l.to,l.engine).second)return out;
+    std::set<uint64_t> extents;
+    for(const auto& v:g.versions)extents.insert(v.bytes);
+    if(!extents.empty()&&hw.links.size()>bound/extents.size()){
+        out.status=PhysicalStatus::bounds;return out;
+    }
+    for(const auto& l:hw.links)for(auto bytes:extents){
+        PhysicalTransferTrace tr{l.id,l.from,l.to,l.engine,bytes,RouteDecision::ineligible,{},false};
+        const auto* engine=find_device(hw,l.engine);
+        auto available=[&](Id id){return std::any_of(storage.begin(),storage.end(),[&](auto s){return s.id==id;});};
+        // Legacy execution seam admits DMA only with GPU admission.
+        if(hw.admission.gpu_admitted&&engine&&engine->lanes&&available(l.from)&&available(l.to)&&
+            profile_transfer_eligible(hw,l.id,bytes)){
+            const CostQuery* q=nullptr;bool duplicate=false;
+            for(const auto& entry:copies)if(entry.link==l.id&&entry.bytes==bytes){
+                if(q){duplicate=true;break;}q=&entry.query;
+            }
+            tr.decision=duplicate?RouteDecision::ambiguous_query:RouteDecision::missing_query;
+            if(q&&!duplicate){
+                tr.cost=resolve_transfer_cost(*q,hw,l.id,bytes,records,fallback);
+                tr.decision=RouteDecision::unresolved;
+                if(tr.cost.planner.ns&&(tr.cost.planner.kind==CostKind::measured||tr.cost.planner.kind==CostKind::conservative)){
+                    tr.decision=RouteDecision::usable;
+                    links.push_back({l.from,l.to,l.engine,0,0,tr.cost.planner.kind,bytes,tr.cost.planner.ns});
+                    // DMA does not own storage in F02. Planner's legacy
+                    // device descriptor needs a valid storage anchor.
+                    if(std::none_of(devices.begin(),devices.end(),[&](auto d){return d.id==l.engine;}))
+                        devices.push_back({l.engine,DeviceKind::dma,l.from,*engine->lanes});
+                }
+            }
+        }
+        out.transfers.push_back(tr);
+    }
     std::map<Id,std::vector<Variant>> costs;
     std::vector<PlanTask> tasks;
     bool missing=false;
@@ -83,11 +122,20 @@ PhysicalResult lower_resident_baseline(const SemanticGraph& g,const HardwareProf
         tasks.push_back({n.declaration().semantic,n.equivalence,usable,{}});
     }
     if(missing){out.status=PhysicalStatus::no_cost;return out;}
-    out.plan=generate_plan({hw.admission,0,devices,storage,data,{},tasks,limits});
+    out.plan=generate_plan({hw.admission,0,devices,storage,data,links,tasks,limits});
     if(out.plan.status!=PlanStatus::ok){out.status=PhysicalStatus::planner_rejected;return out;}
     for(auto& tr:out.routes)tr.selected=std::any_of(out.plan.steps.begin(),out.plan.steps.end(),[&](const auto& s){
         return s.kind==StepKind::compute&&s.task==tr.task&&s.device==tr.device&&s.implementation==tr.implementation;
     });
+    for(auto& tr:out.transfers)tr.selected=std::any_of(out.plan.steps.begin(),out.plan.steps.end(),[&](const auto& s){
+        return s.kind==StepKind::transfer&&s.from==tr.from&&s.to==tr.to&&s.device==tr.engine&&s.bytes==tr.bytes;
+    });
     out.status=PhysicalStatus::valid;return out;
+}
+PhysicalResult lower_resident_baseline(const SemanticGraph& g,const HardwareProfileView& hw,
+    std::span<const RegisteredVariant> variants,std::span<const InitialReplica> replicas,
+    std::span<const RouteCostQuery> queries,std::span<const ScopedCostRecord> records,
+    std::span<const ConservativeCost> fallback,PlanLimits limits){
+    return lower_baseline(g,hw,variants,replicas,queries,{},records,fallback,limits);
 }
 }

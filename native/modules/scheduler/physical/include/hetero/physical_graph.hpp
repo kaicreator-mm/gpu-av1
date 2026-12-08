@@ -15,15 +15,29 @@ struct PhysicalRouteTrace {
     ResolvedCost cost;
     bool selected{};
 };
+struct TransferCostQuery {Id link{};uint64_t bytes{};CostQuery query;};
+struct PhysicalTransferTrace {
+    Id link{},from{},to{},engine{};
+    uint64_t bytes{};
+    RouteDecision decision{};
+    ResolvedCost cost;
+    bool selected{};
+};
 struct PhysicalResult {
     PhysicalStatus status=PhysicalStatus::invalid_input;
     ExecutionPlan plan;
     std::vector<PhysicalRouteTrace> routes;
     Id rejected_task{};
+    std::vector<PhysicalTransferTrace> transfers;
 };
-// Slice 1: identity logical candidate, resident-only (no fabricated
-// transfer price), no ordered commits or group lowering. Planner owns
-// placement, global credits, explicit dependencies and retirement.
+// Identity logical candidate. Exact whole-version transfers only; no
+// ordered commits or group lowering yet. Planner owns placement, global
+// credits, explicit dependencies and retirement.
+PhysicalResult lower_baseline(const SemanticGraph&,const HardwareProfileView&,
+    std::span<const RegisteredVariant>,std::span<const InitialReplica>,
+    std::span<const RouteCostQuery>,std::span<const TransferCostQuery>,
+    std::span<const ScopedCostRecord>,std::span<const ConservativeCost>,PlanLimits limits={});
+// Compatibility wrapper: resident-only, no transfer prices.
 PhysicalResult lower_resident_baseline(const SemanticGraph&,const HardwareProfileView&,
     std::span<const RegisteredVariant>,std::span<const InitialReplica>,
     std::span<const RouteCostQuery>,std::span<const ScopedCostRecord>,

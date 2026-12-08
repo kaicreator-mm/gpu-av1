@@ -20,7 +20,12 @@ struct PlanStorage {Id id;Location location;uint64_t bytes;};
 // sealed_ephemeral is an explicit producer guarantee: no later frontier
 // needs this version. Default retains it for future consumers.
 struct PlanData {DataVersion version;uint64_t bytes;std::span<const Id> initial_locations;bool sealed_ephemeral{};};
-struct PlanLink {Id from,to,engine;uint64_t bytes_per_us,latency_ns;CostKind cost_kind;};
+struct PlanLink {
+    Id from,to,engine;uint64_t bytes_per_us,latency_ns;CostKind cost_kind;
+    // Exact whole-copy price, mutually exclusive with legacy rate model.
+    // No interpolation or division of a measured transfer block.
+    uint64_t exact_bytes{},exact_ns{};
+};
 struct PlanLimits {size_t tasks=128,variants_per_task=8,steps=1024,attempts=4096,descriptors=4096,epoch_tasks=0;};
 struct PlanRequest {
     ResourceProfile profile;

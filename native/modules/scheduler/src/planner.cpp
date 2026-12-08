@@ -137,6 +137,7 @@ struct Context {
         std::vector<const PlanLink*> routes;
         for(const auto& link:r.links)
             if(link.to==destination&&known_kind(link.cost_kind)&&allowed(*dev.at(link.engine))&&
+               (!link.exact_bytes||link.exact_bytes==data.at(version)->bytes)&&
                s.replicas.contains({version,link.from}))routes.push_back(&link);
         feasible(!routes.empty(),"no legal direct data transfer");
         auto apply=[&](State& candidate,const PlanLink& link){
@@ -144,7 +145,7 @@ struct Context {
             auto source=candidate.replicas.at({version,link.from});
             resident_add(candidate,version,destination);
             U n=data.at(version)->bytes;
-            U duration=add(link.latency_ns,mul(n/link.bytes_per_us+(n%link.bytes_per_us!=0),1000));
+            U duration=link.exact_bytes?link.exact_ns:add(link.latency_ns,mul(n/link.bytes_per_us+(n%link.bytes_per_us!=0),1000));
             Credits c{};c[Resource::task_slots]=c[Resource::event_slots]=1;
             PlanStep step{StepKind::transfer,task_id,link.engine,0,0,0,c,{},version,link.from,destination,n};
             if(source.step!=none)step.predecessors.push_back(source.step);
@@ -183,8 +184,16 @@ struct Context {
             if(d.kind==DeviceKind::cuda)check(store.at(d.storage)->location==Location::device,"GPU location");
         }
         if(r.commit_device)check(dev.contains(r.commit_device)&&dev.at(r.commit_device)->kind==DeviceKind::cpu,"commit device");
-        std::set<std::tuple<Id,Id,Id>> routes;
-        for(const auto& l:r.links)check(l.from!=l.to&&store.contains(l.from)&&store.contains(l.to)&&dev.contains(l.engine)&&dev.at(l.engine)->kind==DeviceKind::dma&&l.bytes_per_us&&routes.emplace(l.from,l.to,l.engine).second,"transfer route");
+        std::set<std::tuple<Id,Id,Id,U>> routes;
+        std::map<std::tuple<Id,Id,Id>,bool> exact_mode;
+        for(const auto& l:r.links){
+            const bool exact=l.exact_bytes!=0;
+            check(l.from!=l.to&&store.contains(l.from)&&store.contains(l.to)&&dev.contains(l.engine)&&dev.at(l.engine)->kind==DeviceKind::dma&&
+                (exact?l.exact_ns&&!l.bytes_per_us&&!l.latency_ns:l.bytes_per_us&&!l.exact_ns)&&
+                routes.emplace(l.from,l.to,l.engine,l.exact_bytes).second,"transfer route");
+            auto [it,inserted]=exact_mode.emplace(std::make_tuple(l.from,l.to,l.engine),exact);
+            check(inserted||it->second==exact,"mixed exact and legacy transfer pricing");
+        }
         for(const auto& b:r.data){
             check(version_valid(b.version)&&b.bytes&&data.emplace(b.version,&b).second,"data identity");
             std::set<Id> seen;

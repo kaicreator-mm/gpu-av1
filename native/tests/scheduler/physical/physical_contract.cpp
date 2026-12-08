@@ -59,5 +59,41 @@ int main(){
     auto forged=*g.graph;forged.topological_order.clear();need(lower_resident_baseline(forged,hw,registry,loc,q,{},policy).status==PhysicalStatus::no_baseline,"forged graph");
     PlanLimits lim{};lim.attempts=1;auto limited=lower_resident_baseline(*g.graph,hw,registry,loc,q,{},policy,lim);
     need(limited.status==PhysicalStatus::planner_rejected&&limited.plan.status==PlanStatus::budget_exhausted,"planner budget");
+    // Same declared tasks, input only on host. Both consumers reuse
+    // one explicit H2D replica when the GPU is selected.
+    std::array<HardwareDevice,3> with_dma{{devices[0],devices[1],{3,0,DeviceKind::dma,true,1,{}}}};
+    std::array<HardwareLink,2> links{{{41,1,2,3,1,1},{42,2,1,3,1,1}}};
+    hw.devices=with_dma;hw.links=links;
+    auto tk=dk;tk.subject=CostSubject::transfer;tk.device=3;tk.link=41;tk.bytes=32;tk.work_units=1;
+    std::array<TransferCostQuery,1> tq{{{41,32,{tk,1,1,1,CostWindowKind::transfer_host}}}};
+    std::array<ConservativeCost,3> all{{policy[0],policy[1],{tk,1,300,CostWindowKind::transfer_host,50}}};
+    auto xfer=[&](){return lower_baseline(*g.graph,hw,registry,std::span(loc).first(1),q,tq,{},all);};
+    auto cheap=xfer();need(cheap.status==PhysicalStatus::valid&&cheap.plan.steps.size()==3,"explicit copy with reused replica");
+    need(cheap.plan.steps[0].kind==StepKind::transfer&&cheap.plan.steps[0].bytes==32&&cheap.plan.steps[0].end_ns==50,"exact transfer duration");
+    need(cheap.plan.steps[1].device==2&&cheap.plan.steps[2].device==2&&cheap.plan.estimated_ns==150,"transfer and GPU makespan");
+    for(size_t i=1;i<3;++i)need(cheap.plan.steps[i].predecessors==std::vector<size_t>{0},"copy dependency");
+    need(cheap.transfers[0].selected&&cheap.transfers[0].cost.policy==300&&!cheap.transfers[1].selected,"transfer provenance");
+    all[2].upper_ns=5000;auto expensive=xfer();
+    need(expensive.status==PhysicalStatus::valid&&expensive.plan.steps.size()==2&&expensive.plan.steps[0].device==1,"copy cost changes placement");
+    all[2].upper_ns=50;
+    tq[0].query.window_kind=CostWindowKind::transfer_event;auto event=xfer();
+    need(event.status==PhysicalStatus::valid&&event.plan.steps.size()==2&&event.transfers[0].decision==RouteDecision::unresolved,"event not host duration");
+    tq[0].query.window_kind=CostWindowKind::transfer_host;
+    tq[0].query.key.bytes=64;auto wrong=xfer();need(wrong.status==PhysicalStatus::valid&&wrong.plan.steps.size()==2,"wrong extent excluded");tq[0].query.key.bytes=32;
+    std::array<TransferCostQuery,2> dup_copy{tq[0],tq[0]};
+    auto duplicate_copy=lower_baseline(*g.graph,hw,registry,std::span(loc).first(1),q,dup_copy,{},all);
+    need(duplicate_copy.status==PhysicalStatus::valid&&duplicate_copy.transfers[0].decision==RouteDecision::ambiguous_query,"duplicate price excluded");
+    // Planner seam preserves prior rate-based callers, rejects ambiguous
+    // exact and rate pricing on the same route.
+    std::array<PlanStorage,2> ps{{{1,Location::host,65536},{2,Location::device,65536}}};
+    std::array<PlanDevice,2> pd{{{2,DeviceKind::cuda,2,2},{3,DeviceKind::dma,1,1}}};
+    std::array<Id,1> src{1};std::array<PlanData,2> pv{{{in,32,src,false},{mid,32,{},true}}};
+    std::array<Variant,1> gv{{{d,{100,CostKind::conservative}}}};
+    std::array<PlanTask,1> pt{{{ts[0].semantic,10,gv,{}}}};
+    std::array<PlanLink,2> pl{{{1,2,3,0,0,CostKind::conservative,32,50},{1,2,3,0,0,CostKind::conservative,64,80}}};
+    auto exact=generate_plan({p,0,pd,ps,pv,pl,pt,{}});need(exact.status==PlanStatus::ok&&exact.estimated_ns==150,"exact extent lookup");
+    pl[0].exact_bytes=16;need(generate_plan({p,0,pd,ps,pv,pl,pt,{}}).status==PlanStatus::no_legal_plan,"no interpolation");
+    pl[0]={1,2,3,1,0,CostKind::conservative};
+    need(generate_plan({p,0,pd,ps,pv,pl,pt,{}}).status==PlanStatus::invalid,"mixed price model rejected");
     std::cout<<"physical resident baseline: "<<checks<<" checks, scoped cost and placement, no physical execution\n";
 }
