@@ -8,3 +8,9 @@ target_link_libraries(hetero_legality_lifetime_real PRIVATE hetero_legality hete
 target_compile_options(hetero_legality_lifetime_real PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME hetero_legality_lifetime_real COMMAND hetero_legality_lifetime_real)
 set_tests_properties(hetero_legality_lifetime_real PROPERTIES TIMEOUT 20)
+
+add_executable(hetero_transform_mapping_real transform_mapping_real.cpp)
+target_link_libraries(hetero_transform_mapping_real PRIVATE hetero_legality hetero_cpu_provider)
+target_compile_options(hetero_transform_mapping_real PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME hetero_transform_mapping_real COMMAND hetero_transform_mapping_real)
+set_tests_properties(hetero_transform_mapping_real PROPERTIES TIMEOUT 30)

@@ -1,4 +1,4 @@
-#include "hetero/group_legality.hpp"
+#include "hetero/transform_mapping.hpp"
 #include <limits>
 #include <set>
 #include <tuple>
@@ -201,5 +201,82 @@ GroupResult verify_group(const SemanticGraph& g,const GroupProposal& p,
     auto charged=group_charge(p.envelope,hw.admission.admitted);
     if(!charged)return reject(S::envelope);
     return {S::valid,*charged,std::move(boundary)};
+}
+MappingStatus verify_group_outputs(const SemanticGraph& g,const GroupProposal& p,
+    const HardwareProfileView& hw,std::span<const RegisteredVariant> variants,
+    std::span<const RegisteredGroup> groups,const GroupImplementation& candidate,
+    std::span<const GroupImplementation> trusted){
+    using S=MappingStatus;
+    if(!verify_group(g,p,hw,variants,groups))return S::group;
+    if(!candidate.implementation||candidate.rule!=p.rule||!candidate.provider_receipt||
+       candidate.outputs.size()>4096||trusted.size()>4096)return S::registration;
+    const GroupImplementation* reg=nullptr;
+    for(const auto& r:trusted)if(r.rule==p.rule){
+        if(reg)return S::registration;
+        reg=&r;
+    }
+    if(!reg||reg->implementation!=candidate.implementation||
+       reg->provider_receipt!=candidate.provider_receipt||
+       !std::equal(candidate.outputs.begin(),candidate.outputs.end(),reg->outputs.begin(),reg->outputs.end()))return S::registration;
+    for(const auto& group:groups)if(group.rule==p.rule&&group.provider_receipt!=candidate.provider_receipt)return S::registration;
+    std::set<DataVersion> hidden(p.hidden.begin(),p.hidden.end());
+    std::map<std::pair<Id,DataVersion>,uint64_t> expected;
+    for(const auto& m:p.members)for(const auto& n:g.nodes)if(n.task==m.task)
+        for(const auto& a:n.accesses)if(a.write&&!hidden.contains(a.data))expected.emplace(std::pair{m.task,a.data},a.bytes);
+    std::map<std::pair<Id,DataVersion>,std::vector<GroupOutput>> mapped;
+    for(auto o:candidate.outputs){
+        auto key=std::pair{o.member,o.version};
+        if(!expected.contains(key)||!o.bytes||o.offset>expected.at(key)||o.bytes>expected.at(key)-o.offset)return S::coverage;
+        mapped[key].push_back(o);
+    }
+    if(mapped.size()!=expected.size())return S::coverage;
+    for(const auto& [key,bytes]:expected){
+        auto& parts=mapped.at(key);
+        const size_t count=p.kind==GroupKind::split?p.slices.size():1;
+        if(parts.size()!=count)return S::coverage;
+        std::sort(parts.begin(),parts.end(),[](auto a,auto b){return a.part<b.part;});
+        uint64_t cursor=0;
+        for(size_t i=0;i<count;++i){
+            if(parts[i].part!=i||parts[i].offset!=cursor)return S::coverage;
+            cursor+=parts[i].bytes;
+        }
+        if(cursor!=bytes)return S::coverage;
+    }
+    return S::valid;
+}
+ReuseResult verify_slot_reuse(const SemanticGraph& g,const SlotBinding& a,const SlotBinding& b){
+    using S=ReuseStatus;
+    auto reject=[](S s){return ReuseResult{s,0,{}};};
+    if(!integrity(g))return reject(S::graph);
+    if(!a.allocation||!a.storage||!a.bytes||a.offset>UINT64_MAX-a.bytes||
+       a.allocation!=b.allocation||a.storage!=b.storage||a.offset!=b.offset||
+       a.bytes!=b.bytes)return reject(S::binding);
+    const DeclaredVersion *old=nullptr,*next=nullptr;
+    for(const auto& v:g.versions){if(v.id==a.version)old=&v;if(v.id==b.version)next=&v;}
+    if(!old||!next||old->bytes!=a.bytes||next->bytes!=b.bytes||
+       a.version.session!=b.version.session||!(a.version<b.version)||
+       old->origin!=VersionOrigin::produced||next->origin!=VersionOrigin::produced)return reject(S::version);
+    if(old->observable||!old->sealed_ephemeral)return reject(S::observable);
+    for(const auto& alias:g.aliases)if(alias.target==a.version)return reject(S::observable);
+    Id previous_writer=0,next_writer=0;
+    std::set<Id> obligations;
+    for(const auto& n:g.nodes)for(const auto& x:n.accesses){
+        if(x.data==a.version){
+            if(x.write)previous_writer=n.task;
+            obligations.insert(n.task);
+        }
+        if(x.data==b.version&&x.write)next_writer=n.task;
+    }
+    if(!previous_writer||!next_writer||obligations.contains(next_writer))return reject(S::order);
+    // Require old producer and every reader before new writer in the
+    // proposed conservative linearization. Added terminal obligations
+    // therefore cannot introduce a cycle in the validated graph.
+    std::map<Id,size_t> pos;
+    for(size_t i=0;i<g.topological_order.size();++i)pos.emplace(g.topological_order[i],i);
+    for(auto id:obligations)if(pos.at(id)>=pos.at(next_writer))return reject(S::order);
+    // Commit-domain effects are not proven by a provider terminal event.
+    // Conservative subset excludes them entirely for old-version users.
+    for(const auto& n:g.nodes)if(obligations.contains(n.task)&&n.commit_domain)return reject(S::observable);
+    return {S::valid,next_writer,{obligations.begin(),obligations.end()}};
 }
 }
