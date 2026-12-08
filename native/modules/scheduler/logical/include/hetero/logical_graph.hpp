@@ -30,6 +30,13 @@ struct LogicalGroup {
         return {rule,provider_receipt,implementation,outputs};
     }
 };
+// Validate an owned candidate at the consumer handoff against the current
+// authoritative semantic graph, registry, hardware snapshot and envelope.
+// This grants no runtime completion or resource reservation authority.
+enum class LogicalHandoff:uint8_t {valid,group,mapping,derived_boundary,derived_charge};
+LogicalHandoff validate_logical_group(const SemanticGraph&,const LogicalGroup&,
+    const HardwareProfileView&,std::span<const RegisteredVariant>,
+    std::span<const RegisteredGroup>,std::span<const GroupImplementation>);
 struct LogicalAlternatives {
     LogicalStatus status=LogicalStatus::invalid_graph;
     std::optional<SemanticGraph> baseline;

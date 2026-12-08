@@ -45,13 +45,34 @@ int main(){
     need(generated.status==LogicalStatus::valid&&generated.baseline&&generated.alternatives.size()==3&&generated.rejected.empty(),"generated candidates");
     // Test-only serial witness consumes generated boundaries and baseline.
     Vec x{},m{},y{},z{};
+    // Same registered implementation handles all instances of the same
+    // operation using declared input/output identities, not task IDs.
+    auto backing=[&](DataVersion v)->Vec& {
+        if(v==in)return x;
+        if(v==mid)return m;
+        if(v==out)return y;
+        if(v==side)return z;
+        throw std::runtime_error("unknown data backing");
+    };
+    auto unary=[&](std::span<const DataAccess> access,uint64_t delta){
+        need(access.size()==2&&!access[0].write&&access[1].write,"unary access");
+        need(access[0].bytes==32&&access[1].bytes==32&&!access[0].offset&&!access[1].offset,"extent");
+        auto& src=backing(access[0].data);auto& dst=backing(access[1].data);
+        for(size_t i=0;i<4;++i)dst[i]=src[i]+delta;
+    };
     CpuProvider provider(p,{4,64,8},{
-        {1,[&](int,std::span<const DataAccess>,std::span<const std::byte>){for(size_t i=0;i<4;++i)m[i]=x[i]+1;}},
-        {2,[&](int,std::span<const DataAccess>,std::span<const std::byte>){for(size_t i=0;i<4;++i)y[i]=m[i]+1;}},
-        {3,[&](int,std::span<const DataAccess>,std::span<const std::byte>){for(size_t i=0;i<4;++i)z[i]=x[i]+1;}},
-        {7,[&](int,std::span<const DataAccess>,std::span<const std::byte>){for(size_t i=0;i<4;++i)y[i]=x[i]+2;}},
-        {8,[&](int,std::span<const DataAccess>,std::span<const std::byte>){for(size_t i=0;i<4;++i)m[i]=z[i]=x[i]+1;}},
-        {9,[&](int,std::span<const DataAccess>,std::span<const std::byte>){for(auto sl:slices)for(uint64_t i=sl.begin;i<sl.begin+sl.count;++i)m[i]=x[i]+1;}}});
+        {cap.implementation,[&](int,std::span<const DataAccess> access,std::span<const std::byte>){unary(access,1);}},
+        {impl[0].implementation,[&](int,std::span<const DataAccess> access,std::span<const std::byte>){unary(access,2);}},
+        {impl[1].implementation,[&](int,std::span<const DataAccess> access,std::span<const std::byte>){
+            need(access.size()==3&&!access[0].write&&access[1].write&&access[2].write,"batch access");
+            auto& src=backing(access[0].data);
+            for(size_t j=1;j<3;++j){auto& dst=backing(access[j].data);for(size_t i=0;i<4;++i)dst[i]=src[i]+1;}
+        }},
+        {impl[2].implementation,[&](int,std::span<const DataAccess> access,std::span<const std::byte>){
+            need(access.size()==2&&!access[0].write&&access[1].write,"split access");
+            auto& src=backing(access[0].data);auto& dst=backing(access[1].data);
+            for(auto sl:slices)for(uint64_t i=sl.begin;i<sl.begin+sl.count;++i)dst[i]=src[i]+1;
+        }}});
     CreditLedger ledger(p.admitted);Id id=100;unsigned proofs=0;
     auto run=[&](Id implementation,Credits charge,std::span<const DataAccess> access){
         auto op=ledger.operation(id++);auto t=ledger.admit(charge,op);need(bool(t),"admit");
@@ -60,6 +81,7 @@ int main(){
     };
     unsigned comparisons=0;
     auto execute=[&](const LogicalGroup* group){
+        if(group)need(validate_logical_group(g,*group,hw,variants,groups,impl)==LogicalHandoff::valid,"current candidate handoff");
         m.fill(UINT64_MAX);y.fill(UINT64_MAX);z.fill(UINT64_MAX);
         const auto& baseline=*generated.baseline;
         std::set<Id> done;
@@ -87,7 +109,7 @@ int main(){
                 }else if(ready(id)){
                     const auto& n=node(id);
                     need(n.capabilities.size()==1,"fixture single baseline route");
-                    run(id,n.capabilities.front().resources,n.accesses);done.insert(id);
+                    run(n.capabilities.front().implementation,n.capabilities.front().resources,n.accesses);done.insert(id);
                 }
             }
             need(done.size()>before,"candidate cannot make progress");

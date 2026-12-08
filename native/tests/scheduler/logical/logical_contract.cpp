@@ -50,6 +50,18 @@ int main(){
     need(result.alternatives[1].boundary.size()==1&&result.alternatives[1].boundary[0].version==mid,"typed boundary");
     need(result.alternatives[2].charge==sum,"exact charge");
     for(const auto& x:result.alternatives)need(verify_group_outputs(g,x.proposal(),hw,variants,groups,x.mapping(),impl)==MappingStatus::valid,"owned verifier replay");
+    for(const auto& x:result.alternatives)need(validate_logical_group(g,x,hw,variants,groups,impl)==LogicalHandoff::valid,"handoff");
+    auto changed=result.alternatives[1];changed.boundary.clear();
+    need(validate_logical_group(g,changed,hw,variants,groups,impl)==LogicalHandoff::derived_boundary,"forged derived boundary");
+    changed=result.alternatives[1];changed.charge[Resource::host_bytes]=0;
+    need(validate_logical_group(g,changed,hw,variants,groups,impl)==LogicalHandoff::derived_charge,"forged derived charge");
+    changed=result.alternatives[0];changed.implementation=123;
+    need(validate_logical_group(g,changed,hw,variants,groups,impl)==LogicalHandoff::mapping,"unknown implementation");
+    changed=result.alternatives[0];changed.provider_receipt=123;
+    need(validate_logical_group(g,changed,hw,variants,groups,impl)==LogicalHandoff::mapping,"unknown receipt");
+    hw.hardware_identity=2;
+    need(validate_logical_group(g,result.alternatives[0],hw,variants,groups,impl)==LogicalHandoff::group,"stale handoff");
+    hw.hardware_identity=1;
     auto limited=run(1);need(limited.baseline&&limited.alternatives.size()==1&&limited.omitted==2,"attempt limit");
     auto zero=run(0);need(zero.baseline&&zero.alternatives.empty()&&zero.omitted==3,"baseline always retained");
     need(run(65).status==LogicalStatus::bounds,"hard budget");

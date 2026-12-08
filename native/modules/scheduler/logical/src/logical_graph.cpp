@@ -2,6 +2,17 @@
 #include <algorithm>
 
 namespace hetero {
+LogicalHandoff validate_logical_group(const SemanticGraph& g,const LogicalGroup& group,
+    const HardwareProfileView& hw,std::span<const RegisteredVariant> variants,
+    std::span<const RegisteredGroup> groups,std::span<const GroupImplementation> impl){
+    auto verdict=verify_group(g,group.proposal(),hw,variants,groups);
+    if(!verdict)return LogicalHandoff::group;
+    if(verify_group_outputs(g,group.proposal(),hw,variants,groups,group.mapping(),impl)!=MappingStatus::valid)
+        return LogicalHandoff::mapping;
+    if(group.boundary!=verdict.boundary)return LogicalHandoff::derived_boundary;
+    if(group.charge!=verdict.charge)return LogicalHandoff::derived_charge;
+    return LogicalHandoff::valid;
+}
 LogicalAlternatives generate_logical_alternatives(const SemanticGraph& g,
     const HardwareProfileView& hw,std::span<const RegisteredVariant> variants,
     std::span<const RegisteredGroup> groups,std::span<const GroupImplementation> impl,
