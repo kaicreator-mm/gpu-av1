@@ -1,0 +1,8 @@
+failure:
+  invalid_semantic_graph: reject_all
+  unavailable_baseline: explicit_no_feasible_candidate
+  missing_or_ambiguous_provider: reject_transform
+  failed_verifier_or_mapping: reject_transform
+  budget_exhaustion: retain_baseline_report_truncation
+  build_or_test_failure: retain_evidence_fix_within_scope
+  gpu_busy: host_preparation_only

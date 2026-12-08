@@ -1,0 +1,8 @@
+tests:
+  - canonical input and registered eligible baseline retained
+  - deterministic alternatives without caller selected physical route
+  - legal batch chain split and exact mapped outputs and boundary
+  - stale registration missing mapping ambiguous receipt illegal intermediate and cap rejection
+  - bounded candidate enumeration and explicit truncation
+  - differential neutral reference execution and owned result lifetime
+  - actual affected native compile and tests; no physical GPU claim
