@@ -311,10 +311,12 @@ struct Backend final:DevicePlanBackend{
 }
 int main(int argc,char** argv){try{
     using namespace hetero;
-    need(argc==3||argc==4,"usage: physical_generated_real cpu|mixed decoded.yuv [observe]");
-    const bool observe=argc==4;need(!observe||std::string(argv[3])=="observe","observe mode");
+    need(argc==3||argc==4||argc==9,"usage: physical_generated_real cpu|mixed decoded.yuv [observe [cpu gpu commit h2d d2h]]");
+    const bool feedback=argc==9;
+    const bool observe=argc>=4;need(!observe||std::string(argv[3])=="observe","observe mode");
     const std::string mode=argv[1];need(mode=="cpu"||mode=="mixed","mode");
     const bool gpu=mode=="mixed";constexpr uint32_t lanes=1;
+    need(!feedback||gpu,"feedback experiment restricted to the mixed hardware scope");
     std::ifstream f(argv[2],std::ios::binary);
     f.read(reinterpret_cast<char*>(media.data()),media.size()*sizeof(uint32_t));
     need(bool(f),"actual decoded input extent");
@@ -349,6 +351,16 @@ int main(int argc,char** argv){try{
         {cc,profile.snapshot,103,CostWindowKind::route_service,100000},
         {up,profile.snapshot,104,CostWindowKind::transfer_host,100000},
         {down,profile.snapshot,105,CostWindowKind::transfer_host,100000}}};
+    if(feedback){
+        // Explicit finite research policy from frozen calibration maxima,
+        // not a current measured receipt or a guaranteed latency bound.
+        for(size_t i=0;i<policies.size();++i){
+            std::string value=argv[4+i];size_t parsed=0;
+            auto ns=std::stoull(value,&parsed);
+            need(parsed==value.size()&&ns>0&&ns<=1000000000,"bounded experimental price");
+            policies[i].upper_ns=ns;policies[i].policy=201+i;
+        }
+    }
     std::array<TransferCostQuery,2> copies{{{41,bytes,query(up,CostWindowKind::transfer_host)},{42,bytes,query(down,CostWindowKind::transfer_host)}}};
     std::vector<DeclaredVersion> versions;std::vector<TaskDeclaration> tasks;
     std::vector<InitialReplica> replicas;std::vector<RouteCostQuery> queries;
@@ -378,7 +390,7 @@ int main(int argc,char** argv){try{
         if(step.kind==StepKind::compute){cpu_steps+=step.device==1;gpu_steps+=step.device==2;}
         if(step.kind==StepKind::transfer)++transfers;
     }
-    need(cpu_steps+gpu_steps==groups*stages&&cpu_steps&&(!gpu||(gpu_steps&&transfers)),"generated mixed route");
+    need(cpu_steps+gpu_steps==groups*stages&&(feedback||cpu_steps)&&(!gpu||(gpu_steps&&transfers)),"generated route");
     need(gpu||(!gpu_steps&&!transfers),"generated CPU only");
     Backend backend(gpu);backend.expected_plan=&result.plan;backend.expected_commits=&result.commits;
     auto req=result.request->execution_view();
@@ -405,7 +417,7 @@ int main(int argc,char** argv){try{
     need(s.h2d==backend.h2d&&s.d2h==backend.d2h&&swap_quiet(before,discover_host(2)),"actual DMA and swap");
     need(!gpu||backend.destroyed,"CUDA teardown");
     need(rss()<=profile.admitted[Resource::host_bytes],"process RSS over admitted envelope");
-    std::cout<<"{\"mode\":\""<<mode<<"\",\"groups\":"<<groups<<",\"cpu_compute\":"<<cpu_steps<<",\"gpu_compute\":"<<gpu_steps
+    std::cout<<"{\"mode\":\""<<mode<<"\",\"feedback\":"<<(feedback?"true":"false")<<",\"groups\":"<<groups<<",\"cpu_compute\":"<<cpu_steps<<",\"gpu_compute\":"<<gpu_steps
         <<",\"transfers\":"<<s.transfers<<",\"commits\":"<<s.commits<<",\"proofs\":"<<s.proofs<<",\"retired\":"<<s.retired
         <<",\"h2d_bytes\":"<<s.h2d<<",\"d2h_bytes\":"<<s.d2h<<",\"reused_slots\":"<<backend.reused
         <<",\"peak_active\":"<<s.peak_active<<",\"wall_ns\":"<<s.wall_ns<<",\"peak_rss_bytes\":"<<rss()
@@ -424,7 +436,7 @@ int main(int argc,char** argv){try{
             std::cout<<"{\"step\":"<<o.step<<",\"task\":"<<o.task<<",\"category\":\""<<category
                 <<"\",\"device\":"<<o.device<<",\"implementation\":"<<implementation<<",\"operation\":"<<operation
                 <<",\"from\":"<<o.from<<",\"to\":"<<o.to<<",\"items\":"<<o.items<<",\"bytes\":"<<o.bytes
-                <<",\"lanes\":"<<o.lanes<<",\"elapsed_ns\":"<<o.elapsed_ns
+                <<",\"lanes\":"<<o.lanes<<",\"raw_implementation\":"<<o.implementation<<",\"raw_operation\":"<<o.operation<<",\"elapsed_ns\":"<<o.elapsed_ns
                 <<",\"planned_ns\":"<<step.end_ns-step.start_ns<<"}";
         }
         std::cout<<"],\"device_events\":[";
@@ -440,6 +452,10 @@ int main(int argc,char** argv){try{
             first=false;
             std::cout<<"{\"task\":"<<i+1<<",\"begin_ns\":"<<x.begin<<",\"end_ns\":"<<x.end<<"}";
         }
+        std::cout<<"],\"policy_ns\":[";
+        for(size_t i=0;i<policies.size();++i){if(i)std::cout<<",";std::cout<<policies[i].upper_ns;}
+        std::cout<<"],\"policy_ids\":[";
+        for(size_t i=0;i<policies.size();++i){if(i)std::cout<<",";std::cout<<policies[i].policy;}
         std::cout<<"],\"planning_ns\":"<<s.planning_ns<<",\"setup_ns\":"<<s.setup_ns
             <<",\"dispatch_ns\":"<<s.dispatch_ns<<",\"wait_ns\":"<<s.wait_ns
             <<",\"event_polls\":"<<s.event_polls<<",\"cpu_waits\":"<<s.cpu_waits
