@@ -1,0 +1,16 @@
+[  6%] Built target hetero_contracts
+[ 27%] Built target gav1_data
+[ 34%] Built target hetero_scheduler
+[ 44%] Built target hetero_runtime_primitives
+[ 48%] Built target hetero_cpu_provider
+[ 55%] Built target hetero_device_plan
+[ 58%] Built target hetero_cpu_graph
+[ 65%] Built target gav1_score
+[ 75%] Built target gav1_cpu_score_adapter
+[ 75%] Built target gav1_cuda
+[ 89%] Built target hetero_mixed_frontier
+[ 89%] Built target hetero_feedback
+[ 93%] Built target gav1_resident_provider
+[ 96%] Building CXX object modules/scheduler/execution/CMakeFiles/hetero_mixed_score_real.dir/__/__/__/tests/scheduler/heterogeneous/mixed_score_real.cpp.o
+[100%] Linking CXX executable hetero_mixed_score_real
+[100%] Built target hetero_mixed_score_real

@@ -1,0 +1,68 @@
+-- Found Python3: /usr/bin/python3 (found version "3.12.3") found components: Interpreter
+-- Configuring done (0.4s)
+-- Generating done (0.2s)
+-- Build files have been written to: /tmp/gav1-feedback-integration.fteMNV/native-build
+[  6%] Built target gav1_data
+[ 10%] Built target hetero_runtime_primitives
+[ 10%] Building CXX object CMakeFiles/hetero_score_dispatch_abi_fixture.dir/tests/scheduler/heterogeneous/score_dispatch_abi_fixture.cpp.o
+[ 12%] Built target hetero_contracts
+[ 14%] Built target data_smoke
+[ 15%] Built target gav1_core
+[ 16%] Built target runtime_contract
+[ 18%] Built target runtime_real
+[ 20%] Built target executor_contract
+[ 22%] Built target rate_contract
+[ 23%] Built target gav1_score
+[ 24%] Built target continuous_contract
+[ 25%] Built target key_profile_contract
+[ 26%] Built target gav1_key
+[ 27%] Linking CXX shared library libhetero_score_dispatch_abi_fixture.so
+[ 28%] Built target event_contract
+[ 29%] Built target gav1_cuda
+[ 29%] Built target hetero_score_dispatch_abi_fixture
+[ 30%] Built target hetero_credits_real
+[ 31%] Built target hetero_host_profile_real
+[ 32%] Built target hetero_provider_retained_real
+[ 34%] Built target hetero_cgroup_root_real
+[ 36%] Built target hetero_cpu_provider
+[ 38%] Built target hetero_scheduler
+[ 40%] Built target hetero_cuda_budget
+[ 41%] Built target hetero_cuda_completion_contract
+[ 43%] Built target hetero_cuda_dma_real
+[ 44%] Built target hetero_cuda_transform
+[ 46%] Built target gav1_resident_provider
+[ 48%] Built target hetero_cpu_graph
+[ 50%] Built target hetero_device_plan
+[ 51%] Built target core_contract
+[ 53%] Built target key_real
+[ 55%] Built target gav1_encoder
+[ 57%] Built target inter_real
+[ 59%] Built target cuda_frontier_real
+[ 60%] Built target cuda_resident_real
+[ 62%] Built target hetero_cpu_runtime
+[ 64%] Built target gav1_cpu_score_adapter
+[ 66%] Built target hetero_planner_real
+[ 67%] Built target hetero_cpu_graph_real
+[ 68%] Built target hetero_cpu_epoch_real
+[ 70%] Built target hetero_cpu_score_graph_real
+[ 71%] Built target hetero_cpu_rolling_real
+[ 73%] Built target hetero_cpu_retained_graph_real
+[ 75%] Built target hetero_cpu_retention_contract
+[ 77%] Built target hetero_mixed_frontier
+[ 78%] Built target hetero_device_plan_real
+[ 80%] Built target hetero_feedback
+[ 81%] Built target hetero_planned_frontier_contract
+[ 83%] Built target hetero_device_retention_real
+[ 84%] Built target hetero_device_rolling_contract
+[ 85%] Built target hetero_feedback_real
+[ 87%] Built target hetero_device_feedback
+[ 88%] Built target key_session_real
+[ 90%] Built target hetero_cpu_runtime_contract
+[ 91%] Built target hetero_cpu_runtime_real
+[ 92%] Built target hetero_cpu_retained_contract
+[ 93%] Built target hetero_cpu_retained_real
+[ 95%] Built target hetero_host_pool_real
+[ 96%] Built target hetero_mixed_frontier_real
+[ 98%] Built target hetero_mixed_score_real
+[ 99%] Built target hetero_device_feedback_real
+[100%] Built target hetero_prepared_routes_real

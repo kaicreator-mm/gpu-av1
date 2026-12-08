@@ -1,0 +1,34 @@
+Internal ctest changing into directory: /tmp/gav1-feedback-integration.fteMNV/native-build
+UpdateCTestConfiguration  from :/tmp/gav1-feedback-integration.fteMNV/native-build/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/tmp/gav1-feedback-integration.fteMNV/native-build/DartConfiguration.tcl
+Test project /tmp/gav1-feedback-integration.fteMNV/native-build
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 12
+    Start 12: hetero_score_dispatch_host_1
+
+12: Test command: /usr/bin/python3 "/tmp/gav1-feedback-integration.fteMNV/repo/native/tests/scheduler/heterogeneous/score_dispatch_host.py" "/tmp/gav1-feedback-integration.fteMNV/native-build/modules/scheduler/execution/hetero_mixed_score_real" "/tmp/gav1-feedback-integration.fteMNV/native-build/libhetero_score_dispatch_abi_fixture.so" "1" "smt"
+12: Working Directory: /tmp/gav1-feedback-integration.fteMNV/native-build
+12: Test timeout computed to be: 60
+12: {"candidates": 1024, "context_destroyed": false, "cost_catalog_rows": 3, "cost_version": 9, "cpu_batches": 64, "cpu_peak_active": 1, "cpu_physical_cores": 1, "cpu_workers": 1, "cross_storage_changes": 0, "d2h": 0, "denials": 126, "device_bytes": 0, "estimated_ns": 43520000, "exact": true, "gpu_batches": 0, "h2d": 0, "independent_fixture_oracle": true, "mode": "cpu", "observations": 64, "output_bytes": 819200, "peak_active": 1, "peak_reserved": 0, "pinned_bytes": 0, "planning_ns": 239565, "polls": 128, "prepared_alternatives": 0, "proofs": 64, "retired": 0, "route_changes": 0, "route_hash": 2270962426750324419, "rss_bytes": 38010880, "scratch_bound": 0, "selected": 512, "sha256": "7535bcb1da8da26ed93bd8d6dea83f8b52a227ca9ac9926586aa7648cfedccde", "shape_classes": 3, "slots": 2, "swap_quiet": true, "terminal_credits_zero": true, "test_only_abi": true, "wait_ns": 19624999, "wall_ns": 20320735, "worker_batches": [64]}
+1/2 Test #12: hetero_score_dispatch_host_1 .....   Passed    1.26 sec
+test 13
+    Start 13: hetero_score_dispatch_host_2
+
+13: Test command: /usr/bin/python3 "/tmp/gav1-feedback-integration.fteMNV/repo/native/tests/scheduler/heterogeneous/score_dispatch_host.py" "/tmp/gav1-feedback-integration.fteMNV/native-build/modules/scheduler/execution/hetero_mixed_score_real" "/tmp/gav1-feedback-integration.fteMNV/native-build/libhetero_score_dispatch_abi_fixture.so" "2" "smt"
+13: Working Directory: /tmp/gav1-feedback-integration.fteMNV/native-build
+13: Test timeout computed to be: 60
+13: {"candidates": 1024, "context_destroyed": false, "cost_catalog_rows": 3, "cost_version": 7, "cpu_batches": 64, "cpu_peak_active": 2, "cpu_physical_cores": 1, "cpu_workers": 2, "cross_storage_changes": 0, "d2h": 0, "denials": 107, "device_bytes": 0, "estimated_ns": 21760000, "exact": true, "gpu_batches": 0, "h2d": 0, "independent_fixture_oracle": true, "mode": "cpu", "observations": 64, "output_bytes": 819200, "peak_active": 2, "peak_reserved": 0, "pinned_bytes": 0, "planning_ns": 184631, "polls": 220, "prepared_alternatives": 0, "proofs": 64, "retired": 0, "route_changes": 0, "route_hash": 2270962426750324419, "rss_bytes": 38010880, "scratch_bound": 0, "selected": 512, "sha256": "7535bcb1da8da26ed93bd8d6dea83f8b52a227ca9ac9926586aa7648cfedccde", "shape_classes": 3, "slots": 2, "swap_quiet": true, "terminal_credits_zero": true, "test_only_abi": true, "wait_ns": 14889997, "wall_ns": 17576407, "worker_batches": [28, 36]}
+2/2 Test #13: hetero_score_dispatch_host_2 .....   Passed    1.39 sec
+
+The following tests passed:
+	hetero_score_dispatch_host_1
+	hetero_score_dispatch_host_2
+
+100% tests passed, 0 tests failed out of 2
+
+Total Test time (real) =   2.66 sec
