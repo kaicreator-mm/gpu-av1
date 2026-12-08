@@ -345,7 +345,7 @@ MixedStats execute_streaming_frontier(Credits caps,MixedGenerationSource source,
         auto d=deficit(*nodes.at(key.second).work);
         if(!d)return false;
         std::vector<Deficit> needs{*d};
-        if(auto alt=eligible(key.second)){
+        if(auto alt=eligible(key.second);alt&&(!queue.prefer_alternative||queue.prefer_alternative(key.second,policy.allowed,ledger.used()))){
             auto other=deficit(*alt);if(!other)return false;
             if(*other!=*d)needs.push_back(*other);
         }
@@ -390,7 +390,9 @@ MixedStats execute_streaming_frontier(Credits caps,MixedGenerationSource source,
             auto admit=[&](Id id){
                 auto& node=nodes.at(id);auto& w=*node.work;
                 if(auto alt=eligible(id)){
-                    if(admit_live(*alt,ledger,live,stats,true,caps,policy)){
+                    bool preferred=!queue.prefer_alternative||queue.prefer_alternative(id,policy.allowed,ledger.used());
+                    if(!preferred)++stats.cost_vetoes;
+                    if(preferred&&admit_live(*alt,ledger,live,stats,true,caps,policy)){
                         ++stats.route_changes;node.admitted=true;progress=true;signal(id,MixedPhase::submitted);return true;
                     }
                 }

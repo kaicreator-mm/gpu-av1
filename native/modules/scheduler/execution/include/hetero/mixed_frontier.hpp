@@ -20,7 +20,7 @@ struct MixedWork {
 struct MixedStats {
     uint64_t admitted{},completed{},proofs{},retired{},denials{},polls{},wait_ns{},wall_ns{},peak_active{};
     Credits peak{},terminal{};
-    uint64_t resource_parks{},resource_wakes{},blocked_peak{},route_changes{},alternative_peak{},policy_updates{},policy_denials{},updates_with_live{},policy_overcommitted{},injected_generations{},retired_generations{},live_injections{},descriptor_peak{},history_peak{};
+    uint64_t cost_vetoes{},resource_parks{},resource_wakes{},blocked_peak{},route_changes{},alternative_peak{},policy_updates{},policy_denials{},updates_with_live{},policy_overcommitted{},injected_generations{},retired_generations{},live_injections{},descriptor_peak{},history_peak{};
     uint64_t checks{},dependency_edges{},ready_peak{},credit_denials{},availability_denials{},spin_ns{},sleep_calls{},parked_rounds{},notified_waits{},timeout_waits{},spin_budget_denials{},idle_samples{},idle_ema_ns{},adaptive_window_ns{};
 };
 // Input describes a finite frontier, not an arbitrary dependency graph.
@@ -49,6 +49,9 @@ struct MixedQueueOptions {
     // can satisfy its charge. Availability failures remain proof-retried.
     bool park_resources{};
     bool prepared_cpu_to_device{};
+    // Optional cost veto for an otherwise structurally eligible future
+    // alternative. The physical admission path remains authoritative.
+    std::function<bool(Id,const Credits&,const Credits&)> prefer_alternative{};
 };
 MixedStats execute_mixed_frontier(Credits caps,std::span<const MixedWork> work,bool serialized,MixedQueueOptions={});
 // A generation is an atomic bounded graph fragment. IDs must increase
