@@ -329,6 +329,7 @@ MixedStats execute_streaming_frontier(Credits caps,MixedGenerationSource source,
         }
         return progress;
     };
+    need(!queue.bounded_wake||(queue.park_resources&&!queue.future_caps),"bounded wake requires fixed admission");
     AdmissionPolicy policy{caps,caps,queue};
     auto headroom=[&](size_t k){auto cap=policy.allowed.v[k],used=ledger.used().v[k];return cap>used?cap-used:0;};
     auto deficit=[&](const MixedWork& w)->std::optional<Deficit>{
@@ -376,8 +377,27 @@ MixedStats execute_streaming_frontier(Credits caps,MixedGenerationSource source,
             for(auto& [key,needs]:parked){(void)needs;if(alternatives.contains(key.second))reconsider.push_back(key);}
             for(auto key:reconsider){unpark(key);changed=true;}
         }
-        for(size_t k=0;k<blocked.size();++k)while(!blocked[k].empty()&&blocked[k].begin()->first<=headroom(k)){
-            unpark(blocked[k].begin()->second);changed=true;
+        for(size_t k=0;k<blocked.size();++k){
+            // The old wake loop uses unchanged ledger headroom until the
+            // next admission pass. Under a deep ready backlog this wakes
+            // every waiter for a single returned credit. Bound speculative
+            // wakes by that credit and reindex genuinely blocked tasks.
+            auto budget=headroom(k);
+            while(!blocked[k].empty()&&blocked[k].begin()->first<=(queue.bounded_wake?budget:headroom(k))){
+                auto [charge,key]=*blocked[k].begin();
+                if(queue.bounded_wake){
+                    auto d=deficit(*nodes.at(key.second).work);
+                    if(d){
+                        need(d->first!=k,"wake deficit identity");
+                        auto& needs=parked.at(key);need(needs.size()==1,"fixed route wake");
+                        blocked[k].erase({charge,key});needs[0]=*d;
+                        blocked[d->first].emplace(d->second,key);
+                        continue;
+                    }
+                    budget-=charge;
+                }
+                unpark(key);changed=true;
+            }
         }
         return changed;
     };

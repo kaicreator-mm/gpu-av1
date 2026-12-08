@@ -55,6 +55,7 @@ struct MixedQueueOptions {
     // alternative. The physical admission path remains authoritative.
     std::function<bool(Id,const Credits&,const Credits&)> prefer_alternative{};
     PerformanceMonitor* monitor{}; // non-owning; owner lane 0
+    bool bounded_wake{}; // fixed-route resource parking only
 };
 MixedStats execute_mixed_frontier(Credits caps,std::span<const MixedWork> work,bool serialized,MixedQueueOptions={});
 // A generation is an atomic bounded graph fragment. IDs must increase

@@ -42,5 +42,27 @@ int main(){try{
         return g;
     },false,{true},2,2);}catch(const std::logic_error&){rejected=true;}
     need(rejected&&quiet&&!dependent);
-    std::cout<<"stream bounded injection, proof history, identity and failure PASS\n";return 0;
+    // Deep ready backlog and a shared multi-resource cap. All tasks must
+    // complete exactly once; speculative wakes must remain bounded.
+    uint64_t old_wakes=0;
+    for(bool bounded:{false,true}){
+        unsigned generations=0,completed=0;std::array<unsigned,65> counts{};
+        Credits cpu=c,gpu=c,limits=caps;
+        cpu[Resource::cpu_lanes]=1;gpu[Resource::device_bytes]=1;
+        limits[Resource::cpu_lanes]=1;limits[Resource::device_bytes]=1;
+        MixedQueueOptions q{true,{},true};q.park_resources=true;q.bounded_wake=bounded;
+        auto stats=execute_streaming_frontier(limits,[&]()->std::optional<MixedGeneration>{
+            if(generations++)return {};
+            MixedGeneration g;
+            for(Id id=1;id<=64;++id){
+                auto charge=id%2?cpu:gpu;
+                g.work.push_back({id,charge,{},{},{},[]{return true;},[&,id](const Operation&o){need(++counts[id]==1);return std::make_unique<E>(o,unsigned(id%3+1),false,quiet);},{},[&]{++completed;}});
+            }
+            return g;
+        },false,q,2,64);
+        need(completed==64&&stats.completed==64&&stats.proofs==64&&stats.resource_parks==stats.resource_wakes&&stats.terminal==Credits{});
+        if(!bounded)old_wakes=stats.resource_wakes;
+        else need(stats.resource_wakes<old_wakes/4);
+    }
+    std::cout<<"stream bounded injection, proof history, identity, failure and bounded wakes PASS\n";return 0;
 }catch(const std::exception&e){std::cerr<<e.what()<<'\n';return 1;}}

@@ -339,6 +339,8 @@ int main(int argc,char**argv){try{
     // Controlled logical pressure: preserve physical pool and tickets.
     // Change only future CPU admissions during the middle half.
     opt.monitor=monitor.get();
+    opt.bounded_wake=std::getenv("HPM_BOUNDED_WAKE")!=nullptr;
+    need(!opt.bounded_wake||fixed,"bounded wake fixed route");
     if(true){
         opt.park_resources=mode!="fixed";opt.prepared_cpu_to_device=mode=="reroute"||compiled;
         auto total=pairs*(cpu_tasks+gpu_tasks)+pairs-1;
