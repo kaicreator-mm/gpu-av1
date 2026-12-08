@@ -1,4 +1,5 @@
 #include "hetero/optimization.hpp"
+#include "hetero/epoch_slots.hpp"
 // Derived from accepted G03 generated_real.cpp; reuse its actual provider witness.
 // Actual S02 step routing and replica authority witness. The neutral
 // executor has no codec or CUDA dependency. This backend implements
@@ -94,7 +95,7 @@ struct Backend final:DevicePlanBackend{
     void *ctx{},*mod{},*kernel{},*origin{};
     std::map<ReplicaKey,Binding> buffers;
     std::vector<Buffer> pool;
-    uint64_t reused{},host_slots{},device_slots{};
+    uint64_t reused{},host_slots{},device_slots{},expected_reuses{};
     std::map<Id,Location> locations;
     std::vector<Lane> compute,dma;
     std::unique_ptr<CpuProvider> cpu;
@@ -129,46 +130,21 @@ struct Backend final:DevicePlanBackend{
                 a.version==b.version&&a.from==b.from&&a.to==b.to&&a.bytes==b.bytes,"generated exact step");
         }
         for(auto& s:req.storage)locations.emplace(s.id,s.location);
-        std::map<DataVersion,uint64_t> sizes;
-        for(auto& d:req.data)sizes.emplace(d.version,d.bytes);
-        Credits allocated{};
-        // Prepare fixed-size per-storage pool from the actual S02
-        // epoch lifetime certificate. No driver allocation in dispatch.
-        std::map<Id,std::vector<size_t>> free;
-        std::map<Id,Id> device_storage;
-        std::map<Id,const PlanTask*> tasks;
-        std::set<ReplicaKey> live;
-        std::map<ReplicaKey,const ReplicaRetirement*> retirements;
-        for(auto& x:req.devices)device_storage.emplace(x.id,x.storage);
-        for(auto& x:req.tasks)tasks.emplace(x.semantic.task,&x);
-        for(auto& x:plan.retirements)need(retirements.emplace(ReplicaKey{x.version,x.storage},&x).second,"retirement identity");
-        auto assign=[&](ReplicaKey k){
-            need(sizes.at(k.first)==bytes&&live.insert(k).second,"replica layout");
-            auto loc=locations.at(k.second);auto& available=free[k.second];size_t slot;
-            if(!available.empty()){slot=available.back();available.pop_back();}
-            else{
-                slot=pool.size();pool.push_back({loc,{},nullptr,0,{},false});
-                allocated[loc==Location::device?Resource::device_bytes:Resource::host_bytes]+=bytes;
-                if(loc==Location::pinned)allocated[Resource::pinned_bytes]+=bytes;
+        // Use the same generic physical slot assignment as CPU witnesses.
+        // Existing backend still owns actual driver allocation and proof.
+        auto layout=make_epoch_slot_layout(req,plan);
+        need(layout.status==EpochSlotStatus::valid,"generic epoch layout");
+        Credits allocated=layout.footprint;expected_reuses=layout.reuses;
+        for(const auto& x:layout.bindings){
+            need(x.bytes==bytes&&x.slot&&x.slot<=pool.size()+1,"exact whole slot");
+            auto loc=locations.at(x.storage);
+            if(x.slot==pool.size()+1){
+                pool.push_back({loc,{},nullptr,0,{},false});
                 if(loc==Location::device)++device_slots;else ++host_slots;
-            }
-            need(buffers.emplace(k,Binding{slot,false}).second,"replica duplicate");
-        };
-        for(auto& d:req.data)for(auto l:d.initial_locations)assign({d.version,l});
-        for(auto& ep:plan.epochs){
-            for(size_t i=ep.first_step;i<ep.end_step;i++){
-                auto& x=plan.steps.at(i);
-                if(x.kind==StepKind::transfer)assign({x.version,x.to});
-                else if(x.kind==StepKind::compute)
-                    for(auto a:tasks.at(x.task)->semantic.accesses)if(a.write)assign({a.data,device_storage.at(x.device)});
-            }
-            for(auto k:ep.release){
-                auto& x=*retirements.at(k);
-                need(std::all_of(x.after.begin(),x.after.end(),[&](size_t i){return i<ep.end_step;}),"early epoch alias");
-                need(live.erase(k)==1,"epoch release identity");free[k.second].push_back(buffers.at(k).slot);
-            }
+            }else need(pool.at(x.slot-1).loc==loc,"same slot location");
+            need(buffers.emplace(ReplicaKey{x.version,x.storage},Binding{x.slot-1,false}).second,"replica duplicate");
         }
-        need(live.empty()&&buffers.size()==retirements.size()&&allocated==plan.resident,"exact physical allocation");
+        need(pool.size()==layout.slots&&allocated==plan.resident,"exact physical allocation");
         for(size_t i=0;i<allocated.v.size();i++)need(allocated.v[i]<=req.profile.admitted.v[i],"physical cap");
         if(gpu){
             api=std::make_unique<CudaDriver>();
@@ -308,7 +284,7 @@ struct Backend final:DevicePlanBackend{
     }
     bool abort()noexcept override{cpu.reset();return stop_cuda();}
     void finish()override{
-        need(retired==buffers.size()&&std::all_of(buffers.begin(),buffers.end(),[](auto& e){return e.second.retired;}),"live replicas");
+        need(retired==buffers.size()&&reused==expected_reuses&&std::all_of(buffers.begin(),buffers.end(),[](auto& e){return e.second.retired;}),"live replicas or reuse mismatch");
         cpu.reset();need(stop_cuda(),"teardown");
     }
     // Estimate correlated intervals from one device timestamp anchor,
