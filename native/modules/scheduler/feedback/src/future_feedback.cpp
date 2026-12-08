@@ -99,13 +99,33 @@ FutureReceipt FutureFeedbackSession::execute(Id window,const SemanticGraph& g,co
 }
 std::vector<ConservativeCost> propose_experimental_costs(const FutureReceipt& receipt,const FuturePolicy& target,Id policy){
     if(!policy||!receipt.window||receipt.pressure!=target.pressure||receipt.epoch_tasks!=target.epoch_tasks||
-       receipt.cost_version>target.cost_version||receipt.execution.terminal!=Credits{}||
+       receipt.cost_version>=target.cost_version||receipt.execution.terminal!=Credits{}||
        receipt.scoped.size()!=receipt.execution.completed_steps||receipt.scoped.empty()||
-       receipt.scoped.size()>1024||target.fallback.size()>4096)return {};
+       receipt.scoped.size()>1024||receipt.observations.size()!=receipt.scoped.size()||
+       receipt.execution.proofs!=receipt.scoped.size()||receipt.execution.route_changes||
+       target.queries.size()>4096||target.copies.size()>4096||target.commit_queries.size()>4096||
+       target.records.size()>4096||target.fallback.size()>4096)return {};
     auto same=[](const CostQuery& a,const CostQuery& b){
         return a.key==b.key&&a.snapshot==b.snapshot&&a.qualification==b.qualification&&
             a.calibration_dataset==b.calibration_dataset&&a.window_kind==b.window_kind;
     };
+    // Verify the complete observation bijection, including records that
+    // will not contribute to a proposal. Public receipts are diagnostic,
+    // not authenticated qualification documents.
+    std::vector<const DeviceObservation*> events(receipt.scoped.size());
+    for(const auto& o:receipt.observations){
+        if(o.step>=events.size()||events[o.step]||!o.elapsed_ns||o.retained||o.route_cost_version)return {};
+        events[o.step]=&o;
+    }
+    std::set<size_t> all_steps;
+    for(const auto& o:receipt.scoped){
+        if(o.step>=events.size()||!events[o.step]||!all_steps.insert(o.step).second||
+           o.elapsed_ns!=events[o.step]->elapsed_ns||o.query.key.pressure!=receipt.pressure)return {};
+        const auto& event=*events[o.step];
+        if(o.query.key.device!=event.device)return {};
+        if(event.kind==StepKind::compute&&o.query.key.implementation!=event.implementation)return {};
+        if(event.kind==StepKind::transfer&&o.query.key.bytes!=event.bytes)return {};
+    }
     // Only an explicit existing conservative scope may be refreshed.
     // No new unobserved route, no replacement of qualified evidence.
     std::vector<ConservativeCost> out;

@@ -4,6 +4,21 @@
 #undef main
 #include "hetero/future_feedback.hpp"
 namespace {
+template<class T> void field(std::ostream& out,const T& v){
+    if constexpr(requires{v.has_value();}){if(v)out<<uint64_t(*v);else out<<"null";}
+    else out<<uint64_t(v);
+}
+void key_json(std::ostream& out,const hetero::CostEvidenceKey& k){
+    out<<"{";
+    bool first=true;
+    auto put=[&](const char* name,const auto& v){if(!first)out<<",";first=false;out<<"\""<<name<<"\":";field(out,v);};
+    put("subject",k.subject);put("hardware",k.hardware);put("toolchain",k.toolchain);put("driver",k.driver);
+    put("provider",k.provider);put("operation",k.operation);put("implementation",k.implementation);put("equivalence",k.equivalence);
+    put("device",k.device);put("shape",k.shape);put("precision",k.precision);put("layout",k.layout);
+    put("residency",k.residency);put("pressure",k.pressure);put("protocol",k.protocol);
+    put("work_units",k.work_units);put("batch",k.batch);put("workers",k.workers);put("slots",k.slots);
+    put("link",k.link);put("bytes",k.bytes);out<<"}";
+}
 struct RunAudit {uint64_t digest{},gpu{},cpu{},h2d{},d2h{};bool done{};};
 struct AuditedBackend final:hetero::DevicePlanBackend{
     Backend backend;
@@ -35,7 +50,8 @@ struct AuditedBackend final:hetero::DevicePlanBackend{
 }
 int main(int argc,char** argv){try{
     using namespace hetero;
-    need(argc==3,"future_mixed_real calibration.yuv evaluation.yuv");
+    need(argc==4,"future_mixed_real calibration.yuv evaluation.yuv raw.jsonl");
+    std::ofstream raw(argv[3]);need(bool(raw),"raw evidence open");
     const bool gpu=true,reduction=true,boundary=false;
     uint32_t gpu_lanes=1,dma_lanes=1;size_t window=12;
     auto before=discover_host(1);HostPolicy h{};
@@ -121,7 +137,7 @@ int main(int argc,char** argv){try{
     FuturePolicy base{1111,1,12,queries,copies,commit_queries,{},experimental};
     FuturePolicy alt{1112,1,24,queries24,copies24,commits24,{},prices24};
     FutureInput iq{registry,replicas,commits,limits,control_bytes};
-    FutureFeedbackSession session(2,15);
+    FutureFeedbackSession session(3,15);
     auto read=[&](const char* file){
         std::ifstream in(file,std::ios::binary);in.read(reinterpret_cast<char*>(media.data()),media.size()*sizeof(uint32_t));need(bool(in),"actual input");
     };
@@ -131,6 +147,13 @@ int main(int argc,char** argv){try{
         auto receipt=session.execute(id,*graph.graph,hw,iq,p,candidate,[&](const PhysicalResult& x){return std::make_unique<AuditedBackend>(x,audit);});
         need(audit.done&&audit.gpu&&audit.cpu&&audit.h2d&&audit.d2h&&receipt.execution.terminal==Credits{}&&receipt.scoped.size()==receipt.execution.proofs,"actual mixed");
         need(receipt.execution.h2d==audit.h2d&&receipt.execution.d2h==audit.d2h,"actual DMA");
+        for(const auto& o:receipt.scoped){
+            raw<<"{\"type\":\"observation\",\"window_id\":"<<id<<",\"version\":"<<receipt.cost_version<<",\"epoch_tasks\":"<<receipt.epoch_tasks
+                <<",\"step\":"<<o.step<<",\"elapsed_ns\":"<<o.elapsed_ns<<",\"snapshot\":"<<o.query.snapshot
+                <<",\"qualification\":"<<o.query.qualification<<",\"dataset\":"<<o.query.calibration_dataset
+                <<",\"window_kind\":"<<int(o.query.window_kind)<<",\"key\":";
+            key_json(raw,o.query.key);raw<<"}\n";
+        }
         ++runs;proofs+=receipt.execution.proofs;final_digest=audit.digest;
         std::cout<<"{\"id\":"<<id<<",\"pressure\":"<<receipt.pressure<<",\"version\":"<<receipt.cost_version<<",\"window\":"<<receipt.epoch_tasks
             <<",\"decision\":"<<int(receipt.decision)<<",\"wall_ns\":"<<receipt.execution.wall_ns<<",\"baseline_ns\":"<<receipt.baseline_ns<<",\"candidate_ns\":"<<receipt.candidate_ns
@@ -143,6 +166,18 @@ int main(int argc,char** argv){try{
     base.cost_version=2;alt.cost_version=2;
     auto pa=propose_experimental_costs(a,base,901),pb=propose_experimental_costs(b,alt,902);
     need(!pa.empty()&&!pb.empty()&&propose_experimental_costs(a,alt,903).empty(),"matched scope only");
+    need(propose_experimental_costs(a,FuturePolicy{1111,1,12,queries,copies,commit_queries,{},experimental},904).empty(),"same version not refreshed");
+    auto bad=a;bad.scoped.front().elapsed_ns++;need(propose_experimental_costs(bad,base,904).empty(),"mismatched elapsed rejected");
+    bad=a;bad.scoped.back().step=bad.scoped.front().step;need(propose_experimental_costs(bad,base,904).empty(),"duplicate step rejected");
+    auto emit=[&](const auto& props,const FutureReceipt& source){
+        for(const auto& p:props){
+            raw<<"{\"type\":\"proposal\",\"source_window\":"<<source.window<<",\"source_version\":"<<source.cost_version
+                <<",\"target_version\":2,\"snapshot\":"<<p.snapshot<<",\"policy\":"<<p.policy<<",\"window_kind\":"<<int(p.window_kind)
+                <<",\"upper_ns\":"<<p.upper_ns<<",\"key\":";
+            key_json(raw,p.key);raw<<"}\n";
+        }
+    };
+    emit(pa,a);emit(pb,b);raw.flush();need(bool(raw),"calibration provenance");
     auto replace=[](auto& prices,const auto& props){for(const auto& p:props)for(auto& old:prices)if(old.key==p.key)old=p;};
     auto updated_base=experimental,updated_alt=prices24;replace(updated_base,pa);replace(updated_alt,pb);
     base.fallback=updated_base;alt.fallback=updated_alt;
@@ -150,6 +185,16 @@ int main(int argc,char** argv){try{
     read(argv[2]);(void)execute(3,base,{});auto holdout_digest=final_digest;
     auto chosen=execute(4,base,alt);need(final_digest==holdout_digest,"evaluation same output");
     need(chosen.decision==FutureDecision::improved||chosen.decision==FutureDecision::hysteresis||chosen.decision==FutureDecision::unknown_candidate,"bounded disposition");
+    auto expensive=updated_alt;for(auto& p:expensive)p.upper_ns=1000000000;
+    auto no_change=alt;no_change.fallback=expensive;
+    auto retained=execute(5,base,no_change);
+    need(retained.decision==FutureDecision::hysteresis&&final_digest==holdout_digest,"actual insufficient improvement");
+    auto unknown=alt;unknown.fallback={};
+    retained=execute(6,base,unknown);
+    need(retained.decision==FutureDecision::unknown_candidate&&final_digest==holdout_digest,"actual unknown candidate");
+    retained=execute(7,base,alt);
+    need(retained.decision==FutureDecision::budget&&session.remaining()==0&&final_digest==holdout_digest,"actual budget");
+    raw.flush();need(bool(raw),"complete raw evidence");
     need(swap_quiet(before,discover_host(2))&&rss()<=profile.admitted[Resource::host_bytes],"resource envelope");
     std::cout<<"{\"runs\":"<<runs<<",\"proofs\":"<<proofs<<",\"rss\":"<<rss()<<",\"calibration_digest\":\""<<cal_digest<<"\",\"evaluation_digest\":\""<<holdout_digest<<"\",\"exact\":true,\"terminal_zero\":true}\n";
     return 0;
