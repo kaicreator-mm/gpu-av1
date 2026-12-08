@@ -236,9 +236,11 @@ int main(int argc,char**argv){try{
     // Change only future CPU admissions during the middle half.
     if(mode=="pressure"){
         auto total=pairs*(cpu_tasks+gpu_tasks)+pairs-1;
-        opt.future_caps=[caps,total](uint64_t completed,const Credits&)->std::optional<Credits>{
+        opt.future_caps=[caps,total,phase=0](uint64_t completed,const Credits& used)mutable->std::optional<Credits>{
             auto cap=caps;
-            if(completed>=total/4&&completed<3*total/4)cap[Resource::cpu_lanes]=1;
+            if(phase==0&&completed>=total/4&&completed<total/2&&used[Resource::cpu_lanes]>1)phase=1;
+            if(phase==1&&completed>=3*total/4)phase=2;
+            if(phase==1)cap[Resource::cpu_lanes]=1;
             return cap;
         };
     }
