@@ -54,6 +54,27 @@ FutureReceipt FutureFeedbackSession::execute(Id window,const SemanticGraph& g,co
             }
         }
     }
+    const auto& selected=out.decision==FutureDecision::improved?*candidate:baseline;
+    // Bind every selected step to exactly one source cost query. This
+    // runs before creating a backend and never grants admission.
+    std::vector<CostQuery> bound;bound.reserve(current.plan.steps.size());
+    for(const auto& step:current.plan.steps){
+        const CostQuery* match=nullptr;
+        auto take=[&](const CostQuery& q){need(!match,"ambiguous selected observation query");match=&q;};
+        if(step.kind==StepKind::compute){
+            for(const auto& q:selected.queries)if(q.task==step.task&&q.query.key.device==step.device&&q.query.key.implementation==step.implementation)take(q.query);
+        }else if(step.kind==StepKind::commit){
+            for(const auto& q:selected.commit_queries)if(q.task==step.task)take(q.query);
+        }else{
+            Id link=0;
+            for(const auto& tr:current.transfers)if(tr.selected&&tr.from==step.from&&tr.to==step.to&&tr.engine==step.device&&tr.bytes==step.bytes){
+                need(!link,"ambiguous selected transfer link");link=tr.link;
+            }
+            need(link,"missing selected transfer link");
+            for(const auto& q:selected.copies)if(q.link==link&&q.bytes==step.bytes)take(q.query);
+        }
+        need(match&&match->key.pressure==out.pressure,"missing selected observation scope");bound.push_back(*match);
+    }
     auto backend=factory(current);need(bool(backend),"future backend missing");
     const auto owner=current.request;
     out.observations.reserve(current.plan.steps.size());
@@ -70,9 +91,41 @@ FutureReceipt FutureFeedbackSession::execute(Id window,const SemanticGraph& g,co
         need(o.step<current.plan.steps.size()&&seen.insert(o.step).second&&o.elapsed_ns,"future observation identity");
         const auto& s=current.plan.steps[o.step];
         need(o.kind==s.kind&&o.task==s.task&&o.device==s.device&&o.implementation==s.implementation&&
-            o.from==s.from&&o.to==s.to,"future observation route");
+            o.from==s.from&&o.to==s.to&&o.bytes==s.bytes&&!o.retained&&!o.route_cost_version,"future observation route");
+        out.scoped.push_back({bound[o.step],o.step,o.elapsed_ns});
     }
     last_cost_version_=out.cost_version;
+    return out;
+}
+std::vector<ConservativeCost> propose_experimental_costs(const FutureReceipt& receipt,const FuturePolicy& target,Id policy){
+    if(!policy||!receipt.window||receipt.pressure!=target.pressure||receipt.epoch_tasks!=target.epoch_tasks||
+       receipt.cost_version>target.cost_version||receipt.execution.terminal!=Credits{}||
+       receipt.scoped.size()!=receipt.execution.completed_steps||receipt.scoped.empty()||
+       receipt.scoped.size()>1024||target.fallback.size()>4096)return {};
+    auto same=[](const CostQuery& a,const CostQuery& b){
+        return a.key==b.key&&a.snapshot==b.snapshot&&a.qualification==b.qualification&&
+            a.calibration_dataset==b.calibration_dataset&&a.window_kind==b.window_kind;
+    };
+    // Only an explicit existing conservative scope may be refreshed.
+    // No new unobserved route, no replacement of qualified evidence.
+    std::vector<ConservativeCost> out;
+    for(const auto& old:target.fallback){
+        const CostQuery* q=nullptr;bool ambiguous=false;
+        auto consider=[&](const auto& xs){for(const auto& x:xs)if(x.query.key==old.key&&x.query.snapshot==old.snapshot&&x.query.window_kind==old.window_kind){
+            if(q&&!same(*q,x.query))ambiguous=true;
+            else q=&x.query;
+        }};
+        consider(target.queries);consider(target.copies);consider(target.commit_queries);
+        if(!q||ambiguous||q->key.pressure!=receipt.pressure||
+           resolve_cost(*q,target.records,target.fallback).status!=CostResolution::conservative)continue;
+        uint64_t peak=0;size_t samples=0;std::set<size_t> seen;
+        for(const auto& o:receipt.scoped)if(same(o.query,*q)){
+            if(o.step>=receipt.scoped.size()||!seen.insert(o.step).second||!o.elapsed_ns)return {};
+            peak=std::max(peak,o.elapsed_ns);++samples;
+        }
+        if(samples<2||peak>UINT64_MAX/2)continue;
+        out.push_back({old.key,old.snapshot,policy,old.window_kind,peak*2});
+    }
     return out;
 }
 }

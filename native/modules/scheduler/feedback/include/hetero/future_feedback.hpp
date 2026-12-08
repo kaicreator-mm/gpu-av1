@@ -21,6 +21,9 @@ struct FutureInput {
     uint64_t control_bytes{};
 };
 enum class FutureDecision:uint8_t {baseline,improved,unknown_candidate,hysteresis,budget};
+// Host owner-observed admission-to-final-proof, never device service time
+// or a qualified measured record. Preserve the exact resolved query.
+struct ScopedFutureObservation {CostQuery query;size_t step{};uint64_t elapsed_ns{};};
 struct FutureReceipt {
     Id window{},cost_version{},pressure{};
     size_t epoch_tasks{};
@@ -28,7 +31,14 @@ struct FutureReceipt {
     uint64_t baseline_ns{},candidate_ns{};
     DevicePlanStats execution;
     std::vector<DeviceObservation> observations;
+    std::vector<ScopedFutureObservation> scoped;
 };
+// Experimental proposals only, using >=2 actual observations of the
+// exact same key/snapshot/qualification/dataset/window. No extrapolation
+// to another pressure, hardware, implementation or transfer extent.
+// Existing O03 records remain authoritative. A doubled observed maximum
+// is a finite research estimate, NOT a proven latency upper bound.
+std::vector<ConservativeCost> propose_experimental_costs(const FutureReceipt&,const FuturePolicy&,Id policy);
 using FutureBackend=std::function<std::unique_ptr<DevicePlanBackend>(const PhysicalResult&)>;
 class FutureFeedbackSession final {
     Id last_window_{},last_cost_version_{};
