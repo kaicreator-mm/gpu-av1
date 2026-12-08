@@ -1,0 +1,6 @@
+failures:
+  invalid_profile_or_capability: reject before route selection
+  missing_or_mismatched_cost_evidence: unknown or justified conservative policy, never grant authority
+  unsupported_io: no generated placement
+  material_contract_conflict: hold affected scope, targeted L2 disposition
+  build_or_test_failure: retain actual failure and bounded fix within task pack

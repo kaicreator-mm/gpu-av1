@@ -1,0 +1,2 @@
+# Ownership
+Existing contracts.hpp/host_profile.hpp and host discovery remain normative. Add small neutral hardware evidence/eligibility contract under contracts/include/hetero; tests under native/tests/scheduler/contracts; CMake registration in contracts module. Reuse original credit/proof authorities. G03 uses existing planner through future adapter, O03 supplies cost observations, E01 owns actual provider binding. No new registry service. Later F02 completes shared declaration and capability/equivalence seam; exact handoff before G01/O02/O03 dispatch.
