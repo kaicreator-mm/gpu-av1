@@ -193,7 +193,7 @@ struct Backend final:DevicePlanBackend{
         }
         // Worker-only timing entries are preallocated by task identity.
         cpu_intervals.resize(groups*(stages+1));
-        cpu=std::make_unique<CpuProvider>(req.profile,CpuLimits{1,sizeof(Id),2},std::vector<CpuImplementation>{{1,[this](int,std::span<const DataAccess> a,std::span<const std::byte> payload){
+        cpu=std::make_unique<CpuProvider>(req.profile,CpuLimits{1,sizeof(Id),reduction?size_t(3):size_t(2)},std::vector<CpuImplementation>{{1,[this](int,std::span<const DataAccess> a,std::span<const std::byte> payload){
             Id id;std::memcpy(&id,payload.data(),sizeof id);need(id&&id<=groups*stages&&a.size()==2,"CPU descriptor");
             auto begin=Clock::now();
             auto& src=std::as_const(*this).buffer({a[0].data,1});auto& dst=buffer({a[1].data,1});
