@@ -1,0 +1,133 @@
+{
+  "source": "3099718f1d7761d006ba173bf8c450519b036b27",
+  "tree": "c1380fcd92e996ff18953708e715cd180cbc05cc",
+  "native": "f665c96252d0abaaa8e3d23fb080463c9e9298e8",
+  "job": "job_01M9BXD1PM00CAFV5ZBHDRMYTP",
+  "directory": "/home/cc/build/hw-r5-r4-e02.FOFc04/mixed-fixed.Ff6QMX",
+  "cpu": {
+    "successful": 10,
+    "proofs": 30,
+    "faults": 2,
+    "rejected": 6,
+    "exact": true,
+    "terminal_zero": true
+  },
+  "mixed": [
+    {
+      "id": 1,
+      "pressure": 1111,
+      "version": 1,
+      "window": 12,
+      "decision": 0,
+      "wall_ns": 16203870,
+      "baseline_ns": 4800000,
+      "candidate_ns": 0,
+      "gpu": 32,
+      "cpu": 16,
+      "h2d": 6291456,
+      "d2h": 10485760,
+      "proofs": 92,
+      "device_resident": 5767168,
+      "digest": "17343076658416709440",
+      "terminal_zero": true
+    },
+    {
+      "id": 2,
+      "pressure": 1112,
+      "version": 1,
+      "window": 24,
+      "decision": 0,
+      "wall_ns": 9905888,
+      "baseline_ns": 4200000,
+      "candidate_ns": 0,
+      "gpu": 34,
+      "cpu": 14,
+      "h2d": 6291456,
+      "d2h": 11534336,
+      "proofs": 94,
+      "device_resident": 12058624,
+      "digest": "17343076658416709440",
+      "terminal_zero": true
+    },
+    {
+      "calibration_proposals": 12,
+      "cross_pressure_rejected": true,
+      "measured_qualification": false
+    },
+    {
+      "id": 3,
+      "pressure": 1111,
+      "version": 2,
+      "window": 12,
+      "decision": 0,
+      "wall_ns": 4882365,
+      "baseline_ns": 14402584,
+      "candidate_ns": 0,
+      "gpu": 36,
+      "cpu": 12,
+      "h2d": 6291456,
+      "d2h": 12582912,
+      "proofs": 96,
+      "device_resident": 6291456,
+      "digest": "4950757362596109622",
+      "terminal_zero": true
+    },
+    {
+      "id": 4,
+      "pressure": 1112,
+      "version": 2,
+      "window": 24,
+      "decision": 1,
+      "wall_ns": 4671989,
+      "baseline_ns": 14402584,
+      "candidate_ns": 11914760,
+      "gpu": 36,
+      "cpu": 12,
+      "h2d": 6291456,
+      "d2h": 12582912,
+      "proofs": 96,
+      "device_resident": 12582912,
+      "digest": "4950757362596109622",
+      "terminal_zero": true
+    },
+    {
+      "runs": 4,
+      "proofs": 378,
+      "rss": 138518528,
+      "calibration_digest": "17343076658416709440",
+      "evaluation_digest": "4950757362596109622",
+      "exact": true,
+      "terminal_zero": true
+    }
+  ],
+  "outer": {
+    "pre": [
+      16384,
+      16145,
+      0,
+      0
+    ],
+    "post": [
+      16384,
+      16145,
+      0,
+      0
+    ],
+    "rss": 139051008,
+    "threads": 4,
+    "samples": 405,
+    "min_available": 63264391168,
+    "gpu_samples": 18,
+    "peak_sampled_gpu": 323
+  },
+  "sha256": {
+    "source.txt": "03fade34300e52a1b20f1a673f67d08e31ab70e625b7317cda6d58e597123061",
+    "build.log": "7d75330903de8b33fc6e361571a38233374626b1a8d114399b2aa00306b4a9f8",
+    "cpu.json": "2b1cf21e2b2a96555cd047d4602bafac86e1050d8279a52abf95b9f0e1ac4955",
+    "mixed.jsonl": "6031d4680a787d081901e80d8fb9b043add1bad9026ca121e2e86618c95272dc",
+    "outer.json": "4dc7f239b61176779a8f82da44b8db9b69ac00d57fa0c83f54e183fd37d42dc8",
+    "input.sha256": "c0fa5085e32cf92b3c51e9e661bb6c8588b3ceef1cfaf8272b4c28e2c3330be5",
+    "swap-before.txt": "5067f080e9600a0c0148a02d10d3cb4c554ab0c8c155194b1f4d577835212964",
+    "swap-after.txt": "5067f080e9600a0c0148a02d10d3cb4c554ab0c8c155194b1f4d577835212964"
+  }
+}

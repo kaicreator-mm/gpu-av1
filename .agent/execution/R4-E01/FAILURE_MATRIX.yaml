@@ -1,0 +1,7 @@
+failure:
+  mismatched_plan: reject_before_backend
+  missing_or_invalid_request: reject
+  unadmitted_device: existing_ledger_and_provider_reject
+  backend_fault: existing_abort_and_quiescence
+  unknown_cost: no_fake_price
+  unavailable_v100: host_preparation_only
