@@ -1,0 +1,20 @@
+Test project /home/cc/build/hw-r5-r4-g01-window.TY3CV5/build
+    Start 1: hetero_semantic_graph_contract
+1/4 Test #1: hetero_semantic_graph_contract ......   Passed    0.00 sec
+    Start 2: hetero_semantic_window_contract
+2/4 Test #2: hetero_semantic_window_contract .....Subprocess aborted***Exception:   1.14 sec
+terminate called after throwing an instance of 'std::runtime_error'
+  what():  wrong session
+
+    Start 3: hetero_hardware_profile_contract
+3/4 Test #3: hetero_hardware_profile_contract ....   Passed    0.00 sec
+    Start 4: hetero_graph_declaration_contract
+4/4 Test #4: hetero_graph_declaration_contract ...   Passed    0.00 sec
+
+75% tests passed, 1 tests failed out of 4
+
+Total Test time (real) =   1.15 sec
+
+The following tests FAILED:
+	  2 - hetero_semantic_window_contract (Subprocess aborted)
+Errors while running CTest

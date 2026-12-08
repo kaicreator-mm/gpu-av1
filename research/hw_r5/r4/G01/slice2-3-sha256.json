@@ -1,0 +1,26 @@
+{
+  "failed": {
+    "source.txt": "2731af0176b6249468155301cce4a8c1f647c32bdfafe22d2ced0ffffe715a51",
+    "ctest.log": "7efdad45a5becd91567e67b86d4201038a8684b94e4bd9a72a3650140969e3e2",
+    "config.log": "6f7f4ba50a5ada2a62246aeed6626ffaebbc844835eb719d9f2a69349530afbf",
+    "build.log": "b964e933d62c3fbf5a9435ff40408070421c09ee8ef0107d4b8a52f4579bac50"
+  },
+  "window": {
+    "source.txt": "52d0b95ac73fe920d2ae70563bda0b466bc972ce64b9938560de0de4604d58a0",
+    "ctest.log": "4762d041e95b60541eb8021479448b2d4fde8cefb872aae8588fafef4f5e73fc",
+    "window.log": "20a99598cbf46740d87ebb5f5896a3bc3f04143320e6f88804187cb88990bea8",
+    "swap-before.txt": "f302b59ec029f86e1c8f5692dd2aea77b860175f8c9ba08bd67a3b1959fa54f2",
+    "swap-after.txt": "f302b59ec029f86e1c8f5692dd2aea77b860175f8c9ba08bd67a3b1959fa54f2",
+    "config.log": "efcbef64f3b351f54a4f141955d4725c6f822225e03c50e75ce2a9bc232edb23",
+    "build.log": "d473e9a043a3bd2573c8fee50afe0479ab97d978a4309aea6a7de6e723d5dcfc"
+  },
+  "consumer": {
+    "source.txt": "e8f121273564c12ccf7ca9d9bddff214f384cbf6ef7e7eec9771c7b4903888bc",
+    "ctest.log": "675ad1b7d2d865336c5d37caa4caef723a63a94878b8bbdb474f5f27dd78bf34",
+    "consumer.log": "ec3eb4faf38c1ac2356ced18d78cb10635f7d50a9fffadaddd458d914a383f5a",
+    "swap-before.txt": "f302b59ec029f86e1c8f5692dd2aea77b860175f8c9ba08bd67a3b1959fa54f2",
+    "swap-after.txt": "f302b59ec029f86e1c8f5692dd2aea77b860175f8c9ba08bd67a3b1959fa54f2",
+    "config.log": "c2c74ce5ab28bd1dbb885cda5c25e8c31ccec76a6385e9ea582851edd69be6a3",
+    "build.log": "d5b1acb77d5b5be8b5947983ee57b133418abb905da2be8c1060d60a36aef5d5"
+  }
+}
