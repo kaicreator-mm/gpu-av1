@@ -31,7 +31,7 @@ struct Node{
     std::vector<Alternative> alternatives{};
 };
 }
-static DevicePlanStats execute_device_plan_impl(PlanRequest r,uint64_t control,DevicePlanBackend& backend,bool serialized,DeviceDispatch dispatch,bool trace,DeviceExecution execution,DeviceObserver observe,DeviceRouteSelector select,const ExecutionPlan* expected){
+static DevicePlanStats execute_device_plan_impl(PlanRequest r,uint64_t control,DevicePlanBackend& backend,bool serialized,DeviceDispatch dispatch,bool trace,DeviceExecution execution,DeviceObserver observe,DeviceRouteSelector select,const ExecutionPlan* expected,const DeviceReadyPriority* priority=nullptr){
     auto started=Clock::now();DevicePlanStats stats;
     auto& caps=r.profile.admitted;
     need(control<caps[Resource::host_bytes]&&caps[Resource::pinned_bytes]<=caps[Resource::host_bytes]-control,"precharged frontier");
@@ -51,6 +51,32 @@ static DevicePlanStats execute_device_plan_impl(PlanRequest r,uint64_t control,D
                 a.predecessors==b.predecessors&&a.version==b.version&&a.from==b.from&&a.to==b.to&&
                 a.bytes==b.bytes,"generated step mismatch");
         }
+    }
+    // Independently bind priorities to the exact regenerated plan before
+    // any backend operation. Never accept a caller-invented rank.
+    std::vector<uint64_t> rank;
+    std::vector<size_t> priority_order;
+    if(priority){
+        need(expected&&!serialized&&!select&&dispatch==DeviceDispatch::queues&&execution==DeviceExecution::rolling,
+            "priority requires checked rolling queues");
+        const auto count=plan.steps.size();
+        need(control>=device_priority_control_bytes&&count<=device_priority_max_steps&&
+            priority->prefix>0&&priority->prefix<=device_priority_max_steps&&priority->remaining_ns.size()==count,
+            "priority bounds or control");
+        rank.resize(count);
+        for(size_t i=count;i-->0;){
+            const auto& step=plan.steps[i];
+            need(step.end_ns>step.start_ns,"priority step duration");
+            const auto duration=step.end_ns-step.start_ns;
+            need(rank[i]<=UINT64_MAX-duration,"priority overflow");
+            rank[i]+=duration;
+            for(auto p:step.predecessors){
+                need(p<i,"priority predecessor");
+                rank[p]=std::max(rank[p],rank[i]);
+            }
+        }
+        need(std::equal(rank.begin(),rank.end(),priority->remaining_ns.begin()),"priority plan rank mismatch");
+        priority_order.reserve(count);
     }
     std::map<Id,const PlanDevice*> devices;
     std::map<Id,Location> storage;
@@ -353,8 +379,25 @@ static DevicePlanStats execute_device_plan_impl(PlanRequest r,uint64_t control,D
                 it=active.erase(it);progress=true;
             }
             auto pump=[&](std::set<size_t>& queue,bool per_device){
-                for(auto it=queue.begin();it!=queue.end()&&(!serialized||active.empty());){
-                    auto i=*it;auto& s=plan.steps[i];auto& n=nodes[i];
+                size_t cursor=0;
+                if(priority){
+                    auto t=Clock::now();
+                    priority_order.assign(queue.begin(),queue.end());
+                    const auto k=std::min(priority->prefix,priority_order.size());
+                    auto before=[&](size_t a,size_t b){return rank[a]!=rank[b]?rank[a]>rank[b]:a<b;};
+                    if(k>1){
+                        ++stats.priority_passes;
+                        if(!std::is_sorted(priority_order.begin(),priority_order.begin()+k,before)){
+                            std::sort(priority_order.begin(),priority_order.begin()+k,before);
+                            ++stats.priority_reorders;
+                        }
+                    }
+                    stats.priority_ns+=ns(t);
+                }
+                auto it=queue.begin();
+                auto advance=[&]{if(priority)++cursor;else ++it;};
+                while((priority?cursor<priority_order.size():it!=queue.end())&&(!serialized||active.empty())){
+                    auto i=priority?priority_order[cursor]:*it;auto& s=plan.steps[i];auto& n=nodes[i];
                     if(execution==DeviceExecution::epoch_barrier&&epoch_of[i]!=current_epoch)break;
                     ++stats.ready_probes;
                     // Candidate route is local until actual ticket admission.
@@ -395,7 +438,7 @@ static DevicePlanStats execute_device_plan_impl(PlanRequest r,uint64_t control,D
                         // Saturation is a device property, not a reason
                         // to repeatedly probe every task on that device.
                         if(per_device&&!remaining)break;
-                        ++it;continue;
+                        advance();continue;
                     }
                     for(auto k:prior_slots[i])need(replicas.at(k).retired,"physical predecessor not retired");
                     // Alternative lifetime is constructed before admission;
@@ -405,7 +448,7 @@ static DevicePlanStats execute_device_plan_impl(PlanRequest r,uint64_t control,D
                     auto& work=alternative?alternative->work:n.work;
                     auto* held=alternative?candidate_held.get():n.held.get();
                     auto ticket=held?ledger.admit_retained(work.work,work.kept,work.release,*held):ledger.admit(work.work,n.op);
-                    if(!ticket){++stats.denials;++it;continue;}
+                    if(!ticket){++stats.denials;advance();continue;}
                     n.ticket=*ticket;
                     if(alternative){n.work=work;n.held=std::move(candidate_held);n.reads=alternative->reads;}
                     if(chosen.device!=s.device||chosen.implementation!=s.implementation){
@@ -423,7 +466,8 @@ static DevicePlanStats execute_device_plan_impl(PlanRequest r,uint64_t control,D
                     if(epoch_of[i]>current_epoch)++stats.cross_epoch_launches;
                     stats.peak_active=std::max<uint64_t>(stats.peak_active,active.size());
                     for(size_t k=0;k<caps.v.size();k++)stats.peak.v[k]=std::max(stats.peak.v[k],ledger.used().v[k]);
-                    it=queue.erase(it);progress=true;
+                    if(priority){queue.erase(i);++cursor;}else it=queue.erase(it);
+                    progress=true;
                 }
             };
             if(dispatch==DeviceDispatch::queues&&!serialized&&!select)
@@ -461,5 +505,10 @@ DevicePlanStats execute_device_plan(PlanRequest r,uint64_t control,DevicePlanBac
 }
 DevicePlanStats execute_device_plan_checked(PlanRequest r,uint64_t control,const ExecutionPlan& expected,DevicePlanBackend& backend,bool serialized,DeviceDispatch dispatch,bool trace,DeviceExecution execution,DeviceObserver observe){
     return execute_device_plan_impl(r,control,backend,serialized,dispatch,trace,execution,std::move(observe),{},&expected);
+}
+DevicePlanStats execute_device_plan_prioritized(PlanRequest r,uint64_t control,const ExecutionPlan& expected,
+    DevicePlanBackend& backend,DeviceReadyPriority priority,bool trace,DeviceObserver observe){
+    return execute_device_plan_impl(r,control,backend,false,DeviceDispatch::queues,trace,DeviceExecution::rolling,
+        std::move(observe),{},&expected,&priority);
 }
 }
