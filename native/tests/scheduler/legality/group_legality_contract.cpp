@@ -39,9 +39,9 @@ int main(){
     };
     check(graph,chain,S::valid,"registered chain");
     auto result=verify_group(graph,chain,hw,reg,cert);need(result.charge==sum&&result.boundary.empty(),"chain obligations");
-    auto hw.hardware_identity=2;check(graph,chain,S::registration,"stale hardware identity");hw.hardware_identity=1;
+    hw.hardware_identity=2;check(graph,chain,S::registration,"stale hardware identity");hw.hardware_identity=1;
     vs[0].bytes=16;auto larger=gen();check(larger,chain,S::registration,"changed input extent");vs[0].bytes=8;
-    q=chain;q.rule=99;check(graph,q,S::registration,"unknown rule");
+    auto q=chain;q.rule=99;check(graph,q,S::registration,"unknown rule");
     q=chain;q.envelope.work[Resource::host_bytes]=1;check(graph,q,S::registration,"modified receipt");
     cert[0].exact=q;check(graph,q,S::envelope,"registered undercharge");cert[0].exact=chain;
     p.admitted[Resource::cpu_lanes]=1;check(graph,chain,S::envelope,"aggregate admission");p.admitted[Resource::cpu_lanes]=2;
