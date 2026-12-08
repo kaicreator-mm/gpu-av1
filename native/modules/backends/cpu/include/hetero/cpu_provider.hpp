@@ -1,5 +1,6 @@
 #pragma once
 #include "hetero/contracts.hpp"
+#include "hetero/completion_signal.hpp"
 #include <functional>
 namespace hetero {
 // The caller owns the admitted CPU set and backing data leases. Handlers
@@ -11,7 +12,7 @@ struct CpuLimits {size_t slots{},payload_bytes{},accesses{};};
 struct CpuStats {uint64_t submitted{},completed{},failed{};size_t workers{},peak_active{};};
 class CpuProvider final:public Provider {
 public:
-    CpuProvider(const ResourceProfile&,CpuLimits,std::vector<CpuImplementation>);
+    CpuProvider(const ResourceProfile&,CpuLimits,std::vector<CpuImplementation>,std::shared_ptr<CompletionSignal> signal={});
     ~CpuProvider() override;
     CpuProvider(const CpuProvider&)=delete;
     CpuProvider& operator=(const CpuProvider&)=delete;

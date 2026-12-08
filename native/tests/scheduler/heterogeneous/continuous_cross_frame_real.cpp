@@ -32,8 +32,8 @@ struct Pair{
     std::array<unsigned,T> route{};
 };
 int main(int argc,char**argv){try{
-    need(argc==8,"usage cubin native.so consecutive.yuv oracle-prefix pair-count barrier|continuous|queue|wake|hybrid output-prefix");
-    std::string mode=argv[6];need(mode=="barrier"||mode=="continuous"||mode=="queue"||mode=="wake"||mode=="hybrid","mode");
+    need(argc==8,"usage cubin native.so consecutive.yuv oracle-prefix pair-count barrier|continuous|queue|wake|hybrid|notify|notify-hybrid output-prefix");
+    std::string mode=argv[6];need(mode=="barrier"||mode=="continuous"||mode=="queue"||mode=="wake"||mode=="hybrid"||mode=="notify"||mode=="notify-hybrid","mode");
     auto read=[](const char* path){std::ifstream f(path,std::ios::binary|std::ios::ate);need(bool(f),"file");auto n=f.tellg();need(n>0,"size");Bytes b(static_cast<size_t>(n));f.seekg(0);f.read(reinterpret_cast<char*>(b.data()),n);need(bool(f),"read");return b;};
     size_t pairs=std::stoul(argv[5]);need(pairs>=2&&pairs<=32&&pairs%2==0,"even bounded pair count");
     std::ifstream input(argv[3],std::ios::binary);need(bool(input),"stream input");
@@ -66,13 +66,16 @@ int main(int argc,char**argv){try{
     physical.admitted[Resource::task_slots]=4;physical.admitted[Resource::event_slots]=2;
     DataVersion f0{1,1,1},f1{1,2,1};
     ResidentProvider gpu(argv[1],physical,f1,f0,W,H,frames[1],frames[0],2,8,true);
+    bool notifying=mode=="notify"||mode=="notify-hybrid";
+    auto signal=notifying?std::make_shared<CompletionSignal>():nullptr;
+    if(signal)gpu.enable_completion_signal(signal);
     auto initial=gpu.stats();need(initial.admitted_slots==2&&initial.admitted_groups==8,"GPU layout");
     std::vector<CpuScoreWork> work(4);CpuScoreAdapter adapter(argv[2],work);auto impl=adapter.implementation(1);
     std::map<int,size_t> lane;for(size_t i=0;i<4;i++)lane.emplace(profile.cpu_ids[i],i);
     CpuProvider cpu(profile,{4,sizeof(size_t),1},{{1,[&](int id,std::span<const DataAccess>,std::span<const std::byte> payload){
         size_t x;std::memcpy(&x,payload.data(),sizeof x);auto e=x/T,i=x%T;auto& p=pair.at(e%3);need(p.epoch==e,"worker epoch");auto index=lane.at(id);auto& w=work[index];auto& out=p.output[i];
         for(size_t k=(i*B)%N;k<(i*B)%N+B;k++){auto& g=p.groups[p.order[k]];w={};w.identity={3,x+1,p.epoch*64+k+1};w.count=2;w.qindex=208;w.pixels=g.src.size();std::copy(g.src.begin(),g.src.end(),w.source.begin());std::copy(g.ref.begin(),g.ref.end(),w.prediction.begin());for(unsigned j=0;j<2;j++)w.coeff[j]=g.rd.coeff[j];DataAccess a{w.identity,0,sizeof(w),true};impl.execute(id,std::span(&a,1),std::as_bytes(std::span(&index,1)));need(!w.result[0].error&&!w.result[1].error,"CPU arithmetic");auto& r=w.result[w.result[1].sse<w.result[0].sse?1:0];out.insert(out.end(),r.recon,r.recon+r.pixels);}
-    }}});
+    }}},signal);
     Credits caps=profile.admitted;caps[Resource::host_bytes]-=192*1024*1024;caps[Resource::device_bytes]=initial.device_bytes-initial.frame_storage_bytes+initial.scratch_bound;caps[Resource::pinned_bytes]=initial.pinned_bytes-initial.frame_pinned_bytes;caps[Resource::scratch_bytes]=initial.scratch_bound;
     Credits c{},g{},kept{},release{};c[Resource::cpu_lanes]=c[Resource::task_slots]=c[Resource::event_slots]=1;c[Resource::host_bytes]=256*1024;g[Resource::host_bytes]=2*1024*1024;g[Resource::device_bytes]=caps[Resource::device_bytes]/2;g[Resource::pinned_bytes]=caps[Resource::pinned_bytes]/2;g[Resource::scratch_bytes]=caps[Resource::scratch_bytes]/2;g[Resource::task_slots]=2;g[Resource::event_slots]=1;kept=g;kept[Resource::task_slots]=1;kept[Resource::event_slots]=0;release[Resource::task_slots]=release[Resource::event_slots]=1;
     struct Epoch{std::array<bool,T> done{};size_t finished{},scores{};bool prepared{},dma_ready{};};
@@ -168,7 +171,7 @@ int main(int argc,char**argv){try{
     auto task_id=[](size_t e,size_t i){return Id(e*T+i+1);};
     auto dma_id=[&](size_t e){return Id(pairs*T+e);};
     auto is_gpu=[](size_t i){unsigned cls=std::array<unsigned,8>{0,1,2,1,0,1,2,1}[i%8];return !(cls==0||(cls==1&&i%8==1));};
-    bool queued=mode=="queue"||mode=="wake"||mode=="hybrid";
+    bool queued=mode=="queue"||mode=="wake"||mode=="hybrid"||notifying;
     if(queued){
         for(size_t e=1;e<pairs;e++){
             if(e>=2)edges.push_back({dma_id(e-1),dma_id(e),MixedPhase::finished});
@@ -182,15 +185,20 @@ int main(int argc,char**argv){try{
         }
     }
     auto thread_ns=[](){timespec t{};need(!clock_gettime(CLOCK_THREAD_CPUTIME_ID,&t),"thread clock");return uint64_t(t.tv_sec)*1000000000+t.tv_nsec;};
-    auto owner_start=thread_ns();auto start=Clock::now();auto s=execute_mixed_frontier(caps,tasks,false,{queued,edges,mode=="wake"||mode=="hybrid",mode=="hybrid"?25000ULL:0ULL});auto service=ns(start);auto owner_ns=thread_ns()-owner_start;
+    auto owner_start=thread_ns();auto start=Clock::now();auto s=execute_mixed_frontier(caps,tasks,false,{queued,edges,mode=="wake"||mode=="hybrid"||notifying,(mode=="hybrid"||mode=="notify-hybrid")?25000ULL:0ULL,signal,100000});auto service=ns(start);auto owner_ns=thread_ns()-owner_start;
     need(input.peek()==EOF&&uploaded==pairs-1,"stream consumption");
     need(s.completed==pairs*T+pairs-1&&s.proofs==pairs*T+gpu_count+dma_count&&s.terminal==Credits{},"neutral proofs");
     for(auto& q:epoch)need(q.finished==T&&q.scores==40,"epoch coverage");
     need(current==pairs-2&&stale_denials==pairs-2&&reader_denials==1,"rotation regression coverage");
     rotate(pairs-1,nullptr);gpu.close();auto final=gpu.stats();
     need(final.context_destroyed&&!final.cleanup_errors&&final.batches==gpu_count&&final.frame_h2d==(pairs+1)*F,"GPU accounting");
+    if(signal){
+        auto deadline=Clock::now()+std::chrono::milliseconds(10);
+        while(signal->count(CompletionKind::cpu)<cpu_count&&Clock::now()<deadline)signal->wait(100000);
+        need(!signal->errors()&&signal->count(CompletionKind::cpu)==cpu_count&&signal->count(CompletionKind::score)==gpu_count&&signal->count(CompletionKind::gather)==gpu_count&&signal->count(CompletionKind::dma)==dma_count,"completion signal accounting");
+    }
     need(cpu.stats().completed==cpu_count&&!cpu.stats().failed,"CPU accounting");need(swap_quiet(before,discover_host(2)),"swap");
     struct rusage u{};need(!getrusage(RUSAGE_SELF,&u)&&uint64_t(u.ru_maxrss)*1024<=profile.admitted[Resource::host_bytes],"host RSS");
-    std::cout<<"{\"mode\":\""<<mode<<"\",\"pairs\":"<<pairs<<",\"service_ns\":"<<service<<",\"validation_ns\":"<<validation_ns<<",\"prepare_ns\":"<<prepare_ns<<",\"early_rotations\":"<<early_rotations<<",\"early_window_dma\":"<<early_window_dma<<",\"early_window_compute\":"<<early_window_compute<<",\"stale_denials\":"<<stale_denials<<",\"reader_denials\":"<<reader_denials<<",\"cpu_batches\":"<<cpu_count<<",\"gpu_batches\":"<<gpu_count<<",\"dma_count\":"<<dma_count<<",\"proofs\":"<<s.proofs<<",\"peak\":"<<s.peak_active<<",\"owner_cpu_ns\":"<<owner_ns<<",\"sleep_calls\":"<<s.sleep_calls<<",\"spin_ns\":"<<s.spin_ns<<",\"parked_rounds\":"<<s.parked_rounds<<",\"checks\":"<<s.checks<<",\"dependency_edges\":"<<s.dependency_edges<<",\"ready_peak\":"<<s.ready_peak<<",\"credit_denials\":"<<s.credit_denials<<",\"availability_denials\":"<<s.availability_denials<<",\"polls\":"<<s.polls<<",\"denials\":"<<s.denials<<",\"wait_ns\":"<<s.wait_ns<<",\"frame_h2d\":"<<final.frame_h2d<<",\"h2d\":"<<final.h2d<<",\"d2h\":"<<final.d2h<<",\"device_bytes\":"<<final.device_bytes<<",\"pinned_bytes\":"<<final.pinned_bytes<<",\"rss_bytes\":"<<uint64_t(u.ru_maxrss)*1024<<",\"exact\":true,\"terminal_zero\":true,\"context_destroyed\":true}\n";
+    std::cout<<"{\"mode\":\""<<mode<<"\",\"pairs\":"<<pairs<<",\"service_ns\":"<<service<<",\"validation_ns\":"<<validation_ns<<",\"prepare_ns\":"<<prepare_ns<<",\"early_rotations\":"<<early_rotations<<",\"early_window_dma\":"<<early_window_dma<<",\"early_window_compute\":"<<early_window_compute<<",\"stale_denials\":"<<stale_denials<<",\"reader_denials\":"<<reader_denials<<",\"cpu_batches\":"<<cpu_count<<",\"gpu_batches\":"<<gpu_count<<",\"dma_count\":"<<dma_count<<",\"proofs\":"<<s.proofs<<",\"peak\":"<<s.peak_active<<",\"notified_waits\":"<<s.notified_waits<<",\"timeout_waits\":"<<s.timeout_waits<<",\"cpu_signals\":"<<(signal?signal->count(CompletionKind::cpu):0)<<",\"score_signals\":"<<(signal?signal->count(CompletionKind::score):0)<<",\"gather_signals\":"<<(signal?signal->count(CompletionKind::gather):0)<<",\"dma_signals\":"<<(signal?signal->count(CompletionKind::dma):0)<<",\"owner_cpu_ns\":"<<owner_ns<<",\"sleep_calls\":"<<s.sleep_calls<<",\"spin_ns\":"<<s.spin_ns<<",\"parked_rounds\":"<<s.parked_rounds<<",\"checks\":"<<s.checks<<",\"dependency_edges\":"<<s.dependency_edges<<",\"ready_peak\":"<<s.ready_peak<<",\"credit_denials\":"<<s.credit_denials<<",\"availability_denials\":"<<s.availability_denials<<",\"polls\":"<<s.polls<<",\"denials\":"<<s.denials<<",\"wait_ns\":"<<s.wait_ns<<",\"frame_h2d\":"<<final.frame_h2d<<",\"h2d\":"<<final.h2d<<",\"d2h\":"<<final.d2h<<",\"device_bytes\":"<<final.device_bytes<<",\"pinned_bytes\":"<<final.pinned_bytes<<",\"rss_bytes\":"<<uint64_t(u.ru_maxrss)*1024<<",\"exact\":true,\"terminal_zero\":true,\"context_destroyed\":true}\n";
     return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

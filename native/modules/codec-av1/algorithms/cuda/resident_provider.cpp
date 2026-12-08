@@ -153,6 +153,7 @@ std::unique_ptr<hetero::CompletionEvent> ResidentProvider::submit_prefetch(const
         s->usable();if(!s->frontier->poll_prefetch())return false;s->pending_ready=true;return true;
     },[s]{return s->abort();});
 }
+void ResidentProvider::enable_completion_signal(std::shared_ptr<hetero::CompletionSignal> signal){state_->usable();need(!staged_&&state_->retained.empty(),"signal lifetime");state_->frontier->enable_completion_signal(std::move(signal));}
 void ResidentProvider::finish_prefetch(){
     auto s=state_;s->usable();need(!staged_&&s->retained.empty()&&valid(s->pending),"prefetch completion lifetime");
     s->frontier->finish_prefetch();s->pending_ready=true;

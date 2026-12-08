@@ -2,6 +2,7 @@
 #include "gav1/continuous.hpp"
 #include "gav1/score.h"
 #include <span>
+namespace hetero {class CompletionSignal;}
 namespace gav1 {
 struct CudaFrontierStats {
     uint64_t batches{},completed{},candidates{},h2d{},d2h{},sentinel_bytes{};
@@ -63,6 +64,7 @@ public:
     void prefetch_resident(std::span<const uint8_t> next_source);
     void finish_prefetch();
     bool poll_prefetch();
+    void enable_completion_signal(std::shared_ptr<hetero::CompletionSignal>);
     ~CudaFrontier();
     CudaFrontier(const CudaFrontier&)=delete;
     CudaFrontier& operator=(const CudaFrontier&)=delete;

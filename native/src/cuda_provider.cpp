@@ -1,5 +1,6 @@
 #include "gav1/cuda_provider.hpp"
 #include "gav1/residency.hpp"
+#include "../modules/contracts/include/hetero/completion_signal.hpp"
 #include "../modules/backends/cuda/include/hetero/cuda_budget.hpp"
 #include "../modules/backends/cuda/include/hetero/cuda_driver.hpp"
 #include <algorithm>
@@ -55,6 +56,20 @@ struct CudaFrontier::State {
     struct Slot {D in{},out{},aux{};V hi{},ho{},stream{},event{},score_begin{},score_end{};bool reserved{};};
     Api a;V ctx{},module{},fn{},resident_fn{},select_fn{};D source{},reference{},spare{};V frame_pin{},frame_stream{},frame_begin{},frame_end{},clock_origin{};U width{},height{};Z frame_bytes{};
     std::unique_ptr<Residency> registry;Replica source_rep{},reference_rep{};uint64_t next_reader{1},next_frame{3};Replica pending_rep{};bool pending{},prefetch_ready{};std::array<std::pair<double,double>,256> score_intervals{};size_t interval_count{};std::vector<Slot> slots;hetero::CudaLayout layout{};
+    struct Notice{std::shared_ptr<hetero::CompletionSignal> signal;hetero::CompletionKind kind;};
+    std::array<std::unique_ptr<Notice>,3> notices;
+    I(*host_func)(V,void(*)(void*),void*){};
+    static void wake(void* opaque) noexcept {
+        auto* n=static_cast<Notice*>(opaque);n->signal->notify(n->kind);
+    }
+    void notify_on(V stream,size_t k){
+        if(host_func)check(host_func(stream,&wake,notices.at(k).get()),"CUDA completion notification");
+    }
+    void quarantine_notices()noexcept{
+        // Context quiescence uncertain: keep the bounded callback backing
+        // alive rather than permit a late callback to touch freed storage.
+        for(auto& n:notices)(void)n.release();
+    }
     CudaFrontierStats s{};size_t reserved{};std::thread::id owner=std::this_thread::get_id();
     void owned()const{need(owner==std::this_thread::get_id(),"CUDA owner thread");}
     State(const char* path,U w=0,U h=0,std::span<const uint8_t> src={},std::span<const uint8_t> ref={},CudaFrontierLimits limits={}):width(w),height(h){
@@ -138,7 +153,7 @@ struct CudaFrontier::State {
         s.closed=true;
         if(!ctx)return;
         auto attempt=[&](I rc){if(rc){++s.cleanup_errors;return false;}return true;};
-        if(owner!=std::this_thread::get_id()){s.quarantined=true;++s.cleanup_errors;return;}
+        if(owner!=std::this_thread::get_id()){s.quarantined=true;++s.cleanup_errors;quarantine_notices();return;}
         bool safe=attempt(a.ctx_sync());
         if(safe){
             for(auto& x:slots){
@@ -161,7 +176,7 @@ struct CudaFrontier::State {
             if(source)attempt(a.free(source));
             if(reference)attempt(a.free(reference));
             if(module)attempt(a.unload(module));
-        }else{s.quarantined=true;} // do not individually free uncertain DMA targets
+        }else{s.quarantined=true;quarantine_notices();} // do not individually free uncertain DMA targets
         s.context_destroyed=attempt(a.ctx_destroy(ctx));ctx=nullptr;
         if(!s.context_destroyed)s.quarantined=true;
     }
@@ -225,7 +240,7 @@ struct CudaFrontier::State {
                 if(x.score_end)check(a.record(x.score_end,x.stream),"score clock end");
                 ++p->s.batches;p->s.candidates+=count;
                 check(a.d2h(x.ho,x.aux,bytes,x.stream),"summary D2H");p->s.d2h+=bytes;p->s.summary_d2h+=bytes;
-                check(a.record(x.event,x.stream),"resident record");
+                check(a.record(x.event,x.stream),"resident record");p->notify_on(x.stream,0);
             }catch(...){p->s.poisoned=true;throw;}
         }
         bool ready()override{
@@ -275,7 +290,7 @@ struct CudaFrontier::State {
                     U count=ids.size();V args[]={&x.in,&x.out,&x.aux,&count};
                     check(a.launch(p.select_fn,count,1,1,128,1,1,0,x.stream,args,nullptr),"selection kernel");
                     check(a.d2h(x.ho,x.aux,bytes,x.stream),"selected D2H");p.s.d2h+=bytes;p.s.selected_d2h+=bytes;p.s.selected_candidates+=count;
-                    check(a.record(x.event,x.stream),"selection record");
+                    check(a.record(x.event,x.stream),"selection record");p.notify_on(x.stream,1);
                 }catch(...){p.s.poisoned=true;throw;}
             }
             bool ready()override{
@@ -389,9 +404,15 @@ void CudaFrontier::prefetch_resident(std::span<const uint8_t> src){
         std::memcpy(p.frame_pin,src.data(),src.size());
         check(p.a.record(p.frame_begin,p.frame_stream),"prefetch begin");
         check(p.a.h2d(p.spare,p.frame_pin,p.frame_bytes,p.frame_stream),"prefetch H2D");
-        check(p.a.record(p.frame_end,p.frame_stream),"prefetch end");
+        check(p.a.record(p.frame_end,p.frame_stream),"prefetch end");p.notify_on(p.frame_stream,2);
         ++p.s.prefetches;p.s.frame_h2d+=p.frame_bytes;p.s.h2d+=p.frame_bytes;
     }catch(...){p.poison();throw;}
+}
+void CudaFrontier::enable_completion_signal(std::shared_ptr<hetero::CompletionSignal> signal){
+    auto& p=*state_;p.owned();
+    need(signal&&!p.s.closed&&!p.s.poisoned&&!p.host_func&&!p.reserved&&!p.pending&&!p.s.batches&&!p.s.prefetches,"completion signal admission");
+    p.a.bind(p.host_func,"cuLaunchHostFunc");
+    for(size_t i=0;i<p.notices.size();++i)p.notices[i]=std::make_unique<State::Notice>(State::Notice{signal,static_cast<hetero::CompletionKind>(i+1)});
 }
 void CudaFrontier::finish_prefetch(){
     auto& p=*state_;p.owned();

@@ -53,6 +53,7 @@ public:
     void rotate_after_readers(Version source_id,Version expected_ref,std::span<const uint8_t> source);
     void prefetch_pair(Version source_id,Version expected_ref,std::span<const uint8_t> source);
     void finish_prefetch();
+    void enable_completion_signal(std::shared_ptr<hetero::CompletionSignal>);
     std::unique_ptr<hetero::CompletionEvent> submit_prefetch(const Op&,Version source,Version ref,std::span<const uint8_t>);
     std::unique_ptr<hetero::CompletionEvent> submit(const hetero::Submission&)override;
     CudaFrontierStats stats()const;

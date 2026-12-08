@@ -38,6 +38,7 @@ MixedStats execute_mixed_frontier(Credits caps,std::span<const MixedWork> work,b
     need(queue.enabled||queue.edges.empty(),"queue edges without queue");
     need(queue.edges.size()<=65536,"edge budget");
     need(queue.device_spin_ns<=50000&&(!queue.wake_on_proof||queue.enabled)&&(!queue.device_spin_ns||queue.enabled),"queue wait policy");
+    need(!queue.completion_signal||(queue.enabled&&queue.notification_timeout_ns&&queue.notification_timeout_ns<=1000000),"notification wait policy");
     std::map<Id,size_t> index;
     std::vector<std::array<std::vector<size_t>,3>> users(work.size());
     std::vector<size_t> degree(work.size());
@@ -141,7 +142,12 @@ MixedStats execute_mixed_frontier(Credits caps,std::span<const MixedWork> work,b
                 if(device&&ns(idle_since)<queue.device_spin_ns){
                     stats.spin_ns+=ns(iteration);continue;
                 }
-                ++stats.sleep_calls;std::this_thread::sleep_for(std::chrono::microseconds(10));stats.wait_ns+=ns(t);
+                ++stats.sleep_calls;
+                if(queue.completion_signal){
+                    if(queue.completion_signal->wait(queue.notification_timeout_ns))++stats.notified_waits;
+                    else ++stats.timeout_waits;
+                }else std::this_thread::sleep_for(std::chrono::microseconds(10));
+                stats.wait_ns+=ns(t);
             }else idle_since=Clock::now();
         }
         need(live.empty()&&!ledger.live()&&ledger.used()==Credits{},"terminal credits");
