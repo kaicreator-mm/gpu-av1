@@ -115,11 +115,53 @@ EdgeRewrite remove_redundant_publications(const SemanticGraph& g,const HardwareP
     }
     return out;
 }
+CriticalPathReport analyze_critical_path(const ExecutionPlan& plan){
+    CriticalPathReport out;
+    const auto n=plan.steps.size();
+    if(plan.status!=PlanStatus::ok||!n||n>4096||!plan.estimated_ns)return out;
+    std::vector<uint64_t> duration(n),finish(n),remaining(n);
+    std::vector<size_t> parent(n,n);
+    size_t edges=0,end=0;
+    for(size_t i=0;i<n;++i){
+        const auto& step=plan.steps[i];
+        if(step.end_ns<=step.start_ns||step.end_ns>plan.estimated_ns||
+           step.predecessors.size()>32768-edges)return {};
+        edges+=step.predecessors.size();
+        duration[i]=step.end_ns-step.start_ns;
+        std::set<size_t> seen;
+        uint64_t start=0;
+        for(auto p:step.predecessors){
+            if(p>=i||!seen.insert(p).second||plan.steps[p].end_ns>step.start_ns)return {};
+            if(finish[p]>start||(finish[p]==start&&p<parent[i])){start=finish[p];parent[i]=p;}
+        }
+        if(duration[i]>UINT64_MAX-start)return {};
+        finish[i]=start+duration[i];remaining[i]=duration[i];
+        if(finish[i]>finish[end])end=i;
+    }
+    out.dependency_bound_ns=finish[end];out.estimated_ns=plan.estimated_ns;
+    if(out.dependency_bound_ns>out.estimated_ns)return {};
+    for(size_t i=n;i-->0;)for(auto p:plan.steps[i].predecessors){
+        if(remaining[i]>UINT64_MAX-duration[p])return {};
+        remaining[p]=std::max(remaining[p],duration[p]+remaining[i]);
+    }
+    for(size_t i=0;i<n;++i){
+        auto prefix=finish[i]-duration[i];
+        if(remaining[i]>out.dependency_bound_ns-prefix)return {};
+        out.priorities.push_back({i,finish[i],remaining[i],out.dependency_bound_ns-prefix-remaining[i]});
+    }
+    for(size_t i=end;i<n;i=parent[i])out.critical_steps.push_back(i);
+    std::reverse(out.critical_steps.begin(),out.critical_steps.end());
+    std::sort(out.priorities.begin(),out.priorities.end(),[](auto a,auto b){
+        return a.remaining_ns!=b.remaining_ns?a.remaining_ns>b.remaining_ns:a.step<b.step;
+    });
+    out.valid=true;return out;
+}
 OptimizationResult optimize_frontier(const SemanticGraph& g,const HardwareProfileView& hw,const OptimizationInput& in){
     OptimizationResult out;
     if(!bounded(g,in.variants,in.groups)||in.max_groups>64||in.max_removals>max_changes)return out;
     out.registered=select_physical_candidate(g,hw,in.variants,in.groups,in.mappings,in.bindings,in.replicas,
         in.queries,in.group_queries,in.copies,in.commits,in.commit_queries,in.records,in.fallback,in.limits,in.control_bytes,in.max_groups);
+    out.baseline_path=analyze_critical_path(out.registered.baseline.plan);
     out.edges=remove_redundant_publications(g,hw,in.variants,in.groups,in.max_removals);
     if(out.edges.status!=EdgeRewriteStatus::valid)return out;
     if(out.edges.certificates.empty()){
@@ -130,6 +172,7 @@ OptimizationResult optimize_frontier(const SemanticGraph& g,const HardwareProfil
     out.edge_plan=lower_baseline_with_commits(*out.edges.candidate,hw,in.variants,in.replicas,in.queries,
         in.copies,in.commits,in.commit_queries,in.records,in.fallback,in.limits,in.control_bytes);
     if(out.edge_plan->status!=PhysicalStatus::valid)return out;
+    out.edge_path=analyze_critical_path(out.edge_plan->plan);
     out.edge_disposition=RuleDisposition::candidate;
     // Edge elimination is not a measured control-time saving. Keep the
     // existing valid selection on ties, including no-change identity.

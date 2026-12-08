@@ -24,6 +24,17 @@ EdgeRewrite remove_redundant_publications(const SemanticGraph&,const HardwarePro
 // certificate; no supplied candidate edge or capability is trusted.
 bool verify_edge_rewrite(const SemanticGraph&,const EdgeRewrite&,const HardwareProfileView&,
     std::span<const RegisteredVariant>,std::span<const RegisteredGroup> protected_groups={});
+// Advisory dependency-only critical path of an already generated
+// physical plan. Includes compute, transfer and commit durations.
+// Does not model implicit lane/epoch contention or authorize dispatch.
+struct StepPriority {size_t step{};uint64_t earliest_finish_ns{},remaining_ns{},slack_ns{};};
+struct CriticalPathReport {
+    bool valid{};
+    uint64_t dependency_bound_ns{},estimated_ns{};
+    std::vector<StepPriority> priorities;
+    std::vector<size_t> critical_steps;
+};
+CriticalPathReport analyze_critical_path(const ExecutionPlan&);
 struct OptimizationInput {
     std::span<const RegisteredVariant> variants;
     std::span<const RegisteredGroup> groups;
@@ -47,6 +58,7 @@ struct OptimizationResult {
     std::optional<PhysicalResult> edge_plan;
     // Identity/group selection from G03 remains separate from the
     // edge-only candidate. No automatic composition of different rewrites.
+    CriticalPathReport baseline_path,edge_path;
     bool select_edges{};
     RuleDisposition edge_disposition=RuleDisposition::invalid;
 };

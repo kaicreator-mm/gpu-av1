@@ -80,6 +80,14 @@ int main(){
         auto result=optimize_frontier(g,hw,inq);
         need(result.registered.selected==0&&result.edge_plan&&result.edge_plan->status==PhysicalStatus::valid,"physical comparison");
         need(!result.select_edges&&result.edge_plan->plan.estimated_ns==result.registered.baseline.plan.estimated_ns,"no fictional cost benefit");
+        need(result.baseline_path.valid&&result.edge_path.valid&&result.baseline_path.dependency_bound_ns==300&&result.edge_path.dependency_bound_ns==300,"exact dependency bound");
+        need(result.baseline_path.critical_steps.size()==3&&result.baseline_path.priorities.front().remaining_ns==300,"critical priority");
+        auto invalid=result.registered.baseline.plan;invalid.steps[0].predecessors.push_back(0);
+        need(!analyze_critical_path(invalid).valid,"reject forward or self edge");
+        invalid=result.registered.baseline.plan;invalid.steps[0].end_ns=invalid.steps[0].start_ns;
+        need(!analyze_critical_path(invalid).valid,"reject zero duration");
+        invalid=result.registered.baseline.plan;invalid.steps.back().predecessors.push_back(invalid.steps.back().predecessors.front());
+        need(!analyze_critical_path(invalid).valid,"reject duplicate edge");
         inq.fallback={};auto unknown=optimize_frontier(g,hw,inq);
         need(!unknown.registered.selected&&!unknown.select_edges,"unknown cost not selected");
     }
