@@ -1,0 +1,28 @@
+{
+  "node_count": 16,
+  "edge_count": 23,
+  "acyclic": true,
+  "unique_ids": true,
+  "all_19_r3_nodes_mapped": true,
+  "all_packs_present": true,
+  "neutral_gate_ancestor_of_all_codec": true,
+  "required_provider_scope": [
+    "cpu",
+    "cuda",
+    "dma"
+  ],
+  "reserved_provider_extensions": [
+    "io"
+  ],
+  "hardware_evidence_required_consumers": [
+    "R4-F02",
+    "R4-O03",
+    "R4-G03",
+    "R4-O01",
+    "R4-O04",
+    "R4-E02",
+    "R4-E03"
+  ],
+  "unchanged_dependency_topology": true,
+  "scope": "static author delta check only; independent targeted review and activation pending"
+}

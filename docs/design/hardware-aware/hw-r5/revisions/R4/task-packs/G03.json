@@ -1,0 +1,63 @@
+{
+  "required_gates": [
+    "exact-current-source-and-scope",
+    "pre-PR-syntax-build-affected-tests",
+    "actual-affected-validation",
+    "task-learning-closeout"
+  ],
+  "forbidden_scope": [
+    "No writes outside explicit set; path-specific amendment and serialized handoff for shared/legacy paths.",
+    "No changes to frozen authority, caps, quality, ADS pin, public ABI or prior receipts without owning approval.",
+    "No fabricated proof, unbounded search, silent fallback, in-flight mutation or AV1 semantic logic inside neutral scheduler.",
+    "No work or build on aliyun-sg; V100 real work only under shared/project leases and idle check; if unavailable use permitted host preparation, never claim physical PASS."
+  ],
+  "integration_target": "version/hw-r5",
+  "merge_target": "version/hw-r5",
+  "agent_freedom": "F1_BOUNDED_IMPLEMENTATION",
+  "execution_pack": "JIT",
+  "jit_branch": true,
+  "implementation_profile_refs": [
+    "profiles/archetypes/library.md",
+    ".dev-standard/PROJECT_OVERRIDES.md"
+  ],
+  "failure_escalation": "Fail closed; bounded repair within write set; material contradiction to Product/L2/DAG controller. Retain negative evidence and exact currentness; no threshold changes or unauthorized successor admission.",
+  "task_learning_closeout": "Actual durable scoped method, applicability, counterexample, cost and provenance or NONE_MATERIAL; no automatic new authority.",
+  "id": "R4-G03",
+  "title": "自动生成物理调度图",
+  "dependencies": [
+    "R4-G02",
+    "R4-O03"
+  ],
+  "reuse": [
+    "S02",
+    "S04",
+    "S05"
+  ],
+  "deliverable": "Lower logical candidates into device/stream placements, explicit transfers, residency, atomic resources and release path, memory lifetime and ordered commit; use existing planner rather than second engine. Emit executable typed plan, stable IDs and traceable costs. Mandatory O03/F02 hardware-profile/cost input drives candidate mapping, batch/parallelism, storage/transfer and resource estimates; record used evidence IDs and conservative/unknown/rejection reasons. Generic I/O unsupported as generated placement; actual I/O accounted.",
+  "acceptance": "CPU-only and mixed candidate plans generated from same declaration; actual provider capability and resource admission checked, no manually authored MixedWork in consumer; reject unavailable/unknown unsafe combinations, bounded construction and lifetime. Generated plans consume measured or explicit conservative hardware data; changed eligible hardware/cost inputs affect candidate ranking/placement or justified no-change. No hardcoded witness route or false cost defaults.",
+  "allowed_write_set": [
+    "native/modules/scheduler/physical/",
+    "native/modules/scheduler/include/hetero/planner.hpp",
+    "native/modules/scheduler/src/planner.cpp",
+    "native/tests/scheduler/physical/",
+    "research/hw_r5/r4/G03/"
+  ],
+  "review_policy": "required",
+  "validation_scope": "concern",
+  "validation_owner": "Task Builder concern tests; separate independent role for declared cumulative/material gate",
+  "executor": "WEB_BUILDER or LOCAL_BUILDER",
+  "task_pack": "task-packs/G03.json",
+  "role_conduct_ref": "L2_ARCHITECTURE.md#execution-and-ownership",
+  "l3_requirement": "Frozen L2 and Task Pack define seam; prepare affected executable L3/JIT contract before dispatch where implementation choices remain; no hidden context.",
+  "planning_status": "CANDIDATE_NOT_DISPATCHABLE",
+  "frozen_inputs": {
+    "ads": "933c4fd3e0e1b9f1a73ed6a9b552077baaf5376c",
+    "prior_r3": "d0bad0343230d4edc8ebc20149a79788ebc79dc8",
+    "product": "../PRODUCT_DELTA.md",
+    "l2": "../L2_ARCHITECTURE.md",
+    "dag": "../TASK_DAG.json",
+    "activation": "../ACTIVATION.md"
+  },
+  "claim_required": true,
+  "dependency_currentness": "Native exact issue map/readback required after freeze"
+}
