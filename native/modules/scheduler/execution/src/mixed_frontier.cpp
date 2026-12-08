@@ -78,7 +78,7 @@ MixedStats execute_mixed_frontier(Credits caps,std::span<const MixedWork> work,b
     bool retry=true;auto idle_since=Clock::now();
     try{
         while(stats.completed<work.size()){
-            bool progress=false;
+            auto iteration=Clock::now();bool progress=false;
             for(auto it=live.begin();it!=live.end();){
                 auto& x=*it;++stats.polls;
                 auto state=x.event->poll();need(state!=EventStatus::failed,"physical operation failure");
@@ -139,7 +139,7 @@ MixedStats execute_mixed_frontier(Credits caps,std::span<const MixedWork> work,b
                 // Once budget expires, sleep; no indefinite busy-spin.
                 bool device=queue.device_spin_ns&&std::any_of(live.begin(),live.end(),[](const Live& x){return !x.work->work[Resource::cpu_lanes];});
                 if(device&&ns(idle_since)<queue.device_spin_ns){
-                    auto n=ns(t);stats.spin_ns+=n;continue;
+                    stats.spin_ns+=ns(iteration);continue;
                 }
                 ++stats.sleep_calls;std::this_thread::sleep_for(std::chrono::microseconds(10));stats.wait_ns+=ns(t);
             }else idle_since=Clock::now();
