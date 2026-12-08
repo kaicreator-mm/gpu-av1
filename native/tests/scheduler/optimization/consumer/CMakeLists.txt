@@ -14,3 +14,7 @@ target_compile_options(hetero_optimization_groups_real PRIVATE -Wall -Wextra -Wp
 add_executable(hetero_optimization_window_real optimization_window_real.cpp)
 target_link_libraries(hetero_optimization_window_real PRIVATE hetero_optimization hetero_device_plan hetero_cuda_backend hetero_cpu_provider)
 target_compile_options(hetero_optimization_window_real PRIVATE -Wall -Wextra -Wpedantic -Werror)
+
+add_executable(hetero_optimization_priority_real optimization_priority_real.cpp)
+target_link_libraries(hetero_optimization_priority_real PRIVATE hetero_optimization hetero_device_plan hetero_cpu_provider)
+target_compile_options(hetero_optimization_priority_real PRIVATE -Wall -Wextra -Wpedantic -Werror)
