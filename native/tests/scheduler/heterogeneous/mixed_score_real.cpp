@@ -1,6 +1,7 @@
 #include "resident_provider.hpp"
 #include "gav1/cpu_score_adapter.hpp"
 #include "hetero/mixed_frontier.hpp"
+#include "hetero/feedback.hpp"
 #include "hetero/host_profile.hpp"
 #include <sys/resource.h>
 #include <algorithm>
@@ -22,7 +23,7 @@ bool equal(const gav1_score_result& a,const gav1_score_result& b){return a.error
 struct Group {Bytes src,pred;gav1_score_group g{};};
 int main(int argc,char** argv){
     try{
-        need(argc==8||argc==9,"usage: mixed_score cubin native.so source4.yuv ref.yuv selected.bin cpu|serial|mixed slots [retained-fault|finalize-fault]");
+        need(argc==8||argc==9,"usage: mixed_score cubin native.so source4.yuv ref.yuv selected.bin cpu|serial|mixed|adaptive slots [retained-fault|finalize-fault]");
         auto raw=read(argv[3]),ref=read(argv[4]);constexpr size_t frame=3110400;
         need(raw.size()==4*frame&&ref.size()==frame,"fixture shape");
         auto source=std::span(raw).subspan(frame,frame);
@@ -60,7 +61,7 @@ int main(int argc,char** argv){
 
         using namespace hetero;
         std::string mode=argv[6];unsigned slots=std::stoul(argv[7]);
-        need((mode=="cpu"||mode=="serial"||mode=="mixed")&&(slots==1||slots==2),"mode/slots");
+        need((mode=="cpu"||mode=="serial"||mode=="mixed"||mode=="adaptive")&&(slots==1||slots==2),"mode/slots");
         bool gpu=mode!="cpu";
         std::string fault=argc==9?argv[8]:"none";
         need(fault=="none"||(mode=="mixed"&&(fault=="retained-fault"||fault=="finalize-fault")),"fault mode");
@@ -164,10 +165,10 @@ int main(int argc,char** argv){
         auto resolve=[&](const PlanStep& step)->MixedWork{
             size_t i=step.task-1;need(i<total,"planned batch identity");
             if(step.device==2&&step.implementation==2&&gpu){
-                ++gpu_batches;DataVersion v{2,i+1,1};
+                DataVersion v{2,i+1,1};
                 return {i+1,work,kept,release,v,[]{return true;},
                     [&,i,v](const Operation& op){
-                        launched[i]=true;state[i].score=provider->stage_score(op,v,std::span(rd).subspan((i*batch)%64,batch));
+                        ++gpu_batches;launched[i]=true;state[i].score=provider->stage_score(op,v,std::span(rd).subspan((i*batch)%64,batch));
                         return provider->submit({ResidentProvider::score_id,op,provider->staged_accesses(),{}});
                     },
                     [&,i,v](const Operation& op){
@@ -199,13 +200,27 @@ int main(int argc,char** argv){
                     }};
             }
             need(step.device==1&&step.implementation==1,"CPU planned route");
-            ++cpu_batches;
             return {i+1,c,{},{},{},[&]{return cpu.available();},
-                    [&,i](const Operation& op){launched[i]=true;return cpu.submit({1,op,{},std::as_bytes(std::span(&i,1))});},{}};
+                    [&,i](const Operation& op){++cpu_batches;launched[i]=true;return cpu.submit({1,op,{},std::as_bytes(std::span(&i,1))});},{}};
         };
         PlannedFrontierOptions options;
         options.trace=true;options.cpu_epoch=[&]{return cpu.completion_epoch();};options.wait_cpu=[&](uint64_t e){cpu.wait_completion(e);};
         if(provider)options.abort_provider=[&]{++abort_calls;return provider->abort();};
+        // Diagnostic live feedback; same exact frame pair and batch shape.
+        // Costs include the entire score/gather interval, not kernel time.
+        FeedbackBook live_costs;
+        if(mode=="adaptive"){
+            for(auto v:variants)live_costs.seed({1,v.capability.implementation,v.capability.device,batch,v.capability.device==1?1u:slots},v.cost);
+            options.prepared_alternatives=true;
+            options.observe=[&](const DeviceObservation& o){live_costs.observe({o.operation,o.implementation,o.device,o.items,o.lanes},o.elapsed_ns);};
+            options.select=[&](const PlanStep& step,std::span<const Variant> vs)->std::optional<DeviceRouteChoice>{
+                auto cost=[&](const Variant& v){return live_costs.estimate({1,v.capability.implementation,v.capability.device,batch,v.capability.device==1?1u:slots},v.cost).ns;};
+                const Variant* current=nullptr;const Variant* best=nullptr;
+                for(auto& v:vs){if(v.capability.device==step.device&&v.capability.implementation==step.implementation)current=&v;if(!best||cost(v)<cost(*best))best=&v;}
+                if(current&&best&&cost(*best)*100<cost(*current)*85)return DeviceRouteChoice{best->capability.device,best->capability.implementation,live_costs.version()};
+                return {};
+            };
+        }
         PlannedFrontierStats planned;
         try{planned=execute_planned_frontier(request,resolve,mode=="serial",std::move(options));}
         catch(const std::logic_error& e){
@@ -236,7 +251,7 @@ int main(int argc,char** argv){
         trace<<"task,device,implementation,ready_ns,admit_ns,producer_proof_ns,release_submit_ns,final_proof_ns,done_ns\n";
         for(auto t:planned.trace)trace<<t.task<<','<<t.device<<','<<t.implementation<<','<<t.ready_ns<<','<<t.admit_ns<<','<<t.producer_proof_ns<<','<<t.release_submit_ns<<','<<t.final_proof_ns<<','<<t.done_ns<<'\n';
         trace.close();need(bool(trace),"trace output");
-        need(planned.cpu_tasks==cpu_batches&&planned.cuda_tasks==gpu_batches&&(!gpu||(cpu_batches&&gpu_batches)),"actual planned placement");
+        need(planned.cpu_tasks==cpu_batches&&planned.cuda_tasks==gpu_batches&&(!gpu||mode=="adaptive"||(cpu_batches&&gpu_batches)),"actual planned placement");
         uint64_t route_hash=1469598103934665603ULL;
         for(auto id:planned.route)route_hash=(route_hash^id)*1099511628211ULL;
         need(s.completed==total&&s.retired==gpu_batches&&s.proofs==total+gpu_batches&&s.terminal==Credits{},"terminal proof counts");
@@ -253,7 +268,7 @@ int main(int argc,char** argv){
         need(swap_quiet(before,discover_host(2)),"swap quiet");
         std::ofstream f(argv[5],std::ios::binary);f.write(reinterpret_cast<const char*>(got.data()),got.size());need(bool(f),"output");
         std::cout<<"{\"mode\":\""<<mode<<"\",\"slots\":"<<slots<<",\"candidates\":"<<rounds*128<<",\"selected\":"<<rounds*64
-            <<",\"cpu_batches\":"<<cpu_batches<<",\"gpu_batches\":"<<gpu_batches<<",\"proofs\":"<<s.proofs<<",\"retired\":"<<s.retired
+            <<",\"prepared_alternatives\":"<<planned.prepared_alternatives<<",\"route_changes\":"<<planned.route_changes<<",\"cross_storage_changes\":"<<planned.cross_storage_changes<<",\"cost_version\":"<<live_costs.version()<<",\"cpu_batches\":"<<cpu_batches<<",\"gpu_batches\":"<<gpu_batches<<",\"proofs\":"<<s.proofs<<",\"retired\":"<<s.retired
             <<",\"planning_ns\":"<<planned.planning_ns<<",\"estimated_ns\":"<<planned.estimated_ns<<",\"route_hash\":"<<route_hash<<",\"peak_active\":"<<s.peak_active<<",\"denials\":"<<s.denials<<",\"polls\":"<<s.polls<<",\"wall_ns\":"<<s.wall_ns<<",\"wait_ns\":"<<s.wait_ns
             <<",\"h2d\":"<<final.h2d<<",\"d2h\":"<<final.d2h<<",\"peak_reserved\":"<<final.peak_reserved<<",\"device_bytes\":"<<final.device_bytes
             <<",\"pinned_bytes\":"<<final.pinned_bytes<<",\"scratch_bound\":"<<final.scratch_bound<<",\"rss_bytes\":"<<uint64_t(u.ru_maxrss)*1024

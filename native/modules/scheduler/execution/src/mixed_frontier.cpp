@@ -109,27 +109,41 @@ PlannedFrontierStats execute_planned_frontier(const PlanRequest& req,MixedResolv
         PlannedFrontierOptions& options;
         PlannedFrontierStats& out;
         std::map<Id,PlanDevice> devices;
-        std::map<Id,MixedWork> work;
+        using Key=std::tuple<Id,Id,Id>;
+        std::map<Key,MixedWork> work;
+        std::map<Id,size_t> index;
+        static Key key(const PlanStep& s){return {s.task,s.device,s.implementation};}
         Adapter(MixedResolver& r,PlannedFrontierOptions& o,PlannedFrontierStats& s):resolve(r),options(o),out(s){}
-        DeviceWork describe(const PlanStep& s)override{
+        DeviceWork bind(const PlanStep& s){
             need(s.kind==StepKind::compute,"unsupported composite step");
             auto kind=devices.at(s.device).kind;
             need(kind==DeviceKind::cpu||kind==DeviceKind::cuda,"composite device");
             auto w=resolve(s);
             need(w.id==s.task&&w.available&&w.launch&&bool(w.retained)==bool(w.consume),"resolved task identity");
-            if(kind==DeviceKind::cpu)++out.cpu_tasks;else{need(bool(options.abort_provider),"CUDA composite requires explicit abort authority");++out.cuda_tasks;}
-            out.route.push_back(s.device);
+            if(kind==DeviceKind::cuda)need(bool(options.abort_provider),"CUDA composite requires explicit abort authority");
             DeviceWork d{w.work,w.kept,w.release,w.retained};
-            need(work.emplace(s.task,std::move(w)).second,"duplicate composite task");
+            need(work.emplace(key(s),std::move(w)).second,"duplicate composite task");
             return d;
         }
+        DeviceWork describe(const PlanStep& s)override{
+            index.emplace(s.task,out.route.size());out.route.push_back(s.device);return bind(s);
+        }
+        std::optional<DeviceWork> describe_alternative(const PlanStep&,const PlanStep& s)override{
+            if(!options.prepared_alternatives)return {};
+            return bind(s);
+        }
+        bool can_rebind(const PlanStep&,const PlanStep& s)const override{return options.prepared_alternatives&&work.contains(key(s));}
         // Immutable replicas are already owned/precharged by the caller;
         // actual slot backing and teardown remain provider authority.
         Credits prepare(const PlanRequest&,const ExecutionPlan& p)override{return p.resident;}
-        bool available(const PlanStep& s)const override{return work.at(s.task).available();}
-        std::unique_ptr<CompletionEvent> submit(const PlanStep& s,const Operation& op,std::span<const DataAccess>)override{return work.at(s.task).launch(op);}
-        std::unique_ptr<CompletionEvent> release(const PlanStep& s,const Operation& op)override{return work.at(s.task).consume(op);}
-        void finalize(const PlanStep& s)override{auto& w=work.at(s.task);if(w.finalize)w.finalize();}
+        bool available(const PlanStep& s)const override{return work.at(key(s)).available();}
+        std::unique_ptr<CompletionEvent> submit(const PlanStep& s,const Operation& op,std::span<const DataAccess>)override{
+            out.route.at(index.at(s.task))=s.device;
+            if(devices.at(s.device).kind==DeviceKind::cpu)++out.cpu_tasks;else ++out.cuda_tasks;
+            return work.at(key(s)).launch(op);
+        }
+        std::unique_ptr<CompletionEvent> release(const PlanStep& s,const Operation& op)override{return work.at(key(s)).consume(op);}
+        void finalize(const PlanStep& s)override{auto& w=work.at(key(s));if(w.finalize)w.finalize();}
         std::optional<uint64_t> cpu_epoch()const override{if(options.cpu_epoch)return options.cpu_epoch();return {};}
         void wait_cpu(uint64_t epoch)override{options.wait_cpu(epoch);}
         void retire(ReplicaKey)override{} // logical retirement; caller retains backing until teardown
@@ -137,8 +151,9 @@ PlannedFrontierStats execute_planned_frontier(const PlanRequest& req,MixedResolv
         bool abort()noexcept override{try{return !options.abort_provider||options.abort_provider();}catch(...){return false;}}
     } backend(resolve,options,out);
     for(auto d:req.devices)backend.devices.emplace(d.id,d);
-    auto s=execute_device_plan(req,0,backend,serialized,DeviceDispatch::queues,options.trace,DeviceExecution::epoch_barrier,std::move(options.observe));
+    auto s=execute_device_plan(req,0,backend,serialized,DeviceDispatch::queues,options.trace,DeviceExecution::epoch_barrier,std::move(options.observe),std::move(options.select));
     out.planning_ns=s.planning_ns;out.estimated_ns=s.estimated_ns;out.resident=s.resident;out.dependency_edges=s.dependency_edges;out.cpu_waits=s.cpu_waits;
+    out.prepared_alternatives=s.prepared_alternatives;out.route_changes=s.route_changes;out.cross_storage_changes=s.cross_storage_changes;
     out.execution={s.computes,s.computes,s.proofs,s.retained,s.denials,s.event_polls,s.wait_ns,s.wall_ns,s.peak_active,s.peak,s.terminal};
     for(auto t:s.trace)out.trace.push_back({t.task,t.device,t.implementation,t.ready_ns,t.admit_ns,t.producer_proof_ns,t.release_submit_ns,t.final_proof_ns,t.done_ns});
     return out;

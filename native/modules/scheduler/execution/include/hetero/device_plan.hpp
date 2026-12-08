@@ -28,8 +28,8 @@ struct DeviceObservation {
     bool retained{};
     Id route_cost_version{};
 };
-// Only an unadmitted ready ordinary compute may change route. A
-// proposed variant is checked against the immutable physical plan.
+// Only an unadmitted ready compute may change route, within its
+// immutable physical plan or explicitly pre-bound resident alternatives.
 struct DeviceRouteChoice {Id device{},implementation{},cost_version{};};
 using DeviceRouteSelector=std::function<std::optional<DeviceRouteChoice>(const PlanStep&,std::span<const Variant>)>;
 using DeviceObserver=std::function<void(const DeviceObservation&)>;
@@ -41,7 +41,7 @@ struct DevicePlanStats {
     Credits resident{},peak{},terminal{};
     uint64_t completed_steps{},retained{},estimated_ns{},dependency_edges{},alias_edges{},cross_epoch_launches{},physical_slots{};
     std::vector<DeviceStepTrace> trace;
-    uint64_t route_changes{},route_rejections{},live_at_route_change{},route_policy_ns{};
+    uint64_t prepared_alternatives{},cross_storage_changes{},route_changes{},route_rejections{},live_at_route_change{},route_policy_ns{};
 };
 // Single owner. prepare validates and allocates exact planned replicas
 // plus bounded backing before any work is launched. The caller supplies
@@ -53,6 +53,10 @@ public:
     // Composite retained output is internal to the capability; external
     // version writes and DMA/commit steps remain ordinary operations.
     virtual DeviceWork describe(const PlanStep& s){return {s.charge,{},{},{}};}
+    // Opt-in pure binding of an alternative for a sealed single-epoch,
+    // read-only graph with pre-resident inputs. All backing must already
+    // be covered by prepare and the control envelope. No launches here.
+    virtual std::optional<DeviceWork> describe_alternative(const PlanStep&,const PlanStep&){return {};}
     virtual Credits prepare(const PlanRequest&,const ExecutionPlan&)=0;
     // Rolling mode requires a complete immutable mapping of the actual
     // prepared backing. Called after prepare, before any submission.

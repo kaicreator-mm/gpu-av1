@@ -25,9 +25,11 @@ public:
         DeviceExecution=DeviceExecution::rolling,bool serialized=false,bool live_replan=false);
     // Each request is a new, sealed frontier with caller-owned input and
     // backend. Backing and transfer topology never change. Optional
-    // live policy can replace only ready unadmitted ordinary computes
-    // with equivalent, equal-charge, same-kind/storage routes certified
-    // by the backend. Costs commit only after successful finish.
+    // live policy can replace ready unadmitted ordinary computes with
+    // equivalent equal-charge same-kind/storage routes. A sealed
+    // single-epoch read-only graph may additionally switch between
+    // explicitly prepared pre-resident alternatives, including retained
+    // routes with different charges. Costs commit only after finish.
     DeviceFeedbackResult execute(Id scope,Id window,PlanRequest,DevicePlanBackend&);
     // Persist completed cost versions only. Caller must authenticate the
     // catalog bytes/evidence independently; a matching digest label is

@@ -35,6 +35,8 @@ struct PlannedFrontierOptions {
     std::function<void(uint64_t)> wait_cpu{};
     bool trace{};
     DeviceObserver observe{};
+    DeviceRouteSelector select{};
+    bool prepared_alternatives{};
 };
 struct PlannedFrontierStats {
     MixedStats execution;
@@ -42,7 +44,7 @@ struct PlannedFrontierStats {
     Credits resident{};
     std::vector<Id> route;
     std::vector<CompositeTrace> trace;
-    uint64_t dependency_edges{},cpu_waits{};
+    uint64_t dependency_edges{},cpu_waits{},prepared_alternatives{},route_changes{},cross_storage_changes{};
 };
 // Composite dependency-ordered chain placement: immutable pre-resident
 // inputs only, output host consumption covered by the caller envelope.

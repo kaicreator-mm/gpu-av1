@@ -16,6 +16,7 @@ struct Replica {
     size_t remaining{};
     std::optional<size_t> birth;
 };
+struct Alternative {PlanStep step;DeviceWork work;std::vector<ReplicaKey> reads;};
 struct Node{
     Operation op,release_op;
     DeviceWork work;
@@ -27,6 +28,7 @@ struct Node{
     bool done{};
     Clock::time_point admitted_at{};
     Id route_cost_version{};
+    std::vector<Alternative> alternatives{};
 };
 }
 DevicePlanStats execute_device_plan(PlanRequest r,uint64_t control,DevicePlanBackend& backend,bool serialized,DeviceDispatch dispatch,bool trace,DeviceExecution execution,DeviceObserver observe,DeviceRouteSelector select){
@@ -58,7 +60,21 @@ DevicePlanStats execute_device_plan(PlanRequest r,uint64_t control,DevicePlanBac
     }());
     stats.resident=plan.resident;stats.estimated_ns=plan.estimated_ns;
     if(trace)stats.trace.resize(plan.steps.size());
-    std::set<DataVersion> held_ids;
+    std::map<DataVersion,Id> held_ids;
+    const bool pre_resident=select&&plan.epochs.size()==1&&r.links.empty()&&
+        std::all_of(r.tasks.begin(),r.tasks.end(),[](const PlanTask& t){
+            return !t.semantic.commit_domain&&std::none_of(t.semantic.accesses.begin(),t.semantic.accesses.end(),[](auto a){return a.write;});
+        })&&std::all_of(r.data.begin(),r.data.end(),[](const PlanData& d){return !d.initial_locations.empty();});
+    auto validate_work=[&](const PlanStep& s,const DeviceWork& w){
+        need(w.work.valid()&&w.kept.valid()&&w.release.valid()&&w.work[Resource::task_slots]&&w.work[Resource::event_slots],"route credits");
+        for(size_t k=0;k<caps.v.size();++k)need(w.kept.v[k]<=w.work.v[k]&&w.release.v[k]<=UINT64_MAX-w.kept.v[k]&&
+                std::max(w.work.v[k],w.kept.v[k]+w.release.v[k])==s.charge.v[k]&&s.charge.v[k]<=caps.v[k],"route charge mismatch");
+        if(w.retained){
+            need(s.kind==StepKind::compute&&w.retained->session&&w.retained->object&&w.retained->version&&w.release[Resource::task_slots]&&w.release[Resource::event_slots],"retained identity");
+            auto [it,ok]=held_ids.emplace(*w.retained,s.task);need(ok||it->second==s.task,"retained version collision");
+            for(auto& d:r.data)need(d.version!=*w.retained,"retained version aliases graph");
+        }else need(w.kept==Credits{}&&w.release==Credits{},"ordinary route retention");
+    };
     std::vector<Node> nodes;nodes.reserve(plan.steps.size());
     std::vector<size_t> degree(plan.steps.size());
     std::vector<std::vector<size_t>> users(plan.steps.size());
@@ -100,11 +116,7 @@ DevicePlanStats execute_device_plan(PlanRequest r,uint64_t control,DevicePlanBac
         need(s.charge.valid()&&s.charge[Resource::task_slots]&&s.charge[Resource::event_slots],"step credits");
         for(size_t k=0;k<caps.v.size();k++)need(s.charge.v[k]<=caps.v[k],"step capacity");
         auto w=backend.describe(s);
-        need(w.work.valid()&&w.kept.valid()&&w.release.valid()&&w.work[Resource::task_slots]&&w.work[Resource::event_slots],"route credits");
-        for(size_t k=0;k<caps.v.size();++k){
-            need(w.kept.v[k]<=w.work.v[k]&&w.release.v[k]<=UINT64_MAX-w.kept.v[k]&&
-                std::max(w.work.v[k],w.kept.v[k]+w.release.v[k])==s.charge.v[k],"route charge mismatch");
-        }
+        validate_work(s,w);
         nodes.push_back({ledger.operation(2*i+1),ledger.operation(2*i+2),w,{},false,{},{},{},{},false});auto& n=nodes.back();
         if(trace){auto& t=stats.trace[i];t.task=s.task;t.device=s.device;t.implementation=s.implementation;}
         if(s.kind==StepKind::transfer){
@@ -117,17 +129,39 @@ DevicePlanStats execute_device_plan(PlanRequest r,uint64_t control,DevicePlanBac
                 (a.write&&s.kind==StepKind::compute?n.writes:n.reads).push_back({a.data,d.storage});
         }
         if(w.retained){
-            need(s.kind==StepKind::compute&&n.writes.empty()&&w.retained->session&&w.retained->object&&w.retained->version&&
-                 held_ids.insert(*w.retained).second&&w.release[Resource::task_slots]&&w.release[Resource::event_slots],"internal retained route");
-            for(auto& d:r.data)need(d.version!=*w.retained,"retained version aliases graph");
+            need(n.writes.empty(),"internal retained route");
             n.held=std::make_unique<VersionLifetime>(*w.retained,n.op);
-        }else need(w.kept==Credits{}&&w.release==Credits{},"ordinary route retention");
+        }
         auto dedup=[](auto& a){std::sort(a.begin(),a.end());a.erase(std::unique(a.begin(),a.end()),a.end());};
         dedup(n.reads);dedup(n.writes);
         for(auto k:n.reads)need(replicas.contains(k),"read has no producer");
         for(auto k:n.writes){
             auto [it,ok]=replicas.try_emplace(k);need(ok,"duplicate replica producer");
             it->second.life=std::make_unique<VersionLifetime>(k.first,n.op);it->second.birth=i;
+        }
+        if(pre_resident&&s.kind==StepKind::compute){
+            auto& task=*tasks.at(s.task);
+            for(const auto& v:task.variants){
+                auto& c=v.capability;auto& target=*devices.at(c.device);
+                if(c.device==s.device&&c.implementation==s.implementation)continue;
+                if(c.equivalence!=task.equivalence||!eligible(task.semantic,c,caps)||
+                   !c.resources[Resource::task_slots]||!c.resources[Resource::event_slots]||
+                   (target.kind!=DeviceKind::cpu&&target.kind!=DeviceKind::cuda)||
+                   (target.kind==DeviceKind::cuda&&!r.profile.gpu_admitted)||
+                   (target.kind==DeviceKind::cpu&&(!c.resources[Resource::cpu_lanes]||c.resources[Resource::cpu_lanes]>target.lanes)))continue;
+                Alternative alt{s,{},{}};
+                alt.step.device=c.device;alt.step.implementation=c.implementation;alt.step.charge=c.resources;
+                bool resident=true;
+                for(auto a:task.semantic.accesses){
+                    ReplicaKey k{a.data,target.storage};
+                    if(!replicas.contains(k)||!replicas.at(k).initial){resident=false;break;}
+                    alt.reads.push_back(k);
+                }
+                if(!resident)continue;
+                auto binding=backend.describe_alternative(s,alt.step);if(!binding)continue;
+                validate_work(alt.step,*binding);alt.work=*binding;dedup(alt.reads);
+                n.alternatives.push_back(std::move(alt));++stats.prepared_alternatives;
+            }
         }
         if(s.kind==StepKind::compute)need(computes.emplace(s.task,i).second,"compute identity");
         if(s.kind==StepKind::commit){
@@ -157,6 +191,16 @@ DevicePlanStats execute_device_plan(PlanRequest r,uint64_t control,DevicePlanBac
         for(auto& [domain,seq]:domains){
             (void)domain;std::optional<size_t> previous;
             for(auto [sequence,i]:seq){(void)sequence;if(previous)dependencies[i].insert(*previous);previous=i;}
+        }
+    }
+    if(pre_resident){
+        std::map<ReplicaKey,std::set<size_t>> extra;
+        for(size_t i=0;i<nodes.size();++i)for(auto& alt:nodes[i].alternatives)
+            for(auto k:alt.reads)extra[k].insert(i);
+        for(auto& x:plan.retirements){
+            auto it=extra.find({x.version,x.storage});if(it==extra.end())continue;
+            x.after.insert(x.after.end(),it->second.begin(),it->second.end());
+            std::sort(x.after.begin(),x.after.end());x.after.erase(std::unique(x.after.begin(),x.after.end()),x.after.end());
         }
     }
     std::set<ReplicaKey> obligated;
@@ -301,27 +345,34 @@ DevicePlanStats execute_device_plan(PlanRequest r,uint64_t control,DevicePlanBac
                     ++stats.ready_probes;
                     // Candidate route is local until actual ticket admission.
                     // No queue or replica ownership changes, no new transfers.
-                    PlanStep chosen=s;Id chosen_version=0;
-                    if(select&&s.kind==StepKind::compute&&!n.held){
+                    PlanStep chosen=s;Id chosen_version=0;const Alternative* alternative=nullptr;
+                    if(select&&s.kind==StepKind::compute&&(!n.held||!n.alternatives.empty())){
                         auto policy_start=Clock::now();
                         auto& task=*tasks.at(s.task);auto proposal=select(s,task.variants);
                         if(proposal){
                             auto v=std::find_if(task.variants.begin(),task.variants.end(),[&](const Variant& x){
                                 return x.capability.device==proposal->device&&x.capability.implementation==proposal->implementation;
                             });
-                            bool valid=v!=task.variants.end()&&proposal->cost_version&&
-                                v->capability.equivalence==task.equivalence&&v->capability.resources==s.charge&&
-                                eligible(task.semantic,v->capability,caps)&&devices.contains(proposal->device)&&
-                                devices.at(proposal->device)->storage==devices.at(s.device)->storage&&
-                                devices.at(proposal->device)->kind==devices.at(s.device)->kind;
-                            if(valid){
-                                chosen.device=proposal->device;chosen.implementation=proposal->implementation;
-                                if((chosen.device!=s.device||chosen.implementation!=s.implementation)&&!backend.can_rebind(s,chosen))valid=false;
-                            }
+                            for(auto& alt:n.alternatives)if(alt.step.device==proposal->device&&alt.step.implementation==proposal->implementation)alternative=&alt;
+                            bool valid=proposal->cost_version&&v!=task.variants.end();
+                            if(valid&&alternative){chosen=alternative->step;valid=backend.can_rebind(s,chosen);}
+                            else if(valid&&!n.held){
+                                valid=v->capability.equivalence==task.equivalence&&v->capability.resources==s.charge&&
+                                    eligible(task.semantic,v->capability,caps)&&devices.contains(proposal->device)&&
+                                    devices.at(proposal->device)->storage==devices.at(s.device)->storage&&
+                                    devices.at(proposal->device)->kind==devices.at(s.device)->kind;
+                                if(valid){
+                                    chosen.device=proposal->device;chosen.implementation=proposal->implementation;
+                                    if((chosen.device!=s.device||chosen.implementation!=s.implementation)&&!backend.can_rebind(s,chosen))valid=false;
+                                }
+                            }else valid=false;
                             if(valid)chosen_version=proposal->cost_version;
-                            else{chosen=s;++stats.route_rejections;}
+                            else{chosen=s;alternative=nullptr;++stats.route_rejections;}
                         }
-                        stats.route_policy_ns+=ns(policy_start);
+                                            stats.route_policy_ns+=ns(policy_start);
+                    }
+                    if(alternative&&(lane_charge(chosen)>devices.at(chosen.device)->lanes-lanes[chosen.device]||!backend.available(chosen))){
+                        alternative=nullptr;chosen=s;chosen_version=0;
                     }
                     auto charge=lane_charge(chosen);
                     auto remaining=devices.at(chosen.device)->lanes-lanes[chosen.device];
@@ -333,11 +384,19 @@ DevicePlanStats execute_device_plan(PlanRequest r,uint64_t control,DevicePlanBac
                         ++it;continue;
                     }
                     for(auto k:prior_slots[i])need(replicas.at(k).retired,"physical predecessor not retired");
-                    auto ticket=n.held?ledger.admit_retained(n.work.work,n.work.kept,n.work.release,*n.held):ledger.admit(n.work.work,n.op);
+                    // Alternative lifetime is constructed before admission;
+                    // a denied ticket never mutates the chosen physical route.
+                    std::unique_ptr<VersionLifetime> candidate_held;
+                    if(alternative&&alternative->work.retained)candidate_held=std::make_unique<VersionLifetime>(*alternative->work.retained,n.op);
+                    auto& work=alternative?alternative->work:n.work;
+                    auto* held=alternative?candidate_held.get():n.held.get();
+                    auto ticket=held?ledger.admit_retained(work.work,work.kept,work.release,*held):ledger.admit(work.work,n.op);
                     if(!ticket){++stats.denials;++it;continue;}
                     n.ticket=*ticket;
+                    if(alternative){n.work=work;n.held=std::move(candidate_held);n.reads=alternative->reads;}
                     if(chosen.device!=s.device||chosen.implementation!=s.implementation){
                         ++stats.route_changes;stats.live_at_route_change+=active.size();
+                        if(devices.at(chosen.device)->storage!=devices.at(s.device)->storage)++stats.cross_storage_changes;
                         s=std::move(chosen);
                         if(trace){stats.trace[i].device=s.device;stats.trace[i].implementation=s.implementation;}
                     }

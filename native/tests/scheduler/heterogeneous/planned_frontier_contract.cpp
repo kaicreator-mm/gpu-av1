@@ -87,6 +87,32 @@ int main(){try{
         }
         need(failed&&aborts==1&&launches==(release_fault?2:1)&&!finalizes&&!results[1],"fault must deny downstream publication");
     }
-    std::cout<<"planned composite actual CPU dependency, retained chain, four abort cases and seven prelaunch rejects PASS\n";
+    // The composite adapter must bind both alternatives without
+    // counting them as actual operations, then route the actual consume
+    // and finalize to the selected capability.
+    std::array<PlanDevice,2> devices{{device,{2,DeviceKind::cpu,2,1}}};
+    std::array<PlanStorage,2> stores{{storage,{2,Location::host,1024}}};
+    std::array<Variant,2> variants{{v,{{1,2,1,2,DeviceKind::cpu,1,1,false,false,false,c},{30000,CostKind::conservative}}}};
+    for(auto& t:tasks)t.variants=variants;
+    req.devices=devices;req.storage=stores;
+    launches=finalizes=0;results={};unsigned bindings=0;
+    auto adaptive=options;adaptive.prepared_alternatives=true;
+    adaptive.select=[&](const PlanStep& s,std::span<const Variant>)->std::optional<DeviceRouteChoice>{
+        if(s.task==2){need(finalizes==1,"actual predecessor");return DeviceRouteChoice{2,2,2};}
+        return {};
+    };
+    auto routed=execute_planned_frontier(req,[&](const PlanStep& s){
+        ++bindings;auto normalized=s;normalized.device=normalized.implementation=1;
+        auto w=resolver(normalized);
+        if(s.device==2){
+            w.retained=DataVersion{3,s.task,1};w.release=c;
+            w.consume=[&,id=s.task](const Operation& op){++launches;return cpu.submit({1,op,{},std::as_bytes(std::span(&id,1))});};
+        }
+        return w;
+    },false,adaptive);
+    need(bindings==4&&routed.prepared_alternatives==2&&routed.route_changes==1&&routed.cross_storage_changes==1&&
+        routed.cpu_tasks==2&&!routed.cuda_tasks&&routed.route==std::vector<Id>{1,2}&&routed.trace[1].device==2&&
+        launches==3&&finalizes==2&&routed.execution.proofs==3&&routed.execution.retired==1&&routed.execution.terminal==Credits{},"actual alternative adapter accounting");
+    std::cout<<"planned composite actual CPU dependency, retained chain, four abort cases, seven prelaunch rejects and prepared alternate adapter PASS\n";
     return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}}

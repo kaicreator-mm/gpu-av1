@@ -79,6 +79,10 @@ DeviceFeedbackResult DeviceFeedbackSession::execute(Id scope,Id window,PlanReque
         need(sigs.contains(key),"unknown actual route");
         if(next.observe(key,o.elapsed_ns))++result.updates;
     };
+    const bool pre_resident=!r.limits.epoch_tasks&&r.links.empty()&&
+        std::all_of(r.tasks.begin(),r.tasks.end(),[](const PlanTask& t){
+            return !t.semantic.commit_domain&&std::none_of(t.semantic.accesses.begin(),t.semantic.accesses.end(),[](auto a){return a.write;});
+        })&&std::all_of(r.data.begin(),r.data.end(),[](const PlanData& d){return !d.initial_locations.empty();});
     DeviceRouteSelector select;
     if(live_replan_)select=[&](const PlanStep& step,std::span<const Variant> vs)->std::optional<DeviceRouteChoice>{
         auto task=std::find_if(tasks.begin(),tasks.end(),[&](const PlanTask& t){return t.semantic.task==step.task;});
@@ -87,7 +91,7 @@ DeviceFeedbackResult DeviceFeedbackSession::execute(Id scope,Id window,PlanReque
         const Variant* current=nullptr;const Variant* best=nullptr;uint64_t best_ns=UINT64_MAX,current_ns=0;
         for(const auto& v:vs){
             const auto& c=v.capability;const auto& target=devices.at(c.device);
-            if(target.storage!=d.storage||target.kind!=d.kind||c.resources!=step.charge||c.equivalence!=task->equivalence)continue;
+            if(c.equivalence!=task->equivalence||(!pre_resident&&(target.storage!=d.storage||target.kind!=d.kind||c.resources!=step.charge)))continue;
             auto cost=next.estimate({c.operation,c.implementation,c.device,task->semantic.work_items,target.lanes},v.cost);
             if(c.device==step.device&&c.implementation==step.implementation){current=&v;current_ns=cost.ns;}
             if(cost.ns<best_ns){best=&v;best_ns=cost.ns;}
