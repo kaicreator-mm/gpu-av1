@@ -31,7 +31,7 @@
     "S05"
   ],
   "deliverable": "Recover the exact cumulative M69a bundle on V100; import only reconciled, authorized and verified objects; compare against current version and open task branches, inventory changed paths, actual claims and evidence; isolate AV1-specific witness/provider from neutral runtime; pin integration baseline and module ownership map.",
-  "acceptance": "Exact source/tree, bundle and SHA verified; clean build, CTest and affected oracle smoke on admitted host; independently dispose any out-of-scope source or stale evidence, never silently merge all research; unresolved sync or ownership blocks only consumers of those artifacts. No new algorithm.",
+  "acceptance": "Exact source/tree, bundle and SHA verified; clean build, CTest and affected oracle smoke on admitted host; independently dispose any out-of-scope source or stale evidence, never silently merge all research; unresolved sync or ownership blocks only consumers of those artifacts. No new algorithm. Recover/inventory exact hardware-analysis receipt/raw evidence/source hashes and negative results for O03; missing raw/current evidence explicitly unavailable, not inherited measurement PASS.",
   "allowed_write_set": [
     "research/hw_r5/r4/F01/",
     ".agent/execution/R4-F01/"

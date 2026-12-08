@@ -32,8 +32,8 @@
     "R01",
     "R02"
   ],
-  "deliverable": "Extend existing neutral contract, typed graph IR, accesses/alias/versions, completion phases, semantic vs physical lifetime, capability/equivalence registry, cost provenance, explicit unsupported/fallback states. Freeze versioned graph/provider seam with small executable consumer.",
-  "acceptance": "Positive/negative contract fixtures, cycles, invalid access, unavailable capability, observable intermediate, order/commit and atomic credits; existing ABI compatibility; no AV1 type/dependency. Material seam contradiction routes L2.",
+  "deliverable": "Extend existing neutral contract, typed graph IR, accesses/alias/versions, completion phases, semantic vs physical lifetime, capability/equivalence registry, cost provenance, explicit unsupported/fallback states. Freeze versioned graph/provider seam with small executable consumer. First-class typed hardware profile: ISA/topology, SM/warp/stream/event, memory/cache/storage/link/transfer, layout/granularity/residency, admitted headroom and evidence-keyed costs. Required CPU/CUDA/DMA; generic I/O reserved extension, unsupported for generated placement in R4.",
+  "acceptance": "Positive/negative contract fixtures, cycles, invalid access, unavailable capability, observable intermediate, order/commit and atomic credits; existing ABI compatibility; no AV1 type/dependency. Material seam contradiction routes L2. Distinguish discovered capability, hard admitted limits and measured estimates; reject unsupported I/O placement and account actual I/O/control resources.",
   "allowed_write_set": [
     "native/modules/contracts/",
     "native/tests/scheduler/contracts/",

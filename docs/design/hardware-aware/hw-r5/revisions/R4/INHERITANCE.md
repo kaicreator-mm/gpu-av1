@@ -31,4 +31,4 @@ R3 seven closed foundations are not re-opened solely due to revision; F01 establ
 | M68a | dependency removal, batching, bounded wake | certified independent witness only; control gain, mixed throughput |
 | M69a | terminal chain capability | 1.068451x matched net, fixed primary, conservative reader lifetime; no general pass or fault qualification |
 
-No new actual performance or qualification claimed by this design. Local V100 evidence is not GitHub-synced source; F01 must verify and reconcile before consumption. Preserve all negative outcomes and exact artifacts. No repeating historical experiments without affected currentness or measured reason.
+HARDWARE_EVIDENCE.md binds historical hardware architecture analyses, measured envelopes and control/competition observations to required scheduling consumers, after F01 exact recovery/currentness. No new actual performance or qualification claimed by this design. Local V100 evidence is not GitHub-synced source; F01 must verify and reconcile before consumption. Preserve all negative outcomes and exact artifacts. No repeating historical experiments without affected currentness or measured reason.

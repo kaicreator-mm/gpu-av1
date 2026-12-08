@@ -35,7 +35,7 @@
     "S05"
   ],
   "deliverable": "Bind generated plans directly to real CPU/CUDA/DMA providers; reuse streaming frontier, ledger, rolling lifetime, prepared binding, terminal chain; add genuine reader proof separate from final publication only with actual capability. Central CMake wiring owner; keep AV1 adapters outside neutral runtime.",
-  "acceptance": "Actual CPU-only/serialized/mixed generated plans, bounded rolling data/reserved release, two pressure layouts, fault/quiescence/teardown, actual oracle and event coverage; no handwritten physical graph as qualifying route. Test neutral compute/reduction and producer-chain; optional terminal chain remains opt-in unless qualified.",
+  "acceptance": "Actual CPU-only/serialized/mixed generated plans, bounded rolling data/reserved release, two pressure layouts, fault/quiescence/teardown, actual oracle and event coverage; no handwritten physical graph as qualifying route. Test neutral compute/reduction and producer-chain; optional terminal chain remains opt-in unless qualified. CPU/CUDA/DMA required; no generated generic I/O qualification. Account actual I/O/control resources and application boundary behavior; admission independent of estimates.",
   "allowed_write_set": [
     "native/modules/runtime/",
     "native/modules/backends/",

@@ -32,8 +32,8 @@
     "S03",
     "S05"
   ],
-  "deliverable": "Consume real telemetry and cost updates for future-only graph fragments and safely sealed boundaries, bounded hysteresis and replan budget, no live route migration/ownership mutation. Reuse existing S03 work and preserve default qualified route.",
-  "acceptance": "Actual pressure variation and future-only mixed replan, same oracle, bounded retries/control costs, no live mutation or hidden fallback, fault/lease invariants; measured improvement or no-change, negative evidence kept.",
+  "deliverable": "Consume real telemetry and cost updates for future-only graph fragments and safely sealed boundaries, bounded hysteresis and replan budget, no live route migration/ownership mutation. Reuse existing S03 work and preserve default qualified route. Refresh scoped hardware cost/pressure/currentness records using matching actual telemetry, never in-flight mutation or general extrapolation.",
+  "acceptance": "Actual pressure variation and future-only mixed replan, same oracle, bounded retries/control costs, no live mutation or hidden fallback, fault/lease invariants; measured improvement or no-change, negative evidence kept. Actual future-only replan consumes measured/conservative evidence; trace cost/version change and no-change or legal route; missing/stale estimates cannot bypass eligibility or credits.",
   "allowed_write_set": [
     "native/modules/scheduler/feedback/",
     "native/tests/scheduler/feedback/",

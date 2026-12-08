@@ -32,7 +32,7 @@
     "S06"
   ],
   "deliverable": "Independent cumulative exact integrated qualification of generated/optimized neutral runtime. Preserve R3 S06 gate; no codec production work admitted before pass. Two small non-AV1 graph families plus existing AV1 numeric read-only witness, no new large application.",
-  "acceptance": "Prospectively frozen finite paired protocol; real CPU/serial/mixed exact, sustained useful overlap, positive useful-throughput beyond uncertainty on at least one prospectively chosen eligible workload; actual fault, resource pressure, future-only replanning, teardown and no active swap. Independently verify no AV1 dependency/manual physical DAG. HOLD successors if unmet.",
+  "acceptance": "Prospectively frozen finite paired protocol; real CPU/serial/mixed exact, sustained useful overlap, positive useful-throughput beyond uncertainty on at least one prospectively chosen eligible workload; actual fault, resource pressure, future-only replanning, teardown and no active swap. Independently verify no AV1 dependency/manual physical DAG. HOLD successors if unmet. Useful throughput benefit specifically over same-route serialized baseline on prospectively selected overlap-eligible workload; freeze repeats, uncertainty/meaningful improvement and plateau before evaluation. Independently verify hardware evidence-to-generated/optimized/executed decision traces, explicit unknown/negative/no-change dispositions. CPU/CUDA/DMA qualification only, not generic I/O; external I/O/accounting required.",
   "allowed_write_set": [
     "native/tests/scheduler/qualification/",
     "research/hw_r5/scheduler-qualification/",

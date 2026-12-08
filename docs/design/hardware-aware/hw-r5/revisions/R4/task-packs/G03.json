@@ -33,8 +33,8 @@
     "S04",
     "S05"
   ],
-  "deliverable": "Lower logical candidates into device/stream placements, explicit transfers, residency, atomic resources and release path, memory lifetime and ordered commit; use existing planner rather than second engine. Emit executable typed plan, stable IDs and traceable costs.",
-  "acceptance": "CPU-only and mixed candidate plans generated from same declaration; actual provider capability and resource admission checked, no manually authored MixedWork in consumer; reject unavailable/unknown unsafe combinations, bounded construction and lifetime.",
+  "deliverable": "Lower logical candidates into device/stream placements, explicit transfers, residency, atomic resources and release path, memory lifetime and ordered commit; use existing planner rather than second engine. Emit executable typed plan, stable IDs and traceable costs. Mandatory O03/F02 hardware-profile/cost input drives candidate mapping, batch/parallelism, storage/transfer and resource estimates; record used evidence IDs and conservative/unknown/rejection reasons. Generic I/O unsupported as generated placement; actual I/O accounted.",
+  "acceptance": "CPU-only and mixed candidate plans generated from same declaration; actual provider capability and resource admission checked, no manually authored MixedWork in consumer; reject unavailable/unknown unsafe combinations, bounded construction and lifetime. Generated plans consume measured or explicit conservative hardware data; changed eligible hardware/cost inputs affect candidate ranking/placement or justified no-change. No hardcoded witness route or false cost defaults.",
   "allowed_write_set": [
     "native/modules/scheduler/physical/",
     "native/modules/scheduler/include/hetero/planner.hpp",

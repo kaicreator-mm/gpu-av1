@@ -30,7 +30,8 @@
   "reuse": [
     "I01",
     "Q01",
-    "A01"
+    "A01",
+    "B01"
   ],
   "deliverable": "Integrate native FFmpeg and full real-video multi-GOP workload; pin same-strategy CPU/serial/mixed comparators, prospectively evaluate finite generated schedule candidates on calibration/holdout. Only measured hotspot fixes after path-specific approved amendment; no general AV1 kernel development before measured bottleneck.",
   "acceptance": "Actual 640x384 and1080p 8-bit YUV420 Q208, multiple real intervals and independent content if available; full native and FFmpeg, decoder/quality gates, single-session and separate aggregate throughput/latency, resource envelope. Preserve >=1 FPS engineering milestone, not new release SLA. No promotion on unmet objective; missing independent content blocks corresponding final qualification.",

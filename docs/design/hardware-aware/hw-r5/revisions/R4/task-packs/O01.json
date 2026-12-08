@@ -32,8 +32,8 @@
     "S02",
     "S05"
   ],
-  "deliverable": "Generic pass registry and candidate rules: remove only certified redundant edges; same-version/shape compatible batching; device-local chain via capability; independent last-reader phase, reuse/prefetch, critical-path priorities, bounded admission/wake. No AV1 operation names or hardcoded witness routes. Reuse M59–M69a as candidates, not defaults.",
-  "acceptance": "For each admitted rule positive/negative fixtures, pre/post graph certificates, reference output; show same rule consumed in two neutral graph families, cost/benefit and unsupported boundary; preserve no-change candidate. No fake fusion or intermediate proof.",
+  "deliverable": "Generic pass registry and candidate rules: remove only certified redundant edges; same-version/shape compatible batching; device-local chain via capability; independent last-reader phase, reuse/prefetch, critical-path priorities, bounded admission/wake. No AV1 operation names or hardcoded witness routes. Reuse M59–M69a as candidates, not defaults. Consume O03 evidence to propose/rank legal rules and control/transfer/competition/lifetime tradeoffs; preserve no-change and negative scope.",
+  "acceptance": "For each admitted rule positive/negative fixtures, pre/post graph certificates, reference output; show same rule consumed in two neutral graph families, cost/benefit and unsupported boundary; preserve no-change candidate. No fake fusion or intermediate proof. Each rule records evidence or explicit conservative/unknown status; cannot override O02, capacity or actual proof. No promotion from isolated rate alone.",
   "allowed_write_set": [
     "native/modules/scheduler/optimization/",
     "native/tests/scheduler/optimization/",

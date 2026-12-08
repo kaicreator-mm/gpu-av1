@@ -32,8 +32,8 @@
     "S03",
     "S05"
   ],
-  "deliverable": "Reuse HPM and M66–M68 measurements with precise provenance and uncertainty; measure only missing representative calibration: shape, placement, batch, residency, queue, CPU/GPU/DMA interference. Typed conservative/unknown costs, avoid per-task profiling in production.",
-  "acceptance": "Independent calibration/holdout provenance; measured CPU/GPU/DMA, control and transfer costs, no in-flight as engine busy; reproduce selected baseline, missing counters explicit; bounded sampling overhead. Costs never authorize resource caps.",
+  "deliverable": "Reuse HPM and M66–M68 measurements with precise provenance and uncertainty; measure only missing representative calibration: shape, placement, batch, residency, queue, CPU/GPU/DMA interference. Typed conservative/unknown costs, avoid per-task profiling in production. Consume HARDWARE_EVIDENCE.md and recovered exact raw receipts including earlier hardware architecture analysis. Versioned profile/cost interface keyed by hardware/toolchain/provider/implementation/workload, shape, batch, workers/slots, layout, residency, transfer size/direction, concurrent activity/pressure and measurement window, uncertainty/currentness and explicit unknown. Preserve negative and observer-effect evidence; calibrate only material gaps.",
+  "acceptance": "Independent calibration/holdout provenance; measured CPU/GPU/DMA, control and transfer costs, no in-flight as engine busy; reproduce selected baseline, missing counters explicit; bounded sampling overhead. Costs never authorize resource caps. G03/O01/O04/E02 resolve evidence IDs and applicability; revalidate/reconcile selected reference receipts, not global constants. Distinguish effective measured rates, static capability, derived hypothesis and unknown. No unmeasured peak/SM activity or generic I/O throughput claim.",
   "allowed_write_set": [
     "native/modules/scheduler/cost/",
     "research/hw_r5/measurement/",

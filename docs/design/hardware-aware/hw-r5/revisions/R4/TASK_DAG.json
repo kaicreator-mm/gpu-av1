@@ -57,7 +57,7 @@
         "S05"
       ],
       "deliverable": "Recover the exact cumulative M69a bundle on V100; import only reconciled, authorized and verified objects; compare against current version and open task branches, inventory changed paths, actual claims and evidence; isolate AV1-specific witness/provider from neutral runtime; pin integration baseline and module ownership map.",
-      "acceptance": "Exact source/tree, bundle and SHA verified; clean build, CTest and affected oracle smoke on admitted host; independently dispose any out-of-scope source or stale evidence, never silently merge all research; unresolved sync or ownership blocks only consumers of those artifacts. No new algorithm.",
+      "acceptance": "Exact source/tree, bundle and SHA verified; clean build, CTest and affected oracle smoke on admitted host; independently dispose any out-of-scope source or stale evidence, never silently merge all research; unresolved sync or ownership blocks only consumers of those artifacts. No new algorithm. Recover/inventory exact hardware-analysis receipt/raw evidence/source hashes and negative results for O03; missing raw/current evidence explicitly unavailable, not inherited measurement PASS.",
       "allowed_write_set": [
         "research/hw_r5/r4/F01/",
         ".agent/execution/R4-F01/"
@@ -104,8 +104,8 @@
         "R01",
         "R02"
       ],
-      "deliverable": "Extend existing neutral contract, typed graph IR, accesses/alias/versions, completion phases, semantic vs physical lifetime, capability/equivalence registry, cost provenance, explicit unsupported/fallback states. Freeze versioned graph/provider seam with small executable consumer.",
-      "acceptance": "Positive/negative contract fixtures, cycles, invalid access, unavailable capability, observable intermediate, order/commit and atomic credits; existing ABI compatibility; no AV1 type/dependency. Material seam contradiction routes L2.",
+      "deliverable": "Extend existing neutral contract, typed graph IR, accesses/alias/versions, completion phases, semantic vs physical lifetime, capability/equivalence registry, cost provenance, explicit unsupported/fallback states. Freeze versioned graph/provider seam with small executable consumer. First-class typed hardware profile: ISA/topology, SM/warp/stream/event, memory/cache/storage/link/transfer, layout/granularity/residency, admitted headroom and evidence-keyed costs. Required CPU/CUDA/DMA; generic I/O reserved extension, unsupported for generated placement in R4.",
+      "acceptance": "Positive/negative contract fixtures, cycles, invalid access, unavailable capability, observable intermediate, order/commit and atomic credits; existing ABI compatibility; no AV1 type/dependency. Material seam contradiction routes L2. Distinguish discovered capability, hard admitted limits and measured estimates; reject unsupported I/O placement and account actual I/O/control resources.",
       "allowed_write_set": [
         "native/modules/contracts/",
         "native/tests/scheduler/contracts/",
@@ -250,8 +250,8 @@
         "S03",
         "S05"
       ],
-      "deliverable": "Reuse HPM and M66–M68 measurements with precise provenance and uncertainty; measure only missing representative calibration: shape, placement, batch, residency, queue, CPU/GPU/DMA interference. Typed conservative/unknown costs, avoid per-task profiling in production.",
-      "acceptance": "Independent calibration/holdout provenance; measured CPU/GPU/DMA, control and transfer costs, no in-flight as engine busy; reproduce selected baseline, missing counters explicit; bounded sampling overhead. Costs never authorize resource caps.",
+      "deliverable": "Reuse HPM and M66–M68 measurements with precise provenance and uncertainty; measure only missing representative calibration: shape, placement, batch, residency, queue, CPU/GPU/DMA interference. Typed conservative/unknown costs, avoid per-task profiling in production. Consume HARDWARE_EVIDENCE.md and recovered exact raw receipts including earlier hardware architecture analysis. Versioned profile/cost interface keyed by hardware/toolchain/provider/implementation/workload, shape, batch, workers/slots, layout, residency, transfer size/direction, concurrent activity/pressure and measurement window, uncertainty/currentness and explicit unknown. Preserve negative and observer-effect evidence; calibrate only material gaps.",
+      "acceptance": "Independent calibration/holdout provenance; measured CPU/GPU/DMA, control and transfer costs, no in-flight as engine busy; reproduce selected baseline, missing counters explicit; bounded sampling overhead. Costs never authorize resource caps. G03/O01/O04/E02 resolve evidence IDs and applicability; revalidate/reconcile selected reference receipts, not global constants. Distinguish effective measured rates, static capability, derived hypothesis and unknown. No unmeasured peak/SM activity or generic I/O throughput claim.",
       "allowed_write_set": [
         "native/modules/scheduler/cost/",
         "research/hw_r5/measurement/",
@@ -349,8 +349,8 @@
         "S04",
         "S05"
       ],
-      "deliverable": "Lower logical candidates into device/stream placements, explicit transfers, residency, atomic resources and release path, memory lifetime and ordered commit; use existing planner rather than second engine. Emit executable typed plan, stable IDs and traceable costs.",
-      "acceptance": "CPU-only and mixed candidate plans generated from same declaration; actual provider capability and resource admission checked, no manually authored MixedWork in consumer; reject unavailable/unknown unsafe combinations, bounded construction and lifetime.",
+      "deliverable": "Lower logical candidates into device/stream placements, explicit transfers, residency, atomic resources and release path, memory lifetime and ordered commit; use existing planner rather than second engine. Emit executable typed plan, stable IDs and traceable costs. Mandatory O03/F02 hardware-profile/cost input drives candidate mapping, batch/parallelism, storage/transfer and resource estimates; record used evidence IDs and conservative/unknown/rejection reasons. Generic I/O unsupported as generated placement; actual I/O accounted.",
+      "acceptance": "CPU-only and mixed candidate plans generated from same declaration; actual provider capability and resource admission checked, no manually authored MixedWork in consumer; reject unavailable/unknown unsafe combinations, bounded construction and lifetime. Generated plans consume measured or explicit conservative hardware data; changed eligible hardware/cost inputs affect candidate ranking/placement or justified no-change. No hardcoded witness route or false cost defaults.",
       "allowed_write_set": [
         "native/modules/scheduler/physical/",
         "native/modules/scheduler/include/hetero/planner.hpp",
@@ -400,8 +400,8 @@
         "S02",
         "S05"
       ],
-      "deliverable": "Generic pass registry and candidate rules: remove only certified redundant edges; same-version/shape compatible batching; device-local chain via capability; independent last-reader phase, reuse/prefetch, critical-path priorities, bounded admission/wake. No AV1 operation names or hardcoded witness routes. Reuse M59–M69a as candidates, not defaults.",
-      "acceptance": "For each admitted rule positive/negative fixtures, pre/post graph certificates, reference output; show same rule consumed in two neutral graph families, cost/benefit and unsupported boundary; preserve no-change candidate. No fake fusion or intermediate proof.",
+      "deliverable": "Generic pass registry and candidate rules: remove only certified redundant edges; same-version/shape compatible batching; device-local chain via capability; independent last-reader phase, reuse/prefetch, critical-path priorities, bounded admission/wake. No AV1 operation names or hardcoded witness routes. Reuse M59–M69a as candidates, not defaults. Consume O03 evidence to propose/rank legal rules and control/transfer/competition/lifetime tradeoffs; preserve no-change and negative scope.",
+      "acceptance": "For each admitted rule positive/negative fixtures, pre/post graph certificates, reference output; show same rule consumed in two neutral graph families, cost/benefit and unsupported boundary; preserve no-change candidate. No fake fusion or intermediate proof. Each rule records evidence or explicit conservative/unknown status; cannot override O02, capacity or actual proof. No promotion from isolated rate alone.",
       "allowed_write_set": [
         "native/modules/scheduler/optimization/",
         "native/tests/scheduler/optimization/",
@@ -452,7 +452,7 @@
         "S05"
       ],
       "deliverable": "Bind generated plans directly to real CPU/CUDA/DMA providers; reuse streaming frontier, ledger, rolling lifetime, prepared binding, terminal chain; add genuine reader proof separate from final publication only with actual capability. Central CMake wiring owner; keep AV1 adapters outside neutral runtime.",
-      "acceptance": "Actual CPU-only/serialized/mixed generated plans, bounded rolling data/reserved release, two pressure layouts, fault/quiescence/teardown, actual oracle and event coverage; no handwritten physical graph as qualifying route. Test neutral compute/reduction and producer-chain; optional terminal chain remains opt-in unless qualified.",
+      "acceptance": "Actual CPU-only/serialized/mixed generated plans, bounded rolling data/reserved release, two pressure layouts, fault/quiescence/teardown, actual oracle and event coverage; no handwritten physical graph as qualifying route. Test neutral compute/reduction and producer-chain; optional terminal chain remains opt-in unless qualified. CPU/CUDA/DMA required; no generated generic I/O qualification. Account actual I/O/control resources and application boundary behavior; admission independent of estimates.",
       "allowed_write_set": [
         "native/modules/runtime/",
         "native/modules/backends/",
@@ -507,8 +507,8 @@
         "S05",
         "Q01"
       ],
-      "deliverable": "Finite candidate search over legal pass combinations, device mapping, batching, resident capacity and scheduling policies; use whole-graph useful throughput and latency/cost, not utilization alone. Produce candidate ranking, selected plan and negative evidence; separate calibration/evaluation, bounded budget and plateau fixed before evaluation.",
-      "acceptance": "Actual generated baseline/optimized paired runs on neutral families and read-only real-media kernel witness; distinct calibration/holdout, fixed same work/resource/quality, no retrospective threshold, stable useful improvement or HOLD with bounded measured correction; best tested feasible only.",
+      "deliverable": "Finite candidate search over legal pass combinations, device mapping, batching, resident capacity and scheduling policies; use whole-graph useful throughput and latency/cost, not utilization alone. Produce candidate ranking, selected plan and negative evidence; separate calibration/evaluation, bounded budget and plateau fixed before evaluation. Use O03 evidence to seed bounded search over whole-graph cost including control, exchange, competition, critical path and actual application I/O; retain predicted-vs-observed discrepancies.",
+      "acceptance": "Actual generated baseline/optimized paired runs on neutral families and read-only real-media kernel witness; distinct calibration/holdout, fixed same work/resource/quality, no retrospective threshold, stable useful improvement or HOLD with bounded measured correction; best tested feasible only. Trace selected/rejected candidates to hardware evidence and actual paired receipts; negative/no-change outcomes and held-out evaluation required.",
       "allowed_write_set": [
         "native/modules/scheduler/search/",
         "native/tests/scheduler/search/",
@@ -556,8 +556,8 @@
         "S03",
         "S05"
       ],
-      "deliverable": "Consume real telemetry and cost updates for future-only graph fragments and safely sealed boundaries, bounded hysteresis and replan budget, no live route migration/ownership mutation. Reuse existing S03 work and preserve default qualified route.",
-      "acceptance": "Actual pressure variation and future-only mixed replan, same oracle, bounded retries/control costs, no live mutation or hidden fallback, fault/lease invariants; measured improvement or no-change, negative evidence kept.",
+      "deliverable": "Consume real telemetry and cost updates for future-only graph fragments and safely sealed boundaries, bounded hysteresis and replan budget, no live route migration/ownership mutation. Reuse existing S03 work and preserve default qualified route. Refresh scoped hardware cost/pressure/currentness records using matching actual telemetry, never in-flight mutation or general extrapolation.",
+      "acceptance": "Actual pressure variation and future-only mixed replan, same oracle, bounded retries/control costs, no live mutation or hidden fallback, fault/lease invariants; measured improvement or no-change, negative evidence kept. Actual future-only replan consumes measured/conservative evidence; trace cost/version change and no-change or legal route; missing/stale estimates cannot bypass eligibility or credits.",
       "allowed_write_set": [
         "native/modules/scheduler/feedback/",
         "native/tests/scheduler/feedback/",
@@ -605,7 +605,7 @@
         "S06"
       ],
       "deliverable": "Independent cumulative exact integrated qualification of generated/optimized neutral runtime. Preserve R3 S06 gate; no codec production work admitted before pass. Two small non-AV1 graph families plus existing AV1 numeric read-only witness, no new large application.",
-      "acceptance": "Prospectively frozen finite paired protocol; real CPU/serial/mixed exact, sustained useful overlap, positive useful-throughput beyond uncertainty on at least one prospectively chosen eligible workload; actual fault, resource pressure, future-only replanning, teardown and no active swap. Independently verify no AV1 dependency/manual physical DAG. HOLD successors if unmet.",
+      "acceptance": "Prospectively frozen finite paired protocol; real CPU/serial/mixed exact, sustained useful overlap, positive useful-throughput beyond uncertainty on at least one prospectively chosen eligible workload; actual fault, resource pressure, future-only replanning, teardown and no active swap. Independently verify no AV1 dependency/manual physical DAG. HOLD successors if unmet. Useful throughput benefit specifically over same-route serialized baseline on prospectively selected overlap-eligible workload; freeze repeats, uncertainty/meaningful improvement and plateau before evaluation. Independently verify hardware evidence-to-generated/optimized/executed decision traces, explicit unknown/negative/no-change dispositions. CPU/CUDA/DMA qualification only, not generic I/O; external I/O/accounting required.",
       "allowed_write_set": [
         "native/tests/scheduler/qualification/",
         "research/hw_r5/scheduler-qualification/",
@@ -751,7 +751,8 @@
       "reuse": [
         "I01",
         "Q01",
-        "A01"
+        "A01",
+        "B01"
       ],
       "deliverable": "Integrate native FFmpeg and full real-video multi-GOP workload; pin same-strategy CPU/serial/mixed comparators, prospectively evaluate finite generated schedule candidates on calibration/holdout. Only measured hotspot fixes after path-specific approved amendment; no general AV1 kernel development before measured bottleneck.",
       "acceptance": "Actual 640x384 and1080p 8-bit YUV420 Q208, multiple real intervals and independent content if available; full native and FFmpeg, decoder/quality gates, single-session and separate aggregate throughput/latency, resource envelope. Preserve >=1 FPS engineering milestone, not new release SLA. No promotion on unmet objective; missing independent content blocks corresponding final qualification.",
@@ -897,5 +898,14 @@
     "During transition hold discretionary M69b and further R3 optimization, preserve existing claim/PR and ownership; transfer through explicit controller handoff on activation, do not close old tasks as DONE or remove existing dependencies to fabricate readiness.",
     "F01 is first admitted execution; local M69a bundle recovery and source scope reconciliation before consumers. V01 blocked by E03 cumulative neutral physical qualification.",
     "Disjoint write ownership; shared legacy/root writes serialized. Existing R3 code/quality/resource gates are floor. No further per-milestone review treadmill."
+  ],
+  "hardware_evidence_contract": "HARDWARE_EVIDENCE.md",
+  "required_provider_scope": [
+    "cpu",
+    "cuda",
+    "dma"
+  ],
+  "reserved_provider_extensions": [
+    "io"
   ]
 }

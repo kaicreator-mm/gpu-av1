@@ -34,8 +34,8 @@
     "S05",
     "Q01"
   ],
-  "deliverable": "Finite candidate search over legal pass combinations, device mapping, batching, resident capacity and scheduling policies; use whole-graph useful throughput and latency/cost, not utilization alone. Produce candidate ranking, selected plan and negative evidence; separate calibration/evaluation, bounded budget and plateau fixed before evaluation.",
-  "acceptance": "Actual generated baseline/optimized paired runs on neutral families and read-only real-media kernel witness; distinct calibration/holdout, fixed same work/resource/quality, no retrospective threshold, stable useful improvement or HOLD with bounded measured correction; best tested feasible only.",
+  "deliverable": "Finite candidate search over legal pass combinations, device mapping, batching, resident capacity and scheduling policies; use whole-graph useful throughput and latency/cost, not utilization alone. Produce candidate ranking, selected plan and negative evidence; separate calibration/evaluation, bounded budget and plateau fixed before evaluation. Use O03 evidence to seed bounded search over whole-graph cost including control, exchange, competition, critical path and actual application I/O; retain predicted-vs-observed discrepancies.",
+  "acceptance": "Actual generated baseline/optimized paired runs on neutral families and read-only real-media kernel witness; distinct calibration/holdout, fixed same work/resource/quality, no retrospective threshold, stable useful improvement or HOLD with bounded measured correction; best tested feasible only. Trace selected/rejected candidates to hardware evidence and actual paired receipts; negative/no-change outcomes and held-out evaluation required.",
   "allowed_write_set": [
     "native/modules/scheduler/search/",
     "native/tests/scheduler/search/",
