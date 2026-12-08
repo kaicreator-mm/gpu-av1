@@ -16,9 +16,17 @@ target_compile_options(hetero_graph_declaration_contract PRIVATE -Wall -Wextra -
 add_test(NAME hetero_graph_declaration_contract COMMAND hetero_graph_declaration_contract)
 set_tests_properties(hetero_graph_declaration_contract PROPERTIES TIMEOUT 10)
 
-# Test consumer only; hetero_contracts does not depend on scheduler.
-add_executable(hetero_graph_provider_seam_real ../../tests/scheduler/contracts/graph_provider_seam_real.cpp)
-target_link_libraries(hetero_graph_provider_seam_real PRIVATE hetero_cpu_graph)
-target_compile_options(hetero_graph_provider_seam_real PRIVATE -Wall -Wextra -Wpedantic -Werror)
-add_test(NAME hetero_graph_provider_seam_real COMMAND hetero_graph_provider_seam_real)
-set_tests_properties(hetero_graph_provider_seam_real PROPERTIES TIMEOUT 20)
+# Cross-layer test consumer only. Defer to the end of the top-level
+# composition: native adds contracts before defining hetero_cpu_graph.
+# Standalone contracts consumers must not require scheduler/execution.
+function(hetero_register_graph_provider_seam_test)
+  if(TARGET hetero_cpu_graph)
+    add_executable(hetero_graph_provider_seam_real
+      "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../../tests/scheduler/contracts/graph_provider_seam_real.cpp")
+    target_link_libraries(hetero_graph_provider_seam_real PRIVATE hetero_cpu_graph)
+    target_compile_options(hetero_graph_provider_seam_real PRIVATE -Wall -Wextra -Wpedantic -Werror)
+    add_test(NAME hetero_graph_provider_seam_real COMMAND hetero_graph_provider_seam_real)
+    set_tests_properties(hetero_graph_provider_seam_real PROPERTIES TIMEOUT 20)
+  endif()
+endfunction()
+cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL hetero_register_graph_provider_seam_test)
