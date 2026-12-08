@@ -64,7 +64,7 @@ int main(int argc,char** argv){try{
     std::array<InitialReplica,1> loc{{{input,1}}};
     CostEvidenceKey k{};k.subject=CostSubject::compute;k.hardware=k.toolchain=k.driver=k.provider=1;
     k.operation=10;k.implementation=1;k.equivalence=10;k.device=1;
-    k.shape=k.precision=k.layout=k.residency=k.pressure=k.protocol=1;k.work_units=4;k.batch=k.workers=1;
+    k.shape=k.precision=k.layout=k.residency=k.pressure=k.protocol=1;k.work_units=4;k.batch=k.workers=1;k.slots=k.link=k.bytes=0;
     auto k2=k;k2.pressure=2;
     CostQuery q{k,1,1,1,CostWindowKind::route_service},q2{k2,1,1,1,CostWindowKind::route_service};
     std::array<RouteCostQuery,3> qs{{{1,q},{2,q},{3,q}}},qs2{{{1,q2},{2,q2},{3,q2}}};
