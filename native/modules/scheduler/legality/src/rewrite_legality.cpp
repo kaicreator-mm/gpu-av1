@@ -1,4 +1,5 @@
-#include "hetero/rewrite_legality.hpp"
+#include "hetero/group_legality.hpp"
+#include <limits>
 #include <set>
 #include <tuple>
 
@@ -68,5 +69,129 @@ RewriteResult verify_identity_rewrite(const SemanticGraph& a,const SemanticGraph
         }
     }
     return {R::valid,0};
+}
+std::optional<Credits> group_charge(const GroupEnvelope& e,const Credits& caps) noexcept {
+    if(!e.work.valid()||!e.retained.valid()||!e.release.valid()||!caps.valid()||
+       !e.work[Resource::task_slots]||!e.work[Resource::event_slots])return {};
+    if(e.retained!=Credits{}&&(!e.release[Resource::task_slots]||!e.release[Resource::event_slots]))return {};
+    if(e.retained==Credits{}&&e.release!=Credits{})return {};
+    Credits charged{};
+    for(size_t i=0;i<charged.v.size();++i){
+        if(e.retained.v[i]>e.work.v[i]||e.release.v[i]>UINT64_MAX-e.retained.v[i])return {};
+        charged.v[i]=std::max(e.work.v[i],e.retained.v[i]+e.release.v[i]);
+        if(charged.v[i]>caps.v[i])return {};
+    }
+    return charged;
+}
+GroupResult verify_group(const SemanticGraph& g,const GroupProposal& p,
+        const HardwareProfileView& hw,std::span<const RegisteredVariant> variants,
+        std::span<const RegisteredGroup> registry){
+    using S=GroupStatus;
+    auto reject=[](S s){return GroupResult{s,{},{}};};
+    if(!p.rule||p.members.empty()||p.members.size()>64||p.slices.size()>64||
+       p.hidden.size()>4096||registry.size()>4096)return reject(S::bounds);
+    if(!integrity(g))return reject(S::graph);
+    const RegisteredGroup* cert=nullptr;
+    for(const auto& r:registry)if(r.rule==p.rule){if(cert)return reject(S::registration);cert=&r;}
+    if(!cert||!cert->provider_receipt||cert->exact.rule!=p.rule||cert->exact.kind!=p.kind||
+       !std::equal(p.members.begin(),p.members.end(),cert->exact.members.begin(),cert->exact.members.end(),
+         [](const auto& a,const auto& b){return a.task==b.task&&same_capability(a.route,b.route);})||
+       !std::equal(p.slices.begin(),p.slices.end(),cert->exact.slices.begin(),cert->exact.slices.end())||
+       !std::equal(p.hidden.begin(),p.hidden.end(),cert->exact.hidden.begin(),cert->exact.hidden.end())||
+       p.envelope.work!=cert->exact.envelope.work||p.envelope.retained!=cert->exact.envelope.retained||
+       p.envelope.release!=cert->exact.envelope.release||cert->source_nodes.size()!=p.members.size())
+        return reject(S::registration);
+    if(p.kind!=GroupKind::batch&&p.kind!=GroupKind::chain&&p.kind!=GroupKind::split)return reject(S::registration);
+    if((p.kind==GroupKind::split)!=(p.members.size()==1)||
+       (p.kind!=GroupKind::split&&!p.slices.empty())||
+       (p.kind!=GroupKind::chain&&!p.hidden.empty()))return reject(S::coverage);
+    std::map<Id,const SemanticNode*> nodes;
+    for(const auto& n:g.nodes)nodes.emplace(n.task,&n);
+    std::map<Id,size_t> member;
+    Credits minimum{};
+    auto add=[&](const Credits& c){
+        for(size_t i=0;i<c.v.size();++i){
+            if(c.v[i]>UINT64_MAX-minimum.v[i])return false;
+            minimum.v[i]+=c.v[i];
+        }
+        return true;
+    };
+    const auto& first=p.members.front().route;
+    for(size_t i=0;i<p.members.size();++i){
+        const auto& m=p.members[i];auto it=nodes.find(m.task);
+        if(it==nodes.end()||!member.emplace(m.task,i).second)return reject(S::member);
+        const auto& n=*it->second;
+        if(!node_equal(n,cert->source_nodes[i])||!caps_equal(n,cert->source_nodes[i]))return reject(S::registration);
+        if(n.commit_domain)return reject(S::dependency); // commit mapping not supported in group v1
+        if(m.route.device!=first.device||m.route.kind!=first.kind||
+           admit_variant(hw,n.declaration(),m.route,variants)!=VariantAdmission::eligible)return reject(S::capability);
+        if(p.kind==GroupKind::batch&&(!m.route.batch||m.route.operation!=first.operation||
+           m.route.implementation!=first.implementation||m.route.equivalence!=first.equivalence||
+           n.work_items!=nodes.at(p.members.front().task)->work_items))return reject(S::capability);
+        if(p.kind==GroupKind::chain&&!m.route.fuse)return reject(S::capability);
+        if(p.kind==GroupKind::split&&!m.route.split)return reject(S::capability);
+        if(p.kind!=GroupKind::split&&!add(m.route.resources))return reject(S::envelope);
+    }
+    if(p.kind==GroupKind::split){
+        const auto& n=*nodes.at(p.members.front().task);
+        if(p.slices.size()<2)return reject(S::coverage);
+        uint64_t next=0;
+        for(auto s:p.slices){
+            if(s.begin!=next||!s.count||s.count>n.work_items-next||
+               s.count<first.min_items||s.count>first.max_items)return reject(S::coverage);
+            next+=s.count;
+            if(!add(first.resources))return reject(S::envelope);
+        }
+        if(next!=n.work_items)return reject(S::coverage);
+    }
+    // Boundary obligations are returned exactly, not collapsed into
+    // fake completion identities. Reject contraction cycles (external
+    // paths between any two members) and preserve all phases.
+    std::map<Id,std::vector<Id>> children;
+    std::set<std::pair<size_t,size_t>> chain_links;
+    std::vector<SemanticEdge> boundary;
+    for(const auto& e:g.edges){
+        bool from=member.contains(e.from),to=member.contains(e.to);
+        children[e.from].push_back(e.to);
+        if(from&&to){
+            if(p.kind!=GroupKind::chain||member.at(e.from)>=member.at(e.to)||
+               e.origin!=SemanticEdgeOrigin::data_publication||e.phase!=DependencyKind::published)
+                return reject(S::dependency);
+            chain_links.emplace(member.at(e.from),member.at(e.to));
+        }else if(from||to){
+            if(e.phase==DependencyKind::committed)return reject(S::dependency);
+            boundary.push_back(e);
+        }
+    }
+    std::set<Id> visited;std::vector<Id> todo;
+    for(const auto& e:boundary)if(member.contains(e.from))todo.push_back(e.to);
+    for(size_t i=0;i<todo.size();++i){
+        Id id=todo[i];
+        if(member.contains(id))return reject(S::dependency);
+        if(!visited.insert(id).second)continue;
+        for(Id child:children[id])todo.push_back(child);
+    }
+    if(p.kind==GroupKind::chain){
+        for(size_t i=1;i<p.members.size();++i)if(!chain_links.contains({i-1,i}))return reject(S::dependency);
+        std::set<DataVersion> internal;
+        for(const auto& e:g.edges)if(member.contains(e.from)&&member.contains(e.to)){
+            if(!e.version)return reject(S::intermediate);
+            internal.insert(*e.version);
+        }
+        std::set<DataVersion> hidden(p.hidden.begin(),p.hidden.end());
+        if(hidden.size()!=p.hidden.size()||hidden!=internal)return reject(S::intermediate);
+        for(const auto& v:g.versions)if(hidden.contains(v.id)){
+            if(v.observable||!v.sealed_ephemeral||v.origin!=VersionOrigin::produced)return reject(S::intermediate);
+        }
+        for(const auto& a:g.aliases)if(hidden.contains(a.target))return reject(S::intermediate);
+        for(const auto& n:g.nodes)if(!member.contains(n.task))
+            for(const auto& a:n.accesses)if(hidden.contains(a.data))return reject(S::intermediate);
+    }
+    // Conservative initial envelope: sum all constituent full charges,
+    // even when sequential execution could legally reuse storage later.
+    for(size_t i=0;i<minimum.v.size();++i)if(p.envelope.work.v[i]<minimum.v[i])return reject(S::envelope);
+    auto charged=group_charge(p.envelope,hw.admission.admitted);
+    if(!charged)return reject(S::envelope);
+    return {S::valid,*charged,std::move(boundary)};
 }
 }
