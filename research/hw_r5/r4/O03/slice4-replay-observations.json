@@ -1,0 +1,507 @@
+{
+  "schema": "r4-o03-m66b-replay-v1",
+  "status": "ACTUAL_REFERENCE_REPLAY_ONLY",
+  "tested_source": "3b6ffb6a98497053d362a45d7771fea3a558059b",
+  "script_blob": "447a4b9c1fdcc7d38acc20af1369247a376ce467",
+  "execution_job": "job_01M9BK052000X1VD4Q3JJA0X9B",
+  "readback_job": "job_01M9BK1E3A00FPDZNXQV2ZZ3H7",
+  "evidence_directory": "/home/cc/build/hw-r5-r4-o03-replay.i52_jdyu",
+  "records_sha256": "cda31e77bf0f086a68a08dfc9e6bfcf6396659ad7b1461cabea7d3a01b27720f",
+  "swap": "pswpin 8\npswpout 313518",
+  "metrics": [
+    {
+      "case": "cpu",
+      "metric": "route_service_ns",
+      "calibration": {
+        "samples_ns": [
+          28184100,
+          26882451,
+          25653212
+        ],
+        "median_ns": 26882451,
+        "min_ns": 25653212,
+        "max_ns": 28184100,
+        "historical_ns": 24118853,
+        "historical_raw_sha256": "9e34a63564c532e96814668a925e3303730ee5478ffee2d307f2feacf897af32",
+        "median_vs_historical_pct": 11.458248035261054
+      },
+      "holdout": {
+        "samples_ns": [
+          26835869,
+          25616856,
+          30991534
+        ],
+        "median_ns": 26835869,
+        "min_ns": 25616856,
+        "max_ns": 30991534,
+        "historical_ns": 24505805,
+        "historical_raw_sha256": "6593bf8ce53d6d6dacaa29fd1d918fca147365b8713798a055359afa42e02afd",
+        "median_vs_historical_pct": 9.50821244190918
+      },
+      "holdout_vs_calibration_pct": -0.17328033072580018,
+      "holdout_within_calibration_observed_range": false
+    },
+    {
+      "case": "gpu",
+      "metric": "route_service_ns",
+      "calibration": {
+        "samples_ns": [
+          7890566,
+          7877757,
+          7849067
+        ],
+        "median_ns": 7877757,
+        "min_ns": 7849067,
+        "max_ns": 7890566,
+        "historical_ns": 7887825,
+        "historical_raw_sha256": "b330b52765992f44291679a868ba9e7b26807a49566c9d81ac9285de32ca2733",
+        "median_vs_historical_pct": -0.1276397485998948
+      },
+      "holdout": {
+        "samples_ns": [
+          7814681,
+          7913669,
+          7883884
+        ],
+        "median_ns": 7883884,
+        "min_ns": 7814681,
+        "max_ns": 7913669,
+        "historical_ns": 7911342,
+        "historical_raw_sha256": "8627fc751f871f12f7d23186d4477773283696904f37c429c41db35ce30c30aa",
+        "median_vs_historical_pct": -0.347071331260862
+      },
+      "holdout_vs_calibration_pct": 0.07777594561497736,
+      "holdout_within_calibration_observed_range": false
+    },
+    {
+      "case": "h2d",
+      "metric": "transfer_event_block_ns",
+      "calibration": {
+        "samples_ns": [
+          650560,
+          650496,
+          651568
+        ],
+        "median_ns": 650560,
+        "min_ns": 650496,
+        "max_ns": 651568,
+        "historical_ns": 652384,
+        "historical_raw_sha256": "dfa32b5a4dae0ea892862459ee08f278bf02747d2b19147023cb573b29aa8e85",
+        "median_vs_historical_pct": -0.2795899347623476
+      },
+      "holdout": {
+        "samples_ns": [
+          651040,
+          651408,
+          652000
+        ],
+        "median_ns": 651408,
+        "min_ns": 651040,
+        "max_ns": 652000,
+        "historical_ns": 652208,
+        "historical_raw_sha256": "79a019f0e01fd70d73f5e2bdb95b6c2e265385f4059eb434622b6c28de53af78",
+        "median_vs_historical_pct": -0.1226602556239742
+      },
+      "holdout_vs_calibration_pct": 0.13034923757992978,
+      "holdout_within_calibration_observed_range": false
+    },
+    {
+      "case": "h2d",
+      "metric": "transfer_host_block_ns",
+      "calibration": {
+        "samples_ns": [
+          659749,
+          660179,
+          661433.5
+        ],
+        "median_ns": 660179,
+        "min_ns": 659749,
+        "max_ns": 661433.5,
+        "historical_ns": 661684,
+        "historical_raw_sha256": "dfa32b5a4dae0ea892862459ee08f278bf02747d2b19147023cb573b29aa8e85",
+        "median_vs_historical_pct": -0.2274499610085745
+      },
+      "holdout": {
+        "samples_ns": [
+          660358,
+          661026.5,
+          661994.5
+        ],
+        "median_ns": 661026.5,
+        "min_ns": 660358,
+        "max_ns": 661994.5,
+        "historical_ns": 661452,
+        "historical_raw_sha256": "79a019f0e01fd70d73f5e2bdb95b6c2e265385f4059eb434622b6c28de53af78",
+        "median_vs_historical_pct": -0.06432817498472909
+      },
+      "holdout_vs_calibration_pct": 0.12837427424985393,
+      "holdout_within_calibration_observed_range": false
+    },
+    {
+      "case": "d2h",
+      "metric": "transfer_event_block_ns",
+      "calibration": {
+        "samples_ns": [
+          617264,
+          616784,
+          617152
+        ],
+        "median_ns": 617152,
+        "min_ns": 616784,
+        "max_ns": 617264,
+        "historical_ns": 617584,
+        "historical_raw_sha256": "9ed0ffb34c8cce097308d0d3c55bfe5e20cc300f771e35d10a7caf48c8030e02",
+        "median_vs_historical_pct": -0.06994999870463259
+      },
+      "holdout": {
+        "samples_ns": [
+          617296,
+          616656,
+          616256
+        ],
+        "median_ns": 616656,
+        "min_ns": 616256,
+        "max_ns": 617296,
+        "historical_ns": 616464,
+        "historical_raw_sha256": "4d1d44ead6d54fe7d69c124f1233330c1058ba29dcf91210a93809f9ee46e19c",
+        "median_vs_historical_pct": 0.031145371019225543
+      },
+      "holdout_vs_calibration_pct": -0.08036917971585567,
+      "holdout_within_calibration_observed_range": false
+    },
+    {
+      "case": "d2h",
+      "metric": "transfer_host_block_ns",
+      "calibration": {
+        "samples_ns": [
+          625550.5,
+          624656.5,
+          625469
+        ],
+        "median_ns": 625469,
+        "min_ns": 624656.5,
+        "max_ns": 625550.5,
+        "historical_ns": 625880.5,
+        "historical_raw_sha256": "9ed0ffb34c8cce097308d0d3c55bfe5e20cc300f771e35d10a7caf48c8030e02",
+        "median_vs_historical_pct": -0.06574737509795758
+      },
+      "holdout": {
+        "samples_ns": [
+          625307.5,
+          624802,
+          624672
+        ],
+        "median_ns": 624802,
+        "min_ns": 624672,
+        "max_ns": 625307.5,
+        "historical_ns": 625821,
+        "historical_raw_sha256": "4d1d44ead6d54fe7d69c124f1233330c1058ba29dcf91210a93809f9ee46e19c",
+        "median_vs_historical_pct": -0.16282611161977378
+      },
+      "holdout_vs_calibration_pct": -0.1066399773609894,
+      "holdout_within_calibration_observed_range": true
+    }
+  ],
+  "records": [
+    {
+      "use": "calibration",
+      "region": 420,
+      "repeat": 0,
+      "case": "cpu",
+      "raw_sha256": "bfc1fb59cb2fce098b31d635153fe0fc4c4efe7039c104537a3c081b32ea47b9",
+      "raw_file": "calibration-420-0-cpu.json",
+      "invocation_wall_ns": 47935459,
+      "metrics": {
+        "route_service_ns": 28184100
+      }
+    },
+    {
+      "use": "calibration",
+      "region": 420,
+      "repeat": 0,
+      "case": "gpu",
+      "raw_sha256": "a9ce96bead31d871304ff55455dbf00d67020a7b25f23eb2847c14cbdac85661",
+      "raw_file": "calibration-420-0-gpu.json",
+      "invocation_wall_ns": 147290064,
+      "metrics": {
+        "route_service_ns": 7890566
+      }
+    },
+    {
+      "use": "calibration",
+      "region": 420,
+      "repeat": 0,
+      "case": "h2d",
+      "raw_sha256": "540c046aa0b88ca11064be726ed70055f4f4e8d4547146541beb4ed916e212d5",
+      "raw_file": "calibration-420-0-h2d.json",
+      "invocation_wall_ns": 141461680,
+      "metrics": {
+        "transfer_event_block_ns": 650560,
+        "transfer_host_block_ns": 659749
+      }
+    },
+    {
+      "use": "calibration",
+      "region": 420,
+      "repeat": 0,
+      "case": "d2h",
+      "raw_sha256": "7f8791408ab7d650df6438fa0a92cbc91dc819bdb04f1989bc97b4a645fd5677",
+      "raw_file": "calibration-420-0-d2h.json",
+      "invocation_wall_ns": 156144650,
+      "metrics": {
+        "transfer_event_block_ns": 617264,
+        "transfer_host_block_ns": 625550.5
+      }
+    },
+    {
+      "use": "calibration",
+      "region": 420,
+      "repeat": 1,
+      "case": "d2h",
+      "raw_sha256": "43a0025de6131c8b5d03106bc906e3ed6cab82a83a7b099506ac5d228fa6aeba",
+      "raw_file": "calibration-420-1-d2h.json",
+      "invocation_wall_ns": 144619664,
+      "metrics": {
+        "transfer_event_block_ns": 616784,
+        "transfer_host_block_ns": 624656.5
+      }
+    },
+    {
+      "use": "calibration",
+      "region": 420,
+      "repeat": 1,
+      "case": "h2d",
+      "raw_sha256": "be4eb6836b5cf45f1ac1925872cfa8497d78f2a7d55863220c887b59ebb5d8d6",
+      "raw_file": "calibration-420-1-h2d.json",
+      "invocation_wall_ns": 154286736,
+      "metrics": {
+        "transfer_event_block_ns": 650496,
+        "transfer_host_block_ns": 660179
+      }
+    },
+    {
+      "use": "calibration",
+      "region": 420,
+      "repeat": 1,
+      "case": "gpu",
+      "raw_sha256": "317db07c3f88a8dd1a2231c31c4aae1e0cc310f1b20156a61258ecc219c40714",
+      "raw_file": "calibration-420-1-gpu.json",
+      "invocation_wall_ns": 151201608,
+      "metrics": {
+        "route_service_ns": 7877757
+      }
+    },
+    {
+      "use": "calibration",
+      "region": 420,
+      "repeat": 1,
+      "case": "cpu",
+      "raw_sha256": "c7f933aa923f79f13ae01dca0abf3a49a6e3805e9a703a21a5bc4970813de36c",
+      "raw_file": "calibration-420-1-cpu.json",
+      "invocation_wall_ns": 46740298,
+      "metrics": {
+        "route_service_ns": 26882451
+      }
+    },
+    {
+      "use": "calibration",
+      "region": 420,
+      "repeat": 2,
+      "case": "cpu",
+      "raw_sha256": "72e146fd4ce00400abba720c3305b1664692bfb3193e7af40d2073868996f6aa",
+      "raw_file": "calibration-420-2-cpu.json",
+      "invocation_wall_ns": 40125141,
+      "metrics": {
+        "route_service_ns": 25653212
+      }
+    },
+    {
+      "use": "calibration",
+      "region": 420,
+      "repeat": 2,
+      "case": "gpu",
+      "raw_sha256": "7de6531a65d4fc4286bca2186d1e6d0287b431578e2e034562ced5ec4731f832",
+      "raw_file": "calibration-420-2-gpu.json",
+      "invocation_wall_ns": 139289150,
+      "metrics": {
+        "route_service_ns": 7849067
+      }
+    },
+    {
+      "use": "calibration",
+      "region": 420,
+      "repeat": 2,
+      "case": "h2d",
+      "raw_sha256": "e1ff167d3a4f0a84b808aa6f8b39a2e2bbc8ac96ed607a60ea670727ed9b8f05",
+      "raw_file": "calibration-420-2-h2d.json",
+      "invocation_wall_ns": 156757470,
+      "metrics": {
+        "transfer_event_block_ns": 651568,
+        "transfer_host_block_ns": 661433.5
+      }
+    },
+    {
+      "use": "calibration",
+      "region": 420,
+      "repeat": 2,
+      "case": "d2h",
+      "raw_sha256": "2a8258e6edcaf683c269508589b1ad9f4f9fabfc8b5d0b5dac658721061eca00",
+      "raw_file": "calibration-420-2-d2h.json",
+      "invocation_wall_ns": 164099744,
+      "metrics": {
+        "transfer_event_block_ns": 617152,
+        "transfer_host_block_ns": 625469
+      }
+    },
+    {
+      "use": "holdout",
+      "region": 550,
+      "repeat": 0,
+      "case": "d2h",
+      "raw_sha256": "116cd1092feb42c0c1058f1e455b148b715bb14c873782f81099b3fad430b2d3",
+      "raw_file": "holdout-550-0-d2h.json",
+      "invocation_wall_ns": 148329832,
+      "metrics": {
+        "transfer_event_block_ns": 617296,
+        "transfer_host_block_ns": 625307.5
+      }
+    },
+    {
+      "use": "holdout",
+      "region": 550,
+      "repeat": 0,
+      "case": "h2d",
+      "raw_sha256": "e6e615313cac94abaf342dad2955dff1700e602fc5d68e5d95cc66597693a9b8",
+      "raw_file": "holdout-550-0-h2d.json",
+      "invocation_wall_ns": 179871559,
+      "metrics": {
+        "transfer_event_block_ns": 651040,
+        "transfer_host_block_ns": 660358
+      }
+    },
+    {
+      "use": "holdout",
+      "region": 550,
+      "repeat": 0,
+      "case": "gpu",
+      "raw_sha256": "3c1b92967a0dc39c2f504801b1e3595c5d239328c4732aba9f6810fd4afd1ad2",
+      "raw_file": "holdout-550-0-gpu.json",
+      "invocation_wall_ns": 139607683,
+      "metrics": {
+        "route_service_ns": 7814681
+      }
+    },
+    {
+      "use": "holdout",
+      "region": 550,
+      "repeat": 0,
+      "case": "cpu",
+      "raw_sha256": "8322fb696017ac6529228d0615cacf8ab7fea241c81fa9f5fb3428cb6db27bd9",
+      "raw_file": "holdout-550-0-cpu.json",
+      "invocation_wall_ns": 44699574,
+      "metrics": {
+        "route_service_ns": 26835869
+      }
+    },
+    {
+      "use": "holdout",
+      "region": 550,
+      "repeat": 1,
+      "case": "cpu",
+      "raw_sha256": "2abaefef0a1e04c68fed0a5201dd3255263637b3a6d2d9d9786b2bffe4cdb24f",
+      "raw_file": "holdout-550-1-cpu.json",
+      "invocation_wall_ns": 38615259,
+      "metrics": {
+        "route_service_ns": 25616856
+      }
+    },
+    {
+      "use": "holdout",
+      "region": 550,
+      "repeat": 1,
+      "case": "gpu",
+      "raw_sha256": "f8140b0b3b79238a19cf815f684ba0ba5abc15fcfd66c5c519f4a891b0006c49",
+      "raw_file": "holdout-550-1-gpu.json",
+      "invocation_wall_ns": 138597171,
+      "metrics": {
+        "route_service_ns": 7913669
+      }
+    },
+    {
+      "use": "holdout",
+      "region": 550,
+      "repeat": 1,
+      "case": "h2d",
+      "raw_sha256": "b53cc7a795364538a222c87f06fe1b8a5d09e404b8853d24c71186f62c2c6a19",
+      "raw_file": "holdout-550-1-h2d.json",
+      "invocation_wall_ns": 154876833,
+      "metrics": {
+        "transfer_event_block_ns": 651408,
+        "transfer_host_block_ns": 661026.5
+      }
+    },
+    {
+      "use": "holdout",
+      "region": 550,
+      "repeat": 1,
+      "case": "d2h",
+      "raw_sha256": "870ad83bc48131c67b864d76c87e84a0b8bd3854caf09355675ea8726453ec98",
+      "raw_file": "holdout-550-1-d2h.json",
+      "invocation_wall_ns": 144699111,
+      "metrics": {
+        "transfer_event_block_ns": 616656,
+        "transfer_host_block_ns": 624802
+      }
+    },
+    {
+      "use": "holdout",
+      "region": 550,
+      "repeat": 2,
+      "case": "d2h",
+      "raw_sha256": "3486f7f5e60224cbda0b061af44b6f82abbec73e69061b5c57cfd4376781fb34",
+      "raw_file": "holdout-550-2-d2h.json",
+      "invocation_wall_ns": 152513157,
+      "metrics": {
+        "transfer_event_block_ns": 616256,
+        "transfer_host_block_ns": 624672
+      }
+    },
+    {
+      "use": "holdout",
+      "region": 550,
+      "repeat": 2,
+      "case": "h2d",
+      "raw_sha256": "aae4252ebcc97b646306b0590c2e5e1ad84b174afce42dacc57118cac00e4c61",
+      "raw_file": "holdout-550-2-h2d.json",
+      "invocation_wall_ns": 151296508,
+      "metrics": {
+        "transfer_event_block_ns": 652000,
+        "transfer_host_block_ns": 661994.5
+      }
+    },
+    {
+      "use": "holdout",
+      "region": 550,
+      "repeat": 2,
+      "case": "gpu",
+      "raw_sha256": "911b9390e632dba47b00117cdd8f1d8de7976a7b0e065907104c2f4229ef8168",
+      "raw_file": "holdout-550-2-gpu.json",
+      "invocation_wall_ns": 152149606,
+      "metrics": {
+        "route_service_ns": 7883884
+      }
+    },
+    {
+      "use": "holdout",
+      "region": 550,
+      "repeat": 2,
+      "case": "cpu",
+      "raw_sha256": "7e04d1f20f36b2698d7357821f60a5d88d2bb32c6844cc7b18c0e5eca3a5f25b",
+      "raw_file": "holdout-550-2-cpu.json",
+      "invocation_wall_ns": 51613459,
+      "metrics": {
+        "route_service_ns": 30991534
+      }
+    }
+  ]
+}
