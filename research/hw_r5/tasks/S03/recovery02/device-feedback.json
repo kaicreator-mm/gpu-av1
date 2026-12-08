@@ -1,0 +1,1 @@
+{"actual_windows":3,"failed_window":true,"actual_completed_steps":24,"first_slow":8,"second_fast":8,"fourth_fast":8,"cost_version_after_first":2,"cost_version_final":4,"feedback_ns":129143,"first_wall_ns":29483453,"second_wall_ns":768164,"failed_cost_rollback":true,"invalid_requests_rejected":4,"exact":true,"terminal_zero":true}

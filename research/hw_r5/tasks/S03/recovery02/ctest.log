@@ -1,0 +1,14 @@
+Internal ctest changing into directory: /tmp/gav1-feedback-integration.fteMNV/build
+Test project /tmp/gav1-feedback-integration.fteMNV/build
+    Start 1: hetero_feedback_one_worker
+1/4 Test #1: hetero_feedback_one_worker .......   Passed    0.20 sec
+    Start 2: hetero_feedback_two_workers
+2/4 Test #2: hetero_feedback_two_workers ......   Passed    0.18 sec
+    Start 3: hetero_device_feedback_real
+3/4 Test #3: hetero_device_feedback_real ......   Passed    0.26 sec
+    Start 4: hetero_planner_real
+4/4 Test #4: hetero_planner_real ..............   Passed    0.02 sec
+
+100% tests passed, 0 tests failed out of 4
+
+Total Test time (real) =   0.67 sec
