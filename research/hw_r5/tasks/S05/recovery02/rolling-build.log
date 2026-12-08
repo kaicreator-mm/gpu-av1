@@ -1,0 +1,38 @@
+[ 22%] Built target hetero_contracts
+[ 44%] Built target hetero_scheduler
+[ 55%] Building CXX object modules/scheduler/execution/CMakeFiles/hetero_device_plan.dir/src/device_plan.cpp.o
+[ 66%] Linking CXX static library libhetero_device_plan.a
+[ 66%] Built target hetero_device_plan
+[ 88%] Built target hetero_cpu_provider
+[ 88%] Building CXX object modules/scheduler/execution/CMakeFiles/hetero_device_plan_real.dir/__/__/__/tests/scheduler/heterogeneous/device_plan_real.cpp.o
+[100%] Linking CXX executable hetero_device_plan_real
+[100%] Built target hetero_device_plan_real
+[ 20%] Built target hetero_contracts
+[ 40%] Built target hetero_scheduler
+[ 60%] Built target hetero_device_plan
+[ 80%] Built target hetero_cpu_provider
+[ 90%] Building CXX object modules/scheduler/execution/CMakeFiles/hetero_device_retention_real.dir/__/__/__/tests/scheduler/heterogeneous/device_retention_real.cpp.o
+[100%] Linking CXX executable hetero_device_retention_real
+[100%] Built target hetero_device_retention_real
+[ 16%] Built target hetero_contracts
+[ 33%] Built target hetero_scheduler
+[ 50%] Built target hetero_device_plan
+[ 66%] Built target hetero_cpu_provider
+[ 75%] Building CXX object modules/scheduler/execution/CMakeFiles/hetero_mixed_frontier.dir/src/mixed_frontier.cpp.o
+[ 83%] Linking CXX static library libhetero_mixed_frontier.a
+[ 83%] Built target hetero_mixed_frontier
+[ 91%] Linking CXX executable hetero_planned_frontier_contract
+[100%] Built target hetero_planned_frontier_contract
+[  7%] Built target hetero_contracts
+[ 14%] Built target hetero_scheduler
+[ 21%] Built target hetero_device_plan
+[ 46%] Built target gav1_data
+[ 60%] Built target hetero_runtime_primitives
+[ 64%] Built target gav1_score
+[ 71%] Built target gav1_cuda
+[ 78%] Built target hetero_cpu_provider
+[ 82%] Built target gav1_cpu_score_adapter
+[ 89%] Built target gav1_resident_provider
+[ 96%] Built target hetero_mixed_frontier
+[100%] Linking CXX executable hetero_mixed_score_real
+[100%] Built target hetero_mixed_score_real
