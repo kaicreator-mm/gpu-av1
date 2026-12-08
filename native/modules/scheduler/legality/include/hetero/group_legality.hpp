@@ -27,6 +27,8 @@ struct RegisteredGroup {
     Id rule{},provider_receipt{};
     GroupProposal exact;
     std::span<const SemanticNode> source_nodes;
+    std::span<const DeclaredVersion> source_versions;
+    Id hardware_identity{},snapshot{};
 };
 enum class GroupStatus:uint8_t {
     valid,bounds,graph,registration,member,capability,dependency,intermediate,coverage,envelope

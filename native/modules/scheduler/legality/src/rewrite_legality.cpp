@@ -93,7 +93,8 @@ GroupResult verify_group(const SemanticGraph& g,const GroupProposal& p,
     if(!integrity(g))return reject(S::graph);
     const RegisteredGroup* cert=nullptr;
     for(const auto& r:registry)if(r.rule==p.rule){if(cert)return reject(S::registration);cert=&r;}
-    if(!cert||!cert->provider_receipt||cert->exact.rule!=p.rule||cert->exact.kind!=p.kind||
+    if(!cert||!cert->provider_receipt||cert->hardware_identity!=hw.hardware_identity||
+       cert->snapshot!=hw.admission.snapshot||cert->exact.rule!=p.rule||cert->exact.kind!=p.kind||
        !std::equal(p.members.begin(),p.members.end(),cert->exact.members.begin(),cert->exact.members.end(),
          [](const auto& a,const auto& b){return a.task==b.task&&same_capability(a.route,b.route);})||
        !std::equal(p.slices.begin(),p.slices.end(),cert->exact.slices.begin(),cert->exact.slices.end())||
@@ -116,12 +117,14 @@ GroupResult verify_group(const SemanticGraph& g,const GroupProposal& p,
         }
         return true;
     };
+    std::set<DataVersion> touched;
     const auto& first=p.members.front().route;
     for(size_t i=0;i<p.members.size();++i){
         const auto& m=p.members[i];auto it=nodes.find(m.task);
         if(it==nodes.end()||!member.emplace(m.task,i).second)return reject(S::member);
         const auto& n=*it->second;
         if(!node_equal(n,cert->source_nodes[i])||!caps_equal(n,cert->source_nodes[i]))return reject(S::registration);
+        for(const auto& a:n.accesses)touched.insert(a.data);
         if(n.commit_domain)return reject(S::dependency); // commit mapping not supported in group v1
         if(m.route.device!=first.device||m.route.kind!=first.kind||
            admit_variant(hw,n.declaration(),m.route,variants)!=VariantAdmission::eligible)return reject(S::capability);
@@ -131,6 +134,11 @@ GroupResult verify_group(const SemanticGraph& g,const GroupProposal& p,
         if(p.kind==GroupKind::chain&&!m.route.fuse)return reject(S::capability);
         if(p.kind==GroupKind::split&&!m.route.split)return reject(S::capability);
         if(p.kind!=GroupKind::split&&!add(m.route.resources))return reject(S::envelope);
+    }
+    if(cert->source_versions.size()!=touched.size())return reject(S::registration);
+    size_t vi=0;
+    for(const auto& v:g.versions)if(touched.contains(v.id)){
+        if(!version_equal(v,cert->source_versions[vi++]))return reject(S::registration);
     }
     if(p.kind==GroupKind::split){
         const auto& n=*nodes.at(p.members.front().task);
