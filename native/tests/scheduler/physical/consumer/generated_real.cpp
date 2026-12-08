@@ -83,6 +83,9 @@ struct Backend final:DevicePlanBackend{
     struct Interval{char kind;double begin,end;};
     bool gpu,stopped{},safe{},destroyed{},poisoned{};
     bool fault;
+    bool boundary{};
+    std::vector<uint64_t> verified=std::vector<uint64_t>(groups);
+    std::vector<uint8_t> verified_ready=std::vector<uint8_t>(groups);
     const ExecutionPlan* expected_plan{};
     const std::vector<PhysicalCommitTrace>* expected_commits{};
     std::unique_ptr<CudaDriver> api;
@@ -187,7 +190,7 @@ struct Backend final:DevicePlanBackend{
             for(size_t j=0;j<n;j++)p[j]=input(group,j);
         }
         // Worker-only timing entries are preallocated by task identity.
-        cpu_intervals.resize(groups*stages);
+        cpu_intervals.resize(groups*(stages+1));
         cpu=std::make_unique<CpuProvider>(req.profile,CpuLimits{1,sizeof(Id),2},std::vector<CpuImplementation>{{1,[this](int,std::span<const DataAccess> a,std::span<const std::byte> payload){
             Id id;std::memcpy(&id,payload.data(),sizeof id);need(id&&id<=groups*stages&&a.size()==2,"CPU descriptor");
             auto begin=Clock::now();
@@ -196,6 +199,18 @@ struct Backend final:DevicePlanBackend{
             for(size_t j=0;j<n;j++)out[j]=transform(in[j]);
             auto end=Clock::now();
             cpu_intervals[id-1]={ 'C',double(std::chrono::duration_cast<std::chrono::nanoseconds>(begin-clock_origin).count()),double(std::chrono::duration_cast<std::chrono::nanoseconds>(end-clock_origin).count()) };
+        }},{4,[this](int,std::span<const DataAccess> a,std::span<const std::byte> payload){
+            Id id;std::memcpy(&id,payload.data(),sizeof id);
+            need(boundary&&id>groups*stages&&id<=groups*(stages+1)&&a.size()==1&&!a[0].write,"verify descriptor");
+            auto g=id-groups*stages-1;
+            need(a[0].data==DataVersion{1,g+1,stages+1}&&a[0].bytes==bytes&&!a[0].offset,"verify final extent");
+            auto begin=Clock::now();
+            const auto* out=host(std::as_const(*this).buffer({a[0].data,1}));
+            uint64_t hash=1469598103934665603ULL;
+            for(size_t j=0;j<n;++j){need(out[j]==expected[g][j],"element oracle");hash=(hash^out[j])*1099511628211ULL;}
+            verified[g]=hash;verified_ready[g]=1;
+            auto end=Clock::now();
+            cpu_intervals[id-1]={'C',double(std::chrono::duration_cast<std::chrono::nanoseconds>(begin-clock_origin).count()),double(std::chrono::duration_cast<std::chrono::nanoseconds>(end-clock_origin).count())};
         }}});
         clock_origin=Clock::now();
         if(gpu){check(api->record(origin,compute.at(0).stream),"anchor");check(api->ctx_sync(),"anchor sync");origin_uncertainty_ns=double(std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now()-clock_origin).count());}
@@ -218,13 +233,15 @@ struct Backend final:DevicePlanBackend{
     std::unique_ptr<CompletionEvent> submit(const PlanStep& s,const Operation& op,std::span<const DataAccess> a)override{
         need(!stopped&&!poisoned,"stopped provider");
         if(s.kind==StepKind::commit){
-            need(a.size()==2&&a[1].write,"commit descriptor");
+            need(boundary?(a.size()==1&&!a[0].write):(a.size()==2&&a[1].write),"commit descriptor");
             need(expected_commits&&std::count_if(expected_commits->begin(),expected_commits->end(),[&](const auto& x){
-                return x.selected&&x.task==s.task&&x.device==s.device&&x.implementation==3;
+                return x.selected&&x.task==s.task&&x.device==s.device&&x.implementation==(boundary?5:3);
             })==1,"registered commit binding");
             auto event=std::make_unique<Immediate>(op);
             // Event becomes visible only after synchronous commit returns.
-            auto g=a[1].data.object-1;need(g<groups&&a[1].data.version==stages+1,"final version");
+            const auto& final=a[boundary?0:1];
+            auto g=final.data.object-1;need(g<groups&&final.data.version==stages+1,"final version");
+            if(boundary){need(verified_ready[g],"actual verifier proof");digests[g]=verified[g];++commits;return event;}
             auto* out=host(buffer({a[1].data,1}));uint64_t hash=1469598103934665603ULL;
             for(size_t j=0;j<n;j++){need(out[j]==expected[g][j],"element oracle");hash=(hash^out[j])*1099511628211ULL;}
             digests[g]=hash;++commits;return event;
@@ -232,8 +249,8 @@ struct Backend final:DevicePlanBackend{
         if(s.kind==StepKind::transfer)claim({s.version,s.to});
         else if(s.kind==StepKind::compute)for(auto access:a)if(access.write)claim({access.data,s.device==1?1:2});
         if(s.device==1){
-            need(s.kind==StepKind::compute&&s.implementation==1,"CPU route");
-            return cpu->submit({1,op,a,std::as_bytes(std::span(&s.task,1))});
+            need(s.kind==StepKind::compute&&(s.implementation==1||(boundary&&s.implementation==4)),"CPU route");
+            return cpu->submit({s.implementation,op,a,std::as_bytes(std::span(&s.task,1))});
         }
         need(gpu&&api,"GPU authority");
         auto& lanes=s.kind==StepKind::transfer?dma:compute;
@@ -311,8 +328,9 @@ struct Backend final:DevicePlanBackend{
 }
 int main(int argc,char** argv){try{
     using namespace hetero;
-    need(argc==3||argc==4||argc==9,"usage: physical_generated_real cpu|mixed decoded.yuv [observe [cpu gpu commit h2d d2h]]");
-    const bool feedback=argc==9;
+    need(argc==3||argc==4||argc==9||argc==10,"usage: physical_generated_real cpu|mixed decoded.yuv [observe [cpu gpu commit h2d d2h [boundary]]]");
+    const bool feedback=argc>=9;
+    const bool boundary=argc==10;need(!boundary||std::string(argv[9])=="boundary","boundary mode");
     const bool observe=argc>=4;need(!observe||std::string(argv[3])=="observe","observe mode");
     const std::string mode=argv[1];need(mode=="cpu"||mode=="mixed","mode");
     const bool gpu=mode=="mixed";constexpr uint32_t lanes=1;
@@ -334,12 +352,13 @@ int main(int argc,char** argv){try{
     Credits c{};c[Resource::cpu_lanes]=c[Resource::task_slots]=c[Resource::event_slots]=1;
     Credits d{};d[Resource::task_slots]=d[Resource::event_slots]=1;
     std::array<Capability,2> caps{{{1,1,1,1,DeviceKind::cpu,1,n,false,false,false,c},{1,2,1,2,DeviceKind::cuda,1,n,false,false,false,d}}};
-    Capability callback{2,3,2,1,DeviceKind::cpu,1,n,false,false,false,c};
-    std::array<RegisteredVariant,3> registry{{{caps[0],{},ReaderProofMode::terminal},{caps[1],{},ReaderProofMode::terminal},{callback,{},ReaderProofMode::terminal}}};
+    Capability callback{boundary?Id(5):Id(2),boundary?Id(5):Id(3),boundary?Id(5):Id(2),1,DeviceKind::cpu,1,n,false,false,false,c};
+    Capability verifier{4,4,4,1,DeviceKind::cpu,1,n,false,false,false,c};
+    std::array<RegisteredVariant,4> registry{{{caps[0],{},ReaderProofMode::terminal},{caps[1],{},ReaderProofMode::terminal},{callback,{},ReaderProofMode::terminal},{verifier,{},ReaderProofMode::terminal}}};
     auto key=[&](Capability cap){CostEvidenceKey k{};k.subject=CostSubject::compute;k.hardware=7;k.toolchain=k.driver=k.provider=1;
         k.operation=cap.operation;k.implementation=cap.implementation;k.equivalence=cap.equivalence;k.device=cap.device;
         k.shape=k.precision=k.layout=k.residency=k.pressure=k.protocol=1;k.work_units=n;k.batch=1;k.workers=cap.device==1?1:0;k.slots=cap.device==2?1:0;k.link=0;k.bytes=0;return k;};
-    const auto ck=key(caps[0]),dk=key(caps[1]),cc=key(callback);
+    const auto ck=key(caps[0]),dk=key(caps[1]),cc=key(callback),vk=key(verifier);
     auto up=dk;up.subject=CostSubject::transfer;up.device=3;up.link=41;up.bytes=bytes;up.work_units=1;
     auto down=up;down.link=42;
     auto query=[&](CostEvidenceKey k,CostWindowKind kind){return CostQuery{k,profile.snapshot,11,12,kind};};
@@ -361,27 +380,42 @@ int main(int argc,char** argv){try{
             policies[i].upper_ns=ns;policies[i].policy=201+i;
         }
     }
+    std::vector<ConservativeCost> experimental(policies.begin(),policies.end());
+    if(boundary){
+        // Separate, explicitly experimental scope for verifier and
+        // publish-only callback. Do not claim old commit receipt applies.
+        experimental[2].policy=305;
+        experimental.push_back({vk,profile.snapshot,304,CostWindowKind::route_service,policies[2].upper_ns});
+    }
     std::array<TransferCostQuery,2> copies{{{41,bytes,query(up,CostWindowKind::transfer_host)},{42,bytes,query(down,CostWindowKind::transfer_host)}}};
     std::vector<DeclaredVersion> versions;std::vector<TaskDeclaration> tasks;
     std::vector<InitialReplica> replicas;std::vector<RouteCostQuery> queries;
     std::vector<RegisteredCommit> commits;std::vector<CommitCostQuery> commit_queries;
     std::array<std::array<DataAccess,2>,groups*stages> access{};
+    std::array<DataAccess,groups> verify_access{};
     for(size_t g=0;g<groups;++g){
         DataVersion initial{1,g+1,1};versions.push_back({initial,bytes,VersionOrigin::external,false,true});replicas.push_back({initial,1});
         for(size_t stage=0;stage<stages;++stage){
             size_t i=g*stages+stage;DataVersion in{1,g+1,stage+1},out{1,g+1,stage+2};
             versions.push_back({out,bytes,VersionOrigin::produced,false,true});access[i]={DataAccess{in,0,bytes,false},DataAccess{out,0,bytes,true}};
-            const bool last=stage==stages-1;
+            const bool last=stage==stages-1&&!boundary;
             tasks.push_back({{i+1,1,last?Id(50):0,last?Id(g+1):0,{},access[i],n},1,caps});
             queries.push_back({i+1,query(ck,CostWindowKind::route_service)});
             queries.push_back({i+1,query(dk,CostWindowKind::route_service)});
             if(last)commit_queries.push_back({i+1,query(cc,CostWindowKind::route_service)});
         }
     }
+    if(boundary)for(size_t g=0;g<groups;++g){
+        Id id=groups*stages+g+1;
+        verify_access[g]={{1,g+1,stages+1},0,bytes,false};
+        tasks.push_back({{id,verifier.operation,50,g+1,{},std::span(&verify_access[g],1),n},verifier.equivalence,std::span(&verifier,1)});
+        queries.push_back({id,query(vk,CostWindowKind::route_service)});
+        commit_queries.push_back({id,query(cc,CostWindowKind::route_service)});
+    }
     commits.push_back({50,callback});
     PlanLimits limits{};limits.epoch_tasks=12;
     auto graph=generate_semantic_graph({versions,tasks,{}});need(bool(graph.graph),"semantic graph");
-    auto result=lower_baseline_with_commits(*graph.graph,hw,registry,replicas,queries,copies,commits,commit_queries,{},policies,limits,control_bytes);
+    auto result=lower_baseline_with_commits(*graph.graph,hw,registry,replicas,queries,copies,commits,commit_queries,{},experimental,limits,control_bytes);
     need(result.status==PhysicalStatus::valid&&result.request,"generated physical request");
     // Destroy all borrowed semantic source vectors before execution.
     graph.graph.reset();versions.clear();tasks.clear();queries.clear();replicas.clear();commit_queries.clear();commits.clear();
@@ -390,9 +424,9 @@ int main(int argc,char** argv){try{
         if(step.kind==StepKind::compute){cpu_steps+=step.device==1;gpu_steps+=step.device==2;}
         if(step.kind==StepKind::transfer)++transfers;
     }
-    need(cpu_steps+gpu_steps==groups*stages&&(feedback||cpu_steps)&&(!gpu||(gpu_steps&&transfers)),"generated route");
+    need(cpu_steps+gpu_steps==groups*(stages+size_t(boundary))&&(feedback||cpu_steps)&&(!gpu||(gpu_steps&&transfers)),"generated route");
     need(gpu||(!gpu_steps&&!transfers),"generated CPU only");
-    Backend backend(gpu);backend.expected_plan=&result.plan;backend.expected_commits=&result.commits;
+    Backend backend(gpu);backend.boundary=boundary;backend.expected_plan=&result.plan;backend.expected_commits=&result.commits;
     auto req=result.request->execution_view();
     std::vector<DeviceObservation> observations;observations.reserve(result.plan.steps.size());
     DeviceObserver observer;
@@ -409,15 +443,15 @@ int main(int argc,char** argv){try{
         std::set<size_t> seen;
         for(const auto& o:observations)need(seen.insert(o.step).second,"unique observed step");
     }
-    need(s.computes==groups*stages&&s.commits==groups&&s.transfers==transfers&&s.proofs==s.computes+s.commits+s.transfers&&s.terminal==Credits{}&&backend.retired==s.retired,"actual proof counts");
-    need(backend.gpu_ops==gpu_steps&&backend.commits==groups&&s.epochs==4&&backend.reused>0,"actual generated routes");
+    need(s.computes==groups*(stages+size_t(boundary))&&s.commits==groups&&s.transfers==transfers&&s.proofs==s.computes+s.commits+s.transfers&&s.terminal==Credits{}&&backend.retired==s.retired,"actual proof counts");
+    need(backend.gpu_ops==gpu_steps&&backend.commits==groups&&s.epochs==result.plan.epochs.size()&&backend.reused>0,"actual generated routes");
     need(backend.reused+backend.pool.size()==s.retired,"actual slot generations");
     uint64_t digest=1469598103934665603ULL;
     for(size_t g=0;g<groups;++g){uint64_t want=1469598103934665603ULL;for(size_t j=0;j<n;++j)want=(want^oracle(input(g,j)))*1099511628211ULL;need(backend.digests[g]==want,"independent oracle");digest=(digest^want)*1099511628211ULL;}
     need(s.h2d==backend.h2d&&s.d2h==backend.d2h&&swap_quiet(before,discover_host(2)),"actual DMA and swap");
     need(!gpu||backend.destroyed,"CUDA teardown");
     need(rss()<=profile.admitted[Resource::host_bytes],"process RSS over admitted envelope");
-    std::cout<<"{\"mode\":\""<<mode<<"\",\"feedback\":"<<(feedback?"true":"false")<<",\"groups\":"<<groups<<",\"cpu_compute\":"<<cpu_steps<<",\"gpu_compute\":"<<gpu_steps
+    std::cout<<"{\"mode\":\""<<mode<<"\",\"feedback\":"<<(feedback?"true":"false")<<",\"boundary\":"<<(boundary?"true":"false")<<",\"groups\":"<<groups<<",\"cpu_compute\":"<<cpu_steps<<",\"gpu_compute\":"<<gpu_steps
         <<",\"transfers\":"<<s.transfers<<",\"commits\":"<<s.commits<<",\"proofs\":"<<s.proofs<<",\"retired\":"<<s.retired
         <<",\"h2d_bytes\":"<<s.h2d<<",\"d2h_bytes\":"<<s.d2h<<",\"reused_slots\":"<<backend.reused
         <<",\"peak_active\":"<<s.peak_active<<",\"wall_ns\":"<<s.wall_ns<<",\"peak_rss_bytes\":"<<rss()
@@ -429,7 +463,7 @@ int main(int argc,char** argv){try{
         for(size_t i=0;i<observations.size();++i){
             const auto& o=observations[i];
             const auto& step=result.plan.steps[o.step];
-            const char* category=o.kind==StepKind::commit?"commit":o.kind==StepKind::transfer?(o.from==1?"h2d":"d2h"):(o.device==1?"cpu":"gpu");
+            const char* category=o.kind==StepKind::commit?"commit":o.kind==StepKind::transfer?(o.from==1?"h2d":"d2h"):(o.device==1?(o.implementation==4?"verify":"cpu"):"gpu");
             const Id implementation=o.kind==StepKind::commit?callback.implementation:o.kind==StepKind::transfer?Id(2):o.implementation;
             const Id operation=o.kind==StepKind::commit?callback.operation:o.kind==StepKind::transfer?Id(1):o.operation;
             if(i)std::cout<<",";
@@ -453,9 +487,9 @@ int main(int argc,char** argv){try{
             std::cout<<"{\"task\":"<<i+1<<",\"begin_ns\":"<<x.begin<<",\"end_ns\":"<<x.end<<"}";
         }
         std::cout<<"],\"policy_ns\":[";
-        for(size_t i=0;i<policies.size();++i){if(i)std::cout<<",";std::cout<<policies[i].upper_ns;}
+        for(size_t i=0;i<experimental.size();++i){if(i)std::cout<<",";std::cout<<experimental[i].upper_ns;}
         std::cout<<"],\"policy_ids\":[";
-        for(size_t i=0;i<policies.size();++i){if(i)std::cout<<",";std::cout<<policies[i].policy;}
+        for(size_t i=0;i<experimental.size();++i){if(i)std::cout<<",";std::cout<<experimental[i].policy;}
         std::cout<<"],\"planning_ns\":"<<s.planning_ns<<",\"setup_ns\":"<<s.setup_ns
             <<",\"dispatch_ns\":"<<s.dispatch_ns<<",\"wait_ns\":"<<s.wait_ns
             <<",\"event_polls\":"<<s.event_polls<<",\"cpu_waits\":"<<s.cpu_waits
