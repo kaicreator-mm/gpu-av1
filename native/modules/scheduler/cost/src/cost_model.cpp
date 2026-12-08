@@ -58,6 +58,42 @@ ResolvedCost resolve_cost(const CostQuery& q,std::span<const ScopedCostRecord> r
         0,0,policy->upper_ns,0};
     return result(S::unknown);
 }
+namespace {
+bool current_profile(const CostQuery& q,const HardwareProfileView& hw) noexcept{
+    return valid_hardware_profile(hw)&&q.key.hardware==hw.hardware_identity&&q.snapshot==hw.admission.snapshot;
+}
+ResolvedCost unavailable() noexcept{return {};}
+}
+ResolvedCost resolve_compute_cost(const CostQuery& q,const HardwareProfileView& hw,
+    const TaskDeclaration& task,const Capability& cap,std::span<const RegisteredVariant> variants,
+    std::span<const ScopedCostRecord> records,std::span<const ConservativeCost> fallback) noexcept{
+    const auto& k=q.key;
+    if(!current_profile(q,hw)||k.subject!=CostSubject::compute||
+       q.window_kind!=CostWindowKind::route_service||
+       k.operation!=task.semantic.operation||k.equivalence!=task.equivalence||
+       k.implementation!=cap.implementation||k.device!=cap.device||
+       k.work_units!=task.semantic.work_items||
+       admit_variant(hw,task,cap,variants)!=VariantAdmission::eligible)return unavailable();
+    return resolve_cost(q,records,fallback);
+}
+ResolvedCost resolve_transfer_cost(const CostQuery& q,const HardwareProfileView& hw,
+    Id link,uint64_t bytes,std::span<const ScopedCostRecord> records,
+    std::span<const ConservativeCost> fallback) noexcept{
+    const auto& k=q.key;
+    if(!current_profile(q,hw)||k.subject!=CostSubject::transfer||
+       q.window_kind!=CostWindowKind::transfer_host||k.link!=link||k.bytes!=bytes||
+       k.work_units!=1||!profile_transfer_eligible(hw,link,bytes))return unavailable();
+    for(const auto& l:hw.links)if(l.id==link&&l.engine==k.device)return resolve_cost(q,records,fallback);
+    return unavailable();
+}
+ResolvedCost resolve_context_cost(const CostQuery& q,const HardwareProfileView& hw,
+    std::span<const ScopedCostRecord> records,std::span<const ConservativeCost> fallback) noexcept{
+    if(!current_profile(q,hw)||(q.key.subject!=CostSubject::control&&q.key.subject!=CostSubject::contention))
+        return unavailable();
+    auto r=resolve_cost(q,records,fallback);
+    r.planner={}; // contextual estimate only, cannot be added as an operation cost
+    return r;
+}
 bool independent_holdout(const ScopedCostRecord& a,const ScopedCostRecord& b) noexcept{
     return valid_record(a)&&valid_record(b)&&a.use==CostUse::calibration&&b.use==CostUse::holdout&&
         a.qualification==b.qualification&&a.snapshot==b.snapshot&&a.dataset!=b.dataset&&
