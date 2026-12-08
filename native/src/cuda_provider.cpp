@@ -421,6 +421,16 @@ bool CudaFrontier::poll_prefetch(){
         p.registry->publish(p.pending_rep,p.next_frame);++p.next_frame;p.prefetch_ready=true;return true;
     }catch(...){p.poison();throw;}
 }
+void CudaFrontier::rotate_after_readers(std::span<const uint8_t> src){
+    auto& p=*state_;p.owned();
+    need(!p.s.poisoned&&!p.s.closed&&p.spare&&p.pending&&p.prefetch_ready&&src.size()==p.frame_bytes,"last-reader rotate admission");
+    need(std::memcmp(p.frame_pin,src.data(),src.size())==0,"prefetch content mismatch");
+    // Registry denial is nonmutating. Outstanding gather reads its own slot.
+    p.registry->retire(p.reference_rep);
+    auto old=p.reference;p.reference=p.source;p.source=p.spare;p.spare=old;
+    p.reference_rep=p.source_rep;p.source_rep=p.pending_rep;
+    p.pending=false;p.prefetch_ready=false;
+}
 void CudaFrontier::advance_resident(std::span<const uint8_t> src){
     auto& p=*state_;p.owned();
     need(!p.s.poisoned&&!p.s.closed&&p.resident_fn&&p.registry&&!p.reserved&&

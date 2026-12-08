@@ -157,6 +157,13 @@ void ResidentProvider::finish_prefetch(){
     auto s=state_;s->usable();need(!staged_&&s->retained.empty()&&valid(s->pending),"prefetch completion lifetime");
     s->frontier->finish_prefetch();s->pending_ready=true;
 }
+void ResidentProvider::rotate_after_readers(Version source_id,Version expected_ref,std::span<const uint8_t> source){
+    auto s=state_;s->usable();
+    need(!staged_&&s->prefetch_enabled&&s->pending_ready&&s->pending==source_id&&
+         expected_ref==s->source&&valid(source_id)&&source.size()==s->frame,"last-reader pair identity");
+    s->frontier->rotate_after_readers(source);
+    s->ref=expected_ref;s->source=source_id;s->pending={};s->pending_ready=false;
+}
 void ResidentProvider::advance_pair(Version source_id,Version expected_ref,std::span<const uint8_t> source){
     auto s=state_;s->usable();
     need(!staged_&&s->retained.empty()&&expected_ref==s->source&&valid(source_id)&&

@@ -1,0 +1,178 @@
+#include "resident_provider.hpp"
+#include "gav1/cpu_score_adapter.hpp"
+#include "hetero/mixed_frontier.hpp"
+#include "hetero/host_profile.hpp"
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <cstring>
+#include <fstream>
+#include <iostream>
+#include <map>
+#include <stdexcept>
+#include <sys/resource.h>
+using namespace gav1;
+using namespace hetero;
+using Bytes=std::vector<uint8_t>;
+using Clock=std::chrono::steady_clock;
+uint64_t ns(Clock::time_point t){return std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now()-t).count();}
+void need(bool v,const char* m){if(!v)throw std::logic_error(m);}
+constexpr unsigned W=608,H=1080,F=W*H*3/2,B=8,N=64;
+constexpr size_t T=64;
+struct Group{Bytes src,ref;ResidentGroup rd{};};
+struct Pair{
+    size_t epoch{};
+    std::array<Group,N> groups;
+    std::array<ResidentGroup,N> ordered{};
+    std::array<unsigned,N> order{};
+    std::array<Bytes,T> output;
+    std::array<std::shared_ptr<const ResidentProvider::Score>,T> scores;
+    std::array<std::shared_ptr<const ResidentProvider::Gather>,T> gathers;
+    std::array<bool,T> launched{},finished{};
+    std::array<unsigned,T> route{};
+};
+int main(int argc,char**argv){try{
+    need(argc==8,"usage cubin native.so consecutive.yuv oracle-prefix pair-count barrier|joint|fair output-prefix");
+    std::string mode=argv[6];need(mode=="barrier"||mode=="continuous","mode");
+    auto read=[](const char* path){std::ifstream f(path,std::ios::binary|std::ios::ate);need(bool(f),"file");auto n=f.tellg();need(n>0,"size");Bytes b(static_cast<size_t>(n));f.seekg(0);f.read(reinterpret_cast<char*>(b.data()),n);need(bool(f),"read");return b;};
+    size_t pairs=std::stoul(argv[5]);need(pairs>=2&&pairs<=32&&pairs%2==0,"even bounded pair count");
+    std::ifstream input(argv[3],std::ios::binary);need(bool(input),"stream input");
+    std::array<Bytes,3> frames;for(auto& f:frames)f.resize(F);
+    auto next_frame=[&](Bytes& f){input.read(reinterpret_cast<char*>(f.data()),F);need(input.gcount()==F,"truncated frame");};
+    next_frame(frames[0]);next_frame(frames[1]);
+    std::array<Pair,3> pair;
+    auto prepare=[&](size_t e){
+        auto& p=pair[e%3];p=Pair{};p.epoch=e;auto src=std::span(frames[(e+1)%3]),ref=std::span(frames[e%3]);
+        std::array<std::vector<unsigned>,3> bins;
+        for(unsigned i=0;i<N;i++){
+            auto& g=p.groups[i];auto& d=g.rd;unsigned pl=i%3,n=i%4==0?16:i%4==1?64:32;
+            unsigned pw=pl?W/2:W,ph=pl?H/2:H;
+            unsigned bx=(i*3)%(pw/n),by=(i*5)%(ph/n),rx=(bx+1)%(pw/n),ry=(by+2)%(ph/n);
+            d.plane=pl;d.src_x=bx*n;d.src_y=by*n;d.ref_x=rx*n;d.ref_y=ry*n;d.count=2;d.qindex=208;
+            size_t off=pl==0?0:pl==1?W*H:W*H+W*H/4;
+            for(unsigned row=0;row<n;row++){size_t k=off+(by*n+row)*pw+bx*n,j=off+(ry*n+row)*pw+rx*n;g.src.insert(g.src.end(),src.begin()+k,src.begin()+k+n);g.ref.insert(g.ref.end(),ref.begin()+j,ref.begin()+j+n);}
+            for(unsigned j=0;j<2;j++){auto& c=d.coeff[j];c.tx_size=n;c.eob=4;c.scan[0]=int(i%5)-2;c.scan[1]=j?2:-1;c.scan[3]=pl+1;}
+            bins[n==16?0:n==32?1:2].push_back(i);
+        }
+        std::array<size_t,3> pos{};size_t out=0;
+        for(unsigned cls:{0u,1u,2u,1u,0u,1u,2u,1u})for(unsigned k=0;k<B;k++){auto i=bins[cls].at(pos[cls]++);p.order[out]=i;p.ordered[out++]=p.groups[i].rd;}
+        need(out==N,"coverage");
+        // Frozen deterministic shape route: all 16 CPU, all 64 GPU, split 32.
+        for(size_t i=0;i<T;i++){auto n=p.ordered[(i*B)%N].coeff[0].tx_size;p.route[i]=(n==16||(n==32&&i%8==1))?1:2;}
+    };
+    prepare(0);
+    auto before=discover_host(1);HostPolicy hp{};hp.reserve_bytes=256*1024*1024;hp.ceilings[Resource::host_bytes]=256*1024*1024;hp.ceilings[Resource::cpu_lanes]=4;hp.ceilings[Resource::task_slots]=9;hp.ceilings[Resource::event_slots]=7;auto profile=admit_host(before,hp);need(profile.cpu_ids.size()==4,"four physical workers");
+    auto physical=profile;physical.gpu_admitted=true;physical.admitted[Resource::host_bytes]=5*1024*1024;physical.admitted[Resource::pinned_bytes]=512*1024+F;physical.admitted[Resource::device_bytes]=12*1024*1024;physical.admitted[Resource::scratch_bytes]=4*1024*1024;
+    physical.admitted[Resource::task_slots]=4;physical.admitted[Resource::event_slots]=2;
+    DataVersion f0{1,1,1},f1{1,2,1};
+    ResidentProvider gpu(argv[1],physical,f1,f0,W,H,frames[1],frames[0],2,8,true);
+    auto initial=gpu.stats();need(initial.admitted_slots==2&&initial.admitted_groups==8,"GPU layout");
+    std::vector<CpuScoreWork> work(4);CpuScoreAdapter adapter(argv[2],work);auto impl=adapter.implementation(1);
+    std::map<int,size_t> lane;for(size_t i=0;i<4;i++)lane.emplace(profile.cpu_ids[i],i);
+    CpuProvider cpu(profile,{4,sizeof(size_t),1},{{1,[&](int id,std::span<const DataAccess>,std::span<const std::byte> payload){
+        size_t x;std::memcpy(&x,payload.data(),sizeof x);auto e=x/T,i=x%T;auto& p=pair.at(e%3);need(p.epoch==e,"worker epoch");auto index=lane.at(id);auto& w=work[index];auto& out=p.output[i];
+        for(size_t k=(i*B)%N;k<(i*B)%N+B;k++){auto& g=p.groups[p.order[k]];w={};w.identity={3,x+1,p.epoch*64+k+1};w.count=2;w.qindex=208;w.pixels=g.src.size();std::copy(g.src.begin(),g.src.end(),w.source.begin());std::copy(g.ref.begin(),g.ref.end(),w.prediction.begin());for(unsigned j=0;j<2;j++)w.coeff[j]=g.rd.coeff[j];DataAccess a{w.identity,0,sizeof(w),true};impl.execute(id,std::span(&a,1),std::as_bytes(std::span(&index,1)));need(!w.result[0].error&&!w.result[1].error,"CPU arithmetic");auto& r=w.result[w.result[1].sse<w.result[0].sse?1:0];out.insert(out.end(),r.recon,r.recon+r.pixels);}
+    }}});
+    Credits caps=profile.admitted;caps[Resource::host_bytes]-=192*1024*1024;caps[Resource::device_bytes]=initial.device_bytes-initial.frame_storage_bytes+initial.scratch_bound;caps[Resource::pinned_bytes]=initial.pinned_bytes-initial.frame_pinned_bytes;caps[Resource::scratch_bytes]=initial.scratch_bound;
+    Credits c{},g{},kept{},release{};c[Resource::cpu_lanes]=c[Resource::task_slots]=c[Resource::event_slots]=1;c[Resource::host_bytes]=256*1024;g[Resource::host_bytes]=2*1024*1024;g[Resource::device_bytes]=caps[Resource::device_bytes]/2;g[Resource::pinned_bytes]=caps[Resource::pinned_bytes]/2;g[Resource::scratch_bytes]=caps[Resource::scratch_bytes]/2;g[Resource::task_slots]=2;g[Resource::event_slots]=1;kept=g;kept[Resource::task_slots]=1;kept[Resource::event_slots]=0;release[Resource::task_slots]=release[Resource::event_slots]=1;
+    struct Epoch{std::array<bool,T> done{};size_t finished{},scores{};bool prepared{},dma_ready{};};
+    std::vector<Epoch> epoch(pairs);epoch[0].prepared=epoch[0].dma_ready=true;
+    size_t current=0,uploaded=0,cpu_count=0,gpu_count=0,dma_count=0,early_rotations=0,early_window_dma=0,early_window_compute=0,stale_denials=0,reader_denials=0;
+    uint64_t validation_ns=0,prepare_ns=0;
+    auto version=[](size_t frame){return DataVersion{1,frame+1,1};};
+    auto validate=[&](size_t e){
+        auto t=Clock::now();auto& p=pair[e%3];need(p.epoch==e,"result epoch");Bytes result;
+        for(size_t round=0;round<8;round++){
+            std::array<Bytes,N> restored;
+            for(size_t b=0;b<8;b++){auto& bytes=p.output[round*8+b];size_t off=0;
+                for(size_t k=0;k<B;k++){auto at=p.order[b*B+k];auto n=p.groups[at].src.size();need(off+n<=bytes.size(),"extent");restored[at].assign(bytes.begin()+off,bytes.begin()+off+n);off+=n;}
+                need(off==bytes.size(),"batch extent");
+            }
+            for(auto& b:restored)result.insert(result.end(),b.begin(),b.end());
+        }
+        auto oracle=read((std::string(argv[4])+std::to_string(e)+".bin").c_str());need(result==oracle,"frozen oracle mismatch");
+        std::ofstream o(std::string(argv[7])+"-"+std::to_string(e)+".bin",std::ios::binary);o.write(reinterpret_cast<const char*>(result.data()),result.size());need(bool(o),"output");
+        validation_ns+=ns(t);
+    };
+    auto finish=[&](size_t e,size_t i){
+        auto& q=epoch[e];need(!q.done[i],"duplicate completion");q.done[i]=true;
+        if(++q.finished==T)validate(e);
+    };
+    auto rotate=[&](size_t e,const Operation* probe){
+        need(e==current+1&&epoch[e].dma_ready&&epoch[current].scores==40,"sealed old-pair GPU readers");
+        if(epoch[current].finished<T)++early_rotations;
+        gpu.rotate_after_readers(version(e+1),version(e),frames[(e+1)%3]);++current;
+        if(probe){
+            bool denied=false;
+            try{gpu.stage_score_pair(*probe,{9,e+1,1},version(e),version(e-1),std::span(pair[e%3].ordered).first(B));}
+            catch(const std::logic_error&){denied=true;}
+            need(denied,"stale pair accepted after rotation");++stale_denials;
+        }
+    };
+    Credits dma{};dma[Resource::task_slots]=dma[Resource::event_slots]=1;
+    std::vector<MixedWork> tasks;tasks.reserve(pairs*T+pairs-1);
+    // Single neutral admission domain; physical allocations remain bounded.
+    for(size_t e=1;e<pairs;e++){
+        tasks.push_back({Id(pairs*T+e),dma,{},{},{},[&,e]{
+            if(uploaded+1!=e||!epoch[e-1].dma_ready)return false;
+            if(e>=3&&epoch[e-3].finished!=T)return false;
+            if(e>=2&&(current!=e-2||epoch[e-2].scores!=40))return false;
+            if(mode=="barrier"&&e%2==0&&(epoch[e-2].finished!=T||epoch[e-1].finished!=T))return false;
+            return true;
+        },[&,e](const Operation& op){
+            if(e>=2)rotate(e-1,&op);
+            if(e%2==0&&epoch[e-1].finished<T)++early_window_dma;
+            auto t=Clock::now();next_frame(frames[(e+1)%3]);prepare(e);prepare_ns+=ns(t);
+            epoch[e].prepared=true;uploaded=e;++dma_count;
+            return gpu.submit_prefetch(op,version(e+1),version(e),frames[(e+1)%3]);
+        },{},[&,e]{need(!epoch[e].dma_ready,"duplicate DMA proof");epoch[e].dma_ready=true;}});
+    }
+    for(size_t window=0;window<pairs/2;window++)for(size_t i=0;i<T;i++)for(size_t side=0;side<2;side++){
+        size_t e=2*window+side,x=e*T+i;
+        unsigned cls=std::array<unsigned,8>{0,1,2,1,0,1,2,1}[i%8];
+        bool isgpu=!(cls==0||(cls==1&&i%8==1));
+        auto available=[&,e,i,isgpu]{
+            auto& q=epoch[e];if(!q.prepared||(i>=8&&!q.done[i-8]))return false;
+            if(!isgpu)return cpu.available();
+            return q.dma_ready&&e>=current&&e<=current+1;
+        };
+        auto launch_count=[&,e]{
+            if(e>=2&&e%2==0&&epoch[e-1].finished<T)++early_window_compute;
+        };
+        if(!isgpu){
+            tasks.push_back({Id(x+1),c,{},{},{},available,[&,x,launch_count](const Operation& op){launch_count();++cpu_count;return cpu.submit({1,op,{},std::as_bytes(std::span(&x,1))});},{},[&,e,i]{finish(e,i);}});
+        }else{
+            DataVersion v{2,x+1,1};
+            tasks.push_back({Id(x+1),g,kept,release,v,available,[&,e,i,v,launch_count](const Operation& op){
+                launch_count();++gpu_count;auto& p=pair[e%3];need(p.epoch==e&&p.route[i]==2,"GPU epoch route");
+                p.scores[i]=gpu.stage_score_pair(op,v,version(e+1),version(e),std::span(p.ordered).subspan((i*B)%N,B));
+                auto event=gpu.submit({ResidentProvider::score_id,op,gpu.staged_accesses(),{}});
+                if(!reader_denials&&e==current&&e+1<pairs&&epoch[e+1].dma_ready){
+                    bool denied=false;try{gpu.rotate_after_readers(version(e+2),version(e+1),frames[(e+2)%3]);}catch(const std::logic_error&){denied=true;}
+                    need(denied,"live reader rotation accepted");++reader_denials;
+                }
+                return event;
+            },[&,e,i,v,x](const Operation& op){
+                auto& p=pair[e%3];auto a=p.scores[i]->summaries();need(a.size()==2*B,"summary");
+                ++epoch[e].scores;std::array<uint32_t,B> choices{};
+                for(size_t k=0;k<B;k++){need(!a[2*k].error&&!a[2*k+1].error,"GPU arithmetic");choices[k]=a[2*k+1].sse<a[2*k].sse?1:0;}
+                p.gathers[i]=gpu.stage_gather(op,v,{4,x+1,1},choices);return gpu.submit({ResidentProvider::gather_id,op,gpu.staged_accesses(),{}});
+            },[&,e,i]{
+                auto& p=pair[e%3];auto a=p.gathers[i]->results();need(a.size()==B,"gather");
+                for(auto& r:a)p.output[i].insert(p.output[i].end(),r.recon,r.recon+r.pixels);
+                p.gathers[i].reset();p.scores[i].reset();finish(e,i);
+            }});
+        }
+    }
+    auto start=Clock::now();auto s=execute_mixed_frontier(caps,tasks,false);auto service=ns(start);
+    need(input.peek()==EOF&&uploaded==pairs-1,"stream consumption");
+    need(s.completed==pairs*T+pairs-1&&s.proofs==pairs*T+gpu_count+dma_count&&s.terminal==Credits{},"neutral proofs");
+    for(auto& q:epoch)need(q.finished==T&&q.scores==40,"epoch coverage");
+    need(current==pairs-2&&stale_denials==pairs-2&&reader_denials==1,"rotation regression coverage");
+    rotate(pairs-1,nullptr);gpu.close();auto final=gpu.stats();
+    need(final.context_destroyed&&!final.cleanup_errors&&final.batches==gpu_count&&final.frame_h2d==(pairs+1)*F,"GPU accounting");
+    need(cpu.stats().completed==cpu_count&&!cpu.stats().failed,"CPU accounting");need(swap_quiet(before,discover_host(2)),"swap");
+    struct rusage u{};need(!getrusage(RUSAGE_SELF,&u)&&uint64_t(u.ru_maxrss)*1024<=profile.admitted[Resource::host_bytes],"host RSS");
+    std::cout<<"{\"mode\":\""<<mode<<"\",\"pairs\":"<<pairs<<",\"service_ns\":"<<service<<",\"validation_ns\":"<<validation_ns<<",\"prepare_ns\":"<<prepare_ns<<",\"early_rotations\":"<<early_rotations<<",\"early_window_dma\":"<<early_window_dma<<",\"early_window_compute\":"<<early_window_compute<<",\"stale_denials\":"<<stale_denials<<",\"reader_denials\":"<<reader_denials<<",\"cpu_batches\":"<<cpu_count<<",\"gpu_batches\":"<<gpu_count<<",\"dma_count\":"<<dma_count<<",\"proofs\":"<<s.proofs<<",\"peak\":"<<s.peak_active<<",\"polls\":"<<s.polls<<",\"denials\":"<<s.denials<<",\"wait_ns\":"<<s.wait_ns<<",\"frame_h2d\":"<<final.frame_h2d<<",\"h2d\":"<<final.h2d<<",\"d2h\":"<<final.d2h<<",\"device_bytes\":"<<final.device_bytes<<",\"pinned_bytes\":"<<final.pinned_bytes<<",\"rss_bytes\":"<<uint64_t(u.ru_maxrss)*1024<<",\"exact\":true,\"terminal_zero\":true,\"context_destroyed\":true}\n";
+    return 0;
+}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

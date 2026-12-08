@@ -58,6 +58,8 @@ public:
     std::shared_ptr<ResidentBatch> reserve_resident(std::span<const ResidentGroup>,bool next_pair=false);
     // Quiescent epoch advance: previous source becomes reference.
     void advance_resident(std::span<const uint8_t> next_source);
+    // Caller seals future old-pair readers; registry proves active readers drained.
+    void rotate_after_readers(std::span<const uint8_t> next_source);
     void prefetch_resident(std::span<const uint8_t> next_source);
     void finish_prefetch();
     bool poll_prefetch();
