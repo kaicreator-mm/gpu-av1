@@ -1,0 +1,1416 @@
+{
+  "schema": "r4-reuse-catalog-v1",
+  "status": "OWNER_AUTHORIZED_INFORMATIONAL_REUSE_INDEX",
+  "source_base": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+  "authority_ref": "70241bc09b5e91e66cb7d4c5a78fc1f9495c75cf",
+  "policy": "Reference existing frozen contracts; no task, edge, qualification, write authority, default promotion or new mandatory review. Direct means reuse compatible code, not automatically accepted new behavior. Exact objects verified for all internal references; directories are grouped assets, not line-by-line audit. Each consumer resolves exact scope/currentness and records adopted/adapted/not-applicable with existing task evidence; only material gaps require implementation or actual testing.",
+  "assets": [
+    {
+      "id": "C01",
+      "kind": "CODE",
+      "title": "中立任务、资源与完成证明",
+      "consumers": [
+        "R4-F02",
+        "R4-O02",
+        "R4-E01"
+      ],
+      "reuse_mode": "DIRECT",
+      "sources": [
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/modules/contracts/include/hetero/contracts.hpp",
+          "git_object": "237b4066efc6466256ec2805b7ef9000bb52bbcb",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/modules/contracts/src/contracts.cpp",
+          "git_object": "6d6a00a121009fd53ff166f543b2a9ce7e717e7e",
+          "type": "blob"
+        }
+      ],
+      "limitations": "Existing implementation; preserve ABI and actual proof authority; not a complete graph IR."
+    },
+    {
+      "id": "C02",
+      "kind": "CODE",
+      "title": "主机发现、cgroup 与准入",
+      "consumers": [
+        "R4-F02",
+        "R4-O03",
+        "R4-G03",
+        "R4-E01"
+      ],
+      "reuse_mode": "DIRECT",
+      "sources": [
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/modules/contracts/include/hetero/host_profile.hpp",
+          "git_object": "3e296d9178cd7f0154a5baa878698a4b63cef89d",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/modules/contracts/src/host_profile.cpp",
+          "git_object": "ae4a639097a04a3051d4a4ccd3da8840506f8dc0",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/modules/contracts/src/host_cgroup.hpp",
+          "git_object": "9530e662ee134665f09890f1927adc5c9494fc34",
+          "type": "blob"
+        }
+      ],
+      "limitations": "Actual host discovery; no inferred GPU authority; caps remain independently enforced."
+    },
+    {
+      "id": "C03",
+      "kind": "CODE",
+      "title": "统一 Planner",
+      "consumers": [
+        "R4-F02",
+        "R4-G01",
+        "R4-G02",
+        "R4-G03",
+        "R4-O04"
+      ],
+      "reuse_mode": "ADAPT",
+      "sources": [
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/modules/scheduler/include/hetero/planner.hpp",
+          "git_object": "cd85df7b827253d719201d8a1c6e4d8b3afb2c43",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/modules/scheduler/src/planner.cpp",
+          "git_object": "77310a3750006e6a87e4a38a320e1815e25ec817",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/tests/scheduler/planner_real.cpp",
+          "git_object": "e5af9c7a60870d80cd6c102807df352f0955076c",
+          "type": "blob"
+        }
+      ],
+      "limitations": "Existing whole-version writer, dependencies, variants, storage/link and commit planning; do not duplicate planner; current solver not full global optimum."
+    },
+    {
+      "id": "C04",
+      "kind": "CODE",
+      "title": "中立 CPU 图执行",
+      "consumers": [
+        "R4-G03",
+        "R4-E01",
+        "R4-E03"
+      ],
+      "reuse_mode": "DIRECT",
+      "sources": [
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/modules/scheduler/execution/include/hetero/cpu_graph.hpp",
+          "git_object": "9afec7c70f276dacc9b90bf39a41afc2e498b273",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/modules/scheduler/execution/src/cpu_graph.cpp",
+          "git_object": "3254d9430c16a1dca12bbdec5985bb881bb35107",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/tests/scheduler/execution/cpu_graph_real.cpp",
+          "git_object": "29267f6e420c97480ef6627a6a39a3a6394c1ba2",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/tests/scheduler/execution/cpu_rolling_real.cpp",
+          "git_object": "3cf2cc782f5362c4f8eb2d6098d71a149a1f97b5",
+          "type": "blob"
+        }
+      ],
+      "limitations": "Consume PlanRequest; bounded epoch/rolling CPU path, reference for generated runtime; not general mixed path."
+    },
+    {
+      "id": "C05",
+      "kind": "CODE",
+      "title": "CPU 线程池与内存池",
+      "consumers": [
+        "R4-E01",
+        "R4-E03"
+      ],
+      "reuse_mode": "DIRECT",
+      "sources": [
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/modules/runtime",
+          "git_object": "6ce1a93e7d5e656baf624f1ba4780bc0edd438fa",
+          "type": "tree"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/modules/backends/cpu",
+          "git_object": "02385449b5658a48abfa599ec7ed026e565cc821",
+          "type": "tree"
+        }
+      ],
+      "limitations": "Native worker affinity, retained credits, arena; inspect actual registered fixtures before reuse."
+    },
+    {
+      "id": "C06",
+      "kind": "CODE",
+      "title": "CUDA 原生后端与 DMA",
+      "consumers": [
+        "R4-F02",
+        "R4-G03",
+        "R4-E01",
+        "R4-E03"
+      ],
+      "reuse_mode": "DIRECT",
+      "sources": [
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/modules/backends/cuda",
+          "git_object": "6353dec38f9e53cf5a94d6948341a519c75f58ff",
+          "type": "tree"
+        }
+      ],
+      "limitations": "Driver/event/pool/budget, neutral real and DMA tests; no implicit full provider qualification."
+    },
+    {
+      "id": "C07",
+      "kind": "CODE",
+      "title": "物理计划绑定与执行",
+      "consumers": [
+        "R4-G03",
+        "R4-E01",
+        "R4-E02"
+      ],
+      "reuse_mode": "ADAPT",
+      "sources": [
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/modules/scheduler/execution/include/hetero/device_plan.hpp",
+          "git_object": "9b78675fe2b363359c6fc8382582615fa9c5d413",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/modules/scheduler/execution/src/device_plan.cpp",
+          "git_object": "9874a04c2580645c096360dd9706ca0b645985e7",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/tests/scheduler/heterogeneous/device_plan_real.cpp",
+          "git_object": "908f8c6a680883a7a08434b727144c2838936600",
+          "type": "blob"
+        }
+      ],
+      "limitations": "Reuse actual plan execution and provider resolver; generated graph bridge still required."
+    },
+    {
+      "id": "C08",
+      "kind": "CODE",
+      "title": "异构滚动前沿、事件与生命周期",
+      "consumers": [
+        "R4-O01",
+        "R4-O02",
+        "R4-E01",
+        "R4-E02"
+      ],
+      "reuse_mode": "DIRECT",
+      "sources": [
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/modules/scheduler/execution/include/hetero/mixed_frontier.hpp",
+          "git_object": "59f574d693814be9e6e5e1ea3ceac8190fad450e",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/modules/scheduler/execution/src/mixed_frontier.cpp",
+          "git_object": "d324afd7f4c7503af5ae59bdc3d649f4b5f60a76",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/modules/scheduler/execution/include/hetero/rolling_lifetime.hpp",
+          "git_object": "a05837408e9bc6c2d426cf7a4a635555a4876492",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/modules/scheduler/execution/include/hetero/prepared_binding.hpp",
+          "git_object": "d01d4c3894349696608b3ab2bd8de65e7a399997",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/modules/contracts/include/hetero/completion_signal.hpp",
+          "git_object": "62c43ac6bdf5bb432fe8389be6e9f02db09a5056",
+          "type": "blob"
+        }
+      ],
+      "limitations": "Actual bounded streaming, phases and credits; no false intermediate proof; reader union and fixed-route restrictions."
+    },
+    {
+      "id": "C09",
+      "kind": "ALGORITHM",
+      "title": "合批与布局选择",
+      "consumers": [
+        "R4-G02",
+        "R4-O01",
+        "R4-O04"
+      ],
+      "reuse_mode": "ADAPT",
+      "sources": [
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/modules/scheduler/execution/include/hetero/batch_partition.hpp",
+          "git_object": "bdbdc2daec231decad16cdbec7c42a20b3080202",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/modules/scheduler/execution/include/hetero/calibrated_layout.hpp",
+          "git_object": "da07e80a4700f361cc48a06c8fc1cf7d3bf67072",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/hw_r5/tasks/S05/physical-m59",
+          "git_object": "6a13f92b88b4cd1fd1648c89b9d74efa84f4324a",
+          "type": "tree"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/hw_r5/tasks/S05/physical-m60",
+          "git_object": "b8d697e6386cf2e039e09000db7018e148e7591d",
+          "type": "tree"
+        }
+      ],
+      "limitations": "Independent-work and shape/remap proof required; finite choices, calibration scope; no universal default."
+    },
+    {
+      "id": "C10",
+      "kind": "CODE",
+      "title": "FeedbackBook 与 DeviceFeedbackSession",
+      "consumers": [
+        "R4-O03",
+        "R4-E02",
+        "R4-O04"
+      ],
+      "reuse_mode": "ADAPT",
+      "sources": [
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/modules/scheduler/feedback/include/hetero/feedback.hpp",
+          "git_object": "f740ba0c596de49fa39dfc5e381f572e0a109183",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/modules/scheduler/feedback/src/feedback.cpp",
+          "git_object": "07e53377e4fa4f274e758b54c1290622444ac407",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/modules/scheduler/feedback/include/hetero/device_feedback.hpp",
+          "git_object": "3b049b6a969eed7994e5daa59df63028a4bb1069",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/modules/scheduler/feedback/src/device_feedback.cpp",
+          "git_object": "d875e34ce59f208c3230a81508a487924091f3e7",
+          "type": "blob"
+        }
+      ],
+      "limitations": "Scope/version and future-only update; use existing cost store, not new registry. No live mutation."
+    },
+    {
+      "id": "C11",
+      "kind": "CODE",
+      "title": "HPM 监控",
+      "consumers": [
+        "R4-O03",
+        "R4-E02",
+        "R4-E03",
+        "R4-V03",
+        "R4-V04"
+      ],
+      "reuse_mode": "ADAPT",
+      "sources": [
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/modules/scheduler/execution/include/hetero/performance_monitor.hpp",
+          "git_object": "0529fa65dd713e2763035b8cdb564312253af113",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/hw_r5/tasks/S05/hpm",
+          "git_object": "c36d6116dba3d74695e2e59775853185a52e4173",
+          "type": "tree"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/hw_r3/activity_metrics.py",
+          "git_object": "d06b5ca958a10d792b36577c554b14e056e19289",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/hw_r3/cuda_activity.py",
+          "git_object": "ced6ce2fc87b72a1164cea407d1f858e0c92e8f7",
+          "type": "blob"
+        }
+      ],
+      "limitations": "Diagnostic, measure observer effect; in-flight and event brackets not engine busy."
+    },
+    {
+      "id": "D01",
+      "kind": "DESIGN",
+      "title": "G04 版本引用图与原语",
+      "consumers": [
+        "R4-F02",
+        "R4-G01",
+        "R4-O02",
+        "R4-V01"
+      ],
+      "reuse_mode": "REFERENCE",
+      "sources": [
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "docs/design/G04-reference-graph-and-primitives.md",
+          "git_object": "b7cf994e177e7779170f1158e5fb61780645dff8",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "docs/research/G05A-scheduler-contract-v1.md",
+          "git_object": "10ea52bb42f389892a7bfe4e6fb9e42d47923f57",
+          "type": "blob"
+        }
+      ],
+      "limitations": "Draft design and abstract contract, projected aliases, observable states, ordered publication; not native runtime PASS."
+    },
+    {
+      "id": "D02",
+      "kind": "DESIGN",
+      "title": "数值准备和因果提交分离",
+      "consumers": [
+        "R4-F02",
+        "R4-G01",
+        "R4-O01",
+        "R4-O02",
+        "R4-V01"
+      ],
+      "reuse_mode": "REFERENCE",
+      "sources": [
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "docs/design/hardware-aware/methodology/HW-R3.md",
+          "git_object": "236b518c5fb1c7462bfd5140da6acfedf88199c2",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/hw_r3/DATAFLOW.md",
+          "git_object": "b3b48a004bf322b18e8151039d380fae36b37d4a",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/hw_r3/dependency.py",
+          "git_object": "aa68b9f3524e9c70b2c40f22aeda42489aaf788e",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/hw_r3/numeric_contract.py",
+          "git_object": "0d43001d35c5d1ee34751143b542d98d7386a0ff",
+          "type": "blob"
+        }
+      ],
+      "limitations": "Reference dependency extraction, task identity and independent oracle; not transplant codec logic into neutral core."
+    },
+    {
+      "id": "D03",
+      "kind": "EXPERIENCE",
+      "title": "原生持续准入与数据所有权方法",
+      "consumers": [
+        "R4-F01",
+        "R4-F02",
+        "R4-E01",
+        "R4-E03",
+        "R4-V01",
+        "R4-V02"
+      ],
+      "reuse_mode": "REFERENCE",
+      "sources": [
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "docs/design/hardware-aware/methodology/HW-R4.md",
+          "git_object": "650474d4ab32986a17d8dd12e943d79d996f7a16",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/hw_r4/S01_EVENT_PROVIDER.md",
+          "git_object": "f670ea7e2b0d14645d6004c2501b7fcb55f5d69f",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/hw_r4/D02_RESIDENT.md",
+          "git_object": "fb84b6baaeec68d8eae04668c9e3cf806bcf0865",
+          "type": "blob"
+        }
+      ],
+      "limitations": "Reuse design lessons and actual scoped receipts; older HW-R4 distinct from HW-R5 R4."
+    },
+    {
+      "id": "D04",
+      "kind": "DESIGN",
+      "title": "硬件架构和资源约束",
+      "consumers": [
+        "R4-F02",
+        "R4-O03",
+        "R4-G03",
+        "R4-O04"
+      ],
+      "reuse_mode": "REFERENCE",
+      "sources": [
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "docs/design/hardware-aware/history/HW-R1/DESIGN.md",
+          "git_object": "74b9505873e72a719692e736596ae103e37a3e71",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "docs/design/hardware-aware/history/HW-R2/DESIGN.md",
+          "git_object": "05e9c67202bc9512a9d1723bd7f76303fd4e2d92",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "docs/design/hardware-aware/history/HW-R3/DESIGN.md",
+          "git_object": "d1c7cdc6b53a551c3e3dfadacdcaf2f4250d98cf",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "docs/design/hardware-aware/hw-r5/revisions/R4/HARDWARE_EVIDENCE.md",
+          "git_object": "a453ded0f848393cfe3dece1b7487ab8fbfa9406",
+          "type": "blob"
+        }
+      ],
+      "limitations": "ISA/SM/cache/links/physical admission; static hardware capability not measured useful rate."
+    },
+    {
+      "id": "A01",
+      "kind": "ALGORITHM",
+      "title": "抽象事件图及事务原型",
+      "consumers": [
+        "R4-G01",
+        "R4-O02",
+        "R4-O01",
+        "R4-E03"
+      ],
+      "reuse_mode": "REFERENCE",
+      "sources": [
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/g06a/scheduler.py",
+          "git_object": "19cd3fde22d78f7e92d3a7c304c0aedf7cdc85e0",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/g06a/candidate.py",
+          "git_object": "36efdbf898ffa272e7db1303d637462317f732c2",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/g06a/primitives.py",
+          "git_object": "c8e91918760b35f4a8b5e5fd203f64cb6423587e",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "docs/research/G05A-finite-contract-v1.md",
+          "git_object": "743d034042ab9a4a863507c3b2b8e5980b210e73",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "docs/research/G05A-oracle-execution-handoff.md",
+          "git_object": "ecaa277926031dd3344671e359b9e8b5b9ce4bd4",
+          "type": "blob"
+        }
+      ],
+      "limitations": "Single-thread finite abstract oracle, negative tests; no physical or codec qualification."
+    },
+    {
+      "id": "A02",
+      "kind": "ALGORITHM",
+      "title": "历史异步、批量和驻留策略",
+      "consumers": [
+        "R4-O01",
+        "R4-E01",
+        "R4-O04",
+        "R4-V02"
+      ],
+      "reuse_mode": "REFERENCE",
+      "sources": [
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/g06i/async_frontier.py",
+          "git_object": "6160e9c00544170ae771cdbe722a46a983480d8c",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/g06i/batch_provider.py",
+          "git_object": "45b950907c3fb4ddc30c48c6f6524b219fbfc874",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/g06i/BATCH_AND_STREAM.md",
+          "git_object": "2d880974bdcc51e1c5f7f131ced8a309006612f0",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/g06i/RESIDENT.md",
+          "git_object": "2701faacfa9e3571a4b842b35d257b4759abd0e2",
+          "type": "blob"
+        }
+      ],
+      "limitations": "Reuse concepts and tests; current native implementation preferred over Python prototype; same-scope evidence only."
+    },
+    {
+      "id": "A03",
+      "kind": "RESEARCH",
+      "title": "CUDA Graph / Copy 粒度",
+      "consumers": [
+        "R4-O03",
+        "R4-O01",
+        "R4-O04",
+        "R4-E01"
+      ],
+      "reuse_mode": "REFERENCE",
+      "sources": [
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/d03/README.md",
+          "git_object": "6ddfe888d74e40fc831faf34ee5dcba93676cde2",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/d03/copy-launch.py",
+          "git_object": "8c81ed4c0f2c46cbfa8ac4d01fb93fa8ee6a4ada",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/d03/async-graph.py",
+          "git_object": "a883b6fbeaa244716d9b48524258bd07c9259477",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/d03/duplex-event.py",
+          "git_object": "84c805a08e159e187632a48ef54043cafbb16b88",
+          "type": "blob"
+        }
+      ],
+      "limitations": "Actual small-kernel replay 64/256-node ~2.61/2.69x; instantiation excluded, old scope/no exclusive lease; candidate only, include build/update amortization."
+    },
+    {
+      "id": "A04",
+      "kind": "RESEARCH",
+      "title": "早期工具链及故障验证",
+      "consumers": [
+        "R4-F01",
+        "R4-E01",
+        "R4-E03",
+        "R4-V04"
+      ],
+      "reuse_mode": "REFERENCE",
+      "sources": [
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/d03/nvrtc-sm70.py",
+          "git_object": "369f7b71b44d88e64e4b9390d823a252872ba239",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/d03/sanitizer-negative.py",
+          "git_object": "cea55030b3c2ce6cdd1afeb7387d087ce072b253",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "docs/research/D03-nvrtc-sm70-qualification.md",
+          "git_object": "aa60b92c32ff69f02820320bd0cd17d08570c515",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "docs/research/D03-sanitizer-negative-control-receipt.md",
+          "git_object": "f93a71ddbb0db9c9c36fdfd187656645f4bdba6f",
+          "type": "blob"
+        }
+      ],
+      "limitations": "Retain toolchain pins and negative controls; current actual runtime/toolchain verification only if materially changed."
+    },
+    {
+      "id": "E01",
+      "kind": "EVIDENCE",
+      "title": "硬件监控与有效能力",
+      "consumers": [
+        "R4-O03",
+        "R4-G03",
+        "R4-O04",
+        "R4-E03"
+      ],
+      "reuse_mode": "REFERENCE",
+      "sources": [
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/hw_r5/tasks/S05/physical-m66a",
+          "git_object": "1270139413b79b44b4025bc847426ed0f0a9bd44",
+          "type": "tree"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/hw_r5/tasks/S05/physical-m66b",
+          "git_object": "80fbd0a600d6586a89ba147bc7a6f110370b54a1",
+          "type": "tree"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/hw_r5/tasks/S05/physical-m67",
+          "git_object": "113b6a0ddc06e68f3ba749e79c807d7630838d99",
+          "type": "tree"
+        }
+      ],
+      "limitations": "Recovered six analysis hashes F01; event intervals/observer costs and limited shape evidence; do not transfer universal constants."
+    },
+    {
+      "id": "E02",
+      "kind": "EVIDENCE",
+      "title": "资源竞争、控制开销与负结果",
+      "consumers": [
+        "R4-O03",
+        "R4-O01",
+        "R4-O04",
+        "R4-E02",
+        "R4-E03"
+      ],
+      "reuse_mode": "REFERENCE",
+      "sources": [
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/hw_r5/tasks/S05/physical-m68a",
+          "git_object": "4e761519fa9880039b9518e84c2de3f2ab5e26ef",
+          "type": "tree"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/hw_r5/tasks/S05/physical-m68b",
+          "git_object": "6d439eee2d1419c7ea6ab194dcfaf253f0e85a69",
+          "type": "tree"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/hw_r5/tasks/S05/physical-m65",
+          "git_object": "ca7e519edcc95cee2a0ddddd1617bc62e7966325",
+          "type": "tree"
+        }
+      ],
+      "limitations": "Preserve negative coalescing/worker/cost feedback; whole-graph paired outcome required."
+    },
+    {
+      "id": "E03",
+      "kind": "EVIDENCE",
+      "title": "长期流水线、驻留及路由",
+      "consumers": [
+        "R4-G03",
+        "R4-O01",
+        "R4-O02",
+        "R4-E01",
+        "R4-O04",
+        "R4-E03"
+      ],
+      "reuse_mode": "REFERENCE",
+      "sources": [
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/hw_r5/tasks/S05/physical-m49",
+          "git_object": "7103932eb99b4d4bc5741c3167bdb5b64aa1931c",
+          "type": "tree"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/hw_r5/tasks/S05/physical-m53",
+          "git_object": "8db6649062c58bb99fdfd43f8218364f1782997a",
+          "type": "tree"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/hw_r5/tasks/S05/physical-m55",
+          "git_object": "ccfb515d6f70fc76f25c77ab5fa6f0ca7cfb35d6",
+          "type": "tree"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/hw_r5/tasks/S05/physical-m61",
+          "git_object": "aa6e519997f7b7f04fc481faaafc36aa834ad48d",
+          "type": "tree"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/hw_r5/tasks/S05/physical-m63",
+          "git_object": "346f8c07acd7c2d8099beb6af22bac60c0bfccba",
+          "type": "tree"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/hw_r5/tasks/S05/physical-m64",
+          "git_object": "028db8c502ac702433660c9ab6573b88f43ccc29",
+          "type": "tree"
+        }
+      ],
+      "limitations": "Historical real crops and fixed/constrained variants, not full automatic graph or codec."
+    },
+    {
+      "id": "E04",
+      "kind": "EVIDENCE",
+      "title": "设备连续执行与生命周期取舍",
+      "consumers": [
+        "R4-G02",
+        "R4-O01",
+        "R4-O02",
+        "R4-E01",
+        "R4-O04"
+      ],
+      "reuse_mode": "ADAPT",
+      "sources": [
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/hw_r5/tasks/S05/device-chain",
+          "git_object": "78cdcbc4ebb1dbea5336849ff95aad07a7c11bfb",
+          "type": "tree"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/hw_r5/tasks/S05/physical-m69a",
+          "git_object": "b91c58078b90902d01153de5bf343af0b4a5f777",
+          "type": "tree"
+        }
+      ],
+      "limitations": "Device-local registered provider capability candidate, 1.068451x net scoped; earlier reader release lost; no generic fusion assumption."
+    },
+    {
+      "id": "E05",
+      "kind": "EXPERIENCE",
+      "title": "测量及基线协议",
+      "consumers": [
+        "R4-O03",
+        "R4-O04",
+        "R4-E03",
+        "R4-V03",
+        "R4-V04"
+      ],
+      "reuse_mode": "REFERENCE",
+      "sources": [
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/hw_r3/B01_MEASUREMENT.md",
+          "git_object": "a17649cba961c74ee0a4cfb351d1ab53fefb66b6",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/hw_r3/baseline_repeatability.py",
+          "git_object": "0a9af50f3a0a82f92c47d92fb8481a8c627b3b6d",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/hw_r4/B01_PAIRED_HOST.md",
+          "git_object": "ebe6aa2aafe0e9869ba3e67c9e3feceae0b60e97",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/hw_r4/paired_native.py",
+          "git_object": "80ae4745141225ae22248f00b65a7e096c0f7eb9",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/hw_r5/tasks/B01/final",
+          "git_object": "570bce82427e5519d27344b6d8b2343d152591a9",
+          "type": "tree"
+        }
+      ],
+      "limitations": "Matched work, actual host, instrumentation separate, prospectively fixed evaluation and uncertainty; no cross-host speedup."
+    },
+    {
+      "id": "E06",
+      "kind": "EVIDENCE",
+      "title": "F01 精确集成和恢复",
+      "consumers": [
+        "R4-F01",
+        "R4-F02",
+        "R4-E03"
+      ],
+      "reuse_mode": "DIRECT",
+      "sources": [
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/hw_r5/r4/F01",
+          "git_object": "4a24050cf931e62c813bb1e60d98e381356d599b",
+          "type": "tree"
+        }
+      ],
+      "limitations": "Exact scope source integration + admission smoke; no E03 qualification."
+    },
+    {
+      "id": "T01",
+      "kind": "ORACLE",
+      "title": "中立图与资源验证工具",
+      "consumers": [
+        "R4-F02",
+        "R4-G01",
+        "R4-O02",
+        "R4-G02",
+        "R4-G03",
+        "R4-E01",
+        "R4-E02",
+        "R4-E03"
+      ],
+      "reuse_mode": "ADAPT",
+      "sources": [
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/tests/scheduler/execution",
+          "git_object": "f2626af1e24c284deb42e853d3635aeaa765cdf7",
+          "type": "tree"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/tests/scheduler/feedback",
+          "git_object": "b6a9bc177bba2f64ecb0061d7500c41adc41b5db",
+          "type": "tree"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/tests/scheduler/heterogeneous",
+          "git_object": "6c741aea9b3d275fcadf3fa790d62b70204297f4",
+          "type": "tree"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/tests/contracts",
+          "git_object": "b80419245b7042519cf280c59fef7f9708a2bf49",
+          "type": "tree"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/tests/runtime",
+          "git_object": "bc7964dbe34086d4326166074465c1c4788bfc75",
+          "type": "tree"
+        }
+      ],
+      "limitations": "Reuse fixtures and independent numeric oracle; actual generated graph must replace manual route in qualifying run."
+    },
+    {
+      "id": "V01",
+      "kind": "CODE",
+      "title": "原生 AV1 ABI 与 Session",
+      "consumers": [
+        "R4-V01",
+        "R4-V02",
+        "R4-V03"
+      ],
+      "reuse_mode": "ADAPT",
+      "sources": [
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/include/gav1",
+          "git_object": "4277f4f77016c855b1be8d4a8fa6da04d92995ce",
+          "type": "tree"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/src/key_session.cpp",
+          "git_object": "40c5fa3c6314630bd50fb59bb767ffa04ba65ab2",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/src/key_encoder.cpp",
+          "git_object": "77c3c8a7cc7ff221e42c10b40a2ec543292f18f7",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/src/inter_controller.inc",
+          "git_object": "f55f0f6d55c3a3c399ded439f10f02c04f6986c1",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/src/continuous.cpp",
+          "git_object": "5371ed0fd3cca6bb96d0cee9bbc9e1063df84f3a",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/src/residency.cpp",
+          "git_object": "ab291d7a431fcb40c39c1dac2210738ce01a1088",
+          "type": "blob"
+        }
+      ],
+      "limitations": "Existing native restricted codec/controller/session; preserve ABI; no production codec work before E03."
+    },
+    {
+      "id": "V02",
+      "kind": "CODE",
+      "title": "原生算术、CDF、熵及 RD",
+      "consumers": [
+        "R4-V01",
+        "R4-V02",
+        "R4-V03"
+      ],
+      "reuse_mode": "ADAPT",
+      "sources": [
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/src/score.cpp",
+          "git_object": "234eeb2bd674ea6f580a03a1a5c55095df9e2efc",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/src/coeff.cpp",
+          "git_object": "d00dc12f4de114f86cd52373084a3263431c346e",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/src/context.cpp",
+          "git_object": "60f0c489d47b002ac7bcd4c57882d905ec3f29cb",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/src/entropy.cpp",
+          "git_object": "53a640998b9a34ea70d30444cc0328dfc7d52432",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/src/rate.cpp",
+          "git_object": "508179d6d137b5bb1b6254cc602292cd69372956",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/modules/codec-av1/algorithms",
+          "git_object": "b2e744dc7ef7ea8aafe210708e8669e54f4f8514",
+          "type": "tree"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/g06e",
+          "git_object": "c5be2be1ca6551575437c46bd33e04e6380b7c66",
+          "type": "tree"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/g06f",
+          "git_object": "0ff0a360996aa7544d19f7fbcbee13f75c568132",
+          "type": "tree"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/g06g",
+          "git_object": "2d08095fb3152c473b49b8ae59a09fdd312fdddc",
+          "type": "tree"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/g06h",
+          "git_object": "7564c59231ddb6f4b3232e4bd5174e4a9fe3a323",
+          "type": "tree"
+        }
+      ],
+      "limitations": "Keep codec semantics outside neutral core; actual same-strategy and independent dual decoder checks."
+    },
+    {
+      "id": "V03",
+      "kind": "CODE",
+      "title": "历史真实视频与 FFmpeg 桥接",
+      "consumers": [
+        "R4-V02",
+        "R4-V03",
+        "R4-V04"
+      ],
+      "reuse_mode": "ADAPT",
+      "sources": [
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/g06i/ffmpeg_bridge.py",
+          "git_object": "63d25e54222ccd7d0b537b9f74527a0bdca425f5",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/g06i/stream_cli.py",
+          "git_object": "e81e641c18919b4bd9e3d635a631ae41be5524e6",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/g06i/acquire_real_video.py",
+          "git_object": "a85c87b2665f374221004c8cfdf1c3ecaae5af16",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/g06i/real_video_corpus.json",
+          "git_object": "69eee770966662c99f1505872f358c2b8deaae5f",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/g06i/stream_quality.py",
+          "git_object": "a92b5294060fffc9901e1c754b8de818f1619ef4",
+          "type": "blob"
+        }
+      ],
+      "limitations": "Research bridge/stream/quality and corpus pointers; actual native full encoder and independent content gate remain."
+    },
+    {
+      "id": "V04",
+      "kind": "ORACLE",
+      "title": "独立编码及解码验证",
+      "consumers": [
+        "R4-V01",
+        "R4-V02",
+        "R4-V03",
+        "R4-V04"
+      ],
+      "reuse_mode": "ADAPT",
+      "sources": [
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/g06i/codec_aligned.py",
+          "git_object": "15cba4ef598f45e67205a07719185f5b2b89dfc6",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "research/d01/native-decode",
+          "git_object": "b6f5eda14f0620551ca9b62990eb683153e9e014",
+          "type": "tree"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/tests/inter_real.cpp",
+          "git_object": "b0d39ed1db51bdbbbec9334e9e55a496d806e026",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "native/tests/key_session_real.c",
+          "git_object": "c5998e024edc3a6f9342fe997bef8bc4303bd70d",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "docs/research/D01-pinned-spec-source-ledger.md",
+          "git_object": "54092aeddbafd44431f7daa16b238806d01f42df",
+          "type": "blob"
+        }
+      ],
+      "limitations": "Retain exact ledgers, IVF/recon, decoder pins; fresh qualifying comparisons as required."
+    },
+    {
+      "id": "P01",
+      "kind": "RESEARCH",
+      "title": "历史62条研究来源与复用审核",
+      "consumers": [
+        "R4-O01",
+        "R4-O04",
+        "R4-V01",
+        "R4-V02",
+        "R4-V03"
+      ],
+      "reuse_mode": "REFERENCE",
+      "sources": [
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "docs/research/G00-G03-wave1.md",
+          "git_object": "c2af5fc48c83932c8e9a138a7f8dfe3cc6b1dbae",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "docs/research/G00-G04-wave2.md",
+          "git_object": "4c04ea7d1f7140ac7331bac10bf270319e3f2efa",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "docs/research/G00-G04-wave3.md",
+          "git_object": "3d7889a134f177d888fe48e44bb58725d6bd7854",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "docs/research/G00-G04-wave4.md",
+          "git_object": "9545af879ba8eed6fe26827c5dad964ca5e33876",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "docs/research/G00-G04-wave5-prior-art-pinning.md",
+          "git_object": "b9b34e5979d8376707e90f7d32fde0390c045d85",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "docs/design/G04-admission-and-reuse-candidates.md",
+          "git_object": "b360475887820df302f6fe9a71055c2bfa690179",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "docs/research/E59-sm70-portability-audit.md",
+          "git_object": "09834bdae1e0d2627d5c54083e1d999cd019eada",
+          "type": "blob"
+        },
+        {
+          "ref": "3543a798764ee7c052a2c1e6e867331c3e2f77eb",
+          "path": "docs/research/E59-inter-extension-gap-audit.md",
+          "git_object": "d5f9973efa4d18d746dca44e3f8f4e6c24defd8e",
+          "type": "blob"
+        }
+      ],
+      "limitations": "Pinned av1gpu intra-only and SVT GPU ME references; license/provenance/Volta compatibility not cleared for import. 62 historical records, not full-paper count."
+    },
+    {
+      "id": "P02",
+      "kind": "RESEARCH",
+      "title": "外部通用调度研究入口",
+      "consumers": [
+        "R4-F02",
+        "R4-G01",
+        "R4-O02",
+        "R4-G03",
+        "R4-O01",
+        "R4-O03",
+        "R4-O04",
+        "R4-E01"
+      ],
+      "reuse_mode": "RESEARCH_LEAD",
+      "sources": [],
+      "limitations": "StarPU cost/data management, Legion region privilege, HEFT/CPOP ranking, CUDA Graph compilation; source/version/license and suitability to be checked by consumers before implementation/import. No new dependency authorized.",
+      "external_leads": [
+        "https://starpu.gitlabpages.inria.fr/",
+        "https://legion.stanford.edu/",
+        "https://doi.org/10.1109/71.993206",
+        "https://docs.nvidia.com/cuda/archive/12.6.3/cuda-c-programming-guide/index.html"
+      ]
+    }
+  ],
+  "consumers": {
+    "R4-F01": [
+      "D03",
+      "A04",
+      "E06"
+    ],
+    "R4-F02": [
+      "C01",
+      "C02",
+      "C03",
+      "C06",
+      "D01",
+      "D02",
+      "D03",
+      "D04",
+      "E06",
+      "T01",
+      "P02"
+    ],
+    "R4-G01": [
+      "C03",
+      "D01",
+      "D02",
+      "A01",
+      "T01",
+      "P02"
+    ],
+    "R4-O02": [
+      "C01",
+      "C08",
+      "D01",
+      "D02",
+      "A01",
+      "E03",
+      "E04",
+      "T01",
+      "P02"
+    ],
+    "R4-O03": [
+      "C02",
+      "C10",
+      "C11",
+      "D04",
+      "A03",
+      "E01",
+      "E02",
+      "E05",
+      "P02"
+    ],
+    "R4-G02": [
+      "C03",
+      "C09",
+      "E04",
+      "T01"
+    ],
+    "R4-G03": [
+      "C02",
+      "C03",
+      "C04",
+      "C06",
+      "C07",
+      "D04",
+      "E01",
+      "E03",
+      "T01",
+      "P02"
+    ],
+    "R4-O01": [
+      "C08",
+      "C09",
+      "D02",
+      "A01",
+      "A02",
+      "A03",
+      "E02",
+      "E03",
+      "E04",
+      "P01",
+      "P02"
+    ],
+    "R4-E01": [
+      "C01",
+      "C02",
+      "C04",
+      "C05",
+      "C06",
+      "C07",
+      "C08",
+      "D03",
+      "A02",
+      "A03",
+      "A04",
+      "E03",
+      "E04",
+      "T01",
+      "P02"
+    ],
+    "R4-O04": [
+      "C03",
+      "C09",
+      "C10",
+      "D04",
+      "A02",
+      "A03",
+      "E01",
+      "E02",
+      "E03",
+      "E04",
+      "E05",
+      "P01",
+      "P02"
+    ],
+    "R4-E02": [
+      "C07",
+      "C08",
+      "C10",
+      "C11",
+      "E02",
+      "T01"
+    ],
+    "R4-E03": [
+      "C04",
+      "C05",
+      "C06",
+      "C11",
+      "D03",
+      "A01",
+      "A04",
+      "E01",
+      "E02",
+      "E03",
+      "E05",
+      "E06",
+      "T01"
+    ],
+    "R4-V01": [
+      "D01",
+      "D02",
+      "D03",
+      "V01",
+      "V02",
+      "V04",
+      "P01"
+    ],
+    "R4-V02": [
+      "D03",
+      "A02",
+      "V01",
+      "V02",
+      "V03",
+      "V04",
+      "P01"
+    ],
+    "R4-V03": [
+      "C11",
+      "E05",
+      "V01",
+      "V02",
+      "V03",
+      "V04",
+      "P01"
+    ],
+    "R4-V04": [
+      "C11",
+      "A04",
+      "E05",
+      "V03",
+      "V04"
+    ]
+  }
+}
