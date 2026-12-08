@@ -8,8 +8,8 @@ constexpr size_t max_edges=8192,max_nodes=128,max_rules=4096,max_changes=256;
 constexpr std::array<RuleDescriptor,9> rules{{
     {OptimizationRule::redundant_publication,true},{OptimizationRule::batch,true},
     {OptimizationRule::chain,true},{OptimizationRule::split,true},
-    {OptimizationRule::early_reader,false},{OptimizationRule::reuse,false},
-    {OptimizationRule::prefetch,false},{OptimizationRule::critical_path,false},
+    {OptimizationRule::early_reader,false},{OptimizationRule::reuse,true},
+    {OptimizationRule::prefetch,false},{OptimizationRule::critical_path,true},
     {OptimizationRule::wake,false}}};
 bool bounded(const SemanticGraph& g,std::span<const RegisteredVariant> v,std::span<const RegisteredGroup> groups){
     if(g.nodes.size()>max_nodes||g.edges.size()>max_edges||g.versions.size()>4096||
