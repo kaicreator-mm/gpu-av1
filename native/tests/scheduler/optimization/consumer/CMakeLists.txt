@@ -6,3 +6,7 @@ add_subdirectory(../../../../modules/scheduler/optimization optimization)
 add_executable(hetero_optimization_real optimization_real.cpp)
 target_link_libraries(hetero_optimization_real PRIVATE hetero_optimization hetero_device_plan hetero_cpu_provider)
 target_compile_options(hetero_optimization_real PRIVATE -Wall -Wextra -Wpedantic -Werror)
+
+add_executable(hetero_optimization_groups_real optimization_groups_real.cpp)
+target_link_libraries(hetero_optimization_groups_real PRIVATE hetero_optimization hetero_device_plan hetero_cpu_provider)
+target_compile_options(hetero_optimization_groups_real PRIVATE -Wall -Wextra -Wpedantic -Werror)
