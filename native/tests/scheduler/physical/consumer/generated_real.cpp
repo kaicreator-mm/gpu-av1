@@ -328,12 +328,19 @@ struct Backend final:DevicePlanBackend{
 }
 int main(int argc,char** argv){try{
     using namespace hetero;
-    need(argc==3||argc==4||argc==9||argc==10,"usage: physical_generated_real cpu|mixed decoded.yuv [observe [cpu gpu commit h2d d2h [boundary]]]");
+    need(argc==3||argc==4||argc==9||argc==10||argc==13,"usage: physical_generated_real cpu|mixed decoded.yuv [observe [cpu gpu commit h2d d2h [boundary]]]");
     const bool feedback=argc>=9;
-    const bool boundary=argc==10;need(!boundary||std::string(argv[9])=="boundary","boundary mode");
+    const bool boundary=argc>=10;need(!boundary||std::string(argv[9])=="boundary","boundary mode");
     const bool observe=argc>=4;need(!observe||std::string(argv[3])=="observe","observe mode");
     const std::string mode=argv[1];need(mode=="cpu"||mode=="mixed","mode");
-    const bool gpu=mode=="mixed";constexpr uint32_t lanes=1;
+    const bool gpu=mode=="mixed";
+    uint32_t gpu_lanes=1,dma_lanes=1;size_t window=12;
+    if(argc==13){
+        auto parse=[](const char* v){std::string x=v;size_t pos=0;auto n=std::stoull(x,&pos);need(pos==x.size(),"configuration integer");return n;};
+        auto g=parse(argv[10]),d=parse(argv[11]),w=parse(argv[12]);
+        need(g>=1&&g<=2&&d>=1&&d<=2&&(w==12||w==24),"bounded experimental configuration");
+        gpu_lanes=static_cast<uint32_t>(g);dma_lanes=static_cast<uint32_t>(d);window=w;
+    }
     need(!feedback||gpu,"feedback experiment restricted to the mixed hardware scope");
     std::ifstream f(argv[2],std::ios::binary);
     f.read(reinterpret_cast<char*>(media.data()),media.size()*sizeof(uint32_t));
@@ -344,9 +351,9 @@ int main(int argc,char** argv){try{
     auto profile=admit_host(before,h);need(profile.cpu_ids.size()==1&&profile.admitted[Resource::host_bytes]>=control_bytes+48*1024*1024,"host capacity");
     profile.gpu_admitted=gpu;profile.admitted[Resource::device_bytes]=gpu?32*1024*1024:0;
     profile.admitted[Resource::pinned_bytes]=gpu?48*1024*1024:0;
-    profile.admitted[Resource::task_slots]=profile.admitted[Resource::event_slots]=1+2*lanes;
+    profile.admitted[Resource::task_slots]=profile.admitted[Resource::event_slots]=1+gpu_lanes+dma_lanes;
     std::array<HardwareStorage,2> storage{{{1,gpu?Location::pinned:Location::host,32*1024*1024,4},{2,Location::device,24*1024*1024,4}}};
-    std::array<HardwareDevice,3> dev{{{1,1,DeviceKind::cpu,true,1,{}},{2,2,DeviceKind::cuda,gpu,lanes,{}},{3,0,DeviceKind::dma,gpu,lanes,{}}}};
+    std::array<HardwareDevice,3> dev{{{1,1,DeviceKind::cpu,true,1,{}},{2,2,DeviceKind::cuda,gpu,gpu_lanes,{}},{3,0,DeviceKind::dma,gpu,dma_lanes,{}}}};
     std::array<HardwareLink,2> links{{{41,1,2,3,4,4},{42,2,1,3,4,4}}};
     HardwareProfileView hw{7,before,profile,dev,storage,links};
     Credits c{};c[Resource::cpu_lanes]=c[Resource::task_slots]=c[Resource::event_slots]=1;
@@ -357,9 +364,9 @@ int main(int argc,char** argv){try{
     std::array<RegisteredVariant,4> registry{{{caps[0],{},ReaderProofMode::terminal},{caps[1],{},ReaderProofMode::terminal},{callback,{},ReaderProofMode::terminal},{verifier,{},ReaderProofMode::terminal}}};
     auto key=[&](Capability cap){CostEvidenceKey k{};k.subject=CostSubject::compute;k.hardware=7;k.toolchain=k.driver=k.provider=1;
         k.operation=cap.operation;k.implementation=cap.implementation;k.equivalence=cap.equivalence;k.device=cap.device;
-        k.shape=k.precision=k.layout=k.residency=k.pressure=k.protocol=1;k.work_units=n;k.batch=1;k.workers=cap.device==1?1:0;k.slots=cap.device==2?1:0;k.link=0;k.bytes=0;return k;};
+        k.shape=k.precision=k.layout=k.residency=k.pressure=Id(1000+100*gpu_lanes+10*dma_lanes+window/12);k.protocol=1;k.work_units=n;k.batch=1;k.workers=cap.device==1?1:0;k.slots=cap.device==2?gpu_lanes:0;k.link=0;k.bytes=0;return k;};
     const auto ck=key(caps[0]),dk=key(caps[1]),cc=key(callback),vk=key(verifier);
-    auto up=dk;up.subject=CostSubject::transfer;up.device=3;up.link=41;up.bytes=bytes;up.work_units=1;
+    auto up=dk;up.subject=CostSubject::transfer;up.device=3;up.link=41;up.bytes=bytes;up.work_units=1;up.slots=dma_lanes;
     auto down=up;down.link=42;
     auto query=[&](CostEvidenceKey k,CostWindowKind kind){return CostQuery{k,profile.snapshot,11,12,kind};};
     // Explicit test-only policy, not a qualified current performance model.
@@ -377,15 +384,15 @@ int main(int argc,char** argv){try{
             std::string value=argv[4+i];size_t parsed=0;
             auto ns=std::stoull(value,&parsed);
             need(parsed==value.size()&&ns>0&&ns<=1000000000,"bounded experimental price");
-            policies[i].upper_ns=ns;policies[i].policy=201+i;
+            policies[i].upper_ns=ns;policies[i].policy=201+i+(argc==13?1000+100*gpu_lanes+10*dma_lanes+window/12:0);
         }
     }
     std::vector<ConservativeCost> experimental(policies.begin(),policies.end());
     if(boundary){
         // Separate, explicitly experimental scope for verifier and
         // publish-only callback. Do not claim old commit receipt applies.
-        experimental[2].policy=305;
-        experimental.push_back({vk,profile.snapshot,304,CostWindowKind::route_service,policies[2].upper_ns});
+        experimental[2].policy=305+(argc==13?1000+100*gpu_lanes+10*dma_lanes+window/12:0);
+        experimental.push_back({vk,profile.snapshot,Id(304+(argc==13?1000+100*gpu_lanes+10*dma_lanes+window/12:0)),CostWindowKind::route_service,policies[2].upper_ns});
     }
     std::array<TransferCostQuery,2> copies{{{41,bytes,query(up,CostWindowKind::transfer_host)},{42,bytes,query(down,CostWindowKind::transfer_host)}}};
     std::vector<DeclaredVersion> versions;std::vector<TaskDeclaration> tasks;
@@ -413,7 +420,7 @@ int main(int argc,char** argv){try{
         commit_queries.push_back({id,query(cc,CostWindowKind::route_service)});
     }
     commits.push_back({50,callback});
-    PlanLimits limits{};limits.epoch_tasks=12;
+    PlanLimits limits{};limits.epoch_tasks=window;
     auto graph=generate_semantic_graph({versions,tasks,{}});need(bool(graph.graph),"semantic graph");
     auto result=lower_baseline_with_commits(*graph.graph,hw,registry,replicas,queries,copies,commits,commit_queries,{},experimental,limits,control_bytes);
     need(result.status==PhysicalStatus::valid&&result.request,"generated physical request");
@@ -451,10 +458,10 @@ int main(int argc,char** argv){try{
     need(s.h2d==backend.h2d&&s.d2h==backend.d2h&&swap_quiet(before,discover_host(2)),"actual DMA and swap");
     need(!gpu||backend.destroyed,"CUDA teardown");
     need(rss()<=profile.admitted[Resource::host_bytes],"process RSS over admitted envelope");
-    std::cout<<"{\"mode\":\""<<mode<<"\",\"feedback\":"<<(feedback?"true":"false")<<",\"boundary\":"<<(boundary?"true":"false")<<",\"groups\":"<<groups<<",\"cpu_compute\":"<<cpu_steps<<",\"gpu_compute\":"<<gpu_steps
+    std::cout<<"{\"mode\":\""<<mode<<"\",\"feedback\":"<<(feedback?"true":"false")<<",\"boundary\":"<<(boundary?"true":"false")<<",\"gpu_lanes\":"<<gpu_lanes<<",\"dma_lanes\":"<<dma_lanes<<",\"window\":"<<window<<",\"groups\":"<<groups<<",\"cpu_compute\":"<<cpu_steps<<",\"gpu_compute\":"<<gpu_steps
         <<",\"transfers\":"<<s.transfers<<",\"commits\":"<<s.commits<<",\"proofs\":"<<s.proofs<<",\"retired\":"<<s.retired
         <<",\"h2d_bytes\":"<<s.h2d<<",\"d2h_bytes\":"<<s.d2h<<",\"reused_slots\":"<<backend.reused
-        <<",\"peak_active\":"<<s.peak_active<<",\"wall_ns\":"<<s.wall_ns<<",\"peak_rss_bytes\":"<<rss()
+        <<",\"resident_host_bytes\":"<<s.resident[Resource::host_bytes]<<",\"resident_device_bytes\":"<<s.resident[Resource::device_bytes]<<",\"resident_pinned_bytes\":"<<s.resident[Resource::pinned_bytes]<<",\"peak_active\":"<<s.peak_active<<",\"wall_ns\":"<<s.wall_ns<<",\"peak_rss_bytes\":"<<rss()
         <<",\"estimated_ns\":"<<s.estimated_ns<<",\"cpu_gpu_overlap_estimate_ns\":"<<backend.overlap('G')
         <<",\"cpu_dma_overlap_estimate_ns\":"<<backend.overlap('T')<<",\"anchor_bracket_ns\":"<<backend.origin_uncertainty_ns
         <<",\"digest\":\""<<digest<<"\",\"exact\":true,\"plan_identity\":true,\"terminal_zero\":true,\"context_destroyed\":"<<(backend.destroyed?"true":"false")<<"}\n";
