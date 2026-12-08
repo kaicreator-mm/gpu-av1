@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <chrono>
 #include <list>
+#include <deque>
 #include <set>
 #include <stdexcept>
 #include <thread>
@@ -167,6 +168,201 @@ MixedStats execute_mixed_frontier(Credits caps,std::span<const MixedWork> work,b
             }
         }
         need(live.empty()&&!ledger.live()&&ledger.used()==Credits{},"terminal credits");
+        stats.terminal=ledger.used();stats.wall_ns=ns(start);return stats;
+    }catch(...){
+        for(auto& x:live)if(x.event)x.event->quiesce();
+        for(auto& x:live){if(x.ticket)ledger.quarantine(*x.ticket);if(x.life)x.life->quarantine();}
+        throw;
+    }
+}
+MixedStats execute_streaming_frontier(Credits caps,MixedGenerationSource source,bool serialized,MixedQueueOptions queue,size_t generations,size_t descriptors){
+    need(caps.valid()&&bool(source)&&queue.enabled&&queue.edges.empty()&&generations>=2&&generations<=8&&descriptors&&descriptors<=4096,"streaming admission");
+    need(queue.device_spin_ns<=50000&&(!queue.completion_signal||(queue.notification_timeout_ns&&queue.notification_timeout_ns<=1000000)),"streaming wait policy");
+    need(!queue.adaptive_spin||(queue.device_spin_ns>=2000&&queue.spin_budget_permille>0&&queue.spin_budget_permille<=1000),"adaptive spin policy");
+    struct Generation{MixedGeneration fragment;size_t remaining;};
+    struct Node{const MixedWork* work;Generation* generation;size_t degree{};bool admitted{};unsigned phase{};std::array<std::vector<Id>,3> users;};
+    std::list<Generation> active;
+    std::map<Id,Node> nodes;
+    std::deque<std::vector<Id>> history;
+    std::set<Id> proved;
+    // Ready order: descriptor order within a generation; DMA/CPU/GPU
+    // priority remains a caller's choice, not encoded by task ID.
+    using Priority=std::pair<uint64_t,Id>;
+    std::set<Priority> ready;
+    std::map<Id,uint64_t> priorities;
+    uint64_t next_priority=0,high_id=0;
+    bool eof=false;
+    CreditLedger ledger(caps);std::list<Live> live;MixedStats stats;auto start=Clock::now();
+    auto signal=[&](Id id,MixedPhase phase){
+        auto& n=nodes.at(id);unsigned bit=1u<<size_t(phase);
+        need(!(n.phase&bit),"streaming duplicate proof phase");n.phase|=bit;
+        for(auto v:n.users[size_t(phase)]){
+            auto& target=nodes.at(v);need(target.degree&&!target.admitted,"streaming dependency underflow");
+            if(!--target.degree)ready.emplace(priorities.at(v),v);
+        }
+        n.users[size_t(phase)].clear();
+        stats.ready_peak=std::max<uint64_t>(stats.ready_peak,ready.size());
+    };
+    auto inject=[&](){
+        auto item=source();if(!item){eof=true;return false;}
+        auto& fragment=*item;
+        need(!fragment.work.empty()&&fragment.work.size()<=descriptors-nodes.size()&&fragment.edges.size()<=65536,"streaming descriptor bound");
+    std::set<Id> ids;std::set<DataVersion> versions;
+    for(auto& w:fragment.work){
+        need(w.id&&w.id<UINT64_MAX/2&&ids.insert(w.id).second&&w.available&&w.launch&&w.work.valid()&&
+             w.work[Resource::task_slots]&&w.work[Resource::event_slots],"work descriptor");
+        need(bool(w.retained)==bool(w.consume),"retained consumer identity");
+        if(w.retained){
+            auto v=*w.retained;
+            need(v.session&&v.object==w.id&&v.version&&versions.insert(v).second&&w.kept.valid()&&w.release.valid()&&
+                 w.release[Resource::task_slots]&&w.release[Resource::event_slots],"retained descriptor");
+        }else need(w.kept==Credits{}&&w.release==Credits{},"ordinary retained credits");
+        for(size_t k=0;k<caps.v.size();k++)
+            need(w.work.v[k]<=caps.v[k]&&w.kept.v[k]<=w.work.v[k]&&w.release.v[k]<=caps.v[k]-w.kept.v[k],"release envelope");
+    }
+
+        for(auto& w:fragment.work)need(w.id>high_id,"streaming monotonic identity");
+        std::map<Id,size_t> degree;
+        std::map<Id,std::vector<Id>> successors;
+        std::set<std::tuple<Id,Id,MixedPhase>> unique;
+        for(auto id:ids)degree.emplace(id,0);
+        for(auto e:fragment.edges){
+            need(ids.contains(e.to)&&e.from!=e.to&&size_t(e.phase)<3&&unique.emplace(e.from,e.to,e.phase).second,"streaming edge identity");
+            need(ids.contains(e.from)||nodes.contains(e.from)||proved.contains(e.from),"streaming unknown predecessor");
+            if(ids.contains(e.from)){++degree.at(e.to);successors[e.from].push_back(e.to);}
+        }
+        std::vector<Id> visit;for(auto [id,d]:degree)if(!d)visit.push_back(id);
+        for(size_t i=0;i<visit.size();i++)for(auto v:successors[visit[i]])if(!--degree.at(v))visit.push_back(v);
+        need(visit.size()==ids.size(),"streaming dependency cycle");
+        auto count=fragment.work.size();active.push_back({std::move(fragment),count});auto& generation=active.back();
+        for(auto& w:generation.fragment.work){
+            nodes.emplace(w.id,Node{&w,&generation,0,false,0,{}});priorities.emplace(w.id,next_priority++);
+        }
+        for(auto e:generation.fragment.edges){
+            if(proved.contains(e.from))continue;
+            auto& from=nodes.at(e.from);if(from.phase&(1u<<size_t(e.phase)))continue;
+            from.users[size_t(e.phase)].push_back(e.to);++nodes.at(e.to).degree;
+        }
+        for(auto& w:generation.fragment.work)if(!nodes.at(w.id).degree)ready.emplace(priorities.at(w.id),w.id);
+        stats.dependency_edges+=generation.fragment.edges.size();high_id=*ids.rbegin();++stats.injected_generations;
+        if(!live.empty())++stats.live_injections;
+        stats.descriptor_peak=std::max<uint64_t>(stats.descriptor_peak,nodes.size());stats.ready_peak=std::max<uint64_t>(stats.ready_peak,ready.size());
+        return true;
+    };
+    auto retire=[&](){
+        bool progress=false;
+        while(!active.empty()&&!active.front().remaining){
+            std::vector<Id> retired;
+            for(auto& w:active.front().fragment.work){
+                auto& n=nodes.at(w.id);need(n.phase==7&&n.admitted,"streaming retirement proof");
+                need(n.users[0].empty()&&n.users[1].empty()&&n.users[2].empty(),"streaming outstanding edge");
+                proved.insert(w.id);retired.push_back(w.id);nodes.erase(w.id);priorities.erase(w.id);
+            }
+            active.pop_front();history.push_back(std::move(retired));++stats.retired_generations;progress=true;
+            if(history.size()>2){for(auto id:history.front())proved.erase(id);history.pop_front();}
+            stats.history_peak=std::max<uint64_t>(stats.history_peak,proved.size());
+        }
+        return progress;
+    };
+    auto fits=[&](const MixedWork& w){
+        for(size_t k=0;k<caps.v.size();++k)
+            if(std::max(w.work.v[k],w.kept.v[k]+w.release.v[k])>caps.v[k]-ledger.used().v[k])return false;
+        return true;
+    };
+    auto peak=[&]{
+        stats.peak_active=std::max<uint64_t>(stats.peak_active,live.size());
+        for(size_t k=0;k<caps.v.size();k++)stats.peak.v[k]=std::max(stats.peak.v[k],ledger.used().v[k]);
+    };
+    bool retry=true,had_idle=false;auto idle_since=Clock::now();uint64_t idle_ema=queue.device_spin_ns;
+    try{
+        while(!eof||!active.empty()){
+            auto iteration=Clock::now();bool progress=false;
+            for(auto it=live.begin();it!=live.end();){
+                auto& x=*it;++stats.polls;
+                auto state=x.event->poll();need(state!=EventStatus::failed,"physical operation failure");
+                if(state!=EventStatus::complete){++it;continue;}
+                auto proof=x.event->proof();need(bool(proof),"missing actual proof");++stats.proofs;
+                if(x.life&&!x.releasing){
+                    need(proof->matches(x.producer),"producer proof");
+                    x.life->publish(*proof);x.life->commit();ledger.complete(*x.ticket,*proof);
+                    x.event.reset();x.life->acquire(x.consumer);x.life->seal();
+                    ledger.begin_release(*x.ticket,*x.life,x.consumer);
+                    x.releasing=true;x.event=x.work->consume(x.consumer);
+                    need(bool(x.event),"missing release event");signal(x.work->id,MixedPhase::produced);peak();++it;
+                }else{
+                    need(proof->matches(x.releasing?x.consumer:x.producer),"final result proof identity");
+                    if(x.work->finalize)x.work->finalize();
+                    if(x.life){
+                        need(proof->matches(x.consumer),"release proof");
+                        x.life->release(x.consumer,*proof);
+                        ledger.finish_release(*x.ticket,*proof,*x.life);++stats.retired;
+                    }else {ledger.complete(*x.ticket,*proof);signal(x.work->id,MixedPhase::produced);}
+                    signal(x.work->id,MixedPhase::finished);++stats.completed;--nodes.at(x.work->id).generation->remaining;it=live.erase(it);
+                }
+                progress=true;
+            }
+            if(retire())progress=true;
+            while(!eof&&active.size()<generations){
+                if(!inject())break;
+                progress=true;
+            }
+            if(eof&&active.empty())break;
+            auto admit=[&](Id id){
+                auto& node=nodes.at(id);auto& w=*node.work;++stats.checks;
+                // Queue mode avoids allocating an Operation on a known
+                // credit denial. Ledger remains sole admission authority.
+                if(queue.enabled&&!fits(w)){++stats.denials;++stats.credit_denials;return false;}
+                if(!w.available()){++stats.denials;++stats.availability_denials;return false;}
+                auto p=ledger.operation(2*w.id),c=ledger.operation(2*w.id+1);
+                live.push_back({&w,p,c,{},{},{},false});auto& x=live.back();
+                if(w.retained){
+                    x.life=std::make_unique<VersionLifetime>(*w.retained,p);
+                    x.ticket=ledger.admit_retained(w.work,w.kept,w.release,*x.life);
+                }else x.ticket=ledger.admit(w.work,p);
+                if(!x.ticket){live.pop_back();++stats.denials;++stats.credit_denials;return false;}
+                x.event=w.launch(p);need(bool(x.event),"missing launch event");
+                node.admitted=true;++stats.admitted;peak();progress=true;
+                signal(w.id,MixedPhase::submitted);return true;
+            };
+            if(!queue.wake_on_proof||retry||progress){
+                for(auto it=ready.begin();it!=ready.end()&&(!serialized||live.empty());){
+                    auto id=it->second;if(admit(id))it=ready.erase(it);else ++it;
+                }
+            }else ++stats.parked_rounds;
+            retry=progress;
+            if(!progress){
+                need(!live.empty(),"no progress with pending frontier");
+                auto t=Clock::now();
+                // A bounded device-only short polling interval prevents
+                // short kernel/DMA gaps from always paying OS sleep latency.
+                // Once budget expires, sleep; no indefinite busy-spin.
+                bool device=queue.device_spin_ns&&std::any_of(live.begin(),live.end(),[](const Live& x){return !x.work->work[Resource::cpu_lanes];});
+                had_idle=true;
+                uint64_t window=queue.adaptive_spin?std::clamp<uint64_t>(idle_ema/2,2000,queue.device_spin_ns):queue.device_spin_ns;
+                stats.adaptive_window_ns=window;
+                // Charge spin iterations to elapsed service wall. A last iteration
+                // may overshoot the soft limit; never claim hard CPU utilization.
+                bool within_budget=!queue.adaptive_spin||stats.spin_ns<ns(start)/1000*queue.spin_budget_permille;
+                if(device&&ns(idle_since)<window&&!within_budget)++stats.spin_budget_denials;
+                if(device&&ns(idle_since)<window&&within_budget){
+                    stats.spin_ns+=ns(iteration);continue;
+                }
+                ++stats.sleep_calls;
+                if(queue.completion_signal){
+                    if(queue.completion_signal->wait(queue.notification_timeout_ns))++stats.notified_waits;
+                    else ++stats.timeout_waits;
+                }else std::this_thread::sleep_for(std::chrono::microseconds(10));
+                stats.wait_ns+=ns(t);
+            }else{
+                if(had_idle){
+                    auto sample=std::min<uint64_t>(ns(idle_since),200000);
+                    idle_ema=(7*idle_ema+sample)/8;
+                    ++stats.idle_samples;stats.idle_ema_ns=idle_ema;
+                }
+                had_idle=false;idle_since=Clock::now();
+            }
+        }
+        need(stats.injected_generations&&stats.injected_generations==stats.retired_generations&&nodes.empty()&&ready.empty()&&live.empty()&&!ledger.live()&&ledger.used()==Credits{},"streaming terminal credits");
         stats.terminal=ledger.used();stats.wall_ns=ns(start);return stats;
     }catch(...){
         for(auto& x:live)if(x.event)x.event->quiesce();

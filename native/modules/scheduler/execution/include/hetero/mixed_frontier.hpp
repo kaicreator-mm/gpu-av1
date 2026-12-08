@@ -20,6 +20,7 @@ struct MixedWork {
 struct MixedStats {
     uint64_t admitted{},completed{},proofs{},retired{},denials{},polls{},wait_ns{},wall_ns{},peak_active{};
     Credits peak{},terminal{};
+    uint64_t injected_generations{},retired_generations{},live_injections{},descriptor_peak{},history_peak{};
     uint64_t checks{},dependency_edges{},ready_peak{},credit_denials{},availability_denials{},spin_ns{},sleep_calls{},parked_rounds{},notified_waits{},timeout_waits{},spin_budget_denials{},idle_samples{},idle_ema_ns{},adaptive_window_ns{};
 };
 // Input describes a finite frontier, not an arbitrary dependency graph.
@@ -42,6 +43,19 @@ struct MixedQueueOptions {
     uint64_t spin_budget_permille=150;
 };
 MixedStats execute_mixed_frontier(Credits caps,std::span<const MixedWork> work,bool serialized,MixedQueueOptions={});
+// A generation is an atomic bounded graph fragment. IDs must increase
+// across generations (not necessarily within one generation). Edges
+// target the new fragment only; predecessors may be in it, live earlier
+// fragments, or the last two retired fragments. Retired proof history
+// is bounded; references outside it are rejected, never guessed complete.
+struct MixedGeneration {
+    std::vector<MixedWork> work;
+    std::vector<MixedEdge> edges;
+};
+using MixedGenerationSource=std::function<std::optional<MixedGeneration>()>;
+MixedStats execute_streaming_frontier(Credits caps,MixedGenerationSource source,bool serialized,
+                                     MixedQueueOptions options={},size_t generations=2,size_t descriptors=256);
+
 struct CompositeTrace {
     Id task{},device{},implementation{};
     uint64_t ready_ns{},admit_ns{},producer_proof_ns{},release_submit_ns{},final_proof_ns{},done_ns{};
