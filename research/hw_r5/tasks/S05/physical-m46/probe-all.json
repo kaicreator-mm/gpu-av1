@@ -1,0 +1,33 @@
+{
+    "programs": [
+
+    ],
+    "stream_groups": [
+
+    ],
+    "streams": [
+        {
+            "index": 0,
+            "codec_name": "av1",
+            "codec_tag_string": "av01",
+            "width": 608,
+            "height": 1080,
+            "pix_fmt": "yuv420p",
+            "start_time": "0.000000",
+            "nb_frames": "17436",
+            "extradata_size": 20
+        },
+        {
+            "index": 1,
+            "codec_name": "aac",
+            "codec_tag_string": "mp4a",
+            "start_time": "0.002000",
+            "nb_frames": "27237",
+            "extradata_size": 2
+        }
+    ],
+    "format": {
+        "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+        "duration": "581.200000"
+    }
+}

@@ -1,0 +1,38 @@
+[
+  {
+    "tx": 16,
+    "device": 1,
+    "samples": 48,
+    "median_ns": 93325
+  },
+  {
+    "tx": 16,
+    "device": 2,
+    "samples": 48,
+    "median_ns": 111828
+  },
+  {
+    "tx": 32,
+    "device": 1,
+    "samples": 96,
+    "median_ns": 377773
+  },
+  {
+    "tx": 32,
+    "device": 2,
+    "samples": 96,
+    "median_ns": 162275
+  },
+  {
+    "tx": 64,
+    "device": 1,
+    "samples": 48,
+    "median_ns": 1769080
+  },
+  {
+    "tx": 64,
+    "device": 2,
+    "samples": 48,
+    "median_ns": 237230
+  }
+]
