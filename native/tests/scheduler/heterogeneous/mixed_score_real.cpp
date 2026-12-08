@@ -23,7 +23,7 @@ bool equal(const gav1_score_result& a,const gav1_score_result& b){return a.error
 struct Group {Bytes src,pred;gav1_score_group g{};};
 int main(int argc,char** argv){
     try{
-        need(argc==8||argc==9,"usage: mixed_score cubin native.so source4.yuv ref.yuv selected.bin cpu|serial|mixed|adaptive slots [retained-fault|finalize-fault]");
+        need(argc>=8&&argc<=11,"usage: mixed_score cubin native.so source4.yuv ref.yuv selected.bin cpu|serial|mixed|adaptive slots [none|retained-fault|finalize-fault] [cpu-workers=1..8] [physical|smt]");
         auto raw=read(argv[3]),ref=read(argv[4]);constexpr size_t frame=3110400;
         need(raw.size()==4*frame&&ref.size()==frame,"fixture shape");
         auto source=std::span(raw).subspan(frame,frame);
@@ -63,14 +63,19 @@ int main(int argc,char** argv){
         std::string mode=argv[6];unsigned slots=std::stoul(argv[7]);
         need((mode=="cpu"||mode=="serial"||mode=="mixed"||mode=="adaptive")&&(slots==1||slots==2),"mode/slots");
         bool gpu=mode!="cpu";
-        std::string fault=argc==9?argv[8]:"none";
+        std::string fault=argc>=9?argv[8]:"none";
+        unsigned workers=argc>=10?std::stoul(argv[9]):1;
+        std::string topology=argc>=11?argv[10]:"physical";
+        need(workers>=1&&workers<=8&&(topology=="physical"||topology=="smt"),"CPU worker configuration");
         need(fault=="none"||(mode=="mixed"&&(fault=="retained-fault"||fault=="finalize-fault")),"fault mode");
         auto before=discover_host(1);HostPolicy hp{};
         hp.reserve_bytes=256*1024*1024;
         hp.ceilings[Resource::host_bytes]=256*1024*1024;
-        hp.ceilings[Resource::cpu_lanes]=1;
-        hp.ceilings[Resource::task_slots]=2*slots+1;hp.ceilings[Resource::event_slots]=slots+1;
-        auto p=admit_host(before,hp);need(p.cpu_ids.size()==1&&p.admitted[Resource::host_bytes]==256*1024*1024,"host authority");
+        hp.allow_smt=topology=="smt";hp.ceilings[Resource::cpu_lanes]=workers;
+        hp.ceilings[Resource::task_slots]=2*slots+workers;hp.ceilings[Resource::event_slots]=slots+workers;
+        auto p=admit_host(before,hp);
+        if(p.cpu_ids.size()!=workers){std::cerr<<"NOT_RUN requested CPU workers not admitted\n";return 77;}
+        need(p.admitted[Resource::host_bytes]==256*1024*1024,"host authority");
         constexpr uint64_t control=192*1024*1024;
         auto caps=p.admitted;caps[Resource::host_bytes]-=control;
         ResourceProfile physical=p;physical.gpu_admitted=gpu;
@@ -97,7 +102,13 @@ int main(int argc,char** argv){
         std::array<bool,total> launched{};
         std::optional<size_t> faulted;
         unsigned abort_calls=0;
-        std::vector<CpuScoreWork> cpu_work(1);
+        std::vector<CpuScoreWork> cpu_work(workers);
+        // Provider passes the physical affinity CPU ID, not a dense lane
+        // number. The table is immutable and each slot has exactly one
+        // worker owner for the entire provider lifetime.
+        std::map<int,size_t> cpu_slots;
+        for(size_t i=0;i<p.cpu_ids.size();++i)need(cpu_slots.emplace(p.cpu_ids[i],i).second,"CPU slot identity");
+        std::vector<uint64_t> worker_batches(workers);
         CpuScoreAdapter adapter(argv[2],cpu_work);
         auto score_impl=adapter.implementation(1);
         std::vector<Bytes> outputs(total);
@@ -109,16 +120,16 @@ int main(int argc,char** argv){
         std::vector<std::pair<uint64_t,uint64_t>> cpu_intervals(total);
         auto origin=std::chrono::steady_clock::now();
         auto stamp=[&]{return uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-origin).count());};
-        CpuProvider cpu(p,{1,sizeof(size_t),1},{{1,[&](int lane,std::span<const DataAccess>,std::span<const std::byte> payload){
+        CpuProvider cpu(p,{workers,sizeof(size_t),1},{{1,[&](int lane,std::span<const DataAccess>,std::span<const std::byte> payload){
             size_t i;std::memcpy(&i,payload.data(),sizeof i);need(i<total,"batch identity");
             auto begin=stamp();auto start=(i*batch)%64;
-            auto& out=outputs[i];auto& w=cpu_work[0];
+            auto index=cpu_slots.at(lane);auto& out=outputs[i];auto& w=cpu_work[index];++worker_batches[index];
             for(size_t k=start;k<start+batch;k++){
                 w={};w.identity={3,k+1,i+1};w.count=2;w.qindex=208;w.pixels=desc[k].pixels;
                 std::copy(groups[k].src.begin(),groups[k].src.end(),w.source.begin());
                 std::copy(groups[k].pred.begin(),groups[k].pred.end(),w.prediction.begin());
                 for(unsigned j=0;j<2;j++)w.coeff[j]=desc[k].coeff[j];
-                DataAccess a{w.identity,0,sizeof(w),true};size_t index=0;
+                DataAccess a{w.identity,0,sizeof(w),true};
                 score_impl.execute(lane,std::span(&a,1),std::as_bytes(std::span(&index,1)));
                 for(unsigned j=0;j<2;j++)need(equal(w.result[j],oracle[k*2+j]),"CPU candidate oracle");
                 auto chosen=w.result[1].sse<w.result[0].sse?1:0;
@@ -149,7 +160,7 @@ int main(int argc,char** argv){
         auto initial_locations=std::span(locations).first(gpu?2:1);
         std::array<PlanData,2> data{{{{1,1,1},frame,initial_locations,true},{{1,2,1},frame,initial_locations,true}}};
         std::array<PlanStorage,2> storage{{{1,Location::host,2*frame},{2,Location::device,2*frame}}};
-        std::array<PlanDevice,2> devices{{{1,DeviceKind::cpu,1,1},{2,DeviceKind::cuda,2,slots}}};
+        std::array<PlanDevice,2> devices{{{1,DeviceKind::cpu,1,workers},{2,DeviceKind::cuda,2,slots}}};
         std::array<DataAccess,2> inputs{{{{1,1,1},0,frame,false},{{1,2,1},0,frame,false}}};
         std::array<Variant,2> variants{{{{1,1,1,1,DeviceKind::cpu,8,8,false,false,false,c},{680000,CostKind::conservative}},
                                         {{1,2,1,2,DeviceKind::cuda,8,8,false,false,false,work},{300000,CostKind::conservative}}}};
@@ -161,6 +172,20 @@ int main(int argc,char** argv){
             tasks.push_back({{i+1,1,0,0,pred,inputs,batch},1,std::span(variants).first(gpu?2:1),{}});
         }
         PlanRequest request{plan_profile,1,std::span(devices).first(gpu?2:1),std::span(storage).first(gpu?2:1),data,{},tasks,{}};
+        using Shape=std::array<unsigned,9>;
+        std::array<Id,total> classes{};
+        std::map<Shape,Id> shapes;
+        for(size_t i=0;i<total;++i){
+            Shape shape{};
+            for(size_t k=(i*batch)%64;k<(i*batch)%64+batch;++k){
+                auto n=rd[k].coeff[0].tx_size;
+                auto size=n==16?0u:n==32?1u:2u;
+                need(rd[k].plane<3&&rd[k].count==2,"score shape");
+                ++shape[rd[k].plane*3+size];
+            }
+            auto [at,inserted]=shapes.try_emplace(shape,shapes.size()+1);
+            (void)inserted;classes[i]=at->second;
+        }
         size_t gpu_batches=0,cpu_batches=0;
         auto resolve=[&](const PlanStep& step)->MixedWork{
             size_t i=step.task-1;need(i<total,"planned batch identity");
@@ -209,12 +234,20 @@ int main(int argc,char** argv){
         // Diagnostic live feedback; same exact frame pair and batch shape.
         // Costs include the entire score/gather interval, not kernel time.
         FeedbackBook live_costs;
+        auto cost_key=[&](Id task,Id implementation,Id device){
+            need(task&&task<=total,"cost task identity");
+            return FeedbackKey{1,implementation,device,classes[task-1],device==1?workers:slots};
+        };
+        for(auto v:std::span(variants).first(gpu?2:1))
+            for(auto [shape,id]:shapes){(void)shape;live_costs.seed({1,v.capability.implementation,v.capability.device,id,v.capability.device==1?workers:slots},v.cost);}
+        std::vector<DeviceObservation> observations;observations.reserve(total);
+        options.observe=[&](const DeviceObservation& o){
+            observations.push_back(o);live_costs.observe(cost_key(o.task,o.implementation,o.device),o.elapsed_ns);
+        };
         if(mode=="adaptive"){
-            for(auto v:variants)live_costs.seed({1,v.capability.implementation,v.capability.device,batch,v.capability.device==1?1u:slots},v.cost);
             options.prepared_alternatives=true;
-            options.observe=[&](const DeviceObservation& o){live_costs.observe({o.operation,o.implementation,o.device,o.items,o.lanes},o.elapsed_ns);};
             options.select=[&](const PlanStep& step,std::span<const Variant> vs)->std::optional<DeviceRouteChoice>{
-                auto cost=[&](const Variant& v){return live_costs.estimate({1,v.capability.implementation,v.capability.device,batch,v.capability.device==1?1u:slots},v.cost).ns;};
+                auto cost=[&](const Variant& v){return live_costs.estimate(cost_key(step.task,v.capability.implementation,v.capability.device),v.cost).ns;};
                 const Variant* current=nullptr;const Variant* best=nullptr;
                 for(auto& v:vs){if(v.capability.device==step.device&&v.capability.implementation==step.implementation)current=&v;if(!best||cost(v)<cost(*best))best=&v;}
                 if(current&&best&&cost(*best)*100<cost(*current)*85)return DeviceRouteChoice{best->capability.device,best->capability.implementation,live_costs.version()};
@@ -262,17 +295,38 @@ int main(int argc,char** argv){
         }
         for(size_t i=0;i<rounds;i++)want.insert(want.end(),canonical.begin(),canonical.end());
         need(got==want&&cpu.stats().completed==cpu_batches,"ordered exact output");
+        uint64_t worker_total=0;for(auto n:worker_batches)worker_total+=n;
+        need(worker_total==cpu_batches&&observations.size()==total,"worker and observation accounting");
+        std::ofstream costs(std::string(argv[5])+".costs.csv");
+        costs<<"task,shape,device,implementation,lanes,elapsed_ns,worker_ns,retained,route_cost_version\n";
+        for(auto o:observations){
+            auto i=o.task-1;auto [begin,end]=cpu_intervals[i];
+            need(o.lanes==(o.device==1?workers:slots)&&end>=begin,"actual cost identity");
+            costs<<o.task<<','<<classes[i]<<','<<o.device<<','<<o.implementation<<','<<o.lanes<<','<<o.elapsed_ns<<','<<end-begin<<','<<o.retained<<','<<o.route_cost_version<<'\n';
+        }
+        costs.close();need(bool(costs),"cost observations");
+        std::ofstream shape_file(std::string(argv[5])+".shapes.csv");
+        shape_file<<"shape,y16,y32,y64,u16,u32,u64,v16,v32,v64,candidates_per_group\n";
+        for(auto [shape,id]:shapes){shape_file<<id;for(auto n:shape)shape_file<<','<<n;shape_file<<",2\n";}
+        shape_file.close();need(bool(shape_file),"shape catalog");
+        std::ofstream catalog(std::string(argv[5])+".catalog.csv");
+        catalog<<"shape,device,implementation,lanes,kind,ns,samples,p50_ns,p90_ns,version\n";
+        for(auto [k,e]:live_costs.snapshot())catalog<<k.items<<','<<k.device<<','<<k.implementation<<','<<k.lanes<<','<<unsigned(e.cost.kind)<<','<<e.cost.ns<<','<<e.samples<<','<<e.p50_ns<<','<<e.p90_ns<<','<<e.version<<'\n';
+        catalog.close();need(bool(catalog),"cost catalog");
         CudaFrontierStats final{};
         if(gpu){provider->close();final=provider->stats();need(final.context_destroyed&&!final.cleanup_errors&&final.batches==gpu_batches,"physical teardown");}
         rusage u{};need(!getrusage(RUSAGE_SELF,&u)&&uint64_t(u.ru_maxrss)*1024<=p.admitted[Resource::host_bytes],"RSS envelope");
         need(swap_quiet(before,discover_host(2)),"swap quiet");
         std::ofstream f(argv[5],std::ios::binary);f.write(reinterpret_cast<const char*>(got.data()),got.size());need(bool(f),"output");
         std::cout<<"{\"mode\":\""<<mode<<"\",\"slots\":"<<slots<<",\"candidates\":"<<rounds*128<<",\"selected\":"<<rounds*64
-            <<",\"prepared_alternatives\":"<<planned.prepared_alternatives<<",\"route_changes\":"<<planned.route_changes<<",\"cross_storage_changes\":"<<planned.cross_storage_changes<<",\"cost_version\":"<<live_costs.version()<<",\"cpu_batches\":"<<cpu_batches<<",\"gpu_batches\":"<<gpu_batches<<",\"proofs\":"<<s.proofs<<",\"retired\":"<<s.retired
+            <<",\"cpu_workers\":"<<workers<<",\"cpu_physical_cores\":"<<p.physical_cores<<",\"cpu_peak_active\":"<<cpu.stats().peak_active<<",\"shape_classes\":"<<shapes.size()<<",\"prepared_alternatives\":"<<planned.prepared_alternatives<<",\"route_changes\":"<<planned.route_changes<<",\"cross_storage_changes\":"<<planned.cross_storage_changes<<",\"cost_version\":"<<live_costs.version()<<",\"cpu_batches\":"<<cpu_batches<<",\"gpu_batches\":"<<gpu_batches<<",\"proofs\":"<<s.proofs<<",\"retired\":"<<s.retired
             <<",\"planning_ns\":"<<planned.planning_ns<<",\"estimated_ns\":"<<planned.estimated_ns<<",\"route_hash\":"<<route_hash<<",\"peak_active\":"<<s.peak_active<<",\"denials\":"<<s.denials<<",\"polls\":"<<s.polls<<",\"wall_ns\":"<<s.wall_ns<<",\"wait_ns\":"<<s.wait_ns
             <<",\"h2d\":"<<final.h2d<<",\"d2h\":"<<final.d2h<<",\"peak_reserved\":"<<final.peak_reserved<<",\"device_bytes\":"<<final.device_bytes
             <<",\"pinned_bytes\":"<<final.pinned_bytes<<",\"scratch_bound\":"<<final.scratch_bound<<",\"rss_bytes\":"<<uint64_t(u.ru_maxrss)*1024
-            <<",\"exact\":true,\"terminal_credits_zero\":true,\"swap_quiet\":true,\"context_destroyed\":"<<(final.context_destroyed?"true":"false")<<"}\n";
+            <<",\"worker_batches\":[";for(size_t i=0;i<workers;++i){if(i)std::cout<<',';std::cout<<worker_batches[i];}
+        std::cout<<"],\"cpu_ids\":[";
+        for(size_t i=0;i<p.cpu_ids.size();++i){if(i)std::cout<<',';std::cout<<p.cpu_ids[i];}
+        std::cout<<"],\"exact\":true,\"terminal_credits_zero\":true,\"swap_quiet\":true,\"context_destroyed\":"<<(final.context_destroyed?"true":"false")<<"}\n";
         return 0;
     }catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}
 }
