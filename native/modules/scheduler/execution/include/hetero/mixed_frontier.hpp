@@ -1,6 +1,7 @@
 #pragma once
 #include "hetero/device_plan.hpp"
 #include "hetero/completion_signal.hpp"
+#include "hetero/performance_monitor.hpp"
 #include <functional>
 namespace hetero {
 // Bounded independent chains. A retained producer is paired with a
@@ -52,6 +53,7 @@ struct MixedQueueOptions {
     // Optional cost veto for an otherwise structurally eligible future
     // alternative. The physical admission path remains authoritative.
     std::function<bool(Id,const Credits&,const Credits&)> prefer_alternative{};
+    PerformanceMonitor* monitor{}; // non-owning; owner lane 0
 };
 MixedStats execute_mixed_frontier(Credits caps,std::span<const MixedWork> work,bool serialized,MixedQueueOptions={});
 // A generation is an atomic bounded graph fragment. IDs must increase

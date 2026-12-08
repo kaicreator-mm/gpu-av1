@@ -26,19 +26,20 @@ void peak_live(MixedStats& stats,const CreditLedger& ledger,const std::list<Live
     for(size_t k=0;k<stats.peak.v.size();k++)stats.peak.v[k]=std::max(stats.peak.v[k],ledger.used().v[k]);
 }
 template<class Signal,class Finished>
-bool poll_live(CreditLedger& ledger,std::list<Live>& live,MixedStats& stats,Signal signal,Finished finished){
+bool poll_live(CreditLedger& ledger,std::list<Live>& live,MixedStats& stats,Signal signal,Finished finished,PerformanceMonitor* monitor){
     bool progress=false;
             for(auto it=live.begin();it!=live.end();){
                 auto& x=*it;++stats.polls;
                 auto state=x.event->poll();need(state!=EventStatus::failed,"physical operation failure");
                 if(state!=EventStatus::complete){++it;continue;}
                 auto proof=x.event->proof();need(bool(proof),"missing actual proof");++stats.proofs;
+                if(monitor)monitor->record(0,x.work->id,x.life&&!x.releasing?HpmKind::producer_proof:HpmKind::final_proof);
                 if(x.life&&!x.releasing){
                     need(proof->matches(x.producer),"producer proof");
                     x.life->publish(*proof);x.life->commit();ledger.complete(*x.ticket,*proof);
                     x.event.reset();x.life->acquire(x.consumer);x.life->seal();
                     ledger.begin_release(*x.ticket,*x.life,x.consumer);
-                    x.releasing=true;x.event=x.work->consume(x.consumer);
+                    x.releasing=true;if(monitor)monitor->record(0,x.work->id,HpmKind::release_submit);x.event=x.work->consume(x.consumer);
                     need(bool(x.event),"missing release event");signal(x.work->id,MixedPhase::produced);peak_live(stats,ledger,live);++it;
                 }else{
                     need(proof->matches(x.releasing?x.consumer:x.producer),"final result proof identity");
@@ -48,6 +49,7 @@ bool poll_live(CreditLedger& ledger,std::list<Live>& live,MixedStats& stats,Sign
                         x.life->release(x.consumer,*proof);
                         ledger.finish_release(*x.ticket,*proof,*x.life);++stats.retired;
                     }else {ledger.complete(*x.ticket,*proof);signal(x.work->id,MixedPhase::produced);}
+                    if(monitor)monitor->record(0,x.work->id,HpmKind::finished);
                     signal(x.work->id,MixedPhase::finished);++stats.completed;finished(x.work->id);it=live.erase(it);
                 }
                 progress=true;
@@ -74,6 +76,7 @@ struct AdmissionPolicy {
         for(size_t k=0;k<physical.v.size();++k)need(next->v[k]<=physical.v[k],"future cap exceeds physical capacity");
         if(*next==allowed)return;
         allowed=*next;++stats.policy_updates;
+        if(options.monitor)options.monitor->record(0,0,HpmKind::policy,allowed[Resource::cpu_lanes]);
         if(ledger.live())++stats.updates_with_live;
         for(size_t k=0;k<allowed.v.size();++k)if(ledger.used().v[k]>allowed.v[k]){++stats.policy_overcommitted;break;}
     }
@@ -95,6 +98,7 @@ bool admit_live(const MixedWork& w,CreditLedger& ledger,std::list<Live>& live,Mi
         x.ticket=ledger.admit_retained(w.work,w.kept,w.release,*x.life);
     }else x.ticket=ledger.admit(w.work,p);
     if(!x.ticket){live.pop_back();++stats.denials;++stats.credit_denials;return false;}
+    if(policy.options.monitor)policy.options.monitor->record(0,w.id,HpmKind::submit,w.work[Resource::cpu_lanes]?1:w.retained?2:3);
     x.event=w.launch(p);need(bool(x.event),"missing launch event");
     ++stats.admitted;peak_live(stats,ledger,live);return true;
 }
@@ -192,7 +196,7 @@ MixedStats execute_mixed_frontier(Credits caps,std::span<const MixedWork> work,b
     try{
         while(stats.completed<work.size()){
             auto iteration=Clock::now();bool progress=false;
-            progress=poll_live(ledger,live,stats,signal,[](Id){});
+            progress=poll_live(ledger,live,stats,signal,[](Id){},queue.monitor);
             policy.refresh(stats,ledger);
             auto admit=[&](size_t i){
                 auto& w=work[i];
@@ -246,7 +250,7 @@ MixedStats execute_streaming_frontier(Credits caps,MixedGenerationSource source,
         need(!(n.phase&bit),"streaming duplicate proof phase");n.phase|=bit;
         for(auto v:n.users[size_t(phase)]){
             auto& target=nodes.at(v);need(target.degree&&!target.admitted,"streaming dependency underflow");
-            if(!--target.degree)ready.emplace(priorities.at(v),v);
+            if(!--target.degree){ready.emplace(priorities.at(v),v);if(queue.monitor)queue.monitor->record(0,v,HpmKind::ready);}
         }
         n.users[size_t(phase)].clear();
         stats.ready_peak=std::max<uint64_t>(stats.ready_peak,ready.size());
@@ -295,6 +299,7 @@ MixedStats execute_streaming_frontier(Credits caps,MixedGenerationSource source,
         auto count=fragment.work.size();active.push_back({std::move(fragment),count});auto& generation=active.back();
         for(auto& w:generation.fragment.work){
             nodes.emplace(w.id,Node{&w,&generation,0,false,0,{}});priorities.emplace(w.id,next_priority++);
+            if(queue.monitor)queue.monitor->record(0,w.id,HpmKind::inject);
         }
         for(auto& w:generation.fragment.alternatives)alternatives.emplace(w.id,&w);
         stats.alternative_peak=std::max<uint64_t>(stats.alternative_peak,alternatives.size());
@@ -303,7 +308,7 @@ MixedStats execute_streaming_frontier(Credits caps,MixedGenerationSource source,
             auto& from=nodes.at(e.from);if(from.phase&(1u<<size_t(e.phase)))continue;
             from.users[size_t(e.phase)].push_back(e.to);++nodes.at(e.to).degree;
         }
-        for(auto& w:generation.fragment.work)if(!nodes.at(w.id).degree)ready.emplace(priorities.at(w.id),w.id);
+        for(auto& w:generation.fragment.work)if(!nodes.at(w.id).degree){ready.emplace(priorities.at(w.id),w.id);if(queue.monitor)queue.monitor->record(0,w.id,HpmKind::ready);}
         stats.dependency_edges+=generation.fragment.edges.size();high_id=*ids.rbegin();++stats.injected_generations;
         if(!live.empty())++stats.live_injections;
         stats.descriptor_peak=std::max<uint64_t>(stats.descriptor_peak,nodes.size());stats.ready_peak=std::max<uint64_t>(stats.ready_peak,ready.size());
@@ -351,12 +356,14 @@ MixedStats execute_streaming_frontier(Credits caps,MixedGenerationSource source,
         }
         need(parked.emplace(key,needs).second,"duplicate park");
         for(auto [k,n]:needs)blocked[k].emplace(n,key);
+        if(queue.monitor)queue.monitor->record(0,key.second,HpmKind::park,d->first);
         ++stats.resource_parks;stats.blocked_peak=std::max<uint64_t>(stats.blocked_peak,parked.size());return true;
     };
     auto unpark=[&](Priority key){
         auto it=parked.find(key);need(it!=parked.end(),"orphan blocked task");
         for(auto [j,n]:it->second)blocked[j].erase({n,key});
         parked.erase(it);ready.insert(key);++stats.resource_wakes;
+        if(queue.monitor)queue.monitor->record(0,key.second,HpmKind::wake);
     };
     uint64_t last_policy_updates=0;
     auto wake=[&](){
@@ -378,7 +385,7 @@ MixedStats execute_streaming_frontier(Credits caps,MixedGenerationSource source,
     try{
         while(!eof||!active.empty()){
             auto iteration=Clock::now();bool progress=false;
-            progress=poll_live(ledger,live,stats,signal,[&](Id id){--nodes.at(id).generation->remaining;});
+            progress=poll_live(ledger,live,stats,signal,[&](Id id){--nodes.at(id).generation->remaining;},queue.monitor);
             policy.refresh(stats,ledger);
             if(retire())progress=true;
             while(!eof&&active.size()<generations){

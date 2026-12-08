@@ -134,3 +134,7 @@ add_executable(hetero_prepared_binding_contract ../../../tests/scheduler/heterog
 target_link_libraries(hetero_prepared_binding_contract PRIVATE hetero_mixed_frontier)
 target_compile_options(hetero_prepared_binding_contract PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME hetero_prepared_binding_contract COMMAND hetero_prepared_binding_contract)
+add_executable(hetero_performance_monitor_contract ../../../tests/scheduler/heterogeneous/performance_monitor_contract.cpp)
+target_link_libraries(hetero_performance_monitor_contract PRIVATE hetero_mixed_frontier)
+target_compile_options(hetero_performance_monitor_contract PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME hetero_performance_monitor_contract COMMAND hetero_performance_monitor_contract)
