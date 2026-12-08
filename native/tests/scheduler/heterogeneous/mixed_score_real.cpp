@@ -15,13 +15,59 @@
 #include <sched.h>
 #include <thread>
 #include <map>
+#include <exception>
 using namespace gav1;
 using Bytes=std::vector<uint8_t>;
 void need(bool v,const char* s){if(!v)throw std::runtime_error(s);}
 Bytes read(const char* f){std::ifstream s(f,std::ios::binary);need(bool(s),"input file");return {std::istreambuf_iterator<char>(s),{}};}
 bool equal(const gav1_score_result& a,const gav1_score_result& b){return a.error==b.error&&a.pixels==b.pixels&&a.sse==b.sse&&!std::memcmp(a.recon,b.recon,a.pixels);}
 struct Group {Bytes src,pred;gav1_score_group g{};};
-int run_pair(int argc,char** argv,std::unique_ptr<ResidentProvider>* shared=nullptr,size_t epoch=0,bool last=true,std::string prefetch="none"){
+using Clock=std::chrono::steady_clock;
+uint64_t elapsed(Clock::time_point t){return uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now()-t).count());}
+// Owner-scoped worker/algorithm/scratch lifetime. Epoch handlers borrow only
+// live frame data, and are rebound after all prior completion proofs.
+struct CpuSession {
+    hetero::ResourceProfile authority;
+    std::string library;
+    std::vector<CpuScoreWork> work;
+    std::map<int,size_t> lanes;
+    CpuScoreAdapter adapter;
+    hetero::CpuImplementation score_impl;
+    hetero::CpuHandler handler;
+    std::unique_ptr<hetero::CpuProvider> cpu;
+    explicit CpuSession(const hetero::ResourceProfile& p,const char* path,unsigned workers):
+        authority(p),library(path),work(workers),adapter(path,work),score_impl(adapter.implementation(1)){
+        for(size_t i=0;i<p.cpu_ids.size();++i)need(lanes.emplace(p.cpu_ids[i],i).second,"CPU slot identity");
+        cpu=std::make_unique<hetero::CpuProvider>(p,hetero::CpuLimits{workers,sizeof(size_t),1},
+             std::vector<hetero::CpuImplementation>{{1,[this](int lane,std::span<const hetero::DataAccess> a,std::span<const std::byte> b){
+                 need(bool(handler),"CPU epoch not bound");handler(lane,a,b);
+             }}});
+    }
+    void admit(const hetero::ResourceProfile& p,const char* path,unsigned workers)const{
+        need(cpu&&library==path&&work.size()==workers&&authority.cpu_ids==p.cpu_ids&&p.snapshot&&p.admitted.valid(),"CPU session authority drift");
+        for(auto k:{hetero::Resource::cpu_lanes,hetero::Resource::task_slots,hetero::Resource::event_slots,hetero::Resource::host_bytes})
+            need(p.admitted[k]>=authority.admitted[k],"CPU session resource reduction");
+        need(!handler,"CPU epoch already bound");
+        auto st=cpu->stats();need(st.submitted==st.completed+st.failed&&!st.failed,"CPU session not drained");
+    }
+    struct Binding {
+        CpuSession& session;hetero::CpuStats before;bool done{};
+        Binding(CpuSession& s,hetero::CpuHandler h):session(s),before(s.cpu->stats()){
+            need(!s.handler&&before.submitted==before.completed+before.failed&&!before.failed,"CPU epoch bind");
+            s.handler=std::move(h);
+        }
+        Binding(const Binding&)=delete;Binding& operator=(const Binding&)=delete;
+        // On exceptional exit, join workers while captured frame storage
+        // is still alive. Never reuse an uncertain session.
+        ~Binding(){if(!done){session.cpu.reset();session.handler={};}}
+        void finish(uint64_t n){
+            auto st=session.cpu->stats();
+            need(st.submitted-before.submitted==n&&st.completed-before.completed==n&&st.failed==before.failed,"CPU epoch proof accounting");
+            session.handler={};done=true;
+        }
+    };
+};
+int run_pair(int argc,char** argv,std::unique_ptr<ResidentProvider>* shared=nullptr,size_t epoch=0,bool last=true,std::string prefetch="none",std::unique_ptr<CpuSession>* cpu_shared=nullptr){
     try{
         need(argc>=8&&argc<=15,"usage: mixed_score cubin native.so source4.yuv ref.yuv selected.bin cpu|serial|mixed|adaptive slots [none|retained-fault|finalize-fault] [cpu-workers=1..8] [physical|smt] [mixed-shape|typed] [width height] [cost-file]");
         std::string layout=argc>=12?argv[11]:"mixed-shape";
@@ -29,7 +75,7 @@ int run_pair(int argc,char** argv,std::unique_ptr<ResidentProvider>* shared=null
         need(argc!=13,"width and height required");
         unsigned width=argc>=14?std::stoul(argv[12]):1920,height=argc>=14?std::stoul(argv[13]):1080;
         need(width>=128&&width<=1920&&height>=128&&height<=1080&&width%2==0&&height%2==0,"frame geometry");
-        auto raw=read(argv[3]),ref=read(argv[4]);const size_t luma=size_t(width)*height,frame=luma*3/2;
+        auto pair_start=Clock::now();auto raw=read(argv[3]),ref=read(argv[4]);const size_t luma=size_t(width)*height,frame=luma*3/2;
         need(raw.size()==4*frame&&ref.size()==frame,"fixture shape");
         auto source=std::span(raw).subspan(frame,frame);
         std::array<Group,64> groups;std::array<gav1_score_group,64> desc;std::array<ResidentGroup,64> rd;
@@ -48,6 +94,7 @@ int run_pair(int argc,char** argv,std::unique_ptr<ResidentProvider>* shared=null
             for(unsigned j=0;j<2;j++){auto& c=x.g.coeff[j];c.tx_size=n;c.eob=4;c.scan[0]=int(i%5)-2;c.scan[1]=j?2:-1;c.scan[3]=p+1;d.coeff[j]=c;}
             desc[i]=x.g;
         }
+        auto prepare_ns=elapsed(pair_start);auto oracle_start=Clock::now();
         std::vector<gav1_score_result> oracle;std::array<uint32_t,64> choice{};
         {
             cpu_set_t mask;CPU_ZERO(&mask);need(sched_getaffinity(0,sizeof mask,&mask)==0,"affinity");int cpu=-1;
@@ -64,6 +111,7 @@ int run_pair(int argc,char** argv,std::unique_ptr<ResidentProvider>* shared=null
 
 
 
+        auto oracle_ns=elapsed(oracle_start);auto profile_start=Clock::now();
         using namespace hetero;
         std::string mode=argv[6];unsigned slots=std::stoul(argv[7]);
         need((mode=="cpu"||mode=="serial"||mode=="mixed"||mode=="adaptive"||mode=="gpu-only")&&(slots==1||slots==2),"mode/slots");
@@ -89,6 +137,7 @@ int run_pair(int argc,char** argv,std::unique_ptr<ResidentProvider>* shared=null
         physical.admitted[Resource::device_bytes]=12*1024*1024;
         physical.admitted[Resource::scratch_bytes]=4*1024*1024;
         physical.admitted[Resource::task_slots]=2*slots;physical.admitted[Resource::event_slots]=slots;
+        auto profile_ns=elapsed(profile_start);auto gpu_setup_start=Clock::now();
         std::unique_ptr<ResidentProvider> local;auto& provider=shared?*shared:local;
         DataVersion source_id{1,epoch+2,1},ref_id{1,epoch+1,1};
         CudaFrontierStats previous{};
@@ -121,6 +170,7 @@ int run_pair(int argc,char** argv,std::unique_ptr<ResidentProvider>* shared=null
             caps[Resource::pinned_bytes]=initial.pinned_bytes-initial.frame_pinned_bytes;
             need(caps.valid(),"global caps");
         }
+        auto gpu_setup_ns=elapsed(gpu_setup_start);
         constexpr size_t rounds=8,batch=8,total=rounds*64/batch;
         std::array<size_t,64> order{};
         for(size_t i=0;i<64;++i)order[i]=i;
@@ -137,15 +187,16 @@ int run_pair(int argc,char** argv,std::unique_ptr<ResidentProvider>* shared=null
         std::array<bool,total> launched{};
         std::optional<size_t> faulted;
         unsigned abort_calls=0;
-        std::vector<CpuScoreWork> cpu_work(workers);
-        // Provider passes the physical affinity CPU ID, not a dense lane
-        // number. The table is immutable and each slot has exactly one
-        // worker owner for the entire provider lifetime.
-        std::map<int,size_t> cpu_slots;
-        for(size_t i=0;i<p.cpu_ids.size();++i)need(cpu_slots.emplace(p.cpu_ids[i],i).second,"CPU slot identity");
+        auto cpu_setup_start=Clock::now();
+        std::unique_ptr<CpuSession> cpu_local;
+        auto& cpu_session=cpu_shared?*cpu_shared:cpu_local;
+        bool cpu_created=!cpu_session;
+        if(cpu_created)cpu_session=std::make_unique<CpuSession>(p,argv[2],workers);
+        cpu_session->admit(p,argv[2],workers);
+        auto& cpu_work=cpu_session->work;auto& cpu_slots=cpu_session->lanes;
+        auto& score_impl=cpu_session->score_impl;auto& cpu=*cpu_session->cpu;
         std::vector<uint64_t> worker_batches(workers);
-        CpuScoreAdapter adapter(argv[2],cpu_work);
-        auto score_impl=adapter.implementation(1);
+        auto cpu_setup_ns=elapsed(cpu_setup_start);
         std::vector<Bytes> outputs(total);
         struct Batch {
             std::shared_ptr<const ResidentProvider::Score> score;
@@ -155,13 +206,13 @@ int run_pair(int argc,char** argv,std::unique_ptr<ResidentProvider>* shared=null
         std::vector<std::pair<uint64_t,uint64_t>> cpu_intervals(total);
         auto origin=std::chrono::steady_clock::now();
         auto stamp=[&]{return uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-origin).count());};
-        CpuProvider cpu(p,{workers,sizeof(size_t),1},{{1,[&](int lane,std::span<const DataAccess>,std::span<const std::byte> payload){
+        CpuSession::Binding binding(*cpu_session,[&](int lane,std::span<const DataAccess>,std::span<const std::byte> payload){
             size_t i;std::memcpy(&i,payload.data(),sizeof i);need(i<total,"batch identity");
             auto begin=stamp();auto start=(i*batch)%64;
             auto index=cpu_slots.at(lane);auto& out=outputs[i];auto& w=cpu_work[index];++worker_batches[index];
             for(size_t index_in_batch=start;index_in_batch<start+batch;++index_in_batch){
                 auto k=order[index_in_batch];
-                w={};w.identity={3,k+1,i+1};w.count=2;w.qindex=208;w.pixels=desc[k].pixels;
+                w={};w.identity={3,k+1,epoch*total+i+1};w.count=2;w.qindex=208;w.pixels=desc[k].pixels;
                 std::copy(groups[k].src.begin(),groups[k].src.end(),w.source.begin());
                 std::copy(groups[k].pred.begin(),groups[k].pred.end(),w.prediction.begin());
                 for(unsigned j=0;j<2;j++)w.coeff[j]=desc[k].coeff[j];
@@ -172,7 +223,7 @@ int run_pair(int argc,char** argv,std::unique_ptr<ResidentProvider>* shared=null
                 auto& r=w.result[chosen];out.insert(out.end(),r.recon,r.recon+r.pixels);
             }
             cpu_intervals[i]={begin,stamp()};
-        }}});
+        });
         Credits c{},work{},kept{},release{};
         c[Resource::cpu_lanes]=c[Resource::task_slots]=c[Resource::event_slots]=1;
         c[Resource::host_bytes]=256*1024;
@@ -385,7 +436,9 @@ int run_pair(int argc,char** argv,std::unique_ptr<ResidentProvider>* shared=null
             for(auto& bytes:restored)got.insert(got.end(),bytes.begin(),bytes.end());
         }
         for(size_t i=0;i<rounds;i++)want.insert(want.end(),canonical.begin(),canonical.end());
-        need(got==want&&cpu.stats().completed==cpu_batches,"ordered exact output");
+        need(got==want,"ordered exact output");
+        binding.finish(cpu_batches);
+        auto cpu_peak=cpu.stats().peak_active;
         uint64_t worker_total=0;for(auto n:worker_batches)worker_total+=n;
         need(worker_total==cpu_batches&&observations.size()==total,"worker and observation accounting");
         std::ofstream costs(std::string(argv[5])+".costs.csv");
@@ -414,10 +467,12 @@ int run_pair(int argc,char** argv,std::unique_ptr<ResidentProvider>* shared=null
         rusage u{};need(!getrusage(RUSAGE_SELF,&u)&&uint64_t(u.ru_maxrss)*1024<=p.admitted[Resource::host_bytes],"RSS envelope");
         need(swap_quiet(before,discover_host(2)),"swap quiet");
         std::ofstream f(argv[5],std::ios::binary);f.write(reinterpret_cast<const char*>(got.data()),got.size());need(bool(f),"output");
+        auto cpu_teardown_start=Clock::now();if(!cpu_shared||last)cpu_session.reset();auto cpu_teardown_ns=elapsed(cpu_teardown_start);
+        auto pair_ns=elapsed(pair_start);
         std::cout<<"{\"mode\":\""<<mode<<"\",\"slots\":"<<slots<<",\"candidates\":"<<rounds*128<<",\"selected\":"<<rounds*64
-            <<",\"width\":"<<width<<",\"height\":"<<height<<",\"layout\":\""<<layout<<"\",\"calibrated\":"<<(!calibrated.empty()?"true":"false")<<",\"cpu_workers\":"<<workers<<",\"cpu_physical_cores\":"<<p.physical_cores<<",\"cpu_peak_active\":"<<cpu.stats().peak_active<<",\"shape_classes\":"<<shapes.size()<<",\"prepared_alternatives\":"<<planned.prepared_alternatives<<",\"route_changes\":"<<planned.route_changes<<",\"cross_storage_changes\":"<<planned.cross_storage_changes<<",\"cost_version\":"<<live_costs.version()<<",\"cpu_batches\":"<<cpu_batches<<",\"gpu_batches\":"<<gpu_batches<<",\"proofs\":"<<s.proofs<<",\"retired\":"<<s.retired
+            <<",\"width\":"<<width<<",\"height\":"<<height<<",\"layout\":\""<<layout<<"\",\"calibrated\":"<<(!calibrated.empty()?"true":"false")<<",\"cpu_workers\":"<<workers<<",\"cpu_physical_cores\":"<<p.physical_cores<<",\"cpu_peak_active\":"<<cpu_peak<<",\"shape_classes\":"<<shapes.size()<<",\"prepared_alternatives\":"<<planned.prepared_alternatives<<",\"route_changes\":"<<planned.route_changes<<",\"cross_storage_changes\":"<<planned.cross_storage_changes<<",\"cost_version\":"<<live_costs.version()<<",\"cpu_batches\":"<<cpu_batches<<",\"gpu_batches\":"<<gpu_batches<<",\"proofs\":"<<s.proofs<<",\"retired\":"<<s.retired
             <<",\"planning_ns\":"<<planned.planning_ns<<",\"estimated_ns\":"<<planned.estimated_ns<<",\"route_hash\":"<<route_hash<<",\"peak_active\":"<<s.peak_active<<",\"denials\":"<<s.denials<<",\"polls\":"<<s.polls<<",\"wall_ns\":"<<s.wall_ns<<",\"wait_ns\":"<<s.wait_ns
-            <<",\"prefetches\":"<<final.prefetches<<",\"prefetch_ns\":"<<final.prefetch_ns<<",\"prefetch_score_overlap_ns\":"<<final.prefetch_score_overlap_ns<<",\"frame_storage_bytes\":"<<final.frame_storage_bytes<<",\"frame_pinned_bytes\":"<<final.frame_pinned_bytes<<",\"epoch\":"<<epoch<<",\"frame_h2d\":"<<final.frame_h2d<<",\"h2d\":"<<final.h2d<<",\"d2h\":"<<final.d2h<<",\"peak_reserved\":"<<final.peak_reserved<<",\"device_bytes\":"<<final.device_bytes
+            <<",\"cpu_created\":"<<(cpu_created?"true":"false")<<",\"cpu_setup_ns\":"<<cpu_setup_ns<<",\"cpu_teardown_ns\":"<<cpu_teardown_ns<<",\"prepare_ns\":"<<prepare_ns<<",\"oracle_ns\":"<<oracle_ns<<",\"profile_ns\":"<<profile_ns<<",\"gpu_setup_ns\":"<<gpu_setup_ns<<",\"pair_ns\":"<<pair_ns<<",\"prefetches\":"<<final.prefetches<<",\"prefetch_ns\":"<<final.prefetch_ns<<",\"prefetch_score_overlap_ns\":"<<final.prefetch_score_overlap_ns<<",\"frame_storage_bytes\":"<<final.frame_storage_bytes<<",\"frame_pinned_bytes\":"<<final.frame_pinned_bytes<<",\"epoch\":"<<epoch<<",\"frame_h2d\":"<<final.frame_h2d<<",\"h2d\":"<<final.h2d<<",\"d2h\":"<<final.d2h<<",\"peak_reserved\":"<<final.peak_reserved<<",\"device_bytes\":"<<final.device_bytes
             <<",\"pinned_bytes\":"<<final.pinned_bytes<<",\"scratch_bound\":"<<final.scratch_bound<<",\"rss_bytes\":"<<uint64_t(u.ru_maxrss)*1024
             <<",\"worker_batches\":[";for(size_t i=0;i<workers;++i){if(i)std::cout<<',';std::cout<<worker_batches[i];}
         std::cout<<"],\"cpu_ids\":[";
@@ -431,8 +486,8 @@ int main(int argc,char**argv){
     if(argc<2||std::string(argv[1])!="--sequence")return run_pair(argc,argv);
     try{
         need(argc==9,"sequence: --sequence manifest cubin native.so prefix reload|rolling mode costs");
-        std::string arm=argv[6],mode=argv[7];need(arm=="rolling"||arm=="reload"||arm=="early"||arm=="late","sequence arm");
-        need(mode=="mixed"||mode=="serial","sequence mode");
+        std::string arm=argv[6],mode=argv[7];need(arm=="rolling"||arm=="reload"||arm=="early"||arm=="late"||arm=="cpu-recreate"||arm=="cpu-reuse","sequence arm");
+        need(mode=="mixed"||mode=="serial"||mode=="cpu","sequence mode");
         std::ifstream manifest(argv[2]);need(bool(manifest),"manifest");
         std::vector<std::pair<std::string,std::string>> pairs;std::string a,b;
         while(manifest>>a>>b)pairs.emplace_back(a,b);
@@ -446,13 +501,14 @@ int main(int argc,char**argv){
             need(previous_next.empty()||std::equal(previous_next.begin(),previous_next.end(),raw.begin()+frame),"manifest prefetch mismatch");
             previous_source.assign(raw.begin()+frame,raw.begin()+2*frame);previous_next.assign(raw.begin()+2*frame,raw.begin()+3*frame);
         }
-        std::unique_ptr<ResidentProvider> shared;
+        std::unique_ptr<ResidentProvider> shared;std::unique_ptr<CpuSession> cpu_shared;
         auto begin=std::chrono::steady_clock::now();
         for(size_t i=0;i<pairs.size();i++){
             std::vector<std::string> v{argv[0],argv[3],argv[4],pairs[i].first,pairs[i].second,
                 std::string(argv[5])+"-"+std::to_string(i)+".bin",mode,"2","none","4","physical","typed","608","1080",argv[8]};
+            if(mode=="cpu")v.pop_back();
             std::vector<char*> args;for(auto& x:v)args.push_back(x.data());
-            if(run_pair(int(args.size()),args.data(),arm!="reload"?&shared:nullptr,i,i+1==pairs.size(),(arm=="early"||arm=="late")?arm:"none"))return 1;
+            if(run_pair(int(args.size()),args.data(),arm!="reload"?&shared:nullptr,i,i+1==pairs.size(),(arm=="early"||arm=="late")?arm:"none",arm=="cpu-reuse"?&cpu_shared:nullptr))return 1;
         }
         std::cerr<<"sequence_wall_ns="<<std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-begin).count()<<"\n";
         return 0;
