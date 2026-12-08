@@ -1,0 +1,8 @@
+add_library(hetero_generated_execution STATIC src/generated_execution.cpp)
+target_include_directories(hetero_generated_execution PUBLIC include)
+target_link_libraries(hetero_generated_execution PUBLIC hetero_physical hetero_device_plan)
+target_compile_features(hetero_generated_execution PUBLIC cxx_std_20)
+target_compile_options(hetero_generated_execution PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_executable(hetero_generated_execution_real ../../../tests/scheduler/heterogeneous/generated_execution_real.cpp)
+target_link_libraries(hetero_generated_execution_real PRIVATE hetero_generated_execution hetero_cuda_backend hetero_cpu_provider)
+target_compile_options(hetero_generated_execution_real PRIVATE -Wall -Wextra -Wpedantic -Werror)

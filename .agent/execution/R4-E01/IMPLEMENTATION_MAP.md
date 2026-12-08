@@ -1,0 +1,2 @@
+# Scope
+native/modules/scheduler/execution and native/modules/integration/neutral own exact generated execution seam; native/CMakeLists.txt central wiring; native/tests/scheduler/execution and heterogeneous actual consumers; research/hw_r5/r4/E01 evidence. Runtime/backends only targeted proof/actual binding fixes if evidence warrants. Reuse G03 witnesses, no manual physical route or duplicate scheduler. O01 independently owns optimization.

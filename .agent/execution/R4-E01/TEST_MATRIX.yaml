@@ -1,0 +1,9 @@
+tests:
+  - exact generated request and plan identity
+  - altered step, dependency, charge, retirement, epoch and status rejected before backend side effects
+  - actual CPU-only, serialized and mixed generated plans
+  - actual producer-chain and compute/reduction families, two pressure layouts
+  - actual proof, retirement, fault and teardown
+  - full outer admission and bounded host/device/pinned memory
+  - root and nested composition regression
+  - cumulative required independent acceptance

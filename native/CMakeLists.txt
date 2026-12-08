@@ -111,3 +111,10 @@ foreach(n IN ITEMS 1 2)
     $<TARGET_FILE:hetero_mixed_score_real> $<TARGET_FILE:hetero_score_dispatch_abi_fixture> ${n} smt)
   set_tests_properties(hetero_score_dispatch_host_${n} PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
 endforeach()
+
+# E01: canonical neutral generated-plan composition. Nested legacy
+# consumers explicitly compose physical/cost/logical themselves.
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+  add_subdirectory(modules/scheduler/physical)
+  add_subdirectory(modules/integration/neutral)
+endif()

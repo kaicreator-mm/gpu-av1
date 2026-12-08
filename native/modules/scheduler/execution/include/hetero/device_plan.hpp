@@ -85,4 +85,7 @@ public:
 enum class DeviceDispatch { scan, queues };
 enum class DeviceExecution { epoch_barrier, rolling };
 DevicePlanStats execute_device_plan(PlanRequest,uint64_t control_bytes,DevicePlanBackend&,bool serialized=false,DeviceDispatch dispatch=DeviceDispatch::queues,bool trace=false,DeviceExecution execution=DeviceExecution::epoch_barrier,DeviceObserver observe={},DeviceRouteSelector select={});
+// Rebuild and compare the complete expected plan BEFORE backend describe,
+// prepare or any operation. No online route changes in this entry.
+DevicePlanStats execute_device_plan_checked(PlanRequest,uint64_t control_bytes,const ExecutionPlan&,DevicePlanBackend&,bool serialized=false,DeviceDispatch dispatch=DeviceDispatch::queues,bool trace=false,DeviceExecution execution=DeviceExecution::rolling,DeviceObserver observe={});
 }
