@@ -1,6 +1,7 @@
 #pragma once
 #include "hetero/logical_graph.hpp"
 #include "hetero/cost_model.hpp"
+#include <memory>
 
 namespace hetero {
 // The storage owner declares actual external replicas, not preferred routes.
@@ -30,6 +31,34 @@ struct PhysicalTransferTrace {
 struct RegisteredCommit {Id domain{};Capability capability;};
 struct CommitCostQuery {Id task{};CostQuery query;};
 struct PhysicalCommitTrace {Id task{},domain{},device{},implementation{};RouteDecision decision{};ResolvedCost cost;bool selected{};};
+// Immutable, owning snapshot of the lowered planner input. Borrowed
+// views remain valid only while the owning shared_ptr remains alive.
+// The executor subtracts the same separately reserved control envelope.
+class PhysicalRequest final {
+public:
+    PhysicalRequest(const PlanRequest& reduced,const ResourceProfile& full,uint64_t control);
+    PhysicalRequest(const PhysicalRequest&)=delete;
+    PhysicalRequest& operator=(const PhysicalRequest&)=delete;
+    PlanRequest planning_view()const &;
+    PlanRequest execution_view()const &;
+    PlanRequest planning_view()const &&=delete;
+    PlanRequest execution_view()const &&=delete;
+    uint64_t control_bytes()const noexcept{return control_;}
+private:
+    ResourceProfile reduced_,full_;
+    Id commit_device_{};
+    uint64_t control_{};
+    PlanLimits limits_;
+    std::vector<PlanDevice> devices_;
+    std::vector<PlanStorage> storage_;
+    std::vector<PlanLink> links_;
+    std::vector<std::vector<Id>> locations_;
+    std::vector<PlanData> data_;
+    std::vector<std::vector<Dependency>> dependencies_;
+    std::vector<std::vector<DataAccess>> accesses_;
+    std::vector<std::vector<Variant>> variants_;
+    std::vector<PlanTask> tasks_;
+};
 struct PhysicalResult {
     PhysicalStatus status=PhysicalStatus::invalid_input;
     ExecutionPlan plan;
@@ -37,6 +66,7 @@ struct PhysicalResult {
     Id rejected_task{};
     std::vector<PhysicalTransferTrace> transfers;
     std::vector<PhysicalCommitTrace> commits;
+    std::shared_ptr<const PhysicalRequest> request;
 };
 // Identity logical candidate with exact whole-version transfers and
 // optional registered ordered commit. No grouped lowering yet.
@@ -44,7 +74,7 @@ PhysicalResult lower_baseline_with_commits(const SemanticGraph&,const HardwarePr
     std::span<const RegisteredVariant>,std::span<const InitialReplica>,
     std::span<const RouteCostQuery>,std::span<const TransferCostQuery>,
     std::span<const RegisteredCommit>,std::span<const CommitCostQuery>,
-    std::span<const ScopedCostRecord>,std::span<const ConservativeCost>,PlanLimits limits={});
+    std::span<const ScopedCostRecord>,std::span<const ConservativeCost>,PlanLimits limits={},uint64_t control_bytes=0);
 // Compatibility wrapper: no registered ordered commits.
 PhysicalResult lower_baseline(const SemanticGraph&,const HardwareProfileView&,
     std::span<const RegisteredVariant>,std::span<const InitialReplica>,

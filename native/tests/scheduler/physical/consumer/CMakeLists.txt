@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.20)
+project(hetero_physical_consumer LANGUAGES C CXX)
+enable_testing()
+add_subdirectory(../../../.. native)
+add_subdirectory(../../../../modules/scheduler/physical physical)
+add_executable(hetero_physical_generated_real generated_real.cpp)
+target_link_libraries(hetero_physical_generated_real PRIVATE hetero_physical hetero_device_plan hetero_cuda_backend hetero_cpu_provider)
+target_compile_options(hetero_physical_generated_real PRIVATE -Wall -Wextra -Wpedantic -Werror)

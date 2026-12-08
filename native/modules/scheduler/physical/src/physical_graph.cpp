@@ -4,13 +4,43 @@
 #include <tuple>
 
 namespace hetero {
-PhysicalResult lower_baseline_with_commits(const SemanticGraph& g,const HardwareProfileView& hw,
+PhysicalRequest::PhysicalRequest(const PlanRequest& r,const ResourceProfile& full,uint64_t control)
+    :reduced_(r.profile),full_(full),commit_device_(r.commit_device),control_(control),limits_(r.limits),
+     devices_(r.devices.begin(),r.devices.end()),storage_(r.storage.begin(),r.storage.end()),
+     links_(r.links.begin(),r.links.end()),locations_(r.data.size()),dependencies_(r.tasks.size()),
+     accesses_(r.tasks.size()),variants_(r.tasks.size()){
+    data_.reserve(r.data.size());tasks_.reserve(r.tasks.size());
+    for(size_t i=0;i<r.data.size();++i){
+        auto d=r.data[i];
+        locations_[i].assign(d.initial_locations.begin(),d.initial_locations.end());
+        d.initial_locations=locations_[i];data_.push_back(d);
+    }
+    for(size_t i=0;i<r.tasks.size();++i){
+        auto t=r.tasks[i];
+        dependencies_[i].assign(t.semantic.dependencies.begin(),t.semantic.dependencies.end());
+        accesses_[i].assign(t.semantic.accesses.begin(),t.semantic.accesses.end());
+        variants_[i].assign(t.variants.begin(),t.variants.end());
+        t.semantic.dependencies=dependencies_[i];t.semantic.accesses=accesses_[i];
+        t.variants=variants_[i];tasks_.push_back(t);
+    }
+}
+PlanRequest PhysicalRequest::planning_view()const &{
+    return {reduced_,commit_device_,devices_,storage_,data_,links_,tasks_,limits_};
+}
+PlanRequest PhysicalRequest::execution_view()const &{
+    return {full_,commit_device_,devices_,storage_,data_,links_,tasks_,limits_};
+}
+PhysicalResult lower_baseline_with_commits(const SemanticGraph& g,const HardwareProfileView& original_hw,
     std::span<const RegisteredVariant> variants,std::span<const InitialReplica> replicas,
     std::span<const RouteCostQuery> queries,std::span<const TransferCostQuery> copies,
     std::span<const RegisteredCommit> commits,std::span<const CommitCostQuery> commit_queries,
     std::span<const ScopedCostRecord> records,
-    std::span<const ConservativeCost> fallback,PlanLimits limits){
+    std::span<const ConservativeCost> fallback,PlanLimits limits,uint64_t control_bytes){
     PhysicalResult out;
+    auto reduced=original_hw.admission;
+    if(!valid_hardware_profile(original_hw)||control_bytes>=reduced.admitted[Resource::host_bytes])return out;
+    reduced.admitted[Resource::host_bytes]-=control_bytes;
+    HardwareProfileView hw{original_hw.hardware_identity,original_hw.discovered_host,reduced,original_hw.devices,original_hw.storage,original_hw.links};
     constexpr size_t bound=4096;
     if(g.nodes.size()>128||replicas.size()>bound||queries.size()>bound||
        variants.size()>bound||records.size()>bound||fallback.size()>bound||copies.size()>bound||commits.size()>128||commit_queries.size()>bound||
@@ -167,7 +197,9 @@ PhysicalResult lower_baseline_with_commits(const SemanticGraph& g,const Hardware
         tasks.push_back({n.declaration().semantic,n.equivalence,usable,n.commit_domain?commit_costs.at(n.task):Cost{}});
     }
     if(missing){out.status=PhysicalStatus::no_cost;return out;}
-    out.plan=generate_plan({hw.admission,commit_device,devices,storage,data,links,tasks,limits});
+    const PlanRequest request{hw.admission,commit_device,devices,storage,data,links,tasks,limits};
+    auto owned=std::make_shared<PhysicalRequest>(request,original_hw.admission,control_bytes);
+    out.plan=generate_plan(owned->planning_view());
     if(out.plan.status!=PlanStatus::ok){out.status=PhysicalStatus::planner_rejected;return out;}
     for(auto& tr:out.routes)tr.selected=std::any_of(out.plan.steps.begin(),out.plan.steps.end(),[&](const auto& s){
         return s.kind==StepKind::compute&&s.task==tr.task&&s.device==tr.device&&s.implementation==tr.implementation;
@@ -178,6 +210,7 @@ PhysicalResult lower_baseline_with_commits(const SemanticGraph& g,const Hardware
     for(auto& tr:out.commits)tr.selected=std::any_of(out.plan.steps.begin(),out.plan.steps.end(),[&](const auto& s){
         return s.kind==StepKind::commit&&s.task==tr.task&&s.device==tr.device;
     });
+    out.request=std::move(owned);
     out.status=PhysicalStatus::valid;return out;
 }
 PhysicalResult lower_baseline(const SemanticGraph& g,const HardwareProfileView& hw,
