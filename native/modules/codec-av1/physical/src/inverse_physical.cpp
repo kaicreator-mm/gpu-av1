@@ -112,7 +112,11 @@ struct InversePhysicalSession::Impl {
                 need(!fault&&step.kind==StepKind::compute&&step.device==1&&step.implementation==7303&&!cpu_calls,"actual inverse CPU implementation");
                 auto& src=live.at({in,1});auto& dst=live.at({out,1});
                 std::memset(dst.host,0,dst.bytes);
-                need(s.oracle(static_cast<const int*>(src.host),static_cast<int*>(dst.host),count,s.cpu)==0,"actual CPU inverse batch");
+                // The qualified native oracle accepts bounded calls, not an arbitrary physical batch.
+                for (std::size_t i=0;i<count;++i)
+                    need(s.oracle(static_cast<const int*>(src.host)+i*inverse_input_ints,
+                                  static_cast<int*>(dst.host)+i*inverse_output_ints,1,s.cpu)==0,
+                         "actual CPU inverse block");
                 ++cpu_calls;return std::make_unique<Done>(op);
             }
             return std::make_unique<CudaCompletion>(op,[&,step]{
