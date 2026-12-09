@@ -9,6 +9,8 @@
 #include <array>
 #include <iostream>
 #include <stdexcept>
+#include <chrono>
+#include <thread>
 using namespace hetero;
 namespace {unsigned checks=0;void need(bool x,const char* msg){++checks;if(!x)throw std::runtime_error(msg);}}
 namespace {
@@ -24,6 +26,7 @@ struct Backend final:DevicePlanBackend{
     size_t actual_reuses{};std::vector<bool> used;
     std::unique_ptr<CpuProvider> cpu;
     size_t retired{},completed{};
+    bool wake_enabled=true, wake_fixture=false;
     Backend(const Vec& x,bool f,const ExecutionPlan& plan):input(x),fanin(f),expected(plan){}
     Credits prepare(const PlanRequest& req,const ExecutionPlan& plan)override{
         need(plan.resident==expected.resident&&plan.retirements==expected.retirements&&plan.epochs==expected.epochs&&plan.steps.size()==expected.steps.size()&&plan.estimated_ns==expected.estimated_ns,"plan identity");
@@ -43,6 +46,8 @@ struct Backend final:DevicePlanBackend{
         }
         need(layout.footprint==plan.resident,"actual resident allocation");
         auto execute=[this](std::span<const DataAccess> a){
+            // Same controlled service delay in both wake arms; exercise the idle path, not throughput qualification.
+            if(wake_fixture)std::this_thread::sleep_for(std::chrono::microseconds(200));
             if(a.size()!=2&&a.size()!=3)throw std::runtime_error("actual descriptor");
             const auto& x=std::as_const(pool).at(std::as_const(backing).at(a[0].data));
             if(a[0].write||!a.back().write||a.back().offset||a.back().bytes!=sizeof(Vec))throw std::runtime_error("actual write");
@@ -72,8 +77,8 @@ struct Backend final:DevicePlanBackend{
         }
         return cpu->submit({s.implementation,op,a,{}});
     }
-    std::optional<uint64_t> cpu_epoch()const override{return cpu->completion_epoch();}
-    void wait_cpu(uint64_t e)override{cpu->wait_completion(e);}
+    std::optional<uint64_t> cpu_epoch()const override{return wake_enabled?std::optional<uint64_t>(cpu->completion_epoch()):std::nullopt;}
+    void wait_cpu(uint64_t e)override{need(wake_enabled,"disabled wake called");cpu->wait_completion(e);}
     void retire(ReplicaKey k)override{
         need(k.second==1,"storage identity");
         auto i=backing.at(k.first);need(owners[i]==k.first,"retire exact slot owner");
@@ -96,8 +101,9 @@ struct Backend final:DevicePlanBackend{
 };
 }
 int main(int argc,char** argv){try{
-    need(argc==3||argc==4,"optimization_real calibration.yuv holdout.yuv [reuse]");
-    const bool reuse=argc==4;need(!reuse||std::string(argv[3])=="reuse","reuse arm");
+    need(argc==3||argc==4,"optimization_real calibration.yuv holdout.yuv [reuse|wake]");
+    const bool reuse=argc==4&&std::string(argv[3])=="reuse";
+    const bool wake=argc==4&&std::string(argv[3])=="wake";need(argc==3||reuse||wake,"arm");
     auto host=discover_host(1);HostPolicy hp{};hp.reserve_bytes=8ULL*1024*1024*1024;
     hp.ceilings[Resource::host_bytes]=32*1024*1024;hp.ceilings[Resource::cpu_lanes]=2;
     hp.ceilings[Resource::task_slots]=hp.ceilings[Resource::event_slots]=8;
@@ -128,6 +134,7 @@ int main(int argc,char** argv){try{
     std::array<ConservativeCost,1> policy{{{k,1,1,CostWindowKind::route_service,100}}};
     std::array<InitialReplica,1> loc{{{in,1}}};
     size_t runs=0,proofs=0,retired=0,comparisons=0,removed=0,reuses=0,negative=0;
+    uint64_t wake_waits=0,poll_waits=0;
     for(bool fanin:{false,true}){
         b[0].data=fanin?in:mid;
         std::array<TaskDeclaration,3> ts{{
@@ -160,17 +167,22 @@ int main(int argc,char** argv){try{
             for(size_t sample=0;sample<4;++sample){
                 Vec input{};stream.read(reinterpret_cast<char*>(input.data()),sizeof(input));need(bool(stream),"actual source");
                 for(bool rewritten:{false,true}){
-                    const auto& physical=rewritten?(reuse?compact:*optimized.edge_plan):optimized.registered.baseline;
+                    const auto& physical=rewritten&&!wake?(reuse?compact:*optimized.edge_plan):optimized.registered.baseline;
                     Backend backend(input,fanin,physical.plan);
+                    if(wake){backend.wake_fixture=true;backend.wake_enabled=rewritten;}
                     auto result=execute_device_plan_checked(physical.request->execution_view(),physical.request->control_bytes(),physical.plan,backend);
                     need(result.proofs==3&&result.proofs==backend.completed&&result.retired==4&&result.terminal==Credits{},"real proof ledger");
                     ++runs;proofs+=result.proofs;retired+=result.retired;
-                    if(rewritten){++comparisons;if(reuse)reuses+=backend.actual_reuses;else removed+=optimized.edges.certificates.size();}
+                    if(wake){
+                        if(rewritten){wake_waits+=result.cpu_waits;}else{poll_waits+=result.cpu_waits;need(!result.cpu_waits,"poll arm notification");}
+                        std::cout<<"{\"family\":"<<fanin<<",\"region\":"<<region<<",\"sample\":"<<sample<<",\"wake\":"<<rewritten<<",\"waits\":"<<result.cpu_waits<<",\"polls\":"<<result.event_polls<<",\"wall_ns\":"<<result.wall_ns<<",\"proofs\":"<<result.proofs<<",\"retired\":"<<result.retired<<"}\n";
+                    }
+                    if(rewritten){++comparisons;if(reuse)reuses+=backend.actual_reuses;else if(!wake)removed+=optimized.edges.certificates.size();}
                 }
             }
         }
     }
-    need(runs==32&&proofs==96&&comparisons==16&&retired==128&&(reuse?(reuses>0&&negative==4):removed==32),"actual counts");
+    need(runs==32&&proofs==96&&comparisons==16&&retired==128&&(wake?(wake_waits>0&&!poll_waits&&!removed):(reuse?(reuses>0&&negative==4):removed==32)),"actual counts");
     need(swap_quiet(host,discover_host(2)),"swap quiet");
     std::cout<<"{\"runs\":"<<runs<<",\"comparisons\":"<<comparisons<<",\"proofs\":"<<proofs<<",\"retired\":"<<retired<<",\"certified_removed\":"<<removed<<",\"actual_reuses\":"<<reuses<<",\"negative\":"<<negative<<",\"exact\":true,\"terminal_zero\":true}\n";
     return 0;
