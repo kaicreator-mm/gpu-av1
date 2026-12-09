@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.20)
+project(gav1_r5_b02 LANGUAGES CXX)
+enable_testing()
+add_subdirectory(../../../../modules/backends/cuda cuda)
+add_executable(r5_integer_motion_real integer_motion_real.cpp)
+target_include_directories(r5_integer_motion_real PRIVATE ../../../../modules/codec-av1/algorithms/cuda/motion)
+target_link_libraries(r5_integer_motion_real PRIVATE hetero_cuda_backend)
+target_compile_options(r5_integer_motion_real PRIVATE -Wall -Wextra -Wpedantic -Werror)
