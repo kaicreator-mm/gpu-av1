@@ -27,6 +27,8 @@ struct InterStageTask {
     InterStage stage;
     uint32_t items;
     std::function<void()> run;
+    // Optional actual normative commit, after compute proof. Owner only.
+    std::function<void()> commit{};
 };
 enum class CodecBuffer:uint8_t {
     visible_source,visible_reference,source_y,source_u,source_v,
@@ -49,8 +51,9 @@ struct InterFrontier {
     std::span<const InterStageTask> tasks;
     bool finalization{}; // frame owner has sealed all raster work
     std::span<const CodecBinding> bindings{};
+    bool split_rd{}; // bounded two-SB P raster only
 };
 using InterFrontierRunner=std::function<void(const InterFrontier&)>;
 KeyOutput encode_key_declared(uint32_t w,uint32_t h,std::span<const uint8_t> input,const char* algorithm_library,const InterFrontierRunner&,bool diagnostics=true);
-KeyOutput encode_global_p_declared(uint32_t w,uint32_t h,std::span<const uint8_t> input,std::span<const uint8_t> reference,const char* algorithm_library,const InterFrontierRunner&,bool diagnostics=true);
+KeyOutput encode_global_p_declared(uint32_t w,uint32_t h,std::span<const uint8_t> input,std::span<const uint8_t> reference,const char* algorithm_library,const InterFrontierRunner&,bool diagnostics=true,bool split_rd=false);
 }

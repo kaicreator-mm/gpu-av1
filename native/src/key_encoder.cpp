@@ -257,11 +257,11 @@ struct CallbackGate {
     std::atomic<bool> failed{false};
     bool active=true; // owner-thread only
     bool running{};
-    std::vector<bool> done;
+    std::vector<bool> done,committed;
 };
 void run_sealed(const InterFrontierRunner& runner,InterFrontier frontier){
     auto gate=std::make_shared<CallbackGate>();
-    gate->done.resize(frontier.tasks.size());
+    gate->done.resize(frontier.tasks.size());gate->committed.resize(frontier.tasks.size());
     std::vector<InterStageTask> checked(frontier.tasks.begin(),frontier.tasks.end());
     for(size_t i=0;i<checked.size();++i){
         auto body=std::move(checked[i].run);
@@ -277,11 +277,27 @@ void run_sealed(const InterFrontierRunner& runner,InterFrontier frontier){
             try{body();g->done[i]=true;g->running=false;}
             catch(...){g->failed=true;g->running=false;throw;}
         };
+        if(checked[i].commit){
+            auto commit=std::move(checked[i].commit);
+            checked[i].commit=[weak=std::weak_ptr<CallbackGate>(gate),i,commit=std::move(commit)]{
+                auto g=weak.lock();need(bool(g),"expired codec commit");
+                if(g->owner!=std::this_thread::get_id()){
+                    g->failed=true;throw std::runtime_error("foreign codec commit");
+                }
+                if(!g->active||g->failed||g->running||!g->done[i]||g->committed[i]){
+                    g->failed=true;throw std::runtime_error("invalid codec commit");
+                }
+                g->running=true;
+                try{commit();g->committed[i]=true;g->running=false;}
+                catch(...){g->failed=true;g->running=false;throw;}
+            };
+        }else gate->committed[i]=true;
     }
     frontier.tasks=checked;
     try{runner(frontier);}catch(...){gate->active=false;throw;}
     gate->active=false;
-    need(!gate->failed&&std::all_of(gate->done.begin(),gate->done.end(),[](bool b){return b;}),"incomplete or failed codec frontier");
+    need(!gate->failed&&std::all_of(gate->done.begin(),gate->done.end(),[](bool b){return b;})&&
+        std::all_of(gate->committed.begin(),gate->committed.end(),[](bool b){return b;}),"incomplete or failed codec frontier");
 }
 std::array<size_t,3> plane_extents(uint32_t w,uint32_t h){
     const size_t luma=size_t(w)*(h==1080?1088:h);
@@ -423,7 +439,7 @@ KeyOutput encode_key_declared(uint32_t w,uint32_t h,std::span<const uint8_t> inp
     return encode_key_impl(w,h,input,library,diagnostics,true,&runner);
 }
 
-static KeyOutput encode_global_p_impl(uint32_t w,uint32_t h,std::span<const uint8_t> input,std::span<const uint8_t> reference,const char* library,bool diagnostics,bool continuous,const InterFrontierRunner* runner){
+static KeyOutput encode_global_p_impl(uint32_t w,uint32_t h,std::span<const uint8_t> input,std::span<const uint8_t> reference,const char* library,bool diagnostics,bool continuous,const InterFrontierRunner* runner,bool split_rd=false){
     need((w==640&&h==384)||(w==1920&&h==1080),"inter geometry");
     FrameOwner owner,ref_owner;gav1_frame_view view{},ref{};
     prepare_frames(w,h,input,reference,true,owner,view,ref_owner,ref,runner);
@@ -431,11 +447,12 @@ static KeyOutput encode_global_p_impl(uint32_t w,uint32_t h,std::span<const uint
     int cols=f.w/64,rows=f.h/64;
     if(runner){
         const size_t count=size_t(cols)*rows;
-        // Four mandatory independent precomputes followed by raster RD.
-        // Actual conditional refinements stay inside consume_sb.
-        for(size_t first=0;first<count;first+=4){
-            const size_t n=std::min<size_t>(4,count-first);
+        // V01 default retains four; V02 actual split path bounds two.
+        const size_t slots=split_rd?2:4;
+        for(size_t first=0;first<count;first+=slots){
+            const size_t n=std::min(slots,count-first);
             std::array<std::unique_ptr<PreparedSB>,4> data;
+            std::array<std::unique_ptr<SelectedInter>,4> selected;
             size_t live=0,payload_bytes=0;
             std::array<bool,4> ready{},done{};
             size_t next=0;
@@ -447,15 +464,25 @@ static KeyOutput encode_global_p_impl(uint32_t w,uint32_t h,std::span<const uint
                         payload_bytes+=data[i]->bytes;++live;++f.result.declared_created;
                         f.result.declared_peak_live=std::max<uint64_t>(f.result.declared_peak_live,live);
                         f.result.declared_peak_payload=std::max<uint64_t>(f.result.declared_peak_payload,payload_bytes);
-                        need(live<=4&&payload_bytes<=4*512*1024,"live payload envelope");ready[i]=true;}});
-                tasks.push_back({2*ordinal,ordinal,InterStage::rd_context,1,
-                    [&,i,bx,by]{need(ready[i]&&!done[i]&&next==i,"RD predecessor");const auto before=data[i]->bytes;consume_sb(f,ref,*data[i],bx,by);
-                        f.result.declared_peak_payload=std::max<uint64_t>(f.result.declared_peak_payload,payload_bytes-before+data[i]->bytes);
-                        need(payload_bytes-before+data[i]->bytes<=4*512*1024,"conditional live payload envelope");
-                        payload_bytes-=before;data[i].reset();--live;++f.result.declared_retired;done[i]=true;++next;}});
+                        need(live<=slots&&payload_bytes<=slots*512*1024,"live payload envelope");ready[i]=true;}});
+                auto select=[&,i,bx,by]{
+                    need(ready[i]&&!done[i]&&!selected[i]&&next==i&&f.result.sb==first+i,"RD predecessor");
+                    const auto before=data[i]->bytes;selected[i]=select_sb(f,ref,*data[i],bx,by);
+                    payload_bytes=payload_bytes-before+data[i]->bytes;
+                    f.result.declared_peak_payload=std::max<uint64_t>(f.result.declared_peak_payload,payload_bytes);
+                    need(payload_bytes<=slots*512*1024,"conditional live payload envelope");
+                    need(f.result.sb==first+i,"RD must not commit");
+                };
+                auto commit=[&,i]{
+                    need(ready[i]&&!done[i]&&selected[i]&&next==i&&f.result.sb==first+i,"normative RD commit predecessor");
+                    commit_sb(f,*data[i],*selected[i]);selected[i].reset();
+                    payload_bytes-=data[i]->bytes;data[i].reset();--live;++f.result.declared_retired;done[i]=true;++next;
+                };
+                if(split_rd)tasks.push_back({2*ordinal,ordinal,InterStage::rd_context,1,select,commit});
+                else tasks.push_back({2*ordinal,ordinal,InterStage::rd_context,1,[select,commit]{select();commit();}});
             }
             auto bindings=plane_bindings(view,&ref);
-            run_sealed(*runner,{{view.bytes[0],view.bytes[1],view.bytes[2]},{ref.bytes[0],ref.bytes[1],ref.bytes[2]},tasks,false,bindings});
+            run_sealed(*runner,{{view.bytes[0],view.bytes[1],view.bytes[2]},{ref.bytes[0],ref.bytes[1],ref.bytes[2]},tasks,false,bindings,split_rd});
             need(next==n&&f.result.sb==first+n&&!live&&!payload_bytes,"incomplete declared frontier");
         }
     }else if(continuous){
@@ -484,8 +511,8 @@ static KeyOutput encode_global_p_impl(uint32_t w,uint32_t h,std::span<const uint
 KeyOutput encode_global_p(uint32_t w,uint32_t h,std::span<const uint8_t> input,std::span<const uint8_t> reference,const char* library,bool diagnostics,bool continuous){
     return encode_global_p_impl(w,h,input,reference,library,diagnostics,continuous,nullptr);
 }
-KeyOutput encode_global_p_declared(uint32_t w,uint32_t h,std::span<const uint8_t> input,std::span<const uint8_t> reference,const char* library,const InterFrontierRunner& runner,bool diagnostics){
+KeyOutput encode_global_p_declared(uint32_t w,uint32_t h,std::span<const uint8_t> input,std::span<const uint8_t> reference,const char* library,const InterFrontierRunner& runner,bool diagnostics,bool split_rd){
     need(bool(runner),"declared runner required");
-    return encode_global_p_impl(w,h,input,reference,library,diagnostics,false,&runner);
+    return encode_global_p_impl(w,h,input,reference,library,diagnostics,false,&runner,split_rd);
 }
 }

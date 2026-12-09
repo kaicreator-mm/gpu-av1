@@ -7,7 +7,7 @@ namespace gav1 {
 // compiler advancement is not an execution proof. No retry after failure.
 class VersionedGop {
 public:
-    VersionedGop(hetero::Id session,uint32_t width,uint32_t height);
+    VersionedGop(hetero::Id session,uint32_t width,uint32_t height,bool split_rd=false);
     VersionedGop(const VersionedGop&)=delete;
     VersionedGop& operator=(const VersionedGop&)=delete;
     hetero::SemanticWindow begin(const InterFrontier&);
@@ -28,7 +28,7 @@ private:
     size_t visible_;
     hetero::SemanticWindowCompiler compiler_;
     Phase phase_=Phase::prepare;
-    bool active_{},failed_{};
+    bool active_{},failed_{},split_rd_{};
     std::map<hetero::DataVersion,CodecBytes> prior_;
     std::vector<CodecBuffer> exports_;
     const CodecBinding* pending_bindings_{};
@@ -47,5 +47,5 @@ struct DeclaredGopOutput {
     size_t tracked_objects,published_frames,reference_imports;
 };
 DeclaredGopOutput encode_ip_declared(hetero::Id session,uint32_t w,uint32_t h,CodecBytes key_input,CodecBytes p_input,
-    const char* algorithm,const WindowConsumer&);
+    const char* algorithm,const WindowConsumer&,bool split_rd=false);
 }
