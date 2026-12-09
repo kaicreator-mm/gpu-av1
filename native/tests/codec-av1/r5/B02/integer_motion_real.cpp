@@ -58,7 +58,8 @@ std::vector<HalfTop> half_oracle(const std::vector<uint8_t>& a,const std::vector
     for(int k=0;k<N;++k){
         int x=k%(W/B)*B,y=k/(W/B)*B;std::vector<HalfCandidate> c;
         auto add=[&](int dx,int dy){auto v=halfcost(a,b,x,y,dx,dy);if(v.satd!=invalid&&std::find(c.begin(),c.end(),v)==c.end())c.push_back(v);};
-        for(int dy=-1;dy<=1;++dy)for(int dx=-1;dx<=1;++dx)add(2*ints[k][0].dx+dx,2*ints[k][0].dy+dy);
+        for(unsigned seed=0;seed<4;++seed)if(ints[k][seed].sad!=invalid)
+            for(int dy=-1;dy<=1;++dy)for(int dx=-1;dx<=1;++dx)add(2*ints[k][seed].dx+dx,2*ints[k][seed].dy+dy);
         add(0,0);std::sort(c.begin(),c.end(),[](auto a,auto b){return std::tie(a.satd,a.sad,a.dy2,a.dx2)<std::tie(b.satd,b.sad,b.dy2,b.dx2);});
         out[k].fill({invalid,invalid,0,0});std::copy_n(c.begin(),std::min<size_t>(4,c.size()),out[k].begin());out[k][4]=halfcost(a,b,x,y,0,0);
     }return out;
@@ -77,7 +78,7 @@ int main(int argc,char** argv){try{
         auto e=gpu.submit(op,a,b,out,half);auto proof=wait(*e);ledger.complete(*t,proof);
         need(out==ref,"GPU CPU exact top-K");need(half==href,"GPU CPU exact half/SATD");
         unsigned known=0,zero=0,half_known=0,half_zero=0;
-        for(int k=0;k<N;++k){auto z=out[k][0];need(z.sad!=invalid,"valid winner");need(out[k][4].dx==0&&out[k][4].dy==0&&out[k][4].sad!=invalid,"explicit zero retained");if(z.dx==dx&&z.dy==dy&&z.sad==0)++known;if(z.sad==0)++zero;auto hv=half[k][0];need(hv.satd!=invalid&&half[k][4].dx2==0&&half[k][4].dy2==0,"half winner and zero");if(hv.sad==0)++half_zero;if(hv.dx2==dx&&hv.dy2==dy&&hv.satd==0)++half_known;}
+        for(int k=0;k<N;++k){auto z=out[k][0];need(z.sad!=invalid,"valid winner");need(out[k][4].dx==0&&out[k][4].dy==0&&out[k][4].sad!=invalid,"explicit zero retained");if(z.dx==dx&&z.dy==dy&&z.sad==0)++known;if(z.sad==0)++zero;auto hv=half[k][0];need(hv.satd!=invalid&&half[k][4].dx2==0&&half[k][4].dy2==0,"half winner and zero");if(hv.sad==0)++half_zero;if(hv.dx2==(std::string_view(name)=="translation"?2*dx:dx)&&hv.dy2==(std::string_view(name)=="translation"?2*dy:dy)&&hv.satd==0)++half_known;}
         if(std::string_view(name)=="translation")need(known>=((W/B)-2)*((H/B)-2),"known interior translation");
         if(std::string_view(name)=="cut")need(zero==0&&half_zero==0,"scene cut not false exact");
         if(std::string_view(name)=="half-translation")std::cerr<<"HALF_PERIODIC_DIAGNOSTIC known="<<half_known<<" required="<<((W/B)-4)*((H/B)-4)<<"\n";

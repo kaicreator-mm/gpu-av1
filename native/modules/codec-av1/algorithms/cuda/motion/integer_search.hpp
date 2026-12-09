@@ -187,11 +187,29 @@ shr.u32 %r4,%r3,4; and.b32 %r5,%r3,15;
 div.u32 %r6,%r0,16; div.u32 %r7,%r2,%r6; rem.u32 %r8,%r2,%r6;
 shl.b32 %r7,%r7,4; shl.b32 %r8,%r8,4;
 mul.wide.u32 %d6,%r2,60; add.u64 %d7,%d2,%d6;
-ld.global.s32 %r9,[%d7+4]; ld.global.s32 %r10,[%d7+8];
+// 4 integer seeds x 9 half-pel neighbours + independent zero.
+// Group 37 is padding so all shuffle participants are active.
+mov.u32 %r9,0; mov.u32 %r10,0; mov.u32 %r40,0; mov.u32 %r45,0; mov.pred %p1,0;
+setp.ge.u32 %p0,%r4,37; @%p0 bra INVALID;
+setp.eq.u32 %p0,%r4,36; @%p0 bra COORD;
+div.u32 %r29,%r4,9; rem.u32 %r11,%r4,9;
+mul.wide.u32 %d12,%r29,12; add.u64 %d13,%d7,%d12;
+ld.global.u32 %r12,[%d13]; setp.eq.u32 %p0,%r12,0xffffffff; @%p0 bra INVALID;
+ld.global.s32 %r9,[%d13+4]; ld.global.s32 %r10,[%d13+8];
 shl.b32 %r9,%r9,1; shl.b32 %r10,%r10,1;
-rem.u32 %r11,%r4,3; div.u32 %r12,%r4,3; sub.s32 %r11,%r11,1; sub.s32 %r12,%r12,1;
+div.u32 %r12,%r11,3; rem.u32 %r11,%r11,3; sub.s32 %r11,%r11,1; sub.s32 %r12,%r12,1;
 add.s32 %r9,%r9,%r11; add.s32 %r10,%r10,%r12;
-setp.eq.u32 %p0,%r4,9; @%p0 mov.u32 %r9,0; @%p0 mov.u32 %r10,0;
+// Skip coordinates already evaluated by an earlier valid seed.
+mov.u32 %r30,0;
+DUP:
+setp.ge.u32 %p0,%r30,%r29; @%p0 bra COORD;
+mul.wide.u32 %d12,%r30,12; add.u64 %d13,%d7,%d12;
+ld.global.u32 %r31,[%d13]; setp.eq.u32 %p0,%r31,0xffffffff; @%p0 bra DUPNEXT;
+ld.global.s32 %r31,[%d13+4]; ld.global.s32 %r32,[%d13+8]; shl.b32 %r31,%r31,1; shl.b32 %r32,%r32,1;
+sub.s32 %r31,%r9,%r31; abs.s32 %r31,%r31; sub.s32 %r32,%r10,%r32; abs.s32 %r32,%r32;
+setp.le.s32 %p2,%r31,1; setp.le.s32 %p3,%r32,1; and.pred %p4,%p2,%p3; @%p4 bra INVALID;
+DUPNEXT: add.u32 %r30,%r30,1; bra DUP;
+COORD:
 shr.s32 %r13,%r9,1; shr.s32 %r14,%r10,1; and.b32 %r15,%r9,1; and.b32 %r16,%r10,1;
 add.s32 %r17,%r8,%r13; add.s32 %r18,%r7,%r14;
 mov.u32 %r40,0; mov.u32 %r45,0; mov.pred %p1,0;
@@ -381,9 +399,9 @@ shfl.sync.bfly.b32 %r46,%r40,2,31,0xffffffff; add.u32 %r40,%r40,%r46;
 shfl.sync.bfly.b32 %r46,%r45,2,31,0xffffffff; add.u32 %r45,%r45,%r46;
 shfl.sync.bfly.b32 %r46,%r40,1,31,0xffffffff; add.u32 %r40,%r40,%r46;
 shfl.sync.bfly.b32 %r46,%r45,1,31,0xffffffff; add.u32 %r45,%r45,%r46;
-setp.ne.u32 %p0,%r5,0; @%p0 bra DONE;
+setp.ne.u32 %p0,%r5,0; @%p0 bra DONE; setp.ge.u32 %p0,%r4,37; @%p0 bra DONE;
 @%p1 mov.u32 %r40,0xffffffff; @%p1 mov.u32 %r45,0xffffffff;
-mad.lo.u32 %r30,%r2,10,%r4; mul.wide.u32 %d6,%r30,16; add.u64 %d7,%d3,%d6;
+mad.lo.u32 %r30,%r2,37,%r4; mul.wide.u32 %d6,%r30,16; add.u64 %d7,%d3,%d6;
 st.global.u32 [%d7],%r40; st.global.u32 [%d7+4],%r45; st.global.u32 [%d7+8],%r9; st.global.u32 [%d7+12],%r10;
 DONE: ret;
 }
@@ -393,26 +411,32 @@ DONE: ret;
 .reg .b64 %d<10>;
 ld.param.u64 %d0,[costs]; ld.param.u64 %d1,[result];
 mov.u32 %r0,%ctaid.x; mov.u32 %r1,%tid.x;
-mul.wide.u32 %d2,%r0,160; add.u64 %d3,%d0,%d2;
+mul.wide.u32 %d2,%r0,592; add.u64 %d3,%d0,%d2;
 mul.wide.u32 %d4,%r0,80; add.u64 %d5,%d1,%d4;
 setp.ge.u32 %p0,%r1,4; @%p0 bra INITZERO;
 mul.wide.u32 %d6,%r1,16; add.u64 %d7,%d5,%d6;
 st.global.u32 [%d7],0xffffffff; st.global.u32 [%d7+4],0xffffffff; st.global.u32 [%d7+8],0; st.global.u32 [%d7+12],0;
 INITZERO:
-setp.ne.u32 %p0,%r1,9; @%p0 bra SYNC;
-ld.global.u32 %r2,[%d3+144]; ld.global.u32 %r3,[%d3+148];
+setp.ne.u32 %p0,%r1,36; @%p0 bra SYNC;
+ld.global.u32 %r2,[%d3+576]; ld.global.u32 %r3,[%d3+580];
 st.global.u32 [%d5+64],%r2; st.global.u32 [%d5+68],%r3; st.global.u32 [%d5+72],0; st.global.u32 [%d5+76],0;
 SYNC: bar.sync 0;
-setp.ge.u32 %p0,%r1,10; @%p0 bra DONE;
-ld.global.s32 %r16,[%d3+72]; ld.global.s32 %r17,[%d3+76];
-or.b32 %r18,%r16,%r17;
-setp.eq.u32 %p0,%r1,9; setp.eq.u32 %p1,%r18,0; and.pred %p2,%p0,%p1; @%p2 bra DONE;
+setp.ge.u32 %p0,%r1,37; @%p0 bra DONE;
+// Detect zero already represented by a valid nonzero-seed candidate.
+mov.u32 %r18,1; mov.u32 %r19,0;
+ZERO_SCAN:
+mul.wide.u32 %d8,%r19,16; add.u64 %d9,%d3,%d8;
+ld.global.u32 %r16,[%d9+4]; setp.eq.u32 %p0,%r16,0xffffffff; @%p0 bra ZERO_NEXT;
+ld.global.s32 %r16,[%d9+8]; ld.global.s32 %r17,[%d9+12]; or.b32 %r16,%r16,%r17; setp.eq.u32 %p0,%r16,0; @%p0 mov.u32 %r18,0; @%p0 bra ZERO_DONE;
+ZERO_NEXT: add.u32 %r19,%r19,1; setp.lt.u32 %p0,%r19,36; @%p0 bra ZERO_SCAN;
+ZERO_DONE:
+setp.eq.u32 %p0,%r1,36; setp.eq.u32 %p1,%r18,0; and.pred %p2,%p0,%p1; @%p2 bra DONE;
 mul.wide.u32 %d6,%r1,16; add.u64 %d7,%d3,%d6;
 ld.global.u32 %r2,[%d7]; ld.global.u32 %r3,[%d7+4]; ld.global.s32 %r4,[%d7+8]; ld.global.s32 %r5,[%d7+12];
 setp.eq.u32 %p0,%r3,0xffffffff; @%p0 bra DONE;
 mov.u32 %r6,0; mov.u32 %r7,0;
 SCAN:
-setp.eq.u32 %p0,%r7,9; setp.eq.u32 %p1,%r18,0; and.pred %p2,%p0,%p1; @%p2 bra SKIP;
+setp.eq.u32 %p0,%r7,36; setp.eq.u32 %p1,%r18,0; and.pred %p2,%p0,%p1; @%p2 bra SKIP;
 mul.wide.u32 %d8,%r7,16; add.u64 %d9,%d3,%d8;
 ld.global.u32 %r8,[%d9]; ld.global.u32 %r9,[%d9+4]; ld.global.s32 %r10,[%d9+8]; ld.global.s32 %r11,[%d9+12];
 setp.lt.u32 %p0,%r9,%r3; @%p0 bra LESS; setp.ne.u32 %p0,%r9,%r3; @%p0 bra SKIP;
@@ -420,7 +444,7 @@ setp.lt.u32 %p0,%r8,%r2; @%p0 bra LESS; setp.ne.u32 %p0,%r8,%r2; @%p0 bra SKIP;
 setp.lt.s32 %p0,%r11,%r5; @%p0 bra LESS; setp.ne.s32 %p0,%r11,%r5; @%p0 bra SKIP;
 setp.ge.s32 %p0,%r10,%r4; @%p0 bra SKIP;
 LESS: add.u32 %r6,%r6,1;
-SKIP: add.u32 %r7,%r7,1; setp.lt.u32 %p0,%r7,10; @%p0 bra SCAN;
+SKIP: add.u32 %r7,%r7,1; setp.lt.u32 %p0,%r7,37; @%p0 bra SCAN;
 setp.ge.u32 %p0,%r6,4; @%p0 bra DONE;
 mul.wide.u32 %d6,%r6,16; add.u64 %d7,%d5,%d6;
 st.global.u32 [%d7],%r2; st.global.u32 [%d7+4],%r3; st.global.u32 [%d7+8],%r4; st.global.u32 [%d7+12],%r5;
@@ -460,7 +484,7 @@ public:
         State::need(p.snapshot&&p.gpu_admitted&&p.admitted.valid()&&w>=32&&h>=32&&w<=1920&&h<=1088&&w%16==0&&h%16==0,"motion admission geometry");
         size_t n=size_t(w)*h,b=n/256,ob=b*sizeof(Top);
         size_t device=2*n+n/2+b*(289*12+12+26*12+sizeof(Top)),pin=2*n+ob;
-        const size_t hb=fractional?b*sizeof(HalfTop):0;device+=fractional?b*(10*sizeof(HalfCandidate)+sizeof(HalfTop)):0;pin+=hb;
+        const size_t hb=fractional?b*sizeof(HalfTop):0;device+=fractional?b*(37*sizeof(HalfCandidate)+sizeof(HalfTop)):0;pin+=hb;
         State::need(device<=p.admitted[Resource::device_bytes]&&pin<=p.admitted[Resource::pinned_bytes]&&p.admitted[Resource::task_slots]&&p.admitted[Resource::event_slots],"motion allocation bound");
         auto s=std::make_shared<State>();s->w=w;s->h=h;s->blocks=b;s->bytes=n;s->outbytes=ob;s->device=device;s->pinned=pin;s->fractional=fractional;s->halfbytes=hb;
         State::check(s->a.init(0),"init");int d,maj,min;State::check(s->a.dev(&d,0),"device");State::check(s->a.attr(&maj,75,d),"major");State::check(s->a.attr(&min,76,d),"minor");State::need(maj==7&&min==0,"SM70");
@@ -474,7 +498,7 @@ public:
             }
         }
         auto alloc=[&](D& q,size_t z){State::check(s->a.alloc(&q,z),"motion alloc");};
-        alloc(s->src,n);alloc(s->ref,n);alloc(s->sp,n/4);alloc(s->rp,n/4);alloc(s->cc,b*289*12);alloc(s->cw,b*12);alloc(s->fc,b*26*12);alloc(s->fw,ob);if(fractional){alloc(s->hc,b*10*sizeof(HalfCandidate));alloc(s->hw,hb);}
+        alloc(s->src,n);alloc(s->ref,n);alloc(s->sp,n/4);alloc(s->rp,n/4);alloc(s->cc,b*289*12);alloc(s->cw,b*12);alloc(s->fc,b*26*12);alloc(s->fw,ob);if(fractional){alloc(s->hc,b*37*sizeof(HalfCandidate));alloc(s->hw,hb);}
         State::check(s->a.pin(&s->pin,pin,0),"motion pinned");State::check(s->a.stream_create(&s->stream,1),"motion stream");State::check(s->a.event_create(&s->event,2),"motion event");s_=std::move(s);
     }
     IntegerSearch(const IntegerSearch&)=delete;IntegerSearch& operator=(const IntegerSearch&)=delete;
@@ -492,8 +516,8 @@ public:
             V fa[]{&s->src,&s->ref,&s->fc,&s->cw,&w,&h};s->launch(s->fine,s->blocks,32,fa);
             V fr[]{&s->fc,&s->fw};s->launch(s->rankf,s->blocks,1,fr);
             if(!halfout.empty()){
-                V ha[]{&s->src,&s->ref,&s->fw,&s->hc,&w,&h};s->launch(s->half,s->blocks,160,ha);
-                V hr[]{&s->hc,&s->hw};s->launch(s->rankh,s->blocks,32,hr);
+                V ha[]{&s->src,&s->ref,&s->fw,&s->hc,&w,&h};s->launch(s->half,s->blocks,608,ha);
+                V hr[]{&s->hc,&s->hw};s->launch(s->rankh,s->blocks,64,hr);
                 State::check(s->a.d2h(p+2*s->bytes+s->outbytes,s->hw,s->halfbytes,s->stream),"half shortlist D2H");
             }
             State::check(s->a.d2h(p+2*s->bytes,s->fw,s->outbytes,s->stream),"motion shortlist D2H");
