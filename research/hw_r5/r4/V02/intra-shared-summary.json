@@ -1,0 +1,159 @@
+{
+  "faults": {
+    "fault": {
+      "actual_gpu_fault": true,
+      "retry_rejected": true,
+      "no_partial_gop": true,
+      "completed_batches": 0
+    },
+    "late-fault": {
+      "actual_gpu_fault": true,
+      "retry_rejected": true,
+      "no_partial_gop": true,
+      "completed_batches": 1
+    },
+    "intra-fault": {
+      "actual_intra_fault": true,
+      "retry_rejected": true,
+      "no_partial_gop": true,
+      "completed_batches": 0
+    },
+    "intra-late-fault": {
+      "actual_intra_fault": true,
+      "retry_rejected": true,
+      "no_partial_gop": true,
+      "completed_batches": 1
+    }
+  },
+  "binary_sha": "89196828082f803666c5633a54aa8f455af021ca2f63b30140394f53620f80e3  /home/cc/build/hw-r5-r4-o04.szjiV4/v01-slice3.zbO4A5/owned/ip_resident_numeric_real\n5a8e05313ff9964770846dbaf994314b0e7091959d4dec66bfb3c8a59f2ab0f0  /home/cc/build/hw-r5-r4-o04.szjiV4/v02-intra-validation.jvXk70/intra.cubin\n",
+  "swap_unchanged": true,
+  "logs": {
+    "ctest-integrated.log": "822e660b899c5ed111d6de4ee61a807f535079a42daeb6da76ebe3083e9aa025",
+    "ctest-owned.log": "f6488335e9df5c19821da7bc479f62b8c2cf41ee50858cb7e40ec650fd7a3962",
+    "build-owned.log": "54ec98c59418ef1e235f348d28ce73edeb10271cd01e57a131df097fc2134313",
+    "build-integrated.log": "6c501b073eee6e569a5c03c792fe531856bbd2a538f242e4e497fd44572a90be"
+  },
+  "followup_gpu": [
+    "6949, 50",
+    "1343893"
+  ],
+  "summary": [
+    {
+      "tag": "real-small",
+      "arm": "reference",
+      "wall_ms": 169.836422,
+      "intra_ms": 0,
+      "p_ms": 16.977287,
+      "rss_kib": 132480,
+      "intra_regions": 0,
+      "intra_consumed": 0,
+      "intra_launches": 0,
+      "intra_h2d": 0,
+      "intra_d2h": 0,
+      "regions": 1860,
+      "launches": 60,
+      "h2d": 1146544,
+      "d2h": 4147920,
+      "peak_device": 11382176,
+      "peak_pinned": 9628256
+    },
+    {
+      "tag": "real-small",
+      "arm": "intra",
+      "wall_ms": 235.961129,
+      "intra_ms": 9.952125,
+      "p_ms": 16.982158,
+      "rss_kib": 146708,
+      "intra_regions": 900,
+      "intra_consumed": 1140,
+      "intra_launches": 15,
+      "intra_h2d": 758704,
+      "intra_d2h": 291600,
+      "regions": 1860,
+      "launches": 60,
+      "h2d": 1146544,
+      "d2h": 4147920,
+      "peak_device": 11382176,
+      "peak_pinned": 9628256
+    },
+    {
+      "tag": "real-small",
+      "arm": "intra-shared",
+      "wall_ms": 156.59278,
+      "intra_ms": 10.195521,
+      "p_ms": 13.085214,
+      "rss_kib": 132092,
+      "intra_regions": 900,
+      "intra_consumed": 1140,
+      "intra_launches": 15,
+      "intra_h2d": 758704,
+      "intra_d2h": 291600,
+      "regions": 1860,
+      "launches": 60,
+      "h2d": 1146544,
+      "d2h": 4147920,
+      "peak_device": 11382176,
+      "peak_pinned": 9628256
+    },
+    {
+      "tag": "real-hd",
+      "arm": "reference",
+      "wall_ms": 603.451343,
+      "intra_ms": 0,
+      "p_ms": 100.605076,
+      "rss_kib": 170504,
+      "intra_regions": 0,
+      "intra_consumed": 0,
+      "intra_launches": 0,
+      "intra_h2d": 0,
+      "intra_d2h": 0,
+      "regions": 15090,
+      "launches": 512,
+      "h2d": 6940744,
+      "d2h": 34436520,
+      "peak_device": 11382176,
+      "peak_pinned": 9628256
+    },
+    {
+      "tag": "real-hd",
+      "arm": "intra",
+      "wall_ms": 600.088475,
+      "intra_ms": 54.261198,
+      "p_ms": 100.399324,
+      "rss_kib": 178820,
+      "intra_regions": 7410,
+      "intra_consumed": 9330,
+      "intra_launches": 128,
+      "intra_h2d": 3653704,
+      "intra_d2h": 2400840,
+      "regions": 15090,
+      "launches": 512,
+      "h2d": 6940744,
+      "d2h": 34436520,
+      "peak_device": 11382176,
+      "peak_pinned": 9628256
+    },
+    {
+      "tag": "real-hd",
+      "arm": "intra-shared",
+      "wall_ms": 524.136532,
+      "intra_ms": 54.269504,
+      "p_ms": 96.487337,
+      "rss_kib": 170240,
+      "intra_regions": 7410,
+      "intra_consumed": 9330,
+      "intra_launches": 128,
+      "intra_h2d": 3653704,
+      "intra_d2h": 2400840,
+      "regions": 15090,
+      "launches": 512,
+      "h2d": 6940744,
+      "d2h": 34436520,
+      "peak_device": 11382176,
+      "peak_pinned": 9628256
+    }
+  ],
+  "source": "ff1c35fc45b0a7e6847c644dba12369143aadf47",
+  "native_tree": "5a73f839f407c3f9a21c829d5648a4a4770f6fe9",
+  "job": "job_01M9CXV29D00KGX8A9VF7ETHD4"
+}
