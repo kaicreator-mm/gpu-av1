@@ -6,6 +6,7 @@
 #include "hetero/cuda_completion.hpp"
 #include "hetero/generated_execution.hpp"
 #include "gav1/stage_gate.hpp"
+#include "gav1/fused_numeric_launch.hpp"
 #include <bit>
 #include "hetero/optimization.hpp"
 #include <algorithm>
@@ -26,13 +27,14 @@ constexpr uint64_t input_cap=cap*20,output_cap=cap*(116+4*4096);
 constexpr uint64_t scratch_cap=cap*(4172+2*4104+2*16+116);
 constexpr Id sid=7320;
 constexpr size_t intra_bytes=81*sizeof(int);
-constexpr uint64_t asset_cap=mib;
+constexpr uint64_t asset_cap=mib,fused_reserve=mib;
 void need(bool x,const char* s){if(!x)throw std::runtime_error(s);}
 void check(int rc,const char* s){if(rc)throw std::runtime_error(std::string(s)+":"+std::to_string(rc));}
 std::vector<char> load_cubin(const char* path){
  std::ifstream f(path,std::ios::binary|std::ios::ate);auto n=f.tellg();need(bool(f)&&n>0&&n<static_cast<std::streamoff>(32*mib),"numeric cubin");
  std::vector<char> bytes(static_cast<size_t>(n));f.seekg(0);f.read(bytes.data(),n);need(bool(f),"numeric cubin read");return bytes;
 }
+struct FusedRequest {FusedNumericJob job;bool fault{};};
 struct Region{unsigned origin,stride,n,id;};
 static_assert(sizeof(Region)==16&&sizeof(int)==4);
 // Logical codec slots preserve generation identity. Only the immutable
@@ -122,11 +124,16 @@ struct ResidentNumericContext::Impl {
  uint64_t asset_device{},asset_table{},asset_basis{},asset_norm{};
  ResidentAssetStats assets;
  const bool async_stages;
+ std::unique_ptr<BatchRendezvous<FusedNumericKind,FusedRequest>> fusion;
+ FusedNumericFunctions fused_fn{};
+ FusedNumericWire fused_wire{};
+ uint64_t fused_local{};
  bool poisoned{},closed{},close_ok=true;
- Impl(unsigned lanes,uint64_t hb,uint64_t db,uint64_t pb,bool pooled,const char* asset_cubin,bool async_mode):limit(lanes),async_stages(async_mode){
+ Impl(unsigned lanes,uint64_t hb,uint64_t db,uint64_t pb,bool pooled,const char* asset_cubin,bool async_mode,bool fused_mode):limit(lanes),async_stages(async_mode){
   need(lanes&&lanes<=16&&lanes<=hb/host_cap&&lanes<=db/device_cap&&lanes<=pb/pinned_cap,"shared numeric admission");
   need(!asset_cubin||(pooled&&*asset_cubin),"shared asset admission");
   need(!async_stages||asset_cubin,"async requires shared assets");
+  need(!fused_mode||async_stages,"fusion requires async shared assets");
   api.bind(push,"cuCtxPushCurrent_v2");api.bind(pop,"cuCtxPopCurrent_v2");
   check(api.init(0),"shared init");int dev=0;check(api.dev(&dev,0),"shared device");
   check(api.ctx_create(&ctx,0,dev),"shared context");
@@ -148,7 +155,24 @@ struct ResidentNumericContext::Impl {
     asset_table=packed.table;asset_basis=packed.basis;asset_norm=packed.norm;
     ++assets.table_uploads;assets.table_bytes=packed.bytes.size();
    }
-   if(pooled)pool=std::make_unique<BoundedBackingPool>(uint64_t(lanes)*device_cap-assets.table_bytes,uint64_t(lanes)*pinned_cap,lanes*7,
+   if(fused_mode){
+    const unsigned max_regions=lanes*cap;
+    fusion=std::make_unique<BatchRendezvous<FusedNumericKind,FusedRequest>>(lanes,max_regions,std::chrono::microseconds(lanes>1?100:0));
+    auto function=[&](const char* name,int threads){
+     void* fn{};check(api.function(&fn,asset_module,name),"fused function");
+     int local=0,shared_bytes=0,maximum=0;check(api.fn_attr(&local,3,fn),"fused local");check(api.fn_attr(&shared_bytes,1,fn),"fused shared");check(api.fn_attr(&maximum,0,fn),"fused threads");
+     need(local>=0&&shared_bytes>=0&&shared_bytes<=49152&&maximum>=threads,"fused resource");
+     fused_local=std::max(fused_local,uint64_t(local)*128*cap);return fn;
+    };
+    fused_fn={function("fused_intra_anchor_analysis_sm70",128),function("fused_prepare_regions_sm70",128),function("fused_prepare_regions_parallel_sm70",128),function("fused_chain_inverse",64),function("fused_chain_publish",128),function("fused_chain_rd_pack",128)};
+    const uint64_t jb=lanes*sizeof(FusedNumericJob),bb=max_regions*sizeof(FusedNumericBlock);
+    need(jb+bb<=fused_reserve,"fusion wire budget");
+    fused_wire.job_capacity=jb;fused_wire.block_capacity=bb;
+    check(api.alloc(&fused_wire.device_jobs,jb),"fused device jobs");check(api.alloc(&fused_wire.device_blocks,bb),"fused device blocks");
+    void* hp{};check(api.pin(&hp,jb,0),"fused pinned jobs");fused_wire.pinned_jobs={static_cast<FusedNumericJob*>(hp),lanes};
+    hp=nullptr;check(api.pin(&hp,bb,0),"fused pinned blocks");fused_wire.pinned_blocks={static_cast<FusedNumericBlock*>(hp),max_regions};
+   }
+   if(pooled)pool=std::make_unique<BoundedBackingPool>(uint64_t(lanes)*device_cap-assets.table_bytes-(fused_mode?fused_reserve:0),uint64_t(lanes)*pinned_cap-(fused_mode?fused_reserve:0),lanes*7,
     [this](PoolSpace s,uint64_t n)->uint64_t{
      if(s==PoolSpace::device){uint64_t d=0;check(api.alloc(&d,n),"shared device allocate");return d;}
      void* p{};check(api.pin(&p,n,0),"shared pinned allocate");return reinterpret_cast<std::uintptr_t>(p);
@@ -156,7 +180,29 @@ struct ResidentNumericContext::Impl {
      return s==PoolSpace::device?api.free(value)==0:api.unpin(reinterpret_cast<void*>(static_cast<std::uintptr_t>(value)))==0;
     });
    void* popped{};check(pop(&popped),"shared detach owner");need(popped==ctx,"shared owner identity");
-  }catch(...){if(asset_device)api.free(asset_device);if(asset_module)api.unload(asset_module);api.ctx_destroy(ctx);ctx=nullptr;throw;}
+  }catch(...){free_fused_wire();if(asset_device)api.free(asset_device);if(asset_module)api.unload(asset_module);api.ctx_destroy(ctx);ctx=nullptr;throw;}
+ }
+ bool free_fused_wire()noexcept{
+  bool ok=true;
+  if(fused_wire.device_jobs){ok=(api.free(fused_wire.device_jobs)==0)&&ok;fused_wire.device_jobs=0;}
+  if(fused_wire.device_blocks){ok=(api.free(fused_wire.device_blocks)==0)&&ok;fused_wire.device_blocks=0;}
+  if(fused_wire.pinned_jobs.data()){ok=(api.unpin(fused_wire.pinned_jobs.data())==0)&&ok;fused_wire.pinned_jobs={};}
+  if(fused_wire.pinned_blocks.data()){ok=(api.unpin(fused_wire.pinned_blocks.data())==0)&&ok;fused_wire.pinned_blocks={};}
+  return ok;
+ }
+ BatchOutcome execute_fused(FusedNumericKind kind,std::span<const FusedRequest> requests,void* stream,void* event,int(*sync_stream)(void*)){
+  // Called on an attached leader thread; no buffer is owned by the rendezvous.
+  if(failed())return {false,true,0,0};
+  FusedNumericSubmission receipt{};
+  try{
+   std::vector<FusedNumericJob> jobs;jobs.reserve(requests.size());bool fault=false;
+   for(const auto& r:requests){jobs.push_back(r.job);fault=fault||r.fault;}
+   const FusedNumericTables tables{asset_device+asset_table,asset_device+asset_basis,asset_device+asset_norm};
+   receipt=enqueue_fused_numeric(api,kind,jobs,fused_fn,tables,fused_wire,stream,event,limit*cap);
+   check(sync_stream(stream),"fused stream proof");check(api.query(event),"fused terminal event");
+   if(fault||failed())return {false,true,receipt.kernel_launches,receipt.descriptor_bytes};
+   return {true,true,receipt.kernel_launches,receipt.descriptor_bytes};
+  }catch(...){return {false,sync_stream(stream)==0,receipt.kernel_launches,receipt.descriptor_bytes};}
  }
  ~Impl(){close();}
  void* attach(uint64_t& id){
@@ -185,6 +231,7 @@ struct ResidentNumericContext::Impl {
     const bool q=api.ctx_sync()==0;
     try{ok=pool->close(q)&&q;}catch(...){ok=false;}
     if(q){
+     ok=free_fused_wire()&&ok;
      if(asset_device){if(api.free(asset_device)==0){asset_device=0;++assets.table_frees;}else ok=false;}
      if(asset_module){if(api.unload(asset_module)==0){asset_module=nullptr;++assets.module_unloads;}else ok=false;}
     }
@@ -195,11 +242,13 @@ struct ResidentNumericContext::Impl {
   poisoned=poisoned||!close_ok;return close_ok;
  }
 };
-ResidentNumericContext::ResidentNumericContext(unsigned n,uint64_t h,uint64_t d,uint64_t p,bool pooled,const char* asset_cubin,bool async_mode):impl_(std::make_unique<Impl>(n,h,d,p,pooled,asset_cubin,async_mode)){}
+ResidentNumericContext::ResidentNumericContext(unsigned n,uint64_t h,uint64_t d,uint64_t p,bool pooled,const char* asset_cubin,bool async_mode,bool fused_mode):impl_(std::make_unique<Impl>(n,h,d,p,pooled,asset_cubin,async_mode,fused_mode)){}
 ResidentNumericContext::~ResidentNumericContext()=default;
 unsigned ResidentNumericContext::peak_lanes()const noexcept{return impl_->peak_lanes();}
 bool ResidentNumericContext::pooled()const noexcept{return bool(impl_->pool);}
 bool ResidentNumericContext::async_stages()const noexcept{return impl_->async_stages;}
+bool ResidentNumericContext::fused()const noexcept{return bool(impl_->fusion);}
+RendezvousStats ResidentNumericContext::fused_stats()const{return impl_->fusion?impl_->fusion->stats():RendezvousStats{};}
 bool ResidentNumericContext::shared_assets()const noexcept{return !impl_->asset_path.empty();}
 ResidentAssetStats ResidentNumericContext::asset_stats()const{std::lock_guard lock(impl_->mutex);return impl_->assets;}
 BackingPoolStats ResidentNumericContext::pool_stats()const{return impl_->pool?impl_->pool->stats():BackingPoolStats{};}
@@ -255,12 +304,13 @@ struct ResidentNumericSession::Impl {
     need(local>=0&&shared>=0&&shared<=49152&&maxthreads>=(x.first==&inverse_fn?64:128),"chain resource");
     local_bound=std::max(local_bound,uint64_t(local)*128*cap);
    }
+   if(shared&&shared->fused())local_bound=std::max(local_bound,shared->impl_->fused_local);
    if(intra)intra_prepare_fn=prepare_fn;
    check(api.stream_create(&stream,1),"stream");check(api.event_create(&event,2),"event");
    if(async_mode)for(unsigned i:{0u,1u,3u}){check(api.stream_create(&extra_streams[i],1),"stage stream");check(api.event_create(&extra_events[i],2),"stage event");}
    const auto frame_capacity=borrowed_assets?2*plane_cap:pool_cap;
    std::array<BackingSlotSpec,7> slots{{{Location::pinned,input_cap},{Location::pinned,output_cap},{Location::device,input_cap},{Location::device,output_cap},{Location::device,frame_capacity},{Location::pinned,frame_capacity},{Location::device,scratch_cap}}};
-   backing=std::make_unique<NumericBacking>(api,profile,slots,control,local_bound+(borrowed_assets?shared->impl_->assets.table_bytes:0),shared?shared->impl_->pool.get():nullptr,shared_owner);
+   backing=std::make_unique<NumericBacking>(api,profile,slots,control,local_bound+(borrowed_assets?shared->impl_->assets.table_bytes:0)+(shared&&shared->fused()?fused_reserve:0),shared?shared->impl_->pool.get():nullptr,shared_owner);
   }catch(...){poisoned=true;close();throw;}
  }
  ~Impl(){close();}
@@ -271,6 +321,8 @@ struct ResidentNumericSession::Impl {
   if(!shared)return api.ctx_sync()==0;
   bool ok=!stream||stream_sync(stream)==0;
   for(auto p:extra_streams)if(p)ok=(stream_sync(p)==0)&&ok;
+  // Local stream drain alone cannot certify another worker fused kernel.
+  if(shared->fused()&&shared->fused_stats().unsafe)ok=false;
   return ok;
  }
  bool close()noexcept{
@@ -410,6 +462,17 @@ struct ResidentNumericSession::Impl {
      auto p=live.at({pool_id,2}).v.device,src=p,ref=p+s.frame_bytes,table=p+s.table_offset,basis=p+s.basis_offset,norm=p+s.norm_offset;
      if(s.borrowed_assets){const auto a=live.at({asset_id,2}).v.device;table=a+s.shared->impl_->asset_table;basis=a+s.shared->impl_->asset_basis;norm=a+s.shared->impl_->asset_norm;}
      auto desc=live.at({in,2}).v.device,dst=live.at({out,2}).v.device;
+     if(s.shared&&s.shared->fused()){
+      FusedNumericJob job{};job.source=src;job.source_bytes=s.frame_bytes;job.regions=desc;job.output=dst;job.count=n;
+      const auto kind=s.intra?FusedNumericKind::intra:s.strategy==ResidentNumericStrategy::reference?FusedNumericKind::inter_reference:FusedNumericKind::inter_parallel;
+      if(!s.intra){job.reference=ref;job.reference_bytes=s.frame_bytes;job.anchors=scratch.device;job.recon=job.anchors+uint64_t(n)*4172;job.meta=job.recon+uint64_t(n)*2*4104;job.summary=job.meta+uint64_t(n)*32;}
+      auto& ctx=*s.shared->impl_;
+      auto result=ctx.fusion->submit(kind,FusedRequest{job,fault},n,[&](FusedNumericKind k,std::span<const FusedRequest> r){return ctx.execute_fused(k,r,stream,event,s.stream_sync);});
+      need(result.success&&result.quiescent,"fused group failed");
+      // Per-plan logical kernel count retained for legacy receipt; actual
+      // physical launches are counted once in the context rendezvous.
+      launches=s.intra?1:4;
+     }else{
      check(s.api.memset(dst,0,staged.size(),stream),"clear intra publication");
      if(s.intra){void* args[]{&src,&desc,&basis,&norm,&dst,&n};check(s.api.launch(s.prepare_fn,n,1,1,128,1,1,0,stream,args,nullptr),"intra anchor analysis");++launches;if(fault)throw std::runtime_error("injected intra analysis launch");}
      else{
@@ -419,6 +482,7 @@ struct ResidentNumericSession::Impl {
      void* p2[]{&src,&ref,&desc,&anchors,&recon,&meta,&n};check(s.api.launch(s.inverse_fn,2*n,1,1,64,1,1,0,stream,p2,nullptr),"inverse");++launches;
      void* p3[]{&src,&ref,&desc,&anchors,&meta,&summary,&n};check(s.api.launch(s.publish_fn,n,1,1,128,1,1,0,stream,p3,nullptr),"summary");++launches;
      void* p4[]{&ref,&desc,&anchors,&recon,&summary,&dst,&n};check(s.api.launch(s.pack_fn,n,1,1,128,1,1,0,stream,p4,nullptr),"RD-ready pack");++launches;
+     }
      }
     }
     check(s.api.record(event,stream),"numeric stage event");
@@ -459,7 +523,7 @@ struct ResidentNumericSession::Impl {
    auto graph=generate_semantic_graph({versions,tasks,{}});need(bool(graph.graph),"native numeric semantic graph");
    std::vector<InitialReplica> replicas{{b.in,1},{b.pool_id,b.upload?1u:2u}};
    if(borrowed_assets)replicas.push_back({b.asset_id,2});
-   auto key=[&](Capability c){CostEvidenceKey k{};k.subject=CostSubject::compute;k.hardware=k.toolchain=k.driver=sid;k.provider=operation;k.operation=c.operation;k.implementation=c.implementation;k.equivalence=c.equivalence;k.device=c.device;k.shape=k.layout=k.pressure=sid;k.residency=borrowed_assets?7327:sid;k.protocol=async_mode?7328:operation;k.precision=32;k.work_units=k.batch=n;k.workers=c.device==1?1:0;k.slots=c.device==2?1:0;k.link=k.bytes=0;return k;};
+   auto key=[&](Capability c){CostEvidenceKey k{};k.subject=CostSubject::compute;k.hardware=k.toolchain=k.driver=sid;k.provider=operation;k.operation=c.operation;k.implementation=c.implementation;k.equivalence=c.equivalence;k.device=c.device;k.shape=k.layout=k.pressure=sid;k.residency=borrowed_assets?7327:sid;k.protocol=shared&&shared->fused()?7329:async_mode?7328:operation;k.precision=32;k.work_units=k.batch=n;k.workers=c.device==1?1:0;k.slots=c.device==2?1:0;k.link=k.bytes=0;return k;};
    auto gk=key(compute),hk=key(publish),uk=gk,dk=gk,rk=gk;
    uk.subject=dk.subject=rk.subject=CostSubject::transfer;uk.device=dk.device=rk.device=3;uk.link=rk.link=41;dk.link=42;uk.bytes=ib;dk.bytes=ob;rk.bytes=pb;uk.work_units=dk.work_units=rk.work_units=1;
    auto query=[&](CostEvidenceKey k,CostWindowKind kind){return CostQuery{k,profile.snapshot,sid,sid,kind};};

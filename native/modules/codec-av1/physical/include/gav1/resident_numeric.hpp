@@ -2,6 +2,7 @@
 #include "gav1/key_encoder.hpp"
 #include "hetero/host_profile.hpp"
 #include "hetero/bounded_backing_pool.hpp"
+#include "hetero/batch_rendezvous.hpp"
 #include <memory>
 namespace gav1 {
 struct ResidentNumericStats {
@@ -15,7 +16,7 @@ enum class ResidentNumericStrategy {reference, sm70_parallel_projection, intra_a
 struct ResidentAssetStats {uint64_t module_loads{},table_uploads{},table_bytes{},module_unloads{},table_frees{};};
 class ResidentNumericContext {
  public:
- ResidentNumericContext(unsigned lanes,uint64_t host_budget,uint64_t device_budget,uint64_t pinned_budget,bool pooled=false,const char* asset_cubin=nullptr,bool async_stages=false);
+ ResidentNumericContext(unsigned lanes,uint64_t host_budget,uint64_t device_budget,uint64_t pinned_budget,bool pooled=false,const char* asset_cubin=nullptr,bool async_stages=false,bool fused=false);
  ~ResidentNumericContext();
  ResidentNumericContext(const ResidentNumericContext&)=delete;
  ResidentNumericContext& operator=(const ResidentNumericContext&)=delete;
@@ -23,6 +24,8 @@ class ResidentNumericContext {
  bool pooled()const noexcept;
  bool shared_assets()const noexcept;
  bool async_stages()const noexcept;
+ bool fused()const noexcept;
+ hetero::RendezvousStats fused_stats()const;
  ResidentAssetStats asset_stats()const;
  hetero::BackingPoolStats pool_stats()const;
  bool failed()const noexcept;
