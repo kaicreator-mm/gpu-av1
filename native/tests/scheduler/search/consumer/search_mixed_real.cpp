@@ -80,6 +80,35 @@ struct Immediate final:CompletionEvent{
     EventStatus poll()override{return EventStatus::complete;}
     bool quiesce()noexcept override{return true;}
 };
+// Test-consumer owner, not a new runtime/provider ABI. Only immutable
+// CUDA context and module survive a successfully retired window.
+struct DriverSession {
+    std::unique_ptr<CudaDriver> api;
+    void *ctx{},*mod{},*kernel{};
+    bool busy{},closed{};
+    size_t creations{};
+    void acquire(){
+        need(!closed&&!busy,"session ownership");
+        busy=true;
+        if(ctx)return;
+        api=std::make_unique<CudaDriver>();
+        check(api->init(0),"init");int dev;check(api->dev(&dev,0),"device");check(api->ctx_create(&ctx,0,dev),"context");
+        ++creations;
+        check(api->load(&mod,ptx),"load");check(api->function(&kernel,mod,"transform"),"function");
+        int local=0,shared=0;check(api->fn_attr(&local,3,kernel),"local");check(api->fn_attr(&shared,1,kernel),"shared");need(!local&&!shared,"scratch");
+    }
+    bool close()noexcept{
+        if(closed)return !ctx;
+        closed=true;busy=false;
+        if(!ctx)return true;
+        bool ok=api->ctx_sync()==0;
+        if(ok&&mod)ok=api->unload(mod)==0;
+        const auto rc=api->ctx_destroy(ctx);
+        if(rc==0)ctx=nullptr;
+        return ok&&rc==0;
+    }
+    ~DriverSession(){close();}
+};
 struct Backend final:DevicePlanBackend{
     struct Buffer{Location loc;std::vector<uint32_t> normal;void* pinned{};uint64_t device{};std::optional<ReplicaKey> owner;bool used{};};
     struct Binding{size_t slot;bool retired{};};
@@ -92,8 +121,13 @@ struct Backend final:DevicePlanBackend{
     std::vector<uint8_t> verified_ready=std::vector<uint8_t>(groups);
     const ExecutionPlan* expected_plan{};
     const std::vector<PhysicalCommitTrace>* expected_commits{};
-    std::unique_ptr<CudaDriver> api;
-    void *ctx{},*mod{},*kernel{},*origin{};
+    DriverSession& session;
+    const Id window_id;
+    const bool keep_context;
+    CudaDriver* api{};
+    void *ctx{},*kernel{},*origin{};
+    uint64_t finish_ns{};
+    bool window_released{};
     std::map<ReplicaKey,Binding> buffers;
     std::vector<Buffer> pool;
     uint64_t reused{},host_slots{},device_slots{},expected_reuses{};
@@ -106,7 +140,7 @@ struct Backend final:DevicePlanBackend{
     uint64_t gpu_ops{},h2d{},d2h{},commits{},retired{},gpu_stage_resident_reads{};
     std::vector<uint64_t> digests=std::vector<uint64_t>(groups);
     std::vector<std::vector<uint32_t>> expected;
-    explicit Backend(bool use_gpu,bool fail=false):gpu(use_gpu),fault(fail),expected(groups,std::vector<uint32_t>(n)){
+    explicit Backend(bool use_gpu,DriverSession& owner,Id id,bool keep,bool fail=false):gpu(use_gpu),fault(fail),session(owner),window_id(id),keep_context(keep),expected(groups,std::vector<uint32_t>(n)){
         for(size_t g=0;g<groups;g++)for(size_t j=0;j<n;j++)expected[g][j]=oracle(input(g,j));
     }
     ~Backend()override{abort();}
@@ -148,10 +182,7 @@ struct Backend final:DevicePlanBackend{
         need(pool.size()==layout.slots&&allocated==plan.resident,"exact physical allocation");
         for(size_t i=0;i<allocated.v.size();i++)need(allocated.v[i]<=req.profile.admitted.v[i],"physical cap");
         if(gpu){
-            api=std::make_unique<CudaDriver>();
-            check(api->init(0),"init");int dev;check(api->dev(&dev,0),"device");check(api->ctx_create(&ctx,0,dev),"context");
-            check(api->load(&mod,ptx),"load");check(api->function(&kernel,mod,"transform"),"function");
-            int local=0,shared=0;check(api->fn_attr(&local,3,kernel),"local");check(api->fn_attr(&shared,1,kernel),"shared");need(!local&&!shared,"scratch");
+            session.acquire();api=session.api.get();ctx=session.ctx;kernel=session.kernel;
             for(auto& d:req.devices)if(d.kind==DeviceKind::cuda||d.kind==DeviceKind::dma){
                 auto& v=d.kind==DeviceKind::cuda?compute:dma;v.resize(d.lanes);
                 for(auto& x:v){check(api->stream_create(&x.stream,1),"stream");check(api->event_create(&x.begin,0),"begin");check(api->event_create(&x.end,0),"end");}
@@ -165,7 +196,7 @@ struct Backend final:DevicePlanBackend{
         }
         for(auto& d:req.data)for(auto loc:d.initial_locations){
             claim({d.version,loc});auto& b=buffer({d.version,loc});auto* p=host(b);
-            auto group=d.version.object-1;need(group<groups&&d.version.version==1,"initial input");
+            auto group=d.version.object-1;need(group<groups&&d.version.session==window_id&&d.version.version==1,"initial input");
             for(size_t j=0;j<n;j++)p[j]=input(group,j);
         }
         // Worker-only timing entries are preallocated by task identity.
@@ -182,7 +213,7 @@ struct Backend final:DevicePlanBackend{
             Id id;std::memcpy(&id,payload.data(),sizeof id);
             need(boundary&&id>groups*stages&&id<=groups*(stages+1)&&a.size()==1&&!a[0].write,"verify descriptor");
             auto g=id-groups*stages-1;
-            need(a[0].data==DataVersion{1,g+1,stages+1}&&a[0].bytes==bytes&&!a[0].offset,"verify final extent");
+            need(a[0].data==DataVersion{window_id,g+1,stages+1}&&a[0].bytes==bytes&&!a[0].offset,"verify final extent");
             auto begin=Clock::now();
             const auto* out=host(std::as_const(*this).buffer({a[0].data,1}));
             uint64_t hash=1469598103934665603ULL;
@@ -219,7 +250,7 @@ struct Backend final:DevicePlanBackend{
             auto event=std::make_unique<Immediate>(op);
             // Event becomes visible only after synchronous commit returns.
             const auto& final=a[boundary?0:1];
-            auto g=final.data.object-1;need(g<groups&&final.data.version==stages+1,"final version");
+            auto g=final.data.object-1;need(g<groups&&final.data.session==window_id&&final.data.version==stages+1,"final version");
             if(boundary){need(verified_ready[g],"actual verifier proof");digests[g]=verified[g];++commits;return event;}
             auto* out=host(buffer({a[1].data,1}));uint64_t hash=1469598103934665603ULL;
             for(size_t j=0;j<n;j++){need(out[j]==expected[g][j],"element oracle");hash=(hash^out[j])*1099511628211ULL;}
@@ -269,24 +300,39 @@ struct Backend final:DevicePlanBackend{
         },[this]{poisoned=true;return !ctx||api->ctx_sync()==0;});
     }
     void retire(ReplicaKey k)override{auto& b=buffer(k);b.owner.reset();buffers.at(k).retired=true;++retired;}
-    bool stop_cuda()noexcept{
+    bool stop_cuda(bool sealed=false)noexcept{
         if(stopped)return safe;
         stopped=true;
-        if(!ctx){safe=true;return true;}
+        if(!ctx){safe=session.close();return safe;}
         bool ok=api->ctx_sync()==0;
         if(ok){
             auto record=[&](int rc){ok=ok&&rc==0;};
-            for(auto* v:{&compute,&dma})for(auto& l:*v){if(l.begin)record(api->event_destroy(l.begin));if(l.end)record(api->event_destroy(l.end));if(l.stream)record(api->stream_destroy(l.stream));}
+            for(auto* v:{&compute,&dma})for(auto& l:*v){
+                ok=ok&&!l.busy;
+                if(l.begin)record(api->event_destroy(l.begin));
+                if(l.end)record(api->event_destroy(l.end));
+                if(l.stream)record(api->stream_destroy(l.stream));
+            }
             if(origin)record(api->event_destroy(origin));
-            for(auto& b:pool){if(b.device)record(api->free(b.device));if(b.pinned)record(api->unpin(b.pinned));}
-            if(mod)record(api->unload(mod));
+            for(auto& b:pool){
+                ok=ok&&!b.owner;
+                if(b.device)record(api->free(b.device));
+                if(b.pinned)record(api->unpin(b.pinned));
+            }
         }
-        auto rc=api->ctx_destroy(ctx);ctx=nullptr;safe=ok&&rc==0;destroyed=safe;return safe;
+        ctx=nullptr;
+        window_released=ok&&sealed;
+        if(ok&&sealed&&keep_context){session.busy=false;safe=true;return true;}
+        const bool closed_ok=session.close();
+        destroyed=closed_ok;
+        safe=ok&&closed_ok;return safe;
     }
     bool abort()noexcept override{cpu.reset();return stop_cuda();}
     void finish()override{
+        const auto begin=Clock::now();
         need(retired==buffers.size()&&reused==expected_reuses&&std::all_of(buffers.begin(),buffers.end(),[](auto& e){return e.second.retired;}),"live replicas or reuse mismatch");
-        cpu.reset();need(stop_cuda(),"teardown");
+        cpu.reset();need(stop_cuda(true),"teardown");
+        finish_ns=std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now()-begin).count();
     }
     // Estimate correlated intervals from one device timestamp anchor,
     // with the host bracket reported. Not a formal cross-clock bound.
@@ -305,10 +351,10 @@ struct Backend final:DevicePlanBackend{
     }
 };
 }
-int main(int argc,char** argv){try{
+void run_window(int argc,char** argv,Id window_id,DriverSession& session,bool keep_context){
     using namespace hetero;
     const auto whole_begin=Clock::now();
-    need(argc==4,"search_mixed_real arm decoded.yuv chain|boundary");
+    need(argc==4||argc==5,"search_mixed_real arm decoded.yuv chain|boundary [cold|warm]");
     const std::string arm=argv[1],family=argv[3];
     need(family=="chain"||family=="boundary","family");
     need(arm=="12-serial"||arm=="12-barrier"||arm=="12-rolling"||arm=="12-priority"||arm=="24-rolling"||arm=="24-priority","arm");
@@ -317,10 +363,13 @@ int main(int argc,char** argv){try{
     const bool gpu=true,feedback=false,boundary=family=="boundary",observe=false,prefetch=true;
     const std::string mode="mixed";
     uint32_t gpu_lanes=1,dma_lanes=1;size_t window=12;
+    const auto read_begin=Clock::now();
     std::ifstream f(argv[2],std::ios::binary);
+    f.seekg(std::streamoff((window_id-1)*media.size()*sizeof(uint32_t)));
     f.read(reinterpret_cast<char*>(media.data()),media.size()*sizeof(uint32_t));
     need(bool(f),"actual decoded input extent");
-    auto before=discover_host(1);HostPolicy h{};
+    const auto read_end=Clock::now();
+    auto before=discover_host(window_id);HostPolicy h{};
     h.reserve_bytes=8ULL*1024*1024*1024;h.ceilings[Resource::cpu_lanes]=1;
     h.ceilings[Resource::host_bytes]=host_limit;h.ceilings[Resource::task_slots]=8;h.ceilings[Resource::event_slots]=8;
     auto profile=admit_host(before,h);need(profile.cpu_ids.size()==1&&profile.admitted[Resource::host_bytes]>=control_bytes+48*1024*1024,"host capacity");
@@ -376,9 +425,9 @@ int main(int argc,char** argv){try{
     std::array<std::array<DataAccess,2>,groups*stages> access{};
     std::array<DataAccess,groups> verify_access{};
     for(size_t g=0;g<groups;++g){
-        DataVersion initial{1,g+1,1};versions.push_back({initial,bytes,VersionOrigin::external,false,true});replicas.push_back({initial,1});
+        DataVersion initial{window_id,g+1,1};versions.push_back({initial,bytes,VersionOrigin::external,false,true});replicas.push_back({initial,1});
         for(size_t stage=0;stage<stages;++stage){
-            size_t i=g*stages+stage;DataVersion in{1,g+1,stage+1},out{1,g+1,stage+2};
+            size_t i=g*stages+stage;DataVersion in{window_id,g+1,stage+1},out{window_id,g+1,stage+2};
             versions.push_back({out,bytes,VersionOrigin::produced,false,true});access[i]={DataAccess{in,0,bytes,false},DataAccess{out,0,bytes,true}};
             const bool last=stage==stages-1&&!boundary;
             tasks.push_back({{i+1,1,last?Id(50):0,last?Id(g+1):0,{},access[i],n},1,caps});
@@ -389,7 +438,7 @@ int main(int argc,char** argv){try{
     }
     if(boundary)for(size_t g=0;g<groups;++g){
         Id id=groups*stages+g+1;
-        verify_access[g]={{1,g+1,stages+1},0,bytes,false};
+        verify_access[g]={{window_id,g+1,stages+1},0,bytes,false};
         tasks.push_back({{id,verifier.operation,50,g+1,{},std::span(&verify_access[g],1),n},verifier.equivalence,std::span(&verifier,1)});
         queries.push_back({id,query(vk,CostWindowKind::route_service)});
         commit_queries.push_back({id,query(cc,CostWindowKind::route_service)});
@@ -437,7 +486,9 @@ int main(int argc,char** argv){try{
     }
     need(cpu_steps+gpu_steps==groups*(stages+size_t(boundary))&&(feedback||cpu_steps)&&(!gpu||(gpu_steps&&transfers)),"generated route");
     need(gpu||(!gpu_steps&&!transfers),"generated CPU only");
-    Backend backend(gpu);backend.boundary=boundary;backend.expected_plan=&result.plan;backend.expected_commits=&result.commits;
+    const auto oracle_begin=Clock::now();
+    Backend backend(gpu,session,window_id,keep_context);backend.boundary=boundary;backend.expected_plan=&result.plan;backend.expected_commits=&result.commits;
+    const auto oracle_end=Clock::now();
     auto req=result.request->execution_view();
     std::vector<DeviceObservation> observations;observations.reserve(result.plan.steps.size());
     DeviceObserver observer;
@@ -475,8 +526,10 @@ int main(int argc,char** argv){try{
         mix(step.start_ns);mix(step.end_ns);mix(step.predecessors.size());
         for(auto p:step.predecessors)mix(p);
     }
+    const auto exec_begin=Clock::now();
     const auto s=priority?execute_device_plan_prioritized(req,result.request->control_bytes(),result.plan,backend,{ranks,32},true,observer):
         execute_device_plan_checked(req,result.request->control_bytes(),result.plan,backend,serial,DeviceDispatch::queues,true,(barrier||serial)?DeviceExecution::epoch_barrier:DeviceExecution::rolling,observer);
+    const auto exec_end=Clock::now();
     std::vector<size_t> launch_order(s.trace.size());for(size_t i=0;i<launch_order.size();++i)launch_order[i]=i;
     std::sort(launch_order.begin(),launch_order.end(),[&](auto a,auto b){return s.trace[a].admit_ns!=s.trace[b].admit_ns?s.trace[a].admit_ns<s.trace[b].admit_ns:a<b;});
     uint64_t launch_digest=1469598103934665603ULL;
@@ -501,13 +554,17 @@ int main(int argc,char** argv){try{
     need(s.computes==groups*(stages+size_t(boundary))&&s.commits==groups&&s.transfers==transfers&&s.proofs==s.computes+s.commits+s.transfers&&s.terminal==Credits{}&&backend.retired==s.retired,"actual proof counts");
     need(backend.gpu_ops==gpu_steps&&backend.commits==groups&&s.epochs==result.plan.epochs.size()&&backend.reused>0,"actual generated routes");
     need(backend.reused+backend.pool.size()==s.retired,"actual slot generations");
+    const auto verify_begin=Clock::now();
     uint64_t digest=1469598103934665603ULL;
     for(size_t g=0;g<groups;++g){uint64_t want=1469598103934665603ULL;for(size_t j=0;j<n;++j)want=(want^oracle(input(g,j)))*1099511628211ULL;need(backend.digests[g]==want,"independent oracle");digest=(digest^want)*1099511628211ULL;}
-    need(s.h2d==backend.h2d&&s.d2h==backend.d2h&&swap_quiet(before,discover_host(2)),"actual DMA and swap");
-    need(!gpu||backend.destroyed,"CUDA teardown");
+    const auto verify_end=Clock::now();
+    need(s.h2d==backend.h2d&&s.d2h==backend.d2h&&swap_quiet(before,discover_host(window_id+1)),"actual DMA and swap");
+    need(backend.window_released&&(!gpu||(keep_context?!session.busy&&session.ctx!=nullptr:backend.destroyed)),"sealed CUDA window");
     need(rss()<=profile.admitted[Resource::host_bytes],"process RSS over admitted envelope");
-    const auto whole_ns=std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now()-whole_begin).count();
-    std::cout<<"{\"arm\":\""<<arm<<"\",\"family\":\""<<family<<"\",\"selected_index\":"<<estimate_choice<<",\"executed_index\":"<<index<<",\"baseline_estimate\":"<<baseline_estimate<<",\"pressure\":"<<pressure<<",\"pareto_count\":"<<pareto_count<<",\"search_ns\":"<<search_ns<<",\"whole_ns\":"<<whole_ns<<",\"plan_digest\":\""<<plan_digest<<"\",\"planning_ns\":"<<s.planning_ns<<",\"setup_ns\":"<<s.setup_ns<<",\"dispatch_ns\":"<<s.dispatch_ns<<",\"wait_ns\":"<<s.wait_ns<<",\"mode\":\""<<mode<<"\",\"boundary\":"<<(boundary?"true":"false")<<",\"gpu_lanes\":"<<gpu_lanes<<",\"dma_lanes\":"<<dma_lanes<<",\"window\":"<<window<<",\"groups\":"<<groups<<",\"cpu_compute\":"<<cpu_steps<<",\"gpu_compute\":"<<gpu_steps
+    const auto whole_end=Clock::now();
+    const auto elapsed=[](auto a,auto b){return std::chrono::duration_cast<std::chrono::nanoseconds>(b-a).count();};
+    const auto whole_ns=elapsed(whole_begin,whole_end);
+    std::cout<<"{\"arm\":\""<<arm<<"\",\"family\":\""<<family<<"\",\"selected_index\":"<<estimate_choice<<",\"executed_index\":"<<index<<",\"baseline_estimate\":"<<baseline_estimate<<",\"pressure\":"<<pressure<<",\"pareto_count\":"<<pareto_count<<",\"search_ns\":"<<search_ns<<",\"whole_ns\":"<<whole_ns<<",\"window_id\":"<<window_id<<",\"session_creations\":"<<session.creations<<",\"window_released\":"<<(backend.window_released?"true":"false")<<",\"read_ns\":"<<elapsed(read_begin,read_end)<<",\"prepare_graph_ns\":"<<elapsed(read_end,oracle_begin)<<",\"reference_build_ns\":"<<elapsed(oracle_begin,oracle_end)<<",\"checked_total_ns\":"<<elapsed(exec_begin,exec_end)<<",\"finish_ns\":"<<backend.finish_ns<<",\"reference_recheck_ns\":"<<elapsed(verify_begin,verify_end)<<",\"phase_remainder_ns\":"<<(whole_ns-elapsed(read_begin,read_end)-elapsed(read_end,oracle_begin)-elapsed(oracle_begin,oracle_end)-elapsed(exec_begin,exec_end)-elapsed(verify_begin,verify_end))<<",\"plan_digest\":\""<<plan_digest<<"\",\"planning_ns\":"<<s.planning_ns<<",\"setup_ns\":"<<s.setup_ns<<",\"dispatch_ns\":"<<s.dispatch_ns<<",\"wait_ns\":"<<s.wait_ns<<",\"mode\":\""<<mode<<"\",\"boundary\":"<<(boundary?"true":"false")<<",\"gpu_lanes\":"<<gpu_lanes<<",\"dma_lanes\":"<<dma_lanes<<",\"window\":"<<window<<",\"groups\":"<<groups<<",\"cpu_compute\":"<<cpu_steps<<",\"gpu_compute\":"<<gpu_steps
         <<",\"prefetch_candidates\":"<<candidate.copies.size()<<",\"prefetch_candidate_bytes\":"<<candidate.bytes<<",\"early_copies\":"<<early_copies<<",\"early_bytes\":"<<early_bytes<<",\"early_lead_ns_sum\":"<<lead_ns<<",\"transfers\":"<<s.transfers<<",\"commits\":"<<s.commits<<",\"proofs\":"<<s.proofs<<",\"retired\":"<<s.retired
         <<",\"h2d_bytes\":"<<s.h2d<<",\"d2h_bytes\":"<<s.d2h<<",\"reused_slots\":"<<backend.reused
         <<",\"resident_host_bytes\":"<<s.resident[Resource::host_bytes]<<",\"resident_device_bytes\":"<<s.resident[Resource::device_bytes]<<",\"resident_pinned_bytes\":"<<s.resident[Resource::pinned_bytes]<<",\"peak_active\":"<<s.peak_active<<",\"wall_ns\":"<<s.wall_ns<<",\"peak_rss_bytes\":"<<rss()
@@ -553,5 +610,25 @@ int main(int argc,char** argv){try{
             <<",\"cross_epoch_launches\":"<<s.cross_epoch_launches<<",\"physical_slots\":"<<s.physical_slots
             <<",\"cpu_id\":"<<profile.cpu_ids.front()<<",\"snapshot\":"<<profile.snapshot<<"}\n";
     }
+}
+int main(int argc,char** argv){try{
+    need(argc==4||argc==5,"search_mixed_real arm decoded.yuv chain|boundary [cold|warm]");
+    if(argc==4){DriverSession owner;run_window(argc,argv,1,owner,false);return 0;}
+    const std::string session_mode=argv[4];
+    need((session_mode=="cold"||session_mode=="warm")&&std::string(argv[1])=="12-rolling","bounded sealed-window comparison");
+    const auto begin=Clock::now();
+    size_t creations=0;uint64_t close_ns=0;
+    if(session_mode=="warm"){
+        DriverSession owner;
+        for(Id id=1;id<=2;++id)run_window(argc,argv,id,owner,true);
+        need(owner.creations==1&&!owner.busy,"single sealed owner");
+        const auto t=Clock::now();need(owner.close()&&!owner.ctx,"final context teardown");
+        close_ns=std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now()-t).count();
+        creations=owner.creations;
+    }else{
+        for(Id id=1;id<=2;++id){DriverSession owner;run_window(argc,argv,id,owner,false);need(owner.closed&&!owner.ctx&&!owner.busy,"cold context teardown");creations+=owner.creations;}
+        need(creations==2,"two cold contexts");
+    }
+    std::cout<<"{\"session_mode\":\""<<session_mode<<"\",\"windows\":2,\"session_creations\":"<<creations<<",\"session_whole_ns\":"<<std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now()-begin).count()<<",\"final_close_ns\":"<<close_ns<<",\"context_destroyed\":true}\n";
     return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}}
