@@ -24,11 +24,11 @@ struct Request {std::vector<IntraSparseCandidate> in;std::vector<IntraSparseResu
 using Job=std::shared_ptr<Request>;
 using Queue=EventBatchQueue<int,Job>;
 struct Slot {uint64_t in{},out{};void *hi{},*ho{},*stream{},*event{};std::vector<Job> jobs;unsigned count{};};
-struct Provider {
+struct SparseProvider {
  CudaDriver api;void *ctx{},*module{},*fn{};int(*push)(void*){},(*pop)(void**){},(*sync)(void*){};
  std::vector<Slot> slots;std::unique_ptr<Queue> queue;bool closed=false;
  static constexpr unsigned cap=32;
- Provider(const char* cubin,unsigned lanes,unsigned wait,unsigned depth){
+ SparseProvider(const char* cubin,unsigned lanes,unsigned wait,unsigned depth){
   need(lanes>=1&&lanes<=16&&wait<=1000&&depth>=1&&depth<=2&&depth<=lanes,"provider scope");
   api.bind(push,"cuCtxPushCurrent_v2");api.bind(pop,"cuCtxPopCurrent_v2");api.bind(sync,"cuStreamSynchronize");
   check(api.init(0),"init");int dev=0,a=0,b=0;check(api.dev(&dev,0),"device");check(api.attr(&a,75,dev),"major");check(api.attr(&b,76,dev),"minor");need(a==7&&b==0,"SM70");
@@ -91,7 +91,7 @@ struct Provider {
   if(push(ctx))return false;
   return release_current()&&safe;
  }
- ~Provider(){if(!closed)close();}
+ ~SparseProvider(){if(!closed)close();}
 };
 bool same(const KeyOutput&a,const KeyOutput&b){return a.packet==b.packet&&a.visible_recon==b.visible_recon&&a.tile==b.tile&&a.proposals==b.proposals&&a.canonical==b.canonical&&a.sb==b.sb&&a.candidates==b.candidates&&a.ac==b.ac;}
 void pin(int cpu){cpu_set_t s;CPU_ZERO(&s);CPU_SET(cpu,&s);need(!sched_setaffinity(0,sizeof s,&s),"worker affinity");}
@@ -109,7 +109,7 @@ int main(int argc,char**argv){
   auto t0=Clock::now();std::exception_ptr error;
   std::jthread witness([&]{try{pin(cpus[0]);for(unsigned i=0;i<2;i++)ref[i]=encode_key(w,h,{src.data()+i*bytes,bytes},argv[1],true,true);}catch(...){error=std::current_exception();}});witness.join();if(error)std::rethrow_exception(error);
   auto ref_ns=std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now()-t0).count();
-  Provider provider(argv[5],lanes,wait,std::min(lanes,2u));
+  SparseProvider provider(argv[5],lanes,wait,std::min(lanes,2u));
   auto execute=[&](bool gpu){
    std::atomic<unsigned> next{},done{};std::atomic<bool> failed{};std::mutex mu;std::exception_ptr ex;
    auto start=Clock::now();std::vector<std::jthread> threads;
