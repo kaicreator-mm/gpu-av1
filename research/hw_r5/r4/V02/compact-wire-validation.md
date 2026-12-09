@@ -1,0 +1,25 @@
+# HW-R5 R4 V02 — lossless compact inverse wire, actual validation
+
+Status: scoped compact-wire correctness and measured traffic reduction PASS. V02 remains active. End-to-end throughput qualification HOLD; no global GPU-resident graph or production promotion.
+
+## Source / reuse
+- Parent c113619a6d2d4bb90575f644fdec4d0c64b014d0; source e1395881d393446f1adb7395173475ae9d61af37; tested native tree c2d107c5aab4378a0c8bd7e86d94a17eab35667a; raw evidence 4e1011c6f89740cc8c009a0ecd8765faf2cb331d, compact-wire-raw.json.
+- Reuses existing G06E inverse arithmetic, S05 NVRTC 12.4 compiler, F03 pinned legacy cubin, V01 accepted GOP reference, V02 generated placement and proof-gated execution.
+- Compact GPU/CPU variants have distinct implementation and layout/protocol/provider identities. No hidden change to legacy mode, route equivalence, full CPU oracle audit, or resource limits.
+- Fixed-width typed records: 6156 bytes input (3 int32 header fields, int16 coefficients, uint8 prediction), 14344 output (2 int32 header fields, int16 dequant/residual, uint8 reconstruction). Bounds before narrowing; GPU arithmetic stays integer and uses existing transform/dq/pixel rules. No discarded meaningful numerical values in the accepted scope. Status retained; inactive padding is not semantic. CPU compact route actually unpacks the admitted input, computes and repacks.
+- Physical plan, storage allocation, DMA and observed byte accounting use compact extents. Host adapter expands to existing normative encoder ABI. This is fixed maximum record compression, not shape-specific sparse encoding, not removal of host/device round trips.
+
+## Physical evidence
+V100 Tesla V100-SXM2-16GB, execution on cc, not jump host. Job job_01M9CN0H1N00719RYZHXNQTMFC exit 0; evidence directory /home/cc/build/hw-r5-r4-o04.szjiV4/v02-compact-validation.hJKTCT. NVRTC 12.4 sm70 compile successful, source SHA256 a4045f51b9a75ede8088dae40e1ba211d8606996394df12da75eb1ebf1e1de60, compact cubin SHA256 428064483fbbac92cfaa4e596f305ff96f90bbc9ea8301123942a6f283ff0a30. Native source tree verified exact; 56/56 owned and 58/58 integrated CTest. Old algorithm library and cubin hashes verified against pinned evidence. Real-small and real-hd frame pairs from the previously qualified real video, input SHA256 d7933de4c2b238eda6ec51f0a6fbc86598a29c5997a46b2d206d13db72f8fd4f and 50e9be7636f2f59050185734edd8f7d1eeee9d0c7810e5a6e70fada2826b962d.
+
+Three interleaved rounds of pure CPU / legacy GPU / compact GPU per resolution, plus one compact CPU-first control per resolution. All 20 GOPs match frozen IVF/YUV/ledger/proposal/tile and key artifacts byte-for-byte. Round 0 four arms per resolution each decoded with libaom-av1 and libdav1d, 16 fresh decodes exact. Full CPU numerical oracle remained enabled for all compact/legacy runs. 573 compact GPU launches, 19722 block comparisons, 0 failed wires on these positive media samples. Compact CPU-first 191 batches, zero GPU launches/transfers (still uses CUDA context and pinned memory). Actual compact CUDA fault after launch: quiescent, no partial GOP, poisoned retry rejected, zero committed batches. Swap unchanged, no compute processes, final 0 MiB / 0% GPU.
+
+| Geometry | Pure CPU median ms | Legacy GPU median ms | Compact GPU median ms | Legacy DMA B | Compact DMA B | Encoder time reduction vs legacy |
+|---|---:|---:|---:|---:|---:|---:|
+| 640x384 |109.551|204.838|188.839|51971784|18573000|7.81%|
+| 1920x1080 |727.591|1218.192|1105.191|325139152|116194000|9.28%|
+
+Each compact GPU positive run: 24 / 167 launches, 906 / 5668 exact inverse blocks, 48 / 334 DMA events. Traffic decrease 64.26% in both geometries. Median inverse checked execution wall ns: small legacy 26454264 vs compact 18631861; HD legacy 180471780 vs compact 127852367. Peak planned device + scratch bytes small 4941116 -> 2471228, HD 5162360 -> 2581880; pinned bytes HD 4015480 -> 1435000. These are internal encoder wall-clock measurements with full numerical audit, not independent source trials or full process end-to-end benchmarking. New cubin is distinct from legacy artifact; observed timing is a paired implementation comparison, not isolated causal attribution to DMA alone.
+
+## Disposition and next implementation
+Compact remains opt-in research wire, legacy default retained for compatibility until independent acceptance and route promotion. No new media or broader AV1 profile qualification. Fault test covers actual launch failure, not exhaustive malformed-wire or arithmetic-failure coverage; no positive-media failed wires observed. 1080p compact GPU remains ~51.9% slower than pure CPU in measured encoder scope; per-batch host commit, repeated allocation, full CPU oracle and serialized frontier remain. Keep negative performance results, do not weaken correctness or throughput gate. Next: charged persistent backing and evidence of logical version retirement vs physical slot lifetime; then actual device-resident multi-op chain, cross-frame reference and overlap, not local kernel tuning as sole solution. Preserve R4 architecture and V02 issue open.
