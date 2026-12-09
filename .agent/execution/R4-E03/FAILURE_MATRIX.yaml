@@ -1,0 +1,2 @@
+fail_closed: [source_drift, lease_busy, resource, proof, oracle, scope, unstable_gain, independent_block]
+no_retune: true

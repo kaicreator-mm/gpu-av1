@@ -1,0 +1,1 @@
+checks: [exact_native, strict_release_ctest, real_cpu, matched_serial_mixed, pressure_replan, fault, av1_readonly, independent_cumulative]
