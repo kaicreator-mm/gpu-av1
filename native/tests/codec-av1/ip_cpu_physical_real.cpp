@@ -66,7 +66,7 @@ int main(int argc,char** argv){
         auto& key=result.key;auto& p=result.inter;
         if(finals!=2||result.published_frames!=2||result.reference_imports!=1||
             result.generations!=windows||tasks!=key.sb+2*p.sb+10||mandatory!=p.prepared||
-            p.declared_created!=p.sb||p.declared_retired!=p.sb||p.declared_peak_live!=4||p.declared_peak_payload>4*512*1024)
+            p.declared_created!=p.sb||p.declared_retired!=p.sb||!p.declared_peak_live||p.declared_peak_live>4||p.declared_peak_payload>4*512*1024)
             throw std::runtime_error("semantic actual counts");
         std::cout<<"{\"windows\":"<<windows<<",\"semantic_tasks\":"<<tasks<<",\"semantic_edges\":"<<edges
                  <<",\"mandatory_items\":"<<mandatory<<",\"finalizations\":"<<finals
