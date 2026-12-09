@@ -1,0 +1,115 @@
+{
+  "schema": "gpu-av1.hw-r5.r4.owner-strategy-delta.v1",
+  "status": "OWNER_DIRECTION_CONFIRMED_AFFECTED_SCOPE_FREEZE_PENDING",
+  "date": "2026-12-09",
+  "parent_issue": 28,
+  "task_issue": 79,
+  "frozen_R4": "70241bc09b5e91e66cb7d4c5a78fc1f9495c75cf",
+  "base": "9abcaf1d2c1524ffa06c20f706a7ae6fe4052466",
+  "ads": "933c4fd3e0e1b9f1a73ed6a9b552077baaf5376c",
+  "owner_direction": "解除 GPU 与 CPU 编码算法精确一致的强制要求，将 AV1 标准正确性、画质、压缩效率和高性能异构流水线作为最终验收目标。使用适合GPU，适合这款硬件的算法。",
+  "preserve": [
+    "R4 generic architecture and native dependency DAG",
+    "historical accepted exact evidence and reference implementation",
+    "same-strategy legal graph equivalence and execution proofs",
+    "normative AV1 selected reconstruction and reference publication exact to fresh independent decoders",
+    "original no-quality-degradation product floor; no new numeric loss allowance",
+    "resource, ABI, fault, real-media and release gates"
+  ],
+  "strategies": [
+    {
+      "id": "reference",
+      "scope": "existing exact-equivalent implementation and neutral scheduler qualification",
+      "cross_strategy_exact": false,
+      "same_strategy_exact": true
+    },
+    {
+      "id": "sm70-balanced",
+      "scope": "GPU-native policy, bounded approximate search and exact normative reconstruction",
+      "cross_strategy_exact": false,
+      "promotion": "matched-rate/quality plus measured end-to-end benefit and all hard gates"
+    },
+    {
+      "id": "sm70-throughput",
+      "scope": "hardware-aware adaptive search and larger independent windows; same quality floor unless separately authorized",
+      "cross_strategy_exact": false,
+      "promotion": "same quality/rate requirements as balanced; no automatic reduced-quality mode"
+    }
+  ],
+  "semantic_boundary": {
+    "search": "codec declares distinct strategy/operation identity and version; do not claim approximate algorithm is exact equivalent to reference",
+    "neutral": "generic planner only transforms registered legal equivalence and data/dependency contracts; hardware-specific registered capabilities are legal; codec owns strategy, candidate selection, RD, entropy, filters and reference publication",
+    "normative": "exact selected reconstruction, reference state, syntax and independent decoder agreement; no approximate reference feedback",
+    "measurement": "pin candidate strategy, workload, hardware, resources, comparison protocol and output identities; compare same-strategy CPU/serial/mixed where supported; changed strategy is separate comparison, missing same-strategy CPU variant must be labeled, never invented"
+  },
+  "affected_tasks": [
+    {
+      "id": "R4-V02",
+      "delta": "Integrate resident GPU-native numeric chain into actual codec; allow new bounded candidate/transform/search methods and precision. Distinct strategy registration; exact reference path maintained; actual generated graph, selected RD/commit, dual decoder, normative recon and physical fault proofs; changed strategy no CPU algorithm equality. RD-ready packed selected/eligible pixels first, not summary-only witness."
+    },
+    {
+      "id": "R4-V03",
+      "delta": "Actual native/FFmpeg full multi-GOP real-video evaluation; original Q208 reference retained; prospectively pin rate/quality comparison with shared source, GOP policy and rate points, paired timing and independent content; distinguish same-strategy execution comparisons from cross-strategy comparison. No promotion below product floor."
+    },
+    {
+      "id": "R4-V04",
+      "delta": "Independent held-out final integrated exact-SHA evaluation; standard/decoder recon exact, matched quality/rate efficiency and sustained throughput, not cross-strategy byte equality. Best tested feasible contextual policy, not universal optimum."
+    }
+  ],
+  "work_order": [
+    {
+      "id": "P0-integration",
+      "deliverable": "actual owner-consumed GPU resident preparation -> sparse inverse -> SSE -> compact RD-ready publication; integrate already validated integer chain, then add GPU-native alternative behind strategy selection",
+      "evidence": "9abcaf1d2c1524ffa06c20f706a7ae6fe4052466"
+    },
+    {
+      "id": "P0-search",
+      "deliverable": "reuse historical half-precision and coarse-to-fine search, explore SM70 batched FP16 inputs/FP32 accumulation projection or transforms, GPU hierarchical motion and adaptive candidate pruning; exact chosen candidate reconstruction; compare each bounded candidate against reference and no-change"
+    },
+    {
+      "id": "P0-pipeline",
+      "deliverable": "resident source/reference window, independent closed-GOP 1/2/4 work admission, one context/shared allocator, actual CPU/GPU/DMA overlap and ordered publication; no arbitrary split of interdependent segments"
+    },
+    {
+      "id": "P1-kernel",
+      "deliverable": "profile actual shape/warp/register/memory hotspot, target SM70 shuffle/coalescing/shared memory, optional direct PTX; no SASS detour without evidence"
+    }
+  ],
+  "evaluation": {
+    "hard_gates": [
+      "fresh libaom and dav1d decode; compare each strategy's output against its own normative reconstructed reference, not reference strategy pixels",
+      "valid bitstream/sequence/timestamps/frame counts and ordered state; no silent fallback, actual generated graph and proof-gated lifetime",
+      "same original resource envelope and V100 lease/idle/teardown; no active swap"
+    ],
+    "metrics": [
+      "complete-process and native FPS/elapsed, single-session latency and separate aggregate throughput",
+      "actual stream bytes/bitrate, per-frame and per-plane PSNR, SSIM, VMAF if available; disclose unavailable metrics",
+      "matched-quality bitrate and matched-rate quality; BD-rate only with valid overlapping curves and adequate rate points; no fixed-Q equivalence assumption",
+      "VRAM/RSS/pinned and scratch, CPU/GPU/DMA measured activity/bytes, queue bounds, quality tails and per-clip outcomes"
+    ],
+    "protocol": "Reuse existing B01/Q01 frozen measurement rules; pin before candidate evaluation. Calibration and holdout content disjoint; start with existing 640x384/1080p real pairs for integration only, independent real intervals for qualification. Use existing Q208 and prospectively selected rate points (historical Q144/Q176/Q224 are candidates, not frozen new thresholds). Keep no-change and all negative results. Existing >=1 FPS 1080p engineering milestone and no-quality-degradation floor remain; no new numerical tolerance or 30 FPS guarantee. No promotion on unclear matched rate/quality or unmet throughput beyond noise."
+  },
+  "reuse": [
+    {
+      "path": "research/g06i/results/hw-r2-slice40.json",
+      "scope": "historical half/integer/TX16 candidates; inspect actual quality and scope; no Tensor Core claim"
+    },
+    {
+      "path": "research/g06i/results/hw-r2-slice48.json",
+      "scope": "coarse-to-fine actual four-frame experiment: wall reduction 16.07%, PSNR -0.0042dB, bitrate -0.1198%, separate-time not controlled or matched quality; evidence only, not new acceptance"
+    },
+    {
+      "path": "research/g06i/results/hw-r2-slice49.json",
+      "scope": "coarse and motion comparisons; prior evidence only"
+    },
+    {
+      "path": "research/g06i/results/hw-r2-slice54.json",
+      "scope": "coefficient plan and separate-time actual comparison"
+    },
+    {
+      "path": "research/hw_r5/r4/V02/resident-chain-validation.md",
+      "scope": "SM70 resident integer chain, exact primitive; no RD-ready integrated claim"
+    }
+  ],
+  "activation": "Owner decision recorded immediately; proposed material affected-scope Product/L2/V02-V04 delta requires single independent exact-subject review and controller freeze/readback under ADS 4.19 before changed-strategy qualification/dispatch. Existing admitted R4 work and exact reference integration may continue; no new DAG node/edge, no premature V03 admission, no default promotion or release."
+}
