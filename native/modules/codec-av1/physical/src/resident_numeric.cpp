@@ -306,7 +306,7 @@ struct ResidentNumericSession::Impl {
  void *ctx{},*module{},*stream{},*event{},*prepare_fn{},*intra_prepare_fn{},*inter_prepare_fn{},*inverse_fn{},*publish_fn{},*pack_fn{};
  std::unique_ptr<NumericBacking> backing;
  uint64_t shared_owner{};
- bool borrowed_assets{},async_mode{},early_input{};
+ bool borrowed_assets{},async_mode{},early_input{},unproven_group{};
  PoolLease ingress_device{},ingress_host{};
  ResidentIngressState ingress_state;
  size_t ingress_extent{};
@@ -383,7 +383,7 @@ struct ResidentNumericSession::Impl {
   bool ok=!stream||stream_sync(stream)==0;
   for(auto p:extra_streams)if(p)ok=(stream_sync(p)==0)&&ok;
   // Local stream drain alone cannot certify another worker fused kernel.
-  if(shared->fused()&&(shared->fused_stats().unsafe||shared->event_fused_stats().unsafe))ok=false;
+  if(unproven_group||(shared->fused()&&(shared->fused_stats().unsafe||shared->event_fused_stats().unsafe)))ok=false;
   return ok;
  }
  bool close()noexcept{
@@ -506,6 +506,11 @@ struct ResidentNumericSession::Impl {
   uint64_t scratch_bytes()const{return s.intra?0:n*(4172+2*4104+2*16+116);}
   Batch(Impl& p,Id generation,std::vector<uint8_t> w,size_t bytes,unsigned count,bool inject):s(p),in{sid,1,generation},out{sid,2,generation},pool_id{sid,3,generation},scratch_id{sid,4,generation},asset_id{sid,5,1},wire(std::move(w)),staged(bytes),n(count),fault(inject),upload(!s.ready),gate(s.ready){}
   ~Batch()override{if(!stopped)abort();}
+  bool cancel_group()noexcept{
+   if(!group_ticket)return !s.unproven_group;
+   bool q=false;try{q=s.shared->impl_->event_queue->cancel(*group_ticket);}catch(...){q=false;}
+   s.unproven_group|=!q;group_ticket.reset();return q;
+  }
   size_t slot(ReplicaKey k)const{return k.first==pool_id?(k.second==2?4:5):(k.second==1?0:2)+(k.first==out?1:0);}
   Credits prepare(const PlanRequest& req,const ExecutionPlan& plan)override{
    need(!stopped&&live.empty()&&req.profile.gpu_admitted&&req.data.size()==3+size_t(s.borrowed_assets)&&plan.epochs.size()==1,"numeric sealed plan");
@@ -605,11 +610,18 @@ struct ResidentNumericSession::Impl {
      if(result==BatchPoll::pending)return false;
      need(result==BatchPoll::complete,"event group failed");group_ticket.reset();
     }else{const int rc=s.api.query(event);if(rc==600)return false;check(rc,"numeric stage event query");}
-    gate.complete(stage);if(stage==AsyncStage::compute&&scratch.device){need(gate.can_retire(6),"scratch stage proof");s.backing->retire(6,scratch_id);scratch={};}return true;},[this]{gate.fail();s.poisoned=true;if(s.shared)s.shared->impl_->fail();bool q=true;if(group_ticket){q=s.shared->impl_->event_queue->cancel(*group_ticket);group_ticket.reset();}return s.sync()&&q;});
+    gate.complete(stage);if(stage==AsyncStage::compute&&scratch.device){need(gate.can_retire(6),"scratch stage proof");s.backing->retire(6,scratch_id);scratch={};}return true;},[this]{gate.fail();s.poisoned=true;if(s.shared)s.shared->impl_->fail();const bool q=cancel_group();return s.sync()&&q;});
   }
   void retire(ReplicaKey k)override{need(gate.can_retire(k.first==asset_id?7:unsigned(slot(k))),"numeric stage reader still active");if(s.early_input&&k.first==pool_id)need(k.second==2&&live.contains(k),"resident input logical retirement");else if(k.first!=asset_id)s.backing->retire(slot(k),k.first);else need(s.borrowed_assets&&k.second==2&&live.contains(k),"shared table logical retirement");live.erase(k);++retired;}
   void finish()override{need(live.empty()&&gate.terminal()&&!scratch.device&&s.backing->idle()&&launches==(s.intra?1u:4u)&&copies==2+unsigned(upload)&&published==1&&retired==5+unsigned(upload)+unsigned(s.borrowed_assets),"numeric terminal");stopped=true;}
-  bool abort()noexcept override{if(stopped)return abort_ok;gate.fail();s.poisoned=true;abort_ok=s.close();live.clear();stopped=true;return abort_ok;}
+  bool abort()noexcept override{
+   if(stopped)return abort_ok;
+   gate.fail();s.poisoned=true;if(s.shared)s.shared->impl_->fail();
+   // A provider abort may be reached without the per-operation callback.
+   // Drain the cross-worker group before local backing can be reclaimed.
+   const bool q=cancel_group();abort_ok=s.close()&&q;
+   live.clear();stopped=true;return abort_ok;
+  }
  };
  std::vector<NativeNumeric> execute(std::span<const InverseRegion> regions,bool fault,std::vector<IntraAnchorAnalysis>* analysis=nullptr){
   need(bool(analysis)==intra,"native numeric result mode");
