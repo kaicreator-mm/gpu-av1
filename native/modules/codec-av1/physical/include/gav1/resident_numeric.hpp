@@ -7,7 +7,7 @@
 #include <memory>
 namespace gav1 {
 struct ResidentNumericStats {
- uint64_t batches{},regions{},launches{},transfers{},proofs{},retired{},h2d{},d2h{},pool_uploads{},active_candidates{},eligible_candidates{},wall_ns{},device_peak{},pinned_peak{},peak_stage_pending{},dual_upload_batches{};
+ uint64_t batches{},regions{},launches{},transfers{},proofs{},retired{},h2d{},d2h{},pool_uploads{},active_candidates{},eligible_candidates{},wall_ns{},device_peak{},pinned_peak{},peak_stage_pending{},dual_upload_batches{},early_h2d{},early_uploads{};
 };
 // Separate codec strategy; approximate search is never registered as
 // equivalent to the exact reference operation. Both use normative inverse.
@@ -17,7 +17,7 @@ enum class ResidentNumericStrategy {reference, sm70_parallel_projection, intra_a
 struct ResidentAssetStats {uint64_t module_loads{},table_uploads{},table_bytes{},module_unloads{},table_frees{};};
 class ResidentNumericContext {
  public:
- ResidentNumericContext(unsigned lanes,uint64_t host_budget,uint64_t device_budget,uint64_t pinned_budget,bool pooled=false,const char* asset_cubin=nullptr,bool async_stages=false,bool fused=false,bool event_fused=false);
+ ResidentNumericContext(unsigned lanes,uint64_t host_budget,uint64_t device_budget,uint64_t pinned_budget,bool pooled=false,const char* asset_cubin=nullptr,bool async_stages=false,bool fused=false,bool event_fused=false,bool resident_input=false);
  ~ResidentNumericContext();
  ResidentNumericContext(const ResidentNumericContext&)=delete;
  ResidentNumericContext& operator=(const ResidentNumericContext&)=delete;
@@ -28,6 +28,7 @@ class ResidentNumericContext {
  bool fused()const noexcept;
  hetero::RendezvousStats fused_stats()const;
  bool event_fused()const noexcept;
+ bool resident_input()const noexcept;
  hetero::EventBatchStats event_fused_stats()const;
  ResidentAssetStats asset_stats()const;
  hetero::BackingPoolStats pool_stats()const;
@@ -46,6 +47,7 @@ class ResidentNumericSession {
  ~ResidentNumericSession();
  ResidentNumericSession(const ResidentNumericSession&)=delete;
  ResidentNumericSession& operator=(const ResidentNumericSession&)=delete;
+ void preload(unsigned w,unsigned h,std::span<const uint8_t> i,std::span<const uint8_t> p);
  void bind(unsigned w,unsigned h,std::span<const CodecBinding>);
  std::vector<NativeNumeric> execute(std::span<const InverseRegion>,bool fault=false);
  std::vector<IntraAnchorAnalysis> execute_intra(std::span<const InverseRegion>,bool fault=false);
