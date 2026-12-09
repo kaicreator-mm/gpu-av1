@@ -105,7 +105,7 @@ struct NumericDraft {
     size_t first{};
     std::vector<std::array<int,16>> pending;
 };
-NumericDraft prepare_numeric(const Alg& alg,Bytes s,Bytes prediction,int n,int intra,std::vector<int>& input,const IntraAnchorAnalysis* analysis=nullptr){
+NumericDraft prepare_numeric(const Alg& alg,Bytes s,Bytes prediction,int n,int intra,std::vector<int>& input,const IntraAnchorAnalysis* analysis=nullptr,bool dense=true){
     auto t=tables(n);NumericDraft d;auto& z=d.value;NumericChoice base;base.recon.resize(n*n);int q=0;int64_t err=0;
     std::array<int,16> full{},anchor{},shortq{};
     need(s.size()==size_t(n*n)&&prediction.size()==s.size(),"numeric shape");
@@ -143,6 +143,7 @@ NumericDraft prepare_numeric(const Alg& alg,Bytes s,Bytes prediction,int n,int i
         previous=v;z.proposals.push_back({1,v});
         need(std::all_of(v.begin()+1,v.end(),[](int a){return a>=-63&&a<=63;}),"AC proposal domain");
         ++z.ac;d.pending.push_back(v);
+        if(!dense)continue;
         const size_t offset=input.size();input.resize(offset+inverse_input_ints);
         int* in=input.data()+offset;in[0]=n;in[1]=208;
         int stride=std::min(n,32);for(int i=0;i<16;i++)in[3+scan32[i]/32*stride+scan32[i]%32]=v[i];
@@ -176,9 +177,21 @@ Numeric finish_numeric(NumericDraft d,std::span<const int> outputs,InverseResult
     }
     return std::move(z);
 }
-Numeric numeric(const Alg& alg,const Bytes& s,const Bytes& prediction,int n,int intra,const IntraAnchorAnalysis* analysis=nullptr){
+Numeric numeric(const Alg& alg,const Bytes& s,const Bytes& prediction,int n,int intra,const IntraAnchorAnalysis* analysis=nullptr,const IntraSparseExecutor* sparse=nullptr){
     std::vector<int> input;
-    auto draft=prepare_numeric(alg,s,prediction,n,intra,input,analysis);
+    auto draft=prepare_numeric(alg,s,prediction,n,intra,input,analysis,!sparse);
+    if(sparse){
+        need(intra>=0&&intra<=255&&std::all_of(prediction.begin(),prediction.end(),[&](auto p){return p==intra;}),"sparse constant prediction");
+        need(draft.pending.size()<=2&&input.empty(),"ready-only sparse scope");
+        std::vector<IntraSparseCandidate> req;
+        for(auto q:draft.pending)req.push_back({n,208,0,intra,q});
+        std::vector<IntraSparseResult> res(req.size());
+        for(auto& r:res){r.identity=-1;r.status=-1;}
+        if(!req.empty())(*sparse)(req,res);
+        std::vector<int> packed(res.size()*inverse_packed_output_ints);
+        if(!res.empty())std::memcpy(packed.data(),res.data(),res.size()*sizeof(IntraSparseResult));
+        return finish_numeric(std::move(draft),packed,InverseResultMode::packed_reconstruction);
+    }
     std::vector<int> output(draft.pending.size()*inverse_output_ints);
     for(size_t i=0;i<draft.pending.size();++i)
         need(alg.inverse(input.data()+i*inverse_input_ints,output.data()+i*inverse_output_ints,1,alg.cpu)==0,"inverse ABI");
@@ -191,14 +204,14 @@ std::vector<Candidate> bind_numeric(const Numeric& z,int n,int p,int x,int y,con
 }
 struct Frame {
     int w,h,vh;bool diagnostic;Alg& alg;gav1_frame_view src{};std::array<Bytes,3> out;std::vector<Cell> cells;Rows rows;KeyOutput result;
-    bool intra_gpu{};
+    bool intra_gpu{};const IntraSparseExecutor* sparse{};
     std::map<std::tuple<int,int,int,int>,IntraAnchorAnalysis> intra_cache;
     Frame(gav1_frame_view v,Alg& a,bool diag):w(v.padded_width),h(v.padded_height),vh(v.visible_height),diagnostic(diag),alg(a),src(v),cells(w/32*(h/32)){for(int p=0;p<3;p++)out[p].resize(v.bytes[p]);}
     Cell get(int x,int y)const{if(x<0||y<0||x>=w/32||y>=h/32)return {};return cells[y*(w/32)+x];}
     Bytes crop(int p,int x,int y,int n)const{Bytes b; b.reserve(n*n);for(int j=0;j<n;j++){auto z=src.plane[p]+(y+j)*src.stride[p]+x;b.insert(b.end(),z,z+n);}return b;}
     std::vector<Candidate> candidates(const Bytes&s,int pred,int n,int p,int x,int y,const gav1_rate_profile* profile){
         const auto* a=intra_gpu?&intra_cache.at({p,x*(p?16:32),y*(p?16:32),n}):nullptr;
-        auto z=numeric(alg,s,Bytes(n*n,pred),n,pred,a);
+        auto z=numeric(alg,s,Bytes(n*n,pred),n,pred,a,sparse);
         if(a)++result.native_region_reused;
         result.candidates+=z.proposals.size();result.ac+=z.ac;
         if(diagnostic)for(auto& [role,v]:z.proposals){auto& b=result.proposals;for(int a:{x,y,n,p,pred,role})put(b,a,4);for(int q:v)put(b,q,2);}
@@ -474,12 +487,13 @@ KeyOutput finish_frame(Frame& f,uint32_t w,uint32_t h,bool diagnostics,bool inte
 
 #include "inter_controller.inc"
 }
-static KeyOutput encode_key_impl(uint32_t w,uint32_t h,std::span<const uint8_t> input,const char* library,bool diagnostics,bool retain_recon,const InterFrontierRunner* runner,const IntraAnalysisExecutor* analysis=nullptr){
+static KeyOutput encode_key_impl(uint32_t w,uint32_t h,std::span<const uint8_t> input,const char* library,bool diagnostics,bool retain_recon,const InterFrontierRunner* runner,const IntraAnalysisExecutor* analysis=nullptr,const IntraSparseExecutor* sparse=nullptr){
     need(!analysis||runner,"intra provider scope");
+    need(!sparse||(!runner&&!analysis),"sparse diagnostic not nested");
     need((w==640&&h==384)||(w==1920&&h==1080),"key geometry");
     FrameOwner owner,unused;gav1_frame_view view{},unused_view{};
     prepare_frames(w,h,input,{},false,owner,view,unused,unused_view,runner);
-    Alg a(library);Frame f(view,a,diagnostics);
+    Alg a(library);Frame f(view,a,diagnostics);f.sparse=sparse;
     auto intra=[&](int bx,int by){
         Trial none(f,bx,by),split(f,bx,by);int x=2*bx,y=2*by;none.part(x,y,64,0);none.leaf(x,y,64);
         double b0=rate(none.rows);auto c0=std::tuple(none.sse+lambda_rd*b0,b0,none.sse,0);
@@ -530,6 +544,10 @@ static KeyOutput encode_key_impl(uint32_t w,uint32_t h,std::span<const uint8_t> 
 }
 KeyOutput encode_key(uint32_t w,uint32_t h,std::span<const uint8_t> input,const char* library,bool diagnostics,bool retain_recon){
     return encode_key_impl(w,h,input,library,diagnostics,retain_recon,nullptr);
+}
+KeyOutput encode_key_sparse_diagnostic(uint32_t w,uint32_t h,std::span<const uint8_t> input,const char* library,const IntraSparseExecutor& sparse,bool diagnostics){
+    need(bool(sparse),"sparse executor required");
+    return encode_key_impl(w,h,input,library,diagnostics,true,nullptr,nullptr,&sparse);
 }
 KeyOutput encode_key_declared(uint32_t w,uint32_t h,std::span<const uint8_t> input,const char* library,const InterFrontierRunner& runner,bool diagnostics,const IntraAnalysisExecutor& analysis){
     need(bool(runner),"declared runner required");

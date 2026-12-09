@@ -108,3 +108,9 @@ target_link_libraries(event_timing_contract PRIVATE Threads::Threads)
 target_compile_options(event_timing_contract PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME event_timing_contract COMMAND event_timing_contract)
 set_tests_properties(event_timing_contract PROPERTIES TIMEOUT 20)
+
+# Actual ready-only I inverse diagnostic, outside nested CPU executor.
+add_executable(intra_sparse_real intra_sparse_real.cpp)
+target_link_libraries(intra_sparse_real PRIVATE gav1_key gav1_inverse_physical Threads::Threads)
+target_compile_features(intra_sparse_real PRIVATE cxx_std_20)
+target_compile_options(intra_sparse_real PRIVATE -Wall -Wextra -Wpedantic -Werror)

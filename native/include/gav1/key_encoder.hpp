@@ -90,6 +90,14 @@ inline constexpr size_t inverse_packed_output_ints=2+4096/sizeof(int);
 inline constexpr size_t inverse_result_ints(InverseResultMode mode){
     return mode==InverseResultMode::packed_reconstruction?inverse_packed_output_ints:inverse_output_ints;
 }
+// Experimental ready-only I inverse seam. The caller owns physical admission
+// and completion; not usable within an active checked CPU raster executor.
+// Each request contains only candidates for one already resolved prediction.
+struct IntraSparseCandidate {int size,qindex,identity,prediction;std::array<int,16> coeff;};
+struct IntraSparseResult {int identity,status;std::array<uint8_t,4096> reconstruction;};
+static_assert(sizeof(IntraSparseCandidate)==80&&sizeof(IntraSparseResult)==4104);
+using IntraSparseExecutor=std::function<void(std::span<const IntraSparseCandidate>,std::span<IntraSparseResult>)>;
+KeyOutput encode_key_sparse_diagnostic(uint32_t w,uint32_t h,std::span<const uint8_t> input,const char* algorithm_library,const IntraSparseExecutor&,bool diagnostics=true);
 KeyOutput encode_key_declared(uint32_t w,uint32_t h,std::span<const uint8_t> input,const char* algorithm_library,const InterFrontierRunner&,bool diagnostics=true,const IntraAnalysisExecutor& intra_analysis={});
 KeyOutput encode_global_p_declared(uint32_t w,uint32_t h,std::span<const uint8_t> input,std::span<const uint8_t> reference,const char* algorithm_library,const InterFrontierRunner&,bool diagnostics=true,bool split_rd=false,const InverseBatchExecutor& inverse_batch={},InverseResultMode result_mode=InverseResultMode::full,unsigned numeric_window=0,const NumericBatchExecutor& numeric_batch={});
 }
