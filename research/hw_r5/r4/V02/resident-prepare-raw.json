@@ -1,0 +1,113 @@
+{
+  "status": "PASS",
+  "segments": [
+    {
+      "tag": "real-small",
+      "geometry": [
+        640,
+        384
+      ],
+      "regions": 2100,
+      "source_sha256": "d7933de4c2b238eda6ec51f0a6fbc86598a29c5997a46b2d206d13db72f8fd4f",
+      "reference_sha256": "ec35f2200b9d43c5f7a11a1bdf442e2aaf064829f83fa3996f019ef1bfb832a2",
+      "resident_plane_bytes": 368640
+    },
+    {
+      "tag": "real-hd",
+      "geometry": [
+        1920,
+        1080
+      ],
+      "regions": 17010,
+      "source_sha256": "50e9be7636f2f59050185734edd8f7d1eeee9d0c7810e5a6e70fada2826b962d",
+      "reference_sha256": "ca6963c29eda770a199e385c7473ee00eb86cc152768888359bb65858e5021c4",
+      "resident_plane_bytes": 3133440
+    }
+  ],
+  "oracle_ms": 565.1295470015611,
+  "source_reference_uploads": 2,
+  "source_reference_bytes": 7004160,
+  "static_table_bytes": 372060,
+  "initial_upload_ms": 3.0845809960737824,
+  "records": [
+    {
+      "arm": "serial256",
+      "regions": 19110,
+      "chunk": 256,
+      "launches": 75,
+      "mixed_batches": 1,
+      "kernel_event_ms": 12.12108801305294,
+      "checked_transfer_launch_download_ms": 46.020294044865295,
+      "descriptor_h2d_bytes": 305760,
+      "result_d2h_bytes": 79726920,
+      "output_digest_ordered": "fa8458834522858f800d2ebc9d003fa7ce428738a9b818cc8335fdff7a5ba13a",
+      "attrs": {
+        "registers": 40,
+        "local_bytes_per_thread": 0,
+        "shared_bytes_per_block": 17428
+      }
+    },
+    {
+      "arm": "mixed256",
+      "regions": 19110,
+      "chunk": 256,
+      "launches": 75,
+      "mixed_batches": 17,
+      "kernel_event_ms": 12.18249599635601,
+      "checked_transfer_launch_download_ms": 45.30492500634864,
+      "descriptor_h2d_bytes": 305760,
+      "result_d2h_bytes": 79726920,
+      "output_digest_ordered": "8b7512a4253122310a6500b9d7837ae219933cf792fa43d7615a7a1ee41bd797",
+      "attrs": {
+        "registers": 40,
+        "local_bytes_per_thread": 0,
+        "shared_bytes_per_block": 17428
+      }
+    },
+    {
+      "arm": "mixed512",
+      "regions": 19110,
+      "chunk": 512,
+      "launches": 38,
+      "mixed_batches": 9,
+      "kernel_event_ms": 7.681023955345154,
+      "checked_transfer_launch_download_ms": 37.907795049250126,
+      "descriptor_h2d_bytes": 305760,
+      "result_d2h_bytes": 79726920,
+      "output_digest_ordered": "8b7512a4253122310a6500b9d7837ae219933cf792fa43d7615a7a1ee41bd797",
+      "attrs": {
+        "registers": 40,
+        "local_bytes_per_thread": 0,
+        "shared_bytes_per_block": 17428
+      }
+    }
+  ],
+  "peak_device_allocation": 9520476,
+  "peak_conservative_with_scratch": 18443612,
+  "hardware": {
+    "schema": "hw-r2.cuda.v1",
+    "source": "driver_attributes",
+    "physical": true,
+    "capabilities": [
+      "sm70"
+    ],
+    "compute_capability": [
+      7,
+      0
+    ],
+    "max_threads_per_block": 1024,
+    "warp_size": 32,
+    "sm_count": 80,
+    "shared_bytes_per_block": 49152,
+    "l2_bytes": 6291456,
+    "async_engines": 2,
+    "max_threads_per_sm": 2048
+  },
+  "cleanup_errors": [],
+  "context_destroyed": true,
+  "cubin_sha256": "72fe5f16413cbf885398aff475405d01b54f3f72dc4209d284d49a0e2d72641d",
+  "kernel_sha256": "875b6578ec2353257e1a68ee7105eb603d9940b30d16dedf5252950bcae5d99a",
+  "job": "job_01M9CT710400WM804FX1WKR2DR",
+  "exit": 0,
+  "followup_output": "72fe5f16413cbf885398aff475405d01b54f3f72dc4209d284d49a0e2d72641d  resident-prepare.cubin\n0, 0"
+}
