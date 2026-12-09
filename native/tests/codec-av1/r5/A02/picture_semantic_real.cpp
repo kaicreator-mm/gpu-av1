@@ -63,6 +63,11 @@ Outcome execute(const PictureConfig& c,const SemanticGraph& g,bool fault,GraphEx
     for(const auto& n:g.nodes){rq.push_back({n.task,query(n.capabilities[0],n.work_items)});if(n.commit_domain)cq.push_back({n.task,query(commit_cap,n.work_items)});}
     auto logical=generate_logical_alternatives(g,hw,reg,{},{});need(logical.status==LogicalStatus::valid&&bool(logical.baseline),"logical generated");
     auto phys=lower_baseline_with_commits(*logical.baseline,hw,reg,init,rq,{},commits,cq,{},prices,{},16*1024*1024);
+    if(phys.status!=PhysicalStatus::valid){
+        std::cerr<<"physical status="<<unsigned(phys.status)<<" rejected="<<phys.rejected_task<<" plan="<<unsigned(phys.plan.status)<<" reason="<<phys.plan.reason<<" attempts="<<phys.plan.attempts<<"\n";
+        for(auto& t:phys.routes)std::cerr<<"route "<<t.task<<" decision="<<unsigned(t.decision)<<" cost="<<unsigned(t.cost.status)<<"\n";
+        for(auto& t:phys.commits)std::cerr<<"commit "<<t.task<<" decision="<<unsigned(t.decision)<<" cost="<<unsigned(t.cost.status)<<"\n";
+    }
     need(phys.status==PhysicalStatus::valid&&bool(phys.request),"generated physical baseline");
     std::vector<std::byte> a(64),b(64);for(unsigned i=0;i<64;++i){a[i]=std::byte(i);b[i]=std::byte(i+3);}
     std::vector<GraphInput> inputs{{picture_version(c,0,PictureObject::original),a},{picture_version(c,1,PictureObject::original),b}};
