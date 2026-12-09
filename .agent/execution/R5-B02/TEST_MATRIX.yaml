@@ -1,0 +1,22 @@
+{
+  "cases": [
+    "fixed integer translation and scene cut",
+    "bounded candidate and deterministic ties/zero",
+    "actual GPU pyramid and search against CPU oracle",
+    "fractional and SATD",
+    "legal syntax and reconstructed reference compensation",
+    "affected regression"
+  ],
+  "local_diagnostic": {
+    "geometry": [
+      640,
+      384
+    ],
+    "block": 16,
+    "integer_radius": 16,
+    "pyramid_factor": 2,
+    "top_k": 4,
+    "comparator": "CPU same bounded integer search; deterministic tie by dy then dx; fixed translation + independent cut"
+  },
+  "no_product_timing": true
+}

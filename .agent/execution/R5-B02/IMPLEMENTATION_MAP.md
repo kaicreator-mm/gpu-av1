@@ -1,0 +1,2 @@
+# B02 map
+Add scoped algorithm under motion/ and B02 tests. First implement actual SM70 pyramid + coarse/full resolution SAD integer shortlist, fixed local diagnostic translation and cut, CPU oracle. Then fractional interpolation/SATD, provider binding and legal syntax/closed-loop; preserve source vs filtered distinction. No dependency on unmerged B01; integrate on accepted shared context contract later.

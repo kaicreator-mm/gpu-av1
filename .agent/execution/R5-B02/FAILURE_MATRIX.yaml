@@ -1,0 +1,20 @@
+{
+  "cases": [
+    {
+      "condition": "bad geometry or candidate range",
+      "action": "reject before launch"
+    },
+    {
+      "condition": "CUDA failure or cancellation",
+      "action": "no proof/publication; terminal quiescence"
+    },
+    {
+      "condition": "source/reference confusion",
+      "action": "reject; no normative claim"
+    },
+    {
+      "condition": "quality or syntax not qualified",
+      "action": "HOLD product admission"
+    }
+  ]
+}
