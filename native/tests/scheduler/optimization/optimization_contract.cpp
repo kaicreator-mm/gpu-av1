@@ -42,6 +42,12 @@ int main(){
             {{3,10,0,0,dep2,fanin?std::span<const DataAccess>(join):std::span<const DataAccess>(d),4},10,caps}}};
         auto gen=generate_semantic_graph({vs,ts,{}});need(bool(gen.graph),"canonical family");
         auto& g=*gen.graph;
+        // A declared early-reader phase is not an actual provider proof.
+        auto unsupported=variants;unsupported[0].reader_proof=ReaderProofMode::separate_provider_event;
+        need(admit_variant(hw,ts[0],cap,unsupported)==VariantAdmission::unsupported_phase,"early reader metadata cannot authorize route");
+        auto unavailable_reader=generate_logical_alternatives(g,hw,unsupported,{},{},0);
+        need(unavailable_reader.status==LogicalStatus::no_baseline&&!unavailable_reader.baseline,"no fabricated reader fallback");
+        need(admit_variant(hw,ts[0],cap,variants)==VariantAdmission::eligible,"terminal reader route retained");
         auto x=remove_redundant_publications(g,hw,variants);
         need(x.status==EdgeRewriteStatus::valid&&x.certificates.size()==2&&verify_edge_rewrite(g,x,hw,variants),"certified removal");
         need(x.candidate->edges.size()+2==g.edges.size(),"exact edge delta");
