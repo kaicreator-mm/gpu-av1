@@ -146,14 +146,18 @@ Numeric finish_numeric(NumericDraft d,std::span<const int> outputs,InverseResult
     const int n=d.n,stride=std::min(n,32);
     const auto err=z.anchor_sse;
     for(size_t i=0;i<d.pending.size();++i){
-        const size_t offset=(d.first+i)*inverse_output_ints;
-        need(offset<=outputs.size()&&outputs.size()-offset>=inverse_output_ints,"inverse result extent");
-        auto o=outputs.subspan(offset,inverse_output_ints);
+        const auto words=inverse_result_ints(mode);
+        const size_t offset=(d.first+i)*words;
+        need(offset<=outputs.size()&&outputs.size()-offset>=words,"inverse result extent");
+        auto o=outputs.subspan(offset,words);
         need(o[0]==0&&o[1]>=0,"inverse ABI");
         if(o[1]){int axis=(o[1]-1)/(64*4096),a=(o[1]-1)%(64*4096),vec=a/4096,stage=(a%4096-1)/128;need(a%4096>0&&axis<2&&vec<n&&stage>=2&&stage<=31,"inverse arithmetic failure identity");continue;}
         NumericChoice choice;choice.q=d.pending[i];choice.recon.resize(n*n);
         if(mode==InverseResultMode::full)for(int k=0;k<stride*stride;k++)need(o[2+k]>=-32768&&o[2+k]<=32767,"dequant range");
-        for(int k=0;k<n*n;k++){int a=o[5122+k];need(a>=0&&a<=255&&(mode==InverseResultMode::reconstruction_only||(o[1026+k]>=-16384&&o[1026+k]<=16383)),"inverse range");choice.recon[k]=a;}
+        if(mode==InverseResultMode::packed_reconstruction){
+            const auto* pixels=reinterpret_cast<const unsigned char*>(o.data()+2);
+            std::copy_n(pixels,n*n,choice.recon.begin());
+        }else for(int k=0;k<n*n;k++){int a=o[5122+k];need(a>=0&&a<=255&&(mode==InverseResultMode::reconstruction_only||(o[1026+k]>=-16384&&o[1026+k]<=16383)),"inverse range");choice.recon[k]=a;}
         choice.sse=error(s,choice.recon);if(choice.sse<=err)z.choices.push_back(std::move(choice));
     }
     std::array<int,16> zero{};
@@ -546,7 +550,7 @@ static KeyOutput encode_global_p_impl(uint32_t w,uint32_t h,std::span<const uint
                 }
                 const auto blocks=wire.size()/inverse_input_ints;
                 need(wire.size()%inverse_input_ints==0&&blocks<=n*inverse_batch_limit&&blocks<=inverse_group_limit,"joint inverse extent");
-                std::vector<int> output(blocks*inverse_output_ints);
+                std::vector<int> output(blocks*inverse_result_ints(result_mode));
                 if(blocks)(*inverse_batch)(wire,output,unsigned(blocks));
                 for(size_t i=0;i<n;++i){finish_precompute(*data[i],drafts[i],output,result_mode);publish_numeric(i);}
             };

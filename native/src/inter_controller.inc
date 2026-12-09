@@ -52,7 +52,7 @@ void precompute(PreparedSB& data,const Frame& f,const gav1_frame_view& ref,int b
     collect_numeric(data,f,ref,bx,by,bool(inverse_batch),drafts,input);
     const auto count=input.size()/inverse_input_ints;
     need(input.size()%inverse_input_ints==0&&count<=inverse_batch_limit,"inverse batch extent");
-    std::vector<int> output(count*inverse_output_ints);
+    std::vector<int> output(count*inverse_result_ints(result_mode));
     if(count)(*inverse_batch)(input,output,unsigned(count));
     finish_precompute(data,drafts,output,result_mode);
 }

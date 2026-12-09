@@ -65,7 +65,13 @@ inline constexpr unsigned inverse_group_limit=4*inverse_batch_limit;
 // or throw; no CPU fallback. Not callable inside another physical ledger.
 using InverseBatchExecutor=std::function<void(std::span<const int>,std::span<int>,unsigned)>;
 // Narrow result is explicitly selected by caller; unreturned fields are poison, never consumed.
-enum class InverseResultMode {full, reconstruction_only};
+// Packed reconstruction uses two int32 header fields followed by 4096
+// byte pixels in aligned int storage. Only the active shape is consumed.
+enum class InverseResultMode {full, reconstruction_only, packed_reconstruction};
+inline constexpr size_t inverse_packed_output_ints=2+4096/sizeof(int);
+inline constexpr size_t inverse_result_ints(InverseResultMode mode){
+    return mode==InverseResultMode::packed_reconstruction?inverse_packed_output_ints:inverse_output_ints;
+}
 KeyOutput encode_key_declared(uint32_t w,uint32_t h,std::span<const uint8_t> input,const char* algorithm_library,const InterFrontierRunner&,bool diagnostics=true);
 KeyOutput encode_global_p_declared(uint32_t w,uint32_t h,std::span<const uint8_t> input,std::span<const uint8_t> reference,const char* algorithm_library,const InterFrontierRunner&,bool diagnostics=true,bool split_rd=false,const InverseBatchExecutor& inverse_batch={},InverseResultMode result_mode=InverseResultMode::full,unsigned numeric_window=0);
 }
