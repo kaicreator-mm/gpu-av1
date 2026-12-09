@@ -1,0 +1,169 @@
+{
+  "status": "PASS",
+  "segments": [
+    {
+      "tag": "real-small",
+      "geometry": [
+        640,
+        384
+      ],
+      "regions": 2100,
+      "source_sha256": "d7933de4c2b238eda6ec51f0a6fbc86598a29c5997a46b2d206d13db72f8fd4f",
+      "reference_sha256": "ec35f2200b9d43c5f7a11a1bdf442e2aaf064829f83fa3996f019ef1bfb832a2",
+      "resident_plane_bytes": 368640
+    },
+    {
+      "tag": "real-hd",
+      "geometry": [
+        1920,
+        1080
+      ],
+      "regions": 17010,
+      "source_sha256": "50e9be7636f2f59050185734edd8f7d1eeee9d0c7810e5a6e70fada2826b962d",
+      "reference_sha256": "ca6963c29eda770a199e385c7473ee00eb86cc152768888359bb65858e5021c4",
+      "resident_plane_bytes": 3133440
+    }
+  ],
+  "oracle_ms": 2009.0329569939058,
+  "source_reference_uploads": 2,
+  "source_reference_bytes": 7004160,
+  "static_table_bytes": 372060,
+  "initial_upload_ms": 2.359949008678086,
+  "records": [
+    {
+      "chunk": 256,
+      "regions": 19110,
+      "active_inverse": 6574,
+      "accepted_inverse": 5230,
+      "arithmetic_failures": 0,
+      "launches": 225,
+      "chain_event_ms": 23.27347196638584,
+      "narrow_interval_ms": 29.763252023258246,
+      "descriptor_h2d_bytes": 305760,
+      "summary_d2h_bytes": 2216760,
+      "audit_only_d2h_bytes": 236581800,
+      "audit_ms": 133.47453097230755,
+      "summary_sha256": "ea77a52a2a2db74bb05976670701dae86fae56af07d731ff88ec387451a4a344"
+    },
+    {
+      "chunk": 512,
+      "regions": 19110,
+      "active_inverse": 6574,
+      "accepted_inverse": 5230,
+      "arithmetic_failures": 0,
+      "launches": 114,
+      "chain_event_ms": 19.76729615032673,
+      "narrow_interval_ms": 23.56343501014635,
+      "descriptor_h2d_bytes": 305760,
+      "summary_d2h_bytes": 2216760,
+      "audit_only_d2h_bytes": 236581800,
+      "audit_ms": 123.89728000562172,
+      "summary_sha256": "ea77a52a2a2db74bb05976670701dae86fae56af07d731ff88ec387451a4a344"
+    },
+    {
+      "chunk": 256,
+      "regions": 19110,
+      "active_inverse": 6574,
+      "accepted_inverse": 5230,
+      "arithmetic_failures": 0,
+      "launches": 225,
+      "chain_event_ms": 22.919167935848236,
+      "narrow_interval_ms": 28.79101096186787,
+      "descriptor_h2d_bytes": 305760,
+      "summary_d2h_bytes": 2216760,
+      "audit_only_d2h_bytes": 236581800,
+      "audit_ms": 130.5099650635384,
+      "summary_sha256": "ea77a52a2a2db74bb05976670701dae86fae56af07d731ff88ec387451a4a344"
+    },
+    {
+      "chunk": 512,
+      "regions": 19110,
+      "active_inverse": 6574,
+      "accepted_inverse": 5230,
+      "arithmetic_failures": 0,
+      "launches": 114,
+      "chain_event_ms": 19.791871890425682,
+      "narrow_interval_ms": 23.563313952763565,
+      "descriptor_h2d_bytes": 305760,
+      "summary_d2h_bytes": 2216760,
+      "audit_only_d2h_bytes": 236581800,
+      "audit_ms": 123.78507298126351,
+      "summary_sha256": "ea77a52a2a2db74bb05976670701dae86fae56af07d731ff88ec387451a4a344"
+    },
+    {
+      "chunk": 512,
+      "regions": 19110,
+      "active_inverse": 6574,
+      "accepted_inverse": 5230,
+      "arithmetic_failures": 0,
+      "launches": 114,
+      "chain_event_ms": 19.975167989730835,
+      "narrow_interval_ms": 23.768487939378247,
+      "descriptor_h2d_bytes": 305760,
+      "summary_d2h_bytes": 2216760,
+      "audit_only_d2h_bytes": 236581800,
+      "audit_ms": 124.26577803853434,
+      "summary_sha256": "ea77a52a2a2db74bb05976670701dae86fae56af07d731ff88ec387451a4a344"
+    },
+    {
+      "chunk": 256,
+      "regions": 19110,
+      "active_inverse": 6574,
+      "accepted_inverse": 5230,
+      "arithmetic_failures": 0,
+      "launches": 225,
+      "chain_event_ms": 22.947839960455894,
+      "narrow_interval_ms": 28.847085050074384,
+      "descriptor_h2d_bytes": 305760,
+      "summary_d2h_bytes": 2216760,
+      "audit_only_d2h_bytes": 236581800,
+      "audit_ms": 130.5580299522262,
+      "summary_sha256": "ea77a52a2a2db74bb05976670701dae86fae56af07d731ff88ec387451a4a344"
+    }
+  ],
+  "peak_device_allocation": 13798748,
+  "peak_conservative_with_scratch": 24685916,
+  "hardware": {
+    "schema": "hw-r2.cuda.v1",
+    "source": "driver_attributes",
+    "physical": true,
+    "capabilities": [
+      "sm70"
+    ],
+    "compute_capability": [
+      7,
+      0
+    ],
+    "max_threads_per_block": 1024,
+    "warp_size": 32,
+    "sm_count": 80,
+    "shared_bytes_per_block": 49152,
+    "l2_bytes": 6291456,
+    "async_engines": 2,
+    "max_threads_per_sm": 2048
+  },
+  "attrs": {
+    "prepare": {
+      "registers": 40,
+      "local_bytes_per_thread": 0,
+      "shared_bytes_per_block": 17428
+    },
+    "inverse": {
+      "registers": 214,
+      "local_bytes_per_thread": 0,
+      "shared_bytes_per_block": 10632
+    },
+    "publish": {
+      "registers": 32,
+      "local_bytes_per_thread": 0,
+      "shared_bytes_per_block": 1024
+    }
+  },
+  "cleanup_errors": [],
+  "context_destroyed": true,
+  "cubin_sha256": "6116067fe6b6595249dd5d377ce7609bb0da3c20e83cc87d797cf37e2e7c75f1",
+  "kernel_sha256": "e82a00b384b3ffd2287b4010d1cd46083605fcfc8b2b38b6929ec59a2e7906eb",
+  "job": "job_01M9CTGZ0N00TNBPXMWHKBNHHZ",
+  "exit": 0,
+  "followup_output": "6116067fe6b6595249dd5d377ce7609bb0da3c20e83cc87d797cf37e2e7c75f1  resident-chain.cubin\n0, 0"
+}
