@@ -16,13 +16,14 @@ struct Immediate final:CompletionEvent {
 struct OwnerBackend final:DevicePlanBackend {
     const InterFrontier& frontier;
     const SemanticGraph& graph;
+    const std::map<DataVersion,DataVersion>& original;
     std::span<const Id> ids;
     bool inject,launched{},stopped{};
     std::map<DataVersion,CodecBytes> live;
     std::set<Id> computed,ordered;
     Id last_sequence{};
     size_t retired{};
-    OwnerBackend(const InterFrontier& f,const SemanticGraph& g,std::span<const Id> i,bool fault):frontier(f),graph(g),ids(i),inject(fault){}
+    OwnerBackend(const InterFrontier& f,const SemanticGraph& g,const std::map<DataVersion,DataVersion>& mapping,std::span<const Id> i,bool fault):frontier(f),graph(g),original(mapping),ids(i),inject(fault){}
     const SemanticNode& node(Id id)const{
         auto it=std::find_if(graph.nodes.begin(),graph.nodes.end(),[&](auto& n){return n.task==id;});
         need(it!=graph.nodes.end(),"physical task identity");return *it;
@@ -31,7 +32,7 @@ struct OwnerBackend final:DevicePlanBackend {
         need(live.empty()&&!stopped&&req.data.size()==frontier.bindings.size(),"resident extent");
         Credits actual{};
         for(auto& d:req.data){
-            auto it=std::find_if(frontier.bindings.begin(),frontier.bindings.end(),[&](auto& b){return Id(b.role)+1==d.version.object;});
+            auto it=std::find_if(frontier.bindings.begin(),frontier.bindings.end(),[&](auto& b){return Id(b.role)+1==original.at(d.version).object;});
             need(it!=frontier.bindings.end()&&!it->writer&&!it->output&&it->input.data()&&it->input.size()==d.bytes&&it->bytes==d.bytes&&
                 d.initial_locations.size()==1&&d.initial_locations[0]==1,"actual borrowed host replica");
             auto x=it->input;
@@ -83,7 +84,31 @@ struct OwnerBackend final:DevicePlanBackend {
 }
 CpuWindowReceipt execute_cpu_raster(const SemanticWindow& window,const InterFrontier& f,std::span<const Id> ids,
     const HostSnapshot& host,const ResourceProfile& profile,bool inject){
-    const auto& g=window.graph;
+    const auto& source=window.graph;
+    // The executor requires sealed-ephemeral versions. Do NOT change
+    // that flag on the original persistent content identities. Declare
+    // a separate bounded, read-only window lease namespace, with a
+    // bijective provenance map to the actual original immutable backing.
+    // No byte copy, mutation, simultaneous alias or owner reclamation.
+    need(source.aliases.empty()&&source.versions.size()==f.bindings.size(),"lease projection scope");
+    std::map<DataVersion,DataVersion> original;
+    std::map<DataVersion,DataVersion> lease;
+    std::vector<DeclaredVersion> versions;
+    for(auto& v:source.versions){
+        need(v.origin==VersionOrigin::external&&!v.observable&&!v.sealed_ephemeral&&v.id.object<=12,"persistent raster read");
+        DataVersion id{v.id.session,1000+v.id.object,window.generation};
+        need(original.emplace(id,v.id).second&&lease.emplace(v.id,id).second,"one-to-one read lease");
+        versions.push_back({id,v.bytes,VersionOrigin::external,false,true});
+    }
+    auto nodes=source.nodes;
+    std::vector<TaskDeclaration> declarations;
+    for(auto& n:nodes){
+        for(auto& a:n.accesses){need(!a.write,"lease is read only");a.data=lease.at(a.data);}
+        declarations.push_back(n.declaration());
+    }
+    auto projected=generate_semantic_graph({versions,declarations,{}});
+    need(projected.graph&&projected.graph->edges==source.edges&&projected.graph->topological_order==source.topological_order,"exact dependency-preserving lease projection");
+    const auto& g=*projected.graph;
     need(window.generation&&window.required_predecessor+1==window.generation&&ids.size()==f.tasks.size()&&
         g.nodes.size()==ids.size()&&!ids.empty()&&!f.finalization&&
         profile.cpu_ids.size()==1&&profile.admitted[Resource::host_bytes]==host_cap&&!profile.gpu_admitted,"CPU raster scope");
@@ -126,7 +151,7 @@ CpuWindowReceipt execute_cpu_raster(const SemanticWindow& window,const InterFron
         optimized.edges.status==EdgeRewriteStatus::valid&&!optimized.select_edges&&optimized.edges.certificates.empty()&&
         optimized.baseline_path.valid,"generic certified no-change identity");
     const auto& physical=optimized.registered.baseline;
-    OwnerBackend backend(f,g,ids,inject);
+    OwnerBackend backend(f,g,original,ids,inject);
     try{
         auto stats=execute_generated_plan(physical,backend,true,DeviceDispatch::queues,false,DeviceExecution::epoch_barrier);
         need(stats.computes==ids.size()&&stats.commits==backend.ordered.size()&&!stats.transfers&&
