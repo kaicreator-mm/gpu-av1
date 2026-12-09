@@ -100,6 +100,14 @@ int main(){
         window=choose_residency_window(g,hw,inq,windows);
         need(window.status==WindowSearchStatus::valid&&window.selected==1&&window.candidates[1].physical.request&&
              window.candidates[1].physical.request->execution_view().limits.epoch_tasks==1,"scoped window cost selects actual generated plan");
+        auto fast=select_window_for_goal(window,{WindowObjective::estimated_latency});
+        need(fast.status==WindowChoiceStatus::selected&&fast.index==1&&fast.eligible==2,"explicit latency goal");
+        auto memory=select_window_for_goal(window,{WindowObjective::host_residence});
+        need(memory.status==WindowChoiceStatus::selected&&memory.index==1,"explicit host residence goal");
+        auto traffic=select_window_for_goal(window,{WindowObjective::transfer_bytes});
+        need(traffic.status==WindowChoiceStatus::selected&&traffic.index==0,"traffic tie keeps baseline");
+        auto impossible=select_window_for_goal(window,{WindowObjective::estimated_latency,1});
+        need(impossible.status==WindowChoiceStatus::no_match&&!impossible.index&&!impossible.eligible,"no silent goal fallback");
         auto guarded=choose_residency_window(g,hw,inq,windows,WindowGrowthBudget{});
         need(guarded.status==WindowSearchStatus::valid&&guarded.selected==1&&!guarded.candidates[1].growth_rejected,"non-growing legal candidate retained");
         guarded=choose_residency_window(g,hw,inq,windows,WindowGrowthBudget{UINT64_MAX,UINT64_MAX,UINT64_MAX,UINT64_MAX,UINT64_MAX});
@@ -109,6 +117,7 @@ int main(){
         windows[1].queries=next_queries;windows[1].fallback={};
         window=choose_residency_window(g,hw,inq,windows);
         need(window.selected==0&&window.candidates[1].physical.status!=PhysicalStatus::valid,"unknown window retains baseline");
+        need(select_window_for_goal(window,{WindowObjective::estimated_latency}).index==0,"unknown cost not chosen by goal");
         windows[0].fallback={};
         need(choose_residency_window(g,hw,inq,windows).status==WindowSearchStatus::no_baseline,"missing baseline fails closed");
         windows[0].fallback=policy;windows[1].epoch_tasks=0;

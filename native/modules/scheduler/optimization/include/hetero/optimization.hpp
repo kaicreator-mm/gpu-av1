@@ -99,4 +99,25 @@ struct WindowSearchResult {
 WindowSearchResult choose_residency_window(const SemanticGraph&,const HardwareProfileView&,
     const OptimizationInput& common,std::span<const WindowCostScope>,
     std::optional<WindowGrowthBudget> growth={});
+// Task-local objective, NOT a universal policy winner. Estimates are
+// scoped research inputs; the selected owning plan still needs checked
+// execution. All limits are additional to existing hard admission.
+enum class WindowObjective:uint8_t {estimated_latency,device_residence,transfer_bytes,host_residence};
+struct WindowGoal {
+    WindowObjective objective;
+    uint64_t max_estimated_ns=UINT64_MAX;
+    uint64_t max_device_bytes=UINT64_MAX;
+    uint64_t max_transfer_bytes=UINT64_MAX;
+    uint64_t max_host_bytes=UINT64_MAX;
+};
+enum class WindowChoiceStatus:uint8_t {selected,no_match,invalid};
+struct WindowChoice {
+    WindowChoiceStatus status=WindowChoiceStatus::invalid;
+    std::optional<size_t> index;
+    size_t eligible{};
+};
+// Only ranks already legal candidates from a single search. No
+// candidate exceeding the goal may be silently returned as a match.
+// Baseline wins exact objective ties; stable candidate order otherwise.
+WindowChoice select_window_for_goal(const WindowSearchResult&,const WindowGoal&);
 }

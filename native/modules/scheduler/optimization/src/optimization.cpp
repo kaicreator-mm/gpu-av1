@@ -239,4 +239,36 @@ WindowSearchResult choose_residency_window(const SemanticGraph& g,const Hardware
     }
     out.status=WindowSearchStatus::valid;return out;
 }
+WindowChoice select_window_for_goal(const WindowSearchResult& search,const WindowGoal& goal){
+    WindowChoice out;
+    if(search.status!=WindowSearchStatus::valid||search.candidates.empty()||
+       search.candidates.size()>8||search.candidates.front().physical.status!=PhysicalStatus::valid||
+       !search.candidates.front().physical.request)return out;
+    switch(goal.objective){
+    case WindowObjective::estimated_latency:case WindowObjective::device_residence:
+    case WindowObjective::transfer_bytes:case WindowObjective::host_residence:break;
+    default:return out;
+    }
+    uint64_t score=0;
+    for(size_t i=0;i<search.candidates.size();++i){
+        const auto& c=search.candidates[i];const auto& p=c.physical;
+        if(c.growth_rejected||p.status!=PhysicalStatus::valid||!p.request||
+           p.plan.status!=PlanStatus::ok||!p.plan.estimated_ns)continue;
+        const auto host=p.plan.resident[Resource::host_bytes];
+        const auto device=p.plan.resident[Resource::device_bytes];
+        if(p.plan.estimated_ns>goal.max_estimated_ns||device>goal.max_device_bytes||
+           c.transfer_bytes>goal.max_transfer_bytes||host>goal.max_host_bytes)continue;
+        ++out.eligible;
+        uint64_t value=p.plan.estimated_ns;
+        switch(goal.objective){
+        case WindowObjective::estimated_latency:break;
+        case WindowObjective::device_residence:value=device;break;
+        case WindowObjective::transfer_bytes:value=c.transfer_bytes;break;
+        case WindowObjective::host_residence:value=host;break;
+        }
+        if(!out.index||value<score){out.index=i;score=value;}
+    }
+    out.status=out.index?WindowChoiceStatus::selected:WindowChoiceStatus::no_match;
+    return out;
+}
 }

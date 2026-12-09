@@ -308,7 +308,7 @@ struct Backend final:DevicePlanBackend{
 int main(int argc,char** argv){try{
     using namespace hetero;
     need(argc==3||argc==4,"optimization_window_real baseline|selected|guarded|priority|prefetch-barrier|prefetch-rolling decoded.yuv [boundary]");
-    const std::string arm=argv[1];const bool prefetch=arm=="prefetch-barrier"||arm=="prefetch-rolling";need(arm=="baseline"||arm=="selected"||arm=="guarded"||arm=="priority"||prefetch,"arm");
+    const std::string arm=argv[1];const bool prefetch=arm=="prefetch-barrier"||arm=="prefetch-rolling";const bool contextual=arm=="goal-latency"||arm=="goal-residence";need(arm=="baseline"||arm=="selected"||arm=="guarded"||arm=="priority"||prefetch||contextual,"arm");
     const std::string mode="mixed";
     const bool gpu=true,feedback=false,boundary=argc==4,observe=false;
     need(!boundary||(prefetch&&std::string(argv[3])=="boundary"),"boundary arm");
@@ -406,7 +406,15 @@ int main(int argc,char** argv){try{
     auto search=choose_residency_window(*graph.graph,hw,iq,scopes,arm=="guarded"?std::optional<WindowGrowthBudget>(WindowGrowthBudget{}):std::nullopt);
     need(search.status==WindowSearchStatus::valid&&search.selected&&search.candidates.size()==2&&(prefetch||search.selected==(arm=="guarded"?0:1)),"actual window search");
     need(search.candidates[1].growth_rejected==(arm=="guarded"),"explicit growth disposition");
-    const auto index=(arm=="baseline"||arm=="priority"||prefetch)?size_t(0):*search.selected;
+        auto index=(arm=="baseline"||arm=="priority"||prefetch)?size_t(0):*search.selected;
+    if(contextual){
+        auto choice=select_window_for_goal(search,{arm=="goal-latency"?WindowObjective::estimated_latency:WindowObjective::device_residence});
+        need(choice.status==WindowChoiceStatus::selected&&choice.index&&choice.eligible==2,"explicit task goal");
+        index=*choice.index;
+        need(index==(arm=="goal-latency"?1:0),"different objective selects different plan");
+        auto impossible=select_window_for_goal(search,{WindowObjective::estimated_latency,1});
+        need(impossible.status==WindowChoiceStatus::no_match&&!impossible.index,"no match explicit");
+    }
     auto& chosen=search.candidates[index];window=chosen.epoch_tasks;
     auto result=std::move(chosen.physical);
     need(result.request&&result.request->execution_view().limits.epoch_tasks==window,"selected immutable request");
@@ -474,7 +482,7 @@ int main(int argc,char** argv){try{
     need(s.h2d==backend.h2d&&s.d2h==backend.d2h&&swap_quiet(before,discover_host(2)),"actual DMA and swap");
     need(!gpu||backend.destroyed,"CUDA teardown");
     need(rss()<=profile.admitted[Resource::host_bytes],"process RSS over admitted envelope");
-    std::cout<<"{\"arm\":\""<<arm<<"\",\"selected_index\":"<<*search.selected<<",\"growth_rejected\":"<<(search.candidates[1].growth_rejected?"true":"false")<<",\"baseline_estimate\":"<<search.candidates[0].physical.plan.estimated_ns<<",\"mode\":\""<<mode<<"\",\"feedback\":"<<(feedback?"true":"false")<<",\"boundary\":"<<(boundary?"true":"false")<<",\"gpu_lanes\":"<<gpu_lanes<<",\"dma_lanes\":"<<dma_lanes<<",\"window\":"<<window<<",\"groups\":"<<groups<<",\"cpu_compute\":"<<cpu_steps<<",\"gpu_compute\":"<<gpu_steps
+    std::cout<<"{\"arm\":\""<<arm<<"\",\"selected_index\":"<<*search.selected<<",\"growth_rejected\":"<<(search.candidates[1].growth_rejected?"true":"false")<<",\"executed_index\":"<<index<<",\"baseline_estimate\":"<<search.candidates[0].physical.plan.estimated_ns<<",\"mode\":\""<<mode<<"\",\"feedback\":"<<(feedback?"true":"false")<<",\"boundary\":"<<(boundary?"true":"false")<<",\"gpu_lanes\":"<<gpu_lanes<<",\"dma_lanes\":"<<dma_lanes<<",\"window\":"<<window<<",\"groups\":"<<groups<<",\"cpu_compute\":"<<cpu_steps<<",\"gpu_compute\":"<<gpu_steps
         <<",\"prefetch_candidates\":"<<candidate.copies.size()<<",\"prefetch_candidate_bytes\":"<<candidate.bytes<<",\"early_copies\":"<<early_copies<<",\"early_bytes\":"<<early_bytes<<",\"early_lead_ns_sum\":"<<lead_ns<<",\"transfers\":"<<s.transfers<<",\"commits\":"<<s.commits<<",\"proofs\":"<<s.proofs<<",\"retired\":"<<s.retired
         <<",\"h2d_bytes\":"<<s.h2d<<",\"d2h_bytes\":"<<s.d2h<<",\"reused_slots\":"<<backend.reused
         <<",\"resident_host_bytes\":"<<s.resident[Resource::host_bytes]<<",\"resident_device_bytes\":"<<s.resident[Resource::device_bytes]<<",\"resident_pinned_bytes\":"<<s.resident[Resource::pinned_bytes]<<",\"peak_active\":"<<s.peak_active<<",\"wall_ns\":"<<s.wall_ns<<",\"peak_rss_bytes\":"<<rss()
