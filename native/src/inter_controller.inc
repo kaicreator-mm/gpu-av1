@@ -23,7 +23,7 @@ size_t numeric_bytes(const Numeric& n){
     for(auto& c:n.choices)b+=c.recon.capacity();
     return b;
 }
-void precompute(PreparedSB& data,const Frame& f,const gav1_frame_view& ref,int bx,int by,const InverseBatchExecutor* inverse_batch=nullptr){
+void precompute(PreparedSB& data,const Frame& f,const gav1_frame_view& ref,int bx,int by,const InverseBatchExecutor* inverse_batch=nullptr,InverseResultMode result_mode=InverseResultMode::full){
     std::vector<std::pair<WorkKey,NumericDraft>> drafts;
     std::vector<int> input;
     auto publish=[&](const WorkKey& k,Numeric v){data.bytes+=numeric_bytes(v);need(data.cache.emplace(k,std::move(v)).second,"duplicate mandatory numeric");++data.precomputed;};
@@ -46,7 +46,7 @@ void precompute(PreparedSB& data,const Frame& f,const gav1_frame_view& ref,int b
         if(count)(*inverse_batch)(input,output,unsigned(count));
         // Only these actual returned provider values become mandatory
         // Numeric choices. Conditional refinement remains native CPU.
-        for(auto& [key,draft]:drafts)publish(key,finish_numeric(std::move(draft),output));
+        for(auto& [key,draft]:drafts)publish(key,finish_numeric(std::move(draft),output,result_mode));
     }
     need(data.precomputed<=35&&data.bytes<=512*1024,"mandatory SB payload bound");
 }

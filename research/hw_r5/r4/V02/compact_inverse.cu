@@ -21,3 +21,15 @@ extern "C" __global__ void inverse_blocks_compact(const gav1::CompactInverseInpu
  __syncthreads();if(t==0){for(int i=0;i<size;i++)if(errors[i]){o.status=errors[i];break;}}
 }
 #endif
+
+// Device-local validation and projection: full intermediate never leaves GPU.
+#ifdef __CUDACC__
+extern "C" __global__ void inverse_project(const gav1::CompactInverseInput* input,const gav1::CompactInverseOutput* full,gav1::ProjectedInverseOutput* output,unsigned count){
+ unsigned b=blockIdx.x;if(b>=count)return;const auto& a=input[b];const auto& f=full[b];auto& o=output[b];
+ __shared__ int bad;unsigned t=threadIdx.x;
+ if(t==0){bad=f.identity!=a.identity||f.status<0;o.identity=f.identity;o.status=f.status;}
+ __syncthreads();
+ if(f.status==0){for(int p=int(t);p<a.size*a.size;p+=blockDim.x){int z=f.residual[p],r=f.recon[p];if(z < -16384||z > 16383||r!=pixel(a.prediction[p],z))atomicExch(&bad,1);o.recon[p]=f.recon[p];}}
+ __syncthreads();if(t==0&&bad)o.status=-1;
+}
+#endif

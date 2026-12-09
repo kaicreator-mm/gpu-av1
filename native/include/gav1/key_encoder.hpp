@@ -60,6 +60,8 @@ inline constexpr unsigned inverse_batch_limit=70;
 // the existing exact native inverse wire. Provider must fill all results
 // or throw; no CPU fallback. Not callable inside another physical ledger.
 using InverseBatchExecutor=std::function<void(std::span<const int>,std::span<int>,unsigned)>;
+// Narrow result is explicitly selected by caller; unreturned fields are poison, never consumed.
+enum class InverseResultMode {full, reconstruction_only};
 KeyOutput encode_key_declared(uint32_t w,uint32_t h,std::span<const uint8_t> input,const char* algorithm_library,const InterFrontierRunner&,bool diagnostics=true);
-KeyOutput encode_global_p_declared(uint32_t w,uint32_t h,std::span<const uint8_t> input,std::span<const uint8_t> reference,const char* algorithm_library,const InterFrontierRunner&,bool diagnostics=true,bool split_rd=false,const InverseBatchExecutor& inverse_batch={});
+KeyOutput encode_global_p_declared(uint32_t w,uint32_t h,std::span<const uint8_t> input,std::span<const uint8_t> reference,const char* algorithm_library,const InterFrontierRunner&,bool diagnostics=true,bool split_rd=false,const InverseBatchExecutor& inverse_batch={},InverseResultMode result_mode=InverseResultMode::full);
 }

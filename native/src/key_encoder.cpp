@@ -141,7 +141,7 @@ NumericDraft prepare_numeric(const Alg& alg,Bytes s,Bytes prediction,int n,int i
     d.source=std::move(s);d.prediction=std::move(prediction);
     return d;
 }
-Numeric finish_numeric(NumericDraft d,std::span<const int> outputs){
+Numeric finish_numeric(NumericDraft d,std::span<const int> outputs,InverseResultMode mode=InverseResultMode::full){
     auto& z=d.value;const auto& s=d.source;const auto& prediction=d.prediction;
     const int n=d.n,stride=std::min(n,32);
     const auto err=z.anchor_sse;
@@ -152,8 +152,8 @@ Numeric finish_numeric(NumericDraft d,std::span<const int> outputs){
         need(o[0]==0&&o[1]>=0,"inverse ABI");
         if(o[1]){int axis=(o[1]-1)/(64*4096),a=(o[1]-1)%(64*4096),vec=a/4096,stage=(a%4096-1)/128;need(a%4096>0&&axis<2&&vec<n&&stage>=2&&stage<=31,"inverse arithmetic failure identity");continue;}
         NumericChoice choice;choice.q=d.pending[i];choice.recon.resize(n*n);
-        for(int k=0;k<stride*stride;k++)need(o[2+k]>=-32768&&o[2+k]<=32767,"dequant range");
-        for(int k=0;k<n*n;k++){int a=o[5122+k];need(a>=0&&a<=255&&o[1026+k]>=-16384&&o[1026+k]<=16383,"inverse range");choice.recon[k]=a;}
+        if(mode==InverseResultMode::full)for(int k=0;k<stride*stride;k++)need(o[2+k]>=-32768&&o[2+k]<=32767,"dequant range");
+        for(int k=0;k<n*n;k++){int a=o[5122+k];need(a>=0&&a<=255&&(mode==InverseResultMode::reconstruction_only||(o[1026+k]>=-16384&&o[1026+k]<=16383)),"inverse range");choice.recon[k]=a;}
         choice.sse=error(s,choice.recon);if(choice.sse<=err)z.choices.push_back(std::move(choice));
     }
     std::array<int,16> zero{};
@@ -471,7 +471,7 @@ KeyOutput encode_key_declared(uint32_t w,uint32_t h,std::span<const uint8_t> inp
     return encode_key_impl(w,h,input,library,diagnostics,true,&runner);
 }
 
-static KeyOutput encode_global_p_impl(uint32_t w,uint32_t h,std::span<const uint8_t> input,std::span<const uint8_t> reference,const char* library,bool diagnostics,bool continuous,const InterFrontierRunner* runner,bool split_rd=false,const InverseBatchExecutor* inverse_batch=nullptr){
+static KeyOutput encode_global_p_impl(uint32_t w,uint32_t h,std::span<const uint8_t> input,std::span<const uint8_t> reference,const char* library,bool diagnostics,bool continuous,const InterFrontierRunner* runner,bool split_rd=false,const InverseBatchExecutor* inverse_batch=nullptr,InverseResultMode result_mode=InverseResultMode::full){
     need((w==640&&h==384)||(w==1920&&h==1080),"inter geometry");
     FrameOwner owner,ref_owner;gav1_frame_view view{},ref{};
     prepare_frames(w,h,input,reference,true,owner,view,ref_owner,ref,runner);
@@ -492,7 +492,7 @@ static KeyOutput encode_global_p_impl(uint32_t w,uint32_t h,std::span<const uint
             for(size_t i=0;i<n;++i){
                 size_t ordinal=first+i+1;int bx=int((ordinal-1)%cols),by=int((ordinal-1)/cols);
                 tasks.push_back({2*ordinal-1,ordinal,InterStage::numeric,uint32_t((by+1)*64<=f.vh?35:7),
-                    [&,i,bx,by]{need(!ready[i]&&!done[i],"duplicate numeric");data[i]=std::make_unique<PreparedSB>();precompute(*data[i],f,ref,bx,by,inverse_batch);
+                    [&,i,bx,by]{need(!ready[i]&&!done[i],"duplicate numeric");data[i]=std::make_unique<PreparedSB>();precompute(*data[i],f,ref,bx,by,inverse_batch,result_mode);
                         payload_bytes+=data[i]->bytes;++live;++f.result.declared_created;
                         f.result.declared_peak_live=std::max<uint64_t>(f.result.declared_peak_live,live);
                         f.result.declared_peak_payload=std::max<uint64_t>(f.result.declared_peak_payload,payload_bytes);
@@ -543,8 +543,8 @@ static KeyOutput encode_global_p_impl(uint32_t w,uint32_t h,std::span<const uint
 KeyOutput encode_global_p(uint32_t w,uint32_t h,std::span<const uint8_t> input,std::span<const uint8_t> reference,const char* library,bool diagnostics,bool continuous){
     return encode_global_p_impl(w,h,input,reference,library,diagnostics,continuous,nullptr);
 }
-KeyOutput encode_global_p_declared(uint32_t w,uint32_t h,std::span<const uint8_t> input,std::span<const uint8_t> reference,const char* library,const InterFrontierRunner& runner,bool diagnostics,bool split_rd,const InverseBatchExecutor& inverse_batch){
+KeyOutput encode_global_p_declared(uint32_t w,uint32_t h,std::span<const uint8_t> input,std::span<const uint8_t> reference,const char* library,const InterFrontierRunner& runner,bool diagnostics,bool split_rd,const InverseBatchExecutor& inverse_batch,InverseResultMode result_mode){
     need(bool(runner)&&(!inverse_batch||split_rd),"declared runner required or inverse batch scope");
-    return encode_global_p_impl(w,h,input,reference,library,diagnostics,false,&runner,split_rd,inverse_batch?&inverse_batch:nullptr);
+    return encode_global_p_impl(w,h,input,reference,library,diagnostics,false,&runner,split_rd,inverse_batch?&inverse_batch:nullptr,result_mode);
 }
 }
