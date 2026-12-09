@@ -131,6 +131,8 @@ struct ResidentNumericContext::Impl {
    size_t available=0,total=0;check(meminfo(&available,&total),"shared memory");
    need(total>=available&&available>=uint64_t(lanes)*device_cap+1024*mib,"shared headroom");
    if(asset_cubin){
+    int major=0,minor=0;check(api.attr(&major,75,dev),"shared asset architecture");check(api.attr(&minor,76,dev),"shared asset architecture");
+    need(major==7&&minor==0,"shared asset SM70 hardware");
     asset_path=asset_cubin;
     auto bytes=load_cubin(asset_cubin);check(api.load(&asset_module,bytes.data()),"shared asset module");++assets.module_loads;
     auto tables=native_numeric_tables();auto packed=pack_numeric_tables(tables.levels,tables.bases,tables.norms);
@@ -248,8 +250,9 @@ struct ResidentNumericSession::Impl {
    }
    if(intra)intra_prepare_fn=prepare_fn;
    check(api.stream_create(&stream,1),"stream");check(api.event_create(&event,2),"event");
-   std::array<BackingSlotSpec,7> slots{{{Location::pinned,input_cap},{Location::pinned,output_cap},{Location::device,input_cap},{Location::device,output_cap},{Location::device,pool_cap},{Location::pinned,pool_cap},{Location::device,scratch_cap}}};
-   backing=std::make_unique<NumericBacking>(api,profile,slots,control,local_bound,shared?shared->impl_->pool.get():nullptr,shared_owner);
+   const auto frame_capacity=borrowed_assets?2*plane_cap:pool_cap;
+   std::array<BackingSlotSpec,7> slots{{{Location::pinned,input_cap},{Location::pinned,output_cap},{Location::device,input_cap},{Location::device,output_cap},{Location::device,frame_capacity},{Location::pinned,frame_capacity},{Location::device,scratch_cap}}};
+   backing=std::make_unique<NumericBacking>(api,profile,slots,control,local_bound+(borrowed_assets?shared->impl_->assets.table_bytes:0),shared?shared->impl_->pool.get():nullptr,shared_owner);
   }catch(...){poisoned=true;close();throw;}
  }
  ~Impl(){close();}
