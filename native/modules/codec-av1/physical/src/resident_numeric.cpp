@@ -46,7 +46,7 @@ struct ResidentNumericSession::Impl {
   profile.gpu_admitted=true;profile.admitted[Resource::device_bytes]=device_cap;
   profile.admitted[Resource::scratch_bytes]=32*mib;profile.admitted[Resource::pinned_bytes]=pinned_cap;
   try{
-   std::ifstream f(path,std::ios::binary|std::ios::ate);auto n=f.tellg();need(bool(f)&&n>0&&n<32*mib,"numeric cubin");
+   std::ifstream f(path,std::ios::binary|std::ios::ate);auto n=f.tellg();need(bool(f)&&n>0&&n<static_cast<std::streamoff>(32*mib),"numeric cubin");
    std::vector<char> bytes(static_cast<size_t>(n));f.seekg(0);f.read(bytes.data(),n);need(bool(f),"numeric cubin read");
    check(api.init(0),"init");int dev=0,major=0,minor=0;check(api.dev(&dev,0),"device");
    for(auto x:{std::pair{75,&major},std::pair{76,&minor},std::pair{16,&sms},std::pair{10,&warp},std::pair{1,&threads}})check(api.attr(x.second,x.first,dev),"hardware");
