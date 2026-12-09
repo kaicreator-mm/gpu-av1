@@ -1,0 +1,41 @@
+{
+  "pack_id": "R5-B04@d77f9de06c63abb1d4ff00a65a67a6bcdab88155",
+  "task_id": "R5-B04",
+  "repository": "kaicreator-mm/gpu-av1",
+  "version": "HW-R5 R5",
+  "base_sha": "d77f9de06c63abb1d4ff00a65a67a6bcdab88155",
+  "task_pack_ref": "3928b85caad02e4e50909ba2682d7879dac6e714:docs/design/hardware-aware/hw-r5/revisions/R5/task-packs/B04.json@b4c2838e0c20086125ea205c803b2773df6ebf2d",
+  "branch": "task/hw-r5-r5-b04",
+  "parent_issue": "#28",
+  "agent_freedom": "F1_BOUNDED_IMPLEMENTATION",
+  "pinned_standard_revision": "933c4fd3e0e1b9f1a73ed6a9b552077baaf5376c",
+  "generated_by": "chatgpt-web:gpu-av1-r5-transition",
+  "generated_at": "2026-12-10",
+  "dependency_completion": [
+    {
+      "task": "R5-A02",
+      "issue": 98,
+      "acceptance": "#28/7557134885",
+      "merge": "d77f9de06c63abb1d4ff00a65a67a6bcdab88155"
+    }
+  ],
+  "material_paths": [
+    "research/g06e/inverse.cu",
+    "research/g06i/batch/sparse_score.h",
+    "native/include/gav1/data.h",
+    "native/src/data.cpp",
+    "native/modules/backends/cuda/",
+    "native/modules/codec-av1/algorithms/cuda/transform/",
+    "native/tests/codec-av1/r5/B04/"
+  ],
+  "core_artifacts": [
+    "MANIFEST.yaml",
+    "EXECUTION_CONTRACT.md",
+    "TEST_MATRIX.yaml",
+    "FAILURE_MATRIX.yaml",
+    "IMPLEMENTATION_MAP.md",
+    "REVIEW_CHECKLIST.md"
+  ],
+  "retention": "durable",
+  "pack_state_at_generation": "PACK_CURRENT"
+}
