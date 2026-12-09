@@ -10,7 +10,7 @@
 #include <stdexcept>
 #include <cstring>
 namespace {
-constexpr unsigned cap=8192;
+constexpr unsigned cap=32768;
 constexpr int scan[16]={0,1,32,64,33,2,3,34,65,96,128,97,66,35,4,5};
 struct Record {int input[20],identity,status;unsigned char recon[4096];uint64_t cpu_ns;};
 static_assert(sizeof(Record)==4192);
@@ -25,7 +25,7 @@ struct Capture {
   lib=dlopen(p,RTLD_NOW|RTLD_LOCAL);if(!lib)throw std::runtime_error("capture algorithm");
   anchor=reinterpret_cast<Anchor>(dlsym(lib,"intra_anchor"));inter=reinterpret_cast<Inter>(dlsym(lib,"inter_anchor"));inverse=reinterpret_cast<Inverse>(dlsym(lib,"inverse_native_on_cpu"));
   if(!anchor||!inter||!inverse)throw std::runtime_error("capture symbols");
-  file=std::fopen(q,"wb");if(!file)throw std::runtime_error("capture file");
+  file=std::fopen(q,"wbx");if(!file)throw std::runtime_error("capture file");
  }
  ~Capture(){if(file&&std::fclose(file)!=0)std::abort();if(lib)dlclose(lib);}
 };

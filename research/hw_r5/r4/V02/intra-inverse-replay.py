@@ -19,7 +19,7 @@ def need(x,reason):
 
 def read_capture(path):
     raw=path.read_bytes()
-    need(len(raw)%RECORD==0 and 0<len(raw)<=8192*RECORD,'capture extent')
+    need(len(raw)%RECORD==0 and 0<len(raw)<=32768*RECORD,'capture extent')
     rows=[]
     for i in range(len(raw)//RECORD):
         r=raw[i*RECORD:(i+1)*RECORD]
