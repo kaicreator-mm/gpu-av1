@@ -17,6 +17,7 @@
 namespace gav1 {
 using namespace hetero;
 namespace {
+constexpr uint64_t reference_cap=1920ULL*1088*3/2;
 constexpr uint64_t mib=1024ULL*1024,control=192*mib,host_cap=256*mib,device_cap=64*mib,pinned_cap=16*mib;
 static_assert(sizeof(int)==4);
 void need(bool b,const char* s){if(!b)throw std::runtime_error(s);}
@@ -35,7 +36,10 @@ struct InversePhysicalSession::Impl {
     ResourceProfile profile;
     const InverseAudit audit;
     const InversePlacement placement;
-    const bool compact,persistent,projected,fused,shared_input;
+    const bool compact,persistent,projected,fused,shared_input,resident_ref;
+    std::vector<unsigned char> reference;
+    std::map<std::string,std::pair<unsigned,unsigned>> reference_index;
+    bool reference_ready{};
     const unsigned batch_limit;
     bool narrow()const{return projected||fused;}
     void* projector{};
@@ -56,7 +60,7 @@ struct InversePhysicalSession::Impl {
         counters.backing_live_pinned=b.allocated_pinned;
         counters.backing_quarantined=b.quarantined;
     }
-    Id gpu_impl()const{return shared_input?7314:fused?7313:compact?7304:7301;}
+    Id gpu_impl()const{return resident_ref?7316:shared_input?7314:fused?7313:compact?7304:7301;}
     Id cpu_impl()const{return compact?7305:7303;}
     void *ctx{},*module{},*kernel{},*stream{},*event{},*cpu_library{};
     Inverse oracle{};
@@ -64,7 +68,7 @@ struct InversePhysicalSession::Impl {
     bool poisoned{},closed{},close_ok=true,active{},fault_launched{};
     uint64_t next=1;
     InverseRouteStats counters;
-    Impl(const char* cubin,const char* cpu_path,const HostSnapshot& h,const ResourceProfile& p,InverseAudit a,InversePlacement policy,InverseWire wire,InverseBacking mode,unsigned max_blocks):host(h),profile(p),audit(a),placement(policy),compact(wire!=InverseWire::legacy),persistent(mode==InverseBacking::persistent),projected(wire==InverseWire::resident_projection),fused(wire==InverseWire::sm70_fused_projection||wire==InverseWire::sm70_shared_projection),shared_input(wire==InverseWire::sm70_shared_projection),batch_limit(max_blocks){
+    Impl(const char* cubin,const char* cpu_path,const HostSnapshot& h,const ResourceProfile& p,InverseAudit a,InversePlacement policy,InverseWire wire,InverseBacking mode,unsigned max_blocks):host(h),profile(p),audit(a),placement(policy),compact(wire!=InverseWire::legacy),persistent(mode==InverseBacking::persistent),projected(wire==InverseWire::resident_projection),fused(wire==InverseWire::sm70_fused_projection||wire==InverseWire::sm70_shared_projection||wire==InverseWire::sm70_reference_projection),shared_input(wire==InverseWire::sm70_shared_projection||wire==InverseWire::sm70_reference_projection),resident_ref(wire==InverseWire::sm70_reference_projection),batch_limit(max_blocks){
         need(batch_limit==inverse_batch_limit||(fused&&persistent&&(batch_limit==2*inverse_batch_limit||batch_limit==inverse_group_limit)),"actual batch admission");
         need(mode==InverseBacking::per_batch||mode==InverseBacking::persistent,"backing mode");
         need(wire==InverseWire::legacy||wire==InverseWire::compact||wire==InverseWire::resident_projection||fused,"inverse wire policy");
@@ -85,7 +89,7 @@ struct InversePhysicalSession::Impl {
             need(major==7&&minor==0&&sms>0&&warp==32&&threads>=64,"qualified V100 inverse hardware");
             check(api.ctx_create(&ctx,0,dev),"context");
             check(api.load(&module,bytes.data()),"inverse module");
-            check(api.function(&kernel,module,shared_input?"inverse_sm70_shared":fused?"inverse_sm70_fused":compact?"inverse_blocks_compact":"inverse_blocks"),"inverse symbol");
+            check(api.function(&kernel,module,resident_ref?"inverse_sm70_reference":shared_input?"inverse_sm70_shared":fused?"inverse_sm70_fused":compact?"inverse_blocks_compact":"inverse_blocks"),"inverse symbol");
             if(projected){
                 check(api.function(&projector,module,"inverse_project"),"projection symbol");
                 int pl=0,ps=0,pt=0;
@@ -98,11 +102,12 @@ struct InversePhysicalSession::Impl {
             counters.scratch_per_block=uint64_t(local)*64;
             check(api.stream_create(&stream,1),"stream");check(api.event_create(&event,2),"event");
             if(persistent){
-                const uint64_t ib=batch_limit*(shared_input?sizeof(SharedInverseInput)+6144:compact?sizeof(CompactInverseInput):inverse_input_ints*sizeof(int));
+                const uint64_t ib=batch_limit*(resident_ref?sizeof(ResidentInverseInput)+2048:shared_input?sizeof(SharedInverseInput)+6144:compact?sizeof(CompactInverseInput):inverse_input_ints*sizeof(int));
                 const uint64_t ob=batch_limit*(compact?sizeof(CompactInverseOutput):inverse_output_ints*sizeof(int));
                 const auto result_bytes=narrow()?batch_limit*sizeof(ProjectedInverseOutput):ob;
                 std::vector<BackingSlotSpec> specs{{Location::pinned,ib},{Location::pinned,result_bytes},{Location::device,ib},{Location::device,result_bytes}};
                 if(projected)specs.push_back({Location::device,ob});
+                if(resident_ref){specs.push_back({Location::device,reference_cap});specs.push_back({Location::pinned,reference_cap});}
                 backing=std::make_unique<CudaBackingSlots>(api,profile,specs,control,counters.scratch_per_block*batch_limit);
                 backing_stats();
             }
@@ -184,25 +189,66 @@ struct InversePhysicalSession::Impl {
         need(p.bytes.size()<=count*(sizeof(SharedInverseInput)+6144),"shared wire bound");
         std::memcpy(p.bytes.data(),headers.data(),headers.size()*sizeof(SharedInverseInput));return p;
     }
+    // Bind exactly one published, padded reference. Index only admitted
+    // aligned regions; equality compares all bytes, never hash identity.
+    void bind_reference(unsigned w,unsigned h,std::span<const CodecBinding> bindings){
+        need(resident_ref&&!closed&&!poisoned&&!active&&owner==std::this_thread::get_id()&&reference.empty(),"reference binding scope");
+        const auto start=std::chrono::steady_clock::now();
+        need((w==640&&h==384)||(w==1920&&h==1080),"reference geometry");
+        const unsigned ph=(h+63)/64*64;
+        for(unsigned p=0;p<3;++p){
+            const unsigned stride=p?w/2:w,rows=p?ph/2:ph;
+            const auto role=CodecBuffer(unsigned(CodecBuffer::reference_y)+p);
+            const auto it=std::find_if(bindings.begin(),bindings.end(),[&](const auto& x){return x.role==role;});
+            need(it!=bindings.end()&&!it->writer&&it->input.size()==size_t(stride)*rows&&it->bytes==it->input.size(),"reference binding extent");
+            const unsigned base=reference.size();reference.insert(reference.end(),it->input.begin(),it->input.end());
+            for(unsigned n:{16u,32u,64u})for(unsigned y=0;y+n<=rows;y+=16)for(unsigned x=0;x+n<=stride;x+=16){
+                std::string key;key.reserve(n*n);
+                for(unsigned j=0;j<n;++j)key.append(reinterpret_cast<const char*>(it->input.data()+(y+j)*stride+x),n);
+                reference_index.try_emplace(std::move(key),base+y*stride+x,stride);
+            }
+        }
+        need(!reference.empty()&&reference.size()<=reference_cap,"reference capacity");
+        counters.reference_bytes=reference.size();
+        counters.reference_bind_ns=std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-start).count();
+    }
+    PackedInput pack_reference(std::span<const int> input,unsigned count){
+        need(!reference.empty(),"reference not bound");
+        PackedInput p;std::vector<ResidentInverseInput> headers(count);
+        p.bytes.reserve(count*(sizeof(ResidentInverseInput)+2048));p.bytes.resize(count*sizeof(ResidentInverseInput));
+        for(unsigned i=0;i<count;++i){
+            auto a=input.subspan(i*inverse_input_ints,inverse_input_ints);
+            const int n=a[0],tw=std::min(n,32);
+            auto& h=headers[i];h.size=n;h.qindex=a[1];h.identity=a[2];h.coeff_offset=p.bytes.size();
+            p.bytes.resize(p.bytes.size()+2u*tw*tw);
+            for(int j=0;j<tw*tw;++j){short v=static_cast<short>(a[3+j]);std::memcpy(p.bytes.data()+h.coeff_offset+2*j,&v,2);}
+            std::string key(n*n,'\0');for(int j=0;j<n*n;++j)key[j]=static_cast<char>(a[1027+j]);
+            auto it=reference_index.find(key);need(it!=reference_index.end(),"prediction not in published reference");
+            h.reference_offset=it->second.first;h.stride=it->second.second;
+            need(uint64_t(h.reference_offset)+uint64_t(n-1)*h.stride+n<=reference.size(),"reference descriptor extent");
+            ++p.hits;p.saved+=key.size();
+        }
+        std::memcpy(p.bytes.data(),headers.data(),headers.size()*sizeof(ResidentInverseInput));return p;
+    }
     struct Backend final:DevicePlanBackend {
         struct Buffer {uint64_t bytes{};void* host{};uint64_t device{};};
-        Impl& s;DataVersion in,out,mid;std::span<const int> input;std::span<const unsigned char> packed;std::vector<int> staged;unsigned count;bool fault,gpu_route,packed_result;
+        Impl& s;DataVersion in,out,mid,ref;std::span<const int> input;std::span<const unsigned char> packed;std::vector<int> staged;unsigned count;bool fault,gpu_route,packed_result,upload_ref;
         uint64_t ib()const{return s.shared_input?packed.size():count*(s.compact?sizeof(CompactInverseInput):inverse_input_ints*sizeof(int));}
         uint64_t mb()const{return count*sizeof(CompactInverseOutput);}
         uint64_t ob()const{return count*(s.narrow()?sizeof(ProjectedInverseOutput):s.compact?sizeof(CompactInverseOutput):inverse_output_ints*sizeof(int));}
         std::map<ReplicaKey,Buffer> live;
-        size_t slot(ReplicaKey k)const{return k.first==mid?4u:(k.second==1?0u:2u)+(k.first==in?0u:1u);}
+        size_t slot(ReplicaKey k)const{return k.first==ref?(k.second==2?4u:5u):k.first==mid?4u:(k.second==1?0u:2u)+(k.first==in?0u:1u);}
         uint64_t launches{},cpu_calls{},copies{},up{},down{},commits{},retired{};
         bool busy{},stopped{},aborted{},abort_ok=true;
         Backend(Impl& owner,DataVersion i,DataVersion o,std::span<const int> a,unsigned n,bool inject,bool gpu,std::span<const unsigned char> wire,bool packed_out):
-            s(owner),in(i),out(o),mid{in.session,3,in.version},input(a),packed(wire),staged(n*(packed_out?inverse_packed_output_ints:inverse_output_ints)),count(n),fault(inject),gpu_route(gpu),packed_result(packed_out){}
+            s(owner),in(i),out(o),mid{in.session,3,in.version},ref{in.session,4,in.version},input(a),packed(wire),staged(n*(packed_out?inverse_packed_output_ints:inverse_output_ints)),count(n),fault(inject),gpu_route(gpu),packed_result(packed_out),upload_ref(s.resident_ref&&!s.reference_ready){}
         ~Backend()override{if(!stopped)abort();}
         Credits prepare(const PlanRequest& req,const ExecutionPlan& plan)override{
-            need(!stopped&&live.empty()&&req.profile.gpu_admitted&&plan.epochs.size()==1&&req.data.size()==(s.projected?3u:2u),"sealed inverse plan");
+            need(!stopped&&live.empty()&&req.profile.gpu_admitted&&plan.epochs.size()==1&&req.data.size()==(s.projected||s.resident_ref?3u:2u),"sealed inverse plan");
             Credits actual{};
             for(auto& x:plan.retirements){
-                ReplicaKey k{x.version,x.storage};need(((k.first==in||k.first==out)&&(k.second==1||k.second==2))||(s.projected&&k.first==mid&&k.second==2),"actual inverse replica identity");
-                Buffer b{};b.bytes=k.first==in?ib():k.first==mid?mb():ob();
+                ReplicaKey k{x.version,x.storage};need(((k.first==in||k.first==out)&&(k.second==1||k.second==2))||(s.projected&&k.first==mid&&k.second==2)||(s.resident_ref&&k.first==ref&&(k.second==2||(upload_ref&&k.second==1))),"actual inverse replica identity");
+                Buffer b{};b.bytes=k.first==in?ib():k.first==mid?mb():k.first==ref?s.reference.size():ob();
                 auto [it,inserted]=live.emplace(k,b);need(inserted,"unique inverse replica");auto& v=it->second;
                 if(s.backing){const auto lease=s.backing->acquire(slot(k),k.first,v.bytes);v.host=lease.host;v.device=lease.device;}
                 else if(k.second==1){check(s.api.pin(&v.host,v.bytes,0),"pinned actual replica");++s.counters.backing_allocations;}
@@ -210,8 +256,9 @@ struct InversePhysicalSession::Impl {
                 if(k.second==1){actual[Resource::host_bytes]+=v.bytes;actual[Resource::pinned_bytes]+=v.bytes;}
                 else actual[Resource::device_bytes]+=v.bytes;
             }
-            need(live.size()==(s.projected?5u:gpu_route?4u:2u)&&actual==plan.resident,"exact inverse replica footprint");
-            for(auto& x:req.data)if(!x.initial_locations.empty())need(x.version==in&&x.initial_locations.size()==1&&x.initial_locations[0]==1,"initial inverse binding");
+            need(live.size()==(s.resident_ref?5u+unsigned(upload_ref):s.projected?5u:gpu_route?4u:2u)&&actual==plan.resident,"exact inverse replica footprint");
+            for(auto& x:req.data)if(!x.initial_locations.empty())need(x.initial_locations.size()==1&&((x.version==in&&x.initial_locations[0]==1)||(s.resident_ref&&x.version==ref&&x.initial_locations[0]==(upload_ref?1u:2u))),"initial inverse binding");
+            if(upload_ref)std::memcpy(live.at({ref,1}).host,s.reference.data(),s.reference.size());
             if(s.shared_input){need(packed.size()==ib(),"shared packed extent");std::memcpy(live.at({in,1}).host,packed.data(),packed.size());}
             else if(s.compact){
                 auto* raw=static_cast<unsigned char*>(live.at({in,1}).host);
@@ -224,7 +271,7 @@ struct InversePhysicalSession::Impl {
             need(available(step),"inverse provider not ready");
             if(s.narrow()){
                 if(step.kind==StepKind::compute&&step.device==1){
-                    need(step.implementation==7312&&a.size()==1&&a[0].data==out&&!a[0].write&&a[0].bytes==ob()&&launches==(s.projected?2u:1u)&&copies==2&&!commits,"actual narrow host publication");
+                    need(step.implementation==7312&&a.size()==1&&a[0].data==out&&!a[0].write&&a[0].bytes==ob()&&launches==(s.projected?2u:1u)&&copies==2+unsigned(upload_ref)&&!commits,"actual narrow host publication");
                     const auto expand_start=std::chrono::steady_clock::now();
                     static_assert(inverse_packed_output_ints*sizeof(int)==sizeof(ProjectedInverseOutput));
                     if(packed_result){need(staged.size()*sizeof(int)==ob(),"packed result extent");std::memcpy(staged.data(),live.at({out,1}).host,ob());}
@@ -236,7 +283,7 @@ struct InversePhysicalSession::Impl {
                     s.counters.host_expand_ns+=std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-expand_start).count();
                     ++commits;return std::make_unique<Done>(op);
                 }
-                need(step.kind==StepKind::transfer||(step.kind==StepKind::compute&&step.device==2&&((step.implementation==s.gpu_impl()&&a.size()==2&&a[0].data==in&&a[1].data==(s.projected?mid:out))||(s.projected&&step.implementation==7311&&a.size()==3&&a[0].data==in&&a[1].data==mid&&a[2].data==out))),"projected GPU route");
+                need(step.kind==StepKind::transfer||(step.kind==StepKind::compute&&step.device==2&&((step.implementation==s.gpu_impl()&&a.size()==(s.resident_ref?3u:2u)&&a[0].data==in&&a[1].data==(s.projected?mid:out)&&(!s.resident_ref||(a[2].data==ref&&!a[2].write&&a[2].bytes==s.reference.size())))||(s.projected&&step.implementation==7311&&a.size()==3&&a[0].data==in&&a[1].data==mid&&a[2].data==out))),"projected GPU route");
             }else need(a.size()==2&&a[0].data==in&&!a[0].write&&a[0].bytes==ib()&&!a[0].offset&&a[1].data==out&&a[1].write&&a[1].bytes==ob()&&!a[1].offset,"actual inverse wire access");
             if(step.kind==StepKind::commit){
                 need(step.device==1&&launches==uint64_t(gpu_route)&&cpu_calls==uint64_t(!gpu_route)&&copies==(gpu_route?2u:0u)&&!commits,"inverse normative host copy");
@@ -271,7 +318,7 @@ struct InversePhysicalSession::Impl {
                     need(step.device==3,"actual DMA route");
                     auto& src=live.at({step.version,step.from});auto& dst=live.at({step.version,step.to});
                     need(src.bytes==step.bytes&&dst.bytes==step.bytes,"actual DMA extent");
-                    if(step.version==in&&step.from==1&&step.to==2){check(s.api.h2d(dst.device,src.host,step.bytes,s.stream),"H2D");up+=step.bytes;}
+                    if((step.version==in||(upload_ref&&step.version==ref))&&step.from==1&&step.to==2){check(s.api.h2d(dst.device,src.host,step.bytes,s.stream),"H2D");up+=step.bytes;}
                     else if(step.version==out&&step.from==2&&step.to==1){check(s.api.d2h(dst.host,src.device,step.bytes,s.stream),"D2H");down+=step.bytes;}
                     else throw std::runtime_error("unexpected inverse transfer");
                     ++copies;
@@ -285,7 +332,9 @@ struct InversePhysicalSession::Impl {
                     auto& src=live.at({in,2});auto& dst=live.at({s.projected?mid:out,2});auto n=count;
                     check(s.api.memset(dst.device,0,dst.bytes,s.stream),"clear wire output");
                     void* args[]{&src.device,&dst.device,&n};
-                    check(s.api.launch(s.kernel,n,1,1,64,1,1,0,s.stream,args,nullptr),"inverse_blocks");++launches;
+                    if(s.resident_ref){auto& rr=live.at({ref,2});void* resident_args[]{&src.device,&dst.device,&n,&rr.device};check(s.api.launch(s.kernel,n,1,1,64,1,1,0,s.stream,resident_args,nullptr),"resident inverse");}
+                    else check(s.api.launch(s.kernel,n,1,1,64,1,1,0,s.stream,args,nullptr),"inverse_blocks");
+                    ++launches;
                     if(fault){s.fault_launched=true;throw std::runtime_error("injected actual inverse launch");}
                     }
                 }
@@ -304,7 +353,7 @@ struct InversePhysicalSession::Impl {
             live.erase(k);++retired;
         }
         void finish()override{
-            need(live.empty()&&!busy&&launches==(s.projected?2u:uint64_t(gpu_route))&&cpu_calls==uint64_t(!gpu_route)&&copies==(gpu_route?2u:0u)&&commits==1&&retired==(s.projected?5u:gpu_route?4u:2u)&&(!s.backing||s.backing->idle()),"actual inverse terminal");stopped=true;
+            need(live.empty()&&!busy&&launches==(s.projected?2u:uint64_t(gpu_route))&&cpu_calls==uint64_t(!gpu_route)&&copies==(gpu_route?2u+unsigned(upload_ref):0u)&&commits==1&&retired==(s.resident_ref?5u+unsigned(upload_ref):s.projected?5u:gpu_route?4u:2u)&&(!s.backing||s.backing->idle()),"actual inverse terminal");stopped=true;
         }
         bool abort()noexcept override{
             if(stopped)return abort_ok;
@@ -337,7 +386,7 @@ struct InversePhysicalSession::Impl {
             PackedInput packed;
             if(shared_input){
                 const auto started=std::chrono::steady_clock::now();
-                packed=pack_shared(input,n);
+                packed=resident_ref?pack_reference(input,n):pack_shared(input,n);
                 counters.pack_ns+=std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-started).count();
             }
             const auto planning_started=std::chrono::steady_clock::now();
@@ -364,17 +413,21 @@ struct InversePhysicalSession::Impl {
             const Id batch=next++;
             DataVersion in{7301,1,batch},out{7301,2,batch};
             const uint64_t ib=shared_input?packed.bytes.size():n*(compact?sizeof(CompactInverseInput):inverse_input_ints*sizeof(int)),ob=n*(narrow()?sizeof(ProjectedInverseOutput):compact?sizeof(CompactInverseOutput):inverse_output_ints*sizeof(int)),mb=n*sizeof(CompactInverseOutput);
-            DataVersion mid{7301,3,batch};
+            DataVersion mid{7301,3,batch},ref{7301,4,batch};
+            const bool upload_ref=resident_ref&&!reference_ready;
             std::vector<DeclaredVersion> versions{{in,ib,VersionOrigin::external,false,true},{out,ob,VersionOrigin::produced,false,true}};
             if(projected)versions.push_back({mid,mb,VersionOrigin::produced,false,true});
-            std::array<DataAccess,2> access{{{in,0,ib,false},{out,0,ob,true}}};
+            if(resident_ref)versions.push_back({ref,reference.size(),VersionOrigin::external,false,true});
+            std::vector<DataAccess> access{{in,0,ib,false},{out,0,ob,true}};
+            if(resident_ref)access.push_back({ref,0,reference.size(),false});
             std::array<Capability,2> candidates{cap,cpu_cap};
             std::vector<TaskDeclaration> task{{{batch,cap.operation,1,batch,{},access,n},cap.equivalence,candidates}};
             std::array<DataAccess,3> project_access{{{in,0,ib,false},{mid,0,mb,false},{out,0,ob,true}}};
             std::array<DataAccess,1> publish_access{{{out,0,ob,false}}};
             if(narrow()){if(projected)access[1]={mid,0,mb,true};task.clear();task.push_back({{batch,cap.operation,0,0,{},access,n},cap.equivalence,{&cap,1}});if(projected)task.push_back({{batch+1,project.operation,0,0,{},project_access,n},project.equivalence,{&project,1}});task.push_back({{batch+2,publish.operation,0,0,{},publish_access,n},publish.equivalence,{&publish,1}});}
             auto graph=generate_semantic_graph({versions,task,{}});need(bool(graph.graph),"actual inverse semantic graph");
-            std::array<InitialReplica,1> replicas{{{in,1}}};
+            std::vector<InitialReplica> replicas{{in,1}};
+            if(resident_ref)replicas.push_back({ref,upload_ref?1u:2u});
             std::vector<RegisteredCommit> commits{{1,commit}};if(narrow())commits.clear();
             auto key=[&](Capability x){CostEvidenceKey k{};k.subject=CostSubject::compute;k.hardware=k.toolchain=k.driver=k.provider=7301;
                 k.operation=x.operation;k.implementation=x.implementation;k.equivalence=x.equivalence;k.device=x.device;
@@ -391,11 +444,12 @@ struct InversePhysicalSession::Impl {
             std::vector<RouteCostQuery> qs{{batch,query(gk,CostWindowKind::route_service)},{batch,query(cpu_k,CostWindowKind::route_service)}};
             auto pk=key(project),hk=key(publish);if(narrow()){qs.resize(1);if(projected)qs.push_back({batch+1,query(pk,CostWindowKind::route_service)});qs.push_back({batch+2,query(hk,CostWindowKind::route_service)});}
             std::vector<CommitCostQuery> cs{{batch,query(ck,CostWindowKind::route_service)}};if(narrow())cs.clear();
-            std::array<TransferCostQuery,2> ts{{{41,ib,query(uk,CostWindowKind::transfer_host)},{42,ob,query(dk,CostWindowKind::transfer_host)}}};
+            std::vector<TransferCostQuery> ts{{41,ib,query(uk,CostWindowKind::transfer_host)},{42,ob,query(dk,CostWindowKind::transfer_host)}};
             std::vector<ConservativeCost> prices{{gk,profile.snapshot,7301,CostWindowKind::route_service,100000000},
                 {cpu_k,profile.snapshot,7305,CostWindowKind::route_service,100000000},
                 {ck,profile.snapshot,7302,CostWindowKind::route_service,100000000},{uk,profile.snapshot,7303,CostWindowKind::transfer_host,100000000},
                 {dk,profile.snapshot,7304,CostWindowKind::transfer_host,100000000}};
+            if(upload_ref){auto rk=uk;rk.bytes=reference.size();ts.push_back({41,reference.size(),query(rk,CostWindowKind::transfer_host)});prices.push_back({rk,profile.snapshot,7313,CostWindowKind::transfer_host,100000000});}
             if(projected)prices.push_back({pk,profile.snapshot,7311,CostWindowKind::route_service,100000000});
             if(narrow())prices.push_back({hk,profile.snapshot,7312,CostWindowKind::route_service,100000000});
             OptimizationInput opt{};opt.variants=registry;opt.replicas=replicas;opt.queries=qs;opt.copies=ts;
@@ -412,9 +466,9 @@ struct InversePhysicalSession::Impl {
             counters.planning_ns+=std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-planning_started).count();
             Backend backend(*this,in,out,input,n,fault,gpu_route,packed.bytes,packed_result);
             auto stats=execute_generated_plan(plan,backend,true,DeviceDispatch::queues,false,DeviceExecution::epoch_barrier);
-            need(stats.computes==(projected?3u:fused?2u:1u)&&stats.transfers==(gpu_route?2u:0u)&&stats.commits==(narrow()?0u:1u)&&
-                stats.proofs==(projected?5u:gpu_route?4u:2u)&&stats.retired==(projected?5u:gpu_route?4u:2u)&&
-                stats.terminal==Credits{}&&stats.h2d==(gpu_route?ib:0)&&stats.d2h==(gpu_route?ob:0),"actual inverse proof and DMA");
+            need(stats.computes==(projected?3u:fused?2u:1u)&&stats.transfers==(gpu_route?2u+unsigned(upload_ref):0u)&&stats.commits==(narrow()?0u:1u)&&
+                stats.proofs==(projected?5u:gpu_route?4u+unsigned(upload_ref):2u)&&stats.retired==(resident_ref?5u+unsigned(upload_ref):projected?5u:gpu_route?4u:2u)&&
+                stats.terminal==Credits{}&&stats.h2d==(gpu_route?ib+(upload_ref?reference.size():0):0)&&stats.d2h==(gpu_route?ob:0),"actual inverse proof and DMA");
             // Structural validation is always required. The explicit paired
             // experiment skips only the redundant full CPU inverse, not
             // identity, arithmetic error, range or reconstruction checks.
@@ -450,6 +504,7 @@ struct InversePhysicalSession::Impl {
             std::copy(backend.staged.begin(),backend.staged.end(),output.begin());
             counters.host_result_bytes+=output.size_bytes();
             counters.host_result_peak_bytes=std::max<uint64_t>(counters.host_result_peak_bytes,output.size_bytes()+backend.staged.size()*sizeof(int));
+            if(resident_ref){reference_ready=true;counters.reference_reads+=n;counters.reference_uploads+=unsigned(upload_ref);}
             counters.shared_prediction_hits+=packed.hits;counters.shared_prediction_bytes_saved+=packed.saved;counters.packed_input_bytes+=ib;
             ++counters.batches;counters.blocks+=n;counters.max_batch_blocks=std::max<uint64_t>(counters.max_batch_blocks,n);if(narrow()){++counters.resident_projections;++counters.host_publications;if(fused)++counters.fused_projections;}
             if(gpu_route){counters.gpu_launches+=backend.launches;counters.proofs+=stats.proofs;
@@ -464,6 +519,7 @@ struct InversePhysicalSession::Impl {
 InversePhysicalSession::InversePhysicalSession(const char* c,const char* a,const HostSnapshot& h,const ResourceProfile& p,InverseAudit audit,InversePlacement placement,InverseWire wire,InverseBacking backing,unsigned max_blocks):impl_(std::make_unique<Impl>(c,a,h,p,audit,placement,wire,backing,max_blocks)){}
 InversePhysicalSession::~InversePhysicalSession()=default;
 void InversePhysicalSession::execute(std::span<const int> i,std::span<int> o,unsigned n,bool fault){impl_->execute(i,o,n,fault);}
+void InversePhysicalSession::bind_reference(unsigned w,unsigned h,std::span<const CodecBinding> b){impl_->bind_reference(w,h,b);}
 void InversePhysicalSession::execute_packed(std::span<const int> i,std::span<int> o,unsigned n,bool fault){impl_->execute(i,o,n,fault,true);}
 bool InversePhysicalSession::close()noexcept{return impl_->close();}
 const InverseRouteStats& InversePhysicalSession::stats()const noexcept{return impl_->counters;}

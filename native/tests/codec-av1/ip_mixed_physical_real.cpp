@@ -17,14 +17,15 @@ int main(int argc,char** argv){
         std::ifstream in(argv[2],std::ios::binary);Bytes a(w*h*3/2),b(a.size());in.read(reinterpret_cast<char*>(a.data()),a.size());if(size_t(in.gcount())!=a.size())throw std::runtime_error("key input");in.read(reinterpret_cast<char*>(b.data()),b.size());if(size_t(in.gcount())!=b.size())throw std::runtime_error("inter input");
         const std::string mode=argc==8?argv[7]:"";
         const bool projected=mode=="resident-projection"||mode=="projection-fault";
-        const bool packed=mode=="sm70-packed"||mode=="sm70-packed4"||mode=="sm70-packed-fault";
+        const bool resident=mode=="sm70-reference"||mode=="sm70-reference4"||mode=="sm70-reference-fault";
+        const bool packed=resident||mode=="sm70-packed"||mode=="sm70-packed4"||mode=="sm70-packed-fault";
         const bool shared=packed||mode=="sm70-shared"||mode=="sm70-shared2"||mode=="sm70-shared4"||mode=="sm70-shared-fault";
-        const unsigned numeric_window=mode=="sm70-window2"||mode=="sm70-shared2"?2:mode=="sm70-window4"||mode=="sm70-window4-fault"||mode=="sm70-shared4"||mode=="sm70-shared-fault"||mode=="sm70-packed4"||mode=="sm70-packed-fault"?4:0;
+        const unsigned numeric_window=mode=="sm70-window2"||mode=="sm70-shared2"?2:mode=="sm70-window4"||mode=="sm70-window4-fault"||mode=="sm70-shared4"||mode=="sm70-shared-fault"||mode=="sm70-packed4"||mode=="sm70-packed-fault"||mode=="sm70-reference4"||mode=="sm70-reference-fault"?4:0;
         const bool fused=shared||numeric_window||mode=="sm70-fused"||mode=="sm70-fused-fault";
         const bool narrow=projected||fused;
         const bool persistent=narrow||mode=="persistent"||mode=="persistent-cpu-first"||mode=="persistent-fault"||mode=="persistent-late-fault";
         const bool late=mode=="persistent-late-fault";
-        const bool fault=mode=="sm70-packed-fault"||mode=="sm70-shared-fault"||mode=="sm70-window4-fault"||mode=="sm70-fused-fault"||mode=="projection-fault"||mode=="fault"||mode=="compact-fault"||mode=="persistent-fault"||late;
+        const bool fault=mode=="sm70-reference-fault"||mode=="sm70-packed-fault"||mode=="sm70-shared-fault"||mode=="sm70-window4-fault"||mode=="sm70-fused-fault"||mode=="projection-fault"||mode=="fault"||mode=="compact-fault"||mode=="persistent-fault"||late;
         const bool compact=persistent||mode=="compact"||mode=="compact-cpu-first"||mode=="compact-fault";
         const bool experiment=argc==8&&std::string(argv[7])=="paired-experiment";
         const bool cpu_first=mode=="cpu-first"||mode=="compact-cpu-first"||mode=="persistent-cpu-first";
@@ -36,8 +37,8 @@ int main(int argc,char** argv){
         policy.ceilings[hetero::Resource::task_slots]=policy.ceilings[hetero::Resource::event_slots]=8;
         auto profile=hetero::admit_host(host,policy);
         size_t physical_windows=0,host_windows=0,physical_tasks=0,commits=0,proofs=0,retired=0,peak_resident=0,certificates=0,normative=0;
-        gav1::InversePhysicalSession gpu(argv[6],argv[1],host,profile,experiment?gav1::InverseAudit::paired_experiment:gav1::InverseAudit::full,cpu_first?gav1::InversePlacement::cpu_first:gav1::InversePlacement::gpu_first,shared?gav1::InverseWire::sm70_shared_projection:fused?gav1::InverseWire::sm70_fused_projection:projected?gav1::InverseWire::resident_projection:compact?gav1::InverseWire::compact:gav1::InverseWire::legacy,persistent?gav1::InverseBacking::persistent:gav1::InverseBacking::per_batch,numeric_window?numeric_window*gav1::inverse_batch_limit:gav1::inverse_batch_limit);
-        size_t numeric_bodies=0,batch_attempts=0;
+        gav1::InversePhysicalSession gpu(argv[6],argv[1],host,profile,experiment?gav1::InverseAudit::paired_experiment:gav1::InverseAudit::full,cpu_first?gav1::InversePlacement::cpu_first:gav1::InversePlacement::gpu_first,resident?gav1::InverseWire::sm70_reference_projection:shared?gav1::InverseWire::sm70_shared_projection:fused?gav1::InverseWire::sm70_fused_projection:projected?gav1::InverseWire::resident_projection:compact?gav1::InverseWire::compact:gav1::InverseWire::legacy,persistent?gav1::InverseBacking::persistent:gav1::InverseBacking::per_batch,numeric_window?numeric_window*gav1::inverse_batch_limit:gav1::inverse_batch_limit);
+        size_t numeric_bodies=0,batch_attempts=0;bool bound=false;
         bool fault_started=false;
         gav1::InverseBatchExecutor inverse=[&](std::span<const int> a,std::span<int> b,unsigned n){
             ++batch_attempts;fault_started=fault&&(!late||batch_attempts==2);if(packed)gpu.execute_packed(a,b,n,fault_started);else gpu.execute(a,b,n,fault_started);
@@ -53,6 +54,7 @@ int main(int argc,char** argv){
             if(raster){
                 gav1::CpuWindowReceipt receipt;
                 if(f.split_rd){
+                    if(resident&&!bound){gpu.bind_reference(w,h,f.bindings);bound=true;}
                     auto mixed=gav1::execute_mixed_raster(window,f,ids,host,profile);
                     receipt=mixed.rd;numeric_bodies+=mixed.numeric_bodies;
                 }else receipt=gav1::execute_cpu_raster(window,f,ids,host,profile);
@@ -85,7 +87,7 @@ int main(int argc,char** argv){
             bool retry_rejected=false;
             try{gpu.execute(retry_in,retry_out,1);}catch(const std::runtime_error& failure){retry_rejected=std::string(failure.what())=="actual inverse batch scope";}
             if(!retry_rejected||!std::all_of(retry_out.begin(),retry_out.end(),[](int x){return x==12345;})||gpu.stats().batches!=uint64_t(late)||!gpu.close()||
-                (persistent&&(gpu.stats().backing_allocations!=(projected?5u:4u)||gpu.stats().backing_frees!=(projected?5u:4u)||gpu.stats().backing_live_device||gpu.stats().backing_live_pinned||gpu.stats().backing_quarantined||gpu.stats().backing_reuses!=uint64_t(late)*4)))throw std::runtime_error("poisoned inverse retry");
+                (persistent&&(gpu.stats().backing_allocations!=(resident?6u:projected?5u:4u)||gpu.stats().backing_frees!=(resident?6u:projected?5u:4u)||gpu.stats().backing_live_device||gpu.stats().backing_live_pinned||gpu.stats().backing_quarantined||gpu.stats().backing_reuses!=uint64_t(late)*4)))throw std::runtime_error("poisoned inverse retry");
             std::cout<<"{\"actual_gpu_fault\":true,\"no_partial_gop\":true,\"quiescent\":true,\"retry_rejected\":true,\"committed_inverse_batches\":"<<gpu.stats().batches<<",\"backing_allocations\":"<<gpu.stats().backing_allocations<<",\"backing_frees\":"<<gpu.stats().backing_frees<<",\"backing_reuses\":"<<gpu.stats().backing_reuses<<"}\n";return 0;
         }
         if(fault)throw std::runtime_error("fault not injected");
@@ -99,14 +101,16 @@ int main(int argc,char** argv){
             result.generations!=windows||tasks!=key.sb+2*p.sb+10||mandatory!=p.prepared||
             p.declared_created!=p.sb||p.declared_retired!=p.sb||p.declared_peak_live!=(numeric_window?numeric_window:2)||p.declared_peak_payload>(numeric_window?numeric_window:2)*512*1024||
             normative!=p.sb||numeric_bodies!=p.sb||physical_tasks!=2*p.sb||!gs.batches||gs.batches!=batch_attempts||
-            gs.batches>p.sb||gs.structurally_checked!=gs.blocks||gs.compared!=(experiment?0:gs.blocks)||gs.gpu_launches!=(cpu_first?0:(projected?2:1)*gs.batches)||gs.proofs!=(projected?5:4)*gs.batches*(cpu_first?0:1)||
+            gs.batches>p.sb||gs.structurally_checked!=gs.blocks||gs.compared!=(experiment?0:gs.blocks)||gs.gpu_launches!=(cpu_first?0:(projected?2:1)*gs.batches)||gs.proofs!=(projected?5:4)*gs.batches*(cpu_first?0:1)+unsigned(resident)||
             gs.cpu_batches!=(cpu_first?gs.batches:0)||gs.cpu_proofs!=2*gs.cpu_batches||
-            gs.cpu_commits!=gs.cpu_batches||gs.cpu_retired!=2*gs.cpu_batches||gs.transfers!=2*gs.batches*(cpu_first?0:1))
+            gs.cpu_commits!=gs.cpu_batches||gs.cpu_retired!=2*gs.cpu_batches||gs.transfers!=2*gs.batches*(cpu_first?0:1)+unsigned(resident))
             throw std::runtime_error("semantic actual counts");
-        const uint64_t slots=cpu_first?2:projected?5:4;
-        if(narrow&&(gs.resident_projections!=gs.batches||gs.host_publications!=gs.batches||gs.commits||gs.retired!=(projected?5u:4u)*gs.batches||gs.fused_projections!=(fused?gs.batches:0)))throw std::runtime_error("resident projection proof counts");
+        const uint64_t slots=resident?6:cpu_first?2:projected?5:4;
+        const uint64_t leases=resident?5*gs.batches+1:slots*gs.batches;
+        if(resident&&(gs.reference_uploads!=1||gs.reference_reads!=gs.blocks||!gs.reference_bytes))throw std::runtime_error("reference residency counts");
+        if(narrow&&(gs.resident_projections!=gs.batches||gs.host_publications!=gs.batches||gs.commits||gs.retired!=(resident?5*gs.batches+1:(projected?5u:4u)*gs.batches)||gs.fused_projections!=(fused?gs.batches:0)))throw std::runtime_error("resident projection proof counts");
         if(gs.backing_allocations!=(persistent?slots:slots*gs.batches)||gs.backing_frees!=gs.backing_allocations||
-            (persistent&&(gs.backing_leases!=slots*gs.batches||gs.backing_retirements!=gs.backing_leases||
+            (persistent&&(gs.backing_leases!=leases||gs.backing_retirements!=gs.backing_leases||
             gs.backing_reuses!=gs.backing_leases-slots||gs.backing_live_device||gs.backing_live_pinned||gs.backing_quarantined||
             gs.backing_peak_pinned!=gs.backing_reserved_pinned||gs.backing_peak_device!=(cpu_first?0:gs.backing_reserved_device))))
             throw std::runtime_error("actual backing accounting");
@@ -121,6 +125,7 @@ int main(int argc,char** argv){
                  <<",\"normative_rd_commits\":"<<normative<<",\"split_rd\":true"
                  <<",\"numeric_bodies\":"<<numeric_bodies<<",\"inverse_batches\":"<<gs.batches<<",\"inverse_blocks\":"<<gs.blocks
                  <<",\"shared_input\":"<<(shared?"true":"false")<<",\"shared_prediction_hits\":"<<gs.shared_prediction_hits<<",\"shared_prediction_bytes_saved\":"<<gs.shared_prediction_bytes_saved<<",\"packed_input_bytes\":"<<gs.packed_input_bytes<<",\"pack_ns\":"<<gs.pack_ns<<",\"planning_ns\":"<<gs.planning_ns<<",\"host_expand_ns\":"<<gs.host_expand_ns
+                 <<",\"reference_resident\":"<<(resident?"true":"false")<<",\"reference_uploads\":"<<gs.reference_uploads<<",\"reference_bytes\":"<<gs.reference_bytes<<",\"reference_reads\":"<<gs.reference_reads<<",\"reference_bind_ns\":"<<gs.reference_bind_ns
                  <<",\"packed_result\":"<<(packed?"true":"false")<<",\"host_result_bytes\":"<<gs.host_result_bytes<<",\"host_result_peak_bytes\":"<<gs.host_result_peak_bytes
                  <<",\"numeric_window\":"<<numeric_window<<",\"max_batch_blocks\":"<<gs.max_batch_blocks
                  <<",\"inverse_structurally_checked\":"<<gs.structurally_checked<<",\"oracle_ns\":"<<gs.oracle_ns<<",\"paired_experiment\":"<<(experiment?"true":"false")

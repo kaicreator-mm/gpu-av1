@@ -92,3 +92,20 @@ extern "C" __global__ void inverse_sm70_shared(const unsigned char* wire,gav1::P
  else if(threadIdx.x==0){o.identity=a.identity;o.status=-1;}
 }
 #endif
+
+#ifdef __CUDACC__
+struct ResidentPrediction {
+ const unsigned char* base;unsigned size,stride;
+ __device__ __forceinline__ unsigned char operator[](unsigned i)const{return base[(i/size)*stride+i%size];}
+};
+struct ResidentInverseView {int size,qindex,identity;const short* coeff;ResidentPrediction prediction;};
+extern "C" __global__ void inverse_sm70_reference(const unsigned char* wire,gav1::ProjectedInverseOutput* out,unsigned count,const unsigned char* reference){
+ unsigned b=blockIdx.x;if(b>=count)return;const auto& h=reinterpret_cast<const gav1::ResidentInverseInput*>(wire)[b];
+ ResidentInverseView a{h.size,h.qindex,h.identity,reinterpret_cast<const short*>(wire+h.coeff_offset),{reference+h.reference_offset,unsigned(h.size),h.stride}};
+ auto& o=out[b];__shared__ short matrix[64*65];__shared__ int errors[64],failure;
+ if(a.size==16)sm70_inverse_fused_body<16,4>(a,o,matrix,errors,&failure);
+ else if(a.size==32)sm70_inverse_fused_body<32,5>(a,o,matrix,errors,&failure);
+ else if(a.size==64)sm70_inverse_fused_body<64,6>(a,o,matrix,errors,&failure);
+ else if(threadIdx.x==0){o.identity=a.identity;o.status=-1;}
+}
+#endif
