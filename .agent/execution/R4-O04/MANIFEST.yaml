@@ -1,0 +1,14 @@
+pack_id: HW-R5-R4-O04-001
+task_id: R4-O04
+base_sha: 2239cb1129542c245802c866ea711b6627cb15af
+task_pack_ref: docs/design/hardware-aware/hw-r5/revisions/R4/task-packs/O04.json
+branch: task/hw-r5-r4-o04
+parent_issue: "#75"
+agent_freedom: F1_BOUNDED_IMPLEMENTATION
+pinned_standard_revision: 933c4fd3e0e1b9f1a73ed6a9b552077baaf5376c
+native_readback: "GitHub native issues/75/dependencies/blocked_by; #73/#74/#70 closed completed; exact PR92 merge verified"
+dependency_completion: ["O01 #73", "E01 #74", "O03 #70"]
+core_artifacts: ["MANIFEST.yaml","EXECUTION_CONTRACT.md","TEST_MATRIX.yaml","FAILURE_MATRIX.yaml","IMPLEMENTATION_MAP.md","REVIEW_CHECKLIST.md"]
+retention: durable
+package_excluded: true
+pack_state_at_generation: PACK_CURRENT

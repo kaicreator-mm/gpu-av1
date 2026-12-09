@@ -1,0 +1,8 @@
+tests:
+  - two neutral graph shapes and actual generated owning candidate plans
+  - baseline required, finite scope and group budgets, exact pressure-cost matching
+  - reject unknown and invalid routes; preserve rejected/no-change entries
+  - certified edge and registered group provenance and no unauthorized composition
+  - explicit contextual constraints and Pareto alternatives, baseline on exact ties
+  - checked policy consumer, paired actual output and resource equality
+  - preregistered calibration/holdout and read-only real-media witness before performance qualification

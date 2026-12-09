@@ -1,0 +1,7 @@
+failures:
+  - stale or missing baseline: HOLD
+  - unknown or mismatched scope: reject candidate, no fabricated price
+  - budget exceeded: fail closed, no silent truncation of required baseline
+  - invalid certificate or unsupported capability: never execute
+  - negative or unstable measured result: keep baseline and HOLD
+  - physical lease busy: no work, no physical PASS
