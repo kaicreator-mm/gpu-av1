@@ -1,0 +1,17 @@
+{
+  "cases": [
+    {
+      "id": "upstream-pin",
+      "check": "tag/commit and exact file hashes; LICENSE/PATENTS/NOTICE disposition and selected file headers"
+    },
+    {
+      "id": "inventory",
+      "check": "exact compare all143 changes, categorize each; source provenance and review scope"
+    },
+    {
+      "id": "asset-map",
+      "check": "algorithm and existing native assets mapped to consuming task, explicit direct reuse/adapt/clean/hold"
+    }
+  ],
+  "validation": "read-only source checks, no imported code or physical performance claim"
+}

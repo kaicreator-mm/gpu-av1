@@ -1,0 +1,20 @@
+{
+  "cases": [
+    {
+      "condition": "upstream unreachable or exact license missing",
+      "response": "HOLD direct reuse; preserve partial receipt"
+    },
+    {
+      "condition": "source identity or branch ancestry drift",
+      "response": "stop and rebind exact authority"
+    },
+    {
+      "condition": "shared/legacy source unapproved",
+      "response": "quarantine candidate; explicit path-specific later admission"
+    },
+    {
+      "condition": "missing source-specific rights/dependency evidence",
+      "response": "no code import or license approval"
+    }
+  ]
+}
