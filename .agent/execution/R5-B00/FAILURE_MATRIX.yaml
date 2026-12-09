@@ -1,0 +1,20 @@
+{
+  "failures": [
+    {
+      "when": "missing/unqualified source",
+      "action": "HOLD; no replacement with repeated pair"
+    },
+    {
+      "when": "busy leases or pressure",
+      "action": "no V100 work, offline prep"
+    },
+    {
+      "when": "unapproved protocol",
+      "action": "no product timings/selection; only baseline prep"
+    },
+    {
+      "when": "decoder or hash mismatch",
+      "action": "reject sample, preserve negative record"
+    }
+  ]
+}
