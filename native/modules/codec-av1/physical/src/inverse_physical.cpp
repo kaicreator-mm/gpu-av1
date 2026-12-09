@@ -30,13 +30,14 @@ struct InversePhysicalSession::Impl {
     HostSnapshot host;
     ResourceProfile profile;
     const InverseAudit audit;
+    const InversePlacement placement;
     void *ctx{},*module{},*kernel{},*stream{},*event{},*cpu_library{};
     Inverse oracle{};
     int cpu{},major{},minor{},sms{},warp{},threads{},local{},shared{};
     bool poisoned{},closed{},close_ok=true,active{},fault_launched{};
     uint64_t next=1;
     InverseRouteStats counters;
-    Impl(const char* cubin,const char* cpu_path,const HostSnapshot& h,const ResourceProfile& p,InverseAudit a):host(h),profile(p),audit(a){
+    Impl(const char* cubin,const char* cpu_path,const HostSnapshot& h,const ResourceProfile& p,InverseAudit a,InversePlacement policy):host(h),profile(p),audit(a),placement(policy){
         need(profile.cpu_ids.size()==1&&profile.admitted[Resource::host_bytes]==host_cap&&!profile.gpu_admitted,"actual owner host authority");
         cpu=profile.cpu_ids.front();need(sched_getcpu()==cpu,"actual owner affinity");
         profile.gpu_admitted=true;profile.admitted[Resource::device_bytes]=device_cap;
@@ -76,12 +77,12 @@ struct InversePhysicalSession::Impl {
     }
     struct Backend final:DevicePlanBackend {
         struct Buffer {uint64_t bytes{};void* host{};uint64_t device{};};
-        Impl& s;DataVersion in,out;std::span<const int> input;std::vector<int> staged;unsigned count;bool fault;
+        Impl& s;DataVersion in,out;std::span<const int> input;std::vector<int> staged;unsigned count;bool fault,gpu_route;
         std::map<ReplicaKey,Buffer> live;
-        uint64_t launches{},copies{},up{},down{},commits{},retired{};
+        uint64_t launches{},cpu_calls{},copies{},up{},down{},commits{},retired{};
         bool busy{},stopped{},aborted{},abort_ok=true;
-        Backend(Impl& owner,DataVersion i,DataVersion o,std::span<const int> a,unsigned n,bool inject):
-            s(owner),in(i),out(o),input(a),staged(n*inverse_output_ints),count(n),fault(inject){}
+        Backend(Impl& owner,DataVersion i,DataVersion o,std::span<const int> a,unsigned n,bool inject,bool gpu):
+            s(owner),in(i),out(o),input(a),staged(n*inverse_output_ints),count(n),fault(inject),gpu_route(gpu){}
         ~Backend()override{if(!stopped)abort();}
         Credits prepare(const PlanRequest& req,const ExecutionPlan& plan)override{
             need(!stopped&&live.empty()&&req.profile.gpu_admitted&&plan.epochs.size()==1&&req.data.size()==2,"sealed inverse plan");
@@ -93,7 +94,7 @@ struct InversePhysicalSession::Impl {
                 if(k.second==1){check(s.api.pin(&v.host,v.bytes,0),"pinned actual replica");actual[Resource::host_bytes]+=v.bytes;actual[Resource::pinned_bytes]+=v.bytes;}
                 else{check(s.api.alloc(&v.device,v.bytes),"device actual replica");actual[Resource::device_bytes]+=v.bytes;}
             }
-            need(live.size()==4&&actual==plan.resident,"exact inverse replica footprint");
+            need(live.size()==(gpu_route?4u:2u)&&actual==plan.resident,"exact inverse replica footprint");
             for(auto& x:req.data)if(!x.initial_locations.empty())need(x.version==in&&x.initial_locations.size()==1&&x.initial_locations[0]==1,"initial inverse binding");
             std::memcpy(live.at({in,1}).host,input.data(),input.size_bytes());
             return actual;
@@ -103,9 +104,16 @@ struct InversePhysicalSession::Impl {
             need(available(step),"inverse provider not ready");
             need(a.size()==2&&a[0].data==in&&!a[0].write&&a[0].bytes==input.size_bytes()&&!a[0].offset&&a[1].data==out&&a[1].write&&a[1].bytes==staged.size()*sizeof(int)&&!a[1].offset,"actual inverse wire access");
             if(step.kind==StepKind::commit){
-                need(step.device==1&&launches==1&&copies==2&&!commits,"inverse normative host copy");
+                need(step.device==1&&launches==uint64_t(gpu_route)&&cpu_calls==uint64_t(!gpu_route)&&copies==(gpu_route?2u:0u)&&!commits,"inverse normative host copy");
                 std::memcpy(staged.data(),live.at({out,1}).host,staged.size()*sizeof(int));++commits;
                 return std::make_unique<Done>(op);
+            }
+            if(!gpu_route){
+                need(!fault&&step.kind==StepKind::compute&&step.device==1&&step.implementation==7303&&!cpu_calls,"actual inverse CPU implementation");
+                auto& src=live.at({in,1});auto& dst=live.at({out,1});
+                std::memset(dst.host,0,dst.bytes);
+                need(s.oracle(static_cast<const int*>(src.host),static_cast<int*>(dst.host),count,s.cpu)==0,"actual CPU inverse batch");
+                ++cpu_calls;return std::make_unique<Done>(op);
             }
             return std::make_unique<CudaCompletion>(op,[&,step]{
                 busy=true;
@@ -137,7 +145,7 @@ struct InversePhysicalSession::Impl {
             live.erase(k);++retired;
         }
         void finish()override{
-            need(live.empty()&&!busy&&launches==1&&copies==2&&commits==1&&retired==4,"actual inverse terminal");stopped=true;
+            need(live.empty()&&!busy&&launches==uint64_t(gpu_route)&&cpu_calls==uint64_t(!gpu_route)&&copies==(gpu_route?2u:0u)&&commits==1&&retired==(gpu_route?4u:2u),"actual inverse terminal");stopped=true;
         }
         bool abort()noexcept override{
             if(stopped)return abort_ok;
@@ -170,9 +178,10 @@ struct InversePhysicalSession::Impl {
             gpu[Resource::device_bytes]=gpu[Resource::scratch_bytes]=scratch;
             Credits cpu_credit{};cpu_credit[Resource::cpu_lanes]=cpu_credit[Resource::task_slots]=cpu_credit[Resource::event_slots]=1;
             Capability cap{7301,7301,7301,2,DeviceKind::cuda,1,inverse_batch_limit,false,false,false,gpu};
+            Capability cpu_cap{7301,7303,7301,1,DeviceKind::cpu,1,inverse_batch_limit,false,false,false,cpu_credit};
             Capability commit{7302,7302,7302,1,DeviceKind::cpu,1,inverse_batch_limit,false,false,false,cpu_credit};
             VariantRequirements requirement{};requirement.minimum_cuda=ComputeCapability{7,0};requirement.needs_streams=requirement.needs_events=true;
-            std::array<RegisteredVariant,2> registry{{{cap,requirement,ReaderProofMode::terminal},{commit,{},ReaderProofMode::terminal}}};
+            std::array<RegisteredVariant,3> registry{{{cap,requirement,ReaderProofMode::terminal},{cpu_cap,{},ReaderProofMode::terminal},{commit,{},ReaderProofMode::terminal}}};
             CudaDescription cuda{};cuda.architecture=ComputeCapability{unsigned(major),unsigned(minor)};
             cuda.multiprocessors=unsigned(sms);cuda.warp_size=unsigned(warp);cuda.max_block_threads=unsigned(threads);cuda.streams=cuda.events=true;
             std::array<HardwareDevice,3> devices{{{1,1,DeviceKind::cpu,true,1,{}},{2,2,DeviceKind::cuda,true,1,cuda},{3,0,DeviceKind::dma,true,1,{}}}};
@@ -184,7 +193,8 @@ struct InversePhysicalSession::Impl {
             const uint64_t ib=input.size_bytes(),ob=output.size_bytes();
             std::array<DeclaredVersion,2> versions{{{in,ib,VersionOrigin::external,false,true},{out,ob,VersionOrigin::produced,false,true}}};
             std::array<DataAccess,2> access{{{in,0,ib,false},{out,0,ob,true}}};
-            std::array<TaskDeclaration,1> task{{{{batch,cap.operation,1,batch,{},access,n},cap.equivalence,{&cap,1}}}};
+            std::array<Capability,2> candidates{cap,cpu_cap};
+            std::array<TaskDeclaration,1> task{{{{batch,cap.operation,1,batch,{},access,n},cap.equivalence,candidates}}};
             auto graph=generate_semantic_graph({versions,task,{}});need(bool(graph.graph),"actual inverse semantic graph");
             std::array<InitialReplica,1> replicas{{{in,1}}};
             std::array<RegisteredCommit,1> commits{{{1,commit}}};
@@ -192,26 +202,33 @@ struct InversePhysicalSession::Impl {
                 k.operation=x.operation;k.implementation=x.implementation;k.equivalence=x.equivalence;k.device=x.device;
                 k.shape=k.layout=k.residency=k.pressure=k.protocol=7301;k.precision=32;k.work_units=n;k.batch=n;
                 k.workers=x.device==1?1:0;k.slots=x.device==2?1:0;k.link=k.bytes=0;return k;};
-            auto gk=key(cap),ck=key(commit),uk=gk,dk=gk;
+            auto gk=key(cap),cpu_k=key(cpu_cap),ck=key(commit),uk=gk,dk=gk;
             uk.subject=dk.subject=CostSubject::transfer;uk.device=dk.device=3;uk.link=41;dk.link=42;
             uk.bytes=ib;dk.bytes=ob;uk.work_units=dk.work_units=1;
             auto query=[&](CostEvidenceKey k,CostWindowKind kind){return CostQuery{k,profile.snapshot,7301,7301,kind};};
-            std::array<RouteCostQuery,1> qs{{{batch,query(gk,CostWindowKind::route_service)}}};
+            std::array<RouteCostQuery,2> qs{{{batch,query(gk,CostWindowKind::route_service)},{batch,query(cpu_k,CostWindowKind::route_service)}}};
             std::array<CommitCostQuery,1> cs{{{batch,query(ck,CostWindowKind::route_service)}}};
             std::array<TransferCostQuery,2> ts{{{41,ib,query(uk,CostWindowKind::transfer_host)},{42,ob,query(dk,CostWindowKind::transfer_host)}}};
-            std::array<ConservativeCost,4> prices{{{gk,profile.snapshot,7301,CostWindowKind::route_service,100000000},
+            std::array<ConservativeCost,5> prices{{{gk,profile.snapshot,7301,CostWindowKind::route_service,100000000},
+                {cpu_k,profile.snapshot,7305,CostWindowKind::route_service,100000000},
                 {ck,profile.snapshot,7302,CostWindowKind::route_service,100000000},{uk,profile.snapshot,7303,CostWindowKind::transfer_host,100000000},
                 {dk,profile.snapshot,7304,CostWindowKind::transfer_host,100000000}}};
             OptimizationInput opt{};opt.variants=registry;opt.replicas=replicas;opt.queries=qs;opt.copies=ts;
             opt.commits=commits;opt.commit_queries=cs;opt.fallback=prices;opt.control_bytes=control;
+            opt.limits.placement=placement==InversePlacement::gpu_first?PlacementPolicy::prefer_cuda:PlacementPolicy::prefer_cpu;
             auto result=optimize_frontier(*graph.graph,hw,opt);
             need(result.registered.selected==std::optional<Id>(0)&&result.registered.baseline.status==PhysicalStatus::valid&&
                 result.edges.status==EdgeRewriteStatus::valid&&!result.select_edges&&result.edges.certificates.empty(),"actual inverse generated identity");
             auto& plan=result.registered.baseline;
-            Backend backend(*this,in,out,input,n,fault);
+            const auto chosen=std::find_if(plan.plan.steps.begin(),plan.plan.steps.end(),[](const auto& step){return step.kind==StepKind::compute;});
+            need(chosen!=plan.plan.steps.end()&&(chosen->implementation==7301||chosen->implementation==7303),"selected actual inverse implementation");
+            const bool gpu_route=chosen->implementation==7301;
+            need(!fault||gpu_route,"fault requires actual GPU route");
+            Backend backend(*this,in,out,input,n,fault,gpu_route);
             auto stats=execute_generated_plan(plan,backend,true,DeviceDispatch::queues,false,DeviceExecution::epoch_barrier);
-            need(stats.computes==1&&stats.transfers==2&&stats.commits==1&&stats.proofs==4&&stats.retired==4&&
-                stats.terminal==Credits{}&&stats.h2d==ib&&stats.d2h==ob,"actual inverse proof and DMA");
+            need(stats.computes==1&&stats.transfers==(gpu_route?2u:0u)&&stats.commits==1&&
+                stats.proofs==(gpu_route?4u:2u)&&stats.retired==(gpu_route?4u:2u)&&
+                stats.terminal==Credits{}&&stats.h2d==(gpu_route?ib:0)&&stats.d2h==(gpu_route?ob:0),"actual inverse proof and DMA");
             // Structural validation is always required. The explicit paired
             // experiment skips only the redundant full CPU inverse, not
             // identity, arithmetic error, range or reconstruction checks.
@@ -245,15 +262,17 @@ struct InversePhysicalSession::Impl {
                 }
             }
             std::copy(backend.staged.begin(),backend.staged.end(),output.begin());
-            ++counters.batches;counters.blocks+=n;counters.gpu_launches+=backend.launches;counters.proofs+=stats.proofs;
-            counters.transfers+=stats.transfers;counters.h2d+=stats.h2d;counters.d2h+=stats.d2h;counters.commits+=stats.commits;counters.retired+=stats.retired;
-            counters.peak_device_bytes=std::max(counters.peak_device_bytes,stats.resident[Resource::device_bytes]+scratch);
+            ++counters.batches;counters.blocks+=n;
+            if(gpu_route){counters.gpu_launches+=backend.launches;counters.proofs+=stats.proofs;
+                counters.transfers+=stats.transfers;counters.h2d+=stats.h2d;counters.d2h+=stats.d2h;counters.commits+=stats.commits;counters.retired+=stats.retired;
+            }else{++counters.cpu_batches;counters.cpu_proofs+=stats.proofs;counters.cpu_commits+=stats.commits;counters.cpu_retired+=stats.retired;}
+            counters.peak_device_bytes=std::max(counters.peak_device_bytes,stats.resident[Resource::device_bytes]+(gpu_route?scratch:0));
             counters.peak_pinned_bytes=std::max(counters.peak_pinned_bytes,stats.resident[Resource::pinned_bytes]);counters.wall_ns+=stats.wall_ns;
             active=false;
         }catch(...){active=false;poisoned=true;const bool ok=close();need(ok,"inverse cleanup not certified");if(fault)need(fault_launched,"fault before actual inverse launch");throw;}
     }
 };
-InversePhysicalSession::InversePhysicalSession(const char* c,const char* a,const HostSnapshot& h,const ResourceProfile& p,InverseAudit audit):impl_(std::make_unique<Impl>(c,a,h,p,audit)){}
+InversePhysicalSession::InversePhysicalSession(const char* c,const char* a,const HostSnapshot& h,const ResourceProfile& p,InverseAudit audit,InversePlacement placement):impl_(std::make_unique<Impl>(c,a,h,p,audit,placement)){}
 InversePhysicalSession::~InversePhysicalSession()=default;
 void InversePhysicalSession::execute(std::span<const int> i,std::span<int> o,unsigned n,bool fault){impl_->execute(i,o,n,fault);}
 bool InversePhysicalSession::close()noexcept{return impl_->close();}

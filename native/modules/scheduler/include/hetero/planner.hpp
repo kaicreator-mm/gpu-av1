@@ -26,7 +26,9 @@ struct PlanLink {
     // No interpolation or division of a measured transfer block.
     uint64_t exact_bytes{},exact_ns{};
 };
-struct PlanLimits {size_t tasks=128,variants_per_task=8,steps=1024,attempts=4096,descriptors=4096,epoch_tasks=0;};
+// Task-owned placement preference; never overrides admission or proof.
+enum class PlacementPolicy : uint8_t {earliest_finish, prefer_cuda, prefer_cpu, minimize_transfer};
+struct PlanLimits {size_t tasks=128,variants_per_task=8,steps=1024,attempts=4096,descriptors=4096,epoch_tasks=0;PlacementPolicy placement=PlacementPolicy::earliest_finish;};
 struct PlanRequest {
     ResourceProfile profile;
     Id commit_device;
