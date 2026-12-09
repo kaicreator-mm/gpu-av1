@@ -33,7 +33,8 @@ struct InversePhysicalSession::Impl {
     ResourceProfile profile;
     const InverseAudit audit;
     const InversePlacement placement;
-    const bool compact,persistent,projected;
+    const bool compact,persistent,projected,fused;
+    bool narrow()const{return projected||fused;}
     void* projector{};
     std::unique_ptr<CudaBackingSlots> backing;
     void backing_stats(){
@@ -52,7 +53,7 @@ struct InversePhysicalSession::Impl {
         counters.backing_live_pinned=b.allocated_pinned;
         counters.backing_quarantined=b.quarantined;
     }
-    Id gpu_impl()const{return compact?7304:7301;}
+    Id gpu_impl()const{return fused?7313:compact?7304:7301;}
     Id cpu_impl()const{return compact?7305:7303;}
     void *ctx{},*module{},*kernel{},*stream{},*event{},*cpu_library{};
     Inverse oracle{};
@@ -60,10 +61,10 @@ struct InversePhysicalSession::Impl {
     bool poisoned{},closed{},close_ok=true,active{},fault_launched{};
     uint64_t next=1;
     InverseRouteStats counters;
-    Impl(const char* cubin,const char* cpu_path,const HostSnapshot& h,const ResourceProfile& p,InverseAudit a,InversePlacement policy,InverseWire wire,InverseBacking mode):host(h),profile(p),audit(a),placement(policy),compact(wire!=InverseWire::legacy),persistent(mode==InverseBacking::persistent),projected(wire==InverseWire::resident_projection){
+    Impl(const char* cubin,const char* cpu_path,const HostSnapshot& h,const ResourceProfile& p,InverseAudit a,InversePlacement policy,InverseWire wire,InverseBacking mode):host(h),profile(p),audit(a),placement(policy),compact(wire!=InverseWire::legacy),persistent(mode==InverseBacking::persistent),projected(wire==InverseWire::resident_projection),fused(wire==InverseWire::sm70_fused_projection){
         need(mode==InverseBacking::per_batch||mode==InverseBacking::persistent,"backing mode");
-        need(wire==InverseWire::legacy||wire==InverseWire::compact||wire==InverseWire::resident_projection,"inverse wire policy");
-        need(!projected||(persistent&&placement==InversePlacement::gpu_first&&audit==InverseAudit::full),"projection qualification scope");
+        need(wire==InverseWire::legacy||wire==InverseWire::compact||wire==InverseWire::resident_projection||fused,"inverse wire policy");
+        need(!narrow()||(persistent&&placement==InversePlacement::gpu_first&&audit==InverseAudit::full),"projection qualification scope");
         need(profile.cpu_ids.size()==1&&profile.admitted[Resource::host_bytes]==host_cap&&!profile.gpu_admitted,"actual owner host authority");
         cpu=profile.cpu_ids.front();need(sched_getcpu()==cpu,"actual owner affinity");
         profile.gpu_admitted=true;profile.admitted[Resource::device_bytes]=device_cap;
@@ -80,8 +81,14 @@ struct InversePhysicalSession::Impl {
             need(major==7&&minor==0&&sms>0&&warp==32&&threads>=64,"qualified V100 inverse hardware");
             check(api.ctx_create(&ctx,0,dev),"context");
             check(api.load(&module,bytes.data()),"inverse module");
-            check(api.function(&kernel,module,compact?"inverse_blocks_compact":"inverse_blocks"),"inverse symbol");
-            if(projected)check(api.function(&projector,module,"inverse_project"),"projection symbol");
+            check(api.function(&kernel,module,fused?"inverse_sm70_fused":compact?"inverse_blocks_compact":"inverse_blocks"),"inverse symbol");
+            if(projected){
+                check(api.function(&projector,module,"inverse_project"),"projection symbol");
+                int pl=0,ps=0,pt=0;
+                check(api.fn_attr(&pl,3,projector),"projection local");check(api.fn_attr(&ps,1,projector),"projection shared");
+                check(api.fn_attr(&pt,0,projector),"projection threads");
+                need(pl==0&&ps<=49152&&pt>=64,"projection resource admission");
+            }
             check(api.fn_attr(&local,3,kernel),"local bytes");check(api.fn_attr(&shared,1,kernel),"shared bytes");
             need(local>=0&&shared>0&&shared<=49152,"actual inverse scratch");
             counters.scratch_per_block=uint64_t(local)*64;
@@ -89,7 +96,7 @@ struct InversePhysicalSession::Impl {
             if(persistent){
                 const uint64_t ib=inverse_batch_limit*(compact?sizeof(CompactInverseInput):inverse_input_ints*sizeof(int));
                 const uint64_t ob=inverse_batch_limit*(compact?sizeof(CompactInverseOutput):inverse_output_ints*sizeof(int));
-                const auto result_bytes=projected?inverse_batch_limit*sizeof(ProjectedInverseOutput):ob;
+                const auto result_bytes=narrow()?inverse_batch_limit*sizeof(ProjectedInverseOutput):ob;
                 std::vector<BackingSlotSpec> specs{{Location::pinned,ib},{Location::pinned,result_bytes},{Location::device,ib},{Location::device,result_bytes}};
                 if(projected)specs.push_back({Location::device,ob});
                 backing=std::make_unique<CudaBackingSlots>(api,profile,specs,control,counters.scratch_per_block*inverse_batch_limit);
@@ -149,7 +156,7 @@ struct InversePhysicalSession::Impl {
         Impl& s;DataVersion in,out,mid;std::span<const int> input;std::vector<int> staged;unsigned count;bool fault,gpu_route;
         uint64_t ib()const{return count*(s.compact?sizeof(CompactInverseInput):inverse_input_ints*sizeof(int));}
         uint64_t mb()const{return count*sizeof(CompactInverseOutput);}
-        uint64_t ob()const{return count*(s.projected?sizeof(ProjectedInverseOutput):s.compact?sizeof(CompactInverseOutput):inverse_output_ints*sizeof(int));}
+        uint64_t ob()const{return count*(s.narrow()?sizeof(ProjectedInverseOutput):s.compact?sizeof(CompactInverseOutput):inverse_output_ints*sizeof(int));}
         std::map<ReplicaKey,Buffer> live;
         size_t slot(ReplicaKey k)const{return k.first==mid?4u:(k.second==1?0u:2u)+(k.first==in?0u:1u);}
         uint64_t launches{},cpu_calls{},copies{},up{},down{},commits{},retired{};
@@ -181,15 +188,15 @@ struct InversePhysicalSession::Impl {
         bool available(const PlanStep&)const override{return !stopped&&!busy&&!s.poisoned;}
         std::unique_ptr<CompletionEvent> submit(const PlanStep& step,const Operation& op,std::span<const DataAccess> a)override{
             need(available(step),"inverse provider not ready");
-            if(s.projected){
+            if(s.narrow()){
                 if(step.kind==StepKind::compute&&step.device==1){
-                    need(step.implementation==7312&&a.size()==1&&a[0].data==out&&!a[0].write&&a[0].bytes==ob()&&launches==2&&copies==2&&!commits,"actual narrow host publication");
+                    need(step.implementation==7312&&a.size()==1&&a[0].data==out&&!a[0].write&&a[0].bytes==ob()&&launches==(s.projected?2u:1u)&&copies==2&&!commits,"actual narrow host publication");
                     std::fill(staged.begin(),staged.end(),INT32_MIN);
                     auto* raw=static_cast<const unsigned char*>(live.at({out,1}).host);
                     for(unsigned j=0;j<count;++j){ProjectedInverseOutput x;std::memcpy(&x,raw+j*sizeof(x),sizeof(x));auto* b=staged.data()+j*inverse_output_ints;b[0]=x.identity;b[1]=x.status;if(!x.status)for(int z=0;z<input[j*inverse_input_ints]*input[j*inverse_input_ints];++z)b[5122+z]=x.recon[z];}
                     ++commits;return std::make_unique<Done>(op);
                 }
-                need(step.kind==StepKind::transfer||(step.kind==StepKind::compute&&step.device==2&&((step.implementation==s.gpu_impl()&&a.size()==2&&a[0].data==in&&a[1].data==mid)||(step.implementation==7311&&a.size()==3&&a[0].data==in&&a[1].data==mid&&a[2].data==out))),"projected GPU route");
+                need(step.kind==StepKind::transfer||(step.kind==StepKind::compute&&step.device==2&&((step.implementation==s.gpu_impl()&&a.size()==2&&a[0].data==in&&a[1].data==(s.projected?mid:out))||(s.projected&&step.implementation==7311&&a.size()==3&&a[0].data==in&&a[1].data==mid&&a[2].data==out))),"projected GPU route");
             }else need(a.size()==2&&a[0].data==in&&!a[0].write&&a[0].bytes==ib()&&!a[0].offset&&a[1].data==out&&a[1].write&&a[1].bytes==ob()&&!a[1].offset,"actual inverse wire access");
             if(step.kind==StepKind::commit){
                 need(step.device==1&&launches==uint64_t(gpu_route)&&cpu_calls==uint64_t(!gpu_route)&&copies==(gpu_route?2u:0u)&&!commits,"inverse normative host copy");
@@ -297,7 +304,8 @@ struct InversePhysicalSession::Impl {
             Capability project{7311,7311,7311,2,DeviceKind::cuda,1,inverse_batch_limit,false,false,false,project_credit};
             Capability publish{7312,7312,7312,1,DeviceKind::cpu,1,inverse_batch_limit,false,false,false,cpu_credit};
             std::vector<RegisteredVariant> registry{{cap,requirement,ReaderProofMode::terminal},{cpu_cap,{},ReaderProofMode::terminal},{commit,{},ReaderProofMode::terminal}};
-            if(projected){registry.push_back({project,requirement,ReaderProofMode::terminal});registry.push_back({publish,{},ReaderProofMode::terminal});}
+            if(projected)registry.push_back({project,requirement,ReaderProofMode::terminal});
+            if(narrow())registry.push_back({publish,{},ReaderProofMode::terminal});
             CudaDescription cuda{};cuda.architecture=ComputeCapability{unsigned(major),unsigned(minor)};
             cuda.multiprocessors=unsigned(sms);cuda.warp_size=unsigned(warp);cuda.max_block_threads=unsigned(threads);cuda.streams=cuda.events=true;
             std::array<HardwareDevice,3> devices{{{1,1,DeviceKind::cpu,true,1,{}},{2,2,DeviceKind::cuda,true,1,cuda},{3,0,DeviceKind::dma,true,1,{}}}};
@@ -306,7 +314,7 @@ struct InversePhysicalSession::Impl {
             HardwareProfileView hw{7301,host,profile,devices,storage,links};
             const Id batch=next++;
             DataVersion in{7301,1,batch},out{7301,2,batch};
-            const uint64_t ib=n*(compact?sizeof(CompactInverseInput):inverse_input_ints*sizeof(int)),ob=n*(projected?sizeof(ProjectedInverseOutput):compact?sizeof(CompactInverseOutput):inverse_output_ints*sizeof(int)),mb=n*sizeof(CompactInverseOutput);
+            const uint64_t ib=n*(compact?sizeof(CompactInverseInput):inverse_input_ints*sizeof(int)),ob=n*(narrow()?sizeof(ProjectedInverseOutput):compact?sizeof(CompactInverseOutput):inverse_output_ints*sizeof(int)),mb=n*sizeof(CompactInverseOutput);
             DataVersion mid{7301,3,batch};
             std::vector<DeclaredVersion> versions{{in,ib,VersionOrigin::external,false,true},{out,ob,VersionOrigin::produced,false,true}};
             if(projected)versions.push_back({mid,mb,VersionOrigin::produced,false,true});
@@ -315,14 +323,15 @@ struct InversePhysicalSession::Impl {
             std::vector<TaskDeclaration> task{{{batch,cap.operation,1,batch,{},access,n},cap.equivalence,candidates}};
             std::array<DataAccess,3> project_access{{{in,0,ib,false},{mid,0,mb,false},{out,0,ob,true}}};
             std::array<DataAccess,1> publish_access{{{out,0,ob,false}}};
-            if(projected){access[1]={mid,0,mb,true};task.clear();task.push_back({{batch,cap.operation,0,0,{},access,n},cap.equivalence,{&cap,1}});task.push_back({{batch+1,project.operation,0,0,{},project_access,n},project.equivalence,{&project,1}});task.push_back({{batch+2,publish.operation,0,0,{},publish_access,n},publish.equivalence,{&publish,1}});}
+            if(narrow()){if(projected)access[1]={mid,0,mb,true};task.clear();task.push_back({{batch,cap.operation,0,0,{},access,n},cap.equivalence,{&cap,1}});if(projected)task.push_back({{batch+1,project.operation,0,0,{},project_access,n},project.equivalence,{&project,1}});task.push_back({{batch+2,publish.operation,0,0,{},publish_access,n},publish.equivalence,{&publish,1}});}
             auto graph=generate_semantic_graph({versions,task,{}});need(bool(graph.graph),"actual inverse semantic graph");
             std::array<InitialReplica,1> replicas{{{in,1}}};
-            std::vector<RegisteredCommit> commits{{1,commit}};if(projected)commits.clear();
+            std::vector<RegisteredCommit> commits{{1,commit}};if(narrow())commits.clear();
             auto key=[&](Capability x){CostEvidenceKey k{};k.subject=CostSubject::compute;k.hardware=k.toolchain=k.driver=k.provider=7301;
                 k.operation=x.operation;k.implementation=x.implementation;k.equivalence=x.equivalence;k.device=x.device;
                 k.shape=k.layout=k.residency=k.pressure=k.protocol=7301;k.precision=32;k.work_units=n;k.batch=n;
                 if(compact){k.layout=k.protocol=7306;k.provider=7306;}
+                if(fused){k.layout=k.protocol=k.provider=7313;}
                 if(persistent)k.residency=7307;
                 k.workers=x.device==1?1:0;k.slots=x.device==2?1:0;k.link=k.bytes=0;return k;};
             auto gk=key(cap),cpu_k=key(cpu_cap),ck=key(commit),uk=gk,dk=gk;
@@ -330,14 +339,15 @@ struct InversePhysicalSession::Impl {
             uk.bytes=ib;dk.bytes=ob;uk.work_units=dk.work_units=1;
             auto query=[&](CostEvidenceKey k,CostWindowKind kind){return CostQuery{k,profile.snapshot,7301,7301,kind};};
             std::vector<RouteCostQuery> qs{{batch,query(gk,CostWindowKind::route_service)},{batch,query(cpu_k,CostWindowKind::route_service)}};
-            auto pk=key(project),hk=key(publish);if(projected){qs.resize(1);qs.push_back({batch+1,query(pk,CostWindowKind::route_service)});qs.push_back({batch+2,query(hk,CostWindowKind::route_service)});}
-            std::vector<CommitCostQuery> cs{{batch,query(ck,CostWindowKind::route_service)}};if(projected)cs.clear();
+            auto pk=key(project),hk=key(publish);if(narrow()){qs.resize(1);if(projected)qs.push_back({batch+1,query(pk,CostWindowKind::route_service)});qs.push_back({batch+2,query(hk,CostWindowKind::route_service)});}
+            std::vector<CommitCostQuery> cs{{batch,query(ck,CostWindowKind::route_service)}};if(narrow())cs.clear();
             std::array<TransferCostQuery,2> ts{{{41,ib,query(uk,CostWindowKind::transfer_host)},{42,ob,query(dk,CostWindowKind::transfer_host)}}};
             std::vector<ConservativeCost> prices{{gk,profile.snapshot,7301,CostWindowKind::route_service,100000000},
                 {cpu_k,profile.snapshot,7305,CostWindowKind::route_service,100000000},
                 {ck,profile.snapshot,7302,CostWindowKind::route_service,100000000},{uk,profile.snapshot,7303,CostWindowKind::transfer_host,100000000},
                 {dk,profile.snapshot,7304,CostWindowKind::transfer_host,100000000}};
-            if(projected){prices.push_back({pk,profile.snapshot,7311,CostWindowKind::route_service,100000000});prices.push_back({hk,profile.snapshot,7312,CostWindowKind::route_service,100000000});}
+            if(projected)prices.push_back({pk,profile.snapshot,7311,CostWindowKind::route_service,100000000});
+            if(narrow())prices.push_back({hk,profile.snapshot,7312,CostWindowKind::route_service,100000000});
             OptimizationInput opt{};opt.variants=registry;opt.replicas=replicas;opt.queries=qs;opt.copies=ts;
             opt.commits=commits;opt.commit_queries=cs;opt.fallback=prices;opt.control_bytes=control;
             opt.limits.placement=placement==InversePlacement::gpu_first?PlacementPolicy::prefer_cuda:PlacementPolicy::prefer_cpu;
@@ -351,7 +361,7 @@ struct InversePhysicalSession::Impl {
             need(!fault||gpu_route,"fault requires actual GPU route");
             Backend backend(*this,in,out,input,n,fault,gpu_route);
             auto stats=execute_generated_plan(plan,backend,true,DeviceDispatch::queues,false,DeviceExecution::epoch_barrier);
-            need(stats.computes==(projected?3u:1u)&&stats.transfers==(gpu_route?2u:0u)&&stats.commits==(projected?0u:1u)&&
+            need(stats.computes==(projected?3u:fused?2u:1u)&&stats.transfers==(gpu_route?2u:0u)&&stats.commits==(narrow()?0u:1u)&&
                 stats.proofs==(projected?5u:gpu_route?4u:2u)&&stats.retired==(projected?5u:gpu_route?4u:2u)&&
                 stats.terminal==Credits{}&&stats.h2d==(gpu_route?ib:0)&&stats.d2h==(gpu_route?ob:0),"actual inverse proof and DMA");
             // Structural validation is always required. The explicit paired
@@ -368,10 +378,10 @@ struct InversePhysicalSession::Impl {
                     need(axis<2&&v/4096<int(size)&&v%4096>0&&(v%4096-1)/128>=2&&(v%4096-1)/128<=31,"inverse arithmetic failure identity");
                     ++counters.failed_wire;
                 }else{
-                    if(!projected)for(size_t k=0;k<tw*tw;++k)need(b[2+k]>=-32768&&b[2+k]<=32767,"inverse dequant range");
+                    if(!narrow())for(size_t k=0;k<tw*tw;++k)need(b[2+k]>=-32768&&b[2+k]<=32767,"inverse dequant range");
                     for(size_t k=0;k<size*size;++k){
                         const int res=b[1026+k],rec=b[5122+k];
-                        need(projected?(res==INT32_MIN&&rec>=0&&rec<=255):(res>=-16384&&res<=16383&&rec==std::clamp(a[1027+k]+res,0,255)),"inverse reconstruction consistency");
+                        need(narrow()?(res==INT32_MIN&&rec>=0&&rec<=255):(res>=-16384&&res<=16383&&rec==std::clamp(a[1027+k]+res,0,255)),"inverse reconstruction consistency");
                     }
                 }
                 ++counters.structurally_checked;
@@ -379,7 +389,7 @@ struct InversePhysicalSession::Impl {
                     const auto start=std::chrono::steady_clock::now();
                     std::fill(expected.begin(),expected.end(),0);
                     need(oracle(a.data(),expected.data(),1,cpu)==0&&b[0]==expected[0]&&b[1]==expected[1],"exact inverse status identity");
-                    if(!b[1])need((projected||(std::equal(b.begin()+2,b.begin()+2+tw*tw,expected.begin()+2)&&
+                    if(!b[1])need((narrow()||(std::equal(b.begin()+2,b.begin()+2+tw*tw,expected.begin()+2)&&
                         std::equal(b.begin()+1026,b.begin()+1026+size*size,expected.begin()+1026)))&&
                         std::equal(b.begin()+5122,b.begin()+5122+size*size,expected.begin()+5122),"actual exact inverse wire values");
                     counters.oracle_ns+=std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-start).count();
@@ -387,7 +397,7 @@ struct InversePhysicalSession::Impl {
                 }
             }
             std::copy(backend.staged.begin(),backend.staged.end(),output.begin());
-            ++counters.batches;counters.blocks+=n;if(projected){++counters.resident_projections;++counters.host_publications;}
+            ++counters.batches;counters.blocks+=n;if(narrow()){++counters.resident_projections;++counters.host_publications;if(fused)++counters.fused_projections;}
             if(gpu_route){counters.gpu_launches+=backend.launches;counters.proofs+=stats.proofs;
                 counters.transfers+=stats.transfers;counters.h2d+=stats.h2d;counters.d2h+=stats.d2h;counters.commits+=stats.commits;counters.retired+=stats.retired;
             }else{++counters.cpu_batches;counters.cpu_proofs+=stats.proofs;counters.cpu_commits+=stats.commits;counters.cpu_retired+=stats.retired;}

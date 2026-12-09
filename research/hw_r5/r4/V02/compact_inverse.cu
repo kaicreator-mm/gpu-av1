@@ -33,3 +33,47 @@ extern "C" __global__ void inverse_project(const gav1::CompactInverseInput* inpu
  __syncthreads();if(t==0&&bad)o.status=-1;
 }
 #endif
+
+// SM70 specialized fused inverse and narrow projection. The row stage
+// is exactly int16 after clamp; use a transposed padded shared matrix.
+// The shape branch is uniform across the CTA. No full global intermediate.
+#ifdef __CUDACC__
+template<int N,int L> __device__ __forceinline__ void sm70_inverse_fused_body(const gav1::CompactInverseInput& a,gav1::ProjectedInverseOutput& o,short* matrix,int* errors,int* failure){
+ const int t=threadIdx.x;constexpr int TW=N<32?N:32;
+ int values[N];int e=0;
+ if(t==0){o.identity=a.identity;o.status=0;*failure=0;}
+ if(t<N){
+  #pragma unroll
+  for(int j=0;j<N;++j)values[j]=t<TW&&j<TW?dq(a.coeff[t*TW+j],a.qindex,N,t*TW+j):0;
+  e=transform(values,L);errors[t]=e?1+t*4096+e:0;
+  #pragma unroll
+  for(int j=0;j<N;++j)matrix[j*65+t]=static_cast<short>(clamp16(round2(values[j],2)));
+ }
+ __syncthreads();
+ if(t==0){for(int i=0;i<N;++i)if(errors[i]){*failure=errors[i];break;}o.status=*failure;}
+ __syncthreads();if(*failure)return;
+ if(t<N){
+  #pragma unroll
+  for(int j=0;j<N;++j)values[j]=matrix[t*65+j];
+  e=transform(values,L);errors[t]=e?1+64*4096+t*4096+e:0;
+  #pragma unroll
+  for(int i=0;i<N;++i){
+   int z=round2(values[i],4),p=i*N+t;
+   // PTX signed clamp, exact integer semantics. This is inline PTX,
+   // not a hand-written SASS binary.
+   int x=int(a.prediction[p])+z;
+   asm("max.s32 %0, %1, 0;\n\tmin.s32 %0, %0, 255;" : "=r"(x) : "r"(x));
+   o.recon[p]=static_cast<unsigned char>(x);
+  }
+ }
+ __syncthreads();if(t==0){for(int i=0;i<N;++i)if(errors[i]){o.status=errors[i];break;}}
+}
+extern "C" __global__ void inverse_sm70_fused(const gav1::CompactInverseInput* in,gav1::ProjectedInverseOutput* out,unsigned count){
+ unsigned b=blockIdx.x;if(b>=count)return;const auto& a=in[b];auto& o=out[b];
+ __shared__ short matrix[64*65];__shared__ int errors[64],failure;
+ if(a.size==16)sm70_inverse_fused_body<16,4>(a,o,matrix,errors,&failure);
+ else if(a.size==32)sm70_inverse_fused_body<32,5>(a,o,matrix,errors,&failure);
+ else if(a.size==64)sm70_inverse_fused_body<64,6>(a,o,matrix,errors,&failure);
+ else if(threadIdx.x==0){o.identity=a.identity;o.status=-1;}
+}
+#endif
