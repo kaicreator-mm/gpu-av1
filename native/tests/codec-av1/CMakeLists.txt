@@ -66,3 +66,8 @@ foreach(contract fused_numeric_dispatch_contract fused_numeric_launch_contract)
   target_compile_options(${contract} PRIVATE -Wall -Wextra -Wpedantic -Werror)
   add_test(NAME ${contract} COMMAND ${contract})
 endforeach()
+
+add_executable(fused_numeric_real fused_numeric_real.cpp)
+target_link_libraries(fused_numeric_real PRIVATE gav1_inverse_physical)
+target_compile_features(fused_numeric_real PRIVATE cxx_std_20)
+target_compile_options(fused_numeric_real PRIVATE -Wall -Wextra -Wpedantic -Werror)
