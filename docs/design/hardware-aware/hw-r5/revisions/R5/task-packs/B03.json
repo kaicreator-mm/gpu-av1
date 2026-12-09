@@ -1,0 +1,55 @@
+{
+  "required_gates": [
+    "exact-current-source-and-scope",
+    "pre-PR-syntax-build-affected-tests",
+    "actual-affected-validation",
+    "task-learning-closeout"
+  ],
+  "forbidden_scope": [
+    "No new neutral scheduler or competing ownership ledger; codec semantics stay in codec adapter.",
+    "No writes outside explicit set; shared/legacy files require path-specific serialized handoff.",
+    "No frozen gate changes, fake proof, silent fallback, premature default promotion, unbounded buffers.",
+    "V100 actual work only with shared/project leases and idle check; aliyun-sg relay only."
+  ],
+  "integration_target": "version/hw-r5",
+  "merge_target": "version/hw-r5",
+  "agent_freedom": "F1_BOUNDED_IMPLEMENTATION",
+  "execution_pack": "JIT",
+  "jit_branch": true,
+  "implementation_profile_refs": [
+    "profiles/archetypes/library.md",
+    ".dev-standard/PROJECT_OVERRIDES.md"
+  ],
+  "validation_owner": "Builder affected actual tests; independent role for declared material gate",
+  "failure_escalation": "Fail closed; repair within scope; material contradictions routed to owner; retain negative evidence.",
+  "task_learning_closeout": "Actual scoped evidence, applicability, counterexamples and costs or NONE_MATERIAL",
+  "executor": "WEB_BUILDER + LOCAL_VALIDATION or LOCAL_BUILDER; real V100 for physical evidence",
+  "role_conduct_ref": "L2_ARCHITECTURE.md#execution-and-ownership",
+  "l3_requirement": "Exact frozen authority and JIT contract before dispatch",
+  "id": "R5-B03",
+  "title": "多阶段模式决策与候选粗筛",
+  "dependencies": [
+    "R5-A02",
+    "R5-B02"
+  ],
+  "deliverable": "Regional partition/intra/inter candidate generation, cheap scoring and top-K, full RD shortlist; batch independent candidates/planes, preserve readiness; configurable budget/quality preset.",
+  "acceptance": "Actual candidate recall/RD tradeoff and bounded work; report negative candidates and same-strategy exactness; changed strategy independently evaluate, not force equality to SVT.",
+  "allowed_write_set": [
+    "native/modules/codec-av1/algorithms/mode/",
+    "research/hw_r5/r5/B03/",
+    "native/tests/codec-av1/r5/B03/"
+  ],
+  "review_policy": "recommended",
+  "validation_scope": "affected actual",
+  "task_pack": "task-packs/B03.json",
+  "planning_status": "CANDIDATE_NOT_DISPATCHABLE",
+  "frozen_inputs": {
+    "ads": "933c4fd3e0e1b9f1a73ed6a9b552077baaf5376c",
+    "product": "../PRODUCT_DELTA.md",
+    "l2": "../L2_ARCHITECTURE.md",
+    "dag": "../TASK_DAG.json",
+    "activation": "../ACTIVATION.md"
+  },
+  "claim_required": true,
+  "dependency_currentness": "Native exact issue map/readback required after freeze"
+}
