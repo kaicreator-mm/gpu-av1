@@ -1,20 +1,31 @@
 #include "hetero/prefetch_window.hpp"
 #include <algorithm>
 #include <map>
+#include <set>
+#include <tuple>
 namespace hetero {
 PrefetchWindow planned_prefetch_window(const PlanRequest& req,const ExecutionPlan& plan,size_t max_copies,uint64_t max_bytes){
     PrefetchWindow out;
     if(max_copies>1024||plan.steps.size()>1024||plan.epochs.size()>1024||
-       req.tasks.size()>128||req.storage.size()>4096||req.devices.size()>4096||req.data.size()>4096){
+       req.tasks.size()>128||req.storage.size()>4096||req.devices.size()>4096||req.data.size()>4096||req.links.size()>4096){
         out.status=PrefetchStatus::budget;return out;
     }
     if(plan.status!=PlanStatus::ok||plan.steps.empty()||plan.epochs.empty())return out;
     std::map<Id,Location> storage;
     std::map<Id,Id> devices;
+    std::set<Id> dma;
+    std::set<std::tuple<Id,Id,Id,uint64_t>> links;
     std::map<Id,const PlanTask*> tasks;
     std::map<DataVersion,uint64_t> sizes;
     for(const auto& st:req.storage)if(!storage.emplace(st.id,st.location).second)return out;
-    for(const auto& d:req.devices)if(!devices.emplace(d.id,d.storage).second)return out;
+    for(const auto& d:req.devices){
+        if(!devices.emplace(d.id,d.storage).second)return out;
+        if(d.kind==DeviceKind::dma)dma.insert(d.id);
+    }
+    for(const auto& l:req.links){
+        if(!storage.contains(l.from)||!storage.contains(l.to)||l.from==l.to||!dma.contains(l.engine)||
+           !links.emplace(l.from,l.to,l.engine,l.exact_bytes).second)return out;
+    }
     for(const auto& d:req.data)if(!d.bytes||!sizes.emplace(d.version,d.bytes).second)return out;
     size_t accesses=0,edges=0,end=0;
     for(const auto& t:req.tasks){
@@ -37,8 +48,9 @@ PrefetchWindow planned_prefetch_window(const PlanRequest& req,const ExecutionPla
         const auto& step=plan.steps[i];
         if(step.predecessors.size()>32768-edges)return out;
         edges+=step.predecessors.size();
+        std::set<size_t> seen;
         for(auto p:step.predecessors){
-            if(p>=i)return out;
+            if(p>=i||!seen.insert(p).second)return out;
             const auto& copy=plan.steps[p];
             if(step.kind!=StepKind::compute||copy.kind!=StepKind::transfer||epoch[p]!=epoch[i])continue;
             if(!tasks.contains(step.task)||!devices.contains(step.device))return out;
@@ -52,7 +64,8 @@ PrefetchWindow planned_prefetch_window(const PlanRequest& req,const ExecutionPla
         const auto& st=plan.steps[i];
         if(st.kind!=StepKind::transfer)continue;
         if(!storage.contains(st.from)||!storage.contains(st.to)||st.from==st.to||
-           !sizes.contains(st.version)||sizes.at(st.version)!=st.bytes)return {};
+           !sizes.contains(st.version)||sizes.at(st.version)!=st.bytes||!dma.contains(st.device)||
+           (!links.contains({st.from,st.to,st.device,st.bytes})&&!links.contains({st.from,st.to,st.device,0})))return {};
         if(!epoch[i]||consumer[i]==plan.steps.size()||storage.at(st.from)==Location::device||storage.at(st.to)!=Location::device)continue;
         if(out.copies.size()==max_copies||st.bytes>max_bytes-out.bytes){
             PrefetchWindow rejected;rejected.status=PrefetchStatus::budget;return rejected;
