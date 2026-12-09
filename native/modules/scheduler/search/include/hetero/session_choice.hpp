@@ -27,6 +27,7 @@ struct SessionDecision {SessionChoice choice=SessionChoice::hold;SessionReason r
 SessionDecision choose_session(const SessionScope&,const SessionAdmission&,std::span<const SessionEvidence>)noexcept;
 // Owner lifecycle only, separate from E02 cost/feedback and checked
 // executor. A failed window can never publish a seal or admit another.
+struct SessionSeal {Credits terminal{};uint64_t proofs{},completed_steps{},retired{};};
 class SealedSessionGuard {
     size_t limit_{},completed_{};
     Id active_{},last_{};
@@ -36,7 +37,7 @@ public:
     SealedSessionGuard(const SealedSessionGuard&)=delete;
     SealedSessionGuard& operator=(const SealedSessionGuard&)=delete;
     bool begin(Id)noexcept;
-    bool seal(Id,const DevicePlanStats&,size_t expected_steps,size_t expected_replicas,bool owner_released,bool output_verified)noexcept;
+    bool seal(Id,const SessionSeal&,size_t expected_steps,size_t expected_replicas,bool owner_released,bool output_verified)noexcept;
     void fail()noexcept{poisoned_=true;active_=0;}
     bool close()noexcept;
     bool poisoned()const noexcept{return poisoned_;}

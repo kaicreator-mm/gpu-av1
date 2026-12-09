@@ -23,7 +23,7 @@ int main(){
     a.allow_retention=true;a.lease=false;need(choose_session(scope,a,es).choice==SessionChoice::hold);
     a.lease=true;a.quiescent_owner=false;need(choose_session(scope,a,es).choice==SessionChoice::hold);
     a.quiescent_owner=true;need(choose_session(scope,a,{}).reason==SessionReason::unknown);
-    DevicePlanStats s{};s.proofs=s.completed_steps=3;s.retired=4;
+    SessionSeal s{};s.proofs=s.completed_steps=3;s.retired=4;
     SealedSessionGuard good(2);need(good.begin(1));need(!good.begin(2));need(good.seal(1,s,3,4,true,true));
     need(!good.begin(1));need(good.begin(2));need(good.seal(2,s,3,4,true,true));need(good.close());need(!good.begin(3));
     SealedSessionGuard bad(2);need(bad.begin(1));s.terminal[Resource::task_slots]=1;

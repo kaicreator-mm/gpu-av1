@@ -563,7 +563,7 @@ void run_window(int argc,char** argv,Id window_id,DriverSession& session,bool ke
     need(s.h2d==backend.h2d&&s.d2h==backend.d2h&&swap_quiet(before,discover_host(window_id+1)),"actual DMA and swap");
     need(backend.window_released&&(!gpu||(keep_context?!session.busy&&session.ctx!=nullptr:backend.destroyed)),"sealed CUDA window");
     need(rss()<=profile.admitted[Resource::host_bytes],"process RSS over admitted envelope");
-    need(guard.seal(window_id,s,result.plan.steps.size(),backend.buffers.size(),backend.window_released,true),"owner window seal");
+    need(guard.seal(window_id,{s.terminal,s.proofs,s.completed_steps,s.retired},result.plan.steps.size(),backend.buffers.size(),backend.window_released,true),"owner window seal");
     const auto whole_end=Clock::now();
     const auto elapsed=[](auto a,auto b){return std::chrono::duration_cast<std::chrono::nanoseconds>(b-a).count();};
     const auto whole_ns=elapsed(whole_begin,whole_end);

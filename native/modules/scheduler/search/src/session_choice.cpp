@@ -28,7 +28,7 @@ bool SealedSessionGuard::begin(Id id)noexcept{
     if(poisoned_||closed_||active_||!limit_||limit_>8||completed_>=limit_||!id||id<=last_)return false;
     active_=last_=id;return true;
 }
-bool SealedSessionGuard::seal(Id id,const DevicePlanStats& s,size_t steps,size_t replicas,bool released,bool verified)noexcept{
+bool SealedSessionGuard::seal(Id id,const SessionSeal& s,size_t steps,size_t replicas,bool released,bool verified)noexcept{
     if(poisoned_||closed_||!active_||active_!=id||!steps||!replicas||s.terminal!=Credits{}||s.proofs!=steps||s.completed_steps!=steps||s.retired!=replicas||!released||!verified){
         fail();return false;
     }
