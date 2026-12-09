@@ -283,9 +283,47 @@ void run_sealed(const InterFrontierRunner& runner,InterFrontier frontier){
     gate->active=false;
     need(!gate->failed&&std::all_of(gate->done.begin(),gate->done.end(),[](bool b){return b;}),"incomplete or failed codec frontier");
 }
+std::array<size_t,3> plane_extents(uint32_t w,uint32_t h){
+    const size_t luma=size_t(w)*(h==1080?1088:h);
+    return {luma,luma/4,luma/4};
+}
+std::vector<CodecBinding> plane_bindings(const gav1_frame_view& v,const gav1_frame_view* ref=nullptr){
+    std::vector<CodecBinding> bindings;
+    for(unsigned i=0;i<3;++i)bindings.push_back({CodecBuffer(unsigned(CodecBuffer::source_y)+i),v.bytes[i],0,{v.plane[i],v.bytes[i]},nullptr});
+    if(ref)for(unsigned i=0;i<3;++i)bindings.push_back({CodecBuffer(unsigned(CodecBuffer::reference_y)+i),ref->bytes[i],0,{ref->plane[i],ref->bytes[i]},nullptr});
+    return bindings;
+}
+// Same native frame creation/padding, now invoked by an actual declared
+// body with exact visible inputs and exact padded output extents.
+void prepare_frames(uint32_t w,uint32_t h,CodecBytes input,CodecBytes reference,bool inter,
+    FrameOwner& owner,gav1_frame_view& view,FrameOwner& ref_owner,gav1_frame_view& ref,const InterFrontierRunner* runner){
+    const auto ext=plane_extents(w,h);
+    std::array<CodecBytes,6> outputs{};
+    auto prepare=[&]{
+        gav1_frame* raw=nullptr;
+        need(gav1_frame_create(w,h,inter?1:0,input.data(),input.size(),&raw)==GAV1_OK,"frame input");
+        owner.reset(raw);need(gav1_frame_get_view(raw,&view)==GAV1_OK,"frame view");
+        if(inter){
+            gav1_frame* r=nullptr;need(gav1_frame_create(w,h,0,reference.data(),reference.size(),&r)==GAV1_OK,"reference input");
+            ref_owner.reset(r);need(gav1_frame_get_view(r,&ref)==GAV1_OK,"reference view");
+        }
+        for(unsigned i=0;i<3;++i){
+            need(view.bytes[i]==ext[i],"source padded extent");outputs[i]={view.plane[i],view.bytes[i]};
+            if(inter){need(ref.bytes[i]==ext[i],"reference padded extent");outputs[i+3]={ref.plane[i],ref.bytes[i]};}
+        }
+    };
+    if(runner){
+        std::vector<CodecBinding> bindings{{CodecBuffer::visible_source,input.size(),0,input,nullptr}};
+        if(inter)bindings.push_back({CodecBuffer::visible_reference,reference.size(),0,reference,nullptr});
+        for(unsigned i=0;i<(inter?6u:3u);++i)bindings.push_back({CodecBuffer(unsigned(CodecBuffer::source_y)+i),ext[i%3],1,{},&outputs[i]});
+        std::array<InterStageTask,1> tasks{{{1,0,InterStage::prepare,1,prepare}}};
+        run_sealed(*runner,{ext,inter?ext:std::array<size_t,3>{},tasks,false,bindings});
+    }else prepare();
+}
 KeyOutput finish_frame(Frame& f,uint32_t w,uint32_t h,bool diagnostics,bool inter,bool retain_recon,
     const InterFrontierRunner* runner=nullptr,std::array<size_t,3> src={},std::array<size_t,3> ref={}){
     Bytes payload;KeyOutput result;unsigned phase=0;
+    CodecBytes staged_recon_view{};
     auto entropy=[&]{
     need(phase==0,"entropy predecessor");
     std::vector<gav1_symbol> symbols;std::vector<uint16_t> cdfs;std::map<Cdf,uint32_t> offsets;
@@ -304,16 +342,38 @@ KeyOutput finish_frame(Frame& f,uint32_t w,uint32_t h,bool diagnostics,bool inte
     phase=2;};
     auto reconstruction=[&]{need(phase==2,"reconstruction predecessor");
     if(diagnostics||inter||retain_recon)for(int p=0;p<3;p++){size_t n=(p?w/2:w)*(p?h/2:h);f.result.visible_recon.insert(f.result.visible_recon.end(),f.out[p].begin(),f.out[p].begin()+n);}
+    staged_recon_view=f.result.visible_recon;
     phase=3;};
     auto publication=[&]{need(phase==3,"publication predecessor");result=std::move(f.result);phase=4;};
     if(runner){
         const auto ordinal=f.result.sb+1,id=2*f.result.sb+1;
-        std::array<InterStageTask,4> tasks{{
+        std::array<InterStageTask,3> tasks{{
             {id,ordinal,InterStage::entropy,uint32_t(f.rows.size()),entropy},
             {id+1,ordinal,InterStage::packet,1,packet},
-            {id+2,ordinal,InterStage::reconstruction,1,reconstruction},
-            {id+3,ordinal,InterStage::publication,1,publication}}};
-        run_sealed(*runner,{src,ref,tasks,true});
+            {id+2,ordinal,InterStage::reconstruction,1,reconstruction}}};
+        const size_t visible=size_t(w)*h*3/2;
+        std::array<CodecBinding,1> recon_binding{{{CodecBuffer::staged_recon,visible,id+2,{},&staged_recon_view}}};
+        run_sealed(*runner,{src,ref,tasks,true,recon_binding});
+        // Packet length is data-dependent. Open a distinct sealed window
+        // only after assembly; do not fabricate its extent in advance.
+        // Host-mediated immutable publication has independent actual
+        // backing, with both staged inputs live until the window returns.
+        Bytes staged_packet=std::move(f.result.packet),staged_recon=std::move(f.result.visible_recon);
+        CodecBytes published_packet{},published_recon{};
+        auto publish=[&]{
+            need(phase==3&&staged_recon.size()==visible&&!staged_packet.empty(),"staged frame");
+            result=std::move(f.result);
+            result.packet=staged_packet;result.visible_recon=staged_recon;
+            published_packet=result.packet;published_recon=result.visible_recon;
+            phase=4;
+        };
+        std::array<InterStageTask,1> commit{{{id+3,ordinal,InterStage::publication,1,publish}}};
+        std::array<CodecBinding,4> bindings{{
+            {CodecBuffer::staged_packet,staged_packet.size(),0,staged_packet,nullptr},
+            {CodecBuffer::staged_recon,staged_recon.size(),0,staged_recon,nullptr},
+            {CodecBuffer::committed_packet,staged_packet.size(),id+3,{},&published_packet},
+            {CodecBuffer::committed_recon,visible,id+3,{},&published_recon}}};
+        run_sealed(*runner,{src,ref,commit,false,bindings});
     }else{entropy();packet();reconstruction();publication();}
     need(phase==4,"frame publication incomplete");
     return result;
@@ -322,8 +382,10 @@ KeyOutput finish_frame(Frame& f,uint32_t w,uint32_t h,bool diagnostics,bool inte
 #include "inter_controller.inc"
 }
 static KeyOutput encode_key_impl(uint32_t w,uint32_t h,std::span<const uint8_t> input,const char* library,bool diagnostics,bool retain_recon,const InterFrontierRunner* runner){
-    need((w==640&&h==384)||(w==1920&&h==1080),"key geometry");gav1_frame* raw=nullptr;
-    need(gav1_frame_create(w,h,0,input.data(),input.size(),&raw)==GAV1_OK,"frame input");FrameOwner owner(raw);gav1_frame_view view{};need(gav1_frame_get_view(raw,&view)==GAV1_OK,"frame view");Alg a(library);Frame f(view,a,diagnostics);
+    need((w==640&&h==384)||(w==1920&&h==1080),"key geometry");
+    FrameOwner owner,unused;gav1_frame_view view{},unused_view{};
+    prepare_frames(w,h,input,{},false,owner,view,unused,unused_view,runner);
+    Alg a(library);Frame f(view,a,diagnostics);
     auto intra=[&](int bx,int by){
         Trial none(f,bx,by),split(f,bx,by);int x=2*bx,y=2*by;none.part(x,y,64,0);none.leaf(x,y,64);
         double b0=rate(none.rows);auto c0=std::tuple(none.sse+lambda_rd*b0,b0,none.sse,0);
@@ -346,7 +408,8 @@ static KeyOutput encode_key_impl(uint32_t w,uint32_t h,std::span<const uint8_t> 
                     need(f.result.sb+1==ordinal,"intra raster predecessor");
                     intra(int((ordinal-1)%cols),int((ordinal-1)/cols));}});
             }
-            run_sealed(*runner,{src,{},tasks});
+            auto bindings=plane_bindings(view);
+            run_sealed(*runner,{src,{},tasks,false,bindings});
             need(f.result.sb==first+n,"incomplete intra frontier");
         }
     }else for(int by=0;by<f.h/64;by++)for(int bx=0;bx<f.w/64;bx++)intra(bx,by);
@@ -362,9 +425,9 @@ KeyOutput encode_key_declared(uint32_t w,uint32_t h,std::span<const uint8_t> inp
 
 static KeyOutput encode_global_p_impl(uint32_t w,uint32_t h,std::span<const uint8_t> input,std::span<const uint8_t> reference,const char* library,bool diagnostics,bool continuous,const InterFrontierRunner* runner){
     need((w==640&&h==384)||(w==1920&&h==1080),"inter geometry");
-    gav1_frame* raw=nullptr;need(gav1_frame_create(w,h,1,input.data(),input.size(),&raw)==GAV1_OK,"source input");FrameOwner owner(raw);
-    gav1_frame* r=nullptr;need(gav1_frame_create(w,h,0,reference.data(),reference.size(),&r)==GAV1_OK,"reference input");FrameOwner ref_owner(r);
-    gav1_frame_view view{},ref{};need(gav1_frame_get_view(raw,&view)==GAV1_OK&&gav1_frame_get_view(r,&ref)==GAV1_OK,"frame views");Alg a(library);Frame f(view,a,diagnostics);
+    FrameOwner owner,ref_owner;gav1_frame_view view{},ref{};
+    prepare_frames(w,h,input,reference,true,owner,view,ref_owner,ref,runner);
+    Alg a(library);Frame f(view,a,diagnostics);
     int cols=f.w/64,rows=f.h/64;
     if(runner){
         const size_t count=size_t(cols)*rows;
@@ -391,7 +454,8 @@ static KeyOutput encode_global_p_impl(uint32_t w,uint32_t h,std::span<const uint
                         need(payload_bytes-before+data[i]->bytes<=4*512*1024,"conditional live payload envelope");
                         payload_bytes-=before;data[i].reset();--live;++f.result.declared_retired;done[i]=true;++next;}});
             }
-            run_sealed(*runner,{{view.bytes[0],view.bytes[1],view.bytes[2]},{ref.bytes[0],ref.bytes[1],ref.bytes[2]},tasks});
+            auto bindings=plane_bindings(view,&ref);
+            run_sealed(*runner,{{view.bytes[0],view.bytes[1],view.bytes[2]},{ref.bytes[0],ref.bytes[1],ref.bytes[2]},tasks,false,bindings});
             need(next==n&&f.result.sb==first+n&&!live&&!payload_bytes,"incomplete declared frontier");
         }
     }else if(continuous){
