@@ -17,11 +17,12 @@ int main(int argc,char** argv){
         std::ifstream in(argv[2],std::ios::binary);Bytes a(w*h*3/2),b(a.size());in.read(reinterpret_cast<char*>(a.data()),a.size());if(size_t(in.gcount())!=a.size())throw std::runtime_error("key input");in.read(reinterpret_cast<char*>(b.data()),b.size());if(size_t(in.gcount())!=b.size())throw std::runtime_error("inter input");
         const std::string mode=argc==8?argv[7]:"";
         const bool projected=mode=="resident-projection"||mode=="projection-fault";
-        const bool fused=mode=="sm70-fused"||mode=="sm70-fused-fault";
+        const unsigned numeric_window=mode=="sm70-window2"?2:mode=="sm70-window4"||mode=="sm70-window4-fault"?4:0;
+        const bool fused=numeric_window||mode=="sm70-fused"||mode=="sm70-fused-fault";
         const bool narrow=projected||fused;
         const bool persistent=narrow||mode=="persistent"||mode=="persistent-cpu-first"||mode=="persistent-fault"||mode=="persistent-late-fault";
         const bool late=mode=="persistent-late-fault";
-        const bool fault=mode=="sm70-fused-fault"||mode=="projection-fault"||mode=="fault"||mode=="compact-fault"||mode=="persistent-fault"||late;
+        const bool fault=mode=="sm70-window4-fault"||mode=="sm70-fused-fault"||mode=="projection-fault"||mode=="fault"||mode=="compact-fault"||mode=="persistent-fault"||late;
         const bool compact=persistent||mode=="compact"||mode=="compact-cpu-first"||mode=="compact-fault";
         const bool experiment=argc==8&&std::string(argv[7])=="paired-experiment";
         const bool cpu_first=mode=="cpu-first"||mode=="compact-cpu-first"||mode=="persistent-cpu-first";
@@ -33,7 +34,7 @@ int main(int argc,char** argv){
         policy.ceilings[hetero::Resource::task_slots]=policy.ceilings[hetero::Resource::event_slots]=8;
         auto profile=hetero::admit_host(host,policy);
         size_t physical_windows=0,host_windows=0,physical_tasks=0,commits=0,proofs=0,retired=0,peak_resident=0,certificates=0,normative=0;
-        gav1::InversePhysicalSession gpu(argv[6],argv[1],host,profile,experiment?gav1::InverseAudit::paired_experiment:gav1::InverseAudit::full,cpu_first?gav1::InversePlacement::cpu_first:gav1::InversePlacement::gpu_first,fused?gav1::InverseWire::sm70_fused_projection:projected?gav1::InverseWire::resident_projection:compact?gav1::InverseWire::compact:gav1::InverseWire::legacy,persistent?gav1::InverseBacking::persistent:gav1::InverseBacking::per_batch);
+        gav1::InversePhysicalSession gpu(argv[6],argv[1],host,profile,experiment?gav1::InverseAudit::paired_experiment:gav1::InverseAudit::full,cpu_first?gav1::InversePlacement::cpu_first:gav1::InversePlacement::gpu_first,fused?gav1::InverseWire::sm70_fused_projection:projected?gav1::InverseWire::resident_projection:compact?gav1::InverseWire::compact:gav1::InverseWire::legacy,persistent?gav1::InverseBacking::persistent:gav1::InverseBacking::per_batch,numeric_window?numeric_window*gav1::inverse_batch_limit:gav1::inverse_batch_limit);
         size_t numeric_bodies=0,batch_attempts=0;
         bool fault_started=false;
         gav1::InverseBatchExecutor inverse=[&](std::span<const int> a,std::span<int> b,unsigned n){
@@ -74,7 +75,7 @@ int main(int argc,char** argv){
             }
             if(f.finalization)++finals;
             ++windows;tasks+=f.tasks.size();edges+=graph.edges.size();bindings+=graph.versions.size();
-        },true,inverse,narrow?gav1::InverseResultMode::reconstruction_only:gav1::InverseResultMode::full);}catch(const std::logic_error& e){
+        },true,inverse,narrow?gav1::InverseResultMode::reconstruction_only:gav1::InverseResultMode::full,numeric_window);}catch(const std::logic_error& e){
             if(!fault||!fault_started||std::string(e.what())!="provider failed"||!gpu.failed()||!gpu.close()||
                 gpu.stats().batches!=uint64_t(late)||!result.key.packet.empty()||!result.inter.packet.empty())throw;
             std::vector<int> retry_in(gav1::inverse_input_ints),retry_out(gav1::inverse_output_ints,12345);
@@ -94,7 +95,7 @@ int main(int argc,char** argv){
         auto& key=result.key;auto& p=result.inter;
         if(finals!=2||result.published_frames!=2||result.reference_imports!=1||
             result.generations!=windows||tasks!=key.sb+2*p.sb+10||mandatory!=p.prepared||
-            p.declared_created!=p.sb||p.declared_retired!=p.sb||p.declared_peak_live!=2||p.declared_peak_payload>2*512*1024||
+            p.declared_created!=p.sb||p.declared_retired!=p.sb||p.declared_peak_live!=(numeric_window?numeric_window:2)||p.declared_peak_payload>(numeric_window?numeric_window:2)*512*1024||
             normative!=p.sb||numeric_bodies!=p.sb||physical_tasks!=2*p.sb||!gs.batches||gs.batches!=batch_attempts||
             gs.batches>p.sb||gs.structurally_checked!=gs.blocks||gs.compared!=(experiment?0:gs.blocks)||gs.gpu_launches!=(cpu_first?0:(projected?2:1)*gs.batches)||gs.proofs!=(projected?5:4)*gs.batches*(cpu_first?0:1)||
             gs.cpu_batches!=(cpu_first?gs.batches:0)||gs.cpu_proofs!=2*gs.cpu_batches||
@@ -117,6 +118,7 @@ int main(int argc,char** argv){
                  <<",\"physical_tasks\":"<<physical_tasks<<",\"ordered_receipts\":"<<commits<<",\"physical_proofs\":"<<proofs
                  <<",\"normative_rd_commits\":"<<normative<<",\"split_rd\":true"
                  <<",\"numeric_bodies\":"<<numeric_bodies<<",\"inverse_batches\":"<<gs.batches<<",\"inverse_blocks\":"<<gs.blocks
+                 <<",\"numeric_window\":"<<numeric_window<<",\"max_batch_blocks\":"<<gs.max_batch_blocks
                  <<",\"inverse_structurally_checked\":"<<gs.structurally_checked<<",\"oracle_ns\":"<<gs.oracle_ns<<",\"paired_experiment\":"<<(experiment?"true":"false")
                  <<",\"inverse_compared\":"<<gs.compared<<",\"inverse_failed_wire\":"<<gs.failed_wire
                  <<",\"placement\":\""<<(cpu_first?"cpu_first":"gpu_first")<<"\""

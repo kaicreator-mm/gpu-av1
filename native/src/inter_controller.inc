@@ -23,13 +23,15 @@ size_t numeric_bytes(const Numeric& n){
     for(auto& c:n.choices)b+=c.recon.capacity();
     return b;
 }
-void precompute(PreparedSB& data,const Frame& f,const gav1_frame_view& ref,int bx,int by,const InverseBatchExecutor* inverse_batch=nullptr,InverseResultMode result_mode=InverseResultMode::full){
-    std::vector<std::pair<WorkKey,NumericDraft>> drafts;
-    std::vector<int> input;
-    auto publish=[&](const WorkKey& k,Numeric v){data.bytes+=numeric_bytes(v);need(data.cache.emplace(k,std::move(v)).second,"duplicate mandatory numeric");++data.precomputed;};
+using NumericDrafts=std::vector<std::pair<WorkKey,NumericDraft>>;
+void publish_numeric_value(PreparedSB& data,const WorkKey& k,Numeric v){
+    data.bytes+=numeric_bytes(v);need(data.cache.emplace(k,std::move(v)).second,"duplicate mandatory numeric");++data.precomputed;
+}
+void collect_numeric(PreparedSB& data,const Frame& f,const gav1_frame_view& ref,int bx,int by,bool defer,NumericDrafts& drafts,std::vector<int>& input){
+    const auto initial=input.size();
     auto leaf=[&](int x,int y,int root){
         auto add=[&](WorkKey k){
-            if(!inverse_batch){publish(k,compute_key(f,ref,k));return;}
+            if(!defer){publish_numeric_value(data,k,compute_key(f,ref,k));return;}
             auto [rx,ry,root,p,a,b,n]=k;(void)rx;(void)ry;(void)root;
             drafts.emplace_back(k,prepare_numeric(f.alg,f.crop(p,a,b,n),ref_crop(ref,p,a,b,n),n,-1,input));
         };
@@ -38,17 +40,21 @@ void precompute(PreparedSB& data,const Frame& f,const gav1_frame_view& ref,int b
     };
     leaf(2*bx,2*by,64);
     if((by+1)*64<=f.vh)for(int j=0;j<2;j++)for(int i=0;i<2;i++)leaf(2*bx+i,2*by+j,32);
-    if(inverse_batch){
-        need(input.size()%inverse_input_ints==0&&drafts.size()<=35,"inverse batch extent");
-        const auto count=input.size()/inverse_input_ints;
-        need(count<=inverse_batch_limit,"inverse batch cap");
-        std::vector<int> output(count*inverse_output_ints);
-        if(count)(*inverse_batch)(input,output,unsigned(count));
-        // Only these actual returned provider values become mandatory
-        // Numeric choices. Conditional refinement remains native CPU.
-        for(auto& [key,draft]:drafts)publish(key,finish_numeric(std::move(draft),output,result_mode));
-    }
+    need(drafts.size()<=35&&input.size()-initial<=inverse_batch_limit*inverse_input_ints,"SB draft bound");
+}
+void finish_precompute(PreparedSB& data,NumericDrafts& drafts,std::span<const int> output,InverseResultMode mode){
+    for(auto& [key,draft]:drafts)publish_numeric_value(data,key,finish_numeric(std::move(draft),output,mode));
     need(data.precomputed<=35&&data.bytes<=512*1024,"mandatory SB payload bound");
+}
+void precompute(PreparedSB& data,const Frame& f,const gav1_frame_view& ref,int bx,int by,const InverseBatchExecutor* inverse_batch=nullptr,InverseResultMode result_mode=InverseResultMode::full){
+    NumericDrafts drafts;
+    std::vector<int> input;
+    collect_numeric(data,f,ref,bx,by,bool(inverse_batch),drafts,input);
+    const auto count=input.size()/inverse_input_ints;
+    need(input.size()%inverse_input_ints==0&&count<=inverse_batch_limit,"inverse batch extent");
+    std::vector<int> output(count*inverse_output_ints);
+    if(count)(*inverse_batch)(input,output,unsigned(count));
+    finish_precompute(data,drafts,output,result_mode);
 }
 struct InterTrial:Trial {
     const gav1_frame_view& ref;PreparedSB& data;KeyOutput& staged;

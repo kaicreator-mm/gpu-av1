@@ -9,7 +9,7 @@ MixedRasterReceipt execute_mixed_raster(const SemanticWindow& window,const Inter
     std::span<const Id> ids,const HostSnapshot& host,const ResourceProfile& profile){
     const auto& g=window.graph;
     need(f.split_rd&&!f.finalization&&f.tasks.size()==ids.size()&&g.nodes.size()==ids.size()&&
-        (ids.size()==2||ids.size()==4)&&g.aliases.empty(),"mixed two-slot raster boundary");
+        (ids.size()==2||ids.size()==4||(f.numeric_group&&(ids.size()==6||ids.size()==8)))&&g.aliases.empty(),"mixed raster boundary");
     std::set<Id> completed;
     std::vector<InterStageTask> rd_tasks;
     std::vector<Id> rd_ids;
@@ -22,8 +22,14 @@ MixedRasterReceipt execute_mixed_raster(const SemanticWindow& window,const Inter
         // This call executes actual anchor/draft, generated inverse
         // provider batch (if any), and actual candidate assembly. No
         // enclosing checked executor is active. Owner scope remains live.
-        numeric.run();need(completed.insert(ids[i]).second,"once numeric completion");
+        if(!f.numeric_group){numeric.run();need(completed.insert(ids[i]).second,"once numeric completion");}
         rd_tasks.push_back(rd);rd_ids.push_back(ids[i+1]);
+    }
+    if(f.numeric_group){
+        // All group members have been checked as independent, immutable
+        // numeric work. Only completion of the whole actual group releases RD.
+        f.numeric_group();
+        for(size_t i=0;i<ids.size();i+=2)need(completed.insert(ids[i]).second,"once grouped numeric completion");
     }
     auto nodes=g.nodes;
     nodes.erase(std::remove_if(nodes.begin(),nodes.end(),[&](auto& n){return completed.contains(n.task);}),nodes.end());

@@ -295,14 +295,16 @@ void run_sealed(const InterFrontierRunner& runner,InterFrontier frontier){
     auto gate=std::make_shared<CallbackGate>();
     gate->done.resize(frontier.tasks.size());gate->committed.resize(frontier.tasks.size());
     std::vector<InterStageTask> checked(frontier.tasks.begin(),frontier.tasks.end());
+    const bool grouped=bool(frontier.numeric_group);
     for(size_t i=0;i<checked.size();++i){
         auto body=std::move(checked[i].run);
-        checked[i].run=[weak=std::weak_ptr<CallbackGate>(gate),i,body=std::move(body)]{
+        const bool group_only=grouped&&checked[i].stage==InterStage::numeric;
+        checked[i].run=[weak=std::weak_ptr<CallbackGate>(gate),i,body=std::move(body),group_only]{
             auto g=weak.lock();need(bool(g),"expired codec callback");
             if(g->owner!=std::this_thread::get_id()){
                 g->failed=true;throw std::runtime_error("foreign codec callback");
             }
-            if(!g->active||g->failed||g->running||g->done[i]){
+            if(!g->active||g->failed||g->running||g->done[i]||group_only){
                 g->failed=true;throw std::runtime_error("invalid codec callback");
             }
             g->running=true;
@@ -324,6 +326,21 @@ void run_sealed(const InterFrontierRunner& runner,InterFrontier frontier){
                 catch(...){g->failed=true;g->running=false;throw;}
             };
         }else gate->committed[i]=true;
+    }
+    if(grouped){
+        std::vector<size_t> indices;
+        for(size_t i=0;i<checked.size();++i)if(checked[i].stage==InterStage::numeric)indices.push_back(i);
+        auto group=std::move(frontier.numeric_group);
+        frontier.numeric_group=[weak=std::weak_ptr<CallbackGate>(gate),indices=std::move(indices),group=std::move(group)]{
+            auto g=weak.lock();need(bool(g),"expired numeric group");
+            if(g->owner!=std::this_thread::get_id()||!g->active||g->failed||g->running||indices.empty()||
+                std::any_of(indices.begin(),indices.end(),[&](size_t i){return g->done[i];})){
+                g->failed=true;throw std::runtime_error("invalid numeric group callback");
+            }
+            g->running=true;
+            try{group();for(auto i:indices)g->done[i]=true;g->running=false;}
+            catch(...){g->failed=true;g->running=false;throw;}
+        };
     }
     frontier.tasks=checked;
     try{runner(frontier);}catch(...){gate->active=false;throw;}
@@ -471,7 +488,8 @@ KeyOutput encode_key_declared(uint32_t w,uint32_t h,std::span<const uint8_t> inp
     return encode_key_impl(w,h,input,library,diagnostics,true,&runner);
 }
 
-static KeyOutput encode_global_p_impl(uint32_t w,uint32_t h,std::span<const uint8_t> input,std::span<const uint8_t> reference,const char* library,bool diagnostics,bool continuous,const InterFrontierRunner* runner,bool split_rd=false,const InverseBatchExecutor* inverse_batch=nullptr,InverseResultMode result_mode=InverseResultMode::full){
+static KeyOutput encode_global_p_impl(uint32_t w,uint32_t h,std::span<const uint8_t> input,std::span<const uint8_t> reference,const char* library,bool diagnostics,bool continuous,const InterFrontierRunner* runner,bool split_rd=false,const InverseBatchExecutor* inverse_batch=nullptr,InverseResultMode result_mode=InverseResultMode::full,unsigned numeric_window=0){
+    need(!numeric_window||(runner&&split_rd&&inverse_batch&&(numeric_window==2||numeric_window==4)),"grouped numeric scope");
     need((w==640&&h==384)||(w==1920&&h==1080),"inter geometry");
     FrameOwner owner,ref_owner;gav1_frame_view view{},ref{};
     prepare_frames(w,h,input,reference,true,owner,view,ref_owner,ref,runner);
@@ -480,7 +498,7 @@ static KeyOutput encode_global_p_impl(uint32_t w,uint32_t h,std::span<const uint
     if(runner){
         const size_t count=size_t(cols)*rows;
         // V01 default retains four; V02 actual split path bounds two.
-        const size_t slots=split_rd?2:4;
+        const size_t slots=numeric_window?numeric_window:split_rd?2:4;
         for(size_t first=0;first<count;first+=slots){
             const size_t n=std::min(slots,count-first);
             std::array<std::unique_ptr<PreparedSB>,4> data;
@@ -489,14 +507,17 @@ static KeyOutput encode_global_p_impl(uint32_t w,uint32_t h,std::span<const uint
             std::array<bool,4> ready{},done{};
             size_t next=0;
             std::vector<InterStageTask> tasks;tasks.reserve(2*n);
+            auto publish_numeric=[&](size_t i){
+                payload_bytes+=data[i]->bytes;++live;++f.result.declared_created;
+                f.result.declared_peak_live=std::max<uint64_t>(f.result.declared_peak_live,live);
+                f.result.declared_peak_payload=std::max<uint64_t>(f.result.declared_peak_payload,payload_bytes);
+                need(live<=slots&&payload_bytes<=slots*512*1024,"live payload envelope");ready[i]=true;
+            };
             for(size_t i=0;i<n;++i){
                 size_t ordinal=first+i+1;int bx=int((ordinal-1)%cols),by=int((ordinal-1)/cols);
                 tasks.push_back({2*ordinal-1,ordinal,InterStage::numeric,uint32_t((by+1)*64<=f.vh?35:7),
                     [&,i,bx,by]{need(!ready[i]&&!done[i],"duplicate numeric");data[i]=std::make_unique<PreparedSB>();precompute(*data[i],f,ref,bx,by,inverse_batch,result_mode);
-                        payload_bytes+=data[i]->bytes;++live;++f.result.declared_created;
-                        f.result.declared_peak_live=std::max<uint64_t>(f.result.declared_peak_live,live);
-                        f.result.declared_peak_payload=std::max<uint64_t>(f.result.declared_peak_payload,payload_bytes);
-                        need(live<=slots&&payload_bytes<=slots*512*1024,"live payload envelope");ready[i]=true;}});
+                        publish_numeric(i);}});
                 auto select=[&,i,bx,by]{
                     need(ready[i]&&!done[i]&&!selected[i]&&next==i&&f.result.sb==first+i,"RD predecessor");
                     const auto before=data[i]->bytes;selected[i]=select_sb(f,ref,*data[i],bx,by);
@@ -513,8 +534,24 @@ static KeyOutput encode_global_p_impl(uint32_t w,uint32_t h,std::span<const uint
                 if(split_rd)tasks.push_back({2*ordinal,ordinal,InterStage::rd_context,1,select,commit});
                 else tasks.push_back({2*ordinal,ordinal,InterStage::rd_context,1,[select,commit]{select();commit();}});
             }
+            std::function<void()> group;
+            if(numeric_window)group=[&]{
+                std::vector<int> wire;
+                std::array<NumericDrafts,4> drafts;
+                for(size_t i=0;i<n;++i){
+                    need(!ready[i]&&!done[i]&&!data[i],"duplicate grouped numeric");
+                    data[i]=std::make_unique<PreparedSB>();
+                    const auto ordinal=first+i;
+                    collect_numeric(*data[i],f,ref,int(ordinal%cols),int(ordinal/cols),true,drafts[i],wire);
+                }
+                const auto blocks=wire.size()/inverse_input_ints;
+                need(wire.size()%inverse_input_ints==0&&blocks<=n*inverse_batch_limit&&blocks<=inverse_group_limit,"joint inverse extent");
+                std::vector<int> output(blocks*inverse_output_ints);
+                if(blocks)(*inverse_batch)(wire,output,unsigned(blocks));
+                for(size_t i=0;i<n;++i){finish_precompute(*data[i],drafts[i],output,result_mode);publish_numeric(i);}
+            };
             auto bindings=plane_bindings(view,&ref);
-            run_sealed(*runner,{{view.bytes[0],view.bytes[1],view.bytes[2]},{ref.bytes[0],ref.bytes[1],ref.bytes[2]},tasks,false,bindings,split_rd});
+            run_sealed(*runner,{{view.bytes[0],view.bytes[1],view.bytes[2]},{ref.bytes[0],ref.bytes[1],ref.bytes[2]},tasks,false,bindings,split_rd,std::move(group)});
             need(next==n&&f.result.sb==first+n&&!live&&!payload_bytes,"incomplete declared frontier");
         }
     }else if(continuous){
@@ -543,8 +580,8 @@ static KeyOutput encode_global_p_impl(uint32_t w,uint32_t h,std::span<const uint
 KeyOutput encode_global_p(uint32_t w,uint32_t h,std::span<const uint8_t> input,std::span<const uint8_t> reference,const char* library,bool diagnostics,bool continuous){
     return encode_global_p_impl(w,h,input,reference,library,diagnostics,continuous,nullptr);
 }
-KeyOutput encode_global_p_declared(uint32_t w,uint32_t h,std::span<const uint8_t> input,std::span<const uint8_t> reference,const char* library,const InterFrontierRunner& runner,bool diagnostics,bool split_rd,const InverseBatchExecutor& inverse_batch,InverseResultMode result_mode){
+KeyOutput encode_global_p_declared(uint32_t w,uint32_t h,std::span<const uint8_t> input,std::span<const uint8_t> reference,const char* library,const InterFrontierRunner& runner,bool diagnostics,bool split_rd,const InverseBatchExecutor& inverse_batch,InverseResultMode result_mode,unsigned numeric_window){
     need(bool(runner)&&(!inverse_batch||split_rd),"declared runner required or inverse batch scope");
-    return encode_global_p_impl(w,h,input,reference,library,diagnostics,false,&runner,split_rd,inverse_batch?&inverse_batch:nullptr,result_mode);
+    return encode_global_p_impl(w,h,input,reference,library,diagnostics,false,&runner,split_rd,inverse_batch?&inverse_batch:nullptr,result_mode,numeric_window);
 }
 }

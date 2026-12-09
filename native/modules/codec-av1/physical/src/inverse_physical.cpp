@@ -34,6 +34,7 @@ struct InversePhysicalSession::Impl {
     const InverseAudit audit;
     const InversePlacement placement;
     const bool compact,persistent,projected,fused;
+    const unsigned batch_limit;
     bool narrow()const{return projected||fused;}
     void* projector{};
     std::unique_ptr<CudaBackingSlots> backing;
@@ -61,7 +62,8 @@ struct InversePhysicalSession::Impl {
     bool poisoned{},closed{},close_ok=true,active{},fault_launched{};
     uint64_t next=1;
     InverseRouteStats counters;
-    Impl(const char* cubin,const char* cpu_path,const HostSnapshot& h,const ResourceProfile& p,InverseAudit a,InversePlacement policy,InverseWire wire,InverseBacking mode):host(h),profile(p),audit(a),placement(policy),compact(wire!=InverseWire::legacy),persistent(mode==InverseBacking::persistent),projected(wire==InverseWire::resident_projection),fused(wire==InverseWire::sm70_fused_projection){
+    Impl(const char* cubin,const char* cpu_path,const HostSnapshot& h,const ResourceProfile& p,InverseAudit a,InversePlacement policy,InverseWire wire,InverseBacking mode,unsigned max_blocks):host(h),profile(p),audit(a),placement(policy),compact(wire!=InverseWire::legacy),persistent(mode==InverseBacking::persistent),projected(wire==InverseWire::resident_projection),fused(wire==InverseWire::sm70_fused_projection),batch_limit(max_blocks){
+        need(batch_limit==inverse_batch_limit||(fused&&persistent&&(batch_limit==2*inverse_batch_limit||batch_limit==inverse_group_limit)),"actual batch admission");
         need(mode==InverseBacking::per_batch||mode==InverseBacking::persistent,"backing mode");
         need(wire==InverseWire::legacy||wire==InverseWire::compact||wire==InverseWire::resident_projection||fused,"inverse wire policy");
         need(!narrow()||(persistent&&placement==InversePlacement::gpu_first&&audit==InverseAudit::full),"projection qualification scope");
@@ -94,12 +96,12 @@ struct InversePhysicalSession::Impl {
             counters.scratch_per_block=uint64_t(local)*64;
             check(api.stream_create(&stream,1),"stream");check(api.event_create(&event,2),"event");
             if(persistent){
-                const uint64_t ib=inverse_batch_limit*(compact?sizeof(CompactInverseInput):inverse_input_ints*sizeof(int));
-                const uint64_t ob=inverse_batch_limit*(compact?sizeof(CompactInverseOutput):inverse_output_ints*sizeof(int));
-                const auto result_bytes=narrow()?inverse_batch_limit*sizeof(ProjectedInverseOutput):ob;
+                const uint64_t ib=batch_limit*(compact?sizeof(CompactInverseInput):inverse_input_ints*sizeof(int));
+                const uint64_t ob=batch_limit*(compact?sizeof(CompactInverseOutput):inverse_output_ints*sizeof(int));
+                const auto result_bytes=narrow()?batch_limit*sizeof(ProjectedInverseOutput):ob;
                 std::vector<BackingSlotSpec> specs{{Location::pinned,ib},{Location::pinned,result_bytes},{Location::device,ib},{Location::device,result_bytes}};
                 if(projected)specs.push_back({Location::device,ob});
-                backing=std::make_unique<CudaBackingSlots>(api,profile,specs,control,counters.scratch_per_block*inverse_batch_limit);
+                backing=std::make_unique<CudaBackingSlots>(api,profile,specs,control,counters.scratch_per_block*batch_limit);
                 backing_stats();
             }
         }catch(...){poisoned=true;close();throw;}
@@ -281,7 +283,7 @@ struct InversePhysicalSession::Impl {
         }
     };
     void execute(std::span<const int> input,std::span<int> output,unsigned n,bool fault){
-        need(!closed&&!poisoned&&!active&&owner==std::this_thread::get_id()&&sched_getcpu()==cpu&&n&&n<=inverse_batch_limit&&input.size()==n*inverse_input_ints&&output.size()==n*inverse_output_ints,"actual inverse batch scope");
+        need(!closed&&!poisoned&&!active&&owner==std::this_thread::get_id()&&sched_getcpu()==cpu&&n&&n<=batch_limit&&input.size()==n*inverse_input_ints&&output.size()==n*inverse_output_ints,"actual inverse batch scope");
         active=true;
         try{
             // Reject malformed mandatory wire before any device operation.
@@ -296,13 +298,13 @@ struct InversePhysicalSession::Impl {
             Credits gpu{};gpu[Resource::task_slots]=gpu[Resource::event_slots]=1;
             gpu[Resource::device_bytes]=gpu[Resource::scratch_bytes]=scratch;
             Credits cpu_credit{};cpu_credit[Resource::cpu_lanes]=cpu_credit[Resource::task_slots]=cpu_credit[Resource::event_slots]=1;
-            Capability cap{7301,gpu_impl(),7301,2,DeviceKind::cuda,1,inverse_batch_limit,false,false,false,gpu};
-            Capability cpu_cap{7301,cpu_impl(),7301,1,DeviceKind::cpu,1,inverse_batch_limit,false,false,false,cpu_credit};
-            Capability commit{7302,7302,7302,1,DeviceKind::cpu,1,inverse_batch_limit,false,false,false,cpu_credit};
+            Capability cap{7301,gpu_impl(),7301,2,DeviceKind::cuda,1,batch_limit,false,false,false,gpu};
+            Capability cpu_cap{7301,cpu_impl(),7301,1,DeviceKind::cpu,1,batch_limit,false,false,false,cpu_credit};
+            Capability commit{7302,7302,7302,1,DeviceKind::cpu,1,batch_limit,false,false,false,cpu_credit};
             VariantRequirements requirement{};requirement.minimum_cuda=ComputeCapability{7,0};requirement.needs_streams=requirement.needs_events=true;
             Credits project_credit{};project_credit[Resource::task_slots]=project_credit[Resource::event_slots]=1;
-            Capability project{7311,7311,7311,2,DeviceKind::cuda,1,inverse_batch_limit,false,false,false,project_credit};
-            Capability publish{7312,7312,7312,1,DeviceKind::cpu,1,inverse_batch_limit,false,false,false,cpu_credit};
+            Capability project{7311,7311,7311,2,DeviceKind::cuda,1,batch_limit,false,false,false,project_credit};
+            Capability publish{7312,7312,7312,1,DeviceKind::cpu,1,batch_limit,false,false,false,cpu_credit};
             std::vector<RegisteredVariant> registry{{cap,requirement,ReaderProofMode::terminal},{cpu_cap,{},ReaderProofMode::terminal},{commit,{},ReaderProofMode::terminal}};
             if(projected)registry.push_back({project,requirement,ReaderProofMode::terminal});
             if(narrow())registry.push_back({publish,{},ReaderProofMode::terminal});
@@ -397,7 +399,7 @@ struct InversePhysicalSession::Impl {
                 }
             }
             std::copy(backend.staged.begin(),backend.staged.end(),output.begin());
-            ++counters.batches;counters.blocks+=n;if(narrow()){++counters.resident_projections;++counters.host_publications;if(fused)++counters.fused_projections;}
+            ++counters.batches;counters.blocks+=n;counters.max_batch_blocks=std::max<uint64_t>(counters.max_batch_blocks,n);if(narrow()){++counters.resident_projections;++counters.host_publications;if(fused)++counters.fused_projections;}
             if(gpu_route){counters.gpu_launches+=backend.launches;counters.proofs+=stats.proofs;
                 counters.transfers+=stats.transfers;counters.h2d+=stats.h2d;counters.d2h+=stats.d2h;counters.commits+=stats.commits;counters.retired+=stats.retired;
             }else{++counters.cpu_batches;counters.cpu_proofs+=stats.proofs;counters.cpu_commits+=stats.commits;counters.cpu_retired+=stats.retired;}
@@ -407,7 +409,7 @@ struct InversePhysicalSession::Impl {
         }catch(...){active=false;poisoned=true;const bool ok=close();need(ok,"inverse cleanup not certified");if(fault)need(fault_launched,"fault before actual inverse launch");throw;}
     }
 };
-InversePhysicalSession::InversePhysicalSession(const char* c,const char* a,const HostSnapshot& h,const ResourceProfile& p,InverseAudit audit,InversePlacement placement,InverseWire wire,InverseBacking backing):impl_(std::make_unique<Impl>(c,a,h,p,audit,placement,wire,backing)){}
+InversePhysicalSession::InversePhysicalSession(const char* c,const char* a,const HostSnapshot& h,const ResourceProfile& p,InverseAudit audit,InversePlacement placement,InverseWire wire,InverseBacking backing,unsigned max_blocks):impl_(std::make_unique<Impl>(c,a,h,p,audit,placement,wire,backing,max_blocks)){}
 InversePhysicalSession::~InversePhysicalSession()=default;
 void InversePhysicalSession::execute(std::span<const int> i,std::span<int> o,unsigned n,bool fault){impl_->execute(i,o,n,fault);}
 bool InversePhysicalSession::close()noexcept{return impl_->close();}

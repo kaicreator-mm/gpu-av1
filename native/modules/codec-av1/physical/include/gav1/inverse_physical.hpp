@@ -5,7 +5,7 @@
 namespace gav1 {
 struct InverseRouteStats {
     uint64_t batches{},blocks{},gpu_launches{},proofs{},transfers{},h2d{},d2h{},commits{},retired{},compared{},failed_wire{};
-    uint64_t structurally_checked{},oracle_ns{},resident_projections{},host_publications{},fused_projections{};
+    uint64_t structurally_checked{},oracle_ns{},resident_projections{},host_publications{},fused_projections{},max_batch_blocks{};
     uint64_t peak_device_bytes{},peak_pinned_bytes{},scratch_per_block{},wall_ns{};
     uint64_t cpu_batches{},cpu_proofs{},cpu_commits{},cpu_retired{};
     uint64_t backing_allocations{},backing_frees{},backing_reuses{},backing_leases{},backing_retirements{},backing_reserved_device{},backing_reserved_pinned{},backing_peak_device{},backing_peak_pinned{},backing_live_device{},backing_live_pinned{};
@@ -23,7 +23,7 @@ enum class InverseBacking {per_batch, persistent};
 // Caller must hold idle V100 lease and have no other active ledger.
 class InversePhysicalSession {
 public:
-    InversePhysicalSession(const char* cubin,const char* cpu_oracle,const hetero::HostSnapshot&,const hetero::ResourceProfile&,InverseAudit audit=InverseAudit::full, InversePlacement placement=InversePlacement::gpu_first, InverseWire wire=InverseWire::legacy, InverseBacking backing=InverseBacking::per_batch);
+    InversePhysicalSession(const char* cubin,const char* cpu_oracle,const hetero::HostSnapshot&,const hetero::ResourceProfile&,InverseAudit audit=InverseAudit::full, InversePlacement placement=InversePlacement::gpu_first, InverseWire wire=InverseWire::legacy, InverseBacking backing=InverseBacking::per_batch,unsigned max_blocks=inverse_batch_limit);
     ~InversePhysicalSession();
     InversePhysicalSession(const InversePhysicalSession&)=delete;
     InversePhysicalSession& operator=(const InversePhysicalSession&)=delete;
