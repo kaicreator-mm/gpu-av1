@@ -100,3 +100,11 @@ target_include_directories(fusion_tuning_contract PRIVATE ../../modules/codec-av
 target_compile_features(fusion_tuning_contract PRIVATE cxx_std_20)
 target_compile_options(fusion_tuning_contract PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME fusion_tuning_contract COMMAND fusion_tuning_contract)
+
+add_executable(event_timing_contract event_timing_contract.cpp)
+target_include_directories(event_timing_contract PRIVATE ../../modules/integration/neutral/include/hetero)
+target_compile_features(event_timing_contract PRIVATE cxx_std_20)
+target_link_libraries(event_timing_contract PRIVATE Threads::Threads)
+target_compile_options(event_timing_contract PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME event_timing_contract COMMAND event_timing_contract)
+set_tests_properties(event_timing_contract PROPERTIES TIMEOUT 20)

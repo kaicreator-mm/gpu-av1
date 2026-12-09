@@ -11,7 +11,11 @@
 #include <vector>
 namespace hetero {
 enum class BatchPoll {pending,complete,failed};
-struct EventBatchStats {uint64_t requests{},groups{},merged{},units{},peak_inflight{},peak_jobs{},completed{},failed{},launches{},descriptor_bytes{};bool unsafe{};};
+struct EventBatchStats {
+ uint64_t requests{},groups{},merged{},units{},peak_inflight{},peak_jobs{},completed{},failed{},launches{},descriptor_bytes{};bool unsafe{};
+ // Group-weighted host-observed timings, not CUDA hardware duration.
+ uint64_t collect_ns{},slot_wait_ns{},submit_ns{},proof_wait_ns{},max_queue_ns{},poll_calls{},pending_polls{},peak_outstanding{},sealed_full{},sealed_pressure{},sealed_deadline{},proved_groups{};
+};
 struct EventBatchLaunch {uint64_t launches{},descriptor_bytes{};};
 // Provider callbacks run on a caller with the shared device context current.
 // The queue owns neither input nor output. All members retain backing until
@@ -20,7 +24,8 @@ struct EventBatchLaunch {uint64_t launches{},descriptor_bytes{};};
 template<class Key,class Job> class EventBatchQueue {
  using Clock=std::chrono::steady_clock;
  enum class State {collecting,sealed,active,complete,failed};
- struct Group {Key key;std::vector<Job> jobs;size_t units{},slot{};Clock::time_point deadline;State state=State::collecting;bool safe=true;};
+ enum class Seal {full,pressure,deadline};
+ struct Group {Key key;std::vector<Job> jobs;size_t units{},slot{};Clock::time_point created,deadline,sealed,submitted;State state=State::collecting;bool safe=true;};
 public:
  class Ticket {
   friend class EventBatchQueue;
@@ -42,6 +47,14 @@ private:
  size_t outstanding_{},inflight_{};
  bool stopped_{};
  EventBatchStats stats_;
+ static uint64_t elapsed(Clock::time_point a,Clock::time_point b){return std::chrono::duration_cast<std::chrono::nanoseconds>(b-a).count();}
+ void seal(Group& g,Seal reason){
+  if(g.state!=State::collecting)throw std::logic_error("group seal state");
+  g.sealed=Clock::now();g.state=State::sealed;
+  if(reason==Seal::full)++stats_.sealed_full;
+  else if(reason==Seal::pressure)++stats_.sealed_pressure;
+  else ++stats_.sealed_deadline;
+ }
  bool terminal(const Group& g)const{return g.state==State::complete||g.state==State::failed;}
  void end(Group& g,bool success,bool safe){
   if(g.state==State::active){if(safe)busy_[g.slot]=false;--inflight_;}
@@ -58,19 +71,22 @@ private:
  void progress(){
   if(stopped_)return;
   for(auto& p:groups_)if(p->state==State::active){
-   BatchPoll r=BatchPoll::failed;try{r=poll_(p->slot);}catch(...){}
+   ++stats_.poll_calls;BatchPoll r=BatchPoll::failed;try{r=poll_(p->slot);}catch(...){}
    if(r==BatchPoll::failed){stop_locked();return;}
-   if(r==BatchPoll::complete)end(*p,true,true);
+   if(r==BatchPoll::pending)++stats_.pending_polls;
+   if(r==BatchPoll::complete){stats_.proof_wait_ns+=elapsed(p->submitted,Clock::now());++stats_.proved_groups;end(*p,true,true);}
   }
   const auto now=Clock::now();
   for(auto& p:groups_){
-   if(p->state==State::collecting&&now>=p->deadline)p->state=State::sealed;
+   if(p->state==State::collecting&&now>=p->deadline)seal(*p,Seal::deadline);
    if(p->state!=State::sealed)continue;
    auto it=std::find(busy_.begin(),busy_.end(),false);if(it==busy_.end())break;
    p->slot=size_t(it-busy_.begin());*it=true;p->state=State::active;++inflight_;
    stats_.peak_inflight=std::max(stats_.peak_inflight,uint64_t(inflight_));
    ++stats_.groups;stats_.merged+=p->jobs.size()>1;stats_.peak_jobs=std::max(stats_.peak_jobs,uint64_t(p->jobs.size()));
-   try{auto x=launch_(p->slot,p->key,p->jobs);stats_.launches+=x.launches;stats_.descriptor_bytes+=x.descriptor_bytes;}
+   const auto start=Clock::now();
+   stats_.collect_ns+=elapsed(p->created,p->sealed);stats_.slot_wait_ns+=elapsed(p->sealed,start);stats_.max_queue_ns=std::max(stats_.max_queue_ns,elapsed(p->created,start));
+   try{auto x=launch_(p->slot,p->key,p->jobs);p->submitted=Clock::now();stats_.submit_ns+=elapsed(start,p->submitted);stats_.launches+=x.launches;stats_.descriptor_bytes+=x.descriptor_bytes;}
    catch(...){stop_locked();return;}
   }
   std::erase_if(groups_,[&](const auto& p){return terminal(*p);});
@@ -88,11 +104,12 @@ public:
   std::shared_ptr<Group> group;
   for(auto& p:groups_)if(p->state==State::collecting){
    if(p->key==key&&p->jobs.size()<max_jobs_&&units<=max_units_-p->units){group=p;break;}
-   p->state=State::sealed;
+   seal(*p,Seal::pressure);
   }
-  if(!group){group=std::make_shared<Group>();group->key=key;group->deadline=Clock::now()+wait_;group->jobs.reserve(max_jobs_);groups_.push_back(group);}
+  if(!group){group=std::make_shared<Group>();group->key=key;group->created=Clock::now();group->deadline=group->created+wait_;group->jobs.reserve(max_jobs_);groups_.push_back(group);}
   group->jobs.push_back(std::move(job));group->units+=units;++outstanding_;++stats_.requests;stats_.units+=units;
-  if(group->jobs.size()==max_jobs_||group->units==max_units_)group->state=State::sealed;
+  stats_.peak_outstanding=std::max(stats_.peak_outstanding,uint64_t(outstanding_));
+  if(group->jobs.size()==max_jobs_||group->units==max_units_)seal(*group,Seal::full);
   return Ticket(group,this);
  }
  BatchPoll poll(const Ticket& t){std::lock_guard lock(mutex_);validate(t);progress();if(t.group_->state==State::complete)return BatchPoll::complete;if(t.group_->state==State::failed)return BatchPoll::failed;return BatchPoll::pending;}
