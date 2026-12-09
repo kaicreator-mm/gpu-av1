@@ -30,14 +30,14 @@ struct Done:CompletionEvent{explicit Done(const Operation& o):CompletionEvent(o)
 struct ResidentNumericSession::Impl {
  CudaDriver api;HostSnapshot host;ResourceProfile profile;
  std::thread::id owner=std::this_thread::get_id();
- void *ctx{},*module{},*stream{},*event{},*prepare_fn{},*inverse_fn{},*publish_fn{},*pack_fn{};
+ void *ctx{},*module{},*stream{},*event{},*prepare_fn{},*inter_prepare_fn{},*inverse_fn{},*publish_fn{},*pack_fn{};
  std::unique_ptr<CudaBackingSlots> backing;
  std::vector<uint8_t> pool;
  std::array<unsigned,3> base{},stride{},rows{};
  uint64_t frame_bytes{},table_offset{},basis_offset{},norm_offset{};
- const ResidentNumericStrategy strategy;
- const Id operation;
- const bool intra;
+ ResidentNumericStrategy strategy;
+ Id operation;
+ bool intra;
  int cpu{},sms{},warp{},threads{};uint64_t local_bound{},next=1;
  bool ready{},closed{},poisoned{},close_ok=true,active{};
  ResidentNumericStats stat;
@@ -59,7 +59,8 @@ struct ResidentNumericSession::Impl {
    need(total>=available&&available>=device_cap+1024*mib,"numeric device headroom");
    check(api.load(&module,bytes.data()),"module");
    std::vector<std::pair<void**,const char*>> functions{{&prepare_fn,intra?"intra_anchor_analysis_sm70":strategy==ResidentNumericStrategy::reference?"prepare_regions_sm70":"prepare_regions_parallel_sm70"}};
-   if(!intra){functions.push_back({&inverse_fn,"chain_inverse"});functions.push_back({&publish_fn,"chain_publish"});functions.push_back({&pack_fn,"chain_rd_pack"});}
+   if(intra)functions.push_back({&inter_prepare_fn,"prepare_regions_sm70"});
+   functions.push_back({&inverse_fn,"chain_inverse"});functions.push_back({&publish_fn,"chain_publish"});functions.push_back({&pack_fn,"chain_rd_pack"});
    for(auto x:functions){
     check(api.function(x.first,module,x.second),"chain function");
     int local=0,shared=0,maxthreads=0;check(api.fn_attr(&local,3,*x.first),"local");check(api.fn_attr(&shared,1,*x.first),"shared");check(api.fn_attr(&maxthreads,0,*x.first),"threads");
@@ -103,6 +104,17 @@ struct ResidentNumericSession::Impl {
   auto append=[&](const auto& x){while(pool.size()%8)pool.push_back(0);auto off=pool.size();auto* a=reinterpret_cast<const uint8_t*>(x.data());pool.insert(pool.end(),a,a+x.size()*sizeof(x[0]));return off;};
   table_offset=append(tables.levels);basis_offset=append(tables.bases);norm_offset=append(tables.norms);
   need(pool.size()<=pool_cap,"numeric pool cap");
+ }
+ ResidentNumericStats begin_inter(unsigned w,unsigned h,std::span<const CodecBinding> bindings){
+  need(intra&&!closed&&!poisoned&&!active&&ready&&owner==std::this_thread::get_id()&&backing->idle()&&inter_prepare_fn,"intra to inter transition");
+  try{
+   need(sync(),"intra transition quiescence");auto completed=stat;auto bs=backing->stats();completed.device_peak=bs.peak_device;completed.pinned_peak=bs.peak_pinned;
+   // All I leases are retired. New immutable P pool has a new version
+   // and must upload; never reuse I content as a P reference implicitly.
+   pool.clear();frame_bytes=table_offset=basis_offset=norm_offset=0;
+   ready=false;stat={};intra=false;strategy=ResidentNumericStrategy::reference;operation=sid;prepare_fn=inter_prepare_fn;
+   bind(w,h,bindings);return completed;
+  }catch(...){poisoned=true;close();throw;}
  }
  struct Batch final:DevicePlanBackend{
   Impl& s;DataVersion in,out,pool_id,scratch_id;std::vector<uint8_t> wire,staged;unsigned n;bool fault,upload;
@@ -258,6 +270,7 @@ ResidentNumericSession::~ResidentNumericSession()=default;
 void ResidentNumericSession::bind(unsigned w,unsigned h,std::span<const CodecBinding> b){impl_->bind(w,h,b);}
 std::vector<NativeNumeric> ResidentNumericSession::execute(std::span<const InverseRegion> r,bool fault){return impl_->execute(r,fault);}
 std::vector<IntraAnchorAnalysis> ResidentNumericSession::execute_intra(std::span<const InverseRegion> r,bool fault){std::vector<IntraAnchorAnalysis> a;impl_->execute(r,fault,&a);return a;}
+ResidentNumericStats ResidentNumericSession::begin_inter(unsigned w,unsigned h,std::span<const CodecBinding> b){return impl_->begin_inter(w,h,b);}
 bool ResidentNumericSession::close()noexcept{return impl_->close();}
 bool ResidentNumericSession::failed()const noexcept{return impl_->poisoned;}
 const ResidentNumericStats& ResidentNumericSession::stats()const noexcept{return impl_->stat;}

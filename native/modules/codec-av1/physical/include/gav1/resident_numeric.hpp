@@ -18,6 +18,8 @@ class ResidentNumericSession {
  void bind(unsigned w,unsigned h,std::span<const CodecBinding>);
  std::vector<NativeNumeric> execute(std::span<const InverseRegion>,bool fault=false);
  std::vector<IntraAnchorAnalysis> execute_intra(std::span<const InverseRegion>,bool fault=false);
+ // Quiescent exact intra -> inter transition; returns completed I stats.
+ ResidentNumericStats begin_inter(unsigned w,unsigned h,std::span<const CodecBinding>);
  bool close() noexcept;
  bool failed()const noexcept;
  const ResidentNumericStats& stats()const noexcept;
