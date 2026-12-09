@@ -1,6 +1,7 @@
 #include "gav1/mixed_raster.hpp"
 #include "gav1/resident_numeric.hpp"
 #include "hetero/bounded_group.hpp"
+#include "hetero/bounded_prefetch.hpp"
 #include <algorithm>
 #include <chrono>
 #include <fstream>
@@ -16,7 +17,7 @@ using Bytes=std::vector<uint8_t>;
 void need(bool b,const char* s){if(!b)throw std::runtime_error(s);}
 void put(Bytes& b,uint64_t v,unsigned n){for(unsigned i=0;i<n;++i)b.push_back((v>>(8*i))&255);}
 void write(const std::string& p,const Bytes& b){std::ofstream f(p,std::ios::binary);f.write(reinterpret_cast<const char*>(b.data()),b.size());need(bool(f),"write");}
-int run_one(int argc,char** argv,std::shared_ptr<gav1::ResidentNumericContext> common={},std::ostream& out=std::cout,uint64_t pair_index=0,std::unique_ptr<gav1::ResidentNumericSession>* retained=nullptr){
+int run_one(int argc,char** argv,std::shared_ptr<gav1::ResidentNumericContext> common={},std::ostream& out=std::cout,uint64_t pair_index=0,std::unique_ptr<gav1::ResidentNumericSession>* retained=nullptr,std::span<const uint8_t> prefetched={}){
  try{
   need(argc==7||argc==8,"usage algorithm source width height prefix cubin [fault|late-fault]");
   const std::string mode=argc==8?argv[7]:"reference";
@@ -26,7 +27,16 @@ int run_one(int argc,char** argv,std::shared_ptr<gav1::ResidentNumericContext> c
   need(mode=="reference"||parallel||fault||intra,"mode");
   need(!retained||(common&&shared),"persistent mode scope");
   unsigned w=std::stoul(argv[3]),h=std::stoul(argv[4]);need((w==640&&h==384)||(w==1920&&h==1080),"geometry");
-  Bytes a(w*h*3/2),b(a.size());std::ifstream in(argv[2],std::ios::binary);need(bool(in),"source open");in.seekg(static_cast<std::streamoff>(pair_index*2*a.size()));need(bool(in),"source offset");in.read(reinterpret_cast<char*>(a.data()),a.size());need(size_t(in.gcount())==a.size(),"I");in.read(reinterpret_cast<char*>(b.data()),b.size());need(size_t(in.gcount())==b.size(),"P");
+  const size_t frame_bytes=size_t(w)*h*3/2;
+  Bytes local;
+  if(prefetched.empty()){
+   local.resize(frame_bytes*2);std::ifstream in(argv[2],std::ios::binary);need(bool(in),"source open");
+   in.seekg(static_cast<std::streamoff>(pair_index*local.size()));need(bool(in),"source offset");
+   in.read(reinterpret_cast<char*>(local.data()),local.size());need(size_t(in.gcount())==local.size(),"I/P input");
+   prefetched=local;
+  }
+  need(prefetched.size()==frame_bytes*2,"prefetched I/P extent");
+  const auto a=prefetched.first(frame_bytes),b=prefetched.subspan(frame_bytes);
   auto host=hetero::discover_host(1);hetero::HostPolicy policy{};policy.reserve_bytes=8ULL*1024*1024*1024;policy.ceilings[hetero::Resource::host_bytes]=256ULL*1024*1024;policy.ceilings[hetero::Resource::cpu_lanes]=1;policy.ceilings[hetero::Resource::task_slots]=policy.ceilings[hetero::Resource::event_slots]=8;
   auto profile=hetero::admit_host(host,policy);
   std::unique_ptr<gav1::ResidentNumericSession> gpu,key_gpu;
@@ -91,17 +101,18 @@ int run_one(int argc,char** argv,std::shared_ptr<gav1::ResidentNumericContext> c
 }
 
 int main(int argc,char** argv){
- if(argc<2||(std::string(argv[1])!="--shared-gops"&&std::string(argv[1])!="--isolated-gops"&&std::string(argv[1])!="--shared-fault"&&std::string(argv[1])!="--shared-segments"&&std::string(argv[1])!="--isolated-segments"&&std::string(argv[1])!="--shared-group-fault"&&std::string(argv[1])!="--persistent-gops"&&std::string(argv[1])!="--persistent-segments"&&std::string(argv[1])!="--persistent-fault"&&std::string(argv[1])!="--pooled-gops"&&std::string(argv[1])!="--pooled-segments"&&std::string(argv[1])!="--pooled-fault"&&std::string(argv[1])!="--asset-gops"&&std::string(argv[1])!="--asset-segments"&&std::string(argv[1])!="--asset-fault"&&std::string(argv[1])!="--async-gops"&&std::string(argv[1])!="--async-segments"&&std::string(argv[1])!="--async-fault"))return run_one(argc,argv);
+ if(argc<2||(std::string(argv[1])!="--shared-gops"&&std::string(argv[1])!="--isolated-gops"&&std::string(argv[1])!="--shared-fault"&&std::string(argv[1])!="--shared-segments"&&std::string(argv[1])!="--isolated-segments"&&std::string(argv[1])!="--shared-group-fault"&&std::string(argv[1])!="--persistent-gops"&&std::string(argv[1])!="--persistent-segments"&&std::string(argv[1])!="--persistent-fault"&&std::string(argv[1])!="--pooled-gops"&&std::string(argv[1])!="--pooled-segments"&&std::string(argv[1])!="--pooled-fault"&&std::string(argv[1])!="--asset-gops"&&std::string(argv[1])!="--asset-segments"&&std::string(argv[1])!="--asset-fault"&&std::string(argv[1])!="--async-gops"&&std::string(argv[1])!="--async-segments"&&std::string(argv[1])!="--async-fault"&&std::string(argv[1])!="--prefetch-gops"&&std::string(argv[1])!="--prefetch-segments"&&std::string(argv[1])!="--prefetch-fault"))return run_one(argc,argv);
  try{
   need(argc==9,"usage group-mode lanes algorithm source width height prefix cubin");
   const bool shared_fault=std::string(argv[1])=="--shared-fault";
-  const bool async_mode=std::string(argv[1])=="--async-gops"||std::string(argv[1])=="--async-segments"||std::string(argv[1])=="--async-fault";
+  const bool prefetch=std::string(argv[1])=="--prefetch-gops"||std::string(argv[1])=="--prefetch-segments"||std::string(argv[1])=="--prefetch-fault";
+  const bool async_mode=prefetch||std::string(argv[1])=="--async-gops"||std::string(argv[1])=="--async-segments"||std::string(argv[1])=="--async-fault";
   const bool assets=async_mode||std::string(argv[1])=="--asset-gops"||std::string(argv[1])=="--asset-segments"||std::string(argv[1])=="--asset-fault";
   const bool pooled=assets||std::string(argv[1])=="--pooled-gops"||std::string(argv[1])=="--pooled-segments"||std::string(argv[1])=="--pooled-fault";
-  const bool persistent_fault=std::string(argv[1])=="--persistent-fault"||std::string(argv[1])=="--pooled-fault"||std::string(argv[1])=="--asset-fault"||std::string(argv[1])=="--async-fault";
+  const bool persistent_fault=std::string(argv[1])=="--persistent-fault"||std::string(argv[1])=="--pooled-fault"||std::string(argv[1])=="--asset-fault"||std::string(argv[1])=="--async-fault"||std::string(argv[1])=="--prefetch-fault";
   const bool persistent=std::string(argv[1])=="--persistent-gops"||std::string(argv[1])=="--persistent-segments"||persistent_fault||pooled;
   const bool group_fault=std::string(argv[1])=="--shared-group-fault"||persistent_fault;
-  const bool segments=std::string(argv[1])=="--shared-segments"||std::string(argv[1])=="--isolated-segments"||std::string(argv[1])=="--persistent-segments"||std::string(argv[1])=="--pooled-segments"||std::string(argv[1])=="--asset-segments"||std::string(argv[1])=="--async-segments";
+  const bool segments=std::string(argv[1])=="--shared-segments"||std::string(argv[1])=="--isolated-segments"||std::string(argv[1])=="--persistent-segments"||std::string(argv[1])=="--pooled-segments"||std::string(argv[1])=="--asset-segments"||std::string(argv[1])=="--async-segments"||std::string(argv[1])=="--prefetch-segments";
   const bool shared=std::string(argv[1])=="--shared-gops"||std::string(argv[1])=="--shared-segments"||shared_fault||group_fault||persistent;
   unsigned lanes=std::stoul(argv[2]);need(lanes==1||lanes==2||lanes==4,"diagnostic lanes");
   cpu_set_t allowed;CPU_ZERO(&allowed);need(sched_getaffinity(0,sizeof(allowed),&allowed)==0,"affinity");
@@ -114,12 +125,19 @@ int main(int argc,char** argv){
   const uint64_t count=segments?source_bytes/pair_bytes:4;
   need(count>=lanes&&count<=64&&(segments||source_bytes==pair_bytes),"bounded GOP count");
   const auto start=std::chrono::steady_clock::now();
-  auto host=hetero::discover_host(1);hetero::HostPolicy group_policy{};group_policy.reserve_bytes=8ULL*1024*1024*1024;group_policy.ceilings[hetero::Resource::host_bytes]=lanes*256ULL*1024*1024;group_policy.ceilings[hetero::Resource::cpu_lanes]=lanes;
+  const size_t buffers=prefetch?std::min<size_t>(count,2*lanes):0;
+  const uint64_t prefetch_bytes=buffers*pair_bytes;
+  const uint64_t prefetch_control=prefetch?8ULL*1024*1024:0;
+  const uint64_t host_budget=lanes*256ULL*1024*1024+prefetch_bytes+prefetch_control;
+  const unsigned host_lanes=lanes+unsigned(prefetch);
+  auto host=hetero::discover_host(1);hetero::HostPolicy group_policy{};group_policy.reserve_bytes=8ULL*1024*1024*1024;group_policy.ceilings[hetero::Resource::host_bytes]=host_budget;group_policy.ceilings[hetero::Resource::cpu_lanes]=host_lanes;
   auto group_profile=hetero::admit_host(host,group_policy);
-  need(group_profile.admitted[hetero::Resource::host_bytes]>=lanes*256ULL*1024*1024&&group_profile.admitted[hetero::Resource::cpu_lanes]>=lanes,"group host credits");
+  need(group_profile.admitted[hetero::Resource::host_bytes]>=host_budget&&group_profile.admitted[hetero::Resource::cpu_lanes]>=host_lanes&&group_profile.cpu_ids.size()>=host_lanes,"group host credits");
   cores=group_profile.cpu_ids;
+  const int loader_cpu=prefetch?cores.at(lanes):-1;
+  cores.resize(lanes);
   constexpr uint64_t mib=1024*1024;
-  const hetero::GroupCapacity capacity{count,lanes,cores.size(),16,group_profile.admitted[hetero::Resource::host_bytes],lanes*64*mib,lanes*16*mib,256*mib,64*mib,16*mib};
+  const hetero::GroupCapacity capacity{count,lanes,cores.size(),16,group_profile.admitted[hetero::Resource::host_bytes]-prefetch_bytes-prefetch_control,lanes*64*mib,lanes*16*mib,256*mib,64*mib,16*mib};
   need(hetero::bounded_group_lanes(capacity)==lanes,"group capacity");
   std::shared_ptr<gav1::ResidentNumericContext> common;
   if(shared)common=std::make_shared<gav1::ResidentNumericContext>(lanes,lanes*256ULL*1024*1024,lanes*64ULL*1024*1024,lanes*16ULL*1024*1024,pooled,assets?argv[8]:nullptr,async_mode);
@@ -139,19 +157,40 @@ int main(int argc,char** argv){
   std::vector<std::string> logs(count);
   std::vector<std::unique_ptr<gav1::ResidentNumericSession>> retained(lanes);
   std::atomic<bool> injected{false};
+  std::ifstream source;
+  std::unique_ptr<hetero::BoundedPrefetch> ingress;
+  if(prefetch){
+   source.open(argv[4],std::ios::binary);need(bool(source),"prefetch source open");
+   ingress=std::make_unique<hetero::BoundedPrefetch>(count,pair_bytes,buffers,prefetch_bytes,[&](size_t i,std::span<uint8_t> bytes){
+    if(!segments||i==0){source.seekg(0);need(bool(source),"prefetch source seek");}
+    source.read(reinterpret_cast<char*>(bytes.data()),bytes.size());need(size_t(source.gcount())==bytes.size(),"prefetch short read");
+   },[&]{
+    cpu_set_t set;CPU_ZERO(&set);CPU_SET(loader_cpu,&set);need(sched_setaffinity(0,sizeof(set),&set)==0,"prefetch loader affinity");
+   });
+  }
   auto run=hetero::run_bounded_group(count,lanes,[&](size_t lane){
-   cpu_set_t set;CPU_ZERO(&set);CPU_SET(cores[lane],&set);need(sched_setaffinity(0,sizeof(set),&set)==0,"worker affinity");
+   try{cpu_set_t set;CPU_ZERO(&set);CPU_SET(cores[lane],&set);need(sched_setaffinity(0,sizeof(set),&set)==0,"worker affinity");}catch(...){if(ingress)ingress->cancel();throw;}
   },[&](size_t lane,size_t i){
+   auto encode=[&](std::span<const uint8_t> input){
    std::string prefix=(stage/("g"+std::to_string(i))).string(),mode=group_fault&&i==(persistent_fault?1u:0u)?"intra-fault":"intra-shared";
    char* args[]{argv[0],argv[3],argv[4],argv[5],argv[6],prefix.data(),argv[8],mode.data()};
    std::ostringstream log;
-   const int rc=run_one(8,args,common,log,segments?i:0,persistent?&retained[lane]:nullptr);
+   const int rc=run_one(8,args,common,log,segments?i:0,persistent?&retained[lane]:nullptr,input);
    if(group_fault&&i==(persistent_fault?1u:0u)){injected=(rc==0&&common->failed()&&log.str().find("actual_intra_fault")!=std::string::npos);throw std::runtime_error("group injected fault");}
    need(rc==0,"GOP worker failed");logs[i]=log.str();
+   };
+   try{if(ingress)ingress->with_item(i,encode);else encode({});}catch(...){if(ingress)ingress->cancel();throw;}
   },[&](size_t lane){
-   if(retained[lane]){const bool ok=retained[lane]->close();retained[lane].reset();need(ok,"persistent owner close");}
+   try{if(retained[lane]){const bool ok=retained[lane]->close();retained[lane].reset();need(ok,"persistent owner close");}}catch(...){if(ingress)ingress->cancel();throw;}
   });
   const bool failed=run.failed;
+  if(ingress){
+   const auto p=ingress->finish(!failed);
+   need(p.allocated_bytes==prefetch_bytes&&p.peak_occupied<=buffers&&p.peak_readers<=lanes,"prefetch capacity receipt");
+   if(!failed)need(p.loaded==count&&p.consumed==count&&!p.cancelled&&!p.failed,"prefetch complete receipt");
+   else need(p.cancelled,"prefetch cancellation receipt");
+   std::cout<<"PREFETCH_RECEIPT "<<p.loaded<<" "<<p.consumed<<" "<<p.allocated_bytes<<" "<<p.peak_occupied<<" "<<p.peak_readers<<" "<<p.read_ns<<" "<<p.wait_ns<<" "<<p.cancelled<<" "<<p.failed<<"\n";
+  }
   unsigned peak=common?common->peak_lanes():0;
   const bool poisoned=common&&common->failed();
   const bool closed=!common||common->close();

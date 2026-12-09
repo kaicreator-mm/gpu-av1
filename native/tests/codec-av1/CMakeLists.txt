@@ -50,3 +50,11 @@ target_include_directories(stage_gate_contract PRIVATE ../../modules/codec-av1/p
 target_compile_features(stage_gate_contract PRIVATE cxx_std_20)
 target_compile_options(stage_gate_contract PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME stage_gate_contract COMMAND stage_gate_contract)
+
+add_executable(bounded_prefetch_contract bounded_prefetch_contract.cpp)
+target_include_directories(bounded_prefetch_contract PRIVATE ../../modules/integration/neutral/include/hetero)
+target_compile_features(bounded_prefetch_contract PRIVATE cxx_std_20)
+target_link_libraries(bounded_prefetch_contract PRIVATE Threads::Threads)
+target_compile_options(bounded_prefetch_contract PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME bounded_prefetch_contract COMMAND bounded_prefetch_contract)
+set_tests_properties(bounded_prefetch_contract PROPERTIES TIMEOUT 20)
