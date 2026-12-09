@@ -22,7 +22,7 @@ int main(int argc,char** argv){try{
     need(argc==2,"cubin arg");
     ResourceProfile p{};p.snapshot=1;p.gpu_admitted=true;p.admitted[Resource::device_bytes]=64*1024*1024;p.admitted[Resource::scratch_bytes]=32*1024*1024;p.admitted[Resource::host_bytes]=p.admitted[Resource::pinned_bytes]=8*1024*1024;p.admitted[Resource::task_slots]=p.admitted[Resource::event_slots]=1;
     auto bad=p;bad.admitted[Resource::device_bytes]=1;reject([&]{Batch x(bad,64,argv[1]);});
-    Batch batch(p,64,argv[1]);auto caps=p.admitted;caps[Resource::device_bytes]-=batch.device_bytes();caps[Resource::scratch_bytes]=std::min(caps[Resource::scratch_bytes]-batch.scratch_bytes(),caps[Resource::device_bytes]);caps[Resource::host_bytes]-=batch.pinned_bytes();caps[Resource::pinned_bytes]-=batch.pinned_bytes();CreditLedger ledger(caps);
+    Batch batch(p,64,argv[1]);auto caps=batch.work_credits();CreditLedger ledger(caps);
     Credits one{};one[Resource::task_slots]=one[Resource::event_slots]=1;
     std::mt19937 rng(419);unsigned ok=0,err=0,total=0,waves=0,shape[3]{};
     for(unsigned count:{1u,8u,32u,64u})for(unsigned rep=0;rep<4;++rep){
@@ -32,7 +32,10 @@ int main(int argc,char** argv){try{
             switch((i+rep)%5){case 0:break;case 1:b.coeff.scan[0]=12;b.coeff.eob=1;break;case 2:b.coeff.scan[0]=1023;for(unsigned j=1;j<16;++j)b.coeff.scan[j]=63;b.coeff.eob=16;break;case 3:b.coeff.scan[0]=-1023;for(unsigned j=1;j<16;++j)b.coeff.scan[j]=-63;b.coeff.eob=16;break;default:for(unsigned j=0;j<16;++j){b.coeff.scan[j]=int(rng()%17)-8;if(b.coeff.scan[j])b.coeff.eob=j+1;}break;}
             expected.push_back(reference(b));
         }
-        auto op=ledger.operation(++waves);auto t=ledger.admit(one,op);need(bool(t),"admit");auto invalid=blocks;invalid[0].coeff.eob=17;reject([&]{batch.submit(op,invalid,results);});
+        auto op=ledger.operation(++waves);auto charge=one;for(auto& b:blocks)charge[Resource::host_bytes]+=b.coeff.tx_size*b.coeff.tx_size;
+        auto t=ledger.admit(charge,op);need(bool(t),"admit");
+        reject([&]{batch.submit(op,blocks,results);});
+        for(size_t i=0;i<results.size();++i)results[i].recon.reserve(blocks[i].coeff.tx_size*blocks[i].coeff.tx_size);auto invalid=blocks;invalid[0].coeff.eob=17;reject([&]{batch.submit(op,invalid,results);});
         auto event=batch.submit(op,blocks,results);auto proof=wait(*event);ledger.complete(*t,proof);
         need(results==expected,"mixed reconstruction parity");for(auto& r:results)if(r.status){++err;need(r.recon.empty()&&r.sse==-1,"no failed recon payload");}else ++ok;
     }

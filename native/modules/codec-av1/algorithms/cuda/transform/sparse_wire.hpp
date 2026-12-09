@@ -10,19 +10,35 @@
 namespace gav1::r5::tx {
 struct Block {gav1_sparse_coeff coeff{};uint32_t qindex{},ordinal{};std::span<const uint8_t> source,prediction;};
 struct Result {uint32_t ordinal{},status{};int32_t sse{-1};std::vector<uint8_t> recon;bool operator==(const Result&)const=default;};
-struct Wire {std::vector<uint8_t> input;std::vector<unsigned> offsets,pixels,ids;size_t output_bytes{};};
-inline Wire pack_sparse(std::span<const Block> blocks,size_t capacity){
+struct Layout {std::array<unsigned,128> offsets{};std::array<unsigned,64> pixels{},ids{};size_t count{},input_bytes{},output_bytes{};};
+inline Layout plan_sparse(std::span<const Block> blocks,size_t capacity){
     if(!capacity||capacity>64||blocks.empty()||blocks.size()>capacity)throw std::invalid_argument("batch extent");
-    Wire w;
-    for(auto& b:blocks){
-        unsigned n=b.coeff.tx_size,p=n*n,t=std::min(n,32u);std::array<int32_t,1024> dense{};
+    Layout w;w.count=blocks.size();
+    for(size_t i=0;i<blocks.size();++i){
+        auto& b=blocks[i];unsigned n=b.coeff.tx_size,p=n*n,t=std::min(n,32u);std::array<int32_t,1024> dense{};
         if((n!=16&&n!=32&&n!=64)||!b.qindex||b.qindex>255||b.source.size()!=p||b.prediction.size()!=p||gav1_coeff_unpack(&b.coeff,dense.data(),t*t)!=GAV1_OK)throw std::invalid_argument("sparse block");
-        if(std::find(w.ids.begin(),w.ids.end(),b.ordinal)!=w.ids.end())throw std::invalid_argument("duplicate ordinal");
-        w.ids.push_back(b.ordinal);w.pixels.push_back(p);w.offsets.push_back(w.input.size());w.offsets.push_back(w.output_bytes);
-        std::array<int32_t,20> h{};h[0]=n;h[1]=b.qindex;std::memcpy(&h[2],&b.ordinal,4);h[3]=b.coeff.eob;for(unsigned k=0;k<16;++k)h[4+k]=b.coeff.scan[k];
-        auto at=w.input.size();w.input.resize(at+80+2*p);
-        std::memcpy(w.input.data()+at,h.data(),80);std::memcpy(w.input.data()+at+80,b.source.data(),p);std::memcpy(w.input.data()+at+80+p,b.prediction.data(),p);w.output_bytes+=12+p;
+        if(std::find(w.ids.begin(),w.ids.begin()+i,b.ordinal)!=w.ids.begin()+i)throw std::invalid_argument("duplicate ordinal");
+        w.ids[i]=b.ordinal;w.pixels[i]=p;w.offsets[2*i]=w.input_bytes;w.offsets[2*i+1]=w.output_bytes;
+        w.input_bytes+=80+2*p;w.output_bytes+=12+p;
     }
     return w;
+}
+// Entire batch validated before writing. Direct into the caller's admitted staging.
+inline Layout pack_sparse_into(std::span<const Block> blocks,size_t capacity,std::span<uint8_t> in,std::span<unsigned> offsets){
+    auto w=plan_sparse(blocks,capacity);
+    if(in.size()<w.input_bytes||offsets.size()<2*w.count)throw std::invalid_argument("staging extent");
+    for(size_t i=0;i<blocks.size();++i){
+        auto& b=blocks[i];auto at=w.offsets[2*i],p=w.pixels[i];
+        std::array<int32_t,20> h{};h[0]=b.coeff.tx_size;h[1]=b.qindex;std::memcpy(&h[2],&b.ordinal,4);h[3]=b.coeff.eob;for(unsigned k=0;k<16;++k)h[4+k]=b.coeff.scan[k];
+        std::memcpy(in.data()+at,h.data(),80);std::memcpy(in.data()+at+80,b.source.data(),p);std::memcpy(in.data()+at+80+p,b.prediction.data(),p);
+    }
+    std::copy_n(w.offsets.begin(),2*w.count,offsets.begin());return w;
+}
+struct Wire {std::vector<uint8_t> input;std::vector<unsigned> offsets,pixels,ids;size_t output_bytes{};};
+// Convenience host fixture, not the device path.
+inline Wire pack_sparse(std::span<const Block> blocks,size_t capacity){
+    auto plan=plan_sparse(blocks,capacity);Wire w;w.input.resize(plan.input_bytes);w.offsets.resize(2*plan.count);
+    auto packed=pack_sparse_into(blocks,capacity,w.input,w.offsets);
+    w.pixels.assign(packed.pixels.begin(),packed.pixels.begin()+packed.count);w.ids.assign(packed.ids.begin(),packed.ids.begin()+packed.count);w.output_bytes=packed.output_bytes;return w;
 }
 }

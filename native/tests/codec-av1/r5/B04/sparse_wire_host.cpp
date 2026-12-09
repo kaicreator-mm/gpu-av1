@@ -9,7 +9,18 @@ int main(){try{
     for(unsigned count:{1u,8u,32u,64u}){
         std::vector<Block> b(count);std::vector<std::vector<uint8_t>> src(count),pred(count);
         for(unsigned i=0;i<count;++i){unsigned n=16u<<(i%3);src[i].assign(n*n,uint8_t(i+3));pred[i].assign(n*n,uint8_t(i+7));b[i].coeff.tx_size=n;b[i].qindex=32+i;b[i].ordinal=UINT32_MAX-i;b[i].source=src[i];b[i].prediction=pred[i];if(i%2){b[i].coeff.scan[0]=-12;b[i].coeff.scan[15]=63;b[i].coeff.eob=16;}}
-        auto w=pack_sparse(b,count);size_t ni=0,no=0;
+        auto w=pack_sparse(b,count);auto l=plan_sparse(b,count);
+        std::vector<uint8_t> stage(l.input_bytes+16,0xa5);std::vector<unsigned> off(2*count+4,UINT32_MAX);
+        auto direct=pack_sparse_into(b,count,stage,off);
+        need(direct.input_bytes==w.input.size()&&direct.output_bytes==w.output_bytes,"direct extent");
+        need(std::equal(w.input.begin(),w.input.end(),stage.begin())&&std::equal(w.offsets.begin(),w.offsets.end(),off.begin()),"direct parity");
+        need(std::all_of(stage.end()-16,stage.end(),[](auto x){return x==0xa5;})&&std::all_of(off.end()-4,off.end(),[](auto x){return x==UINT32_MAX;}),"canary");
+        std::fill(stage.begin(),stage.end(),0xa5);std::fill(off.begin(),off.end(),UINT32_MAX);
+        auto invalid=b;invalid.back().coeff.eob=17;reject([&]{pack_sparse_into(invalid,count,stage,off);});
+        reject([&]{pack_sparse_into(b,count,std::span(stage).first(l.input_bytes-1),off);});
+        reject([&]{pack_sparse_into(b,count,stage,std::span(off).first(2*count-1));});
+        need(std::all_of(stage.begin(),stage.end(),[](auto x){return x==0xa5;})&&std::all_of(off.begin(),off.end(),[](auto x){return x==UINT32_MAX;}),"reject leaves staging unchanged");
+        size_t ni=0,no=0;
         for(unsigned i=0;i<count;++i){auto p=src[i].size();need(w.offsets[2*i]==ni&&w.offsets[2*i+1]==no,"offsets");need(w.ids[i]==b[i].ordinal&&w.pixels[i]==p,"identity");std::array<int32_t,20> h{};std::memcpy(h.data(),w.input.data()+ni,80);uint32_t id;std::memcpy(&id,&h[2],4);need(h[0]==b[i].coeff.tx_size&&h[1]==int32_t(b[i].qindex)&&id==b[i].ordinal&&h[3]==b[i].coeff.eob,"header");for(unsigned k=0;k<16;++k)need(h[4+k]==b[i].coeff.scan[k],"coeff");need(std::equal(src[i].begin(),src[i].end(),w.input.begin()+ni+80),"source");need(std::equal(pred[i].begin(),pred[i].end(),w.input.begin()+ni+80+p),"prediction");ni+=80+2*p;no+=12+p;}
         need(w.input.size()==ni&&w.output_bytes==no&&ni<=count*(80+8192)&&no<=count*(12+4096),"bounded extent");
         auto bad=b;bad[0].coeff.eob=17;reject([&]{pack_sparse(bad,count);});bad=b;bad[0].qindex=0;reject([&]{pack_sparse(bad,count);});bad=b;bad[0].coeff.scan[0]=1024;reject([&]{pack_sparse(bad,count);});bad=b;bad[0].source=bad[0].source.first(1);reject([&]{pack_sparse(bad,count);});bad=b;bad[0].coeff.tx_size=8;reject([&]{pack_sparse(bad,count);});if(count>1){bad=b;bad[1].ordinal=bad[0].ordinal;reject([&]{pack_sparse(bad,count);});}reject([&]{pack_sparse(b,count-1);});
