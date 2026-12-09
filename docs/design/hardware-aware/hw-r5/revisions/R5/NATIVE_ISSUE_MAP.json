@@ -1,0 +1,85 @@
+{
+  "authority_ref": "3928b85caad02e4e50909ba2682d7879dac6e714",
+  "design_merge": "3e122f91b89a592184947b9360bd4c4b42a6bd28",
+  "freeze": "#28/7554923491",
+  "review": "#28/7554843701",
+  "readback_job": "job_01M9DMMKM300TPBDNZN8N75QZ9",
+  "status": "NATIVE_R5_DAG_READBACK_VERIFIED_ACTIVATION_PENDING_OLD_RETIREMENT",
+  "new": {
+    "A01": 97,
+    "A02": 98,
+    "B00": 99,
+    "B01": 100,
+    "B02": 101,
+    "B03": 102,
+    "B04": 103,
+    "B05": 104,
+    "B06": 105,
+    "C01": 106,
+    "C02": 107,
+    "D01": 108,
+    "E01": 109
+  },
+  "new_blocked_by": {
+    "97": [],
+    "98": [
+      97
+    ],
+    "99": [],
+    "100": [
+      98
+    ],
+    "101": [
+      98
+    ],
+    "102": [
+      98,
+      101
+    ],
+    "103": [
+      98
+    ],
+    "104": [
+      100,
+      102,
+      103
+    ],
+    "105": [
+      100,
+      103
+    ],
+    "106": [
+      97,
+      98
+    ],
+    "107": [
+      104,
+      105,
+      106
+    ],
+    "108": [
+      99,
+      107
+    ],
+    "109": [
+      108
+    ]
+  },
+  "old": {
+    "V02": 79,
+    "V03": 80,
+    "V04": 81
+  },
+  "old_external_blocking": [],
+  "supersede_pending": [
+    79,
+    80,
+    81
+  ],
+  "inherited_completed_scoped": 13,
+  "obligations": "INHERITANCE.md mandatory matrix, remain open",
+  "counts": {
+    "nodes": 13,
+    "edges": 19
+  }
+}
