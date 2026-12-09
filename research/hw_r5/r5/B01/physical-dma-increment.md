@@ -1,0 +1,17 @@
+# B01 physical frame DMA increment — actual SM70 scoped evidence
+Accepted claim #100/7557374058; integration base d77f9de06c63abb1d4ff00a65a67a6bcdab88155 unchanged. Tested source cb2786ac3bf6a321966a68766a7cdd4a75c9f185, native tree 32bad2411b00c12dae3ecc27b81dd3654a831cf3 (actual V100 git index write-tree exact). Additive physical/residency and B01 test paths only. No legacy or neutral runtime modification.
+
+Actual V100 cc via SSH relay, both shared/project locks acquired and compute-app list empty before each run. Initial job job_01M9DSMWB6006HFXEDS2ZVCPHN exit0, 121 assertions. Improved physical transfer slot guard and four-live-version witness job job_01M9DSPSJ100N8Z16HR1SHY0SC exit0, 142 assertions. Final exact native tree CMake Release build and affected tests job job_01M9DSR4EJ00Q9BG5CK8PV2600 exit0, 3/3 CTest (layout, existing CUDA budget, CUDA completion contract), separately actual physical executable 142 assertions. Final logs retained /home/cc/build/hw-r5-r5/b01-cmake.FC99dO. Device 0MiB, no compute apps at end (utilization transient 20%, not evidence of sustained occupancy). No relay build.
+
+640x384: padded frame393216, device1572864, pinned786432, H2D/D2H each4718592,12 uploads/12 downloads/12 retired.
+1920x1080: padded frame3179520, device12718080, pinned6359040, H2D/D2H each38154240,12 uploads/12 downloads/12 retired.
+Separate 1080p overlap: four live versions across two generations; reject full original bank, retire old generation using neutral actual reader proofs, retry same pre-launch-rejected operation, retain second generation bytes while third reuses slot. 5 uploads/downloads/retires, exact data. Total29 successful upload/readback/retirement pairs in final run, separate cancellation case returns failed without proof or publication, actual context quiescence and teardown, later call rejected; not an injected real driver failure. Assertions are not independent test cases. Inputs synthetic, filtered bank populated by caller-supplied test bytes, not normative AV1 reconstruction or filter. No real media benchmark or product timing.
+
+Hashes:
+74dcb7bd6b63b2c42ef0b06b572a7e30688f14b1b63a0548811a3cc70dcbbb48 build/r5_frame_dma_real
+30305a0fb5b79117955ab4cfadaba961ed581b8cc05fdb001840afff50d823ab config.log
+812a1af9bc1a63cde9a910913532b24704828021ff9b999738d52478d3ed654f build.log
+43ee00e29a7a08fdfd0790bec0279ff169c65861c21f49e2ababd8bdf19b56ac regression.log
+ea439f55e5212f19a0d22dcbf476106ed359b76c9d9df3d42fbac6dac86c3175 dma.log
+
+Learning: actual pinned storage uses padded pitch, charge padded bytes not packed estimate. One contiguous DMA/frame avoids per-row driver calls; packing cost and throughput unmeasured. Two bounded lanes and separate original/filtered physical slots; neutral lifetime remains authority, additionally guard against physical active transfers. Fixed storage externally admitted once; callers must account persistent envelope separately from transient work and retain destination until proof. Same owner/ledger fixture only; no competing ownership registry, no source-to-filtered implicit rotation. Existing driver table and completion bridge reused without toolkit. Remaining B01: connect storage to actual algorithm provider/shared context and generated graph (device-side reconstruction/consumer path, not host roundtrip default), verify aggregate credit reservation and cross-window export/import, prefetch/eviction under actual workload and fault handling. No product qualification or default promotion, no task closure. B01 implementing.
