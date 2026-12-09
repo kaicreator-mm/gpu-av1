@@ -1,0 +1,2242 @@
+{
+  "schema": "r5-a01-legacy-disposition-inventory-v1",
+  "status": "ACTUAL_EXACT_FILE_INVENTORY_PASS_SOURCE_ADMISSION_NOT_ESTABLISHED",
+  "base": "d2f31a3521c48af19da9630629212b9b5c3b385b",
+  "base_tree": "9ea5934ab728849098071b85da3fc7b5a2393d53",
+  "legacy": "7dcd9721f2daf4e2aeb4cc60cac62b8727fe0ce9",
+  "legacy_tree": "3bcc354440bbf07db47016c715a5b6571c3b5b69",
+  "ahead": 112,
+  "behind": 0,
+  "changed_files": 143,
+  "independent_tree_diff_verified": true,
+  "counts": {
+    "legacy_codec_seam": 5,
+    "shared_runtime_asset": 6,
+    "physical_codec_asset": 16,
+    "shared_scheduler": 3,
+    "regression_fixture": 18,
+    "sm70_numeric_source": 4,
+    "historical_evidence": 75,
+    "research_witness": 16
+  },
+  "rows": [
+    {
+      "path": "native/include/gav1/key_encoder.hpp",
+      "status": "modified",
+      "base_blob": "edb117a750b1e42462968178694cbd54d234aea8",
+      "legacy_blob": "700dbec84a431e52fb3414feb2682efa5cac5d64",
+      "class": "legacy_codec_seam",
+      "consumers": [
+        "A02",
+        "B05",
+        "C02"
+      ],
+      "disposition": "HOLD_SERIALIZED_PATH_AMENDMENT_AND_AFFECTED_TESTS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "native/modules/backends/cuda/include/hetero/cuda_backing_slots.hpp",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "7b36b509d83da09831a38c31426a1dcd51227ad8",
+      "class": "shared_runtime_asset",
+      "consumers": [
+        "A02",
+        "B01",
+        "B05",
+        "D01"
+      ],
+      "disposition": "CANDIDATE_REUSE_AFTER_SHARED_OWNER_ADMISSION_AND_PROOF",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "native/modules/codec-av1/physical/CMakeLists.txt",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "12b408579d889d9f526ff253aa01989fc9bf30ff",
+      "class": "physical_codec_asset",
+      "consumers": [
+        "A02",
+        "B05",
+        "D01"
+      ],
+      "disposition": "CANDIDATE_REUSE_EXACT_SCOPE_WITH_PATH_AMENDMENT",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "native/modules/codec-av1/physical/include/gav1/compact_inverse_wire.hpp",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "9ac66957e16335559e57203e0df87cee311cc170",
+      "class": "physical_codec_asset",
+      "consumers": [
+        "B04",
+        "B05",
+        "D01"
+      ],
+      "disposition": "CANDIDATE_REUSE_EXACT_SCOPE_WITH_PATH_AMENDMENT",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "native/modules/codec-av1/physical/include/gav1/cpu_raster.hpp",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "50f4039c5d707dcbac058018ea20b0dd30bb9db9",
+      "class": "physical_codec_asset",
+      "consumers": [
+        "A02",
+        "B05",
+        "D01"
+      ],
+      "disposition": "CANDIDATE_REUSE_EXACT_SCOPE_WITH_PATH_AMENDMENT",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "native/modules/codec-av1/physical/include/gav1/fused_numeric_dispatch.hpp",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "d0ca37b063c6d370349a8ed1f8ace5ec4cd9cde4",
+      "class": "physical_codec_asset",
+      "consumers": [
+        "B04",
+        "B05",
+        "D01"
+      ],
+      "disposition": "CANDIDATE_REUSE_EXACT_SCOPE_WITH_PATH_AMENDMENT",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "native/modules/codec-av1/physical/include/gav1/fused_numeric_launch.hpp",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "a70b05264703298448bf75bb102ce17bd72e4e0f",
+      "class": "physical_codec_asset",
+      "consumers": [
+        "B04",
+        "B05",
+        "D01"
+      ],
+      "disposition": "CANDIDATE_REUSE_EXACT_SCOPE_WITH_PATH_AMENDMENT",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "native/modules/codec-av1/physical/include/gav1/fusion_tuning.hpp",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "352b7eb090a2189d9c9b58a7f4a0c65ce3759549",
+      "class": "physical_codec_asset",
+      "consumers": [
+        "B04",
+        "B05",
+        "D01"
+      ],
+      "disposition": "CANDIDATE_REUSE_EXACT_SCOPE_WITH_PATH_AMENDMENT",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "native/modules/codec-av1/physical/include/gav1/inverse_physical.hpp",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "8dcc30642da364f203344d18b96abbd28ef2c0f5",
+      "class": "physical_codec_asset",
+      "consumers": [
+        "B04",
+        "B05",
+        "D01"
+      ],
+      "disposition": "CANDIDATE_REUSE_EXACT_SCOPE_WITH_PATH_AMENDMENT",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "native/modules/codec-av1/physical/include/gav1/mixed_raster.hpp",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "454a5fece6aa05d8ed415d5cbb143ab14ab3e0e9",
+      "class": "physical_codec_asset",
+      "consumers": [
+        "A02",
+        "B05",
+        "D01"
+      ],
+      "disposition": "CANDIDATE_REUSE_EXACT_SCOPE_WITH_PATH_AMENDMENT",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "native/modules/codec-av1/physical/include/gav1/numeric_table_pack.hpp",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "94a18004cb98902b3ba3c33e4d5ede27ed9d3f6b",
+      "class": "physical_codec_asset",
+      "consumers": [
+        "B04",
+        "B05",
+        "D01"
+      ],
+      "disposition": "CANDIDATE_REUSE_EXACT_SCOPE_WITH_PATH_AMENDMENT",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "native/modules/codec-av1/physical/include/gav1/resident_ingress.hpp",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "f7db3816cd8c115e91a6586f7ffc3e2fc9c4e631",
+      "class": "physical_codec_asset",
+      "consumers": [
+        "B01",
+        "B05"
+      ],
+      "disposition": "CANDIDATE_REUSE_EXACT_SCOPE_WITH_PATH_AMENDMENT",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "native/modules/codec-av1/physical/include/gav1/resident_numeric.hpp",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "6223427f574cabb35aad864efb42b4412099ebd9",
+      "class": "physical_codec_asset",
+      "consumers": [
+        "B04",
+        "B05",
+        "D01"
+      ],
+      "disposition": "CANDIDATE_REUSE_EXACT_SCOPE_WITH_PATH_AMENDMENT",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "native/modules/codec-av1/physical/include/gav1/stage_gate.hpp",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "fb9b12cac17eccefc67491b1c20af489a92e8efd",
+      "class": "physical_codec_asset",
+      "consumers": [
+        "A02",
+        "B05",
+        "D01"
+      ],
+      "disposition": "CANDIDATE_REUSE_EXACT_SCOPE_WITH_PATH_AMENDMENT",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "native/modules/codec-av1/physical/src/cpu_raster.cpp",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "fc6d6fdccd361836c02c89e3bd717f991f895007",
+      "class": "physical_codec_asset",
+      "consumers": [
+        "A02",
+        "B05",
+        "D01"
+      ],
+      "disposition": "CANDIDATE_REUSE_EXACT_SCOPE_WITH_PATH_AMENDMENT",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "native/modules/codec-av1/physical/src/inverse_physical.cpp",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "fdce81dcb47f4cdd638ca389bf1e20fd04c04dbb",
+      "class": "physical_codec_asset",
+      "consumers": [
+        "B04",
+        "B05",
+        "D01"
+      ],
+      "disposition": "CANDIDATE_REUSE_EXACT_SCOPE_WITH_PATH_AMENDMENT",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "native/modules/codec-av1/physical/src/mixed_raster.cpp",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "79a52ce0361bf285e8ca9d16a520f1243cf1d667",
+      "class": "physical_codec_asset",
+      "consumers": [
+        "A02",
+        "B05",
+        "D01"
+      ],
+      "disposition": "CANDIDATE_REUSE_EXACT_SCOPE_WITH_PATH_AMENDMENT",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "native/modules/codec-av1/physical/src/resident_numeric.cpp",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "d343986a84153b7082b2ebca282842feb762e765",
+      "class": "physical_codec_asset",
+      "consumers": [
+        "B04",
+        "B05",
+        "D01"
+      ],
+      "disposition": "CANDIDATE_REUSE_EXACT_SCOPE_WITH_PATH_AMENDMENT",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "native/modules/codec-av1/semantic/include/gav1/inter_semantic.hpp",
+      "status": "modified",
+      "base_blob": "6756e41c98415a96b2103d462a9c8e420be265a9",
+      "legacy_blob": "928f2c1ccd2c193a69151bed269c832cf3a6a050",
+      "class": "legacy_codec_seam",
+      "consumers": [
+        "A02",
+        "B05",
+        "C02"
+      ],
+      "disposition": "HOLD_SERIALIZED_PATH_AMENDMENT_AND_AFFECTED_TESTS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "native/modules/codec-av1/semantic/src/inter_semantic.cpp",
+      "status": "modified",
+      "base_blob": "63f3aade7decf763aef48b30f25a4da1accdeb06",
+      "legacy_blob": "8c9ee572755b5e969587c81d267047e7145ebffb",
+      "class": "legacy_codec_seam",
+      "consumers": [
+        "A02",
+        "B05",
+        "C02"
+      ],
+      "disposition": "HOLD_SERIALIZED_PATH_AMENDMENT_AND_AFFECTED_TESTS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "native/modules/integration/neutral/include/hetero/batch_rendezvous.hpp",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "c6ff40b8a223f3c6d508a2bc1d1c41d37fb91a76",
+      "class": "shared_runtime_asset",
+      "consumers": [
+        "A02",
+        "B01",
+        "B05",
+        "D01"
+      ],
+      "disposition": "CANDIDATE_REUSE_AFTER_SHARED_OWNER_ADMISSION_AND_PROOF",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "native/modules/integration/neutral/include/hetero/bounded_backing_pool.hpp",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "c6c2df8862c7f7e1d3f9d83ae07c4274fefa07f4",
+      "class": "shared_runtime_asset",
+      "consumers": [
+        "A02",
+        "B01",
+        "B05",
+        "D01"
+      ],
+      "disposition": "CANDIDATE_REUSE_AFTER_SHARED_OWNER_ADMISSION_AND_PROOF",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "native/modules/integration/neutral/include/hetero/bounded_group.hpp",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "ad6356cca86ec6ea5b95714e3cd6dd6b70528654",
+      "class": "shared_runtime_asset",
+      "consumers": [
+        "A02",
+        "B01",
+        "B05",
+        "D01"
+      ],
+      "disposition": "CANDIDATE_REUSE_AFTER_SHARED_OWNER_ADMISSION_AND_PROOF",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "native/modules/integration/neutral/include/hetero/bounded_prefetch.hpp",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "cf40920bb22b67c227488cee816d4bae157dfba3",
+      "class": "shared_runtime_asset",
+      "consumers": [
+        "A02",
+        "B01",
+        "B05",
+        "D01"
+      ],
+      "disposition": "CANDIDATE_REUSE_AFTER_SHARED_OWNER_ADMISSION_AND_PROOF",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "native/modules/integration/neutral/include/hetero/event_batch_queue.hpp",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "e8fe30533009d7dd219b26d3b62ee36fc778571d",
+      "class": "shared_runtime_asset",
+      "consumers": [
+        "A02",
+        "B01",
+        "B05",
+        "D01"
+      ],
+      "disposition": "CANDIDATE_REUSE_AFTER_SHARED_OWNER_ADMISSION_AND_PROOF",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "native/modules/scheduler/include/hetero/planner.hpp",
+      "status": "modified",
+      "base_blob": "eb829e42c95ac916e39dfb9edfb7d0dfcc38c145",
+      "legacy_blob": "91b52dec3910fa3df7f040e029d5c1dff28d1fcb",
+      "class": "shared_scheduler",
+      "consumers": [
+        "A02",
+        "D01"
+      ],
+      "disposition": "HOLD_SHARED_OWNER_RECONCILIATION_NO_NEW_ENGINE",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "native/modules/scheduler/src/planner.cpp",
+      "status": "modified",
+      "base_blob": "bea9a957da5dd737d7de680d6ec50ae31883960b",
+      "legacy_blob": "501204339b30feea31eef4b06449f95c40052bb6",
+      "class": "shared_scheduler",
+      "consumers": [
+        "A02",
+        "D01"
+      ],
+      "disposition": "HOLD_SHARED_OWNER_RECONCILIATION_NO_NEW_ENGINE",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "native/src/inter_controller.inc",
+      "status": "modified",
+      "base_blob": "f55f0f6d55c3a3c399ded439f10f02c04f6986c1",
+      "legacy_blob": "bc6b715b7ac1709af9444b3ef29eede97e634780",
+      "class": "legacy_codec_seam",
+      "consumers": [
+        "A02",
+        "B05",
+        "C02"
+      ],
+      "disposition": "HOLD_SERIALIZED_PATH_AMENDMENT_AND_AFFECTED_TESTS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "native/src/key_encoder.cpp",
+      "status": "modified",
+      "base_blob": "e6bae81cca78e215007d861c1099dada845de13c",
+      "legacy_blob": "b052b861a9a43c7731c3f9fac326556d98b194af",
+      "class": "legacy_codec_seam",
+      "consumers": [
+        "A02",
+        "B05",
+        "C02"
+      ],
+      "disposition": "HOLD_SERIALIZED_PATH_AMENDMENT_AND_AFFECTED_TESTS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "native/tests/codec-av1/batch_rendezvous_contract.cpp",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "03e51f5305b6addfea3aaaf79d79903a86fb3dba",
+      "class": "regression_fixture",
+      "consumers": [
+        "B05",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REUSE_TEST_CONTRACT_AFTER_EXACT_BUILD_AND_CURRENTNESS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "native/tests/codec-av1/bounded_backing_pool_contract.cpp",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "3204aca1af2d777fe8996b680fbf29c042e4eb35",
+      "class": "regression_fixture",
+      "consumers": [
+        "B05",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REUSE_TEST_CONTRACT_AFTER_EXACT_BUILD_AND_CURRENTNESS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "native/tests/codec-av1/bounded_group_contract.cpp",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "930d7955aaf464d5335034993c9737ce715f1654",
+      "class": "regression_fixture",
+      "consumers": [
+        "B05",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REUSE_TEST_CONTRACT_AFTER_EXACT_BUILD_AND_CURRENTNESS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "native/tests/codec-av1/bounded_prefetch_contract.cpp",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "18acbeeffc5ae847c8785efec2b5a75e34d346cf",
+      "class": "regression_fixture",
+      "consumers": [
+        "B05",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REUSE_TEST_CONTRACT_AFTER_EXACT_BUILD_AND_CURRENTNESS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "native/tests/codec-av1/CMakeLists.txt",
+      "status": "modified",
+      "base_blob": "beb376b1609773918075463f94b9a4991a0d2db5",
+      "legacy_blob": "42c30938a0e0c8d940649505cd2005948f1d3031",
+      "class": "regression_fixture",
+      "consumers": [
+        "B05",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REUSE_TEST_CONTRACT_AFTER_EXACT_BUILD_AND_CURRENTNESS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "native/tests/codec-av1/event_batch_queue_contract.cpp",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "6d4a0888efb3bbb364d1729ccc98b58e43a932be",
+      "class": "regression_fixture",
+      "consumers": [
+        "B05",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REUSE_TEST_CONTRACT_AFTER_EXACT_BUILD_AND_CURRENTNESS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "native/tests/codec-av1/event_timing_contract.cpp",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "199dfa78fffd7c8719b59c59f112563c279e3d7b",
+      "class": "regression_fixture",
+      "consumers": [
+        "B05",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REUSE_TEST_CONTRACT_AFTER_EXACT_BUILD_AND_CURRENTNESS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "native/tests/codec-av1/fused_numeric_dispatch_contract.cpp",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "570f31780ed41e06a1b1339c555528bfdd72c56d",
+      "class": "regression_fixture",
+      "consumers": [
+        "B05",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REUSE_TEST_CONTRACT_AFTER_EXACT_BUILD_AND_CURRENTNESS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "native/tests/codec-av1/fused_numeric_launch_contract.cpp",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "85a653a758b63677a47e29d337720f2ea1018f08",
+      "class": "regression_fixture",
+      "consumers": [
+        "B05",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REUSE_TEST_CONTRACT_AFTER_EXACT_BUILD_AND_CURRENTNESS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "native/tests/codec-av1/fused_numeric_real.cpp",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "4c3a5e99c1cca217438e1fe17023b001238249c8",
+      "class": "regression_fixture",
+      "consumers": [
+        "B05",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REUSE_TEST_CONTRACT_AFTER_EXACT_BUILD_AND_CURRENTNESS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "native/tests/codec-av1/fusion_tuning_contract.cpp",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "1325ee3e7fa5afb300be6af5c37856095d97a321",
+      "class": "regression_fixture",
+      "consumers": [
+        "B05",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REUSE_TEST_CONTRACT_AFTER_EXACT_BUILD_AND_CURRENTNESS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "native/tests/codec-av1/intra_sparse_real.cpp",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "7c08d9865dc614aa83bb52ef1991a0a41cc7c09e",
+      "class": "regression_fixture",
+      "consumers": [
+        "B05",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REUSE_TEST_CONTRACT_AFTER_EXACT_BUILD_AND_CURRENTNESS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "native/tests/codec-av1/ip_cpu_physical_real.cpp",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "78a91355093c019598478378024ba3497aa297cd",
+      "class": "regression_fixture",
+      "consumers": [
+        "B05",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REUSE_TEST_CONTRACT_AFTER_EXACT_BUILD_AND_CURRENTNESS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "native/tests/codec-av1/ip_mixed_physical_real.cpp",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "e8bdd1b1042b990547946792f0aea925842ae0b0",
+      "class": "regression_fixture",
+      "consumers": [
+        "B05",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REUSE_TEST_CONTRACT_AFTER_EXACT_BUILD_AND_CURRENTNESS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "native/tests/codec-av1/ip_resident_numeric_real.cpp",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "8c00f3ac5e809bd292e8786dd888dbf9b9ac0bd4",
+      "class": "regression_fixture",
+      "consumers": [
+        "B05",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REUSE_TEST_CONTRACT_AFTER_EXACT_BUILD_AND_CURRENTNESS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "native/tests/codec-av1/numeric_table_pack_contract.cpp",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "37cdee6bbda536e0b03b00310a5294e58736baff",
+      "class": "regression_fixture",
+      "consumers": [
+        "B05",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REUSE_TEST_CONTRACT_AFTER_EXACT_BUILD_AND_CURRENTNESS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "native/tests/codec-av1/resident_ingress_contract.cpp",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "6bf0a299fd762bc76fbec7d1b19ef3f0e543af90",
+      "class": "regression_fixture",
+      "consumers": [
+        "B05",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REUSE_TEST_CONTRACT_AFTER_EXACT_BUILD_AND_CURRENTNESS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "native/tests/codec-av1/stage_gate_contract.cpp",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "72e4f1b01f2a571d7ba19f1b309099a6bc6d7ab3",
+      "class": "regression_fixture",
+      "consumers": [
+        "B05",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REUSE_TEST_CONTRACT_AFTER_EXACT_BUILD_AND_CURRENTNESS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "native/tests/scheduler/planner_real.cpp",
+      "status": "modified",
+      "base_blob": "e5af9c7a60870d80cd6c102807df352f0955076c",
+      "legacy_blob": "88778c7c67a5a3c00e4ebd958ac4dd2a6fbccdfe",
+      "class": "shared_scheduler",
+      "consumers": [
+        "A02",
+        "D01"
+      ],
+      "disposition": "HOLD_SHARED_OWNER_RECONCILIATION_NO_NEW_ENGINE",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/compact_inverse.cu",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "26368f5bb1e04360800b46512968ed528538c8bf",
+      "class": "sm70_numeric_source",
+      "consumers": [
+        "B04",
+        "B05"
+      ],
+      "disposition": "CANDIDATE_ADAPT_EXISTING_CODE_AFTER_OWNER_ADMISSION_NO_PROMOTION",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/compact-wire-raw.json",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "331627fa4e742b2057cd19fb88d778017e5c1829",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/compact-wire-validation.md",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "24d5a9a9a9a7cbfc668fefd07c01ce03287e7f74",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/compile-compact.py",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "a8af8ecd4b978e9725840027e365a32021ebf153",
+      "class": "research_witness",
+      "consumers": [
+        "B04",
+        "B05",
+        "D01"
+      ],
+      "disposition": "RETAIN_DIAGNOSTIC_NOT_PRODUCTION_HOT_PATH",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/compile-resident-chain.py",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "7a18441bf0e57322a35df0f3ffda1a66b45b3b33",
+      "class": "research_witness",
+      "consumers": [
+        "B04",
+        "B05",
+        "D01"
+      ],
+      "disposition": "RETAIN_DIAGNOSTIC_NOT_PRODUCTION_HOT_PATH",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/cumulative-native-sm70-validation.md",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "164a94b1b7fec92e6e7cff1ba51f88c94dfe2209",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/direct-ptx-result.json",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "e8a710efb497324646693691bea2a99e1e7ae2b4",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/direct-ptx-witness.py",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "f77e548850411a9fea0e6afb4b37678352f9a993",
+      "class": "research_witness",
+      "consumers": [
+        "B04",
+        "B05",
+        "D01"
+      ],
+      "disposition": "RETAIN_DIAGNOSTIC_NOT_PRODUCTION_HOT_PATH",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/gop-concurrency-diagnostic.md",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "c32096c6ef4b49c30f4b6fa07747217b8965c268",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/gpu-native-strategy-owner-delta.json",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "1c28fb9f9de1e6cd8d2f4ad8e657d83832b31f35",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/gpu-native-strategy-owner-delta.md",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "8a2a3806340517d7eebb72a9f18417c91f7f238b",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/intra-anchor-two-context-raw.json",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "f12ec7f125c068105b0920923033ecc05afe94c9",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/intra-anchor-two-context-validation.md",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "d67e0fb966ab55b11aae00abb50a686bf9e71cb8",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/intra-causal-sparse-actual.md",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "108aa2542127ef6bd4c79b5eeb090ab4024a17d2",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/intra-inverse-actual.md",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "bb3b1f19a2fc8db6bccd8be111b30fdd88246871",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/intra-inverse-capture.cpp",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "e88bd5f46080f5c2f5ff1ada8b317cd876ae85d5",
+      "class": "research_witness",
+      "consumers": [
+        "B04",
+        "B05",
+        "D01"
+      ],
+      "disposition": "RETAIN_DIAGNOSTIC_NOT_PRODUCTION_HOT_PATH",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/intra-inverse-replay.py",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "e1b7f7e5057467efd12321eb68fac50aaa6574cd",
+      "class": "research_witness",
+      "consumers": [
+        "B04",
+        "B05",
+        "D01"
+      ],
+      "disposition": "RETAIN_DIAGNOSTIC_NOT_PRODUCTION_HOT_PATH",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/intra-inverse-sm70.cu",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "2cae488595d940fbabda33e575a97efae0469eea",
+      "class": "sm70_numeric_source",
+      "consumers": [
+        "B04",
+        "B05"
+      ],
+      "disposition": "CANDIDATE_ADAPT_EXISTING_CODE_AFTER_OWNER_ADMISSION_NO_PROMOTION",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/intra-inverse-trace.py",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "5a92cf45ffd2e58deb42af634e023cd8a12441cb",
+      "class": "research_witness",
+      "consumers": [
+        "B04",
+        "B05",
+        "D01"
+      ],
+      "disposition": "RETAIN_DIAGNOSTIC_NOT_PRODUCTION_HOT_PATH",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/intra-shared-real-hd-raw.json",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "03ec573677756a1b17137e55b42e45cf776d93de",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/intra-shared-real-small-raw.json",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "b56579807f24e348ac93bcc238e8983006f54293",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/intra-shared-summary.json",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "40d8ffaa12af9e9120cffb4bb8016fd912f0baf0",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/intra-shared-validation.md",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "0784e01d9768681f601be53336b726fab9d8c788",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/MANIFEST.yaml",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "0442b260c74e5ce79b2fad3838c4777d28be780d",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/persistent-backing-raw.json",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "61da73fa177070bf75541a83259208663b49c2ed",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/persistent-backing-validation.md",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "9ff4d28e37f136eb6d309883bb6948a38ea8f0ac",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/placement-validation.md",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "0bf980366a46feab22536989c726ed79c69dcb4d",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/resident-chain-raw.json",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "6c0ea47c1150199b27400b31c84959d961a58e69",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/resident-chain-sm70.cu",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "e2a85f46525f6f7e6e5ee0bb608e77b953fc6841",
+      "class": "sm70_numeric_source",
+      "consumers": [
+        "B04",
+        "B05"
+      ],
+      "disposition": "CANDIDATE_ADAPT_EXISTING_CODE_AFTER_OWNER_ADMISSION_NO_PROMOTION",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/resident-chain-validation.md",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "fae5ed83f55b15684365b054de45ddf02be044f6",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/resident-chain-witness.py",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "06915627b13d68a811188bb6c81f299ef6f74222",
+      "class": "research_witness",
+      "consumers": [
+        "B04",
+        "B05",
+        "D01"
+      ],
+      "disposition": "RETAIN_DIAGNOSTIC_NOT_PRODUCTION_HOT_PATH",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/resident-native-real-hd-raw.json",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "08e92df3c6201895590847288e0f47ab1edc7373",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/resident-native-real-small-raw.json",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "d015910917f2b23f3642ff43874edc896fd5d7e6",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/resident-native-summary.json",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "5057e8fc82e93a38114007c43ce71b132ac18438",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/resident-native-validation.md",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "9f17a75f28873e6eb48643b802576586a08972d6",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/resident-prepare-raw.json",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "5bbbbf13889c517e39c1ff9af2e06b18a8e9c4bf",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/resident-prepare-sm70.cu",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "db5befa3da1860754f8781b2dad36242e204bc23",
+      "class": "sm70_numeric_source",
+      "consumers": [
+        "B04",
+        "B05"
+      ],
+      "disposition": "CANDIDATE_ADAPT_EXISTING_CODE_AFTER_OWNER_ADMISSION_NO_PROMOTION",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/resident-prepare-validation.md",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "833cf9cdf1bde798c3ff02998790d979eb3ea0e7",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/resident-prepare-witness.py",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "5f30fd8782260376aca0cac6d7281f1c0b15298b",
+      "class": "research_witness",
+      "consumers": [
+        "B04",
+        "B05",
+        "D01"
+      ],
+      "disposition": "RETAIN_DIAGNOSTIC_NOT_PRODUCTION_HOT_PATH",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/resident-projection-raw.json",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "ef9edc8a3e7447cc183015459ea464d01f12c4a8",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/resident-projection-validation.md",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "9c114e0c47f6faaddaab20245707ed7f6b02c6c9",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/resident-region-reuse-raw.json",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "ce9577eb33cbd4ed0983885a49b84af1a4e68a98",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/resident-region-reuse-validation.md",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "c360c0ddace3094360503c87be6ea1d56bcbde49",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/scaling_probe.py",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "755aaae1a77817e5347879449a31e0e9f500eb23",
+      "class": "research_witness",
+      "consumers": [
+        "B04",
+        "B05",
+        "D01"
+      ],
+      "disposition": "RETAIN_DIAGNOSTIC_NOT_PRODUCTION_HOT_PATH",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/scaling-and-fusion-tuning-actual.md",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "3f17afa178d0cf71e0f96058b78127c2bc622953",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/segment_ivf.py",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "7bf34323403c14b438112109670e57e6c13c0ad1",
+      "class": "research_witness",
+      "consumers": [
+        "B04",
+        "B05",
+        "D01"
+      ],
+      "disposition": "RETAIN_DIAGNOSTIC_NOT_PRODUCTION_HOT_PATH",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/slice1-actual-evidence.md",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "ee5f64722c9cf2589b08c7b354de9ed79b176bb0",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/slice1-actual-observations.json",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "906cf90537b3ba9252cafc549d54ff9e5214d72f",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/slice1-contract.md",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "80041fbc251308c942f421128a47596f40ca281f",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/slice1-lease-correction.md",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "b87aea4e41e411ec9fe085a771822001913e7bd6",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/slice1-run.py",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "7ef132e02a008ba9a3d507db67d5114952240b01",
+      "class": "research_witness",
+      "consumers": [
+        "B04",
+        "B05",
+        "D01"
+      ],
+      "disposition": "RETAIN_DIAGNOSTIC_NOT_PRODUCTION_HOT_PATH",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/slice2-actual-evidence.md",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "bc5c8af2fd8c863f393583e3cdaa7fad7efe5a0b",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/slice2-actual-observations.json",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "a9d2d2dacd0a8000d8a9c03ce361f2a7a56e8d6d",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/slice2-legacy-handoff-request.md",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "23064ba19a8b4aa6fda425db5615fe581fc05eb6",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/slice2-run.py",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "d74d94cde99e89fa9be66f960aff30f9f5a10b55",
+      "class": "research_witness",
+      "consumers": [
+        "B04",
+        "B05",
+        "D01"
+      ],
+      "disposition": "RETAIN_DIAGNOSTIC_NOT_PRODUCTION_HOT_PATH",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/slice2-split-contract.md",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "d7a55dde5eed91b78db4028154ade06c44cc1db7",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/slice3-actual-evidence.md",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "e2339cebb28672a41d0c77ebc106ee6d6890c4da",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/slice3-actual-observations.json",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "ae1b7d9b33f146b4ea3a17463295a97b6479c184",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/slice3-fault-observations.json",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "4e3b296b86e96968b447104e7d1edd925cf4e4de",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/slice3-inverse-contract.md",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "2042a56311edc5fbf00fda05cef9561fee76d41f",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/slice3-mixed-protocol.md",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "ff7fd5100b6f750e111cabeb0e708f7b49ad58ee",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/slice3-run.py",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "8db4e4686717ae4a338082377649d787efba9302",
+      "class": "research_witness",
+      "consumers": [
+        "B04",
+        "B05",
+        "D01"
+      ],
+      "disposition": "RETAIN_DIAGNOSTIC_NOT_PRODUCTION_HOT_PATH",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/slice4-hd-paired.json",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "101d6b59f6a5ae7a780c6d88b114e688b2e9bc2b",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/slice4-paired-decision.json",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "a3e0f86d7981eaf5b3ed9b728b29dd580295fae3",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/slice4-paired-evidence.md",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "4b414bb20f59e49667bd8e93a71934ba806b35f5",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/slice4-paired-protocol.md",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "16cbf31404d6fb47cd58518ce2b020e4ef7a7922",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/slice4-paired-run.py",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "23b8e69102ba3694a9837ac3c7e015fac4c22555",
+      "class": "research_witness",
+      "consumers": [
+        "B04",
+        "B05",
+        "D01"
+      ],
+      "disposition": "RETAIN_DIAGNOSTIC_NOT_PRODUCTION_HOT_PATH",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/slice4-real-hd-paired.json",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "22f0be0825585c45628b42e92162a806ce0c8132",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/slice4-real-small-paired.json",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "018861d1940eb2b21dbd087280da435f92855207",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/slice4-small-paired.json",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "02e08cc93d079ac3e55b11817789c79ec9ff6e62",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/sm70-coordinate-real-hd-raw.json",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "55b038940fd6aa04d39baa7f0aa9b8768f732328",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/sm70-coordinate-real-small-raw.json",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "40646005808bbbb3b7b4f39251e8713d949cfd3b",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/sm70-coordinate-summary.json",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "ae112ae438f0714381341b6d09c2bbbc1c8c1c53",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/sm70-coordinate-validation.md",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "c3c3d40cbd995173125142e8f4d915ff36fb1631",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/sm70-fused-raw.json",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "525394de706b677b2510f357fabfb1d7799551c8",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/sm70-fused-validation.md",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "77b6708fa776ba2b74fdaf3a251d482e452e2411",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/sm70-kernel-resources.json",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "15717b8f0edbe2f649dc615cff50b99fc4905582",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/sm70-packed-real-hd-raw.json",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "a406059a60898c60e674f11ba4a2fef9c70e6325",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/sm70-packed-real-small-raw.json",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "d7b00cbd2d886eb1d58a2a0519f162f742239004",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/sm70-packed-summary.json",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "df41d1ae8854bb7512a14e9458cb63aed0a19296",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/sm70-packed-validation.md",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "1b2c1a795d91031d6caa038589f922c09907dfea",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/sm70-reference-real-hd-raw.json",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "fdca2b95875ec8d4fa737dacab3e46a758b1cda3",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/sm70-reference-real-small-raw.json",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "5baeeb7b5709ddee06d14433dfb1b0b8b25a3080",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/sm70-reference-summary.json",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "7eb9f9b19bbb072a284ad4177564a5e7b6f63009",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/sm70-reference-validation.md",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "5dd3c5aeba4908c2d69371bf42b9c6c59236a2a5",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/sm70-shared-real-hd-raw.json",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "4cd0751b2790152fcbd7cf90f827714b63451120",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/sm70-shared-real-small-raw.json",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "1bfa0f10aa12976518148b7ea4ca7c5c48880a41",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/sm70-shared-validation.md",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "fbe5b87f7cd382c0da8a301008eeecd998f49013",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/sm70-warp-reduction-actual.md",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "48a028ab0393901abc881e1924e84479817bda36",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/sm70-window-raw.json",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "fcfc97b81ac9d1ee3a083d768605b9fd6a65acc6",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/sm70-window-validation.md",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "d5483e1c157fc7c8d8d94ac96ac8c9fd19e4164d",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/test_scaling_probe.py",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "ad386b7b869ea1384e202cd77f43e0d3419ef2c9",
+      "class": "research_witness",
+      "consumers": [
+        "B04",
+        "B05",
+        "D01"
+      ],
+      "disposition": "RETAIN_DIAGNOSTIC_NOT_PRODUCTION_HOT_PATH",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/test_segment_ivf.py",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "492457e49322b860dfc3b48287e677a57bb62ca4",
+      "class": "research_witness",
+      "consumers": [
+        "B04",
+        "B05",
+        "D01"
+      ],
+      "disposition": "RETAIN_DIAGNOSTIC_NOT_PRODUCTION_HOT_PATH",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/timing-build-swap-hold.md",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "818dd6c754355868c03f3df6afaef52260f1c575",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    },
+    {
+      "path": "research/hw_r5/r4/V02/tuning-build-pressure-regression.md",
+      "status": "added",
+      "base_blob": null,
+      "legacy_blob": "a2a36d0cf6e1fefeccafff35324763777be73240",
+      "class": "historical_evidence",
+      "consumers": [
+        "A01",
+        "B00",
+        "D01",
+        "E01"
+      ],
+      "disposition": "REFERENCE_ORIGINAL_EXACT_BRANCH_ONLY_NOT_NEW_PASS",
+      "imported": false,
+      "source_admitted": false
+    }
+  ]
+}
