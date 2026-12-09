@@ -89,6 +89,25 @@ def quiet(s):
     require(s['available'] >= 13 * 1024 * MIB and s['cpu_psi10'] <= 10, 'host pressure')
 
 
+def swap_observation(before, after, allow_in=False):
+    delta = [b - a for a, b in zip(before['swap'], after['swap'])]
+    require(delta[0] >= 0 and delta[1] == 0 and (allow_in or delta[0] == 0), 'swap activity outside diagnostic scope')
+    return delta
+
+
+def regression_status(rc, log, allow_in=False):
+    if rc == 0:
+        return 'PASS'
+    # CTest prints each failed test's stdout in its own block. Only the
+    # unambiguous final swap assertion is eligible, not compound DMA errors.
+    import re
+    failures = re.findall(r'^\s*\d+/\d+ Test #\d+:.*?\*\*\*Failed[^\n]*\n(.*?)(?=\n\s*Start \d+:|\n\s*\d+% tests passed)', log, re.M | re.S)
+    count = re.search(r'(\d+) tests? failed out of \d+', log)
+    require(allow_in and rc == 8 and count and len(failures) == int(count[1]) and failures
+            and all(x.strip().splitlines()[-1:] == ['swap quiet'] for x in failures), 'non-waived CTest failure')
+    return 'HOLD_SWAP_IN_DIAGNOSTIC_ONLY'
+
+
 def clean_gpu():
     apps = subprocess.check_output(['nvidia-smi', '--query-compute-apps=pid', '--format=csv,noheader,nounits'], text=True)
     require(not apps.strip(), 'GPU compute apps present')
@@ -111,17 +130,21 @@ def run(a):
         require(subprocess.check_output(['git', '-C', str(a.repo), 'rev-parse', subprocess.check_output(['git', '-C', str(a.repo), 'write-tree'], text=True).strip() + ':native'], text=True).strip() == a.native, 'native tree identity')
         require(not subprocess.check_output(['git', '-C', str(a.repo), 'diff', '--name-only', '--', 'native'], text=True).strip(), 'native worktree dirty')
         clean_gpu(); before = snapshot(); quiet(before); time.sleep(8); after = snapshot(); quiet(after)
-        require(before['swap'] == after['swap'], 'swap preflight active')
+        preflight_swap = swap_observation(before, after, a.allow_swap_in)
         a.out.mkdir()
+        regressions = []
         for label, build in (('owned', a.owned), ('integrated', a.integrated)):
             with (a.out / f'ctest-{label}.log').open('w') as log:
-                subprocess.run(['taskset', '-c', '0-7', 'ctest', '--test-dir', str(build), '--output-on-failure'], stdout=log, stderr=subprocess.STDOUT, check=True, timeout=90)
-        require(snapshot()['swap'] == after['swap'], 'regression swap changed')
+                result = subprocess.run(['taskset', '-c', '0-7', 'ctest', '--test-dir', str(build), '--output-on-failure'], stdout=log, stderr=subprocess.STDOUT, check=False, timeout=90)
+            regressions.append(dict(build=label, rc=result.returncode, status=regression_status(result.returncode, (a.out / f'ctest-{label}.log').read_text(), a.allow_swap_in)))
+        regression_end = snapshot(); quiet(regression_end)
+        regression_swap = swap_observation(after, regression_end, a.allow_swap_in)
+        require(not any(r['rc'] for r in regressions) or regression_swap[0] > 0, 'swap-only failure lacks observed page-in')
         ref = pair_hashes(a.reference, 0)
         historical = json.loads(a.reference_receipt.read_text())
         require(historical.get('dual_decoder_exact') is True and historical['hashes'][0] == ref, 'reference receipt mismatch')
         configs = plan(a.stage, a.workers)
-        write_json(a.out / 'plan.json', dict(scope='repeated qualified pair', native=a.native, gops=a.count, configs=configs, reference=ref, repeats=a.repeats))
+        write_json(a.out / 'plan.json', dict(scope='repeated qualified pair', native=a.native, gops=a.count, configs=configs, reference=ref, repeats=a.repeats, allow_swap_in=a.allow_swap_in, preflight_swap=preflight_swap, regression_swap=regression_swap, regressions=regressions))
         rows = []
         for rep in range(a.repeats):
             for cfg in configs[rep % len(configs):] + configs[:rep % len(configs)]:
@@ -132,9 +155,9 @@ def run(a):
                 with prefix.with_suffix('.log').open('w') as log, prefix.with_suffix('.err').open('w') as err:
                     subprocess.run(cmd, stdout=log, stderr=err, check=True, timeout=120)
                 end = snapshot(); clean_gpu(); quiet(end)
-                require(s['swap'] == end['swap'], 'experiment swap changed')
+                delta = swap_observation(s, end, a.allow_swap_in)
                 verify_group(Path(str(prefix) + '.complete'), a.count, ref)
-                rows.append(dict(config=cfg, repetition=rep, before=s, after=end, **receipt(prefix.with_suffix('.log').read_text(), cfg, a.count)))
+                rows.append(dict(config=cfg, repetition=rep, before=s, after=end, swap_delta=delta, **receipt(prefix.with_suffix('.log').read_text(), cfg, a.count)))
                 write_json(a.out / 'observations.json', rows)
                 if len(rows) == 1:
                     from segment_ivf import assemble_and_publish
@@ -156,6 +179,7 @@ def main():
     p.add_argument('--workers', type=int, default=4)
     p.add_argument('--count', type=int, default=32)
     p.add_argument('--repeats', type=int, default=2)
+    p.add_argument('--allow-swap-in', action='store_true', help='owner-authorized diagnostic only; record page-ins, reject page-outs and non-swap test failures')
     run(p.parse_args())
 
 

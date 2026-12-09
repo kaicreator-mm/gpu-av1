@@ -1,7 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
-from scaling_probe import EXTS, pair_hashes, plan, receipt, verify_group, quiet
+from scaling_probe import EXTS, pair_hashes, plan, receipt, verify_group, quiet, swap_observation, regression_status
 
 
 class Scaling(unittest.TestCase):
@@ -51,6 +51,19 @@ class Scaling(unittest.TestCase):
             (p / 'g15.yuv').unlink()
             with self.assertRaisesRegex(RuntimeError, 'group extent'):
                 verify_group(p, 16, ref)
+
+    def test_swap_diagnostic(self):
+        a, b = dict(swap=[10, 20]), dict(swap=[12, 20])
+        self.assertEqual(swap_observation(a, b, True), [2, 0])
+        for end in (b, dict(swap=[12, 21]), dict(swap=[9, 20])):
+            with self.assertRaises(RuntimeError):
+                swap_observation(a, end, end is not b)
+        log = '1/2 Test #1: a ...***Failed 0.1 sec\nswap quiet\n\n    Start 2: b\n2/2 Test #2: b ... Passed\n\n50% tests passed, 1 tests failed out of 2\n'
+        self.assertEqual(regression_status(8, log, True), 'HOLD_SWAP_IN_DIAGNOSTIC_ONLY')
+        self.assertEqual(regression_status(0, '', False), 'PASS')
+        for rc, text, allow in ((8, log, False), (8, log.replace('swap quiet', 'actual DMA counts'), True), (1, log, True)):
+            with self.assertRaises(RuntimeError):
+                regression_status(rc, text, allow)
 
     def test_pressure(self):
         quiet(dict(available=14 * 1024**3, cpu_psi10=0))
