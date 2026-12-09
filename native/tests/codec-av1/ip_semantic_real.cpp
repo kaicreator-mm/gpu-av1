@@ -37,6 +37,19 @@ int main(int argc,char** argv){
                 try{(void)gav1::encode_global_p_declared(w,h,b,key.visible_recon,argv[1],serial);}
                 catch(const std::runtime_error&){++rejected;}
                 if(rejected!=3||gop.finished()||gop.reference_imports()!=0)throw std::runtime_error("binding misuse accepted");
+                bool p_entered=false;unsigned key_publications=0;
+                try{
+                    (void)gav1::encode_ip_declared(3,w,h,a,b,argv[1],[&](const auto& window,const auto& f,auto ids){
+                        if(key_publications&&f.tasks[0].stage==gav1::InterStage::prepare){p_entered=true;throw std::runtime_error("P boundary abort");}
+                        for(auto id:window.graph.topological_order){
+                            auto it=std::find(ids.begin(),ids.end(),id);
+                            if(it==ids.end())throw std::logic_error("identity");
+                            f.tasks[size_t(it-ids.begin())].run();
+                        }
+                        if(f.tasks[0].stage==gav1::InterStage::publication)++key_publications;
+                    });
+                }catch(const std::runtime_error&){if(p_entered&&key_publications==1)++rejected;}
+                if(rejected!=4)throw std::runtime_error("partial GOP publication");
                 std::cout<<"{\"binding_misuse_rejected\":"<<rejected<<",\"exact\":true}\n";return 0;
             }
             if(std::string(argv[6])!="misuse")throw std::runtime_error("mode");
@@ -58,39 +71,35 @@ int main(int argc,char** argv){
         }
         auto start=std::chrono::steady_clock::now();
         size_t windows=0,tasks=0,edges=0,mandatory=0,finals=0,bindings=0;
-        gav1::VersionedGop gop(1,w,h);
-        auto runner=[&](const gav1::InterFrontier& f){
-            auto window=gop.begin(f);auto& graph=window.graph;
-            if(window.required_predecessor!=windows||graph.nodes.size()!=f.tasks.size())throw std::runtime_error("window closure");
+        auto result=gav1::encode_ip_declared(1,w,h,a,b,argv[1],[&](const hetero::SemanticWindow& window,const gav1::InterFrontier& f,std::span<const hetero::Id> ids){
+            auto& graph=window.graph;
+            if(window.required_predecessor!=windows||graph.nodes.size()!=f.tasks.size()||ids.size()!=f.tasks.size())throw std::runtime_error("window closure");
             std::set<hetero::Id> done;
             while(done.size()<f.tasks.size()){
-                const gav1::InterStageTask* chosen=nullptr;
-                for(auto& t:f.tasks){
-                    auto id=gop.task_id(t);if(done.contains(id))continue;
+                size_t chosen=f.tasks.size();
+                for(size_t i=0;i<f.tasks.size();++i){
+                    auto id=ids[i];if(done.contains(id))continue;
                     bool ready=true;for(auto& e:graph.edges)if(e.to==id&&!done.contains(e.from))ready=false;
-                    if(ready&&(!chosen||id>gop.task_id(*chosen)))chosen=&t;
+                    if(ready&&(chosen==f.tasks.size()||id>ids[chosen]))chosen=i;
                 }
-                if(!chosen)throw std::runtime_error("precedence");
-                chosen->run();done.insert(gop.task_id(*chosen));
-                if(chosen->stage==gav1::InterStage::numeric)mandatory+=chosen->items;
+                if(chosen==f.tasks.size())throw std::runtime_error("precedence");
+                f.tasks[chosen].run();done.insert(ids[chosen]);
+                if(f.tasks[chosen].stage==gav1::InterStage::numeric)mandatory+=f.tasks[chosen].items;
             }
-            gop.complete(f);
             if(f.finalization)++finals;
             ++windows;tasks+=done.size();edges+=graph.edges.size();bindings+=graph.versions.size();
-        };
-        auto key=gav1::encode_key_declared(w,h,a,argv[1],runner);
-        if(finals!=1||gop.published_frames()!=1||gop.finished())throw std::runtime_error("key closure");
-        auto p=gav1::encode_global_p_declared(w,h,b,key.visible_recon,argv[1],runner);
-        if(!gop.finished()||finals!=2||gop.published_frames()!=2||gop.reference_imports()!=1||
-            gop.generation()!=windows||tasks!=key.sb+2*p.sb+10||mandatory!=p.prepared||
+        });
+        auto& key=result.key;auto& p=result.inter;
+        if(finals!=2||result.published_frames!=2||result.reference_imports!=1||
+            result.generations!=windows||tasks!=key.sb+2*p.sb+10||mandatory!=p.prepared||
             p.declared_created!=p.sb||p.declared_retired!=p.sb||p.declared_peak_live!=4||p.declared_peak_payload>4*512*1024)
             throw std::runtime_error("semantic actual counts");
         std::cout<<"{\"windows\":"<<windows<<",\"semantic_tasks\":"<<tasks<<",\"semantic_edges\":"<<edges
                  <<",\"mandatory_items\":"<<mandatory<<",\"finalizations\":"<<finals
                  <<",\"payload_created\":"<<p.declared_created<<",\"payload_retired\":"<<p.declared_retired
                  <<",\"payload_peak_live\":"<<p.declared_peak_live<<",\"payload_peak_bytes\":"<<p.declared_peak_payload
-                 <<",\"binding_records\":"<<bindings<<",\"tracked_objects\":"<<gop.tracked_objects()
-                 <<",\"published_frames\":"<<gop.published_frames()<<",\"reference_imports\":"<<gop.reference_imports()
+                 <<",\"binding_records\":"<<bindings<<",\"tracked_objects\":"<<result.tracked_objects
+                 <<",\"published_frames\":"<<result.published_frames<<",\"reference_imports\":"<<result.reference_imports
                  <<",\"actual_cpu\":true}\n";
         write(std::string(argv[5])+"-key.ledger",key.canonical);write(std::string(argv[5])+"-key.proposals",key.proposals);write(std::string(argv[5])+"-key.tile",key.tile);
         auto ns=std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-start).count();

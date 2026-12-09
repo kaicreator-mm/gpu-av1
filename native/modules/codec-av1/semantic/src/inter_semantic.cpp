@@ -170,4 +170,25 @@ void VersionedGop::complete(const InterFrontier& f){
     }
     active_=false;failed_=false;pending_bindings_=nullptr;pending_count_=pending_tasks_=0;
 }
+DeclaredGopOutput encode_ip_declared(Id session,uint32_t w,uint32_t h,CodecBytes key_input,CodecBytes p_input,
+    const char* algorithm,const WindowConsumer& consume){
+    require(bool(consume),"window consumer");
+    VersionedGop owner(session,w,h);
+    auto runner=[&](const InterFrontier& f){
+        auto window=owner.begin(f);
+        std::vector<Id> ids;ids.reserve(f.tasks.size());
+        for(auto& task:f.tasks)ids.push_back(owner.task_id(task));
+        consume(window,f,ids);
+        owner.complete(f);
+    };
+    try{
+        auto key=encode_key_declared(w,h,key_input,algorithm,runner);
+        require(owner.published_frames()==1&&!owner.finished(),"key publication");
+        // The owner keeps the actual published backing alive through P
+        // preparation; no caller-supplied substitute reference is possible.
+        auto inter=encode_global_p_declared(w,h,p_input,key.visible_recon,algorithm,runner);
+        require(owner.finished()&&owner.published_frames()==2&&owner.reference_imports()==1,"GOP publication");
+        return {std::move(key),std::move(inter),owner.generation(),owner.tracked_objects(),owner.published_frames(),owner.reference_imports()};
+    }catch(...){owner.abort();throw;}
+}
 }

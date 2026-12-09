@@ -35,4 +35,17 @@ private:
     size_t pending_count_{},pending_tasks_{};
     size_t reference_imports_{},published_{};
 };
+// Actual codec-owned two-frame path. The consumer receives a generated
+// semantic window, original scoped work and matching global task IDs.
+// It must synchronously execute the declared work; it has no authority
+// to publish a partial GOP, retain borrowed data or run owner callbacks
+// on another thread. Physical provider binding is a separate V02 gate.
+using WindowConsumer=std::function<void(const hetero::SemanticWindow&,const InterFrontier&,std::span<const hetero::Id>)>;
+struct DeclaredGopOutput {
+    KeyOutput key,inter;
+    hetero::Id generations;
+    size_t tracked_objects,published_frames,reference_imports;
+};
+DeclaredGopOutput encode_ip_declared(hetero::Id session,uint32_t w,uint32_t h,CodecBytes key_input,CodecBytes p_input,
+    const char* algorithm,const WindowConsumer&);
 }
