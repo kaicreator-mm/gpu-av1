@@ -311,7 +311,7 @@ int main(int argc,char** argv){try{
     const std::string arm=argv[1];const bool prefetch=arm=="prefetch-barrier"||arm=="prefetch-rolling";const bool contextual=arm=="goal-latency"||arm=="goal-residence";need(arm=="baseline"||arm=="selected"||arm=="guarded"||arm=="priority"||prefetch||contextual,"arm");
     const std::string mode="mixed";
     const bool gpu=true,feedback=false,boundary=argc==4,observe=false;
-    need(!boundary||(prefetch&&std::string(argv[3])=="boundary"),"boundary arm");
+    need(!boundary||((prefetch||contextual)&&std::string(argv[3])=="boundary"),"boundary arm");
     uint32_t gpu_lanes=1,dma_lanes=1;size_t window=12;
     std::ifstream f(argv[2],std::ios::binary);
     f.read(reinterpret_cast<char*>(media.data()),media.size()*sizeof(uint32_t));
