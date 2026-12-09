@@ -1,6 +1,7 @@
 #include "gav1/inverse_physical.hpp"
 #include "gav1/compact_inverse_wire.hpp"
 #include "hetero/cuda_driver.hpp"
+#include "hetero/cuda_backing_slots.hpp"
 #include "hetero/cuda_completion.hpp"
 #include "hetero/generated_execution.hpp"
 #include "hetero/optimization.hpp"
@@ -32,7 +33,24 @@ struct InversePhysicalSession::Impl {
     ResourceProfile profile;
     const InverseAudit audit;
     const InversePlacement placement;
-    const bool compact;
+    const bool compact,persistent;
+    std::unique_ptr<CudaBackingSlots> backing;
+    void backing_stats(){
+        if(!backing)return;
+        const auto b=backing->stats();
+        counters.backing_allocations=b.allocations;
+        counters.backing_frees=b.frees;
+        counters.backing_reuses=b.reuses;
+        counters.backing_leases=b.leases;
+        counters.backing_retirements=b.retirements;
+        counters.backing_reserved_device=b.reserved_device;
+        counters.backing_reserved_pinned=b.reserved_pinned;
+        counters.backing_peak_device=b.peak_device;
+        counters.backing_peak_pinned=b.peak_pinned;
+        counters.backing_live_device=b.allocated_device;
+        counters.backing_live_pinned=b.allocated_pinned;
+        counters.backing_quarantined=b.quarantined;
+    }
     Id gpu_impl()const{return compact?7304:7301;}
     Id cpu_impl()const{return compact?7305:7303;}
     void *ctx{},*module{},*kernel{},*stream{},*event{},*cpu_library{};
@@ -41,7 +59,8 @@ struct InversePhysicalSession::Impl {
     bool poisoned{},closed{},close_ok=true,active{},fault_launched{};
     uint64_t next=1;
     InverseRouteStats counters;
-    Impl(const char* cubin,const char* cpu_path,const HostSnapshot& h,const ResourceProfile& p,InverseAudit a,InversePlacement policy,InverseWire wire):host(h),profile(p),audit(a),placement(policy),compact(wire==InverseWire::compact){
+    Impl(const char* cubin,const char* cpu_path,const HostSnapshot& h,const ResourceProfile& p,InverseAudit a,InversePlacement policy,InverseWire wire,InverseBacking mode):host(h),profile(p),audit(a),placement(policy),compact(wire==InverseWire::compact),persistent(mode==InverseBacking::persistent){
+        need(mode==InverseBacking::per_batch||mode==InverseBacking::persistent,"backing mode");
         need(wire==InverseWire::legacy||wire==InverseWire::compact,"inverse wire policy");
         need(profile.cpu_ids.size()==1&&profile.admitted[Resource::host_bytes]==host_cap&&!profile.gpu_admitted,"actual owner host authority");
         cpu=profile.cpu_ids.front();need(sched_getcpu()==cpu,"actual owner affinity");
@@ -64,6 +83,13 @@ struct InversePhysicalSession::Impl {
             need(local>=0&&shared>0&&shared<=49152,"actual inverse scratch");
             counters.scratch_per_block=uint64_t(local)*64;
             check(api.stream_create(&stream,1),"stream");check(api.event_create(&event,2),"event");
+            if(persistent){
+                const uint64_t ib=inverse_batch_limit*(compact?sizeof(CompactInverseInput):inverse_input_ints*sizeof(int));
+                const uint64_t ob=inverse_batch_limit*(compact?sizeof(CompactInverseOutput):inverse_output_ints*sizeof(int));
+                const std::array<BackingSlotSpec,4> specs{{{Location::pinned,ib},{Location::pinned,ob},{Location::device,ib},{Location::device,ob}}};
+                backing=std::make_unique<CudaBackingSlots>(api,profile,specs,control,counters.scratch_per_block*inverse_batch_limit);
+                backing_stats();
+            }
         }catch(...){poisoned=true;close();throw;}
     }
     ~Impl(){close();}
@@ -73,6 +99,7 @@ struct InversePhysicalSession::Impl {
         if(owner!=std::this_thread::get_id())return false;
         bool ok=true;
         if(ctx)ok=api.ctx_sync()==0&&ok;
+        if(backing){ok=backing->close(ok,poisoned)&&ok;backing_stats();}
         if(event){ok=api.event_destroy(event)==0&&ok;event=nullptr;}
         if(stream){ok=api.stream_destroy(stream)==0&&ok;stream=nullptr;}
         if(module){ok=api.unload(module)==0&&ok;module=nullptr;}
@@ -118,6 +145,7 @@ struct InversePhysicalSession::Impl {
         uint64_t ib()const{return count*(s.compact?sizeof(CompactInverseInput):inverse_input_ints*sizeof(int));}
         uint64_t ob()const{return count*(s.compact?sizeof(CompactInverseOutput):inverse_output_ints*sizeof(int));}
         std::map<ReplicaKey,Buffer> live;
+        size_t slot(ReplicaKey k)const{return (k.second==1?0u:2u)+(k.first==in?0u:1u);}
         uint64_t launches{},cpu_calls{},copies{},up{},down{},commits{},retired{};
         bool busy{},stopped{},aborted{},abort_ok=true;
         Backend(Impl& owner,DataVersion i,DataVersion o,std::span<const int> a,unsigned n,bool inject,bool gpu):
@@ -130,8 +158,11 @@ struct InversePhysicalSession::Impl {
                 ReplicaKey k{x.version,x.storage};need((k.first==in||k.first==out)&&(k.second==1||k.second==2),"actual inverse replica identity");
                 Buffer b{};b.bytes=k.first==in?ib():ob();
                 auto [it,inserted]=live.emplace(k,b);need(inserted,"unique inverse replica");auto& v=it->second;
-                if(k.second==1){check(s.api.pin(&v.host,v.bytes,0),"pinned actual replica");actual[Resource::host_bytes]+=v.bytes;actual[Resource::pinned_bytes]+=v.bytes;}
-                else{check(s.api.alloc(&v.device,v.bytes),"device actual replica");actual[Resource::device_bytes]+=v.bytes;}
+                if(s.backing){const auto lease=s.backing->acquire(slot(k),k.first,v.bytes);v.host=lease.host;v.device=lease.device;}
+                else if(k.second==1){check(s.api.pin(&v.host,v.bytes,0),"pinned actual replica");++s.counters.backing_allocations;}
+                else{check(s.api.alloc(&v.device,v.bytes),"device actual replica");++s.counters.backing_allocations;}
+                if(k.second==1){actual[Resource::host_bytes]+=v.bytes;actual[Resource::pinned_bytes]+=v.bytes;}
+                else actual[Resource::device_bytes]+=v.bytes;
             }
             need(live.size()==(gpu_route?4u:2u)&&actual==plan.resident,"exact inverse replica footprint");
             for(auto& x:req.data)if(!x.initial_locations.empty())need(x.version==in&&x.initial_locations.size()==1&&x.initial_locations[0]==1,"initial inverse binding");
@@ -197,18 +228,21 @@ struct InversePhysicalSession::Impl {
         }
         void retire(ReplicaKey k)override{
             auto& b=live.at(k);need(!busy,"retire active inverse backing");
-            if(b.host){check(s.api.unpin(b.host),"unpin");b.host=nullptr;}
-            if(b.device){check(s.api.free(b.device),"free");b.device=0;}
+            if(s.backing)s.backing->retire(slot(k),k.first);
+            else{
+                if(b.host){check(s.api.unpin(b.host),"unpin");b.host=nullptr;++s.counters.backing_frees;}
+                if(b.device){check(s.api.free(b.device),"free");b.device=0;++s.counters.backing_frees;}
+            }
             live.erase(k);++retired;
         }
         void finish()override{
-            need(live.empty()&&!busy&&launches==uint64_t(gpu_route)&&cpu_calls==uint64_t(!gpu_route)&&copies==(gpu_route?2u:0u)&&commits==1&&retired==(gpu_route?4u:2u),"actual inverse terminal");stopped=true;
+            need(live.empty()&&!busy&&launches==uint64_t(gpu_route)&&cpu_calls==uint64_t(!gpu_route)&&copies==(gpu_route?2u:0u)&&commits==1&&retired==(gpu_route?4u:2u)&&(!s.backing||s.backing->idle()),"actual inverse terminal");stopped=true;
         }
         bool abort()noexcept override{
             if(stopped)return abort_ok;
             if(aborted)return abort_ok;
             aborted=true;s.poisoned=true;bool ok=s.sync();busy=false;
-            if(ok)for(auto& [k,b]:live){
+            if(ok&&!s.backing)for(auto& [k,b]:live){
                 (void)k;
                 if(b.device){ok=s.api.free(b.device)==0&&ok;b.device=0;}
                 if(b.host){ok=s.api.unpin(b.host)==0&&ok;b.host=nullptr;}
@@ -259,6 +293,7 @@ struct InversePhysicalSession::Impl {
                 k.operation=x.operation;k.implementation=x.implementation;k.equivalence=x.equivalence;k.device=x.device;
                 k.shape=k.layout=k.residency=k.pressure=k.protocol=7301;k.precision=32;k.work_units=n;k.batch=n;
                 if(compact){k.layout=k.protocol=7306;k.provider=7306;}
+                if(persistent)k.residency=7307;
                 k.workers=x.device==1?1:0;k.slots=x.device==2?1:0;k.link=k.bytes=0;return k;};
             auto gk=key(cap),cpu_k=key(cpu_cap),ck=key(commit),uk=gk,dk=gk;
             uk.subject=dk.subject=CostSubject::transfer;uk.device=dk.device=3;uk.link=41;dk.link=42;
@@ -326,11 +361,11 @@ struct InversePhysicalSession::Impl {
             }else{++counters.cpu_batches;counters.cpu_proofs+=stats.proofs;counters.cpu_commits+=stats.commits;counters.cpu_retired+=stats.retired;}
             counters.peak_device_bytes=std::max(counters.peak_device_bytes,stats.resident[Resource::device_bytes]+(gpu_route?scratch:0));
             counters.peak_pinned_bytes=std::max(counters.peak_pinned_bytes,stats.resident[Resource::pinned_bytes]);counters.wall_ns+=stats.wall_ns;
-            active=false;
+            backing_stats();active=false;
         }catch(...){active=false;poisoned=true;const bool ok=close();need(ok,"inverse cleanup not certified");if(fault)need(fault_launched,"fault before actual inverse launch");throw;}
     }
 };
-InversePhysicalSession::InversePhysicalSession(const char* c,const char* a,const HostSnapshot& h,const ResourceProfile& p,InverseAudit audit,InversePlacement placement,InverseWire wire):impl_(std::make_unique<Impl>(c,a,h,p,audit,placement,wire)){}
+InversePhysicalSession::InversePhysicalSession(const char* c,const char* a,const HostSnapshot& h,const ResourceProfile& p,InverseAudit audit,InversePlacement placement,InverseWire wire,InverseBacking backing):impl_(std::make_unique<Impl>(c,a,h,p,audit,placement,wire,backing)){}
 InversePhysicalSession::~InversePhysicalSession()=default;
 void InversePhysicalSession::execute(std::span<const int> i,std::span<int> o,unsigned n,bool fault){impl_->execute(i,o,n,fault);}
 bool InversePhysicalSession::close()noexcept{return impl_->close();}

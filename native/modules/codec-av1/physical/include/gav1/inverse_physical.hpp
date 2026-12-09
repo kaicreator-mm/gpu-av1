@@ -8,6 +8,8 @@ struct InverseRouteStats {
     uint64_t structurally_checked{},oracle_ns{};
     uint64_t peak_device_bytes{},peak_pinned_bytes{},scratch_per_block{},wall_ns{};
     uint64_t cpu_batches{},cpu_proofs{},cpu_commits{},cpu_retired{};
+    uint64_t backing_allocations{},backing_frees{},backing_reuses{},backing_leases{},backing_retirements{},backing_reserved_device{},backing_reserved_pinned{},backing_peak_device{},backing_peak_pinned{},backing_live_device{},backing_live_pinned{};
+    bool backing_quarantined{};
 };
 // Explicit per-session research setting. Full independent comparison is
 // the default. The experimental route requires an external exact GOP
@@ -15,12 +17,13 @@ struct InverseRouteStats {
 enum class InverseAudit {full, paired_experiment};
 enum class InversePlacement {gpu_first, cpu_first};
 enum class InverseWire {legacy, compact};
+enum class InverseBacking {per_batch, persistent};
 // Actual bounded mandatory inter inverse provider. Persistent driver
 // owner; each sealed batch has a separate generated checked plan.
 // Caller must hold idle V100 lease and have no other active ledger.
 class InversePhysicalSession {
 public:
-    InversePhysicalSession(const char* cubin,const char* cpu_oracle,const hetero::HostSnapshot&,const hetero::ResourceProfile&,InverseAudit audit=InverseAudit::full, InversePlacement placement=InversePlacement::gpu_first, InverseWire wire=InverseWire::legacy);
+    InversePhysicalSession(const char* cubin,const char* cpu_oracle,const hetero::HostSnapshot&,const hetero::ResourceProfile&,InverseAudit audit=InverseAudit::full, InversePlacement placement=InversePlacement::gpu_first, InverseWire wire=InverseWire::legacy, InverseBacking backing=InverseBacking::per_batch);
     ~InversePhysicalSession();
     InversePhysicalSession(const InversePhysicalSession&)=delete;
     InversePhysicalSession& operator=(const InversePhysicalSession&)=delete;
