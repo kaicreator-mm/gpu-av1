@@ -1,6 +1,6 @@
 // Reuse the exact accepted E01 backend witness, not a second provider.
 #define main accepted_e01_witness_main
-#include "../../heterogeneous/generated_execution_real.cpp"
+#include "../heterogeneous/generated_execution_real.cpp"
 #undef main
 #include "hetero/future_feedback.hpp"
 namespace {
