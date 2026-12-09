@@ -38,7 +38,7 @@ extern "C" __global__ void inverse_project(const gav1::CompactInverseInput* inpu
 // is exactly int16 after clamp; use a transposed padded shared matrix.
 // The shape branch is uniform across the CTA. No full global intermediate.
 #ifdef __CUDACC__
-template<int N,int L> __device__ __forceinline__ void sm70_inverse_fused_body(const gav1::CompactInverseInput& a,gav1::ProjectedInverseOutput& o,short* matrix,int* errors,int* failure){
+template<int N,int L,class Input> __device__ __forceinline__ void sm70_inverse_fused_body(const Input& a,gav1::ProjectedInverseOutput& o,short* matrix,int* errors,int* failure){
  const int t=threadIdx.x;constexpr int TW=N<32?N:32;
  int values[N];int e=0;
  if(t==0){o.identity=a.identity;o.status=0;*failure=0;}
@@ -71,6 +71,21 @@ template<int N,int L> __device__ __forceinline__ void sm70_inverse_fused_body(co
 extern "C" __global__ void inverse_sm70_fused(const gav1::CompactInverseInput* in,gav1::ProjectedInverseOutput* out,unsigned count){
  unsigned b=blockIdx.x;if(b>=count)return;const auto& a=in[b];auto& o=out[b];
  __shared__ short matrix[64*65];__shared__ int errors[64],failure;
+ if(a.size==16)sm70_inverse_fused_body<16,4>(a,o,matrix,errors,&failure);
+ else if(a.size==32)sm70_inverse_fused_body<32,5>(a,o,matrix,errors,&failure);
+ else if(a.size==64)sm70_inverse_fused_body<64,6>(a,o,matrix,errors,&failure);
+ else if(threadIdx.x==0){o.identity=a.identity;o.status=-1;}
+}
+#endif
+
+// Same integer arithmetic, immutable byte offsets, shared prediction storage.
+#ifdef __CUDACC__
+struct SharedInverseView { int size,qindex,identity;const short* coeff;const unsigned char* prediction; };
+extern "C" __global__ void inverse_sm70_shared(const unsigned char* wire,gav1::ProjectedInverseOutput* out,unsigned count){
+ unsigned b=blockIdx.x;if(b>=count)return;
+ const auto& h=reinterpret_cast<const gav1::SharedInverseInput*>(wire)[b];
+ SharedInverseView a{h.size,h.qindex,h.identity,reinterpret_cast<const short*>(wire+h.coeff_offset),wire+h.prediction_offset};
+ auto& o=out[b];__shared__ short matrix[64*65];__shared__ int errors[64],failure;
  if(a.size==16)sm70_inverse_fused_body<16,4>(a,o,matrix,errors,&failure);
  else if(a.size==32)sm70_inverse_fused_body<32,5>(a,o,matrix,errors,&failure);
  else if(a.size==64)sm70_inverse_fused_body<64,6>(a,o,matrix,errors,&failure);

@@ -6,6 +6,7 @@ namespace gav1 {
 struct InverseRouteStats {
     uint64_t batches{},blocks{},gpu_launches{},proofs{},transfers{},h2d{},d2h{},commits{},retired{},compared{},failed_wire{};
     uint64_t structurally_checked{},oracle_ns{},resident_projections{},host_publications{},fused_projections{},max_batch_blocks{};
+    uint64_t shared_prediction_hits{},shared_prediction_bytes_saved{},packed_input_bytes{},pack_ns{},planning_ns{},host_expand_ns{};
     uint64_t peak_device_bytes{},peak_pinned_bytes{},scratch_per_block{},wall_ns{};
     uint64_t cpu_batches{},cpu_proofs{},cpu_commits{},cpu_retired{};
     uint64_t backing_allocations{},backing_frees{},backing_reuses{},backing_leases{},backing_retirements{},backing_reserved_device{},backing_reserved_pinned{},backing_peak_device{},backing_peak_pinned{},backing_live_device{},backing_live_pinned{};
@@ -16,7 +17,7 @@ struct InverseRouteStats {
 // comparison; it is NOT a qualified production capability or fallback.
 enum class InverseAudit {full, paired_experiment};
 enum class InversePlacement {gpu_first, cpu_first};
-enum class InverseWire {legacy, compact, resident_projection, sm70_fused_projection};
+enum class InverseWire {legacy, compact, resident_projection, sm70_fused_projection, sm70_shared_projection};
 enum class InverseBacking {per_batch, persistent};
 // Actual bounded mandatory inter inverse provider. Persistent driver
 // owner; each sealed batch has a separate generated checked plan.
