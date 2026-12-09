@@ -1,6 +1,6 @@
 #include "stage_gate.hpp"
 #include <iostream>
-using namespace hetero;
+using namespace gav1;
 using S=AsyncStage;
 void need(bool ok){if(!ok)throw std::runtime_error("contract");}
 int main(){

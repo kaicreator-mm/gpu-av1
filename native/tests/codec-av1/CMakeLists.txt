@@ -46,7 +46,7 @@ target_compile_options(numeric_table_pack_contract PRIVATE -Wall -Wextra -Wpedan
 add_test(NAME numeric_table_pack_contract COMMAND numeric_table_pack_contract)
 
 add_executable(stage_gate_contract stage_gate_contract.cpp)
-target_include_directories(stage_gate_contract PRIVATE ../../modules/integration/neutral/include/hetero)
+target_include_directories(stage_gate_contract PRIVATE ../../modules/codec-av1/physical/include/gav1)
 target_compile_features(stage_gate_contract PRIVATE cxx_std_20)
 target_compile_options(stage_gate_contract PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME stage_gate_contract COMMAND stage_gate_contract)

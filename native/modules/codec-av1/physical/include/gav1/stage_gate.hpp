@@ -1,7 +1,7 @@
 #pragma once
 #include <cstdint>
 #include <stdexcept>
-namespace hetero {
+namespace gav1 {
 enum class AsyncStage : unsigned {descriptor,frame,compute,download};
 // Owner-local gate. Only actual provider completion may call complete().
 // A resident frame satisfies the initial dependency without a DMA event.

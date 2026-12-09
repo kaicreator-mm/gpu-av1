@@ -5,7 +5,7 @@
 #include "hetero/bounded_backing_pool.hpp"
 #include "hetero/cuda_completion.hpp"
 #include "hetero/generated_execution.hpp"
-#include "hetero/stage_gate.hpp"
+#include "gav1/stage_gate.hpp"
 #include <bit>
 #include "hetero/optimization.hpp"
 #include <algorithm>
