@@ -1,6 +1,7 @@
 #include "gav1/resident_numeric.hpp"
 #include "hetero/cuda_driver.hpp"
 #include "hetero/cuda_backing_slots.hpp"
+#include "hetero/bounded_backing_pool.hpp"
 #include "hetero/cuda_completion.hpp"
 #include "hetero/generated_execution.hpp"
 #include "hetero/optimization.hpp"
@@ -26,6 +27,76 @@ void need(bool x,const char* s){if(!x)throw std::runtime_error(s);}
 void check(int rc,const char* s){if(rc)throw std::runtime_error(std::string(s)+":"+std::to_string(rc));}
 struct Region{unsigned origin,stride,n,id;};
 static_assert(sizeof(Region)==16&&sizeof(int)==4);
+// Logical codec slots preserve generation identity. Only the immutable
+// device input pool remains borrowed between batches (slot 4). Other
+// backing returns to the context-wide pool after terminal reader proof.
+class NumericBacking {
+ struct Slot {BackingSlotSpec spec;DataVersion last{};PoolLease lease{};bool live{};};
+ std::unique_ptr<CudaBackingSlots> legacy_;
+ BoundedBackingPool* common_{};
+ uint64_t owner_id_{};
+ std::thread::id owner_=std::this_thread::get_id();
+ std::vector<Slot> slots_;
+ BackingSlotStats stat_;
+ void owned()const{need(owner_==std::this_thread::get_id()&&!stat_.closed,"numeric backing owner");}
+ bool release(Slot& s,bool proof){
+  if(!s.lease)return true;
+  if(!common_->give_back(s.lease,owner_id_,proof))return false;
+  if(s.spec.location==Location::device)stat_.allocated_device-=s.spec.bytes;
+  else stat_.allocated_pinned-=s.spec.bytes;
+  s.lease={};return true;
+ }
+public:
+ NumericBacking(CudaDriver& api,const ResourceProfile& p,std::span<const BackingSlotSpec> specs,uint64_t control_bytes,uint64_t scratch,BoundedBackingPool* common,uint64_t id):common_(common),owner_id_(id){
+  auto checked=std::make_unique<CudaBackingSlots>(api,p,specs,control_bytes,scratch);
+  if(!common_){legacy_=std::move(checked);return;}
+  need(owner_id_&&specs.size()==7&&specs[4].location==Location::device,"pooled numeric slot layout");
+  stat_=checked->stats();need(checked->close(true,false),"numeric slot admission");
+  for(auto s:specs)slots_.push_back({s,{},{},false});
+ }
+ BackingSlotView acquire(size_t i,DataVersion id,uint64_t bytes){
+  if(legacy_)return legacy_->acquire(i,id,bytes);
+  owned();auto& s=slots_.at(i);
+  need(id.session&&id.object&&id.version&&!s.live&&bytes&&bytes<=s.spec.bytes,"pooled slot scope");
+  if(s.last.session)need(id.session==s.last.session&&id.object==s.last.object&&id.version>s.last.version,"pooled slot stale version");
+  if(!s.lease){
+   const auto space=s.spec.location==Location::device?PoolSpace::device:PoolSpace::pinned;
+   s.lease=common_->borrow(space,s.spec.bytes,owner_id_);
+   if(s.lease.reused)++stat_.reuses;else ++stat_.allocations;
+   if(space==PoolSpace::device){stat_.allocated_device+=s.spec.bytes;stat_.peak_device=std::max(stat_.peak_device,stat_.allocated_device);}
+   else{stat_.allocated_pinned+=s.spec.bytes;stat_.peak_pinned=std::max(stat_.peak_pinned,stat_.allocated_pinned);}
+  }else ++stat_.reuses;
+  s.last=id;s.live=true;++stat_.leases;
+  if(s.spec.location==Location::device)return {nullptr,s.lease.handle};
+  return {reinterpret_cast<void*>(static_cast<std::uintptr_t>(s.lease.handle)),0};
+ }
+ void retire(size_t i,DataVersion id){
+  if(legacy_){legacy_->retire(i,id);return;}
+  owned();auto& s=slots_.at(i);need(s.live&&s.last==id,"pooled slot retirement");
+  s.live=false;++stat_.retirements;
+  if(i!=4)need(release(s,true),"pooled slot return");
+ }
+ bool idle()const noexcept{
+  if(legacy_)return legacy_->idle();
+  for(auto& s:slots_)if(s.live)return false;
+  return true;
+ }
+ // Caller proves the stream is quiescent and forces the next pool upload.
+ void reset_phase(){
+  if(legacy_)return;
+  owned();need(idle(),"pooled phase live");
+  for(auto& s:slots_)need(release(s,true),"pooled phase return");
+ }
+ bool close(bool quiescent,bool aborting)noexcept{
+  if(legacy_)return legacy_->close(quiescent,aborting);
+  if(owner_!=std::this_thread::get_id())return false;
+  if(stat_.closed)return !stat_.quarantined;
+  bool ok=quiescent&&(aborting||idle());
+  try{for(auto& s:slots_){ok=release(s,quiescent)&&ok;s.live=false;}}catch(...){ok=false;}
+  stat_.closed=true;stat_.quarantined=!ok;return ok;
+ }
+ BackingSlotStats stats()const noexcept{return legacy_?legacy_->stats():stat_;}
+};
 struct Done:CompletionEvent{explicit Done(const Operation& o):CompletionEvent(o){}EventStatus poll()override{return EventStatus::complete;}bool quiesce()noexcept override{return true;}};
 }
 struct ResidentNumericContext::Impl {
@@ -36,8 +107,10 @@ struct ResidentNumericContext::Impl {
  int(*push)(void*){};
  int(*pop)(void**){};
  unsigned limit{},live{},peak{};
+ uint64_t next_owner=1;
+ std::unique_ptr<BoundedBackingPool> pool;
  bool poisoned{},closed{},close_ok=true;
- Impl(unsigned lanes,uint64_t hb,uint64_t db,uint64_t pb):limit(lanes){
+ Impl(unsigned lanes,uint64_t hb,uint64_t db,uint64_t pb,bool pooled):limit(lanes){
   need(lanes&&lanes<=16&&lanes<=hb/host_cap&&lanes<=db/device_cap&&lanes<=pb/pinned_cap,"shared numeric admission");
   api.bind(push,"cuCtxPushCurrent_v2");api.bind(pop,"cuCtxPopCurrent_v2");
   check(api.init(0),"shared init");int dev=0;check(api.dev(&dev,0),"shared device");
@@ -46,13 +119,21 @@ struct ResidentNumericContext::Impl {
    using MemInfo=int(*)(size_t*,size_t*);MemInfo meminfo{};api.bind(meminfo,"cuMemGetInfo_v2");
    size_t available=0,total=0;check(meminfo(&available,&total),"shared memory");
    need(total>=available&&available>=uint64_t(lanes)*device_cap+1024*mib,"shared headroom");
+   if(pooled)pool=std::make_unique<BoundedBackingPool>(uint64_t(lanes)*device_cap,uint64_t(lanes)*pinned_cap,lanes*7,
+    [this](PoolSpace s,uint64_t n)->uint64_t{
+     if(s==PoolSpace::device){uint64_t d=0;check(api.alloc(&d,n),"shared device allocate");return d;}
+     void* p{};check(api.pin(&p,n,0),"shared pinned allocate");return reinterpret_cast<std::uintptr_t>(p);
+    },[this](PoolSpace s,uint64_t value){
+     return s==PoolSpace::device?api.free(value)==0:api.unpin(reinterpret_cast<void*>(static_cast<std::uintptr_t>(value)))==0;
+    });
    void* popped{};check(pop(&popped),"shared detach owner");need(popped==ctx,"shared owner identity");
   }catch(...){api.ctx_destroy(ctx);ctx=nullptr;throw;}
  }
  ~Impl(){close();}
- void* attach(){
+ void* attach(uint64_t& id){
   std::lock_guard lock(mutex);need(!closed&&!poisoned&&live<limit,"shared lane unavailable");
-  check(push(ctx),"shared attach");++live;peak=std::max(peak,live);return ctx;
+  need(next_owner!=UINT64_MAX,"shared owner generation");
+  check(push(ctx),"shared attach");id=next_owner++;++live;peak=std::max(peak,live);return ctx;
  }
  bool detach(bool fault)noexcept{
   std::lock_guard lock(mutex);
@@ -67,13 +148,25 @@ struct ResidentNumericContext::Impl {
   std::lock_guard lock(mutex);
   if(closed)return close_ok;
   if(owner!=std::this_thread::get_id()||live)return false;
-  close_ok=!ctx||api.ctx_destroy(ctx)==0;ctx=nullptr;closed=true;
+  bool ok=true;
+  if(ctx&&pool){
+   // All lane owners have detached. Reclaim only after context-wide proof.
+   if(api.init(0)!=0||push(ctx)!=0)ok=false;
+   else{
+    const bool q=api.ctx_sync()==0;
+    try{ok=pool->close(q)&&q;}catch(...){ok=false;}
+    void* popped{};ok=pop(&popped)==0&&popped==ctx&&ok;
+   }
+  }
+  close_ok=(!ctx||api.ctx_destroy(ctx)==0)&&ok;ctx=nullptr;closed=true;
   poisoned=poisoned||!close_ok;return close_ok;
  }
 };
-ResidentNumericContext::ResidentNumericContext(unsigned n,uint64_t h,uint64_t d,uint64_t p):impl_(std::make_unique<Impl>(n,h,d,p)){}
+ResidentNumericContext::ResidentNumericContext(unsigned n,uint64_t h,uint64_t d,uint64_t p,bool pooled):impl_(std::make_unique<Impl>(n,h,d,p,pooled)){}
 ResidentNumericContext::~ResidentNumericContext()=default;
 unsigned ResidentNumericContext::peak_lanes()const noexcept{return impl_->peak_lanes();}
+bool ResidentNumericContext::pooled()const noexcept{return bool(impl_->pool);}
+BackingPoolStats ResidentNumericContext::pool_stats()const{return impl_->pool?impl_->pool->stats():BackingPoolStats{};}
 bool ResidentNumericContext::failed()const noexcept{return impl_->failed();}
 bool ResidentNumericContext::close()noexcept{return impl_->close();}
 struct ResidentNumericSession::Impl {
@@ -82,7 +175,8 @@ struct ResidentNumericSession::Impl {
  int(*stream_sync)(void*){};
  std::thread::id owner=std::this_thread::get_id();
  void *ctx{},*module{},*stream{},*event{},*prepare_fn{},*intra_prepare_fn{},*inter_prepare_fn{},*inverse_fn{},*publish_fn{},*pack_fn{};
- std::unique_ptr<CudaBackingSlots> backing;
+ std::unique_ptr<NumericBacking> backing;
+ uint64_t shared_owner{};
  std::vector<uint8_t> pool;
  std::array<unsigned,3> base{},stride{},rows{};
  uint64_t frame_bytes{},table_offset{},basis_offset{},norm_offset{};
@@ -105,7 +199,7 @@ struct ResidentNumericSession::Impl {
    check(api.init(0),"init");int dev=0,major=0,minor=0;check(api.dev(&dev,0),"device");
    for(auto x:{std::pair{75,&major},std::pair{76,&minor},std::pair{16,&sms},std::pair{10,&warp},std::pair{1,&threads}})check(api.attr(x.second,x.first,dev),"hardware");
    need(major==7&&minor==0&&sms>0&&warp==32&&threads>=128,"SM70 hardware");
-   if(shared){api.bind(stream_sync,"cuStreamSynchronize");ctx=shared->impl_->attach();}
+   if(shared){api.bind(stream_sync,"cuStreamSynchronize");ctx=shared->impl_->attach(shared_owner);}
    else check(api.ctx_create(&ctx,0,dev),"context");
    using MemInfo=int(*)(size_t*,size_t*);MemInfo meminfo{};api.bind(meminfo,"cuMemGetInfo_v2");
    size_t available=0,total=0;check(meminfo(&available,&total),"device memory admission");
@@ -123,7 +217,7 @@ struct ResidentNumericSession::Impl {
    if(intra)intra_prepare_fn=prepare_fn;
    check(api.stream_create(&stream,1),"stream");check(api.event_create(&event,2),"event");
    std::array<BackingSlotSpec,7> slots{{{Location::pinned,input_cap},{Location::pinned,output_cap},{Location::device,input_cap},{Location::device,output_cap},{Location::device,pool_cap},{Location::pinned,pool_cap},{Location::device,scratch_cap}}};
-   backing=std::make_unique<CudaBackingSlots>(api,profile,slots,control,local_bound);
+   backing=std::make_unique<NumericBacking>(api,profile,slots,control,local_bound,shared?shared->impl_->pool.get():nullptr,shared_owner);
   }catch(...){poisoned=true;close();throw;}
  }
  ~Impl(){close();}
@@ -166,6 +260,7 @@ struct ResidentNumericSession::Impl {
    need(sync(),"intra transition quiescence");auto completed=stat;auto bs=backing->stats();completed.device_peak=bs.peak_device;completed.pinned_peak=bs.peak_pinned;
    // All I leases are retired. New immutable P pool has a new version
    // and must upload; never reuse I content as a P reference implicitly.
+   backing->reset_phase();
    pool.clear();frame_bytes=table_offset=basis_offset=norm_offset=0;
    ready=false;stat={};intra=false;strategy=ResidentNumericStrategy::reference;operation=sid;prepare_fn=inter_prepare_fn;
    bind(w,h,bindings);return completed;
@@ -178,6 +273,7 @@ struct ResidentNumericSession::Impl {
    auto completed=stat;auto bs=backing->stats();completed.device_peak=bs.peak_device;completed.pinned_peak=bs.peak_pinned;
    // Preserve backing allocation and monotonic next version, not contents.
    // New I bindings must upload new source/table bytes; no prior P reference.
+   backing->reset_phase();
    pool.clear();frame_bytes=table_offset=basis_offset=norm_offset=0;
    base={};stride={};rows={};ready=false;stat={};
    intra=true;strategy=ResidentNumericStrategy::intra_anchor_analysis;operation=7326;prepare_fn=intra_prepare_fn;

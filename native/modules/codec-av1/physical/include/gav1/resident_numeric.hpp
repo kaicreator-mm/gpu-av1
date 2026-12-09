@@ -1,6 +1,7 @@
 #pragma once
 #include "gav1/key_encoder.hpp"
 #include "hetero/host_profile.hpp"
+#include "hetero/bounded_backing_pool.hpp"
 #include <memory>
 namespace gav1 {
 struct ResidentNumericStats {
@@ -13,11 +14,13 @@ enum class ResidentNumericStrategy {reference, sm70_parallel_projection, intra_a
 // GOPs; each lane still owns its stream, event and backing slots.
 class ResidentNumericContext {
  public:
- ResidentNumericContext(unsigned lanes,uint64_t host_budget,uint64_t device_budget,uint64_t pinned_budget);
+ ResidentNumericContext(unsigned lanes,uint64_t host_budget,uint64_t device_budget,uint64_t pinned_budget,bool pooled=false);
  ~ResidentNumericContext();
  ResidentNumericContext(const ResidentNumericContext&)=delete;
  ResidentNumericContext& operator=(const ResidentNumericContext&)=delete;
  unsigned peak_lanes()const noexcept;
+ bool pooled()const noexcept;
+ hetero::BackingPoolStats pool_stats()const;
  bool failed()const noexcept;
  bool close()noexcept;
  private:

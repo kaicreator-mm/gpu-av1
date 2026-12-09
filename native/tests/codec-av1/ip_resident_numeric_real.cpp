@@ -74,7 +74,7 @@ int run_one(int argc,char** argv,std::shared_ptr<gav1::ResidentNumericContext> c
   if(retained)g=gpu->seal_inter_for_next_gop();
   else{need(gpu->close()&&!gpu->failed(),"numeric close");g=gpu->stats();}
   auto life=gpu->lifecycle();
-  if(retained)need(life.sealed_gops==before.sealed_gops+1&&(!reused||(life.allocations==before.allocations&&life.reuses>before.reuses)),"persistent backing reuse");
+  if(retained)need(life.sealed_gops==before.sealed_gops+1&&(!reused||((common->pooled()||life.allocations==before.allocations)&&life.reuses>before.reuses)),"persistent backing reuse");
   auto& p=result.inter;auto& k=result.key;
   if(intra)need(!key_gpu&&key_stats.regions==k.native_unique&&k.native_region_reused&&key_stats.launches==key_stats.batches&&key_stats.pool_uploads==1,"intra analysis actual counts");
   need(result.published_frames==2&&result.reference_imports==1&&result.generations==windows&&commits==p.sb&&numeric==p.sb&&g.regions==p.native_unique&&p.native_unique+p.native_region_reused==p.prepared&&p.native_conditional_reused<=p.conditional&&g.batches==attempts&&g.launches==4*g.batches&&g.pool_uploads==1&&g.proofs==4*g.batches+1&&g.transfers==2*g.batches+1&&g.retired==5*g.batches+1&&hetero::swap_quiet(host,hetero::discover_host(2)),"native chain actual counts");
@@ -85,18 +85,20 @@ int run_one(int argc,char** argv,std::shared_ptr<gav1::ResidentNumericContext> c
   write(pre+".ivf",ivf);write(pre+".yuv",rec);write(pre+".ledger",p.canonical);write(pre+".proposals",p.proposals);write(pre+".tile",p.tile);write(pre+"-key.ledger",k.canonical);write(pre+"-key.proposals",k.proposals);write(pre+"-key.tile",k.tile);
   out<<"{\"strategy\":\""<<(parallel?"sm70_parallel_projection":"reference")<<"\",\"regions\":"<<g.regions<<",\"shared_context\":"<<(shared?"true":"false")<<",\"intra_regions\":"<<key_stats.regions<<",\"intra_consumed\":"<<k.native_region_reused<<",\"intra_launches\":"<<key_stats.launches<<",\"intra_h2d\":"<<key_stats.h2d<<",\"intra_d2h\":"<<key_stats.d2h<<",\"intra_gpu_ns\":"<<key_stats.wall_ns<<",\"batches\":"<<g.batches<<",\"launches\":"<<g.launches<<",\"transfers\":"<<g.transfers<<",\"proofs\":"<<g.proofs<<",\"retired\":"<<g.retired<<",\"h2d\":"<<g.h2d<<",\"d2h\":"<<g.d2h<<",\"active_candidates\":"<<g.active_candidates<<",\"eligible_candidates\":"<<g.eligible_candidates<<",\"pool_uploads\":"<<g.pool_uploads<<",\"gpu_wall_ns\":"<<g.wall_ns<<",\"peak_device\":"<<g.device_peak<<",\"peak_pinned\":"<<g.pinned_peak<<",\"logical_mandatory\":"<<p.prepared<<",\"mandatory_region_reused\":"<<p.native_region_reused<<",\"conditional_region_reused\":"<<p.native_conditional_reused<<",\"conditional_cpu\":"<<(p.conditional-p.native_conditional_reused)<<",\"normative_commits\":"<<commits<<",\"wall_ns\":"<<ns<<",\"persistent\":"<<(retained?"true":"false")<<",\"session_reused\":"<<(reused?"true":"false")<<",\"backing_allocations\":"<<life.allocations<<",\"backing_reuses\":"<<life.reuses<<",\"sealed_gops\":"<<life.sealed_gops<<"}\n";
   if(retained)*retained=std::move(gpu);
+  return 0;
  }catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}
 }
 
 int main(int argc,char** argv){
- if(argc<2||(std::string(argv[1])!="--shared-gops"&&std::string(argv[1])!="--isolated-gops"&&std::string(argv[1])!="--shared-fault"&&std::string(argv[1])!="--shared-segments"&&std::string(argv[1])!="--isolated-segments"&&std::string(argv[1])!="--shared-group-fault"&&std::string(argv[1])!="--persistent-gops"&&std::string(argv[1])!="--persistent-segments"&&std::string(argv[1])!="--persistent-fault"))return run_one(argc,argv);
+ if(argc<2||(std::string(argv[1])!="--shared-gops"&&std::string(argv[1])!="--isolated-gops"&&std::string(argv[1])!="--shared-fault"&&std::string(argv[1])!="--shared-segments"&&std::string(argv[1])!="--isolated-segments"&&std::string(argv[1])!="--shared-group-fault"&&std::string(argv[1])!="--persistent-gops"&&std::string(argv[1])!="--persistent-segments"&&std::string(argv[1])!="--persistent-fault"&&std::string(argv[1])!="--pooled-gops"&&std::string(argv[1])!="--pooled-segments"&&std::string(argv[1])!="--pooled-fault"))return run_one(argc,argv);
  try{
   need(argc==9,"usage group-mode lanes algorithm source width height prefix cubin");
   const bool shared_fault=std::string(argv[1])=="--shared-fault";
-  const bool persistent_fault=std::string(argv[1])=="--persistent-fault";
-  const bool persistent=std::string(argv[1])=="--persistent-gops"||std::string(argv[1])=="--persistent-segments"||persistent_fault;
+  const bool pooled=std::string(argv[1])=="--pooled-gops"||std::string(argv[1])=="--pooled-segments"||std::string(argv[1])=="--pooled-fault";
+  const bool persistent_fault=std::string(argv[1])=="--persistent-fault"||std::string(argv[1])=="--pooled-fault";
+  const bool persistent=std::string(argv[1])=="--persistent-gops"||std::string(argv[1])=="--persistent-segments"||persistent_fault||pooled;
   const bool group_fault=std::string(argv[1])=="--shared-group-fault"||persistent_fault;
-  const bool segments=std::string(argv[1])=="--shared-segments"||std::string(argv[1])=="--isolated-segments"||std::string(argv[1])=="--persistent-segments";
+  const bool segments=std::string(argv[1])=="--shared-segments"||std::string(argv[1])=="--isolated-segments"||std::string(argv[1])=="--persistent-segments"||std::string(argv[1])=="--pooled-segments";
   const bool shared=std::string(argv[1])=="--shared-gops"||std::string(argv[1])=="--shared-segments"||shared_fault||group_fault||persistent;
   unsigned lanes=std::stoul(argv[2]);need(lanes==1||lanes==2||lanes==4,"diagnostic lanes");
   cpu_set_t allowed;CPU_ZERO(&allowed);need(sched_getaffinity(0,sizeof(allowed),&allowed)==0,"affinity");
@@ -117,7 +119,7 @@ int main(int argc,char** argv){
   const hetero::GroupCapacity capacity{count,lanes,cores.size(),16,group_profile.admitted[hetero::Resource::host_bytes],lanes*64*mib,lanes*16*mib,256*mib,64*mib,16*mib};
   need(hetero::bounded_group_lanes(capacity)==lanes,"group capacity");
   std::shared_ptr<gav1::ResidentNumericContext> common;
-  if(shared)common=std::make_shared<gav1::ResidentNumericContext>(lanes,lanes*256ULL*1024*1024,lanes*64ULL*1024*1024,lanes*16ULL*1024*1024);
+  if(shared)common=std::make_shared<gav1::ResidentNumericContext>(lanes,lanes*256ULL*1024*1024,lanes*64ULL*1024*1024,lanes*16ULL*1024*1024,pooled);
   if(shared_fault){
    cpu_set_t set;CPU_ZERO(&set);CPU_SET(cores.front(),&set);need(sched_setaffinity(0,sizeof(set),&set)==0,"fault affinity");
    std::string pre=std::string(argv[7])+"-fault",mode="intra-fault";
@@ -150,6 +152,8 @@ int main(int argc,char** argv){
   unsigned peak=common?common->peak_lanes():0;
   const bool poisoned=common&&common->failed();
   const bool closed=!common||common->close();
+  if(pooled){const auto p=common->pool_stats();need(closed&&p.closed&&!p.live&&p.borrows==p.returns&&p.allocations==p.frees&&!p.device_bytes&&!p.pinned_bytes&&p.allocations<=lanes*7&&p.reuses>0&&!p.quarantined,"pooled terminal receipt");
+   std::cout<<"POOL_RECEIPT "<<p.allocations<<" "<<p.frees<<" "<<p.borrows<<" "<<p.reuses<<" "<<p.cross_owner_reuses<<" "<<p.peak_device<<" "<<p.peak_pinned<<"\n";}
   if(group_fault){need(injected&&failed&&poisoned&&closed&&!run.cleanup_failures&&!std::filesystem::exists(complete)&&(!persistent_fault||(run.completed==1&&run.started==2)),"group fail closed");std::cout<<"GROUP_FAULT_REJECTED\n";return 0;}
   if(run.error&&!group_fault)std::rethrow_exception(run.error);
   need(!failed&&!poisoned&&closed&&run.started==count&&run.completed==count,"GOP group failure");
