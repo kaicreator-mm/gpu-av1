@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.20)
+project(gav1_codec_session_consumer LANGUAGES C CXX)
+enable_testing()
+add_subdirectory(../.. native)
+add_executable(ip_session_real ip_session_real.cpp)
+target_link_libraries(ip_session_real PRIVATE gav1_encoder gav1_data)
+target_compile_features(ip_session_real PRIVATE cxx_std_20)
+target_compile_options(ip_session_real PRIVATE -Wall -Wextra -Wpedantic -Werror)
