@@ -10,3 +10,7 @@ target_compile_options(hetero_search_groups_real PRIVATE -Wall -Wextra -Wpedanti
 add_executable(hetero_search_mixed_real search_mixed_real.cpp)
 target_link_libraries(hetero_search_mixed_real PRIVATE hetero_search hetero_device_plan hetero_cuda_backend hetero_cpu_provider)
 target_compile_options(hetero_search_mixed_real PRIVATE -Wall -Wextra -Wpedantic -Werror)
+
+add_executable(hetero_search_media_real search_media_real.cpp)
+target_link_libraries(hetero_search_media_real PRIVATE hetero_search hetero_mixed_frontier gav1_resident_provider gav1_cpu_score_adapter gav1_score)
+target_compile_options(hetero_search_media_real PRIVATE -Wall -Wextra -Wpedantic -Werror)
