@@ -90,6 +90,7 @@ set_tests_properties(event_batch_queue_contract PROPERTIES TIMEOUT 20)
 
 add_executable(resident_ingress_contract resident_ingress_contract.cpp)
 target_include_directories(resident_ingress_contract PRIVATE ../../modules/codec-av1/physical/include/gav1)
+target_link_libraries(resident_ingress_contract PRIVATE gav1_data)
 target_compile_features(resident_ingress_contract PRIVATE cxx_std_20)
 target_compile_options(resident_ingress_contract PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME resident_ingress_contract COMMAND resident_ingress_contract)
