@@ -15,7 +15,7 @@ using Bytes=std::vector<uint8_t>;
 void need(bool b,const char* s){if(!b)throw std::runtime_error(s);}
 void put(Bytes& b,uint64_t v,unsigned n){for(unsigned i=0;i<n;++i)b.push_back((v>>(8*i))&255);}
 void write(const std::string& p,const Bytes& b){std::ofstream f(p,std::ios::binary);f.write(reinterpret_cast<const char*>(b.data()),b.size());need(bool(f),"write");}
-int run_one(int argc,char** argv,std::shared_ptr<gav1::ResidentNumericContext> common={},std::ostream& out=std::cout){
+int run_one(int argc,char** argv,std::shared_ptr<gav1::ResidentNumericContext> common={},std::ostream& out=std::cout,uint64_t pair_index=0){
  try{
   need(argc==7||argc==8,"usage algorithm source width height prefix cubin [fault|late-fault]");
   const std::string mode=argc==8?argv[7]:"reference";
@@ -24,7 +24,7 @@ int run_one(int argc,char** argv,std::shared_ptr<gav1::ResidentNumericContext> c
   const bool parallel=mode=="parallel",late=mode=="late-fault",fault=late||mode=="fault";
   need(mode=="reference"||parallel||fault||intra,"mode");
   unsigned w=std::stoul(argv[3]),h=std::stoul(argv[4]);need((w==640&&h==384)||(w==1920&&h==1080),"geometry");
-  Bytes a(w*h*3/2),b(a.size());std::ifstream in(argv[2],std::ios::binary);in.read(reinterpret_cast<char*>(a.data()),a.size());need(size_t(in.gcount())==a.size(),"I");in.read(reinterpret_cast<char*>(b.data()),b.size());need(size_t(in.gcount())==b.size(),"P");
+  Bytes a(w*h*3/2),b(a.size());std::ifstream in(argv[2],std::ios::binary);need(bool(in),"source open");in.seekg(static_cast<std::streamoff>(pair_index*2*a.size()));need(bool(in),"source offset");in.read(reinterpret_cast<char*>(a.data()),a.size());need(size_t(in.gcount())==a.size(),"I");in.read(reinterpret_cast<char*>(b.data()),b.size());need(size_t(in.gcount())==b.size(),"P");
   auto host=hetero::discover_host(1);hetero::HostPolicy policy{};policy.reserve_bytes=8ULL*1024*1024*1024;policy.ceilings[hetero::Resource::host_bytes]=256ULL*1024*1024;policy.ceilings[hetero::Resource::cpu_lanes]=1;policy.ceilings[hetero::Resource::task_slots]=policy.ceilings[hetero::Resource::event_slots]=8;
   auto profile=hetero::admit_host(host,policy);
   std::unique_ptr<gav1::ResidentNumericSession> gpu,key_gpu;
@@ -77,15 +77,23 @@ int run_one(int argc,char** argv,std::shared_ptr<gav1::ResidentNumericContext> c
 }
 
 int main(int argc,char** argv){
- if(argc<2||(std::string(argv[1])!="--shared-gops"&&std::string(argv[1])!="--isolated-gops"&&std::string(argv[1])!="--shared-fault"))return run_one(argc,argv);
+ if(argc<2||(std::string(argv[1])!="--shared-gops"&&std::string(argv[1])!="--isolated-gops"&&std::string(argv[1])!="--shared-fault"&&std::string(argv[1])!="--shared-segments"&&std::string(argv[1])!="--isolated-segments"&&std::string(argv[1])!="--shared-group-fault"))return run_one(argc,argv);
  try{
-  need(argc==9,"usage --shared-gops|--isolated-gops lanes algorithm source width height prefix cubin");
+  need(argc==9,"usage group-mode lanes algorithm source width height prefix cubin");
   const bool shared_fault=std::string(argv[1])=="--shared-fault";
-  const bool shared=std::string(argv[1])=="--shared-gops"||shared_fault;
+  const bool group_fault=std::string(argv[1])=="--shared-group-fault";
+  const bool segments=std::string(argv[1])=="--shared-segments"||std::string(argv[1])=="--isolated-segments";
+  const bool shared=std::string(argv[1])=="--shared-gops"||std::string(argv[1])=="--shared-segments"||shared_fault||group_fault;
   unsigned lanes=std::stoul(argv[2]);need(lanes==1||lanes==2||lanes==4,"diagnostic lanes");
   cpu_set_t allowed;CPU_ZERO(&allowed);need(sched_getaffinity(0,sizeof(allowed),&allowed)==0,"affinity");
   std::vector<int> cores;for(int i=0;i<CPU_SETSIZE;++i)if(CPU_ISSET(i,&allowed))cores.push_back(i);
-  need(cores.size()>=lanes&&(!shared_fault||lanes==1),"worker cores");
+  need(cores.size()>=lanes&&(!shared_fault||lanes==1)&&(!group_fault||lanes>=2),"worker cores");
+  const unsigned w=std::stoul(argv[5]),h=std::stoul(argv[6]);
+  need((w==640&&h==384)||(w==1920&&h==1080),"group geometry");
+  const uint64_t pair_bytes=uint64_t(w)*h*3,source_bytes=std::filesystem::file_size(argv[4]);
+  need(source_bytes&&source_bytes%pair_bytes==0,"group source extent");
+  const uint64_t count=segments?source_bytes/pair_bytes:4;
+  need(count>=lanes&&count<=64&&(segments||source_bytes==pair_bytes),"bounded GOP count");
   const auto start=std::chrono::steady_clock::now();
   auto host=hetero::discover_host(1);hetero::HostPolicy group_policy{};group_policy.reserve_bytes=8ULL*1024*1024*1024;group_policy.ceilings[hetero::Resource::host_bytes]=lanes*256ULL*1024*1024;group_policy.ceilings[hetero::Resource::cpu_lanes]=lanes;
   auto group_profile=hetero::admit_host(host,group_policy);
@@ -102,29 +110,34 @@ int main(int argc,char** argv){
    args[5]=pre.data();args[7]=mode.data();
    need(run_one(8,args,common)!=0&&common->close(),"shared poisoned retry");
    need(!std::filesystem::exists(pre+".ivf"),"retry publication");
-   std::cout<<"SHARED_FAULT_REJECTED\\n";return 0;
+   std::cout<<"SHARED_FAULT_REJECTED\n";return 0;
   }
   const std::filesystem::path stage=std::string(argv[7])+".staging",complete=std::string(argv[7])+".complete";
   need(!std::filesystem::exists(complete)&&std::filesystem::create_directory(stage),"group staging");
   std::atomic<unsigned> next{0};std::atomic<bool> failed{false};
-  std::array<std::string,4> logs;
+  std::vector<std::string> logs(count);
+  std::atomic<bool> injected{false};
   std::vector<std::jthread> workers;
   for(unsigned lane=0;lane<lanes;++lane)workers.emplace_back([&,lane]{
    try{
     cpu_set_t set;CPU_ZERO(&set);CPU_SET(cores[lane],&set);need(sched_setaffinity(0,sizeof(set),&set)==0,"worker affinity");
     while(!failed){
-     unsigned i=next.fetch_add(1);if(i>=4)break;
-     std::string prefix=(stage/("g"+std::to_string(i))).string(),mode="intra-shared";
+     unsigned i=next.fetch_add(1);if(i>=count)break;
+     std::string prefix=(stage/("g"+std::to_string(i))).string(),mode=group_fault&&i==0?"intra-fault":"intra-shared";
      char* args[]{argv[0],argv[3],argv[4],argv[5],argv[6],prefix.data(),argv[8],mode.data()};
      std::ostringstream log;
-     if(run_one(8,args,common,log)!=0){failed=true;break;}logs[i]=log.str();
+     const int rc=run_one(8,args,common,log,segments?i:0);
+     if(group_fault&&i==0){injected=(rc==0&&common->failed()&&log.str().find("actual_intra_fault")!=std::string::npos);failed=true;break;}
+     if(rc!=0){failed=true;break;}logs[i]=log.str();
     }
    }catch(const std::exception& e){std::cerr<<e.what()<<"\n";failed=true;}
   });
   workers.clear();
   unsigned peak=common?common->peak_lanes():0;
-  bool ok=!failed&&(!common||(!common->failed()&&common->close()));
-  need(ok,"GOP group failure");
+  const bool poisoned=common&&common->failed();
+  const bool closed=!common||common->close();
+  if(group_fault){need(injected&&failed&&poisoned&&closed&&!std::filesystem::exists(complete),"group fail closed");std::cout<<"GROUP_FAULT_REJECTED\n";return 0;}
+  need(!failed&&!poisoned&&closed,"GOP group failure");
   for(auto& log:logs)need(!log.empty(),"missing GOP");
   std::filesystem::rename(stage,complete);
   for(auto& log:logs)std::cout<<log;

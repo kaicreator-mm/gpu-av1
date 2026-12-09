@@ -18,6 +18,7 @@ add_executable(ip_mixed_physical_real ip_mixed_physical_real.cpp)
 target_link_libraries(ip_mixed_physical_real PRIVATE gav1_cpu_raster gav1_inverse_physical)
 target_compile_options(ip_mixed_physical_real PRIVATE -Wall -Wextra -Wpedantic -Werror)
 
+find_package(Threads REQUIRED)
 add_executable(ip_resident_numeric_real ip_resident_numeric_real.cpp)
-target_link_libraries(ip_resident_numeric_real PRIVATE gav1_cpu_raster gav1_inverse_physical)
+target_link_libraries(ip_resident_numeric_real PRIVATE gav1_cpu_raster gav1_inverse_physical Threads::Threads)
 target_compile_options(ip_resident_numeric_real PRIVATE -Wall -Wextra -Wpedantic -Werror)
