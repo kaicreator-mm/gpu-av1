@@ -1,0 +1,42 @@
+#include "gav1/inter_semantic.hpp"
+#include <algorithm>
+#include <set>
+#include <fstream>
+#include <iostream>
+#include <stdexcept>
+#include <chrono>
+using Bytes=std::vector<uint8_t>;
+void put(Bytes& b,uint64_t v,unsigned n){for(unsigned i=0;i<n;i++)b.push_back((v>>(8*i))&255);}
+void write(const std::string& p,const Bytes& b){std::ofstream f(p,std::ios::binary);f.write(reinterpret_cast<const char*>(b.data()),b.size());if(!f)throw std::runtime_error("write");}
+int main(int argc,char** argv){
+    try{
+        if(argc!=6)throw std::runtime_error("usage: inter_real algorithm.so source.yuv width height output_prefix");
+        unsigned w=std::stoul(argv[3]),h=std::stoul(argv[4]);if(!((w==640&&h==384)||(w==1920&&h==1080)))throw std::runtime_error("geometry");
+        std::ifstream in(argv[2],std::ios::binary);Bytes a(w*h*3/2),b(a.size());in.read(reinterpret_cast<char*>(a.data()),a.size());if(size_t(in.gcount())!=a.size())throw std::runtime_error("key input");in.read(reinterpret_cast<char*>(b.data()),b.size());if(size_t(in.gcount())!=b.size())throw std::runtime_error("inter input");
+        auto start=std::chrono::steady_clock::now();auto key=gav1::encode_key(w,h,a,argv[1]);size_t windows=0,tasks=0,edges=0,mandatory=0,next=1;
+        auto p=gav1::encode_global_p_declared(w,h,b,key.visible_recon,argv[1],[&](const gav1::InterFrontier& f){
+            auto g=gav1::declare_inter_frontier(1,f);
+            if(!g.graph||f.tasks.front().ordinal!=next||g.graph->nodes.size()!=f.tasks.size())throw std::runtime_error("declared frontier");
+            // Serial semantic witness consumes generated precedence. No
+            // physical lowering, scheduler proof or admission claim.
+            std::set<hetero::Id> done;
+            for(auto id:g.graph->topological_order){
+                auto it=std::find_if(f.tasks.begin(),f.tasks.end(),[&](auto& t){return t.id==id;});
+                if(it==f.tasks.end()||done.contains(id))throw std::runtime_error("task identity");
+                for(auto& e:g.graph->edges)if(e.to==id&&!done.contains(e.from))throw std::runtime_error("precedence");
+                it->run();done.insert(id);
+                if(it->stage==gav1::InterStage::numeric)mandatory+=it->items;
+            }
+            if(done.size()!=f.tasks.size())throw std::runtime_error("missing actual work");
+            next+=done.size()/2;++windows;tasks+=done.size();edges+=g.graph->edges.size();
+        });
+        if(next!=p.sb+1||tasks!=2*p.sb||mandatory!=p.prepared)throw std::runtime_error("semantic actual counts");
+        std::cout<<"{\"windows\":"<<windows<<",\"semantic_tasks\":"<<tasks<<",\"semantic_edges\":"<<edges<<",\"mandatory_items\":"<<mandatory<<",\"actual_cpu\":true}\n";
+        auto ns=std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-start).count();
+        Bytes ivf{'D','K','I','F'};put(ivf,0,2);put(ivf,32,2);ivf.insert(ivf.end(),{'A','V','0','1'});put(ivf,w,2);put(ivf,h,2);put(ivf,30,4);put(ivf,1,4);put(ivf,2,4);put(ivf,0,4);
+        for(auto* z:{&key,&p}){put(ivf,z->packet.size(),4);put(ivf,z==&key?0:1,8);ivf.insert(ivf.end(),z->packet.begin(),z->packet.end());}
+        Bytes recon=key.visible_recon;recon.insert(recon.end(),p.visible_recon.begin(),p.visible_recon.end());std::string prefix=argv[5];
+        write(prefix+".ivf",ivf);write(prefix+".yuv",recon);write(prefix+".tile",p.tile);write(prefix+".ledger",p.canonical);write(prefix+".proposals",p.proposals);
+        std::cout<<"{\"sb\":"<<p.sb<<",\"candidates\":"<<p.candidates<<",\"ac\":"<<p.ac<<",\"wall_ns\":"<<ns<<",\"prepared\":"<<p.prepared<<",\"conditional\":"<<p.conditional<<",\"reused\":"<<p.reused<<",\"runtime_jobs\":"<<p.runtime_jobs<<",\"runtime_peak\":"<<p.runtime_peak<<",\"runtime_bytes\":"<<p.runtime_bytes<<",\"registered_bytes\":"<<p.registered_bytes<<",\"peak_payload\":"<<p.peak_payload<<"}\n";
+    }catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}
+}

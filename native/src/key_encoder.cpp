@@ -283,13 +283,33 @@ KeyOutput encode_key(uint32_t w,uint32_t h,std::span<const uint8_t> input,const 
     return finish_frame(f,w,h,diagnostics,false,retain_recon);
 }
 
-KeyOutput encode_global_p(uint32_t w,uint32_t h,std::span<const uint8_t> input,std::span<const uint8_t> reference,const char* library,bool diagnostics,bool continuous){
+static KeyOutput encode_global_p_impl(uint32_t w,uint32_t h,std::span<const uint8_t> input,std::span<const uint8_t> reference,const char* library,bool diagnostics,bool continuous,const InterFrontierRunner* runner){
     need((w==640&&h==384)||(w==1920&&h==1080),"inter geometry");
     gav1_frame* raw=nullptr;need(gav1_frame_create(w,h,1,input.data(),input.size(),&raw)==GAV1_OK,"source input");FrameOwner owner(raw);
     gav1_frame* r=nullptr;need(gav1_frame_create(w,h,0,reference.data(),reference.size(),&r)==GAV1_OK,"reference input");FrameOwner ref_owner(r);
     gav1_frame_view view{},ref{};need(gav1_frame_get_view(raw,&view)==GAV1_OK&&gav1_frame_get_view(r,&ref)==GAV1_OK,"frame views");Alg a(library);Frame f(view,a,diagnostics);
     int cols=f.w/64,rows=f.h/64;
-    if(continuous){
+    if(runner){
+        const size_t count=size_t(cols)*rows;
+        // Four mandatory independent precomputes followed by raster RD.
+        // Actual conditional refinements stay inside consume_sb.
+        for(size_t first=0;first<count;first+=4){
+            const size_t n=std::min<size_t>(4,count-first);
+            std::array<PreparedSB,4> data;
+            std::array<bool,4> ready{},done{};
+            size_t next=0;
+            std::vector<InterStageTask> tasks;tasks.reserve(2*n);
+            for(size_t i=0;i<n;++i){
+                size_t ordinal=first+i+1;int bx=int((ordinal-1)%cols),by=int((ordinal-1)/cols);
+                tasks.push_back({2*ordinal-1,ordinal,InterStage::numeric,uint32_t((by+1)*64<=f.vh?35:7),
+                    [&,i,bx,by]{need(!ready[i]&&!done[i],"duplicate numeric");precompute(data[i],f,ref,bx,by);ready[i]=true;}});
+                tasks.push_back({2*ordinal,ordinal,InterStage::rd_context,1,
+                    [&,i,bx,by]{need(ready[i]&&!done[i]&&next==i,"RD predecessor");consume_sb(f,ref,data[i],bx,by);done[i]=true;++next;}});
+            }
+            (*runner)({{view.bytes[0],view.bytes[1],view.bytes[2]},{ref.bytes[0],ref.bytes[1],ref.bytes[2]},tasks});
+            need(next==n&&f.result.sb==first+n,"incomplete declared frontier");
+        }
+    }else if(continuous){
         size_t bytes=view.bytes[0]+view.bytes[1]+view.bytes[2];Residency registry(2,{2*bytes,0,0});
         auto source=registry.reserve({1,1,1,1},Location::host,bytes,1);auto published=registry.reserve({1,0,2,1},Location::host,bytes,2);
         registry.publish(source,1);registry.publish(published,2);
@@ -311,5 +331,12 @@ KeyOutput encode_global_p(uint32_t w,uint32_t h,std::span<const uint8_t> input,s
         f.result.runtime_jobs=s.committed;f.result.runtime_peak=s.peak_live;f.result.runtime_bytes=s.peak_bytes;f.result.registered_bytes=2*bytes;
     }else for(int by=0;by<rows;by++)for(int bx=0;bx<cols;bx++){PreparedSB data;precompute(data,f,ref,bx,by);consume_sb(f,ref,data,bx,by);}
     return finish_frame(f,w,h,diagnostics,true,true);
+}
+KeyOutput encode_global_p(uint32_t w,uint32_t h,std::span<const uint8_t> input,std::span<const uint8_t> reference,const char* library,bool diagnostics,bool continuous){
+    return encode_global_p_impl(w,h,input,reference,library,diagnostics,continuous,nullptr);
+}
+KeyOutput encode_global_p_declared(uint32_t w,uint32_t h,std::span<const uint8_t> input,std::span<const uint8_t> reference,const char* library,const InterFrontierRunner& runner,bool diagnostics){
+    need(bool(runner),"declared runner required");
+    return encode_global_p_impl(w,h,input,reference,library,diagnostics,false,&runner);
 }
 }
