@@ -41,6 +41,7 @@ struct DevicePlanStats {
     Credits resident{},peak{},terminal{};
     uint64_t completed_steps{},retained{},estimated_ns{},dependency_edges{},alias_edges{},cross_epoch_launches{},physical_slots{};
     std::vector<DeviceStepTrace> trace;
+    uint64_t priority_passes{},priority_reorders{},priority_ns{};
     uint64_t prepared_alternatives{},cross_storage_changes{},route_changes{},route_rejections{},live_at_route_change{},route_policy_ns{};
 };
 // Single owner. prepare validates and allocates exact planned replicas
@@ -88,4 +89,16 @@ DevicePlanStats execute_device_plan(PlanRequest,uint64_t control_bytes,DevicePla
 // Rebuild and compare the complete expected plan BEFORE backend describe,
 // prepare or any operation. No online route changes in this entry.
 DevicePlanStats execute_device_plan_checked(PlanRequest,uint64_t control_bytes,const ExecutionPlan&,DevicePlanBackend&,bool serialized=false,DeviceDispatch dispatch=DeviceDispatch::queues,bool trace=false,DeviceExecution execution=DeviceExecution::rolling,DeviceObserver observe={});
+// Opt-in only on the checked rolling per-device path. The supplied
+// remaining-path ranks must exactly match the regenerated plan.
+// Reserve this additional scratch within the original control envelope
+// BEFORE generating the plan; it is not a second ledger or admission.
+inline constexpr size_t device_priority_max_steps=1024;
+inline constexpr uint64_t device_priority_control_bytes=32*1024;
+struct DeviceReadyPriority {
+    std::span<const uint64_t> remaining_ns;
+    size_t prefix{};
+};
+DevicePlanStats execute_device_plan_prioritized(PlanRequest,uint64_t control_bytes,
+    const ExecutionPlan&,DevicePlanBackend&,DeviceReadyPriority,bool trace=false,DeviceObserver observe={});
 }

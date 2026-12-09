@@ -1,0 +1,14 @@
+pack_id: HW-R5-R4-O01-001
+task_id: R4-O01
+base_sha: 34353ec891befb258778bf543140211ec461545a
+task_pack_ref: docs/design/hardware-aware/hw-r5/revisions/R4/task-packs/O01.json
+branch: task/hw-r5-r4-o01
+parent_issue: "#73"
+agent_freedom: F1_BOUNDED_IMPLEMENTATION
+pinned_standard_revision: 933c4fd3e0e1b9f1a73ed6a9b552077baaf5376c
+native_readback: job_01M9BSG2KK00PAMTX5QK9WJMYA
+dependency_completion: ["O02 #69 closed completed", "G03 #72 closed completed"]
+core_artifacts: ["MANIFEST.yaml","EXECUTION_CONTRACT.md","TEST_MATRIX.yaml","FAILURE_MATRIX.yaml","IMPLEMENTATION_MAP.md","REVIEW_CHECKLIST.md"]
+retention: durable
+package_excluded: true
+pack_state_at_generation: PACK_CURRENT

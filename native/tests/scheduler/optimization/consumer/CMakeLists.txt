@@ -1,0 +1,20 @@
+cmake_minimum_required(VERSION 3.20)
+project(hetero_optimization_consumer LANGUAGES C CXX)
+enable_testing()
+add_subdirectory(../../../.. native)
+add_subdirectory(../../../../modules/scheduler/optimization optimization)
+add_executable(hetero_optimization_real optimization_real.cpp)
+target_link_libraries(hetero_optimization_real PRIVATE hetero_optimization hetero_device_plan hetero_cpu_provider)
+target_compile_options(hetero_optimization_real PRIVATE -Wall -Wextra -Wpedantic -Werror)
+
+add_executable(hetero_optimization_groups_real optimization_groups_real.cpp)
+target_link_libraries(hetero_optimization_groups_real PRIVATE hetero_optimization hetero_device_plan hetero_cpu_provider)
+target_compile_options(hetero_optimization_groups_real PRIVATE -Wall -Wextra -Wpedantic -Werror)
+
+add_executable(hetero_optimization_window_real optimization_window_real.cpp)
+target_link_libraries(hetero_optimization_window_real PRIVATE hetero_optimization hetero_device_plan hetero_cuda_backend hetero_cpu_provider)
+target_compile_options(hetero_optimization_window_real PRIVATE -Wall -Wextra -Wpedantic -Werror)
+
+add_executable(hetero_optimization_priority_real optimization_priority_real.cpp)
+target_link_libraries(hetero_optimization_priority_real PRIVATE hetero_optimization hetero_device_plan hetero_cpu_provider)
+target_compile_options(hetero_optimization_priority_real PRIVATE -Wall -Wextra -Wpedantic -Werror)

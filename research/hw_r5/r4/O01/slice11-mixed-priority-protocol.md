@@ -1,0 +1,2 @@
+# Prospective actual mixed priority comparator
+Same window12 owning graph/caps/route and reserve (+32KiB on both arms), actual V100 CPU/CUDA/DMA provider, default checked vs prioritized checked prefix32. Exact output/route/proof/retirement and memory/traffic/teardown; actual priority passes/reorders/time, launch-order digest, wall. Two frozen regions, no sustained-overlap or generalized speedup claim. Preserve any negative or unchanged result. Actual CPU competition test separately verifies real submit order and failure handling. No scope expansion.
