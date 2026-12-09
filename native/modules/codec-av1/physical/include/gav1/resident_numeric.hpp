@@ -8,7 +8,7 @@ struct ResidentNumericStats {
 };
 // Separate codec strategy; approximate search is never registered as
 // equivalent to the exact reference operation. Both use normative inverse.
-enum class ResidentNumericStrategy {reference, sm70_parallel_projection};
+enum class ResidentNumericStrategy {reference, sm70_parallel_projection, intra_anchor_analysis};
 class ResidentNumericSession {
  public:
  ResidentNumericSession(const char* cubin,const hetero::HostSnapshot&,const hetero::ResourceProfile&,ResidentNumericStrategy=ResidentNumericStrategy::reference);
@@ -17,6 +17,7 @@ class ResidentNumericSession {
  ResidentNumericSession& operator=(const ResidentNumericSession&)=delete;
  void bind(unsigned w,unsigned h,std::span<const CodecBinding>);
  std::vector<NativeNumeric> execute(std::span<const InverseRegion>,bool fault=false);
+ std::vector<IntraAnchorAnalysis> execute_intra(std::span<const InverseRegion>,bool fault=false);
  bool close() noexcept;
  bool failed()const noexcept;
  const ResidentNumericStats& stats()const noexcept;

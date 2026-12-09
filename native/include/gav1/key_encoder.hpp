@@ -57,6 +57,8 @@ struct InterFrontier {
     // Optional grouped execution of all independent numeric nodes; sealed
     // callback must complete before any RD node. No change to RD ordering.
     std::function<void()> numeric_group{};
+    // Independent intra source analysis, before any ordered RD body.
+    std::function<void()> intra_prepare{};
 };
 using InterFrontierRunner=std::function<void(const InterFrontier&)>;
 inline constexpr size_t inverse_input_ints=5123,inverse_output_ints=9218;
@@ -75,6 +77,8 @@ struct NativeNumeric {
     std::vector<std::pair<int,std::array<int,16>>> proposals;
     uint64_t ac{},anchor_sse{};int dc{};
 };
+struct IntraAnchorAnalysis {int sum{},sum_squares{},first{},count{};std::array<std::array<int,15>,5> ac{};};
+using IntraAnalysisExecutor=std::function<std::vector<IntraAnchorAnalysis>(std::span<const InverseRegion>)>;
 using NumericBatchExecutor=std::function<std::vector<NativeNumeric>(std::span<const InverseRegion>)>;
 struct NativeNumericTables {std::vector<int> levels,bases;std::vector<int64_t> norms;};
 NativeNumericTables native_numeric_tables();
@@ -86,6 +90,6 @@ inline constexpr size_t inverse_packed_output_ints=2+4096/sizeof(int);
 inline constexpr size_t inverse_result_ints(InverseResultMode mode){
     return mode==InverseResultMode::packed_reconstruction?inverse_packed_output_ints:inverse_output_ints;
 }
-KeyOutput encode_key_declared(uint32_t w,uint32_t h,std::span<const uint8_t> input,const char* algorithm_library,const InterFrontierRunner&,bool diagnostics=true);
+KeyOutput encode_key_declared(uint32_t w,uint32_t h,std::span<const uint8_t> input,const char* algorithm_library,const InterFrontierRunner&,bool diagnostics=true,const IntraAnalysisExecutor& intra_analysis={});
 KeyOutput encode_global_p_declared(uint32_t w,uint32_t h,std::span<const uint8_t> input,std::span<const uint8_t> reference,const char* algorithm_library,const InterFrontierRunner&,bool diagnostics=true,bool split_rd=false,const InverseBatchExecutor& inverse_batch={},InverseResultMode result_mode=InverseResultMode::full,unsigned numeric_window=0,const NumericBatchExecutor& numeric_batch={});
 }

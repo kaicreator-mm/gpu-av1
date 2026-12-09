@@ -12,6 +12,7 @@
 #include <cstring>
 #include <dlfcn.h>
 #include <map>
+#include <set>
 #include <sched.h>
 #include <stdexcept>
 #include <tuple>
@@ -104,11 +105,24 @@ struct NumericDraft {
     size_t first{};
     std::vector<std::array<int,16>> pending;
 };
-NumericDraft prepare_numeric(const Alg& alg,Bytes s,Bytes prediction,int n,int intra,std::vector<int>& input){
+NumericDraft prepare_numeric(const Alg& alg,Bytes s,Bytes prediction,int n,int intra,std::vector<int>& input,const IntraAnchorAnalysis* analysis=nullptr){
     auto t=tables(n);NumericDraft d;auto& z=d.value;NumericChoice base;base.recon.resize(n*n);int q=0;int64_t err=0;
     std::array<int,16> full{},anchor{},shortq{};
     need(s.size()==size_t(n*n)&&prediction.size()==s.size(),"numeric shape");
-    if(intra>=0)need(alg.anchor(n,s.data(),intra,t.levels,t.basis,t.norm,&q,&err,base.recon.data(),full.data()+1)==0,"intra anchor");
+    if(intra>=0&&analysis){
+        const auto& a=*analysis;int sum=0,ss=0;for(int v:s){sum+=v;ss+=v*v;}
+        need(sum==a.sum&&ss==a.sum_squares&&a.count>0&&a.count<=5,"intra source analysis");
+        std::tuple<int64_t,int,int> best{INT64_MAX,0,0};int pixel=0;
+        for(auto [r,v]:inter_levels(n)){
+            const int p=std::clamp(intra+r,0,255);
+            const auto candidate=std::tuple<int64_t,int,int>{int64_t(ss)-2LL*p*sum+int64_t(n*n)*p*p,std::abs(v),v};
+            if(candidate<best){best=candidate;pixel=p;}
+        }
+        err=std::get<0>(best);q=std::get<2>(best);
+        need(pixel>=a.first&&pixel-a.first<a.count,"intra anchor coverage");
+        std::copy(a.ac[pixel-a.first].begin(),a.ac[pixel-a.first].end(),full.begin()+1);
+        std::fill(base.recon.begin(),base.recon.end(),pixel);
+    }else if(intra>=0)need(alg.anchor(n,s.data(),intra,t.levels,t.basis,t.norm,&q,&err,base.recon.data(),full.data()+1)==0,"intra anchor");
     else{
         auto& levels=inter_levels(n);
         int diff=std::accumulate(s.begin(),s.end(),0)-std::accumulate(prediction.begin(),prediction.end(),0);
@@ -162,9 +176,9 @@ Numeric finish_numeric(NumericDraft d,std::span<const int> outputs,InverseResult
     }
     return std::move(z);
 }
-Numeric numeric(const Alg& alg,const Bytes& s,const Bytes& prediction,int n,int intra){
+Numeric numeric(const Alg& alg,const Bytes& s,const Bytes& prediction,int n,int intra,const IntraAnchorAnalysis* analysis=nullptr){
     std::vector<int> input;
-    auto draft=prepare_numeric(alg,s,prediction,n,intra,input);
+    auto draft=prepare_numeric(alg,s,prediction,n,intra,input,analysis);
     std::vector<int> output(draft.pending.size()*inverse_output_ints);
     for(size_t i=0;i<draft.pending.size();++i)
         need(alg.inverse(input.data()+i*inverse_input_ints,output.data()+i*inverse_output_ints,1,alg.cpu)==0,"inverse ABI");
@@ -177,11 +191,15 @@ std::vector<Candidate> bind_numeric(const Numeric& z,int n,int p,int x,int y,con
 }
 struct Frame {
     int w,h,vh;bool diagnostic;Alg& alg;gav1_frame_view src{};std::array<Bytes,3> out;std::vector<Cell> cells;Rows rows;KeyOutput result;
+    bool intra_gpu{};
+    std::map<std::tuple<int,int,int,int>,IntraAnchorAnalysis> intra_cache;
     Frame(gav1_frame_view v,Alg& a,bool diag):w(v.padded_width),h(v.padded_height),vh(v.visible_height),diagnostic(diag),alg(a),src(v),cells(w/32*(h/32)){for(int p=0;p<3;p++)out[p].resize(v.bytes[p]);}
     Cell get(int x,int y)const{if(x<0||y<0||x>=w/32||y>=h/32)return {};return cells[y*(w/32)+x];}
     Bytes crop(int p,int x,int y,int n)const{Bytes b; b.reserve(n*n);for(int j=0;j<n;j++){auto z=src.plane[p]+(y+j)*src.stride[p]+x;b.insert(b.end(),z,z+n);}return b;}
     std::vector<Candidate> candidates(const Bytes&s,int pred,int n,int p,int x,int y,const gav1_rate_profile* profile){
-        auto z=numeric(alg,s,Bytes(n*n,pred),n,pred);
+        const auto* a=intra_gpu?&intra_cache.at({p,x*(p?16:32),y*(p?16:32),n}):nullptr;
+        auto z=numeric(alg,s,Bytes(n*n,pred),n,pred,a);
+        if(a)++result.native_region_reused;
         result.candidates+=z.proposals.size();result.ac+=z.ac;
         if(diagnostic)for(auto& [role,v]:z.proposals){auto& b=result.proposals;for(int a:{x,y,n,p,pred,role})put(b,a,4);for(int q:v)put(b,q,2);}
         return bind_numeric(z,n,p,x,y,profile);
@@ -288,7 +306,7 @@ struct CallbackGate {
     const std::thread::id owner=std::this_thread::get_id();
     std::atomic<bool> failed{false};
     bool active=true; // owner-thread only
-    bool running{};
+    bool running{},intra_ready=true;
     std::vector<bool> done,committed;
 };
 void run_sealed(const InterFrontierRunner& runner,InterFrontier frontier){
@@ -296,6 +314,8 @@ void run_sealed(const InterFrontierRunner& runner,InterFrontier frontier){
     gate->done.resize(frontier.tasks.size());gate->committed.resize(frontier.tasks.size());
     std::vector<InterStageTask> checked(frontier.tasks.begin(),frontier.tasks.end());
     const bool grouped=bool(frontier.numeric_group);
+    gate->intra_ready=!frontier.intra_prepare;
+    need(!frontier.intra_prepare||(!grouped&&!frontier.split_rd&&!frontier.finalization&&std::all_of(checked.begin(),checked.end(),[](const auto& t){return t.stage==InterStage::intra_rd;})),"intra preparation scope");
     for(size_t i=0;i<checked.size();++i){
         auto body=std::move(checked[i].run);
         const bool group_only=grouped&&checked[i].stage==InterStage::numeric;
@@ -304,7 +324,7 @@ void run_sealed(const InterFrontierRunner& runner,InterFrontier frontier){
             if(g->owner!=std::this_thread::get_id()){
                 g->failed=true;throw std::runtime_error("foreign codec callback");
             }
-            if(!g->active||g->failed||g->running||g->done[i]||group_only){
+            if(!g->active||g->failed||g->running||!g->intra_ready||g->done[i]||group_only){
                 g->failed=true;throw std::runtime_error("invalid codec callback");
             }
             g->running=true;
@@ -342,10 +362,18 @@ void run_sealed(const InterFrontierRunner& runner,InterFrontier frontier){
             catch(...){g->failed=true;g->running=false;throw;}
         };
     }
+    if(frontier.intra_prepare){
+        auto prepare=std::move(frontier.intra_prepare);
+        frontier.intra_prepare=[weak=std::weak_ptr<CallbackGate>(gate),prepare=std::move(prepare)]{
+            auto g=weak.lock();need(bool(g),"expired intra preparation");
+            if(g->owner!=std::this_thread::get_id()||!g->active||g->failed||g->running||g->intra_ready){g->failed=true;throw std::runtime_error("invalid intra preparation");}
+            g->running=true;try{prepare();g->intra_ready=true;g->running=false;}catch(...){g->failed=true;g->running=false;throw;}
+        };
+    }
     frontier.tasks=checked;
     try{runner(frontier);}catch(...){gate->active=false;throw;}
     gate->active=false;
-    need(!gate->failed&&std::all_of(gate->done.begin(),gate->done.end(),[](bool b){return b;})&&
+    need(!gate->failed&&gate->intra_ready&&std::all_of(gate->done.begin(),gate->done.end(),[](bool b){return b;})&&
         std::all_of(gate->committed.begin(),gate->committed.end(),[](bool b){return b;}),"incomplete or failed codec frontier");
 }
 std::array<size_t,3> plane_extents(uint32_t w,uint32_t h){
@@ -446,7 +474,8 @@ KeyOutput finish_frame(Frame& f,uint32_t w,uint32_t h,bool diagnostics,bool inte
 
 #include "inter_controller.inc"
 }
-static KeyOutput encode_key_impl(uint32_t w,uint32_t h,std::span<const uint8_t> input,const char* library,bool diagnostics,bool retain_recon,const InterFrontierRunner* runner){
+static KeyOutput encode_key_impl(uint32_t w,uint32_t h,std::span<const uint8_t> input,const char* library,bool diagnostics,bool retain_recon,const InterFrontierRunner* runner,const IntraAnalysisExecutor* analysis=nullptr){
+    need(!analysis||runner,"intra provider scope");
     need((w==640&&h==384)||(w==1920&&h==1080),"key geometry");
     FrameOwner owner,unused;gav1_frame_view view{},unused_view{};
     prepare_frames(w,h,input,{},false,owner,view,unused,unused_view,runner);
@@ -473,8 +502,27 @@ static KeyOutput encode_key_impl(uint32_t w,uint32_t h,std::span<const uint8_t> 
                     need(f.result.sb+1==ordinal,"intra raster predecessor");
                     intra(int((ordinal-1)%cols),int((ordinal-1)/cols));}});
             }
+            std::function<void()> prepare;
+            if(analysis)prepare=[&]{
+                using Key=std::tuple<int,int,int,int>;std::set<Key> keys;
+                for(size_t i=0;i<n;++i){
+                    const int bx=(first+i)%cols,by=(first+i)/cols;
+                    keys.emplace(0,bx*64,by*64,64);
+                    for(int p=1;p<3;++p)keys.emplace(p,bx*32,by*32,32);
+                    for(int y=0;y<2;++y)for(int x=0;x<2;++x){
+                        keys.emplace(0,bx*64+x*32,by*64+y*32,32);
+                        if((by+1)*64<=f.vh)for(int p=1;p<3;++p)keys.emplace(p,bx*32+x*16,by*32+y*16,16);
+                    }
+                }
+                std::vector<InverseRegion> regions;
+                for(auto [p,x,y,n]:keys)regions.push_back({unsigned(p),unsigned(x),unsigned(y),unsigned(n)});
+                auto values=(*analysis)(regions);need(values.size()==keys.size(),"intra analysis count");
+                f.intra_cache.clear();size_t j=0;
+                for(auto key:keys)f.intra_cache.emplace(key,std::move(values[j++]));
+                f.intra_gpu=true;f.result.native_unique+=keys.size();
+            };
             auto bindings=plane_bindings(view);
-            run_sealed(*runner,{src,{},tasks,false,bindings});
+            run_sealed(*runner,{src,{},tasks,false,bindings,false,{},std::move(prepare)});
             need(f.result.sb==first+n,"incomplete intra frontier");
         }
     }else for(int by=0;by<f.h/64;by++)for(int bx=0;bx<f.w/64;bx++)intra(bx,by);
@@ -483,9 +531,9 @@ static KeyOutput encode_key_impl(uint32_t w,uint32_t h,std::span<const uint8_t> 
 KeyOutput encode_key(uint32_t w,uint32_t h,std::span<const uint8_t> input,const char* library,bool diagnostics,bool retain_recon){
     return encode_key_impl(w,h,input,library,diagnostics,retain_recon,nullptr);
 }
-KeyOutput encode_key_declared(uint32_t w,uint32_t h,std::span<const uint8_t> input,const char* library,const InterFrontierRunner& runner,bool diagnostics){
+KeyOutput encode_key_declared(uint32_t w,uint32_t h,std::span<const uint8_t> input,const char* library,const InterFrontierRunner& runner,bool diagnostics,const IntraAnalysisExecutor& analysis){
     need(bool(runner),"declared runner required");
-    return encode_key_impl(w,h,input,library,diagnostics,true,&runner);
+    return encode_key_impl(w,h,input,library,diagnostics,true,&runner,analysis?&analysis:nullptr);
 }
 
 static KeyOutput encode_global_p_impl(uint32_t w,uint32_t h,std::span<const uint8_t> input,std::span<const uint8_t> reference,const char* library,bool diagnostics,bool continuous,const InterFrontierRunner* runner,bool split_rd=false,const InverseBatchExecutor* inverse_batch=nullptr,InverseResultMode result_mode=InverseResultMode::full,unsigned numeric_window=0,const NumericBatchExecutor* numeric_batch=nullptr){

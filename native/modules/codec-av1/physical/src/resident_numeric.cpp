@@ -20,6 +20,7 @@ constexpr uint64_t plane_cap=1920ULL*1088*3/2,pool_cap=2*plane_cap+mib;
 constexpr uint64_t input_cap=cap*20,output_cap=cap*(116+4*4096);
 constexpr uint64_t scratch_cap=cap*(4172+2*4104+2*16+116);
 constexpr Id sid=7320;
+constexpr size_t intra_bytes=81*sizeof(int);
 void need(bool x,const char* s){if(!x)throw std::runtime_error(s);}
 void check(int rc,const char* s){if(rc)throw std::runtime_error(std::string(s)+":"+std::to_string(rc));}
 struct Region{unsigned origin,stride,n,id;};
@@ -36,11 +37,12 @@ struct ResidentNumericSession::Impl {
  uint64_t frame_bytes{},table_offset{},basis_offset{},norm_offset{};
  const ResidentNumericStrategy strategy;
  const Id operation;
+ const bool intra;
  int cpu{},sms{},warp{},threads{};uint64_t local_bound{},next=1;
  bool ready{},closed{},poisoned{},close_ok=true,active{};
  ResidentNumericStats stat;
- Impl(const char* path,const HostSnapshot& h,const ResourceProfile& p,ResidentNumericStrategy selected):host(h),profile(p),strategy(selected),operation(selected==ResidentNumericStrategy::reference?sid:7325){
-  need(strategy==ResidentNumericStrategy::reference||strategy==ResidentNumericStrategy::sm70_parallel_projection,"numeric strategy");
+ Impl(const char* path,const HostSnapshot& h,const ResourceProfile& p,ResidentNumericStrategy selected):host(h),profile(p),strategy(selected),operation(selected==ResidentNumericStrategy::reference?sid:selected==ResidentNumericStrategy::intra_anchor_analysis?7326:7325),intra(selected==ResidentNumericStrategy::intra_anchor_analysis){
+  need(strategy==ResidentNumericStrategy::reference||strategy==ResidentNumericStrategy::sm70_parallel_projection||intra,"numeric strategy");
   need(profile.cpu_ids.size()==1&&profile.admitted[Resource::host_bytes]==host_cap&&!profile.gpu_admitted,"native numeric host authority");
   cpu=profile.cpu_ids.front();need(sched_getcpu()==cpu,"numeric affinity");
   profile.gpu_admitted=true;profile.admitted[Resource::device_bytes]=device_cap;
@@ -56,7 +58,9 @@ struct ResidentNumericSession::Impl {
    size_t available=0,total=0;check(meminfo(&available,&total),"device memory admission");
    need(total>=available&&available>=device_cap+1024*mib,"numeric device headroom");
    check(api.load(&module,bytes.data()),"module");
-   for(auto x:{std::pair{&prepare_fn,strategy==ResidentNumericStrategy::reference?"prepare_regions_sm70":"prepare_regions_parallel_sm70"},std::pair{&inverse_fn,"chain_inverse"},std::pair{&publish_fn,"chain_publish"},std::pair{&pack_fn,"chain_rd_pack"}}){
+   std::vector<std::pair<void**,const char*>> functions{{&prepare_fn,intra?"intra_anchor_analysis_sm70":strategy==ResidentNumericStrategy::reference?"prepare_regions_sm70":"prepare_regions_parallel_sm70"}};
+   if(!intra){functions.push_back({&inverse_fn,"chain_inverse"});functions.push_back({&publish_fn,"chain_publish"});functions.push_back({&pack_fn,"chain_rd_pack"});}
+   for(auto x:functions){
     check(api.function(x.first,module,x.second),"chain function");
     int local=0,shared=0,maxthreads=0;check(api.fn_attr(&local,3,*x.first),"local");check(api.fn_attr(&shared,1,*x.first),"shared");check(api.fn_attr(&maxthreads,0,*x.first),"threads");
     need(local>=0&&shared>=0&&shared<=49152&&maxthreads>=(x.first==&inverse_fn?64:128),"chain resource");
@@ -84,7 +88,7 @@ struct ResidentNumericSession::Impl {
   need(!closed&&!poisoned&&!active&&pool.empty()&&owner==std::this_thread::get_id(),"numeric bind scope");
   need((w==640&&h==384)||(w==1920&&h==1080),"numeric geometry");
   const auto padded=(h+63)/64*64;
-  for(unsigned k=0;k<2;++k)for(unsigned p=0;p<3;++p){
+  for(unsigned k=0;k<(intra?1u:2u);++k)for(unsigned p=0;p<3;++p){
    auto role=CodecBuffer(unsigned(k?CodecBuffer::reference_y:CodecBuffer::source_y)+p);
    auto it=std::find_if(bindings.begin(),bindings.end(),[&](const auto& b){return b.role==role;});
    unsigned st=p?w/2:w,rr=p?padded/2:padded;
@@ -95,6 +99,7 @@ struct ResidentNumericSession::Impl {
   }
   auto tables=native_numeric_tables();
   need(tables.levels.size()==3*4095&&tables.bases.size()==15*(256+1024+4096)&&tables.norms.size()==45,"numeric static tables");
+  if(intra){for(unsigned sh=0;sh<3;++sh){const auto* t=tables.levels.data()+sh*4095;need(t[0]>1&&t[0]<=2047&&t[1]<=-255&&t[1+2*(t[0]-1)]>=255,"intra level coverage");for(int j=1;j<t[0];++j)need(t[1+2*j]>t[1+2*(j-1)]&&t[1+2*j]-t[1+2*(j-1)]<=int(4>>sh),"intra level gap");}}
   auto append=[&](const auto& x){while(pool.size()%8)pool.push_back(0);auto off=pool.size();auto* a=reinterpret_cast<const uint8_t*>(x.data());pool.insert(pool.end(),a,a+x.size()*sizeof(x[0]));return off;};
   table_offset=append(tables.levels);basis_offset=append(tables.bases);norm_offset=append(tables.norms);
   need(pool.size()<=pool_cap,"numeric pool cap");
@@ -104,7 +109,7 @@ struct ResidentNumericSession::Impl {
   struct Buffer{uint64_t bytes;BackingSlotView v;};
   std::map<ReplicaKey,Buffer> live;BackingSlotView scratch{};
   bool busy{},stopped{},abort_ok=true;unsigned launches{},copies{},published{},retired{};
-  uint64_t scratch_bytes()const{return n*(4172+2*4104+2*16+116);}
+  uint64_t scratch_bytes()const{return s.intra?0:n*(4172+2*4104+2*16+116);}
   Batch(Impl& p,Id generation,std::vector<uint8_t> w,size_t bytes,unsigned count,bool inject):s(p),in{sid,1,generation},out{sid,2,generation},pool_id{sid,3,generation},scratch_id{sid,4,generation},wire(std::move(w)),staged(bytes),n(count),fault(inject),upload(!s.ready){}
   ~Batch()override{if(!stopped)abort();}
   size_t slot(ReplicaKey k)const{return k.first==pool_id?(k.second==2?4:5):(k.second==1?0:2)+(k.first==out?1:0);}
@@ -126,7 +131,7 @@ struct ResidentNumericSession::Impl {
   std::unique_ptr<CompletionEvent> submit(const PlanStep& step,const Operation& op,std::span<const DataAccess> a)override{
    need(available(step),"numeric provider busy");
    if(step.kind==StepKind::compute&&step.device==1){
-    need(step.implementation==7321&&a.size()==1&&a[0].data==out&&!a[0].write&&a[0].bytes==staged.size()&&launches==4&&copies==2+unsigned(upload)&&!published,"numeric publication");
+    need(step.implementation==7321&&a.size()==1&&a[0].data==out&&!a[0].write&&a[0].bytes==staged.size()&&launches==(s.intra?1u:4u)&&copies==2+unsigned(upload)&&!published,"numeric publication");
     std::memcpy(staged.data(),live.at({out,1}).v.host,staged.size());++published;return std::make_unique<Done>(op);
    }
    return std::make_unique<CudaCompletion>(op,[&,step]{
@@ -142,32 +147,36 @@ struct ResidentNumericSession::Impl {
      need(step.kind==StepKind::compute&&step.device==2&&step.implementation==s.operation&&!launches&&a.size()==3,"numeric chain route");
      auto has=[&](DataVersion id,uint64_t bytes,bool write){return std::count_if(a.begin(),a.end(),[&](const auto& x){return x.data==id&&!x.offset&&x.bytes==bytes&&x.write==write;})==1;};
      need(has(in,wire.size(),false)&&has(pool_id,s.pool.size(),false)&&has(out,staged.size(),true),"numeric chain accesses");
-     scratch=s.backing->acquire(6,scratch_id,scratch_bytes());
+     if(!s.intra)scratch=s.backing->acquire(6,scratch_id,scratch_bytes());
      auto p=live.at({pool_id,2}).v.device,src=p,ref=p+s.frame_bytes,table=p+s.table_offset,basis=p+s.basis_offset,norm=p+s.norm_offset;
      auto desc=live.at({in,2}).v.device,dst=live.at({out,2}).v.device;
+     check(s.api.memset(dst,0,staged.size(),s.stream),"clear intra publication");
+     if(s.intra){void* args[]{&src,&desc,&basis,&norm,&dst,&n};check(s.api.launch(s.prepare_fn,n,1,1,128,1,1,0,s.stream,args,nullptr),"intra anchor analysis");++launches;if(fault)throw std::runtime_error("injected intra analysis launch");}
+     else{
      auto anchors=scratch.device,recon=anchors+uint64_t(n)*4172,meta=recon+uint64_t(n)*2*4104,summary=meta+uint64_t(n)*32;
-     check(s.api.memset(dst,0,staged.size(),s.stream),"clear publication");
      void* p1[]{&src,&ref,&desc,&table,&basis,&norm,&anchors,&n};check(s.api.launch(s.prepare_fn,n,1,1,128,1,1,0,s.stream,p1,nullptr),"prepare");++launches;
      if(fault)throw std::runtime_error("injected resident numeric launch");
      void* p2[]{&src,&ref,&desc,&anchors,&recon,&meta,&n};check(s.api.launch(s.inverse_fn,2*n,1,1,64,1,1,0,s.stream,p2,nullptr),"inverse");++launches;
      void* p3[]{&src,&ref,&desc,&anchors,&meta,&summary,&n};check(s.api.launch(s.publish_fn,n,1,1,128,1,1,0,s.stream,p3,nullptr),"summary");++launches;
      void* p4[]{&ref,&desc,&anchors,&recon,&summary,&dst,&n};check(s.api.launch(s.pack_fn,n,1,1,128,1,1,0,s.stream,p4,nullptr),"RD-ready pack");++launches;
+     }
     }
     check(s.api.record(s.event,s.stream),"numeric event");
    },[this]{const int rc=s.api.query(s.event);if(rc==600)return false;check(rc,"numeric event query");if(scratch.device){s.backing->retire(6,scratch_id);scratch={};}busy=false;return true;},[this]{s.poisoned=true;busy=false;return s.sync();});
   }
   void retire(ReplicaKey k)override{need(!busy,"numeric retire busy");s.backing->retire(slot(k),k.first);live.erase(k);++retired;}
-  void finish()override{need(live.empty()&&!busy&&!scratch.device&&s.backing->idle()&&launches==4&&copies==2+unsigned(upload)&&published==1&&retired==5+unsigned(upload),"numeric terminal");stopped=true;}
+  void finish()override{need(live.empty()&&!busy&&!scratch.device&&s.backing->idle()&&launches==(s.intra?1u:4u)&&copies==2+unsigned(upload)&&published==1&&retired==5+unsigned(upload),"numeric terminal");stopped=true;}
   bool abort()noexcept override{if(stopped)return abort_ok;s.poisoned=true;abort_ok=s.close();live.clear();busy=false;stopped=true;return abort_ok;}
  };
- std::vector<NativeNumeric> execute(std::span<const InverseRegion> regions,bool fault){
+ std::vector<NativeNumeric> execute(std::span<const InverseRegion> regions,bool fault,std::vector<IntraAnchorAnalysis>* analysis=nullptr){
+  need(bool(analysis)==intra,"native numeric result mode");
   need(!closed&&!poisoned&&!active&&!pool.empty()&&owner==std::this_thread::get_id()&&sched_getcpu()==cpu&&!regions.empty()&&regions.size()<=cap,"actual native numeric scope");
   active=true;auto started=std::chrono::steady_clock::now();
   try{
    unsigned n=regions.size();std::vector<Region> desc;std::vector<unsigned> offsets;unsigned ob=0;
    for(auto r:regions){need(r.plane<3&&(r.size==16||r.size==32||r.size==64),"numeric region shape");
     auto st=stride[r.plane],rr=rows[r.plane];need(r.size<=st&&r.size<=rr&&r.x<=st-r.size&&r.y<=rr-r.size,"numeric region bounds");
-    desc.push_back({base[r.plane]+r.y*st+r.x,st,r.size,unsigned(desc.size())});offsets.push_back(ob);ob+=116+4*r.size*r.size;
+    desc.push_back({base[r.plane]+r.y*st+r.x,st,r.size,unsigned(desc.size())});offsets.push_back(ob);ob+=intra?intra_bytes:116+4*r.size*r.size;
    }
    std::vector<uint8_t> wire(n*20);std::memcpy(wire.data(),desc.data(),n*16);std::memcpy(wire.data()+n*16,offsets.data(),n*4);
    Batch b(*this,next++,std::move(wire),ob,n,fault);
@@ -209,6 +218,14 @@ struct ResidentNumericSession::Impl {
    need(receipt.computes==2&&receipt.transfers==2+unsigned(b.upload)&&receipt.proofs==4+unsigned(b.upload)&&receipt.retired==5+unsigned(b.upload)&&receipt.terminal==Credits{}&&receipt.h2d==ib+(b.upload?pb:0)&&receipt.d2h==ob,"numeric generated receipt");
    std::vector<NativeNumeric> values;values.reserve(n);uint64_t candidates=0,eligible=0;
    for(unsigned j=0;j<n;++j){
+    if(intra){std::array<int,81> m{};std::memcpy(m.data(),b.staged.data()+offsets[j],intra_bytes);const auto d=desc[j];const int nn=int(d.n*d.n);
+     need(m[0]==int(j)&&m[1]==0&&m[2]>=0&&m[2]<=nn*255&&m[3]>=0&&m[3]<=nn*65025&&m[4]>=0&&m[5]>0&&m[5]<=5&&m[4]+m[5]<=256,"intra analysis output");
+     const int gap=d.n==16?4:d.n==32?2:1,lo=(std::max(0,2*m[2]-gap*nn)+2*nn-1)/(2*nn),hi=std::min(255,(2*m[2]+gap*nn)/(2*nn));
+     need(m[4]==lo&&m[5]==hi-lo+1,"intra analysis coverage");
+     IntraAnchorAnalysis z;z.sum=m[2];z.sum_squares=m[3];z.first=m[4];z.count=m[5];
+     for(int p=0;p<5;++p)for(int a=0;a<15;++a){const int x=m[6+p*15+a];need(x>=-63&&x<=63&&(p<z.count||x==0),"intra AC output");z.ac[p][a]=x;}
+     analysis->push_back(z);continue;
+    }
     std::array<int,29> m{};auto* raw=b.staged.data()+offsets[j];std::memcpy(m.data(),raw,116);auto d=desc[j];unsigned nn=d.n*d.n;
     need(m[0]==int(j)&&m[1]==0&&m[2]>=-1023&&m[2]<=1023&&m[3]>=0&&m[3]<=int(nn*65025)&&m[19]>=0&&m[19]<=int(nn*65025)&&m[20]==int(m[2]!=0),"native numeric summary");
     NativeNumeric z;z.dc=m[2];z.anchor_sse=m[3];std::array<int,16> anchor{},full{},shortq{},zero{};anchor[0]=full[0]=m[2];
@@ -240,6 +257,7 @@ ResidentNumericSession::ResidentNumericSession(const char* cubin,const HostSnaps
 ResidentNumericSession::~ResidentNumericSession()=default;
 void ResidentNumericSession::bind(unsigned w,unsigned h,std::span<const CodecBinding> b){impl_->bind(w,h,b);}
 std::vector<NativeNumeric> ResidentNumericSession::execute(std::span<const InverseRegion> r,bool fault){return impl_->execute(r,fault);}
+std::vector<IntraAnchorAnalysis> ResidentNumericSession::execute_intra(std::span<const InverseRegion> r,bool fault){std::vector<IntraAnchorAnalysis> a;impl_->execute(r,fault,&a);return a;}
 bool ResidentNumericSession::close()noexcept{return impl_->close();}
 bool ResidentNumericSession::failed()const noexcept{return impl_->poisoned;}
 const ResidentNumericStats& ResidentNumericSession::stats()const noexcept{return impl_->stat;}

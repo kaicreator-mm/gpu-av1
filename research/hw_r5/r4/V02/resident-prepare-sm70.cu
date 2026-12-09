@@ -105,3 +105,35 @@ extern "C" __global__ void prepare_regions_parallel_sm70(const unsigned char* so
   }
  }
 }
+
+// Independent intra analysis. Fixed Q208 tables cover [-255,255] with
+// maximum gaps 4/2/1. A best clipped integer DC pixel therefore lies
+// within half a gap of the source mean; all such pixels are projected.
+extern "C" __global__ void intra_anchor_analysis_sm70(const unsigned char* source,const Region* regions,
+ const int* bases,const long long* norms,int* output,unsigned count){
+ unsigned id=blockIdx.x;if(id>=count)return;const auto d=regions[id];int* out=output+81*id;
+ int t=threadIdx.x,n=d.n,nn=n*n,shape=n==16?0:n==32?1:2;
+ if(n!=16&&n!=32&&n!=64){if(!t){out[0]=id;out[1]=1;}return;}
+ const int* basis=bases+(shape==0?0:shape==1?15*256:15*(256+1024));
+ const long long* norm=norms+shape*15;
+ __shared__ long long tmp[128];__shared__ int residual[4096],lo,hi,q;
+ int sum=0,ss=0;
+ for(int i=t;i<nn;i+=128){int x=source[d.origin+i/n*d.stride+i%n];sum+=x;ss+=x*x;}
+ int s=int(sum128(sum,tmp)),s2=int(sum128(ss,tmp)),gap=4>>shape;
+ if(!t){lo=max(0,(max(0,2*s-gap*nn)+2*nn-1)/(2*nn));hi=min(255,(2*s+gap*nn)/(2*nn));
+  out[0]=id;out[1]=lo>hi||hi-lo>=5;out[2]=s;out[3]=s2;out[4]=lo;out[5]=hi-lo+1;}
+ __syncthreads();
+ if(lo>hi||hi-lo>=5)return;
+ for(int p=lo;p<=hi;++p){
+  for(int i=t;i<nn;i+=128)residual[i]=int(source[d.origin+i/n*d.stride+i%n])-p;
+  __syncthreads();
+  for(int k=0;k<15;++k){
+   long long dot=0;for(int i=t;i<nn;i+=128)dot+=(long long)residual[i]*basis[k*nn+i];
+   long long v=sum128(dot,tmp);
+   if(!t){long long x=ratio(32*v,norm[k]);q=int(x<-63?-63:x>63?63:x);out[6+(p-lo)*15+k]=q;}
+   __syncthreads();
+   if(q)for(int i=t;i<nn;i+=128)residual[i]-=int(ratio((long long)q*basis[k*nn+i],32));
+   __syncthreads();
+  }
+ }
+}

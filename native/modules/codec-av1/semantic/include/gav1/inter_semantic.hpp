@@ -7,7 +7,7 @@ namespace gav1 {
 // compiler advancement is not an execution proof. No retry after failure.
 class VersionedGop {
 public:
-    VersionedGop(hetero::Id session,uint32_t width,uint32_t height,bool split_rd=false,unsigned numeric_window=0);
+    VersionedGop(hetero::Id session,uint32_t width,uint32_t height,bool split_rd=false,unsigned numeric_window=0,bool intra_analysis=false);
     VersionedGop(const VersionedGop&)=delete;
     VersionedGop& operator=(const VersionedGop&)=delete;
     hetero::SemanticWindow begin(const InterFrontier&);
@@ -30,6 +30,7 @@ private:
     Phase phase_=Phase::prepare;
     bool active_{},failed_{},split_rd_{};
     unsigned numeric_window_{};
+    bool intra_analysis_{};
     std::map<hetero::DataVersion,CodecBytes> prior_;
     std::vector<CodecBuffer> exports_;
     const CodecBinding* pending_bindings_{};
@@ -48,5 +49,5 @@ struct DeclaredGopOutput {
     size_t tracked_objects,published_frames,reference_imports;
 };
 DeclaredGopOutput encode_ip_declared(hetero::Id session,uint32_t w,uint32_t h,CodecBytes key_input,CodecBytes p_input,
-    const char* algorithm,const WindowConsumer&,bool split_rd=false,const InverseBatchExecutor& inverse_batch={},InverseResultMode result_mode=InverseResultMode::full,unsigned numeric_window=0,const NumericBatchExecutor& numeric_batch={});
+    const char* algorithm,const WindowConsumer&,bool split_rd=false,const InverseBatchExecutor& inverse_batch={},InverseResultMode result_mode=InverseResultMode::full,unsigned numeric_window=0,const NumericBatchExecutor& numeric_batch={},const IntraAnalysisExecutor& intra_analysis={});
 }
