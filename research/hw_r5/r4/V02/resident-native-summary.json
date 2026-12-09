@@ -1,0 +1,100 @@
+{
+  "source": "8f26ac20bf61e39ee541065ede3e4fbc075f910f",
+  "native": "1b7e81c9b3d024481848d467558bb0fc7b019d0b",
+  "job": "job_01M9CWB20Z00Y4NE14VH5G5W49",
+  "summary": [
+    {
+      "tag": "real-small",
+      "arm": "cpu",
+      "times_ns": [
+        103235526,
+        103897952,
+        104467726
+      ],
+      "median_ns": 103897952,
+      "n": 3
+    },
+    {
+      "tag": "real-small",
+      "arm": "coordinate",
+      "times_ns": [
+        137779960,
+        137841360,
+        140198603
+      ],
+      "median_ns": 137841360,
+      "n": 3
+    },
+    {
+      "tag": "real-small",
+      "arm": "chain",
+      "times_ns": [
+        103664630,
+        103687923,
+        104798030
+      ],
+      "median_ns": 103687923,
+      "n": 3
+    },
+    {
+      "tag": "real-hd",
+      "arm": "cpu",
+      "times_ns": [
+        723748730,
+        727784912,
+        728682827
+      ],
+      "median_ns": 727784912,
+      "n": 3
+    },
+    {
+      "tag": "real-hd",
+      "arm": "coordinate",
+      "times_ns": [
+        791214813,
+        793155006,
+        796781295
+      ],
+      "median_ns": 793155006,
+      "n": 3
+    },
+    {
+      "tag": "real-hd",
+      "arm": "chain",
+      "times_ns": [
+        552829029,
+        558179539,
+        560087174
+      ],
+      "median_ns": 558179539,
+      "n": 3
+    }
+  ],
+  "receipt": {
+    "fault": {
+      "actual_gpu_fault": true,
+      "retry_rejected": true,
+      "no_partial_gop": true,
+      "completed_batches": 0
+    },
+    "late_fault": {
+      "actual_gpu_fault": true,
+      "retry_rejected": true,
+      "no_partial_gop": true,
+      "completed_batches": 1
+    },
+    "swap_before": "pswpin 15\npswpout 313530\n",
+    "swap_after": "pswpin 15\npswpout 313530\n",
+    "logs": {
+      "ctest-integrated.log": "1f0a353b6008bcc4ecc0560cd47e8da048f2ae569ec4b68dab8629f67e9df2a2",
+      "ctest-owned.log": "65602eec28d72cedca41205146d7b8ddac0c21ddd36cd8b510e149ac02a73dc6",
+      "build-owned.log": "f1345e452bfeda2b08b89101069c738e9689c9c710714ecb67d126de172d8a2e",
+      "build-integrated.log": "540451e8357a0a3171f7e43bd9426346482f5502fbba777b0a757bcbcc5c08d3"
+    }
+  },
+  "binary_and_gpu_followup": [
+    "95409beb3d68db9ee96fbdd8e77821401df9aa56403747ef1c0d3d1abb850014  /home/cc/build/hw-r5-r4-o04.szjiV4/v01-slice3.zbO4A5/owned/ip_resident_numeric_real",
+    "a37e5c7cf99eb22adbd3ed28aaba9b1a94c6aba997addb231cd5679d5b202845  /home/cc/build/hw-r5-r4-o04.szjiV4/v02-integrated-validation.GPhOjo/chain.cubin",
+    "0, 0"
+  ]
+}
