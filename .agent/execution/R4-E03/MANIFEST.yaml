@@ -1,0 +1,9 @@
+pack_id: HW-R5-R4-E03-001
+task_id: R4-E03
+base_sha: 2dc4d05536ae9b462f5ac78a1ed41abb8dd908f9
+branch: task/hw-r5-r4-e03
+parent_issue: "#77"
+pinned_standard_revision: 933c4fd3e0e1b9f1a73ed6a9b552077baaf5376c
+native_readback: "#75 O04 and #76 E02 closed completed"
+review_policy: required
+pack_state_at_generation: PACK_CURRENT

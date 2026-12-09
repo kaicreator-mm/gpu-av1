@@ -1,0 +1,1 @@
+Independent exact cumulative review required. Verify S06 replacement gate, scope, prospective paired results, actual pressure/fault, hardware evidence provenance, no codec dependencies. HOLD successors on unmet gate.

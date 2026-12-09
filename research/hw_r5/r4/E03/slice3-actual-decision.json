@@ -1,0 +1,169 @@
+{
+  "protocol_commit": "b0bc2ca65b47b728dbebc004c8670d03bf3dd2ac",
+  "source_commit": "1d0fa1da8f0a2da47a9457a60ad28143336331a6",
+  "tested_native": "6863d73aad1fe35177795d5f43b327ed1e2cd7a8",
+  "job": "job_01M9CAK6PH00MP3W1QK4WAA22C",
+  "directory": "/home/cc/build/hw-r5-r4-o04.szjiV4/e03-slice3.fDEhYZ",
+  "partitions": [
+    "research/hw_r5/r4/E03/slice3-chain-420-observations.json",
+    "research/hw_r5/r4/E03/slice3-chain-550-observations.json",
+    "research/hw_r5/r4/E03/slice3-boundary-420-observations.json",
+    "research/hw_r5/r4/E03/slice3-boundary-550-observations.json"
+  ],
+  "decision": [
+    {
+      "family": "chain",
+      "pairs": [
+        {
+          "region": "420",
+          "block": 0,
+          "ratio": 0.8397340032016926,
+          "whole_ratio": 0.9811380006138601,
+          "external_ratio": 0.9844157891471493,
+          "executor_ratio": 0.7547748721967833,
+          "overlap": true
+        },
+        {
+          "region": "420",
+          "block": 1,
+          "ratio": 0.9017588049292945,
+          "whole_ratio": 0.9877699111765075,
+          "external_ratio": 0.9887195114046602,
+          "executor_ratio": 0.8379482659722078,
+          "overlap": false
+        },
+        {
+          "region": "420",
+          "block": 2,
+          "ratio": 0.908439500976441,
+          "whole_ratio": 0.9899638348748702,
+          "external_ratio": 0.9864886998552684,
+          "executor_ratio": 0.8303098490757409,
+          "overlap": true
+        },
+        {
+          "region": "550",
+          "block": 0,
+          "ratio": 0.9032206822138862,
+          "whole_ratio": 0.9928835046086445,
+          "external_ratio": 0.9894532264030781,
+          "executor_ratio": 0.8368405996663492,
+          "overlap": true
+        },
+        {
+          "region": "550",
+          "block": 1,
+          "ratio": 0.8911975144752816,
+          "whole_ratio": 0.9871285354755535,
+          "external_ratio": 0.9844375063124369,
+          "executor_ratio": 0.8205508565696097,
+          "overlap": true
+        },
+        {
+          "region": "550",
+          "block": 2,
+          "ratio": 0.8870458975535043,
+          "whole_ratio": 0.9800892318763503,
+          "external_ratio": 0.9814310609542624,
+          "executor_ratio": 0.8055138466627321,
+          "overlap": true
+        }
+      ],
+      "median": 0.8964781597022881,
+      "range": [
+        0.8397340032016926,
+        0.908439500976441
+      ],
+      "regional": {
+        "420": 0.9017588049292945,
+        "550": 0.8911975144752816
+      },
+      "whole_median": 0.9874492233260305,
+      "external_median": 0.9854631030838527,
+      "executor_median": 0.8254303528226753,
+      "passed": false
+    },
+    {
+      "family": "boundary",
+      "pairs": [
+        {
+          "region": "420",
+          "block": 0,
+          "ratio": 0.8921899468066201,
+          "whole_ratio": 0.9858842458574649,
+          "external_ratio": 0.9861762924510388,
+          "executor_ratio": 0.822877917060842,
+          "overlap": true
+        },
+        {
+          "region": "420",
+          "block": 1,
+          "ratio": 0.9370693620084997,
+          "whole_ratio": 0.9996220354927303,
+          "external_ratio": 1.0095643830478604,
+          "executor_ratio": 0.8842586232049989,
+          "overlap": true
+        },
+        {
+          "region": "420",
+          "block": 2,
+          "ratio": 0.9518938206334322,
+          "whole_ratio": 0.9937329773175247,
+          "external_ratio": 0.9935072757887898,
+          "executor_ratio": 0.9217814323144871,
+          "overlap": true
+        },
+        {
+          "region": "550",
+          "block": 0,
+          "ratio": 0.9398928239981117,
+          "whole_ratio": 0.9920694064110578,
+          "external_ratio": 0.9902482182428093,
+          "executor_ratio": 0.908342579314745,
+          "overlap": true
+        },
+        {
+          "region": "550",
+          "block": 1,
+          "ratio": 0.9332469030599836,
+          "whole_ratio": 0.9945562737064597,
+          "external_ratio": 0.9953129788696122,
+          "executor_ratio": 0.8904573411119724,
+          "overlap": true
+        },
+        {
+          "region": "550",
+          "block": 2,
+          "ratio": 0.919526624732224,
+          "whole_ratio": 0.9899642843090752,
+          "external_ratio": 0.9928175775923149,
+          "executor_ratio": 0.8707833623864394,
+          "overlap": true
+        }
+      ],
+      "median": 0.9351581325342416,
+      "range": [
+        0.8921899468066201,
+        0.9518938206334322
+      ],
+      "regional": {
+        "420": 0.9370693620084997,
+        "550": 0.9332469030599836
+      },
+      "whole_median": 0.9929011918642913,
+      "external_median": 0.9931624266905523,
+      "executor_median": 0.8873579821584856,
+      "passed": true
+    }
+  ],
+  "sha256": {
+    "paired.json": "1cd9a31f0556e8195036dbf3386b42b913a2028d3753694508065c8e8f7d2e9e",
+    "decision.json": "046c16402054a5e32eab0511bad1dae5edbeecd2479170a838f91138cb6f33eb",
+    "input.sha256": "c565d2bc631cecb5479969fe672d794bef9906efc6f14278eb4a65258e221415",
+    "swap-before.txt": "5067f080e9600a0c0148a02d10d3cb4c554ab0c8c155194b1f4d577835212964",
+    "swap-after.txt": "5067f080e9600a0c0148a02d10d3cb4c554ab0c8c155194b1f4d577835212964"
+  },
+  "inputs": "d20d165128fcf6d51308925c38abaadefd4d02278fc52c67e1acecda31cab4f4  /home/cc/build/hw-r5-r4-o04.szjiV4/e03-slice2.LaTrby/build/hetero_qualification_continuous_real\ne0da6e456a847b62b0ad47fc81704d02c87416e2b88919eadc93cfe80c855a8d  /home/cc/build/hw-r5-m61-stream.bRHRae/media/420.stream.yuv\nf8dadf8d133e383c6c908231790658d78caf280544e77d582ff0b9faabb313c5  /home/cc/build/hw-r5-m61-stream.bRHRae/media/550.stream.yuv\naea53e42de72fa9f341513a915ac4887cb3b9757c094336a6838cadb660d9887  /home/cc/build/hw-r5-r4-o04.szjiV4/research/hw_r5/r4/E03/slice3-run.py\n",
+  "rows": 24,
+  "windows": 192
+}
