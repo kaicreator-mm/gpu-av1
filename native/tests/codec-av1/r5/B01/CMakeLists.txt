@@ -6,3 +6,9 @@ target_include_directories(r5_frame_layout_real PRIVATE ../../../../modules/code
 target_compile_features(r5_frame_layout_real PRIVATE cxx_std_20)
 target_compile_options(r5_frame_layout_real PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME r5_frame_layout_real COMMAND r5_frame_layout_real)
+add_subdirectory(../../../../modules/backends/cuda cuda)
+add_executable(r5_frame_dma_real frame_dma_real.cpp)
+target_include_directories(r5_frame_dma_real PRIVATE ../../../../modules/codec-av1/physical/residency)
+target_link_libraries(r5_frame_dma_real PRIVATE hetero_cuda_backend)
+target_compile_options(r5_frame_dma_real PRIVATE -Wall -Wextra -Wpedantic -Werror)
+# Physical executable intentionally not registered as automatic CTest.

@@ -1,0 +1,64 @@
+#include "frame_dma_pool.hpp"
+#include <chrono>
+#include <iostream>
+#include <thread>
+using namespace gav1::r5;
+using namespace hetero;
+unsigned checks=0;
+void need(bool b,const char* msg){++checks;if(!b)throw std::runtime_error(msg);}
+template<class F>void reject(F f){bool b=false;try{f();}catch(const std::exception&){b=true;}need(b,"expected rejection");}
+CompletionProof wait(CompletionEvent& e){
+    auto end=std::chrono::steady_clock::now()+std::chrono::seconds(10);
+    while(std::chrono::steady_clock::now()<end){
+        if(auto p=e.proof())return *p;
+        if(e.poll()==EventStatus::failed)throw std::runtime_error("DMA failed");
+        std::this_thread::yield();
+    }
+    throw std::runtime_error("DMA timeout");
+}
+Credits one(){Credits c{};c[Resource::task_slots]=c[Resource::event_slots]=1;return c;}
+ResourceProfile profile(){ResourceProfile p{};p.snapshot=1;p.gpu_admitted=true;p.admitted[Resource::device_bytes]=64*1024*1024;p.admitted[Resource::host_bytes]=p.admitted[Resource::pinned_bytes]=16*1024*1024;p.admitted[Resource::task_slots]=p.admitted[Resource::event_slots]=2;return p;}
+void run(unsigned w,unsigned h){
+    auto p=profile();auto f=frame_storage420(w,h);
+    auto bad=p;bad.admitted[Resource::pinned_bytes]=f.active_bytes*2;bad.admitted[Resource::host_bytes]=bad.admitted[Resource::pinned_bytes];
+    if(f.bytes>f.active_bytes)reject([&]{FrameDmaPool x(bad,w,h,2,2,2);});
+    CreditLedger ledger(p.admitted);FrameDmaPool pool(p,w,h,2,2,2);
+    auto charge=pool.stats();need(charge.device_bytes==4*f.bytes&&charge.pinned_bytes==2*f.bytes,"actual allocated bytes");
+    std::vector<uint8_t> src(f.active_bytes),ref(f.active_bytes),a(f.active_bytes),b(f.active_bytes);
+    for(unsigned gen=1;gen<=6;++gen){
+        for(size_t i=0;i<src.size();++i){src[i]=uint8_t(i*17+gen);ref[i]=uint8_t(i*19+gen*3);}
+        auto po=ledger.operation(10*gen+1),pr=ledger.operation(10*gen+2);
+        auto o=std::make_shared<VersionLifetime>(DataVersion{1,1,gen},po),r=std::make_shared<VersionLifetime>(DataVersion{1,2,gen},pr);
+        auto to=ledger.admit(one(),po),tr=ledger.admit(one(),pr);need(to&&tr,"producer credits");
+        auto eo=pool.upload(po,o,FrameKind::original,src),er=pool.upload(pr,r,FrameKind::filtered,ref);
+        reject([&]{pool.retire(o,FrameKind::original);});
+        auto oo=wait(*eo),rr=wait(*er);o->publish(oo);r->publish(rr);ledger.complete(*to,oo);ledger.complete(*tr,rr);
+        auto ro=ledger.operation(10*gen+3),rf=ledger.operation(10*gen+4);
+        o->acquire(ro);r->acquire(rf);
+        auto ao=ledger.admit(one(),ro),ar=ledger.admit(one(),rf);need(ao&&ar,"reader credits");
+        reject([&]{pool.download(ro,o,FrameKind::filtered,a);});
+        auto d0=pool.download(ro,o,FrameKind::original,a),d1=pool.download(rf,r,FrameKind::filtered,b);
+        o->seal();r->seal();o->commit();r->commit();
+        reject([&]{pool.retire(o,FrameKind::original);});
+        reject([&]{pool.retire(r,FrameKind::filtered);});
+        auto pa=wait(*d0),pb=wait(*d1);
+        need(a==src&&b==ref&&a!=b,"original and filtered exact independent bytes");
+        o->release(ro,pa);r->release(rf,pb);ledger.complete(*ao,pa);ledger.complete(*ar,pb);
+        pool.retire(o,FrameKind::original);pool.retire(r,FrameKind::filtered);
+        reject([&]{pool.retire(o,FrameKind::original);});
+        need(ledger.used()==Credits{}&&ledger.live()==0,"terminal work credits");
+    }
+    auto s=pool.stats();need(s.uploads==12&&s.downloads==12&&s.recycles==12&&s.h2d==12*f.bytes&&s.d2h==12*f.bytes,"actual DMA accounting");
+    need(pool.close()&&pool.stats().destroyed&&!pool.stats().quarantined,"clean teardown");
+    std::cout<<"FRAME_DMA "<<w<<"x"<<h<<" padded="<<f.bytes<<" device="<<s.device_bytes<<" pinned="<<s.pinned_bytes<<" h2d="<<s.h2d<<" d2h="<<s.d2h<<" uploads="<<s.uploads<<" downloads="<<s.downloads<<" retired="<<s.recycles<<" exact=1\n";
+}
+void cancelled(){
+    auto p=profile();CreditLedger ledger(p.admitted);FrameDmaPool pool(p,640,384,2,2,2);
+    auto op=ledger.operation(1);auto v=std::make_shared<VersionLifetime>(DataVersion{2,1,1},op);
+    auto t=ledger.admit(one(),op);need(bool(t),"cancel admission");std::vector<uint8_t> a(pool.layout().active_bytes,7);
+    auto e=pool.upload(op,v,FrameKind::original,a);
+    need(e->quiesce(),"cancel quiescent");need(e->poll()==EventStatus::failed&&!e->proof()&&!v->available(),"cancel no publication");
+    ledger.quarantine(*t);need(pool.stats().terminal&&pool.stats().destroyed,"cancel terminal");
+    reject([&]{pool.upload(op,v,FrameKind::original,a);});
+}
+int main(){try{run(640,384);run(1920,1080);cancelled();std::cout<<"B01_FRAME_DMA checks="<<checks<<" PASS\n";}catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}}
