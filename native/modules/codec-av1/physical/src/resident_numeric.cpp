@@ -81,7 +81,7 @@ struct ResidentNumericSession::Impl {
  std::shared_ptr<ResidentNumericContext> shared;
  int(*stream_sync)(void*){};
  std::thread::id owner=std::this_thread::get_id();
- void *ctx{},*module{},*stream{},*event{},*prepare_fn{},*inter_prepare_fn{},*inverse_fn{},*publish_fn{},*pack_fn{};
+ void *ctx{},*module{},*stream{},*event{},*prepare_fn{},*intra_prepare_fn{},*inter_prepare_fn{},*inverse_fn{},*publish_fn{},*pack_fn{};
  std::unique_ptr<CudaBackingSlots> backing;
  std::vector<uint8_t> pool;
  std::array<unsigned,3> base{},stride{},rows{};
@@ -92,6 +92,7 @@ struct ResidentNumericSession::Impl {
  int cpu{},sms{},warp{},threads{};uint64_t local_bound{},next=1;
  bool ready{},closed{},poisoned{},close_ok=true,active{};
  ResidentNumericStats stat;
+ uint64_t sealed_gops{};
  Impl(const char* path,const HostSnapshot& h,const ResourceProfile& p,ResidentNumericStrategy selected,std::shared_ptr<ResidentNumericContext> common):host(h),profile(p),shared(std::move(common)),strategy(selected),operation(selected==ResidentNumericStrategy::reference?sid:selected==ResidentNumericStrategy::intra_anchor_analysis?7326:7325),intra(selected==ResidentNumericStrategy::intra_anchor_analysis){
   need(strategy==ResidentNumericStrategy::reference||strategy==ResidentNumericStrategy::sm70_parallel_projection||intra,"numeric strategy");
   need(profile.cpu_ids.size()==1&&profile.admitted[Resource::host_bytes]==host_cap&&!profile.gpu_admitted,"native numeric host authority");
@@ -119,6 +120,7 @@ struct ResidentNumericSession::Impl {
     need(local>=0&&shared>=0&&shared<=49152&&maxthreads>=(x.first==&inverse_fn?64:128),"chain resource");
     local_bound=std::max(local_bound,uint64_t(local)*128*cap);
    }
+   if(intra)intra_prepare_fn=prepare_fn;
    check(api.stream_create(&stream,1),"stream");check(api.event_create(&event,2),"event");
    std::array<BackingSlotSpec,7> slots{{{Location::pinned,input_cap},{Location::pinned,output_cap},{Location::device,input_cap},{Location::device,output_cap},{Location::device,pool_cap},{Location::pinned,pool_cap},{Location::device,scratch_cap}}};
    backing=std::make_unique<CudaBackingSlots>(api,profile,slots,control,local_bound);
@@ -168,6 +170,23 @@ struct ResidentNumericSession::Impl {
    ready=false;stat={};intra=false;strategy=ResidentNumericStrategy::reference;operation=sid;prepare_fn=inter_prepare_fn;
    bind(w,h,bindings);return completed;
   }catch(...){poisoned=true;close();throw;}
+ }
+ ResidentNumericStats seal_inter_for_next_gop(){
+  need(shared&&!intra&&!closed&&!poisoned&&!shared->failed()&&!active&&ready&&owner==std::this_thread::get_id()&&sched_getcpu()==cpu&&backing->idle()&&intra_prepare_fn&&inter_prepare_fn&&stat.batches,"persistent GOP seal");
+  try{
+   need(sync(),"persistent GOP quiescence");
+   auto completed=stat;auto bs=backing->stats();completed.device_peak=bs.peak_device;completed.pinned_peak=bs.peak_pinned;
+   // Preserve backing allocation and monotonic next version, not contents.
+   // New I bindings must upload new source/table bytes; no prior P reference.
+   pool.clear();frame_bytes=table_offset=basis_offset=norm_offset=0;
+   base={};stride={};rows={};ready=false;stat={};
+   intra=true;strategy=ResidentNumericStrategy::intra_anchor_analysis;operation=7326;prepare_fn=intra_prepare_fn;
+   ++sealed_gops;return completed;
+  }catch(...){poisoned=true;close();throw;}
+ }
+ ResidentNumericLifecycle lifecycle()const noexcept{
+  auto b=backing?backing->stats():BackingSlotStats{};
+  return {b.allocations,b.reuses,sealed_gops};
  }
  struct Batch final:DevicePlanBackend{
   Impl& s;DataVersion in,out,pool_id,scratch_id;std::vector<uint8_t> wire,staged;unsigned n;bool fault,upload;
@@ -325,6 +344,8 @@ void ResidentNumericSession::bind(unsigned w,unsigned h,std::span<const CodecBin
 std::vector<NativeNumeric> ResidentNumericSession::execute(std::span<const InverseRegion> r,bool fault){return impl_->execute(r,fault);}
 std::vector<IntraAnchorAnalysis> ResidentNumericSession::execute_intra(std::span<const InverseRegion> r,bool fault){std::vector<IntraAnchorAnalysis> a;impl_->execute(r,fault,&a);return a;}
 ResidentNumericStats ResidentNumericSession::begin_inter(unsigned w,unsigned h,std::span<const CodecBinding> b){return impl_->begin_inter(w,h,b);}
+ResidentNumericStats ResidentNumericSession::seal_inter_for_next_gop(){return impl_->seal_inter_for_next_gop();}
+ResidentNumericLifecycle ResidentNumericSession::lifecycle()const noexcept{return impl_->lifecycle();}
 bool ResidentNumericSession::close()noexcept{return impl_->close();}
 bool ResidentNumericSession::failed()const noexcept{return impl_->poisoned;}
 const ResidentNumericStats& ResidentNumericSession::stats()const noexcept{return impl_->stat;}

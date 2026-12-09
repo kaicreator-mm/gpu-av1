@@ -36,5 +36,19 @@ int main(){
     need(enter.failed&&enter.started==0&&enter.completed==0);
     bool invalid=false;try{run_bounded_group(1,2,[](auto){},[](auto,auto){});}catch(const std::invalid_argument&){invalid=true;}
     need(invalid);
-    std::cout<<"capacity_cases=5 successful_groups=80 tasks=2560 serial_fault=PASS concurrent_fault=PASS enter_fault=PASS invalid_scope=PASS\n";
+    std::array<std::thread::id,4> owners{};
+    std::atomic<unsigned> retired{};
+    auto cleanup=run_bounded_group(32,4,[&](auto lane){owners[lane]=std::this_thread::get_id();},
+        [&](auto lane,auto){need(owners[lane]==std::this_thread::get_id());},
+        [&](auto lane){need(owners[lane]==std::this_thread::get_id());++retired;});
+    need(!cleanup.failed&&cleanup.completed==32&&retired==4);
+    retired=0;
+    auto enter_cleanup=run_bounded_group(4,1,[](auto){throw std::runtime_error("enter");},[](auto,auto){need(false);},[&](auto){++retired;});
+    need(enter_cleanup.failed&&enter_cleanup.started==0&&retired==1);
+    auto leave_fault=run_bounded_group(4,1,[](auto){},[](auto,auto){},[](auto){throw std::runtime_error("leave");});
+    need(leave_fault.failed&&leave_fault.completed==4&&leave_fault.error);
+    retired=0;
+    auto task_cleanup=run_bounded_group(4,1,[](auto){},[](auto,auto){throw std::runtime_error("task");},[&](auto){++retired;});
+    need(task_cleanup.failed&&task_cleanup.started==1&&retired==1);
+    std::cout<<"capacity_cases=5 successful_groups=80 tasks=2560 serial_fault=PASS concurrent_fault=PASS enter_fault=PASS invalid_scope=PASS owner_cleanup=PASS enter_cleanup=PASS leave_fault=PASS task_cleanup=PASS\n";
 }

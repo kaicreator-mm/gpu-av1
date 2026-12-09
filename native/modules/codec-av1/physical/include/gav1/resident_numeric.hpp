@@ -24,6 +24,9 @@ class ResidentNumericContext {
  friend class ResidentNumericSession;
  struct Impl;std::unique_ptr<Impl> impl_;
 };
+struct ResidentNumericLifecycle {
+ uint64_t allocations{},reuses{},sealed_gops{};
+};
 class ResidentNumericSession {
  public:
  ResidentNumericSession(const char* cubin,const hetero::HostSnapshot&,const hetero::ResourceProfile&,ResidentNumericStrategy=ResidentNumericStrategy::reference,std::shared_ptr<ResidentNumericContext> shared={});
@@ -35,6 +38,10 @@ class ResidentNumericSession {
  std::vector<IntraAnchorAnalysis> execute_intra(std::span<const InverseRegion>,bool fault=false);
  // Quiescent exact intra -> inter transition; returns completed I stats.
  ResidentNumericStats begin_inter(unsigned w,unsigned h,std::span<const CodecBinding>);
+ // Retire the completed P phase and return to an unbound I phase.
+ // Same owner and allocation backing; next batch must upload a new pool.
+ ResidentNumericStats seal_inter_for_next_gop();
+ ResidentNumericLifecycle lifecycle()const noexcept;
  bool close() noexcept;
  bool failed()const noexcept;
  const ResidentNumericStats& stats()const noexcept;

@@ -32,7 +32,8 @@ struct GroupRunReceipt {
 // work is joined, and caller may publish only a successful full receipt.
 inline GroupRunReceipt run_bounded_group(std::size_t work,std::size_t lanes,
     const std::function<void(std::size_t)>& enter,
-    const std::function<void(std::size_t,std::size_t)>& execute) {
+    const std::function<void(std::size_t,std::size_t)>& execute,
+    const std::function<void(std::size_t)>& leave={}) {
     if(!work||!lanes||lanes>work||!enter||!execute)throw std::invalid_argument("group scope");
     GroupRunReceipt r;
     std::mutex mutex;
@@ -41,7 +42,7 @@ inline GroupRunReceipt run_bounded_group(std::size_t work,std::size_t lanes,
         std::lock_guard lock(mutex);
         if(!r.failed){r.failed=true;r.error=e;}
     };
-    auto worker=[&](std::size_t lane){
+    auto loop=[&](std::size_t lane){
         try{enter(lane);}catch(...){fail(std::current_exception());return;}
         for(;;){
             std::size_t item;
@@ -62,6 +63,11 @@ inline GroupRunReceipt run_bounded_group(std::size_t work,std::size_t lanes,
                 return;
             }
         }
+    };
+    auto worker=[&](std::size_t lane){
+        loop(lane);
+        // Resource teardown runs on the owning worker even after failure.
+        if(leave)try{leave(lane);}catch(...){fail(std::current_exception());}
     };
     std::vector<std::jthread> workers;
     try{
