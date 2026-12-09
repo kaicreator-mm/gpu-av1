@@ -17,19 +17,10 @@ static_assert(sizeof(FusedNumericJob)==88&&sizeof(FusedNumericBlock)==8);
 
 __device__ __forceinline__ int px(int x){return max(0,min(255,x));}
 __device__ __forceinline__ long long ratio(long long a,long long b){return a>=0?(a+b/2)/b:-((-a+b/2)/b);}
-// SM70 exact two-level reduction: all four 32-thread warps are active.
-// Integer sums in this chain are bounded well within signed 64 bits.
-// Four broadcast loads plus the final CTA barrier avoid any scratch
-// overwrite while another warp is consuming this reduction's result.
-__device__ __forceinline__ long long sum128(long long v,long long* s){
- const unsigned t=threadIdx.x,lane=t&31u,warp=t>>5;
- #pragma unroll
- for(int offset=16;offset;offset>>=1)v+=__shfl_down_sync(0xffffffffu,v,offset);
- if(!lane)s[warp]=v;
- __syncthreads();
- const long long z=s[0]+s[1]+s[2]+s[3];
- __syncthreads();
- return z;
+__device__ long long sum128(long long v,long long* s){
+ int t=threadIdx.x;s[t]=v;__syncthreads();
+ for(int k=64;k;k>>=1){if(t<k)s[t]+=s[t+k];__syncthreads();}
+ long long z=s[0];__syncthreads();return z;
 }
 __device__ __forceinline__ void prepare_regions_sm70_body(unsigned block,const unsigned char* source,const unsigned char* reference,
  const Region* regions,const int* tables,const int* bases,const long long* norms,AnchorResult* output,unsigned count){
