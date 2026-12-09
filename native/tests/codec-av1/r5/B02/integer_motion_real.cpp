@@ -30,10 +30,10 @@ std::vector<Top> oracle(const std::vector<uint8_t>& a,const std::vector<uint8_t>
         std::vector<Candidate> cs;cs.reserve(26);
         auto add=[&](int dx,int dy){if(std::abs(dx)>16||std::abs(dy)>16)return;auto c=cost(a,b,W,H,16,x,y,dx,dy);if(c.sad!=invalid&&std::find(cs.begin(),cs.end(),c)==cs.end())cs.push_back(c);};
         for(int dy=-2;dy<=2;++dy)for(int dx=-2;dx<=2;++dx)add(2*best.dx+dx,2*best.dy+dy);
-        add(0,0);std::sort(cs.begin(),cs.end(),less);out[k].fill({invalid,0,0});std::copy_n(cs.begin(),std::min<size_t>(4,cs.size()),out[k].begin());
+        add(0,0);std::sort(cs.begin(),cs.end(),less);out[k].fill({invalid,0,0});std::copy_n(cs.begin(),std::min<size_t>(4,cs.size()),out[k].begin());out[k][4]=cost(a,b,W,H,16,x,y,0,0);
     }return out;
 }
-CompletionProof wait(CompletionEvent& e){auto end=std::chrono::steady_clock::now()+std::chrono::seconds(20);while(std::chrono::steady_clock::now()<end){if(auto p=e.proof())return *p;need(e.poll()!=EventStatus::failed,"motion failed");std::this_thread::yield();}throw std::runtime_error("motion timeout");}
+CompletionProof wait(CompletionEvent& e){auto end=std::chrono::steady_clock::now()+std::chrono::seconds(20);while(std::chrono::steady_clock::now()<end){if(auto p=e.proof())return *p;if(e.poll()==EventStatus::failed)throw std::runtime_error("motion failed");std::this_thread::yield();}throw std::runtime_error("motion timeout");}
 int main(int argc,char** argv){try{
     ResourceProfile p{};p.snapshot=1;p.gpu_admitted=true;p.admitted[Resource::device_bytes]=64*1024*1024;p.admitted[Resource::pinned_bytes]=p.admitted[Resource::host_bytes]=8*1024*1024;p.admitted[Resource::task_slots]=p.admitted[Resource::event_slots]=1;
     auto bad=p;bad.admitted[Resource::device_bytes]=1;reject([&]{IntegerSearch s(bad,W,H);});
@@ -47,10 +47,10 @@ int main(int argc,char** argv){try{
         auto e=gpu.submit(op,a,b,out);auto proof=wait(*e);ledger.complete(*t,proof);
         need(out==ref,"GPU CPU exact top-K");
         unsigned known=0,zero=0;
-        for(int k=0;k<N;++k){auto z=out[k][0];need(z.sad!=invalid,"valid winner");if(z.dx==dx&&z.dy==dy&&z.sad==0)++known;if(z.sad==0)++zero;}
+        for(int k=0;k<N;++k){auto z=out[k][0];need(z.sad!=invalid,"valid winner");need(out[k][4].dx==0&&out[k][4].dy==0&&out[k][4].sad!=invalid,"explicit zero retained");if(z.dx==dx&&z.dy==dy&&z.sad==0)++known;if(z.sad==0)++zero;}
         if(std::string_view(name)=="translation")need(known>=((W/B)-2)*((H/B)-2),"known interior translation");
         if(std::string_view(name)=="cut")need(zero==0,"scene cut not false exact");
-        std::cout<<"MOTION "<<name<<" blocks="<<N<<" exact_top4=1 known="<<known<<" zero_sad="<<zero<<"\n";
+        std::cout<<"MOTION "<<name<<" blocks="<<N<<" exact_top4=1 explicit_zero=1 known="<<known<<" zero_sad="<<zero<<"\n";
     };
     for(int y=0;y<H;++y)for(int x=0;x<W;++x)a[y*W+x]=b[std::clamp(y-6,0,H-1)*W+std::clamp(x+8,0,W-1)];
     run("translation",8,-6);

@@ -12,8 +12,9 @@
 namespace gav1::r5::motion {
 struct Candidate {uint32_t sad;int32_t dx,dy;bool operator==(const Candidate&)const=default;};
 static_assert(sizeof(Candidate)==12);
-using Top=std::array<Candidate,4>;
-static_assert(sizeof(Top)==48);
+// First four ranked unique alternatives; fifth always explicit zero motion.
+using Top=std::array<Candidate,5>;
+static_assert(sizeof(Top)==60);
 inline constexpr uint32_t invalid=UINT32_MAX;
 inline constexpr char ptx[]=R"ptx(
 .version 6.0
@@ -141,7 +142,7 @@ DONE: ret;
 ld.param.u64 %d0,[costs]; ld.param.u64 %d1,[winners];
 mov.u32 %r0,%ctaid.x;
 mul.wide.u32 %d2,%r0,312; add.u64 %d3,%d0,%d2;
-mul.wide.u32 %d4,%r0,48; add.u64 %d5,%d1,%d4;
+mul.wide.u32 %d4,%r0,60; add.u64 %d5,%d1,%d4;
 mov.u32 %r1,0;
 NEXT:
 mov.u32 %r2,0xffffffff; mov.u32 %r3,0; mov.u32 %r4,0; mov.u32 %r5,0;
@@ -165,6 +166,9 @@ TAKE: mov.u32 %r2,%r6; mov.u32 %r3,%r7; mov.u32 %r4,%r8;
 SKIP: add.u32 %r5,%r5,1; setp.lt.u32 %p0,%r5,26; @%p0 bra SCAN;
 mul.wide.u32 %d6,%r1,12; add.u64 %d7,%d5,%d6; st.global.u32 [%d7],%r2; st.global.u32 [%d7+4],%r3; st.global.u32 [%d7+8],%r4;
 add.u32 %r1,%r1,1; setp.lt.u32 %p0,%r1,4; @%p0 bra NEXT;
+// Candidate 25 is explicit zero, even if not ranked.
+ld.global.u32 %r6,[%d3+300];
+st.global.u32 [%d5+48],%r6; st.global.u32 [%d5+52],0; st.global.u32 [%d5+56],0;
 ret;
 }
 )ptx";
@@ -200,7 +204,7 @@ public:
         using hetero::Resource;
         State::need(p.snapshot&&p.gpu_admitted&&p.admitted.valid()&&w>=32&&h>=32&&w<=1920&&h<=1088&&w%16==0&&h%16==0,"motion admission geometry");
         size_t n=size_t(w)*h,b=n/256,ob=b*sizeof(Top);
-        size_t device=2*n+n/2+b*(289*12+12+26*12+48),pin=2*n+ob;
+        size_t device=2*n+n/2+b*(289*12+12+26*12+sizeof(Top)),pin=2*n+ob;
         State::need(device<=p.admitted[Resource::device_bytes]&&pin<=p.admitted[Resource::pinned_bytes]&&p.admitted[Resource::task_slots]&&p.admitted[Resource::event_slots],"motion allocation bound");
         auto s=std::make_shared<State>();s->w=w;s->h=h;s->blocks=b;s->bytes=n;s->outbytes=ob;s->device=device;s->pinned=pin;
         State::check(s->a.init(0),"init");int d,maj,min;State::check(s->a.dev(&d,0),"device");State::check(s->a.attr(&maj,75,d),"major");State::check(s->a.attr(&min,76,d),"minor");State::need(maj==7&&min==0,"SM70");
