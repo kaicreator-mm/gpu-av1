@@ -92,11 +92,11 @@ Outcome execute(const PictureConfig& c,const SemanticGraph& g,bool fault,GraphEx
         if(s==PictureStage::filter){size_t at=0;for(auto v:reads)for(auto z:v)writes[0][at++]=z;return;}
         size_t at=0;for(size_t j=1;j<reads.size();++j){std::copy(reads[j].begin(),reads[j].end(),writes[0].begin()+at);at+=reads[j].size();}
     }});
-    std::vector<Id> seen;std::array<uint64_t,2> manifests{};bool failed=false;
+    std::vector<Id> seen;std::array<uint64_t,2> manifests{};std::array<bool,2> published{};bool failed=false;
     try{
         auto st=execute_cpu_graph(phys.request->execution_view(),phys.request->control_bytes(),inputs,std::move(impls),[&](Id id,std::span<const GraphAccess> x){
             seen.push_back(id);
-            for(auto z:x)for(unsigned f=0;f<2;++f)if(z.version==picture_version(c,f,PictureObject::manifest)&&!z.read.empty())manifests[f]=sum(z.read);
+            for(auto z:x)for(unsigned f=0;f<2;++f)if(z.version==picture_version(c,f,PictureObject::manifest)&&!z.read.empty()){manifests[f]=sum(z.read);published[f]=true;}
         },mode);
         need(!fault,"fault returned success");
         need(st.computed==g.nodes.size()&&st.committed==seen.size()&&st.proofs==st.computed+st.committed&&st.terminal==Credits{}&&st.provider.failed==0,"actual proof and release");
@@ -115,11 +115,11 @@ Outcome execute(const PictureConfig& c,const SemanticGraph& g,bool fault,GraphEx
             }
             prev=std::move(recon);
         }
-        need(manifests==expected,"independent selected reconstruction oracle");
+        need(published[0]&&published[1]&&manifests==expected,"independent selected reconstruction oracle");
         need(std::is_sorted(seen.begin(),seen.end()),"ordered commits");
         return {st.computed,st.committed,st.proofs,st.retired};
     }catch(const std::exception&){if(!fault)throw;failed=true;}
-    need(failed&&injected&&manifests[1]==0,"failed motion cannot publish P");
+    need(failed&&injected&&!published[1],"failed motion cannot publish P");
     return {};
 }
 }

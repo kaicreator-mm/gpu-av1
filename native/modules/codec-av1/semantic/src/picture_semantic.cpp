@@ -39,8 +39,10 @@ SemanticWindow compile_picture_window(SemanticWindowCompiler& compiler,const Pic
     struct Body{Id id,domain,sequence;PictureStage stage;uint64_t items;std::vector<Dependency> deps;std::vector<DataAccess> access;};
     std::vector<Body> bodies;
     auto v=[&](unsigned f,PictureObject k,unsigned r=0){return picture_version(c,f,k,r);};
-    auto declare=[&](DataVersion d,uint64_t bytes,bool external=false,bool observable=false){
-        vs.push_back({d,bytes,external?VersionOrigin::external:VersionOrigin::produced,observable,!observable});
+    auto declare=[&](DataVersion d,uint64_t bytes,bool external=false){
+        // Closed window: only the synchronous ordered commit sink consumes
+        // final output. No backing escapes, and no future reader is admitted.
+        vs.push_back({d,bytes,external?VersionOrigin::external:VersionOrigin::produced,false,true});
     };
     auto read=[](DataVersion d,uint64_t bytes,uint64_t offset=0){return DataAccess{d,offset,bytes,false};};
     auto write=[](DataVersion d,uint64_t bytes){return DataAccess{d,0,bytes,true};};
@@ -86,12 +88,12 @@ SemanticWindow compile_picture_window(SemanticWindowCompiler& compiler,const Pic
             b.push_back(write(v(f,PictureObject::recon,r),n));b.push_back(write(v(f,PictureObject::decision,r),decision_bytes));
             commits.push_back(add(PictureStage::reconstruct,n,std::move(b),{},true));
         }
-        declare(v(f,PictureObject::filtered),total,false,true);
+        declare(v(f,PictureObject::filtered),total);
         std::vector<DataAccess> fa;std::vector<Dependency> fd;
         for(unsigned r=0;r<nr;++r){fa.push_back(read(v(f,PictureObject::recon,r),c.region_bytes[r]));fd.push_back({commits[r],DependencyKind::committed});}
         fa.push_back(write(v(f,PictureObject::filtered),total));
         add(PictureStage::filter,total,std::move(fa),std::move(fd));
-        declare(v(f,PictureObject::manifest),nr*decision_bytes,false,true);
+        declare(v(f,PictureObject::manifest),nr*decision_bytes);
         std::vector<DataAccess> pa{read(v(f,PictureObject::filtered),total)};
         for(unsigned r=0;r<nr;++r)pa.push_back(read(v(f,PictureObject::decision,r),decision_bytes));
         pa.push_back(write(v(f,PictureObject::manifest),nr*decision_bytes));
@@ -101,7 +103,7 @@ SemanticWindow compile_picture_window(SemanticWindowCompiler& compiler,const Pic
     std::vector<TaskDeclaration> ts;ts.reserve(bodies.size());
     for(const auto& b:bodies)ts.push_back({{b.id,operation(b.stage),b.domain,b.sequence,b.deps,b.access,b.items},equivalence(b.stage),caps[unsigned(b.stage)]});
     // No external future consumers in this bounded closed-window profile.
-    // Observable outputs remain owned by the executor until actual proof.
+    // Commit-only sink outputs are sealed; no observable/exported backing.
     auto result=compiler.compile(c.generation,{{vs,ts,aliases},{},true},{});
     need(result.status==WindowStatus::ok&&bool(result.window),"neutral declaration rejected");
     return std::move(*result.window);
