@@ -23,7 +23,7 @@ inline std::size_t bounded_group_lanes(const GroupCapacity& c) noexcept {
     return n;
 }
 struct GroupRunReceipt {
-    std::size_t started{},completed{},peak_active{};
+    std::size_t started{},completed{},peak_active{},cleanup_failures{};
     bool failed{};
     std::exception_ptr error;
 };
@@ -67,7 +67,10 @@ inline GroupRunReceipt run_bounded_group(std::size_t work,std::size_t lanes,
     auto worker=[&](std::size_t lane){
         loop(lane);
         // Resource teardown runs on the owning worker even after failure.
-        if(leave)try{leave(lane);}catch(...){fail(std::current_exception());}
+        if(leave)try{leave(lane);}catch(...){
+            std::lock_guard lock(mutex);++r.cleanup_failures;
+            if(!r.failed){r.failed=true;r.error=std::current_exception();}
+        }
     };
     std::vector<std::jthread> workers;
     try{

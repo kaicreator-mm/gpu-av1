@@ -32,6 +32,7 @@ int run_one(int argc,char** argv,std::shared_ptr<gav1::ResidentNumericContext> c
   std::unique_ptr<gav1::ResidentNumericSession> gpu,key_gpu;
   gav1::ResidentNumericStats key_stats{};
   const bool reused=retained&&bool(*retained);
+  if(retained)need(profile.cpu_ids.size()==1&&profile.admitted[hetero::Resource::host_bytes]==256ULL*1024*1024&&sched_getcpu()==profile.cpu_ids.front(),"persistent host admission");
   gav1::ResidentNumericLifecycle before{};
   if(reused){key_gpu=std::move(*retained);before=key_gpu->lifecycle();need(!key_gpu->failed()&&before.sealed_gops,"retained session scope");}
   auto create_p=[&]{gpu=std::make_unique<gav1::ResidentNumericSession>(argv[6],host,profile,parallel?gav1::ResidentNumericStrategy::sm70_parallel_projection:gav1::ResidentNumericStrategy::reference,common);};
@@ -149,7 +150,7 @@ int main(int argc,char** argv){
   unsigned peak=common?common->peak_lanes():0;
   const bool poisoned=common&&common->failed();
   const bool closed=!common||common->close();
-  if(group_fault){need(injected&&failed&&poisoned&&closed&&!std::filesystem::exists(complete)&&(!persistent_fault||(run.completed==1&&run.started==2)),"group fail closed");std::cout<<"GROUP_FAULT_REJECTED\n";return 0;}
+  if(group_fault){need(injected&&failed&&poisoned&&closed&&!run.cleanup_failures&&!std::filesystem::exists(complete)&&(!persistent_fault||(run.completed==1&&run.started==2)),"group fail closed");std::cout<<"GROUP_FAULT_REJECTED\n";return 0;}
   if(run.error&&!group_fault)std::rethrow_exception(run.error);
   need(!failed&&!poisoned&&closed&&run.started==count&&run.completed==count,"GOP group failure");
   for(auto& log:logs)need(!log.empty(),"missing GOP");
@@ -157,7 +158,7 @@ int main(int argc,char** argv){
   for(auto& log:logs)std::cout<<log;
   auto ns=std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-start).count();
   std::cout<<"GROUP "<<lanes<<" "<<shared<<" "<<peak<<" "<<ns<<"\n";
-  std::cout<<"GROUP_RECEIPT "<<run.started<<" "<<run.completed<<" "<<run.peak_active<<"\n";
+  std::cout<<"GROUP_RECEIPT "<<run.started<<" "<<run.completed<<" "<<run.peak_active<<" "<<run.cleanup_failures<<"\n";
   return 0;
  }catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}
 }
