@@ -1,0 +1,24 @@
+{
+  "source_commit": "15141bda56906f54f40e8f76756f98b723f30d02",
+  "tested_native": "acd618f9e870b463676fc4dff8c976adfa29bc17",
+  "actual_job": "job_01M9CGSPPA00E3M4V029T7WMBK",
+  "directory": "/home/cc/build/hw-r5-r4-o04.szjiV4/v02-slice3-fault.frr5bw",
+  "fault": {
+    "actual_gpu_fault": true,
+    "no_partial_gop": true,
+    "quiescent": true,
+    "retry_rejected": true,
+    "committed_inverse_batches": 0
+  },
+  "sha256": {
+    "build.log": "a7ae7dc3622faaa8466e5b039bd4f343e341934e8f541291b1d1d1c6f392f485",
+    "ctest.log": "829642dcace1bd4460879245176ef7042b1ba1bae81c3183589b8ef7854f028c",
+    "input.sha256": "f9e27da12e124d6b124b87926139f2261430d26d3e65b52e79e6513df71edebe",
+    "gpu-fault.log": "0a5ee1cad3142b6d612eb0ebbc1c6b029d9c68f915fa2eb900c2b14c6f69735a",
+    "gpu-fault.err": "d31a209c5a35120962d59c64f958cfbc435e0690ff1db08c8bd64ecd72974433",
+    "swap-before.txt": "5067f080e9600a0c0148a02d10d3cb4c554ab0c8c155194b1f4d577835212964",
+    "swap-after.txt": "5067f080e9600a0c0148a02d10d3cb4c554ab0c8c155194b1f4d577835212964"
+  },
+  "inputs": "0d29957c134f6943670d9e89eb05f308c0aab28f42bf09eb25d01aff05223fc7  /home/cc/build/hw-r5-r4-o04.szjiV4/v01-slice3.zbO4A5/owned/ip_mixed_physical_real\n3894789a975f48ff914d85ab224814a969fe97ee08d03e0e45373d7c7605cafe  /home/cc/build/hw-r4-e02.pevGAw/pinned-native.so\n2799d9bd75e0fea97ae78be0470d5d0b1b0d248c6cb7e5f58af9318a2c32563c  /home/cc/build/gpu-av1-f03-artifacts/inverse.cubin\n",
+  "fault_resource": "\tCommand being timed: \"/home/cc/build/hw-r5-r4-o04.szjiV4/v01-slice3.zbO4A5/owned/ip_mixed_physical_real /home/cc/build/hw-r4-e02.pevGAw/pinned-native.so /home/cc/build/hw-r5-h2-positive.hprlOl/small.yuv 640 384 /home/cc/build/hw-r5-r4-o04.szjiV4/v02-slice3-fault.frr5bw/gpu-fault /home/cc/build/gpu-av1-f03-artifacts/inverse.cubin fault\"\n\tUser time (seconds): 0.09\n\tSystem time (seconds): 0.07\n\tPercent of CPU this job got: 86%\n\tElapsed (wall clock) time (h:mm:ss or m:ss): 0:00.19\n\tAverage shared text size (kbytes): 0\n\tAverage unshared data size (kbytes): 0\n\tAverage stack size (kbytes): 0\n\tAverage total size (kbytes): 0\n\tMaximum resident set size (kbytes): 111524\n\tAverage resident set size (kbytes): 0\n\tMajor (requiring I/O) page faults: 0\n\tMinor (reclaiming a frame) page faults: 9271\n\tVoluntary context switches: 61\n\tInvoluntary context switches: 41\n\tSwaps: 0\n\tFile system inputs: 0\n\tFile system outputs: 8\n\tSocket messages sent: 0\n\tSocket messages received: 0\n\tSignals delivered: 0\n\tPage size (bytes): 4096\n\tExit status: 0\n"
+}
