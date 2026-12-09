@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.20)
+project(hetero_search_consumer LANGUAGES C CXX)
+enable_testing()
+add_subdirectory(../../../.. native)
+add_subdirectory(../../../../modules/scheduler/search search)
+add_executable(hetero_search_groups_real search_groups_real.cpp)
+target_link_libraries(hetero_search_groups_real PRIVATE hetero_search hetero_device_plan hetero_cpu_provider)
+target_compile_options(hetero_search_groups_real PRIVATE -Wall -Wextra -Wpedantic -Werror)
