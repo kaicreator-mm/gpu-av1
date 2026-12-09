@@ -1,0 +1,55 @@
+// Adapted from research/g06i/batch/residual.cu (propose) and
+// research/g06g/native/analysis.cpp (choose_inter/project_ac).
+// Read two immutable resident plane pools using owner-declared offsets.
+// Each CTA prepares one mandatory numeric region, no entropy/RD state.
+struct Region { unsigned origin,stride,n,id; };
+struct AnchorResult { int id,status,q,sse,ac[15]; unsigned char recon[4096]; };
+static_assert(sizeof(Region)==16 && sizeof(AnchorResult)==4172);
+__device__ __forceinline__ int px(int x){return max(0,min(255,x));}
+__device__ __forceinline__ long long ratio(long long a,long long b){return a>=0?(a+b/2)/b:-((-a+b/2)/b);}
+__device__ long long sum128(long long v,long long* s){
+ int t=threadIdx.x;s[t]=v;__syncthreads();
+ for(int k=64;k;k>>=1){if(t<k)s[t]+=s[t+k];__syncthreads();}
+ long long z=s[0];__syncthreads();return z;
+}
+extern "C" __global__ void prepare_regions_sm70(const unsigned char* source,const unsigned char* reference,
+ const Region* regions,const int* tables,const int* bases,const long long* norms,AnchorResult* output,unsigned count){
+ unsigned id=blockIdx.x;if(id>=count)return;
+ const auto d=regions[id];auto& out=output[id];
+ int t=threadIdx.x,n=d.n,nn=n*n,shape=n==16?0:n==32?1:2;
+ if(n!=16&&n!=32&&n!=64){if(t==0){out.id=d.id;out.status=1;}return;}
+ const int* table=tables+shape*4095;const int length=table[0];const int* levels=table+1;
+ const int* basis=bases+(shape==0?0:shape==1?15*256:15*(256+1024));
+ const long long* norm=norms+shape*15;
+ __shared__ long long tmp[128];
+ __shared__ int residual[4096],j,bestq,bestr,besterr,q;
+ long long diff=0;
+ for(int i=t;i<nn;i+=128){unsigned a=d.origin+(i/n)*d.stride+i%n;diff+=int(source[a])-int(reference[a]);}
+ long long total=sum128(diff,tmp);
+ if(t==0){
+  int lo=0,hi=length;
+  while(lo<hi){int mid=(lo+hi)/2;if((long long)levels[2*mid]*nn<total)lo=mid+1;else hi=mid;}
+  j=lo;besterr=2147483647;bestq=0;bestr=0;
+ }
+ __syncthreads();
+ for(int k=0;k<6;++k){
+  int idx=max(0,j-2)+k;bool use=k==5||idx<min(length,j+3);
+  int r=k==5||!use?0:levels[2*idx],v=k==5||!use?0:levels[2*idx+1];
+  long long e=0;
+  for(int i=t;i<nn;i+=128){unsigned a=d.origin+(i/n)*d.stride+i%n;int z=int(source[a])-px(int(reference[a])+r);e+=z*z;}
+  int s=int(sum128(e,tmp));
+  if(t==0&&use&&(s<besterr||(s==besterr&&(abs(v)<abs(bestq)||(abs(v)==abs(bestq)&&(v<bestq||(v==bestq&&r<bestr))))))){besterr=s;bestq=v;bestr=r;}
+  __syncthreads();
+ }
+ if(t==0){out.id=d.id;out.status=0;out.q=bestq;out.sse=besterr;}
+ for(int i=t;i<nn;i+=128){unsigned a=d.origin+(i/n)*d.stride+i%n;int v=px(int(reference[a])+bestr);out.recon[i]=v;residual[i]=int(source[a])-v;}
+ __syncthreads();
+ for(int k=0;k<15;++k){
+  long long dot=0;for(int i=t;i<nn;i+=128)dot+=(long long)residual[i]*basis[k*nn+i];
+  long long val=sum128(dot,tmp);
+  if(t==0){long long v=ratio(32*val,norm[k]);q=int(v<-63?-63:v>63?63:v);out.ac[k]=q;}
+  __syncthreads();
+  if(q)for(int i=t;i<nn;i+=128)residual[i]-=int(ratio((long long)q*basis[k*nn+i],32));
+  __syncthreads();
+ }
+}
