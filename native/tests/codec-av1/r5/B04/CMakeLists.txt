@@ -7,3 +7,8 @@ add_executable(r5_sparse_batch_real sparse_batch_real.cpp ../../../../src/data.c
 target_include_directories(r5_sparse_batch_real PRIVATE ../../../../modules/codec-av1/algorithms/cuda/transform ../../../../include ../../../../../research/g06e)
 target_link_libraries(r5_sparse_batch_real PRIVATE hetero_cuda_backend OpenMP::OpenMP_CXX)
 target_compile_options(r5_sparse_batch_real PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_executable(r5_sparse_wire_host sparse_wire_host.cpp ../../../../src/data.cpp)
+target_include_directories(r5_sparse_wire_host PRIVATE ../../../../modules/codec-av1/algorithms/cuda/transform ../../../../include)
+target_compile_features(r5_sparse_wire_host PRIVATE cxx_std_20)
+target_compile_options(r5_sparse_wire_host PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME r5_sparse_wire_host COMMAND r5_sparse_wire_host)

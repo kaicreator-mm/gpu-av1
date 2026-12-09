@@ -1,5 +1,5 @@
 #pragma once
-#include "gav1/data.h"
+#include "sparse_wire.hpp"
 #include "hetero/cuda_driver.hpp"
 #include "hetero/cuda_completion.hpp"
 #include <array>
@@ -9,8 +9,6 @@
 #include <span>
 #include <vector>
 namespace gav1::r5::tx {
-struct Block {gav1_sparse_coeff coeff{};uint32_t qindex{},ordinal{};std::span<const uint8_t> source,prediction;};
-struct Result {uint32_t ordinal{},status{};int32_t sse{-1};std::vector<uint8_t> recon;bool operator==(const Result&)const=default;};
 class Batch {
     using D=uint64_t;using V=void*;
     struct State {
@@ -55,15 +53,12 @@ public:
     size_t device_bytes()const{return s_->device;}size_t pinned_bytes()const{return s_->pinned;}size_t scratch_bytes()const{return s_->scratch;}
     std::unique_ptr<hetero::CompletionEvent> submit(const hetero::Operation& op,std::span<const Block> blocks,std::span<Result> results){
         auto s=s_;State::need(s->owner==std::this_thread::get_id()&&!s->terminal&&!s->busy&&!blocks.empty()&&blocks.size()<=s->capacity&&results.size()==blocks.size(),"batch extent");
+        auto wire=pack_sparse(blocks,s->capacity);
         auto* pin=static_cast<uint8_t*>(s->pin);auto* offsets=reinterpret_cast<unsigned*>(pin+s->in_cap+s->out_cap);
-        size_t ni=0,no=0;std::vector<unsigned> pixels,ids;
-        for(size_t i=0;i<blocks.size();++i){
-            auto& b=blocks[i];unsigned n=b.coeff.tx_size,p=n*n,t=std::min(n,32u);std::array<int32_t,1024> dense{};
-            State::need((n==16||n==32||n==64)&&b.qindex>0&&b.qindex<=255&&b.source.size()==p&&b.prediction.size()==p&&gav1_coeff_unpack(&b.coeff,dense.data(),t*t)==GAV1_OK,"sparse block");
-            State::need(std::find(ids.begin(),ids.end(),b.ordinal)==ids.end(),"duplicate ordinal");ids.push_back(b.ordinal);pixels.push_back(p);
-            offsets[2*i]=ni;offsets[2*i+1]=no;std::array<int32_t,20> h{};h[0]=n;h[1]=b.qindex;std::memcpy(&h[2],&b.ordinal,4);h[3]=b.coeff.eob;for(unsigned k=0;k<16;++k)h[4+k]=b.coeff.scan[k];
-            std::memcpy(pin+ni,h.data(),80);std::memcpy(pin+ni+80,b.source.data(),p);std::memcpy(pin+ni+80+p,b.prediction.data(),p);ni+=80+2*p;no+=12+p;
-        }
+        size_t ni=wire.input.size(),no=wire.output_bytes;
+        State::need(ni<=s->in_cap&&no<=s->out_cap&&wire.offsets.size()*sizeof(unsigned)<=s->off_cap,"wire bound");
+        std::memcpy(pin,wire.input.data(),ni);std::memcpy(offsets,wire.offsets.data(),wire.offsets.size()*sizeof(unsigned));
+        auto pixels=std::move(wire.pixels),ids=std::move(wire.ids);
         unsigned count=blocks.size();
         return std::make_unique<hetero::CudaCompletion>(op,[s,pin,offsets,ni,no,count]{
             s->busy=true;
