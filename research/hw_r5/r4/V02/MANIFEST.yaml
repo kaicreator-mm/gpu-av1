@@ -1,0 +1,7 @@
+task: R4-V02
+base: d2f31a3521c48af19da9630629212b9b5c3b385b
+branch: task/hw-r5-r4-v02
+parent: "#79"
+review_policy: required
+ads_revision: 933c4fd3e0e1b9f1a73ed6a9b552077baaf5376c
+native_dependency: "#78 closed completed"
