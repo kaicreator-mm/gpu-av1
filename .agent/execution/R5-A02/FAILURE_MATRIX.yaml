@@ -1,0 +1,16 @@
+{
+  "cases": [
+    {
+      "condition": "unproved or wrong source/reference",
+      "action": "reject before consuming/advancing"
+    },
+    {
+      "condition": "failed execution",
+      "action": "poison owner, no publication/retry"
+    },
+    {
+      "condition": "scope or resource exhaustion",
+      "action": "reject; preserve negative evidence"
+    }
+  ]
+}

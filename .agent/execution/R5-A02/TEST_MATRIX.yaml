@@ -1,0 +1,11 @@
+{
+  "cases": [
+    "actual generated graph on bounded multi-region I/P semantic work",
+    "original source-only search ahead of reference reconstruction",
+    "data version and ordered commit dependencies",
+    "strategy isolation",
+    "alias/stale/failure and extent rejection",
+    "neutral generated CPU execution proof"
+  ],
+  "no_product_timing": true
+}
