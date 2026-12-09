@@ -8,6 +8,7 @@
 #include <atomic>
 #include <thread>
 #include <sstream>
+#include <filesystem>
 #include <sched.h>
 #include <stdexcept>
 using Bytes=std::vector<uint8_t>;
@@ -76,20 +77,35 @@ int run_one(int argc,char** argv,std::shared_ptr<gav1::ResidentNumericContext> c
 }
 
 int main(int argc,char** argv){
- if(argc<2||(std::string(argv[1])!="--shared-gops"&&std::string(argv[1])!="--isolated-gops"))return run_one(argc,argv);
+ if(argc<2||(std::string(argv[1])!="--shared-gops"&&std::string(argv[1])!="--isolated-gops"&&std::string(argv[1])!="--shared-fault"))return run_one(argc,argv);
  try{
   need(argc==9,"usage --shared-gops|--isolated-gops lanes algorithm source width height prefix cubin");
-  const bool shared=std::string(argv[1])=="--shared-gops";
+  const bool shared_fault=std::string(argv[1])=="--shared-fault";
+  const bool shared=std::string(argv[1])=="--shared-gops"||shared_fault;
   unsigned lanes=std::stoul(argv[2]);need(lanes==1||lanes==2||lanes==4,"diagnostic lanes");
   cpu_set_t allowed;CPU_ZERO(&allowed);need(sched_getaffinity(0,sizeof(allowed),&allowed)==0,"affinity");
   std::vector<int> cores;for(int i=0;i<CPU_SETSIZE;++i)if(CPU_ISSET(i,&allowed))cores.push_back(i);
-  need(cores.size()>=lanes,"worker cores");
+  need(cores.size()>=lanes&&(!shared_fault||lanes==1),"worker cores");
   const auto start=std::chrono::steady_clock::now();
   auto host=hetero::discover_host(1);hetero::HostPolicy group_policy{};group_policy.reserve_bytes=8ULL*1024*1024*1024;group_policy.ceilings[hetero::Resource::host_bytes]=lanes*256ULL*1024*1024;group_policy.ceilings[hetero::Resource::cpu_lanes]=lanes;
   auto group_profile=hetero::admit_host(host,group_policy);
   need(group_profile.admitted[hetero::Resource::host_bytes]>=lanes*256ULL*1024*1024&&group_profile.admitted[hetero::Resource::cpu_lanes]>=lanes,"group host credits");
+  cores=group_profile.cpu_ids;
   std::shared_ptr<gav1::ResidentNumericContext> common;
   if(shared)common=std::make_shared<gav1::ResidentNumericContext>(lanes,lanes*256ULL*1024*1024,lanes*64ULL*1024*1024,lanes*16ULL*1024*1024);
+  if(shared_fault){
+   cpu_set_t set;CPU_ZERO(&set);CPU_SET(cores.front(),&set);need(sched_setaffinity(0,sizeof(set),&set)==0,"fault affinity");
+   std::string pre=std::string(argv[7])+"-fault",mode="intra-fault";
+   char* args[]{argv[0],argv[3],argv[4],argv[5],argv[6],pre.data(),argv[8],mode.data()};
+   need(run_one(8,args,common)==0&&common->failed(),"shared fault latch");
+   pre=std::string(argv[7])+"-retry";mode="intra-shared";
+   args[5]=pre.data();args[7]=mode.data();
+   need(run_one(8,args,common)!=0&&common->close(),"shared poisoned retry");
+   need(!std::filesystem::exists(pre+".ivf"),"retry publication");
+   std::cout<<"SHARED_FAULT_REJECTED\\n";return 0;
+  }
+  const std::filesystem::path stage=std::string(argv[7])+".staging",complete=std::string(argv[7])+".complete";
+  need(!std::filesystem::exists(complete)&&std::filesystem::create_directory(stage),"group staging");
   std::atomic<unsigned> next{0};std::atomic<bool> failed{false};
   std::array<std::string,4> logs;
   std::vector<std::jthread> workers;
@@ -98,7 +114,7 @@ int main(int argc,char** argv){
     cpu_set_t set;CPU_ZERO(&set);CPU_SET(cores[lane],&set);need(sched_setaffinity(0,sizeof(set),&set)==0,"worker affinity");
     while(!failed){
      unsigned i=next.fetch_add(1);if(i>=4)break;
-     std::string prefix=std::string(argv[7])+"-g"+std::to_string(i),mode="intra-shared";
+     std::string prefix=(stage/("g"+std::to_string(i))).string(),mode="intra-shared";
      char* args[]{argv[0],argv[3],argv[4],argv[5],argv[6],prefix.data(),argv[8],mode.data()};
      std::ostringstream log;
      if(run_one(8,args,common,log)!=0){failed=true;break;}logs[i]=log.str();
@@ -109,7 +125,9 @@ int main(int argc,char** argv){
   unsigned peak=common?common->peak_lanes():0;
   bool ok=!failed&&(!common||(!common->failed()&&common->close()));
   need(ok,"GOP group failure");
-  for(auto& log:logs){need(!log.empty(),"missing GOP");std::cout<<log;}
+  for(auto& log:logs)need(!log.empty(),"missing GOP");
+  std::filesystem::rename(stage,complete);
+  for(auto& log:logs)std::cout<<log;
   auto ns=std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-start).count();
   std::cout<<"GROUP "<<lanes<<" "<<shared<<" "<<peak<<" "<<ns<<"\n";
   return 0;
