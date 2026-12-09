@@ -39,7 +39,7 @@ struct InversePhysicalSession::Impl {
         need(profile.cpu_ids.size()==1&&profile.admitted[Resource::host_bytes]==host_cap&&!profile.gpu_admitted,"actual owner host authority");
         cpu=profile.cpu_ids.front();need(sched_getcpu()==cpu,"actual owner affinity");
         profile.gpu_admitted=true;profile.admitted[Resource::device_bytes]=device_cap;
-        profile.admitted[Resource::scratch_bytes]=device_cap;profile.admitted[Resource::pinned_bytes]=pinned_cap;
+        profile.admitted[Resource::scratch_bytes]=32*mib;profile.admitted[Resource::pinned_bytes]=pinned_cap;
         try{
             cpu_library=dlopen(cpu_path,RTLD_NOW|RTLD_LOCAL);need(cpu_library,"CPU oracle library");
             oracle=reinterpret_cast<Inverse>(dlsym(cpu_library,"inverse_native_on_cpu"));need(oracle,"CPU oracle symbol");
