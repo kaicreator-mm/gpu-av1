@@ -1,0 +1,159 @@
+{
+  "source_commit": "5c761c049893466520e39000281e494ebd974482",
+  "tested_native": "233f139055e3cafd5c9122b21b3acafff3355637",
+  "actual_job": "job_01M9CCD44P004K43P7RJJ11JET",
+  "directory": "/home/cc/build/hw-r5-r4-o04.szjiV4/v01-slice2.a04g52",
+  "totals": {
+    "windows": 286,
+    "semantic_tasks": 2280,
+    "semantic_edges": 2848,
+    "mandatory_items": 38220
+  },
+  "observations": [
+    {
+      "tag": "small",
+      "source_sha256": "b422499a5225796bcc20cc092c9c6fd1b9b71e52c5c79cbe62dcd068d5488b96",
+      "semantic": {
+        "windows": 15,
+        "semantic_tasks": 120,
+        "semantic_edges": 150,
+        "mandatory_items": 2100,
+        "actual_cpu": true
+      },
+      "codec": {
+        "sb": 60,
+        "candidates": 8394,
+        "ac": 4296,
+        "wall_ns": 164625711,
+        "prepared": 2100,
+        "conditional": 828,
+        "reused": 33,
+        "runtime_jobs": 0,
+        "runtime_peak": 0,
+        "runtime_bytes": 0,
+        "registered_bytes": 0,
+        "peak_payload": 110360
+      },
+      "exact": true,
+      "rss_kib": 11744,
+      "hashes": {
+        "ivf": "5cf054a486dad6e4ed4ff273f3374c641ccab4b6a2b19bfd657146347c859d52",
+        "yuv": "78a9a1e8f381097386e7a7b4e6269c23d5d9458dc4f057a309dd1c2088fe8c05",
+        "ledger": "0b5742cb0ab9d9e84a8594351945f84ab616e17b8b2d0522b78fa2f51dea1735",
+        "proposals": "867995d10f2823501ef3637bab127b04438dd9bfa74a4ba819242cea1a1318ef",
+        "tile": "bbe002d7a1525cbadd496022c0b8251255c81a9b4aca82f4aa62eb25ad3e9eb9"
+      }
+    },
+    {
+      "tag": "hd",
+      "source_sha256": "e7a56ee4b79440705c547783696e3f9e249de844672e0548d34f2550fd1e9eef",
+      "semantic": {
+        "windows": 128,
+        "semantic_tasks": 1020,
+        "semantic_edges": 1274,
+        "mandatory_items": 17010,
+        "actual_cpu": true
+      },
+      "codec": {
+        "sb": 510,
+        "candidates": 68982,
+        "ac": 34022,
+        "wall_ns": 1314410242,
+        "prepared": 17010,
+        "conditional": 6848,
+        "reused": 96,
+        "runtime_jobs": 0,
+        "runtime_peak": 0,
+        "runtime_bytes": 0,
+        "registered_bytes": 0,
+        "peak_payload": 121376
+      },
+      "exact": true,
+      "rss_kib": 40752,
+      "hashes": {
+        "ivf": "9d699aaad3e06f8ce3dc766f95660468d50975d29de00113dfeac62a3abcbdc9",
+        "yuv": "e1f30c94534131b7b2666894527cc00a243af6a68a1e28179328a57be273c068",
+        "ledger": "f0df7a3d0c479a1415a75e3dadcf0717271415ef6f4735eaef1a0f4efa7f09ba",
+        "proposals": "2f3b3351989334861ce5d411d20ec17221e2363bb0ccdf1b3b0d3ead1f4c2399",
+        "tile": "01255b1e51feb1405938326ba14ac4d45cfab1e41cf862c9a8bdaffe3d2a22b5"
+      }
+    },
+    {
+      "tag": "real-small",
+      "source_sha256": "d7933de4c2b238eda6ec51f0a6fbc86598a29c5997a46b2d206d13db72f8fd4f",
+      "semantic": {
+        "windows": 15,
+        "semantic_tasks": 120,
+        "semantic_edges": 150,
+        "mandatory_items": 2100,
+        "actual_cpu": true
+      },
+      "codec": {
+        "sb": 60,
+        "candidates": 4221,
+        "ac": 1235,
+        "wall_ns": 91007992,
+        "prepared": 2100,
+        "conditional": 200,
+        "reused": 30,
+        "runtime_jobs": 0,
+        "runtime_peak": 0,
+        "runtime_bytes": 0,
+        "registered_bytes": 0,
+        "peak_payload": 121568
+      },
+      "exact": true,
+      "rss_kib": 11136,
+      "hashes": {
+        "ivf": "d3fb0a30c373129c0f79334866277d04b5f9070cf0ac28bed2a481cb02d418a0",
+        "yuv": "b021bcfa100c046f8ef15f6cc7fdb27b7b4b1c738528514544a246c1bd64f9a9",
+        "ledger": "aa08c408809725becb5509e512804a46b4eb82a356bc3f4957604bdafde4e116",
+        "proposals": "efca1c7a9519c00b3b2e644e3a7f504efddecac06e6658bf32a60565998d3621",
+        "tile": "9bd31bb43336bbe1f82b2d958e7a97397b18538bc8361eced6734a2566fdf68a"
+      }
+    },
+    {
+      "tag": "real-hd",
+      "source_sha256": "50e9be7636f2f59050185734edd8f7d1eeee9d0c7810e5a6e70fada2826b962d",
+      "semantic": {
+        "windows": 128,
+        "semantic_tasks": 1020,
+        "semantic_edges": 1274,
+        "mandatory_items": 17010,
+        "actual_cpu": true
+      },
+      "codec": {
+        "sb": 510,
+        "candidates": 30008,
+        "ac": 7280,
+        "wall_ns": 659927467,
+        "prepared": 17010,
+        "conditional": 868,
+        "reused": 99,
+        "runtime_jobs": 0,
+        "runtime_peak": 0,
+        "runtime_bytes": 0,
+        "registered_bytes": 0,
+        "peak_payload": 130376
+      },
+      "exact": true,
+      "rss_kib": 37708,
+      "hashes": {
+        "ivf": "37b7474216140846eb6bd05680433540c7f3edcab33e79ac6cb1ba2d93c68810",
+        "yuv": "7e20307ce2a3fb0e49bd5d924e9e6afc6a57cf4d5ce66d9c2649312e6463e906",
+        "ledger": "6a5c9159fcf511119b8ac181503ca664659f614cd3a448b1b064ed7d4e258de4",
+        "proposals": "7dd2be9a64e5bf1466df83a4d1a45167b4c45a2b865d1217632aa818335ba55e",
+        "tile": "9d4ec01b804aeca988f4cd99ba5fbbb6d158d67890ee17c64192967540b1b505"
+      }
+    }
+  ],
+  "sha256": {
+    "observations.json": "55413c2ecc2e3c763a757ad868c1a734218169d50e3117e1974071fc8e17a449",
+    "build.log": "20ee3741b094e10b55eb1456372a85d7253de5926addd42348016e10e4f2db0c",
+    "ctest.log": "da3225cfd91b40369654232dc049050971f62ad0263301bd730023dcfa1af150",
+    "input.sha256": "d48aedd3e34440a6706ef6ef3d94c61cff0a276a3838c613634835a24812261d",
+    "swap-before.txt": "5067f080e9600a0c0148a02d10d3cb4c554ab0c8c155194b1f4d577835212964",
+    "swap-after.txt": "5067f080e9600a0c0148a02d10d3cb4c554ab0c8c155194b1f4d577835212964"
+  },
+  "inputs": "bf116bd301602efbc39bb96de8f3983a47ac75e4f3102b7a2fcb6ae72ae21f1d  /home/cc/build/hw-r5-r4-o04.szjiV4/v01-slice2.a04g52/ip_semantic_real\n2fb9c2b2440913cb97870713dccffaae8d67d86e069ad8d6c3e56dd5e5656939  /home/cc/build/hw-r5-r4-o04.szjiV4/build/search/optimization/physical/logical/legality/semantic/libhetero_semantic.a\naef1a2c3eb115f474c5753134e616d78c4bb1967c81dd3f34f99b9379964c6a6  /home/cc/build/hw-r5-r4-o04.szjiV4/build/native/modules/contracts/libhetero_contracts.a\n3894789a975f48ff914d85ab224814a969fe97ee08d03e0e45373d7c7605cafe  /home/cc/build/hw-r4-e02.pevGAw/pinned-native.so\n"
+}
