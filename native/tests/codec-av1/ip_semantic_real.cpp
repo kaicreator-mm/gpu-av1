@@ -13,25 +13,41 @@ int main(int argc,char** argv){
         if(argc!=6)throw std::runtime_error("usage: inter_real algorithm.so source.yuv width height output_prefix");
         unsigned w=std::stoul(argv[3]),h=std::stoul(argv[4]);if(!((w==640&&h==384)||(w==1920&&h==1080)))throw std::runtime_error("geometry");
         std::ifstream in(argv[2],std::ios::binary);Bytes a(w*h*3/2),b(a.size());in.read(reinterpret_cast<char*>(a.data()),a.size());if(size_t(in.gcount())!=a.size())throw std::runtime_error("key input");in.read(reinterpret_cast<char*>(b.data()),b.size());if(size_t(in.gcount())!=b.size())throw std::runtime_error("inter input");
-        auto start=std::chrono::steady_clock::now();auto key=gav1::encode_key(w,h,a,argv[1]);size_t windows=0,tasks=0,edges=0,mandatory=0,next=1;
-        auto p=gav1::encode_global_p_declared(w,h,b,key.visible_recon,argv[1],[&](const gav1::InterFrontier& f){
-            auto g=gav1::declare_inter_frontier(1,f);
+        auto start=std::chrono::steady_clock::now();
+        size_t windows=0,tasks=0,edges=0,mandatory=0,next=1,finals=0;hetero::Id frame=1;
+        auto runner=[&](const gav1::InterFrontier& f){
+            auto g=gav1::declare_inter_frontier(frame,f);
             if(!g.graph||f.tasks.front().ordinal!=next||g.graph->nodes.size()!=f.tasks.size())throw std::runtime_error("declared frontier");
-            // Serial semantic witness consumes generated precedence. No
-            // physical lowering, scheduler proof or admission claim.
             std::set<hetero::Id> done;
-            for(auto id:g.graph->topological_order){
-                auto it=std::find_if(f.tasks.begin(),f.tasks.end(),[&](auto& t){return t.id==id;});
-                if(it==f.tasks.end()||done.contains(id))throw std::runtime_error("task identity");
-                for(auto& e:g.graph->edges)if(e.to==id&&!done.contains(e.from))throw std::runtime_error("precedence");
-                it->run();done.insert(id);
-                if(it->stage==gav1::InterStage::numeric)mandatory+=it->items;
+            // Reverse-ready choice proves numerical publication and raster
+            // dependency, not dependence on input declaration ordering.
+            while(done.size()<f.tasks.size()){
+                const gav1::InterStageTask* chosen=nullptr;
+                for(auto& t:f.tasks){
+                    if(done.contains(t.id))continue;
+                    bool ready=true;for(auto& e:g.graph->edges)if(e.to==t.id&&!done.contains(e.from))ready=false;
+                    if(ready&&(!chosen||t.id>chosen->id))chosen=&t;
+                }
+                if(!chosen)throw std::runtime_error("precedence");
+                chosen->run();done.insert(chosen->id);
+                if(chosen->stage==gav1::InterStage::numeric)mandatory+=chosen->items;
             }
-            if(done.size()!=f.tasks.size())throw std::runtime_error("missing actual work");
-            next+=done.size()/2;++windows;tasks+=done.size();edges+=g.graph->edges.size();
-        });
-        if(next!=p.sb+1||tasks!=2*p.sb||mandatory!=p.prepared)throw std::runtime_error("semantic actual counts");
-        std::cout<<"{\"windows\":"<<windows<<",\"semantic_tasks\":"<<tasks<<",\"semantic_edges\":"<<edges<<",\"mandatory_items\":"<<mandatory<<",\"actual_cpu\":true}\n";
+            if(f.finalization)++finals;else next+=done.size()/(frame==1?1:2);
+            ++windows;tasks+=done.size();edges+=g.graph->edges.size();
+        };
+        auto key=gav1::encode_key_declared(w,h,a,argv[1],runner);
+        if(next!=key.sb+1||finals!=1)throw std::runtime_error("key closure");
+        frame=2;next=1;
+        auto p=gav1::encode_global_p_declared(w,h,b,key.visible_recon,argv[1],runner);
+        if(next!=p.sb+1||finals!=2||tasks!=key.sb+2*p.sb+8||mandatory!=p.prepared||
+            p.declared_created!=p.sb||p.declared_retired!=p.sb||p.declared_peak_live!=4||p.declared_peak_payload>4*512*1024)
+            throw std::runtime_error("semantic actual counts");
+        std::cout<<"{\"windows\":"<<windows<<",\"semantic_tasks\":"<<tasks<<",\"semantic_edges\":"<<edges
+                 <<",\"mandatory_items\":"<<mandatory<<",\"finalizations\":"<<finals
+                 <<",\"payload_created\":"<<p.declared_created<<",\"payload_retired\":"<<p.declared_retired
+                 <<",\"payload_peak_live\":"<<p.declared_peak_live<<",\"payload_peak_bytes\":"<<p.declared_peak_payload
+                 <<",\"actual_cpu\":true}\n";
+        write(std::string(argv[5])+"-key.ledger",key.canonical);write(std::string(argv[5])+"-key.proposals",key.proposals);write(std::string(argv[5])+"-key.tile",key.tile);
         auto ns=std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-start).count();
         Bytes ivf{'D','K','I','F'};put(ivf,0,2);put(ivf,32,2);ivf.insert(ivf.end(),{'A','V','0','1'});put(ivf,w,2);put(ivf,h,2);put(ivf,30,4);put(ivf,1,4);put(ivf,2,4);put(ivf,0,4);
         for(auto* z:{&key,&p}){put(ivf,z->packet.size(),4);put(ivf,z==&key?0:1,8);ivf.insert(ivf.end(),z->packet.begin(),z->packet.end());}
