@@ -450,6 +450,13 @@ int main(int argc,char** argv){try{
         need(planned_prefetch_window(req,result.plan,64,0).status==PrefetchStatus::budget,"zero byte budget");
         auto malformed=result.plan;malformed.epochs.front().end_step=0;
         need(planned_prefetch_window(req,malformed).status==PrefetchStatus::invalid,"malformed epoch");
+        const auto& first=candidate.copies.front();
+        malformed=result.plan;malformed.steps.at(first.consumer).predecessors.push_back(first.step);
+        need(planned_prefetch_window(req,malformed).status==PrefetchStatus::invalid,"duplicate copy dependency");
+        malformed=result.plan;malformed.steps.at(first.step).device=1;
+        need(planned_prefetch_window(req,malformed).status==PrefetchStatus::invalid,"unregistered DMA engine");
+        malformed=result.plan;malformed.steps.at(first.step).from=malformed.steps.at(first.step).to;
+        need(planned_prefetch_window(req,malformed).status==PrefetchStatus::invalid,"invalid copy direction");
     }
     auto s=arm=="priority"?execute_device_plan_prioritized(req,result.request->control_bytes(),result.plan,backend,{ranks,32},true,observer):
         execute_device_plan_checked(req,result.request->control_bytes(),result.plan,backend,false,DeviceDispatch::queues,true,arm=="prefetch-barrier"?DeviceExecution::epoch_barrier:DeviceExecution::rolling,observer);
