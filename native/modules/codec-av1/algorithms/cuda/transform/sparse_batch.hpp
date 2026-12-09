@@ -71,16 +71,7 @@ public:
             State::check(s->a.d2h(pin+s->in_cap,s->out,no,s->stream),"output D2H");State::check(s->a.record(s->event,s->stream),"event");
         },[s,pin,wire,results]{
             s->usable();int rc=s->a.query(s->event);if(rc==600)return false;State::check(rc,"query");
-            // Validate all records before changing any caller-visible result.
-            std::array<uint32_t,64> statuses{};std::array<int32_t,64> scores{};
-            for(size_t i=0;i<results.size();++i){
-                auto* q=pin+s->in_cap+wire.offsets[2*i+1];uint32_t ordinal;std::memcpy(&ordinal,q,4);std::memcpy(&statuses[i],q+4,4);std::memcpy(&scores[i],q+8,4);
-                State::need(ordinal==wire.ids[i],"output ordinal");
-                if(!statuses[i])State::need(scores[i]>=0&&uint32_t(scores[i])<=wire.pixels[i]*65025,"SSE bound");
-                else State::need(scores[i]==-1,"invalid arithmetic output");
-            }
-            for(size_t i=0;i<results.size();++i){auto& r=results[i];r.ordinal=wire.ids[i];r.status=statuses[i];r.sse=scores[i];
-                auto* q=pin+s->in_cap+wire.offsets[2*i+1];r.recon.resize(r.status?0:wire.pixels[i]);if(!r.status)std::memcpy(r.recon.data(),q+12,r.recon.size());}
+            unpack_sparse_into(wire,{pin+s->in_cap,wire.output_bytes},results);
             s->busy=false;return true;
         },[s]{return s->close();});
     }

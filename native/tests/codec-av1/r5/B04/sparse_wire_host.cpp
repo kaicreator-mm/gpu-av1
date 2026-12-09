@@ -20,6 +20,20 @@ int main(){try{
         reject([&]{pack_sparse_into(b,count,std::span(stage).first(l.input_bytes-1),off);});
         reject([&]{pack_sparse_into(b,count,stage,std::span(off).first(2*count-1));});
         need(std::all_of(stage.begin(),stage.end(),[](auto x){return x==0xa5;})&&std::all_of(off.begin(),off.end(),[](auto x){return x==UINT32_MAX;}),"reject leaves staging unchanged");
+        // Synthetic response records exercise publication only, not CUDA math.
+        std::vector<uint8_t> response(l.output_bytes,37);std::vector<Result> results(count);
+        auto put=[&](size_t i,uint32_t id,uint32_t status,int32_t score){auto* q=response.data()+l.offsets[2*i+1];std::memcpy(q,&id,4);std::memcpy(q+4,&status,4);std::memcpy(q+8,&score,4);};
+        for(size_t i=0;i<count;++i){results[i].recon.reserve(l.pixels[i]);results[i].recon.assign(3,99);results[i].ordinal=42;put(i,l.ids[i],i%2?258:0,i%2?-1:7);}
+        auto before=results;auto check_unchanged=[&]{need(results==before,"no partial publication");};
+        put(count-1,123,0,7);reject([&]{unpack_sparse_into(l,response,results);});check_unchanged();
+        put(count-1,l.ids[count-1],0,-1);reject([&]{unpack_sparse_into(l,response,results);});check_unchanged();
+        put(count-1,l.ids[count-1],1,-1);reject([&]{unpack_sparse_into(l,response,results);});check_unchanged();
+        put(count-1,l.ids[count-1],count%2?0:258,count%2?7:-1);
+        reject([&]{unpack_sparse_into(l,std::span(response).first(response.size()-1),results);});check_unchanged();
+        auto wrong=l;wrong.offsets[2*(count-1)+1]++;reject([&]{unpack_sparse_into(wrong,response,results);});check_unchanged();
+        std::vector<Result> too_small(count);reject([&]{unpack_sparse_into(l,response,too_small);});need(too_small==std::vector<Result>(count),"no allocation on reject");
+        unpack_sparse_into(l,response,results);
+        for(size_t i=0;i<count;++i){auto& r=results[i];need(r.ordinal==l.ids[i]&&r.status==(i%2?258u:0u)&&r.sse==(i%2?-1:7),"result header");need(i%2?r.recon.empty():r.recon.size()==l.pixels[i]&&std::all_of(r.recon.begin(),r.recon.end(),[](auto v){return v==37;}),"result payload");}
         size_t ni=0,no=0;
         for(unsigned i=0;i<count;++i){auto p=src[i].size();need(w.offsets[2*i]==ni&&w.offsets[2*i+1]==no,"offsets");need(w.ids[i]==b[i].ordinal&&w.pixels[i]==p,"identity");std::array<int32_t,20> h{};std::memcpy(h.data(),w.input.data()+ni,80);uint32_t id;std::memcpy(&id,&h[2],4);need(h[0]==b[i].coeff.tx_size&&h[1]==int32_t(b[i].qindex)&&id==b[i].ordinal&&h[3]==b[i].coeff.eob,"header");for(unsigned k=0;k<16;++k)need(h[4+k]==b[i].coeff.scan[k],"coeff");need(std::equal(src[i].begin(),src[i].end(),w.input.begin()+ni+80),"source");need(std::equal(pred[i].begin(),pred[i].end(),w.input.begin()+ni+80+p),"prediction");ni+=80+2*p;no+=12+p;}
         need(w.input.size()==ni&&w.output_bytes==no&&ni<=count*(80+8192)&&no<=count*(12+4096),"bounded extent");

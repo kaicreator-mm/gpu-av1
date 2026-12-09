@@ -34,6 +34,30 @@ inline Layout pack_sparse_into(std::span<const Block> blocks,size_t capacity,std
     }
     std::copy_n(w.offsets.begin(),2*w.count,offsets.begin());return w;
 }
+// Caller retains result capacity through completion; validate the entire wire
+// before publishing any result. Error records never expose reconstruction.
+inline void unpack_sparse_into(const Layout& w,std::span<const uint8_t> raw,std::span<Result> results){
+    if(!w.count||w.count>64||results.size()!=w.count||raw.size()!=w.output_bytes)throw std::invalid_argument("result extent");
+    std::array<uint32_t,64> statuses{};std::array<int32_t,64> scores{};size_t extent=0;
+    for(size_t i=0;i<w.count;++i){
+        auto p=w.pixels[i];unsigned n=p==256?16:p==1024?32:p==4096?64:0;
+        if(!n||w.offsets[2*i+1]!=extent||extent>raw.size()||raw.size()-extent<12+p||results[i].recon.capacity()<p)throw std::invalid_argument("result layout/capacity");
+        auto* q=raw.data()+extent;uint32_t ordinal;std::memcpy(&ordinal,q,4);std::memcpy(&statuses[i],q+4,4);std::memcpy(&scores[i],q+8,4);
+        if(ordinal!=w.ids[i])throw std::invalid_argument("result ordinal");
+        if(!statuses[i]){
+            if(scores[i]<0||uint32_t(scores[i])>p*65025)throw std::invalid_argument("SSE bound");
+        }else{
+            auto error=statuses[i]-1,axis=error/(64*4096),vec=(error%(64*4096))/4096,rem=error%4096;
+            if(scores[i]!=-1||axis>1||vec>=n||rem<1||(rem-1)/128<2||(rem-1)/128>30)throw std::invalid_argument("arithmetic status");
+        }
+        extent+=12+p;
+    }
+    if(extent!=raw.size())throw std::invalid_argument("result trailing bytes");
+    for(size_t i=0;i<w.count;++i){
+        auto& r=results[i];r.ordinal=w.ids[i];r.status=statuses[i];r.sse=scores[i];
+        auto* q=raw.data()+w.offsets[2*i+1];r.recon.resize(r.status?0:w.pixels[i]);if(!r.status)std::memcpy(r.recon.data(),q+12,r.recon.size());
+    }
+}
 struct Wire {std::vector<uint8_t> input;std::vector<unsigned> offsets,pixels,ids;size_t output_bytes{};};
 // Convenience host fixture, not the device path.
 inline Wire pack_sparse(std::span<const Block> blocks,size_t capacity){
