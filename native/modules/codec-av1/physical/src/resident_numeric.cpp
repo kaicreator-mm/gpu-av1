@@ -1,0 +1,230 @@
+#include "gav1/resident_numeric.hpp"
+#include "hetero/cuda_driver.hpp"
+#include "hetero/cuda_backing_slots.hpp"
+#include "hetero/cuda_completion.hpp"
+#include "hetero/generated_execution.hpp"
+#include "hetero/optimization.hpp"
+#include <algorithm>
+#include <chrono>
+#include <cstring>
+#include <fstream>
+#include <map>
+#include <sched.h>
+#include <stdexcept>
+namespace gav1 {
+using namespace hetero;
+namespace {
+constexpr uint64_t mib=1024*1024,host_cap=256*mib,device_cap=64*mib,pinned_cap=16*mib,control=192*mib;
+constexpr unsigned cap=140;
+constexpr uint64_t plane_cap=1920ULL*1088*3/2,pool_cap=2*plane_cap+mib;
+constexpr uint64_t input_cap=cap*20,output_cap=cap*(116+4*4096);
+constexpr uint64_t scratch_cap=cap*(4172+2*4104+2*16+116);
+constexpr Id sid=7320;
+void need(bool x,const char* s){if(!x)throw std::runtime_error(s);}
+void check(int rc,const char* s){if(rc)throw std::runtime_error(std::string(s)+":"+std::to_string(rc));}
+struct Region{unsigned origin,stride,n,id;};
+static_assert(sizeof(Region)==16&&sizeof(int)==4);
+struct Done:CompletionEvent{explicit Done(const Operation& o):CompletionEvent(o){}EventStatus poll()override{return EventStatus::complete;}bool quiesce()noexcept override{return true;}};
+}
+struct ResidentNumericSession::Impl {
+ CudaDriver api;HostSnapshot host;ResourceProfile profile;
+ std::thread::id owner=std::this_thread::get_id();
+ void *ctx{},*module{},*stream{},*event{},*prepare_fn{},*inverse_fn{},*publish_fn{},*pack_fn{};
+ std::unique_ptr<CudaBackingSlots> backing;
+ std::vector<uint8_t> pool;
+ std::array<unsigned,3> base{},stride{},rows{};
+ uint64_t frame_bytes{},table_offset{},basis_offset{},norm_offset{};
+ int cpu{},sms{},warp{},threads{};uint64_t local_bound{},next=1;
+ bool ready{},closed{},poisoned{},close_ok=true,active{};
+ ResidentNumericStats stat;
+ Impl(const char* path,const HostSnapshot& h,const ResourceProfile& p):host(h),profile(p){
+  need(profile.cpu_ids.size()==1&&profile.admitted[Resource::host_bytes]==host_cap&&!profile.gpu_admitted,"native numeric host authority");
+  cpu=profile.cpu_ids.front();need(sched_getcpu()==cpu,"numeric affinity");
+  profile.gpu_admitted=true;profile.admitted[Resource::device_bytes]=device_cap;
+  profile.admitted[Resource::scratch_bytes]=32*mib;profile.admitted[Resource::pinned_bytes]=pinned_cap;
+  try{
+   std::ifstream f(path,std::ios::binary|std::ios::ate);auto n=f.tellg();need(bool(f)&&n>0&&n<32*mib,"numeric cubin");
+   std::vector<char> bytes(static_cast<size_t>(n));f.seekg(0);f.read(bytes.data(),n);need(bool(f),"numeric cubin read");
+   check(api.init(0),"init");int dev=0,major=0,minor=0;check(api.dev(&dev,0),"device");
+   for(auto x:{std::pair{75,&major},std::pair{76,&minor},std::pair{16,&sms},std::pair{10,&warp},std::pair{1,&threads}})check(api.attr(x.second,x.first,dev),"hardware");
+   need(major==7&&minor==0&&sms>0&&warp==32&&threads>=128,"SM70 hardware");
+   check(api.ctx_create(&ctx,0,dev),"context");check(api.load(&module,bytes.data()),"module");
+   for(auto x:{std::pair{&prepare_fn,"prepare_regions_sm70"},std::pair{&inverse_fn,"chain_inverse"},std::pair{&publish_fn,"chain_publish"},std::pair{&pack_fn,"chain_rd_pack"}}){
+    check(api.function(x.first,module,x.second),"chain function");
+    int local=0,shared=0,maxthreads=0;check(api.fn_attr(&local,3,*x.first),"local");check(api.fn_attr(&shared,1,*x.first),"shared");check(api.fn_attr(&maxthreads,0,*x.first),"threads");
+    need(local>=0&&shared>=0&&shared<=49152&&maxthreads>=(x.first==&inverse_fn?64:128),"chain resource");
+    local_bound=std::max(local_bound,uint64_t(local)*128*cap);
+   }
+   check(api.stream_create(&stream,1),"stream");check(api.event_create(&event,2),"event");
+   std::array<BackingSlotSpec,7> slots{{{Location::pinned,input_cap},{Location::pinned,output_cap},{Location::device,input_cap},{Location::device,output_cap},{Location::device,pool_cap},{Location::pinned,pool_cap},{Location::device,scratch_cap}}};
+   backing=std::make_unique<CudaBackingSlots>(api,profile,slots,control,local_bound);
+  }catch(...){poisoned=true;close();throw;}
+ }
+ ~Impl(){close();}
+ bool sync()noexcept{return ctx&&owner==std::this_thread::get_id()&&api.ctx_sync()==0;}
+ bool close()noexcept{
+  if(closed)return close_ok;if(owner!=std::this_thread::get_id())return false;
+  bool ok=!ctx||sync();
+  if(backing){const bool q=ok;ok=backing->close(q,poisoned)&&ok;auto b=backing->stats();stat.device_peak=b.peak_device;stat.pinned_peak=b.peak_pinned;}
+  if(event){ok=api.event_destroy(event)==0&&ok;event=nullptr;}
+  if(stream){ok=api.stream_destroy(stream)==0&&ok;stream=nullptr;}
+  if(module){ok=api.unload(module)==0&&ok;module=nullptr;}
+  if(ctx){ok=api.ctx_destroy(ctx)==0&&ok;ctx=nullptr;}
+  closed=true;close_ok=ok;if(!ok)poisoned=true;return ok;
+ }
+ void bind(unsigned w,unsigned h,std::span<const CodecBinding> bindings){
+  need(!closed&&!poisoned&&!active&&pool.empty()&&owner==std::this_thread::get_id(),"numeric bind scope");
+  need((w==640&&h==384)||(w==1920&&h==1080),"numeric geometry");
+  const auto padded=(h+63)/64*64;
+  for(unsigned k=0;k<2;++k)for(unsigned p=0;p<3;++p){
+   auto role=CodecBuffer(unsigned(k?CodecBuffer::reference_y:CodecBuffer::source_y)+p);
+   auto it=std::find_if(bindings.begin(),bindings.end(),[&](const auto& b){return b.role==role;});
+   unsigned st=p?w/2:w,rr=p?padded/2:padded;
+   need(it!=bindings.end()&&!it->writer&&it->input.size()==uint64_t(st)*rr&&it->bytes==it->input.size(),"numeric plane extent");
+   if(!k){base[p]=pool.size();stride[p]=st;rows[p]=rr;}
+   else need(pool.size()==frame_bytes+base[p],"reference plane identity");
+   pool.insert(pool.end(),it->input.begin(),it->input.end());if(!k&&p==2)frame_bytes=pool.size();
+  }
+  auto tables=native_numeric_tables();
+  need(tables.levels.size()==3*4095&&tables.bases.size()==15*(256+1024+4096)&&tables.norms.size()==45,"numeric static tables");
+  auto append=[&](const auto& x){while(pool.size()%8)pool.push_back(0);auto off=pool.size();auto* a=reinterpret_cast<const uint8_t*>(x.data());pool.insert(pool.end(),a,a+x.size()*sizeof(x[0]));return off;};
+  table_offset=append(tables.levels);basis_offset=append(tables.bases);norm_offset=append(tables.norms);
+  need(pool.size()<=pool_cap,"numeric pool cap");
+ }
+ struct Batch final:DevicePlanBackend{
+  Impl& s;DataVersion in,out,pool_id,scratch_id;std::vector<uint8_t> wire,staged;unsigned n;bool fault,upload;
+  struct Buffer{uint64_t bytes;BackingSlotView v;};
+  std::map<ReplicaKey,Buffer> live;BackingSlotView scratch{};
+  bool busy{},stopped{},abort_ok=true;unsigned launches{},copies{},published{},retired{};
+  uint64_t scratch_bytes()const{return n*(4172+2*4104+2*16+116);}
+  Batch(Impl& p,Id generation,std::vector<uint8_t> w,size_t bytes,unsigned count,bool inject):s(p),in{sid,1,generation},out{sid,2,generation},pool_id{sid,3,generation},scratch_id{sid,4,generation},wire(std::move(w)),staged(bytes),n(count),fault(inject),upload(!s.ready){}
+  ~Batch()override{if(!stopped)abort();}
+  size_t slot(ReplicaKey k)const{return k.first==pool_id?(k.second==2?4:5):(k.second==1?0:2)+(k.first==out?1:0);}
+  Credits prepare(const PlanRequest& req,const ExecutionPlan& plan)override{
+   need(!stopped&&live.empty()&&req.profile.gpu_admitted&&req.data.size()==3&&plan.epochs.size()==1,"numeric sealed plan");
+   Credits actual{};
+   for(auto& x:plan.retirements){ReplicaKey k{x.version,x.storage};
+    need((k.first==in||k.first==out||k.first==pool_id)&&(k.second==1||k.second==2),"numeric replica");
+    auto bytes=k.first==in?wire.size():k.first==out?staged.size():s.pool.size();
+    auto v=s.backing->acquire(slot(k),k.first,bytes);need(live.emplace(k,Buffer{bytes,v}).second,"duplicate numeric replica");
+    if(k.second==1){actual[Resource::host_bytes]+=bytes;actual[Resource::pinned_bytes]+=bytes;}else actual[Resource::device_bytes]+=bytes;
+   }
+   need(actual==plan.resident&&live.size()==5+unsigned(upload),"numeric plan footprint");
+   std::memcpy(live.at({in,1}).v.host,wire.data(),wire.size());
+   if(upload)std::memcpy(live.at({pool_id,1}).v.host,s.pool.data(),s.pool.size());
+   return actual;
+  }
+  bool available(const PlanStep&)const override{return !stopped&&!busy&&!s.poisoned;}
+  std::unique_ptr<CompletionEvent> submit(const PlanStep& step,const Operation& op,std::span<const DataAccess> a)override{
+   need(available(step),"numeric provider busy");
+   if(step.kind==StepKind::compute&&step.device==1){
+    need(step.implementation==7321&&a.size()==1&&a[0].data==out&&!a[0].write&&a[0].bytes==staged.size()&&launches==4&&copies==2+unsigned(upload)&&!published,"numeric publication");
+    std::memcpy(staged.data(),live.at({out,1}).v.host,staged.size());++published;return std::make_unique<Done>(op);
+   }
+   return std::make_unique<CudaCompletion>(op,[&,step]{
+    busy=true;
+    if(step.kind==StepKind::transfer){
+     need(step.device==3,"numeric transfer device");auto src=live.at({step.version,step.from}),dst=live.at({step.version,step.to});
+     need(src.bytes==step.bytes&&dst.bytes==step.bytes,"numeric transfer extent");
+     if(step.from==1&&step.to==2&&(step.version==in||(upload&&step.version==pool_id)))check(s.api.h2d(dst.v.device,src.v.host,step.bytes,s.stream),"numeric H2D");
+     else if(step.from==2&&step.to==1&&step.version==out)check(s.api.d2h(dst.v.host,src.v.device,step.bytes,s.stream),"numeric D2H");
+     else throw std::runtime_error("numeric DMA direction");
+     ++copies;
+    }else{
+     need(step.kind==StepKind::compute&&step.device==2&&step.implementation==sid&&!launches,"numeric chain route");
+     scratch=s.backing->acquire(6,scratch_id,scratch_bytes());
+     auto p=live.at({pool_id,2}).v.device,src=p,ref=p+s.frame_bytes,table=p+s.table_offset,basis=p+s.basis_offset,norm=p+s.norm_offset;
+     auto desc=live.at({in,2}).v.device,dst=live.at({out,2}).v.device;
+     auto anchors=scratch.device,recon=anchors+uint64_t(n)*4172,meta=recon+uint64_t(n)*2*4104,summary=meta+uint64_t(n)*32;
+     check(s.api.memset(dst,0,staged.size(),s.stream),"clear publication");
+     void* p1[]{&src,&ref,&desc,&table,&basis,&norm,&anchors,&n};check(s.api.launch(s.prepare_fn,n,1,1,128,1,1,0,s.stream,p1,nullptr),"prepare");++launches;
+     if(fault)throw std::runtime_error("injected resident numeric launch");
+     void* p2[]{&src,&ref,&desc,&anchors,&recon,&meta,&n};check(s.api.launch(s.inverse_fn,2*n,1,1,64,1,1,0,s.stream,p2,nullptr),"inverse");++launches;
+     void* p3[]{&src,&ref,&desc,&anchors,&meta,&summary,&n};check(s.api.launch(s.publish_fn,n,1,1,128,1,1,0,s.stream,p3,nullptr),"summary");++launches;
+     void* p4[]{&ref,&desc,&anchors,&recon,&summary,&dst,&n};check(s.api.launch(s.pack_fn,n,1,1,128,1,1,0,s.stream,p4,nullptr),"RD-ready pack");++launches;
+    }
+    check(s.api.record(s.event,s.stream),"numeric event");
+   },[this]{const int rc=s.api.query(s.event);if(rc==600)return false;check(rc,"numeric event query");if(scratch.device){s.backing->retire(6,scratch_id);scratch={};}busy=false;return true;},[this]{s.poisoned=true;busy=false;return s.sync();});
+  }
+  void retire(ReplicaKey k)override{need(!busy,"numeric retire busy");s.backing->retire(slot(k),k.first);live.erase(k);++retired;}
+  void finish()override{need(live.empty()&&!busy&&!scratch.device&&s.backing->idle()&&launches==4&&copies==2+unsigned(upload)&&published==1&&retired==5+unsigned(upload),"numeric terminal");stopped=true;}
+  bool abort()noexcept override{if(stopped)return abort_ok;s.poisoned=true;abort_ok=s.close();live.clear();busy=false;stopped=true;return abort_ok;}
+ };
+ std::vector<NativeNumeric> execute(std::span<const InverseRegion> regions,bool fault){
+  need(!closed&&!poisoned&&!active&&!pool.empty()&&owner==std::this_thread::get_id()&&sched_getcpu()==cpu&&!regions.empty()&&regions.size()<=cap,"actual native numeric scope");
+  active=true;auto started=std::chrono::steady_clock::now();
+  try{
+   unsigned n=regions.size();std::vector<Region> desc;std::vector<unsigned> offsets;unsigned ob=0;
+   for(auto r:regions){need(r.plane<3&&(r.size==16||r.size==32||r.size==64),"numeric region shape");
+    auto st=stride[r.plane],rr=rows[r.plane];need(r.size<=st&&r.size<=rr&&r.x<=st-r.size&&r.y<=rr-r.size,"numeric region bounds");
+    desc.push_back({base[r.plane]+r.y*st+r.x,st,r.size,unsigned(desc.size())});offsets.push_back(ob);ob+=116+4*r.size*r.size;
+   }
+   std::vector<uint8_t> wire(n*20);std::memcpy(wire.data(),desc.data(),n*16);std::memcpy(wire.data()+n*16,offsets.data(),n*4);
+   Batch b(*this,next++,std::move(wire),ob,n,fault);
+   const auto ib=b.wire.size(),pb=pool.size();
+   Credits gpu{};gpu[Resource::task_slots]=gpu[Resource::event_slots]=1;gpu[Resource::device_bytes]=gpu[Resource::scratch_bytes]=b.scratch_bytes()+local_bound;
+   Credits hc{};hc[Resource::cpu_lanes]=hc[Resource::task_slots]=hc[Resource::event_slots]=1;
+   Capability compute{sid,sid,sid,2,DeviceKind::cuda,1,cap,false,false,false,gpu},publish{7321,7321,7321,1,DeviceKind::cpu,1,cap,false,false,false,hc};
+   VariantRequirements requirement{};requirement.minimum_cuda=ComputeCapability{7,0};requirement.needs_streams=requirement.needs_events=true;
+   std::array<RegisteredVariant,2> registry{{{compute,requirement,ReaderProofMode::terminal},{publish,{},ReaderProofMode::terminal}}};
+   CudaDescription cuda{};cuda.architecture=ComputeCapability{7,0};cuda.multiprocessors=sms;cuda.warp_size=warp;cuda.max_block_threads=threads;cuda.streams=cuda.events=true;
+   std::array<HardwareDevice,3> devices{{{1,1,DeviceKind::cpu,true,1,{}},{2,2,DeviceKind::cuda,true,1,cuda},{3,0,DeviceKind::dma,true,1,{}}}};
+   std::array<HardwareStorage,2> storage{{{1,Location::pinned,pinned_cap,4},{2,Location::device,device_cap,4}}};
+   std::array<HardwareLink,2> links{{{41,1,2,3,4,4},{42,2,1,3,4,4}}};
+   HardwareProfileView hw{sid,host,profile,devices,storage,links};
+   std::array<DeclaredVersion,3> versions{{{b.in,ib,VersionOrigin::external,false,true},{b.pool_id,pb,VersionOrigin::external,false,true},{b.out,ob,VersionOrigin::produced,false,true}}};
+   std::array<DataAccess,3> access{{{b.in,0,ib,false},{b.pool_id,0,pb,false},{b.out,0,ob,true}}};
+   std::array<DataAccess,1> pub{{{b.out,0,ob,false}}};
+   std::array<TaskDeclaration,2> tasks{{{{1,sid,0,0,{},access,n},sid,{&compute,1}},{{2,7321,0,0,{},pub,n},7321,{&publish,1}}}};
+   auto graph=generate_semantic_graph({versions,tasks,{}});need(bool(graph.graph),"native numeric semantic graph");
+   std::array<InitialReplica,2> replicas{{{b.in,1},{b.pool_id,b.upload?1u:2u}}};
+   auto key=[&](Capability c){CostEvidenceKey k{};k.subject=CostSubject::compute;k.hardware=k.toolchain=k.driver=k.provider=sid;k.operation=c.operation;k.implementation=c.implementation;k.equivalence=c.equivalence;k.device=c.device;k.shape=k.layout=k.residency=k.pressure=k.protocol=sid;k.precision=32;k.work_units=k.batch=n;k.workers=c.device==1?1:0;k.slots=c.device==2?1:0;return k;};
+   auto gk=key(compute),hk=key(publish),uk=gk,dk=gk,rk=gk;
+   uk.subject=dk.subject=rk.subject=CostSubject::transfer;uk.device=dk.device=rk.device=3;uk.link=rk.link=41;dk.link=42;uk.bytes=ib;dk.bytes=ob;rk.bytes=pb;uk.work_units=dk.work_units=rk.work_units=1;
+   auto query=[&](CostEvidenceKey k,CostWindowKind kind){return CostQuery{k,profile.snapshot,sid,sid,kind};};
+   std::array<RouteCostQuery,2> qs{{{1,query(gk,CostWindowKind::route_service)},{2,query(hk,CostWindowKind::route_service)}}};
+   std::vector<TransferCostQuery> ts{{41,ib,query(uk,CostWindowKind::transfer_host)},{42,ob,query(dk,CostWindowKind::transfer_host)}};
+   std::vector<ConservativeCost> prices{{gk,profile.snapshot,sid,CostWindowKind::route_service,100000000},{hk,profile.snapshot,7321,CostWindowKind::route_service,100000000},{uk,profile.snapshot,7322,CostWindowKind::transfer_host,100000000},{dk,profile.snapshot,7323,CostWindowKind::transfer_host,100000000}};
+   if(b.upload){ts.push_back({41,pb,query(rk,CostWindowKind::transfer_host)});prices.push_back({rk,profile.snapshot,7324,CostWindowKind::transfer_host,100000000});}
+   OptimizationInput opt{};opt.variants=registry;opt.replicas=replicas;opt.queries=qs;opt.copies=ts;opt.fallback=prices;opt.control_bytes=control;opt.limits.placement=PlacementPolicy::prefer_cuda;
+   auto result=optimize_frontier(*graph.graph,hw,opt);
+   need(result.registered.selected==std::optional<Id>(0)&&result.registered.baseline.status==PhysicalStatus::valid&&result.edges.status==EdgeRewriteStatus::valid&&!result.select_edges&&result.edges.certificates.empty(),"numeric generated route");
+   auto receipt=execute_generated_plan(result.registered.baseline,b,true,DeviceDispatch::queues,false,DeviceExecution::epoch_barrier);
+   need(receipt.computes==2&&receipt.transfers==2+unsigned(b.upload)&&receipt.proofs==4+unsigned(b.upload)&&receipt.retired==5+unsigned(b.upload)&&receipt.terminal==Credits{}&&receipt.h2d==ib+(b.upload?pb:0)&&receipt.d2h==ob,"numeric generated receipt");
+   std::vector<NativeNumeric> values;values.reserve(n);uint64_t candidates=0,eligible=0;
+   for(unsigned j=0;j<n;++j){
+    std::array<int,29> m{};auto* raw=b.staged.data()+offsets[j];std::memcpy(m.data(),raw,116);auto d=desc[j];unsigned nn=d.n*d.n;
+    need(m[0]==int(j)&&m[1]==0&&m[2]>=-1023&&m[2]<=1023&&m[3]>=0&&m[3]<=int(nn*65025)&&m[19]>=0&&m[19]<=int(nn*65025)&&m[20]==int(m[2]!=0),"native numeric summary");
+    NativeNumeric z;z.dc=m[2];z.anchor_sse=m[3];std::array<int,16> anchor{},full{},shortq{},zero{};anchor[0]=full[0]=m[2];
+    for(unsigned a=1;a<16;++a){need(m[a+3]>=-63&&m[a+3]<=63,"native AC range");full[a]=m[a+3];}
+    std::copy_n(full.begin(),5,shortq.begin());
+    auto append=[&](auto q,unsigned lane,int err){
+     auto* pixels=raw+116+lane*nn;
+     uint64_t sse=0;for(unsigned t=0;t<nn;++t){int x=int(pool[d.origin+(t/d.n)*d.stride+t%d.n])-pixels[t];sse+=x*x;}
+     need(sse==uint64_t(err),"native candidate SSE");
+     z.choices.push_back({q,std::vector<uint8_t>(pixels,pixels+nn),sse});
+    };
+    z.proposals.push_back({0,anchor});append(anchor,0,m[3]);
+    for(unsigned lane=0;lane<2;++lane){auto q=lane?full:shortq;bool on=q!=anchor&&(!lane||q!=shortq);const auto a=21+4*lane;
+     need(m[a]==int(on)&&m[a+1]>=0&&(m[a+3]==0||m[a+3]==1),"native lane status");
+     if(!on){need(m[a+1]==0&&m[a+2]==-1&&!m[a+3],"inactive native lane");continue;}
+     z.proposals.push_back({1,q});++z.ac;++candidates;
+     if(m[a+1]){int axis=(m[a+1]-1)/(64*4096),x=(m[a+1]-1)%(64*4096),vec=x/4096,stage=(x%4096-1)/128;need(x%4096>0&&axis<2&&vec<int(d.n)&&stage>=2&&stage<=31&&m[a+2]==-1&&!m[a+3],"native inverse error");continue;}
+     need(m[a+2]>=0&&m[a+2]<=int(nn*65025)&&m[a+3]==int(m[a+2]<=m[3]),"native eligible rule");
+     if(m[a+3]){append(q,lane+1,m[a+2]);++eligible;}
+    }
+    if(m[20]){z.proposals.push_back({2,zero});append(zero,3,m[19]);}
+    values.push_back(std::move(z));
+   }
+   ready=true;stat.batches++;stat.regions+=n;stat.launches+=b.launches;stat.pool_uploads+=unsigned(b.upload);stat.transfers+=receipt.transfers;stat.proofs+=receipt.proofs;stat.retired+=receipt.retired;stat.h2d+=receipt.h2d;stat.d2h+=receipt.d2h;stat.active_candidates+=candidates;stat.eligible_candidates+=eligible;stat.wall_ns+=std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-started).count();active=false;return values;
+  }catch(...){poisoned=true;active=false;close();throw;}
+ }
+};
+ResidentNumericSession::ResidentNumericSession(const char* cubin,const HostSnapshot& h,const ResourceProfile& p):impl_(std::make_unique<Impl>(cubin,h,p)){}
+ResidentNumericSession::~ResidentNumericSession()=default;
+void ResidentNumericSession::bind(unsigned w,unsigned h,std::span<const CodecBinding> b){impl_->bind(w,h,b);}
+std::vector<NativeNumeric> ResidentNumericSession::execute(std::span<const InverseRegion> r,bool fault){return impl_->execute(r,fault);}
+bool ResidentNumericSession::close()noexcept{return impl_->close();}
+bool ResidentNumericSession::failed()const noexcept{return impl_->poisoned;}
+const ResidentNumericStats& ResidentNumericSession::stats()const noexcept{return impl_->stat;}
+}

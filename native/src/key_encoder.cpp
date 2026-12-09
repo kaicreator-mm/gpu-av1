@@ -86,12 +86,8 @@ void coeff_rows(Candidate& c,const std::array<int,16>& q,int n,int p,int x,int y
 }
 // Numerics carry no entropy context. Immutable candidates may be
 // prepared before the corresponding causal consumer becomes ready.
-struct NumericChoice {std::array<int,16> q{};Bytes recon;uint64_t sse{};};
-struct Numeric {
-    std::vector<NumericChoice> choices;
-    std::vector<std::pair<int,std::array<int,16>>> proposals;
-    uint64_t ac{},anchor_sse{};int dc{};
-};
+using NumericChoice=NativeNumericChoice;
+using Numeric=NativeNumeric;
 const std::vector<std::pair<int,int>>& inter_levels(int n){
     static const auto all=[]{
         std::array<std::vector<std::pair<int,int>>,3> r;
@@ -492,8 +488,9 @@ KeyOutput encode_key_declared(uint32_t w,uint32_t h,std::span<const uint8_t> inp
     return encode_key_impl(w,h,input,library,diagnostics,true,&runner);
 }
 
-static KeyOutput encode_global_p_impl(uint32_t w,uint32_t h,std::span<const uint8_t> input,std::span<const uint8_t> reference,const char* library,bool diagnostics,bool continuous,const InterFrontierRunner* runner,bool split_rd=false,const InverseBatchExecutor* inverse_batch=nullptr,InverseResultMode result_mode=InverseResultMode::full,unsigned numeric_window=0){
-    need(!numeric_window||(runner&&split_rd&&inverse_batch&&(numeric_window==2||numeric_window==4)),"grouped numeric scope");
+static KeyOutput encode_global_p_impl(uint32_t w,uint32_t h,std::span<const uint8_t> input,std::span<const uint8_t> reference,const char* library,bool diagnostics,bool continuous,const InterFrontierRunner* runner,bool split_rd=false,const InverseBatchExecutor* inverse_batch=nullptr,InverseResultMode result_mode=InverseResultMode::full,unsigned numeric_window=0,const NumericBatchExecutor* numeric_batch=nullptr){
+    need(!numeric_window||(runner&&split_rd&&(inverse_batch||numeric_batch)&&(numeric_window==2||numeric_window==4)),"grouped numeric scope");
+    need(!numeric_batch||(numeric_window&&!inverse_batch),"native numeric provider scope");
     need((w==640&&h==384)||(w==1920&&h==1080),"inter geometry");
     FrameOwner owner,ref_owner;gav1_frame_view view{},ref{};
     prepare_frames(w,h,input,reference,true,owner,view,ref_owner,ref,runner);
@@ -540,6 +537,29 @@ static KeyOutput encode_global_p_impl(uint32_t w,uint32_t h,std::span<const uint
             }
             std::function<void()> group;
             if(numeric_window)group=[&]{
+                if(numeric_batch){
+                    std::array<std::vector<WorkKey>,4> keys;
+                    std::vector<InverseRegion> regions;
+                    for(size_t i=0;i<n;++i){
+                        need(!ready[i]&&!done[i]&&!data[i],"duplicate native numeric");
+                        data[i]=std::make_unique<PreparedSB>();
+                        const auto ordinal=first+i;
+                        keys[i]=mandatory_keys(f,int(ordinal%cols),int(ordinal/cols));
+                        for(auto& key:keys[i]){
+                            auto [rx,ry,root,p,x,y,size]=key;(void)rx;(void)ry;(void)root;
+                            regions.push_back({unsigned(p),unsigned(x),unsigned(y),unsigned(size)});
+                        }
+                    }
+                    auto values=(*numeric_batch)(regions);
+                    need(values.size()==regions.size(),"native numeric result count");
+                    size_t j=0;
+                    for(size_t i=0;i<n;++i){
+                        for(auto& key:keys[i])publish_numeric_value(*data[i],key,std::move(values[j++]));
+                        need(data[i]->precomputed<=35&&data[i]->bytes<=512*1024,"native SB payload");
+                        publish_numeric(i);
+                    }
+                    return;
+                }
                 std::vector<int> wire;
                 std::vector<InverseRegion> regions;
                 std::array<NumericDrafts,4> drafts;
@@ -583,11 +603,23 @@ static KeyOutput encode_global_p_impl(uint32_t w,uint32_t h,std::span<const uint
     }else for(int by=0;by<rows;by++)for(int bx=0;bx<cols;bx++){PreparedSB data;precompute(data,f,ref,bx,by);consume_sb(f,ref,data,bx,by);}
     return finish_frame(f,w,h,diagnostics,true,true,runner,{view.bytes[0],view.bytes[1],view.bytes[2]},{ref.bytes[0],ref.bytes[1],ref.bytes[2]});
 }
+NativeNumericTables native_numeric_tables(){
+    NativeNumericTables out;
+    for(int n:{16,32,64}){
+        const auto t=tables(n);const auto& levels=inter_levels(n);
+        out.levels.push_back(int(levels.size()));
+        for(auto [r,q]:levels){out.levels.push_back(r);out.levels.push_back(q);}
+        out.levels.resize(out.levels.size()+4095-(1+2*levels.size()),0);
+        out.bases.insert(out.bases.end(),t.basis,t.basis+15*n*n);
+        out.norms.insert(out.norms.end(),t.norm,t.norm+15);
+    }
+    return out;
+}
 KeyOutput encode_global_p(uint32_t w,uint32_t h,std::span<const uint8_t> input,std::span<const uint8_t> reference,const char* library,bool diagnostics,bool continuous){
     return encode_global_p_impl(w,h,input,reference,library,diagnostics,continuous,nullptr);
 }
-KeyOutput encode_global_p_declared(uint32_t w,uint32_t h,std::span<const uint8_t> input,std::span<const uint8_t> reference,const char* library,const InterFrontierRunner& runner,bool diagnostics,bool split_rd,const InverseBatchExecutor& inverse_batch,InverseResultMode result_mode,unsigned numeric_window){
-    need(bool(runner)&&(!inverse_batch||split_rd),"declared runner required or inverse batch scope");
-    return encode_global_p_impl(w,h,input,reference,library,diagnostics,false,&runner,split_rd,inverse_batch?&inverse_batch:nullptr,result_mode,numeric_window);
+KeyOutput encode_global_p_declared(uint32_t w,uint32_t h,std::span<const uint8_t> input,std::span<const uint8_t> reference,const char* library,const InterFrontierRunner& runner,bool diagnostics,bool split_rd,const InverseBatchExecutor& inverse_batch,InverseResultMode result_mode,unsigned numeric_window,const NumericBatchExecutor& numeric_batch){
+    need(bool(runner)&&(!inverse_batch||split_rd)&&(!numeric_batch||split_rd),"declared runner required or inverse batch scope");
+    return encode_global_p_impl(w,h,input,reference,library,diagnostics,false,&runner,split_rd,inverse_batch?&inverse_batch:nullptr,result_mode,numeric_window,numeric_batch?&numeric_batch:nullptr);
 }
 }

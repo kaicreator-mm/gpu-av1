@@ -44,3 +44,22 @@ extern "C" __global__ void chain_publish(const unsigned char* source,const unsig
  int zero=int(sum128(z,tmp));
  if(t==0){o.id=a.id;o.status=a.status;o.q=a.q;o.sse=a.sse;for(int k=0;k<15;k++)o.ac[k]=a.ac[k];o.zero_sse=zero;o.zero_needed=a.q!=0;o.choices[0]=meta[2*i];o.choices[1]=meta[2*i+1];}
 }
+
+// Shape-bounded RD-ready record. Empty lane slots are zeroed by the
+// provider; only eligible pixels are written. No intermediate D2H.
+extern "C" __global__ void chain_rd_pack(const unsigned char* reference,const Region* regions,
+ const AnchorResult* anchors,const gav1::ProjectedInverseOutput* recon,const ChainSummary* summary,
+ unsigned char* output,unsigned count){
+ unsigned i=blockIdx.x,t=threadIdx.x;if(i>=count)return;
+ const auto d=regions[i];const auto& a=anchors[i];const auto& m=summary[i];unsigned nn=d.n*d.n;
+ const unsigned* offsets=reinterpret_cast<const unsigned*>(regions+count);
+ unsigned char* dst=output+offsets[i];auto* header=reinterpret_cast<int*>(dst);
+ if(t<29)header[t]=reinterpret_cast<const int*>(&m)[t];
+ dst+=116;
+ for(unsigned j=t;j<nn;j+=128){
+  dst[j]=a.recon[j];
+  if(m.choices[0].accepted)dst[nn+j]=recon[2*i].recon[j];
+  if(m.choices[1].accepted)dst[2*nn+j]=recon[2*i+1].recon[j];
+  if(m.zero_needed)dst[3*nn+j]=reference[d.origin+(j/d.n)*d.stride+j%d.n];
+ }
+}

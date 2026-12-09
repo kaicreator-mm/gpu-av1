@@ -65,6 +65,17 @@ inline constexpr unsigned inverse_group_limit=4*inverse_batch_limit;
 // or throw; no CPU fallback. Not callable inside another physical ledger.
 struct InverseRegion {unsigned plane,x,y,size;};
 using InverseBatchExecutor=std::function<void(std::span<const int>,std::span<int>,unsigned,std::span<const InverseRegion>)>;
+// Actual immutable GPU numeric result consumed by ordered RD. No entropy
+// context, owner callbacks or normative commit authority in the provider.
+struct NativeNumericChoice {std::array<int,16> q{};std::vector<uint8_t> recon;uint64_t sse{};};
+struct NativeNumeric {
+    std::vector<NativeNumericChoice> choices;
+    std::vector<std::pair<int,std::array<int,16>>> proposals;
+    uint64_t ac{},anchor_sse{};int dc{};
+};
+using NumericBatchExecutor=std::function<std::vector<NativeNumeric>(std::span<const InverseRegion>)>;
+struct NativeNumericTables {std::vector<int> levels,bases;std::vector<int64_t> norms;};
+NativeNumericTables native_numeric_tables();
 // Narrow result is explicitly selected by caller; unreturned fields are poison, never consumed.
 // Packed reconstruction uses two int32 header fields followed by 4096
 // byte pixels in aligned int storage. Only the active shape is consumed.
@@ -74,5 +85,5 @@ inline constexpr size_t inverse_result_ints(InverseResultMode mode){
     return mode==InverseResultMode::packed_reconstruction?inverse_packed_output_ints:inverse_output_ints;
 }
 KeyOutput encode_key_declared(uint32_t w,uint32_t h,std::span<const uint8_t> input,const char* algorithm_library,const InterFrontierRunner&,bool diagnostics=true);
-KeyOutput encode_global_p_declared(uint32_t w,uint32_t h,std::span<const uint8_t> input,std::span<const uint8_t> reference,const char* algorithm_library,const InterFrontierRunner&,bool diagnostics=true,bool split_rd=false,const InverseBatchExecutor& inverse_batch={},InverseResultMode result_mode=InverseResultMode::full,unsigned numeric_window=0);
+KeyOutput encode_global_p_declared(uint32_t w,uint32_t h,std::span<const uint8_t> input,std::span<const uint8_t> reference,const char* algorithm_library,const InterFrontierRunner&,bool diagnostics=true,bool split_rd=false,const InverseBatchExecutor& inverse_batch={},InverseResultMode result_mode=InverseResultMode::full,unsigned numeric_window=0,const NumericBatchExecutor& numeric_batch={});
 }

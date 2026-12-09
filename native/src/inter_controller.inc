@@ -27,20 +27,24 @@ using NumericDrafts=std::vector<std::pair<WorkKey,NumericDraft>>;
 void publish_numeric_value(PreparedSB& data,const WorkKey& k,Numeric v){
     data.bytes+=numeric_bytes(v);need(data.cache.emplace(k,std::move(v)).second,"duplicate mandatory numeric");++data.precomputed;
 }
-void collect_numeric(PreparedSB& data,const Frame& f,const gav1_frame_view& ref,int bx,int by,bool defer,NumericDrafts& drafts,std::vector<int>& input,std::vector<InverseRegion>& regions){
-    const auto initial=input.size();
+std::vector<WorkKey> mandatory_keys(const Frame& f,int bx,int by){
+    std::vector<WorkKey> keys;
     auto leaf=[&](int x,int y,int root){
-        auto add=[&](WorkKey k){
-            if(!defer){publish_numeric_value(data,k,compute_key(f,ref,k));return;}
-            auto [rx,ry,root,p,a,b,n]=k;(void)rx;(void)ry;(void)root;
-            drafts.emplace_back(k,prepare_numeric(f.alg,f.crop(p,a,b,n),ref_crop(ref,p,a,b,n),n,-1,input));
-            for(size_t j=0;j<drafts.back().second.pending.size();++j)regions.push_back({unsigned(p),unsigned(a),unsigned(b),unsigned(n)});
-        };
-        for(int p=0;p<3;p++)add(work_key(x,y,root,p,x*(p?16:32),y*(p?16:32),p?root/2:root));
-        for(int j=0;j<2;j++)for(int i=0;i<2;i++)add(work_key(x,y,root,0,x*32+i*root/2,y*32+j*root/2,root/2));
+        for(int p=0;p<3;p++)keys.push_back(work_key(x,y,root,p,x*(p?16:32),y*(p?16:32),p?root/2:root));
+        for(int j=0;j<2;j++)for(int i=0;i<2;i++)keys.push_back(work_key(x,y,root,0,x*32+i*root/2,y*32+j*root/2,root/2));
     };
     leaf(2*bx,2*by,64);
     if((by+1)*64<=f.vh)for(int j=0;j<2;j++)for(int i=0;i<2;i++)leaf(2*bx+i,2*by+j,32);
+    need(keys.size()<=35,"mandatory key bound");return keys;
+}
+void collect_numeric(PreparedSB& data,const Frame& f,const gav1_frame_view& ref,int bx,int by,bool defer,NumericDrafts& drafts,std::vector<int>& input,std::vector<InverseRegion>& regions){
+    const auto initial=input.size();
+    for(auto k:mandatory_keys(f,bx,by)){
+        if(!defer){publish_numeric_value(data,k,compute_key(f,ref,k));continue;}
+        auto [rx,ry,root,p,a,b,n]=k;(void)rx;(void)ry;(void)root;
+        drafts.emplace_back(k,prepare_numeric(f.alg,f.crop(p,a,b,n),ref_crop(ref,p,a,b,n),n,-1,input));
+        for(size_t j=0;j<drafts.back().second.pending.size();++j)regions.push_back({unsigned(p),unsigned(a),unsigned(b),unsigned(n)});
+    }
     need(drafts.size()<=35&&input.size()-initial<=inverse_batch_limit*inverse_input_ints,"SB draft bound");
 }
 void finish_precompute(PreparedSB& data,NumericDrafts& drafts,std::span<const int> output,InverseResultMode mode){
