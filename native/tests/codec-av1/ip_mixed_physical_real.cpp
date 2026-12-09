@@ -12,13 +12,15 @@ void put(Bytes& b,uint64_t v,unsigned n){for(unsigned i=0;i<n;i++)b.push_back((v
 void write(const std::string& p,const Bytes& b){std::ofstream f(p,std::ios::binary);f.write(reinterpret_cast<const char*>(b.data()),b.size());if(!f)throw std::runtime_error("write");}
 int main(int argc,char** argv){
     try{
-        if(argc!=7&&argc!=8)throw std::runtime_error("usage: ip_mixed_physical_real algorithm.so source.yuv width height output_prefix inverse.cubin [fault|paired-experiment|cpu-first]");
+        if(argc!=7&&argc!=8)throw std::runtime_error("usage: ip_mixed_physical_real algorithm.so source.yuv width height output_prefix inverse.cubin [fault|paired-experiment|cpu-first|compact|compact-cpu-first|compact-fault]");
         unsigned w=std::stoul(argv[3]),h=std::stoul(argv[4]);if(!((w==640&&h==384)||(w==1920&&h==1080)))throw std::runtime_error("geometry");
         std::ifstream in(argv[2],std::ios::binary);Bytes a(w*h*3/2),b(a.size());in.read(reinterpret_cast<char*>(a.data()),a.size());if(size_t(in.gcount())!=a.size())throw std::runtime_error("key input");in.read(reinterpret_cast<char*>(b.data()),b.size());if(size_t(in.gcount())!=b.size())throw std::runtime_error("inter input");
-        const bool fault=argc==8&&std::string(argv[7])=="fault";
+        const std::string mode=argc==8?argv[7]:"";
+        const bool fault=mode=="fault"||mode=="compact-fault";
+        const bool compact=mode=="compact"||mode=="compact-cpu-first"||mode=="compact-fault";
         const bool experiment=argc==8&&std::string(argv[7])=="paired-experiment";
-        const bool cpu_first=argc==8&&std::string(argv[7])=="cpu-first";
-        if(argc==8&&!fault&&!experiment&&!cpu_first)throw std::runtime_error("mode");
+        const bool cpu_first=mode=="cpu-first"||mode=="compact-cpu-first";
+        if(argc==8&&!fault&&!experiment&&!cpu_first&&!compact)throw std::runtime_error("mode");
         auto host=hetero::discover_host(1);hetero::HostPolicy policy{};
         policy.reserve_bytes=8ULL*1024*1024*1024;
         policy.ceilings[hetero::Resource::host_bytes]=256ULL*1024*1024;
@@ -26,7 +28,7 @@ int main(int argc,char** argv){
         policy.ceilings[hetero::Resource::task_slots]=policy.ceilings[hetero::Resource::event_slots]=8;
         auto profile=hetero::admit_host(host,policy);
         size_t physical_windows=0,host_windows=0,physical_tasks=0,commits=0,proofs=0,retired=0,peak_resident=0,certificates=0,normative=0;
-        gav1::InversePhysicalSession gpu(argv[6],argv[1],host,profile,experiment?gav1::InverseAudit::paired_experiment:gav1::InverseAudit::full,cpu_first?gav1::InversePlacement::cpu_first:gav1::InversePlacement::gpu_first);
+        gav1::InversePhysicalSession gpu(argv[6],argv[1],host,profile,experiment?gav1::InverseAudit::paired_experiment:gav1::InverseAudit::full,cpu_first?gav1::InversePlacement::cpu_first:gav1::InversePlacement::gpu_first,compact?gav1::InverseWire::compact:gav1::InverseWire::legacy);
         size_t numeric_bodies=0,batch_attempts=0;
         bool fault_started=false;
         gav1::InverseBatchExecutor inverse=[&](std::span<const int> a,std::span<int> b,unsigned n){
@@ -105,6 +107,7 @@ int main(int argc,char** argv){
                  <<",\"inverse_structurally_checked\":"<<gs.structurally_checked<<",\"oracle_ns\":"<<gs.oracle_ns<<",\"paired_experiment\":"<<(experiment?"true":"false")
                  <<",\"inverse_compared\":"<<gs.compared<<",\"inverse_failed_wire\":"<<gs.failed_wire
                  <<",\"placement\":\""<<(cpu_first?"cpu_first":"gpu_first")<<"\""
+                 <<",\"compact_wire\":"<<(compact?"true":"false")
                  <<",\"cpu_inverse_batches\":"<<gs.cpu_batches<<",\"cpu_inverse_proofs\":"<<gs.cpu_proofs
                  <<",\"gpu_launches\":"<<gs.gpu_launches<<",\"gpu_proofs\":"<<gs.proofs<<",\"gpu_transfers\":"<<gs.transfers
                  <<",\"h2d\":"<<gs.h2d<<",\"d2h\":"<<gs.d2h<<",\"gpu_commits\":"<<gs.commits<<",\"gpu_retired\":"<<gs.retired

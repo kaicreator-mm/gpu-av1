@@ -14,12 +14,13 @@ struct InverseRouteStats {
 // comparison; it is NOT a qualified production capability or fallback.
 enum class InverseAudit {full, paired_experiment};
 enum class InversePlacement {gpu_first, cpu_first};
+enum class InverseWire {legacy, compact};
 // Actual bounded mandatory inter inverse provider. Persistent driver
 // owner; each sealed batch has a separate generated checked plan.
 // Caller must hold idle V100 lease and have no other active ledger.
 class InversePhysicalSession {
 public:
-    InversePhysicalSession(const char* cubin,const char* cpu_oracle,const hetero::HostSnapshot&,const hetero::ResourceProfile&,InverseAudit audit=InverseAudit::full, InversePlacement placement=InversePlacement::gpu_first);
+    InversePhysicalSession(const char* cubin,const char* cpu_oracle,const hetero::HostSnapshot&,const hetero::ResourceProfile&,InverseAudit audit=InverseAudit::full, InversePlacement placement=InversePlacement::gpu_first, InverseWire wire=InverseWire::legacy);
     ~InversePhysicalSession();
     InversePhysicalSession(const InversePhysicalSession&)=delete;
     InversePhysicalSession& operator=(const InversePhysicalSession&)=delete;
