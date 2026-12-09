@@ -1,0 +1,851 @@
+{
+  "source_commit": "401368cb20cefbf4c0efc693fcd82a9e2570f68b",
+  "tested_native": "e4678d100e31ac5d151ea8a738bcf7b1a1c958d0",
+  "staging_job": "job_01M9CGK2SN00BZRA18YS5WGBWE",
+  "actual_job": "job_01M9CGMMJA00RXT9XZP8WVH3SK",
+  "job_exit": 1,
+  "four_positive_cases": "all complete exact",
+  "fault_gate": "HOLD: test catches runtime_error, checked executor throws logic_error; no PASS claimed yet",
+  "directory": "/home/cc/build/hw-r5-r4-o04.szjiV4/v02-slice3-mixed.8TkLD9",
+  "totals": {
+    "windows": 880,
+    "physical_windows": 856,
+    "host_windows": 24,
+    "semantic_tasks": 3460,
+    "physical_tasks": 2280,
+    "ordered_receipts": 2280,
+    "physical_proofs": 4560,
+    "normative_rd_commits": 1140,
+    "retired_leases": 4278,
+    "semantic_edges": 4004,
+    "mandatory_items": 38220,
+    "payload_created": 1140,
+    "payload_retired": 1140,
+    "published_frames": 8,
+    "reference_imports": 4,
+    "numeric_bodies": 1140,
+    "inverse_batches": 740,
+    "inverse_blocks": 30250,
+    "inverse_compared": 30250,
+    "inverse_failed_wire": 0,
+    "gpu_launches": 740,
+    "gpu_proofs": 2960,
+    "gpu_transfers": 1480,
+    "h2d": 619883000,
+    "d2h": 1115378000,
+    "gpu_commits": 740,
+    "gpu_retired": 2960
+  },
+  "observations": [
+    {
+      "tag": "small",
+      "source_sha256": "b422499a5225796bcc20cc092c9c6fd1b9b71e52c5c79cbe62dcd068d5488b96",
+      "semantic": {
+        "windows": 51,
+        "semantic_tasks": 190,
+        "semantic_edges": 214,
+        "mandatory_items": 2100,
+        "finalizations": 2,
+        "payload_created": 60,
+        "payload_retired": 60,
+        "payload_peak_live": 2,
+        "payload_peak_bytes": 178376,
+        "binding_records": 247,
+        "tracked_objects": 11,
+        "published_frames": 2,
+        "reference_imports": 1,
+        "physical_windows": 45,
+        "host_windows": 6,
+        "physical_tasks": 120,
+        "ordered_receipts": 120,
+        "physical_proofs": 240,
+        "normative_rd_commits": 60,
+        "split_rd": true,
+        "numeric_bodies": 60,
+        "inverse_batches": 60,
+        "inverse_blocks": 2769,
+        "inverse_compared": 2769,
+        "inverse_failed_wire": 0,
+        "gpu_launches": 60,
+        "gpu_proofs": 240,
+        "gpu_transfers": 120,
+        "h2d": 56742348,
+        "d2h": 102098568,
+        "gpu_commits": 60,
+        "gpu_retired": 240,
+        "peak_device_bytes": 4572376,
+        "peak_pinned_bytes": 3556568,
+        "scratch_per_block": 16384,
+        "gpu_wall_ns": 89933640,
+        "retired_leases": 225,
+        "peak_resident_bytes": 737280,
+        "certificates": 0,
+        "actual_mixed": true
+      },
+      "codec": {
+        "sb": 60,
+        "candidates": 8394,
+        "ac": 4296,
+        "wall_ns": 519127191,
+        "prepared": 2100,
+        "conditional": 828,
+        "reused": 33,
+        "runtime_jobs": 0,
+        "runtime_peak": 0,
+        "runtime_bytes": 0,
+        "registered_bytes": 0,
+        "peak_payload": 110360
+      },
+      "exact": true,
+      "dual_decoder_exact": true,
+      "cpu_semantic_abi_exact": true,
+      "rss_kib": 118112,
+      "gpu_sample_peak_mib": 317,
+      "hashes": {
+        "small-cpu-key.proposals": "159033e1b6386af645bd8061ff9fc0fb29ba4ebdddd8c7b8a94968115f66ae69",
+        "small-libdav1d.err": "8946e2ad0fec3721acf33bccb4d1ab20fcc1cb3ec102151ada5c8d0d0449e59f",
+        "small-key.tile": "3be284482c346a153ab5b30ae5d0e4799a4297516bbe0266f61d42cb43209b15",
+        "small-semantic.err": "2bc2e269179ab3bea3f2b3f6a8fd754d2493000dcfcaab8a11b38825a658adc6",
+        "small-cpu.ivf": "5cf054a486dad6e4ed4ff273f3374c641ccab4b6a2b19bfd657146347c859d52",
+        "small-abi-f1.proposals": "867995d10f2823501ef3637bab127b04438dd9bfa74a4ba819242cea1a1318ef",
+        "small.yuv": "78a9a1e8f381097386e7a7b4e6269c23d5d9458dc4f057a309dd1c2088fe8c05",
+        "small-semantic.yuv": "78a9a1e8f381097386e7a7b4e6269c23d5d9458dc4f057a309dd1c2088fe8c05",
+        "small-libdav1d.yuv": "78a9a1e8f381097386e7a7b4e6269c23d5d9458dc4f057a309dd1c2088fe8c05",
+        "small-abi-f0.proposals": "159033e1b6386af645bd8061ff9fc0fb29ba4ebdddd8c7b8a94968115f66ae69",
+        "small.log": "cba7295cd2d874d384501c4a679e87057ff11ad184cb3da0eec6e6ad3811f128",
+        "small-libaom-av1.err": "3f60db2022f8f433f385b38f9c2a15f462d509f9f06d6c14f0fb18452eef83fa",
+        "small-key.proposals": "159033e1b6386af645bd8061ff9fc0fb29ba4ebdddd8c7b8a94968115f66ae69",
+        "small-semantic-key.proposals": "159033e1b6386af645bd8061ff9fc0fb29ba4ebdddd8c7b8a94968115f66ae69",
+        "small-semantic.ivf": "5cf054a486dad6e4ed4ff273f3374c641ccab4b6a2b19bfd657146347c859d52",
+        "small-semantic.ledger": "0b5742cb0ab9d9e84a8594351945f84ab616e17b8b2d0522b78fa2f51dea1735",
+        "small-cpu.tile": "bbe002d7a1525cbadd496022c0b8251255c81a9b4aca82f4aa62eb25ad3e9eb9",
+        "small.err": "0ee836cab26d52ac665b0a85129440f1c636ed3af68b904d6a5f5e2ea1877b5a",
+        "small-libaom-av1.yuv": "78a9a1e8f381097386e7a7b4e6269c23d5d9458dc4f057a309dd1c2088fe8c05",
+        "small-semantic.proposals": "867995d10f2823501ef3637bab127b04438dd9bfa74a4ba819242cea1a1318ef",
+        "small-semantic.log": "3b72cfd48bb056ea96129752a8a8b6d95975dd40972dd233f557e7c507ebbbd4",
+        "small.ivf": "5cf054a486dad6e4ed4ff273f3374c641ccab4b6a2b19bfd657146347c859d52",
+        "small-abi-f1.tile": "bbe002d7a1525cbadd496022c0b8251255c81a9b4aca82f4aa62eb25ad3e9eb9",
+        "small-cpu-key.tile": "3be284482c346a153ab5b30ae5d0e4799a4297516bbe0266f61d42cb43209b15",
+        "small.tile": "bbe002d7a1525cbadd496022c0b8251255c81a9b4aca82f4aa62eb25ad3e9eb9",
+        "small-semantic-key.ledger": "bb3eb8c5cc131e8ea0cbacc7eef213d580d0879a7bf5a0c2af70a9b8917a8b44",
+        "small.ledger": "0b5742cb0ab9d9e84a8594351945f84ab616e17b8b2d0522b78fa2f51dea1735",
+        "small-abi.ivf": "5cf054a486dad6e4ed4ff273f3374c641ccab4b6a2b19bfd657146347c859d52",
+        "small-abi.log": "1a61a2a6a4beec8d417b51e3623620cb791673c4386301cf8c5da5434361062a",
+        "small-libdav1d.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "small-cpu.ledger": "0b5742cb0ab9d9e84a8594351945f84ab616e17b8b2d0522b78fa2f51dea1735",
+        "small-abi-f1.ledger": "0b5742cb0ab9d9e84a8594351945f84ab616e17b8b2d0522b78fa2f51dea1735",
+        "small-cpu.yuv": "78a9a1e8f381097386e7a7b4e6269c23d5d9458dc4f057a309dd1c2088fe8c05",
+        "small-abi.err": "11a74d44f5f79f93097157afee00bcd04d536e7797c7fb367ca43366e757fc60",
+        "small-cpu-key.ledger": "bb3eb8c5cc131e8ea0cbacc7eef213d580d0879a7bf5a0c2af70a9b8917a8b44",
+        "small-abi-f0.tile": "3be284482c346a153ab5b30ae5d0e4799a4297516bbe0266f61d42cb43209b15",
+        "small-key.ledger": "bb3eb8c5cc131e8ea0cbacc7eef213d580d0879a7bf5a0c2af70a9b8917a8b44",
+        "small-libaom-av1.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "small-abi.yuv": "78a9a1e8f381097386e7a7b4e6269c23d5d9458dc4f057a309dd1c2088fe8c05",
+        "small.gpu.json": "802381c27462329b7f1aca1a8fe3b516f80f250a04ebba0c2479a9cce415a890",
+        "small.proposals": "867995d10f2823501ef3637bab127b04438dd9bfa74a4ba819242cea1a1318ef",
+        "small-semantic.tile": "bbe002d7a1525cbadd496022c0b8251255c81a9b4aca82f4aa62eb25ad3e9eb9",
+        "small-cpu.log": "53c55e69ec228e5a847458ad20171fa4514aadb84169cdbba4868190a87b8162",
+        "small-semantic-key.tile": "3be284482c346a153ab5b30ae5d0e4799a4297516bbe0266f61d42cb43209b15",
+        "small-cpu.err": "9ff5cf097f7bcec967c44904ce122953c5b233dfadc9b6a5d920707d50677ae3",
+        "small-cpu.proposals": "867995d10f2823501ef3637bab127b04438dd9bfa74a4ba819242cea1a1318ef",
+        "small-abi-f0.ledger": "bb3eb8c5cc131e8ea0cbacc7eef213d580d0879a7bf5a0c2af70a9b8917a8b44"
+      }
+    },
+    {
+      "tag": "hd",
+      "source_sha256": "e7a56ee4b79440705c547783696e3f9e249de844672e0548d34f2550fd1e9eef",
+      "semantic": {
+        "windows": 389,
+        "semantic_tasks": 1540,
+        "semantic_edges": 1788,
+        "mandatory_items": 17010,
+        "finalizations": 2,
+        "payload_created": 510,
+        "payload_retired": 510,
+        "payload_peak_live": 2,
+        "payload_peak_bytes": 213096,
+        "binding_records": 1936,
+        "tracked_objects": 11,
+        "published_frames": 2,
+        "reference_imports": 1,
+        "physical_windows": 383,
+        "host_windows": 6,
+        "physical_tasks": 1020,
+        "ordered_receipts": 1020,
+        "physical_proofs": 2040,
+        "normative_rd_commits": 510,
+        "split_rd": true,
+        "numeric_bodies": 510,
+        "inverse_batches": 489,
+        "inverse_blocks": 20907,
+        "inverse_compared": 20907,
+        "inverse_failed_wire": 0,
+        "gpu_launches": 489,
+        "gpu_proofs": 1956,
+        "gpu_transfers": 978,
+        "h2d": 428426244,
+        "d2h": 770882904,
+        "gpu_commits": 489,
+        "gpu_retired": 1956,
+        "peak_device_bytes": 4793620,
+        "peak_pinned_bytes": 3728660,
+        "scratch_per_block": 16384,
+        "gpu_wall_ns": 723453471,
+        "retired_leases": 1914,
+        "peak_resident_bytes": 6266880,
+        "certificates": 0,
+        "actual_mixed": true
+      },
+      "codec": {
+        "sb": 510,
+        "candidates": 68982,
+        "ac": 34022,
+        "wall_ns": 3332866699,
+        "prepared": 17010,
+        "conditional": 6848,
+        "reused": 96,
+        "runtime_jobs": 0,
+        "runtime_peak": 0,
+        "runtime_bytes": 0,
+        "registered_bytes": 0,
+        "peak_payload": 121376
+      },
+      "exact": true,
+      "dual_decoder_exact": true,
+      "cpu_semantic_abi_exact": true,
+      "rss_kib": 145320,
+      "gpu_sample_peak_mib": 317,
+      "hashes": {
+        "hd-cpu.ivf": "9d699aaad3e06f8ce3dc766f95660468d50975d29de00113dfeac62a3abcbdc9",
+        "hd-libaom-av1.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "hd-key.ledger": "08d8312769c3cf4e56e2dd80230c80894763428981f1b7097b14a44ee4965dfc",
+        "hd-semantic.yuv": "e1f30c94534131b7b2666894527cc00a243af6a68a1e28179328a57be273c068",
+        "hd-semantic.err": "167d7ab3e5f631c5661e9f17245b8707c11d5390ff0012b7d412d9ee25f29978",
+        "hd-abi-f1.tile": "01255b1e51feb1405938326ba14ac4d45cfab1e41cf862c9a8bdaffe3d2a22b5",
+        "hd.err": "8e27d3326388ae662f00c04e762392fd1d5447c526b5f51ba879ad1b697bca16",
+        "hd-abi-f0.ledger": "08d8312769c3cf4e56e2dd80230c80894763428981f1b7097b14a44ee4965dfc",
+        "hd-abi.ivf": "9d699aaad3e06f8ce3dc766f95660468d50975d29de00113dfeac62a3abcbdc9",
+        "hd.log": "fcbb6f8bfcd9a578216e6413a6e2e27a9f5a343c9e5de967d1c03f8d2972e3db",
+        "hd.ledger": "f0df7a3d0c479a1415a75e3dadcf0717271415ef6f4735eaef1a0f4efa7f09ba",
+        "hd-semantic-key.ledger": "08d8312769c3cf4e56e2dd80230c80894763428981f1b7097b14a44ee4965dfc",
+        "hd-libdav1d.yuv": "e1f30c94534131b7b2666894527cc00a243af6a68a1e28179328a57be273c068",
+        "hd-cpu.err": "8eb7ce6816291037b55e1ee069c162135948560b107b9f3cea34f28273ef4f43",
+        "hd.proposals": "2f3b3351989334861ce5d411d20ec17221e2363bb0ccdf1b3b0d3ead1f4c2399",
+        "hd-cpu-key.proposals": "bf1c25b0465bf36b1b018537d3698eaa745b4925e17062e202c4074c5e1d5c35",
+        "hd-libaom-av1.yuv": "e1f30c94534131b7b2666894527cc00a243af6a68a1e28179328a57be273c068",
+        "hd-semantic.tile": "01255b1e51feb1405938326ba14ac4d45cfab1e41cf862c9a8bdaffe3d2a22b5",
+        "hd-abi-f0.tile": "d49cb3af4d5466d19b9c8e2a12ead2b7d69d8743b99561d7b142cd0005d12f0d",
+        "hd-cpu.tile": "01255b1e51feb1405938326ba14ac4d45cfab1e41cf862c9a8bdaffe3d2a22b5",
+        "hd-libdav1d.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "hd.ivf": "9d699aaad3e06f8ce3dc766f95660468d50975d29de00113dfeac62a3abcbdc9",
+        "hd-semantic.ledger": "f0df7a3d0c479a1415a75e3dadcf0717271415ef6f4735eaef1a0f4efa7f09ba",
+        "hd.yuv": "e1f30c94534131b7b2666894527cc00a243af6a68a1e28179328a57be273c068",
+        "hd-cpu.proposals": "2f3b3351989334861ce5d411d20ec17221e2363bb0ccdf1b3b0d3ead1f4c2399",
+        "hd-abi.yuv": "e1f30c94534131b7b2666894527cc00a243af6a68a1e28179328a57be273c068",
+        "hd-abi.err": "77c8041c4ed7151412778dba5ad5b595c8608cfc54c145a18f1266bf8a2f97e8",
+        "hd-cpu-key.ledger": "08d8312769c3cf4e56e2dd80230c80894763428981f1b7097b14a44ee4965dfc",
+        "hd-libdav1d.err": "f979d80bf766219c21e98697c831744539b3ce183a6d65032efe198506348af2",
+        "hd-semantic-key.tile": "d49cb3af4d5466d19b9c8e2a12ead2b7d69d8743b99561d7b142cd0005d12f0d",
+        "hd-cpu-key.tile": "d49cb3af4d5466d19b9c8e2a12ead2b7d69d8743b99561d7b142cd0005d12f0d",
+        "hd-abi-f1.ledger": "f0df7a3d0c479a1415a75e3dadcf0717271415ef6f4735eaef1a0f4efa7f09ba",
+        "hd.tile": "01255b1e51feb1405938326ba14ac4d45cfab1e41cf862c9a8bdaffe3d2a22b5",
+        "hd-semantic.log": "7cd9794c89613ee2df911c9f260b6def39a3be7fee8ab66ba622048e943435a6",
+        "hd-abi.log": "117febea6b66e6af405c413cc374d4013167911c6114bf19412d7220a043f694",
+        "hd-abi-f0.proposals": "bf1c25b0465bf36b1b018537d3698eaa745b4925e17062e202c4074c5e1d5c35",
+        "hd-semantic-key.proposals": "bf1c25b0465bf36b1b018537d3698eaa745b4925e17062e202c4074c5e1d5c35",
+        "hd.gpu.json": "22e49a01b5c72d02fd610d5fc6df086f6a6601a9780e5f5f8a7c151db588c264",
+        "hd-cpu.ledger": "f0df7a3d0c479a1415a75e3dadcf0717271415ef6f4735eaef1a0f4efa7f09ba",
+        "hd-key.tile": "d49cb3af4d5466d19b9c8e2a12ead2b7d69d8743b99561d7b142cd0005d12f0d",
+        "hd-semantic.ivf": "9d699aaad3e06f8ce3dc766f95660468d50975d29de00113dfeac62a3abcbdc9",
+        "hd-libaom-av1.err": "00167c6ce7e611e00b0b7938d90c6e3275fd6a6fe811402329eabce26d2fe225",
+        "hd-key.proposals": "bf1c25b0465bf36b1b018537d3698eaa745b4925e17062e202c4074c5e1d5c35",
+        "hd-abi-f1.proposals": "2f3b3351989334861ce5d411d20ec17221e2363bb0ccdf1b3b0d3ead1f4c2399",
+        "hd-cpu.yuv": "e1f30c94534131b7b2666894527cc00a243af6a68a1e28179328a57be273c068",
+        "hd-semantic.proposals": "2f3b3351989334861ce5d411d20ec17221e2363bb0ccdf1b3b0d3ead1f4c2399",
+        "hd-cpu.log": "c6313fd9578bb0f79b6b5e09a81387fb70e672ca0dc68619928445b4addcaa3a"
+      }
+    },
+    {
+      "tag": "real-small",
+      "source_sha256": "d7933de4c2b238eda6ec51f0a6fbc86598a29c5997a46b2d206d13db72f8fd4f",
+      "semantic": {
+        "windows": 51,
+        "semantic_tasks": 190,
+        "semantic_edges": 214,
+        "mandatory_items": 2100,
+        "finalizations": 2,
+        "payload_created": 60,
+        "payload_retired": 60,
+        "payload_peak_live": 2,
+        "payload_peak_bytes": 209264,
+        "binding_records": 247,
+        "tracked_objects": 11,
+        "published_frames": 2,
+        "reference_imports": 1,
+        "physical_windows": 45,
+        "host_windows": 6,
+        "physical_tasks": 120,
+        "ordered_receipts": 120,
+        "physical_proofs": 240,
+        "normative_rd_commits": 60,
+        "split_rd": true,
+        "numeric_bodies": 60,
+        "inverse_batches": 24,
+        "inverse_blocks": 906,
+        "inverse_compared": 906,
+        "inverse_failed_wire": 0,
+        "gpu_launches": 24,
+        "gpu_proofs": 96,
+        "gpu_transfers": 48,
+        "h2d": 18565752,
+        "d2h": 33406032,
+        "gpu_commits": 24,
+        "gpu_retired": 96,
+        "peak_device_bytes": 4941116,
+        "peak_pinned_bytes": 3843388,
+        "scratch_per_block": 16384,
+        "gpu_wall_ns": 28562404,
+        "retired_leases": 225,
+        "peak_resident_bytes": 737280,
+        "certificates": 0,
+        "actual_mixed": true
+      },
+      "codec": {
+        "sb": 60,
+        "candidates": 4221,
+        "ac": 1235,
+        "wall_ns": 229517461,
+        "prepared": 2100,
+        "conditional": 200,
+        "reused": 30,
+        "runtime_jobs": 0,
+        "runtime_peak": 0,
+        "runtime_bytes": 0,
+        "registered_bytes": 0,
+        "peak_payload": 121568
+      },
+      "exact": true,
+      "dual_decoder_exact": true,
+      "cpu_semantic_abi_exact": true,
+      "rss_kib": 119412,
+      "gpu_sample_peak_mib": 315,
+      "hashes": {
+        "real-small-semantic.log": "8f2ad0eab5fbd38d7b0909f7da3e17daa92666d47d78df6300241d617d31fc9d",
+        "real-small-libaom-av1.err": "6007b1635cc299d16e5394752054a19f134914ac251aa87392be6048991adf81",
+        "real-small-abi-f0.tile": "af3300aa0934d5da733bc44bc8ec69707b62cde94e2b53190c95bb53acdb0d03",
+        "real-small-cpu-key.proposals": "730883ecd4d216720d543313de293b600c0e02924f0ad16d6e7ab615c8247a52",
+        "real-small.log": "298a30acd5779a0f77cdf4a50fd89928a4cd05814267600d443301b34efa8736",
+        "real-small.proposals": "efca1c7a9519c00b3b2e644e3a7f504efddecac06e6658bf32a60565998d3621",
+        "real-small-cpu.ledger": "aa08c408809725becb5509e512804a46b4eb82a356bc3f4957604bdafde4e116",
+        "real-small-libdav1d.yuv": "b021bcfa100c046f8ef15f6cc7fdb27b7b4b1c738528514544a246c1bd64f9a9",
+        "real-small-semantic-key.ledger": "f9e92277e019288d318db415ed7bb1f4ff4718ac3559cb2b141d7fd0ae6d6c43",
+        "real-small.ledger": "aa08c408809725becb5509e512804a46b4eb82a356bc3f4957604bdafde4e116",
+        "real-small-abi-f1.proposals": "efca1c7a9519c00b3b2e644e3a7f504efddecac06e6658bf32a60565998d3621",
+        "real-small.tile": "9bd31bb43336bbe1f82b2d958e7a97397b18538bc8361eced6734a2566fdf68a",
+        "real-small-key.ledger": "f9e92277e019288d318db415ed7bb1f4ff4718ac3559cb2b141d7fd0ae6d6c43",
+        "real-small-semantic-key.tile": "af3300aa0934d5da733bc44bc8ec69707b62cde94e2b53190c95bb53acdb0d03",
+        "real-small-libaom-av1.yuv": "b021bcfa100c046f8ef15f6cc7fdb27b7b4b1c738528514544a246c1bd64f9a9",
+        "real-small.err": "c541e259bdbbda237db73762b59de67892f4e989dbe6a17ef03055b91a92e93b",
+        "real-small-semantic.tile": "9bd31bb43336bbe1f82b2d958e7a97397b18538bc8361eced6734a2566fdf68a",
+        "real-small.gpu.json": "4271ad7f86f6d9f653d4c469970865b3b89d64ab5c5e4ec88f473b95b7ca7181",
+        "real-small-semantic.err": "54fb0fd539ef92cb73552b11758f473b9aec8af7d1e6f84385eaea02066b445b",
+        "real-small-libdav1d.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "real-small-cpu.yuv": "b021bcfa100c046f8ef15f6cc7fdb27b7b4b1c738528514544a246c1bd64f9a9",
+        "real-small-abi.log": "47e2d47f2a68f598851d27bcae792888bc2351d4759364b1d287ae340e4f3685",
+        "real-small-abi-f0.ledger": "f9e92277e019288d318db415ed7bb1f4ff4718ac3559cb2b141d7fd0ae6d6c43",
+        "real-small-libdav1d.err": "c43c96897502f313db0c854264c500338c9dff66d275900bf35cca52e85c0095",
+        "real-small-abi-f1.ledger": "aa08c408809725becb5509e512804a46b4eb82a356bc3f4957604bdafde4e116",
+        "real-small-cpu.ivf": "d3fb0a30c373129c0f79334866277d04b5f9070cf0ac28bed2a481cb02d418a0",
+        "real-small-semantic.yuv": "b021bcfa100c046f8ef15f6cc7fdb27b7b4b1c738528514544a246c1bd64f9a9",
+        "real-small-cpu-key.tile": "af3300aa0934d5da733bc44bc8ec69707b62cde94e2b53190c95bb53acdb0d03",
+        "real-small-key.proposals": "730883ecd4d216720d543313de293b600c0e02924f0ad16d6e7ab615c8247a52",
+        "real-small-abi.yuv": "b021bcfa100c046f8ef15f6cc7fdb27b7b4b1c738528514544a246c1bd64f9a9",
+        "real-small-semantic.proposals": "efca1c7a9519c00b3b2e644e3a7f504efddecac06e6658bf32a60565998d3621",
+        "real-small-key.tile": "af3300aa0934d5da733bc44bc8ec69707b62cde94e2b53190c95bb53acdb0d03",
+        "real-small-abi-f0.proposals": "730883ecd4d216720d543313de293b600c0e02924f0ad16d6e7ab615c8247a52",
+        "real-small-semantic-key.proposals": "730883ecd4d216720d543313de293b600c0e02924f0ad16d6e7ab615c8247a52",
+        "real-small-abi.ivf": "d3fb0a30c373129c0f79334866277d04b5f9070cf0ac28bed2a481cb02d418a0",
+        "real-small-abi.err": "cf14837600f105c6e16f884266a3451a7d0972af2c92b8eff9674b4c344c159e",
+        "real-small-libaom-av1.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "real-small-cpu.tile": "9bd31bb43336bbe1f82b2d958e7a97397b18538bc8361eced6734a2566fdf68a",
+        "real-small-abi-f1.tile": "9bd31bb43336bbe1f82b2d958e7a97397b18538bc8361eced6734a2566fdf68a",
+        "real-small-cpu.log": "c40aaabfc9bca423daeae534fa1484348d712d3abad7821df30cbd423ef19608",
+        "real-small-semantic.ledger": "aa08c408809725becb5509e512804a46b4eb82a356bc3f4957604bdafde4e116",
+        "real-small-cpu-key.ledger": "f9e92277e019288d318db415ed7bb1f4ff4718ac3559cb2b141d7fd0ae6d6c43",
+        "real-small-cpu.err": "f4a314a2f3d1d7605e47ea44d9126eed8bc4b976ae8c8312f9cae6c2738d32b8",
+        "real-small-semantic.ivf": "d3fb0a30c373129c0f79334866277d04b5f9070cf0ac28bed2a481cb02d418a0",
+        "real-small-cpu.proposals": "efca1c7a9519c00b3b2e644e3a7f504efddecac06e6658bf32a60565998d3621",
+        "real-small.ivf": "d3fb0a30c373129c0f79334866277d04b5f9070cf0ac28bed2a481cb02d418a0",
+        "real-small.yuv": "b021bcfa100c046f8ef15f6cc7fdb27b7b4b1c738528514544a246c1bd64f9a9"
+      }
+    },
+    {
+      "tag": "real-hd",
+      "source_sha256": "50e9be7636f2f59050185734edd8f7d1eeee9d0c7810e5a6e70fada2826b962d",
+      "semantic": {
+        "windows": 389,
+        "semantic_tasks": 1540,
+        "semantic_edges": 1788,
+        "mandatory_items": 17010,
+        "finalizations": 2,
+        "payload_created": 510,
+        "payload_retired": 510,
+        "payload_peak_live": 2,
+        "payload_peak_bytes": 229216,
+        "binding_records": 1936,
+        "tracked_objects": 11,
+        "published_frames": 2,
+        "reference_imports": 1,
+        "physical_windows": 383,
+        "host_windows": 6,
+        "physical_tasks": 1020,
+        "ordered_receipts": 1020,
+        "physical_proofs": 2040,
+        "normative_rd_commits": 510,
+        "split_rd": true,
+        "numeric_bodies": 510,
+        "inverse_batches": 167,
+        "inverse_blocks": 5668,
+        "inverse_compared": 5668,
+        "inverse_failed_wire": 0,
+        "gpu_launches": 167,
+        "gpu_proofs": 668,
+        "gpu_transfers": 334,
+        "h2d": 116148656,
+        "d2h": 208990496,
+        "gpu_commits": 167,
+        "gpu_retired": 668,
+        "peak_device_bytes": 5162360,
+        "peak_pinned_bytes": 4015480,
+        "scratch_per_block": 16384,
+        "gpu_wall_ns": 205993920,
+        "retired_leases": 1914,
+        "peak_resident_bytes": 6266880,
+        "certificates": 0,
+        "actual_mixed": true
+      },
+      "codec": {
+        "sb": 510,
+        "candidates": 30008,
+        "ac": 7280,
+        "wall_ns": 1354445841,
+        "prepared": 17010,
+        "conditional": 868,
+        "reused": 99,
+        "runtime_jobs": 0,
+        "runtime_peak": 0,
+        "runtime_bytes": 0,
+        "registered_bytes": 0,
+        "peak_payload": 130376
+      },
+      "exact": true,
+      "dual_decoder_exact": true,
+      "cpu_semantic_abi_exact": true,
+      "rss_kib": 141692,
+      "gpu_sample_peak_mib": 317,
+      "hashes": {
+        "real-hd-abi-f1.tile": "9d4ec01b804aeca988f4cd99ba5fbbb6d158d67890ee17c64192967540b1b505",
+        "real-hd-semantic.ivf": "37b7474216140846eb6bd05680433540c7f3edcab33e79ac6cb1ba2d93c68810",
+        "real-hd-cpu-key.ledger": "fc5d77d7278e6799a69c0eb1930ec9c51f2812db0eb44b35a345ce1a28e75203",
+        "real-hd-semantic.ledger": "6a5c9159fcf511119b8ac181503ca664659f614cd3a448b1b064ed7d4e258de4",
+        "real-hd-cpu.yuv": "7e20307ce2a3fb0e49bd5d924e9e6afc6a57cf4d5ce66d9c2649312e6463e906",
+        "real-hd-abi.yuv": "7e20307ce2a3fb0e49bd5d924e9e6afc6a57cf4d5ce66d9c2649312e6463e906",
+        "real-hd-semantic.log": "60d37f6beee5810b2e0e3e8c1c370d2fc23afe6f332dc0064c2635251a57520e",
+        "real-hd-abi.ivf": "37b7474216140846eb6bd05680433540c7f3edcab33e79ac6cb1ba2d93c68810",
+        "real-hd-libdav1d.yuv": "7e20307ce2a3fb0e49bd5d924e9e6afc6a57cf4d5ce66d9c2649312e6463e906",
+        "real-hd-abi.log": "d404b459cab44411028ef85a4e738036f97cfb324f62598a52fb7da412d2b920",
+        "real-hd-abi-f0.ledger": "fc5d77d7278e6799a69c0eb1930ec9c51f2812db0eb44b35a345ce1a28e75203",
+        "real-hd-semantic.err": "72598760f2bd1b2e200cd41a38d890687639c9fed18f272138464935260101aa",
+        "real-hd-cpu.err": "2d424fd02ccd15875240d29d33c4f046f9a7081e007f13ba8ea8cf7656cbfb51",
+        "real-hd.proposals": "7dd2be9a64e5bf1466df83a4d1a45167b4c45a2b865d1217632aa818335ba55e",
+        "real-hd-libdav1d.err": "e23c62db545ab9922dcfe369ca4092d87c8955b0023938a17e511f7d27f424d7",
+        "real-hd-cpu.ledger": "6a5c9159fcf511119b8ac181503ca664659f614cd3a448b1b064ed7d4e258de4",
+        "real-hd.ivf": "37b7474216140846eb6bd05680433540c7f3edcab33e79ac6cb1ba2d93c68810",
+        "real-hd-key.tile": "a1b8650879ab42a414fb2b057a23c4e238ef3a639df444b57770d6286af12eea",
+        "real-hd.err": "2035098c03d31ed4a5f2e9d50deda4261a8ece1471d2b36a131ef461ecc368f3",
+        "real-hd.tile": "9d4ec01b804aeca988f4cd99ba5fbbb6d158d67890ee17c64192967540b1b505",
+        "real-hd-semantic-key.tile": "a1b8650879ab42a414fb2b057a23c4e238ef3a639df444b57770d6286af12eea",
+        "real-hd-semantic-key.ledger": "fc5d77d7278e6799a69c0eb1930ec9c51f2812db0eb44b35a345ce1a28e75203",
+        "real-hd.gpu.json": "85b77b6a274bd988504a249432637bfd72f2a91629d209a8686870d200c94dd6",
+        "real-hd-libaom-av1.err": "61b1042bb829364bc8808fef4527f1b9ba00cb44f20287ef2aab6c6ca2ba9f10",
+        "real-hd.log": "e12cd7243b794853516aa67c8eac457fa94436d52967bd295bbd55ab0e2f12e1",
+        "real-hd.ledger": "6a5c9159fcf511119b8ac181503ca664659f614cd3a448b1b064ed7d4e258de4",
+        "real-hd-cpu.ivf": "37b7474216140846eb6bd05680433540c7f3edcab33e79ac6cb1ba2d93c68810",
+        "real-hd-cpu.tile": "9d4ec01b804aeca988f4cd99ba5fbbb6d158d67890ee17c64192967540b1b505",
+        "real-hd-semantic-key.proposals": "7f68f825255b236c975a37d63a51449aae1a011c13dd4109c60be4a84b5572e7",
+        "real-hd-semantic.tile": "9d4ec01b804aeca988f4cd99ba5fbbb6d158d67890ee17c64192967540b1b505",
+        "real-hd-abi-f0.proposals": "7f68f825255b236c975a37d63a51449aae1a011c13dd4109c60be4a84b5572e7",
+        "real-hd-abi-f1.ledger": "6a5c9159fcf511119b8ac181503ca664659f614cd3a448b1b064ed7d4e258de4",
+        "real-hd-semantic.yuv": "7e20307ce2a3fb0e49bd5d924e9e6afc6a57cf4d5ce66d9c2649312e6463e906",
+        "real-hd-semantic.proposals": "7dd2be9a64e5bf1466df83a4d1a45167b4c45a2b865d1217632aa818335ba55e",
+        "real-hd-key.ledger": "fc5d77d7278e6799a69c0eb1930ec9c51f2812db0eb44b35a345ce1a28e75203",
+        "real-hd-cpu.log": "9ce5dab523b309c03cfab1fab885367e79ca5eb21f4e013f49fb7b06ca7fce29",
+        "real-hd-libaom-av1.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "real-hd-abi-f1.proposals": "7dd2be9a64e5bf1466df83a4d1a45167b4c45a2b865d1217632aa818335ba55e",
+        "real-hd-cpu-key.proposals": "7f68f825255b236c975a37d63a51449aae1a011c13dd4109c60be4a84b5572e7",
+        "real-hd-abi-f0.tile": "a1b8650879ab42a414fb2b057a23c4e238ef3a639df444b57770d6286af12eea",
+        "real-hd-libaom-av1.yuv": "7e20307ce2a3fb0e49bd5d924e9e6afc6a57cf4d5ce66d9c2649312e6463e906",
+        "real-hd-cpu.proposals": "7dd2be9a64e5bf1466df83a4d1a45167b4c45a2b865d1217632aa818335ba55e",
+        "real-hd-libdav1d.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "real-hd-key.proposals": "7f68f825255b236c975a37d63a51449aae1a011c13dd4109c60be4a84b5572e7",
+        "real-hd.yuv": "7e20307ce2a3fb0e49bd5d924e9e6afc6a57cf4d5ce66d9c2649312e6463e906",
+        "real-hd-cpu-key.tile": "a1b8650879ab42a414fb2b057a23c4e238ef3a639df444b57770d6286af12eea",
+        "real-hd-abi.err": "a333ec22790a620133d0b0c9d35d109ba87b304114fb0924b02529d810d29a7e"
+      }
+    }
+  ],
+  "sha256": {
+    "observations.json": "bb9fde9a79fb225f02617b8862fb9dcfc0c95ef1801f313f802d563f3ce68565",
+    "configure.log": "f4fb6d00beb1c58e8f57af5ab5a2800892da35a13458bd3348b9eb4adfe07de7",
+    "build.log": "b6b18c4ff90088db995c6ec3607dd825c99c5ec40a6bef2addb3a00cf77062d2",
+    "ctest.log": "3ff838a5d1b569e603dbb2916c340feac7f15a8ea737bf6d46abcce36d7f8cea",
+    "integrated-build.log": "22826e33a067e3b2f6844031f78d2364906adbe5d0644527f4d8bc2124c7fee1",
+    "integrated-ctest.log": "6372849e41ce3794452273e3afac514668db028682c7565caee46da2e01adb02",
+    "input.sha256": "d2c0f4aa05326b20c49c5d5770904bf0701fb095944376c6d9c899592dea3498",
+    "gpu-fault.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "gpu-fault.err": "30fc751ebce62b7137b365921284aacf8cdd1cd9b4187e9a1569813fb028775f",
+    "gpu-fault.gpu.json": "4a8821f2cfb1fbc604654d1c07b7245df805a3620f3198f14f4dbfa98ea40f8c",
+    "swap-before.txt": "5067f080e9600a0c0148a02d10d3cb4c554ab0c8c155194b1f4d577835212964"
+  },
+  "initial_fault_stderr": "provider failed\nCommand exited with non-zero status 1\n\tCommand being timed: \"/home/cc/build/hw-r5-r4-o04.szjiV4/v01-slice3.zbO4A5/owned/ip_mixed_physical_real /home/cc/build/hw-r4-e02.pevGAw/pinned-native.so /home/cc/build/hw-r5-h2-positive.hprlOl/small.yuv 640 384 /home/cc/build/hw-r5-r4-o04.szjiV4/v02-slice3-mixed.8TkLD9/gpu-fault /home/cc/build/gpu-av1-f03-artifacts/inverse.cubin fault\"\n\tUser time (seconds): 0.08\n\tSystem time (seconds): 0.07\n\tPercent of CPU this job got: 70%\n\tElapsed (wall clock) time (h:mm:ss or m:ss): 0:00.23\n\tAverage shared text size (kbytes): 0\n\tAverage unshared data size (kbytes): 0\n\tAverage stack size (kbytes): 0\n\tAverage total size (kbytes): 0\n\tMaximum resident set size (kbytes): 111444\n\tAverage resident set size (kbytes): 0\n\tMajor (requiring I/O) page faults: 0\n\tMinor (reclaiming a frame) page faults: 9264\n\tVoluntary context switches: 66\n\tInvoluntary context switches: 57\n\tSwaps: 0\n\tFile system inputs: 0\n\tFile system outputs: 8\n\tSocket messages sent: 0\n\tSocket messages received: 0\n\tSignals delivered: 0\n\tPage size (bytes): 4096\n\tExit status: 1\n",
+  "inputs": "3e9ab8d3463afd1e3ae0a89c8781bdae2eca08edeff457f6902ecd9c679b7f8a  /home/cc/build/hw-r5-r4-o04.szjiV4/v01-slice3.zbO4A5/owned/ip_mixed_physical_real\nfb4dc5f95af845a3dfd5772b85c2c4708137514c946f90f11be689b90cd7a197  /home/cc/build/hw-r5-r4-o04.szjiV4/v01-slice3.zbO4A5/owned/ip_cpu_physical_real\nd24539c0edad7d43bdee6013a81838906b1086eecbe68ff50bf38786abc667a3  /home/cc/build/hw-r5-r4-o04.szjiV4/v01-slice3.zbO4A5/owned/ip_session_real\n0d9066bd976dca10c06757f5036601f50891fa0b7259236e0ddf9cdd42ea3fac  /home/cc/build/hw-r5-r4-o04.szjiV4/v01-slice3.zbO4A5/owned/ip_semantic_real\n3894789a975f48ff914d85ab224814a969fe97ee08d03e0e45373d7c7605cafe  /home/cc/build/hw-r4-e02.pevGAw/pinned-native.so\n2799d9bd75e0fea97ae78be0470d5d0b1b0d248c6cb7e5f58af9318a2c32563c  /home/cc/build/gpu-av1-f03-artifacts/inverse.cubin\n",
+  "peak_rss_kib": {
+    "small-libdav1d.err": 56788,
+    "hd-semantic.err": 43136,
+    "hd.err": 145320,
+    "small-semantic.err": 11364,
+    "gpu-fault.err": 111444,
+    "real-small-libaom-av1.err": 64116,
+    "hd-cpu.err": 43916,
+    "real-hd-semantic.err": 41160,
+    "small-libaom-av1.err": 63880,
+    "real-hd-cpu.err": 39780,
+    "real-hd-libdav1d.err": 65696,
+    "small.err": 118112,
+    "real-small.err": 119412,
+    "real-hd.err": 141692,
+    "real-small-semantic.err": 10788,
+    "real-small-libdav1d.err": 56988,
+    "real-hd-libaom-av1.err": 107196,
+    "hd-abi.err": 45048,
+    "hd-libdav1d.err": 65136,
+    "real-small-abi.err": 10440,
+    "small-abi.err": 10860,
+    "hd-libaom-av1.err": 107092,
+    "real-small-cpu.err": 11332,
+    "small-cpu.err": 11700,
+    "real-hd-abi.err": 40860
+  },
+  "gpu_samples": {
+    "gpu-fault.gpu.json": [
+      [
+        26295684,
+        1,
+        0
+      ],
+      [
+        134010578,
+        313,
+        1
+      ],
+      [
+        236621974,
+        1,
+        1
+      ]
+    ],
+    "real-small.gpu.json": [
+      [
+        26585560,
+        1,
+        0
+      ],
+      [
+        132712926,
+        313,
+        0
+      ],
+      [
+        239603149,
+        315,
+        6
+      ],
+      [
+        346919452,
+        1,
+        6
+      ]
+    ],
+    "real-hd.gpu.json": [
+      [
+        28493330,
+        1,
+        0
+      ],
+      [
+        137025565,
+        313,
+        1
+      ],
+      [
+        242944305,
+        313,
+        1
+      ],
+      [
+        349326486,
+        313,
+        1
+      ],
+      [
+        458162491,
+        313,
+        0
+      ],
+      [
+        566613449,
+        317,
+        7
+      ],
+      [
+        674486300,
+        313,
+        7
+      ],
+      [
+        781203670,
+        313,
+        8
+      ],
+      [
+        887453697,
+        315,
+        8
+      ],
+      [
+        993105792,
+        315,
+        8
+      ],
+      [
+        1100482002,
+        313,
+        8
+      ],
+      [
+        1208237134,
+        313,
+        8
+      ],
+      [
+        1318429540,
+        313,
+        7
+      ],
+      [
+        1424545086,
+        5,
+        9
+      ]
+    ],
+    "hd.gpu.json": [
+      [
+        28628316,
+        1,
+        0
+      ],
+      [
+        136087305,
+        313,
+        2
+      ],
+      [
+        242588712,
+        313,
+        2
+      ],
+      [
+        348838633,
+        313,
+        0
+      ],
+      [
+        454890293,
+        313,
+        0
+      ],
+      [
+        558949856,
+        313,
+        0
+      ],
+      [
+        664973841,
+        313,
+        0
+      ],
+      [
+        771930512,
+        313,
+        0
+      ],
+      [
+        879582019,
+        313,
+        3
+      ],
+      [
+        987167538,
+        317,
+        10
+      ],
+      [
+        1093714335,
+        313,
+        10
+      ],
+      [
+        1199767512,
+        313,
+        9
+      ],
+      [
+        1308298519,
+        313,
+        10
+      ],
+      [
+        1414860622,
+        317,
+        10
+      ],
+      [
+        1523094447,
+        315,
+        9
+      ],
+      [
+        1629146066,
+        313,
+        9
+      ],
+      [
+        1735831211,
+        313,
+        9
+      ],
+      [
+        1841669773,
+        315,
+        9
+      ],
+      [
+        1947136658,
+        315,
+        9
+      ],
+      [
+        2053738701,
+        313,
+        9
+      ],
+      [
+        2160168814,
+        313,
+        10
+      ],
+      [
+        2267381086,
+        317,
+        10
+      ],
+      [
+        2375527855,
+        317,
+        9
+      ],
+      [
+        2480331026,
+        313,
+        10
+      ],
+      [
+        2587793363,
+        313,
+        10
+      ],
+      [
+        2694254449,
+        313,
+        9
+      ],
+      [
+        2802750043,
+        313,
+        9
+      ],
+      [
+        2908195807,
+        313,
+        9
+      ],
+      [
+        3017365055,
+        317,
+        10
+      ],
+      [
+        3124286849,
+        313,
+        10
+      ],
+      [
+        3230524580,
+        317,
+        10
+      ],
+      [
+        3337009199,
+        315,
+        10
+      ],
+      [
+        3442127647,
+        1,
+        10
+      ]
+    ],
+    "small.gpu.json": [
+      [
+        28553977,
+        1,
+        0
+      ],
+      [
+        135115359,
+        313,
+        1
+      ],
+      [
+        241786570,
+        313,
+        5
+      ],
+      [
+        349468024,
+        313,
+        5
+      ],
+      [
+        456386809,
+        317,
+        7
+      ],
+      [
+        563503124,
+        315,
+        8
+      ]
+    ]
+  }
+}
