@@ -188,7 +188,7 @@ struct ResidentNumericSession::Impl {
    std::array<TaskDeclaration,2> tasks{{{{1,operation,0,0,{},access,n},operation,{&compute,1}},{{2,7321,0,0,{},pub,n},7321,{&publish,1}}}};
    auto graph=generate_semantic_graph({versions,tasks,{}});need(bool(graph.graph),"native numeric semantic graph");
    std::array<InitialReplica,2> replicas{{{b.in,1},{b.pool_id,b.upload?1u:2u}}};
-   auto key=[&](Capability c){CostEvidenceKey k{};k.subject=CostSubject::compute;k.hardware=k.toolchain=k.driver=sid;k.provider=operation;k.operation=c.operation;k.implementation=c.implementation;k.equivalence=c.equivalence;k.device=c.device;k.shape=k.layout=k.residency=k.pressure=sid;k.protocol=operation;k.precision=32;k.work_units=k.batch=n;k.workers=c.device==1?1:0;k.slots=c.device==2?1:0;return k;};
+   auto key=[&](Capability c){CostEvidenceKey k{};k.subject=CostSubject::compute;k.hardware=k.toolchain=k.driver=sid;k.provider=operation;k.operation=c.operation;k.implementation=c.implementation;k.equivalence=c.equivalence;k.device=c.device;k.shape=k.layout=k.residency=k.pressure=sid;k.protocol=operation;k.precision=32;k.work_units=k.batch=n;k.workers=c.device==1?1:0;k.slots=c.device==2?1:0;k.link=k.bytes=0;return k;};
    auto gk=key(compute),hk=key(publish),uk=gk,dk=gk,rk=gk;
    uk.subject=dk.subject=rk.subject=CostSubject::transfer;uk.device=dk.device=rk.device=3;uk.link=rk.link=41;dk.link=42;uk.bytes=ib;dk.bytes=ob;rk.bytes=pb;uk.work_units=dk.work_units=rk.work_units=1;
    auto query=[&](CostEvidenceKey k,CostWindowKind kind){return CostQuery{k,profile.snapshot,sid,sid,kind};};
