@@ -198,7 +198,13 @@ struct ResidentNumericSession::Impl {
    if(b.upload){ts.push_back({41,pb,query(rk,CostWindowKind::transfer_host)});prices.push_back({rk,profile.snapshot,7324,CostWindowKind::transfer_host,100000000});}
    OptimizationInput opt{};opt.variants=registry;opt.replicas=replicas;opt.queries=qs;opt.copies=ts;opt.fallback=prices;opt.control_bytes=control;opt.limits.placement=PlacementPolicy::prefer_cuda;
    auto result=optimize_frontier(*graph.graph,hw,opt);
-   need(result.registered.selected==std::optional<Id>(0)&&result.registered.baseline.status==PhysicalStatus::valid&&result.edges.status==EdgeRewriteStatus::valid&&!result.select_edges&&result.edges.certificates.empty(),"numeric generated route");
+   if(!(result.registered.selected==std::optional<Id>(0)&&result.registered.baseline.status==PhysicalStatus::valid&&result.edges.status==EdgeRewriteStatus::valid&&!result.select_edges&&result.edges.certificates.empty())){
+    const auto& p=result.registered.baseline;
+    std::string reason="numeric generated route: status="+std::to_string(int(p.status))+" rejected="+std::to_string(p.rejected_task)+" plan="+p.plan.reason+" edge="+std::to_string(int(result.edges.status));
+    for(const auto& t:p.routes)reason+=" route("+std::to_string(t.task)+","+std::to_string(int(t.decision))+","+std::to_string(int(t.cost.status))+")";
+    for(const auto& t:p.transfers)reason+=" transfer("+std::to_string(t.link)+","+std::to_string(t.bytes)+","+std::to_string(int(t.decision))+","+std::to_string(int(t.cost.status))+")";
+    throw std::runtime_error(reason);
+   }
    auto receipt=execute_generated_plan(result.registered.baseline,b,true,DeviceDispatch::queues,false,DeviceExecution::epoch_barrier);
    need(receipt.computes==2&&receipt.transfers==2+unsigned(b.upload)&&receipt.proofs==4+unsigned(b.upload)&&receipt.retired==5+unsigned(b.upload)&&receipt.terminal==Credits{}&&receipt.h2d==ib+(b.upload?pb:0)&&receipt.d2h==ob,"numeric generated receipt");
    std::vector<NativeNumeric> values;values.reserve(n);uint64_t candidates=0,eligible=0;
