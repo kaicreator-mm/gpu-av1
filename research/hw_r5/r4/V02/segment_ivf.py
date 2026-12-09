@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Validate and assemble ordered closed-GOP IVF files (not an AV1 parser)."""
 import argparse
+import ctypes
+import os
 import hashlib
 import json
 from pathlib import Path
@@ -88,6 +90,37 @@ def verify_decode(out):
             require(digest(target) == expected, f'{decoder} reconstruction mismatch')
 
 
+def publish_noreplace(source, destination):
+    # Linux renameat2 gives atomic same-filesystem publication without
+    # replacing even an empty destination created by a competing writer.
+    libc = ctypes.CDLL(None, use_errno=True)
+    rename = getattr(libc, 'renameat2', None)
+    require(rename is not None, 'atomic no-replace publication unavailable')
+    rename.argtypes = (ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint)
+    rename.restype = ctypes.c_int
+    if rename(-100, os.fsencode(source), -100, os.fsencode(destination), 1) != 0:
+        error = ctypes.get_errno()
+        raise OSError(error, os.strerror(error), str(destination))
+
+
+def assemble_and_publish(root, out, count, width, height, reference=None):
+    require(not os.path.lexists(out), 'output already exists')
+    require(out.parent.is_dir(), 'output parent missing')
+    # Keep all partial files private, on the destination filesystem. A
+    # successful directory rename is the only externally visible commit.
+    with tempfile.TemporaryDirectory(prefix=f'.{out.name}.staging-', dir=out.parent) as tmp:
+        staged = Path(tmp) / 'verified'
+        result = assemble(root, staged, count, width, height)
+        if reference:
+            ref = json.loads(reference.read_text())
+            require(all(result[k] == ref[k] for k in result), 'same-strategy group mismatch')
+        verify_decode(staged)
+        result['dual_decoder_exact'] = True
+        (staged / 'receipt.json').write_text(json.dumps(result, indent=2) + '\n')
+        publish_noreplace(staged, out)
+    return result
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('group', type=Path)
@@ -97,13 +130,7 @@ def main():
     p.add_argument('height', type=int)
     p.add_argument('--reference', type=Path, help='JSON receipt from the same-strategy baseline')
     a = p.parse_args()
-    result = assemble(a.group, a.output, a.gops, a.width, a.height)
-    if a.reference:
-        ref = json.loads(a.reference.read_text())
-        require(all(result[k] == ref[k] for k in result), 'same-strategy group mismatch')
-    verify_decode(a.output)
-    result['dual_decoder_exact'] = True
-    (a.output / 'receipt.json').write_text(json.dumps(result, indent=2) + '\n')
+    result = assemble_and_publish(a.group, a.output, a.gops, a.width, a.height, a.reference)
     print(json.dumps(result))
 
 
