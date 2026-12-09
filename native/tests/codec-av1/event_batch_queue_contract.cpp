@@ -1,5 +1,8 @@
 #include "event_batch_queue.hpp"
 #include <array>
+#include <atomic>
+#include <barrier>
+#include <thread>
 #include <iostream>
 using namespace hetero;
 void need(bool b){if(!b)throw std::runtime_error("contract");}
@@ -21,5 +24,24 @@ int main(){
  Q launch_fail(1,1,10,1,0us,[](size_t,int,std::span<const int>)->EventBatchLaunch{throw std::runtime_error("launch");},[](size_t){return BatchPoll::pending;},[](size_t){return true;});
  auto v=launch_fail.submit(0,0,1);need(launch_fail.poll(v)==BatchPoll::failed&&launch_fail.cancel(v)&&launch_fail.close());
  bool reject=false;try{q.poll(v);}catch(const std::logic_error&){reject=true;}need(reject);
- std::cout<<"3 merged groups, 6 requests, peak 2 in-flight, out-of-order completion, failure drain/quarantine, cancellation, launch failure, foreign ticket PASS\n";
+ std::array<unsigned,160> claims{};
+ std::array<bool,2> live{};
+ std::array<unsigned,2> remaining{};
+ Q concurrent(2,4,40,4,100us,[&](size_t slot,int key,std::span<const int> jobs){
+  need(!live[slot]);live[slot]=true;remaining[slot]=3;
+  for(auto j:jobs){need(j/40==key);++claims[j];}
+  return EventBatchLaunch{1,8*jobs.size()};
+ },[&](size_t slot){need(live[slot]&&remaining[slot]);if(--remaining[slot])return BatchPoll::pending;live[slot]=false;return BatchPoll::complete;},[&](size_t slot){live[slot]=false;return true;});
+ std::barrier gate(4);std::atomic<unsigned> done{};
+ std::array<std::jthread,4> workers;
+ for(unsigned k=0;k<4;++k)workers[k]=std::jthread([&,k]{
+  for(unsigned j=0;j<40;++j){gate.arrive_and_wait();auto ticket=concurrent.submit(k,k*40+j,10);
+   auto result=BatchPoll::pending;while(result==BatchPoll::pending){result=concurrent.poll(ticket);std::this_thread::yield();}
+   need(result==BatchPoll::complete);++done;
+  }
+ });
+ for(auto& w:workers)w.join();
+ auto cs=concurrent.stats();need(done==160&&cs.requests==160&&cs.completed==160&&cs.groups==160&&cs.peak_inflight<=2&&concurrent.close());
+ for(auto x:claims)need(x==1);
+ std::cout<<"160 concurrent requests exactly once; 3 merged groups, 6 requests, peak 2 in-flight, out-of-order completion, failure drain/quarantine, cancellation, launch failure, foreign ticket PASS\n";
 }
