@@ -69,7 +69,7 @@ int main(int argc,char** argv){try{
     auto bad=p;bad.admitted[Resource::device_bytes]=1;reject([&]{IntegerSearch s(bad,W,H);});
     IntegerSearch gpu(p,W,H,true);auto caps=p.admitted;caps[Resource::device_bytes]-=gpu.device_bytes();caps[Resource::host_bytes]-=gpu.pinned_bytes();caps[Resource::pinned_bytes]-=gpu.pinned_bytes();CreditLedger ledger(caps);
     Credits work{};work[Resource::task_slots]=work[Resource::event_slots]=1;
-    std::vector<uint8_t> a(W*H),b(W*H);std::vector<Top> out(N);std::mt19937 rng(7131);for(auto& x:b)x=uint8_t(rng()%256);
+    std::vector<uint8_t> a(W*H),b(W*H);std::vector<Top> out(N);std::vector<HalfTop> half(N);std::mt19937 rng(7131);for(auto& x:b)x=uint8_t(rng()%256);
     unsigned id=0;
     auto run=[&](const char* name,int dx,int dy){
         auto ref=oracle(a,b);auto href=half_oracle(a,b,ref);auto op=ledger.operation(++id);auto t=ledger.admit(work,op);need(bool(t),"work admission");
