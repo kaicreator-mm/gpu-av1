@@ -5,14 +5,33 @@
 #include <iostream>
 #include <stdexcept>
 #include <chrono>
+#include <thread>
 using Bytes=std::vector<uint8_t>;
 void put(Bytes& b,uint64_t v,unsigned n){for(unsigned i=0;i<n;i++)b.push_back((v>>(8*i))&255);}
 void write(const std::string& p,const Bytes& b){std::ofstream f(p,std::ios::binary);f.write(reinterpret_cast<const char*>(b.data()),b.size());if(!f)throw std::runtime_error("write");}
 int main(int argc,char** argv){
     try{
-        if(argc!=6)throw std::runtime_error("usage: inter_real algorithm.so source.yuv width height output_prefix");
+        if(argc!=6&&argc!=7)throw std::runtime_error("usage: inter_real algorithm.so source.yuv width height output_prefix");
         unsigned w=std::stoul(argv[3]),h=std::stoul(argv[4]);if(!((w==640&&h==384)||(w==1920&&h==1080)))throw std::runtime_error("geometry");
         std::ifstream in(argv[2],std::ios::binary);Bytes a(w*h*3/2),b(a.size());in.read(reinterpret_cast<char*>(a.data()),a.size());if(size_t(in.gcount())!=a.size())throw std::runtime_error("key input");in.read(reinterpret_cast<char*>(b.data()),b.size());if(size_t(in.gcount())!=b.size())throw std::runtime_error("inter input");
+        if(argc==7){
+            if(std::string(argv[6])!="misuse")throw std::runtime_error("mode");
+            auto key=gav1::encode_key(w,h,a,argv[1]);unsigned rejected=0;
+            auto fails=[&](const gav1::InterFrontierRunner& runner){
+                try{(void)gav1::encode_global_p_declared(w,h,b,key.visible_recon,argv[1],runner);}
+                catch(const std::runtime_error&){++rejected;return;}
+                throw std::runtime_error("unsafe runner accepted");
+            };
+            fails([](const auto&){});
+            fails([](const auto& f){f.tasks[1].run();});
+            fails([](const auto& f){f.tasks[0].run();try{f.tasks[0].run();}catch(const std::runtime_error&){};for(size_t i=1;i<f.tasks.size();++i){try{f.tasks[i].run();}catch(const std::runtime_error&){}}});
+            fails([](const auto& f){bool rejected=false;std::thread other([&]{try{f.tasks[0].run();}catch(const std::runtime_error&){rejected=true;}});other.join();if(!rejected)throw std::logic_error("foreign callback accepted");});
+            std::function<void()> escaped;
+            fails([&](const auto& f){escaped=f.tasks[0].run;throw std::runtime_error("runner abort");});
+            try{escaped();}catch(const std::runtime_error&){++rejected;}
+            if(rejected!=6)throw std::runtime_error("misuse witness");
+            std::cout<<"{\"misuse_rejected\":"<<rejected<<",\"exact\":true}\n";return 0;
+        }
         auto start=std::chrono::steady_clock::now();
         size_t windows=0,tasks=0,edges=0,mandatory=0,next=1,finals=0;hetero::Id frame=1;
         auto runner=[&](const gav1::InterFrontier& f){

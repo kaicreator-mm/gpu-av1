@@ -255,6 +255,7 @@ Bytes inter_header(){
 struct CallbackGate {
     const std::thread::id owner=std::this_thread::get_id();
     std::atomic<bool> failed{false};
+    bool active=true; // owner-thread only
     bool running{};
     std::vector<bool> done;
 };
@@ -269,7 +270,7 @@ void run_sealed(const InterFrontierRunner& runner,InterFrontier frontier){
             if(g->owner!=std::this_thread::get_id()){
                 g->failed=true;throw std::runtime_error("foreign codec callback");
             }
-            if(g->failed||g->running||g->done[i]){
+            if(!g->active||g->failed||g->running||g->done[i]){
                 g->failed=true;throw std::runtime_error("invalid codec callback");
             }
             g->running=true;
@@ -277,7 +278,9 @@ void run_sealed(const InterFrontierRunner& runner,InterFrontier frontier){
             catch(...){g->failed=true;g->running=false;throw;}
         };
     }
-    frontier.tasks=checked;runner(frontier);
+    frontier.tasks=checked;
+    try{runner(frontier);}catch(...){gate->active=false;throw;}
+    gate->active=false;
     need(!gate->failed&&std::all_of(gate->done.begin(),gate->done.end(),[](bool b){return b;}),"incomplete or failed codec frontier");
 }
 KeyOutput finish_frame(Frame& f,uint32_t w,uint32_t h,bool diagnostics,bool inter,bool retain_recon,

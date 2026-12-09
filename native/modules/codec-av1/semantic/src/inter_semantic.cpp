@@ -37,7 +37,8 @@ SemanticGeneration declare_inter_frontier(Id session,const InterFrontier& f){
             if(!num){deps[i].push_back({t.id-1,DependencyKind::computed});if(i>1)deps[i].push_back({t.id-2,DependencyKind::computed});ordered=true;}
         }else{
             if(t.ordinal>510||t.id!=t.ordinal||t.stage!=InterStage::intra_rd||t.items!=1||(i&&t.ordinal!=f.tasks[i-1].ordinal+1))return {DeclarationStatus::task,{}};
-            if(i)deps[i].push_back({t.id-1,DependencyKind::computed});ordered=true;
+            if(i)deps[i].push_back({t.id-1,DependencyKind::computed});
+            ordered=true;
         }
         auto& cap=caps.at(unsigned(t.stage));
         decls.push_back({{t.id,cap.operation,ordered?1u:0u,ordered?t.ordinal:0,deps[i],reads,t.items},cap.equivalence,{&cap,1}});
