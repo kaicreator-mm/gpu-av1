@@ -127,6 +127,7 @@ struct ResidentNumericContext::Impl {
  uint64_t asset_device{},asset_table{},asset_basis{},asset_norm{};
  ResidentAssetStats assets;
  const bool async_stages,resident_input;
+ const ResolvedFusionTuning tuning;
  std::unique_ptr<BatchRendezvous<FusedNumericKind,FusedRequest>> fusion;
  FusedNumericFunctions fused_fn{};
  FusedNumericWire fused_wire{};
@@ -136,7 +137,7 @@ struct ResidentNumericContext::Impl {
  int(*group_sync)(void*){};
  uint64_t fused_local{};
  bool poisoned{},closed{},close_ok=true;
- Impl(unsigned lanes,uint64_t hb,uint64_t db,uint64_t pb,bool pooled,const char* asset_cubin,bool async_mode,bool fused_mode,bool event_mode,bool resident_mode):limit(lanes),async_stages(async_mode),resident_input(resident_mode){
+ Impl(unsigned lanes,uint64_t hb,uint64_t db,uint64_t pb,bool pooled,const char* asset_cubin,bool async_mode,bool fused_mode,bool event_mode,bool resident_mode,FusionTuning requested):limit(lanes),async_stages(async_mode),resident_input(resident_mode),tuning(resolve_fusion_tuning(lanes,fused_mode,event_mode,requested)){
   need(lanes&&lanes<=16&&lanes<=hb/host_cap&&lanes<=db/device_cap&&lanes<=pb/pinned_cap,"shared numeric admission");
   need(!asset_cubin||(pooled&&*asset_cubin),"shared asset admission");
   need(!async_stages||asset_cubin,"async requires shared assets");
@@ -165,8 +166,8 @@ struct ResidentNumericContext::Impl {
     ++assets.table_uploads;assets.table_bytes=packed.bytes.size();
    }
    if(fused_mode){
-    const unsigned max_regions=lanes*cap;
-    if(!event_mode)fusion=std::make_unique<BatchRendezvous<FusedNumericKind,FusedRequest>>(lanes,max_regions,std::chrono::microseconds(lanes>1?100:0));
+    const unsigned max_regions=tuning.jobs*cap;
+    if(!event_mode)fusion=std::make_unique<BatchRendezvous<FusedNumericKind,FusedRequest>>(tuning.jobs,max_regions,std::chrono::microseconds(tuning.wait_us));
     auto function=[&](const char* name,int threads){
      void* fn{};check(api.function(&fn,asset_module,name),"fused function");
      int local=0,shared_bytes=0,maximum=0;check(api.fn_attr(&local,3,fn),"fused local");check(api.fn_attr(&shared_bytes,1,fn),"fused shared");check(api.fn_attr(&maximum,0,fn),"fused threads");
@@ -174,19 +175,19 @@ struct ResidentNumericContext::Impl {
      fused_local=std::max(fused_local,uint64_t(local)*128*cap);return fn;
     };
     fused_fn={function("fused_intra_anchor_analysis_sm70",128),function("fused_prepare_regions_sm70",128),function("fused_prepare_regions_parallel_sm70",128),function("fused_chain_inverse",64),function("fused_chain_publish",128),function("fused_chain_rd_pack",128)};
-    const uint64_t jb=lanes*sizeof(FusedNumericJob),bb=max_regions*sizeof(FusedNumericBlock);
-    const unsigned groups=event_mode?std::min(lanes,2u):1u;
+    const uint64_t jb=tuning.jobs*sizeof(FusedNumericJob),bb=max_regions*sizeof(FusedNumericBlock);
+    const unsigned groups=tuning.depth;
     need(groups*(jb+bb)<=fused_reserve,"fusion wire budget");
     auto make_wire=[&](FusedNumericWire& wire){
      wire.job_capacity=jb;wire.block_capacity=bb;
      check(api.alloc(&wire.device_jobs,jb),"fused device jobs");check(api.alloc(&wire.device_blocks,bb),"fused device blocks");
-     void* hp{};check(api.pin(&hp,jb,0),"fused pinned jobs");wire.pinned_jobs={static_cast<FusedNumericJob*>(hp),lanes};
+     void* hp{};check(api.pin(&hp,jb,0),"fused pinned jobs");wire.pinned_jobs={static_cast<FusedNumericJob*>(hp),tuning.jobs};
      hp=nullptr;check(api.pin(&hp,bb,0),"fused pinned blocks");wire.pinned_blocks={static_cast<FusedNumericBlock*>(hp),max_regions};
     };
     if(event_mode){
      api.bind(group_sync,"cuStreamSynchronize");group_slots.resize(groups);
      for(auto& slot:group_slots){make_wire(slot.wire);check(api.stream_create(&slot.stream,1),"group stream");check(api.event_create(&slot.event,2),"group event");}
-     event_queue=std::make_unique<NumericEventQueue>(groups,lanes,max_regions,lanes,std::chrono::microseconds(lanes>1?100:0),
+     event_queue=std::make_unique<NumericEventQueue>(groups,tuning.jobs,max_regions,lanes,std::chrono::microseconds(tuning.wait_us),
       [this](size_t i,const FusedNumericKind& k,std::span<const FusedRequest> r){return launch_group(i,k,r);},
       [this](size_t i){const auto rc=api.query(group_slots.at(i).event);return rc==0?BatchPoll::complete:rc==600?BatchPoll::pending:BatchPoll::failed;},
       [this](size_t i){return group_sync(group_slots.at(i).stream)==0;});
@@ -283,7 +284,7 @@ struct ResidentNumericContext::Impl {
   poisoned=poisoned||!close_ok;return close_ok;
  }
 };
-ResidentNumericContext::ResidentNumericContext(unsigned n,uint64_t h,uint64_t d,uint64_t p,bool pooled,const char* asset_cubin,bool async_mode,bool fused_mode,bool event_mode,bool resident_mode):impl_(std::make_unique<Impl>(n,h,d,p,pooled,asset_cubin,async_mode,fused_mode,event_mode,resident_mode)){}
+ResidentNumericContext::ResidentNumericContext(unsigned n,uint64_t h,uint64_t d,uint64_t p,bool pooled,const char* asset_cubin,bool async_mode,bool fused_mode,bool event_mode,bool resident_mode,FusionTuning tuning):impl_(std::make_unique<Impl>(n,h,d,p,pooled,asset_cubin,async_mode,fused_mode,event_mode,resident_mode,tuning)){}
 ResidentNumericContext::~ResidentNumericContext()=default;
 unsigned ResidentNumericContext::peak_lanes()const noexcept{return impl_->peak_lanes();}
 bool ResidentNumericContext::pooled()const noexcept{return bool(impl_->pool);}
@@ -654,7 +655,7 @@ struct ResidentNumericSession::Impl {
    auto graph=generate_semantic_graph({versions,tasks,{}});need(bool(graph.graph),"native numeric semantic graph");
    std::vector<InitialReplica> replicas{{b.in,1},{b.pool_id,b.upload?1u:2u}};
    if(borrowed_assets)replicas.push_back({b.asset_id,2});
-   auto key=[&](Capability c){CostEvidenceKey k{};k.subject=CostSubject::compute;k.hardware=k.toolchain=k.driver=sid;k.provider=operation;k.operation=c.operation;k.implementation=c.implementation;k.equivalence=c.equivalence;k.device=c.device;k.shape=k.layout=k.pressure=sid;k.residency=borrowed_assets?7327:sid;k.protocol=early_input?7331:shared&&shared->event_fused()?7330:shared&&shared->fused()?7329:async_mode?7328:operation;k.precision=32;k.work_units=k.batch=n;k.workers=c.device==1?1:0;k.slots=c.device==2?1:0;k.link=k.bytes=0;return k;};
+   auto key=[&](Capability c){CostEvidenceKey k{};k.subject=CostSubject::compute;k.hardware=k.toolchain=k.driver=sid;k.provider=operation;k.operation=c.operation;k.implementation=c.implementation;k.equivalence=c.equivalence;k.device=c.device;k.shape=k.layout=k.pressure=sid;k.residency=borrowed_assets?7327:sid;k.protocol=early_input?7331:shared&&shared->event_fused()?7330:shared&&shared->fused()?7329:async_mode?7328:operation;if(shared&&shared->fused()){const auto& cfg=shared->impl_->tuning;k.protocol|=(uint64_t(cfg.wait_us)<<16)|(uint64_t(cfg.depth)<<30)|(uint64_t(cfg.jobs)<<33);}k.precision=32;k.work_units=k.batch=n;k.workers=c.device==1?1:0;k.slots=c.device==2?1:0;k.link=k.bytes=0;return k;};
    auto gk=key(compute),hk=key(publish),uk=gk,dk=gk,rk=gk;
    uk.subject=dk.subject=rk.subject=CostSubject::transfer;uk.device=dk.device=rk.device=3;uk.link=rk.link=41;dk.link=42;uk.bytes=ib;dk.bytes=ob;rk.bytes=pb;uk.work_units=dk.work_units=rk.work_units=1;
    auto query=[&](CostEvidenceKey k,CostWindowKind kind){return CostQuery{k,profile.snapshot,sid,sid,kind};};

@@ -1,5 +1,6 @@
 #pragma once
 #include "gav1/key_encoder.hpp"
+#include "gav1/fusion_tuning.hpp"
 #include "hetero/host_profile.hpp"
 #include "hetero/bounded_backing_pool.hpp"
 #include "hetero/batch_rendezvous.hpp"
@@ -17,7 +18,7 @@ enum class ResidentNumericStrategy {reference, sm70_parallel_projection, intra_a
 struct ResidentAssetStats {uint64_t module_loads{},table_uploads{},table_bytes{},module_unloads{},table_frees{};};
 class ResidentNumericContext {
  public:
- ResidentNumericContext(unsigned lanes,uint64_t host_budget,uint64_t device_budget,uint64_t pinned_budget,bool pooled=false,const char* asset_cubin=nullptr,bool async_stages=false,bool fused=false,bool event_fused=false,bool resident_input=false);
+ ResidentNumericContext(unsigned lanes,uint64_t host_budget,uint64_t device_budget,uint64_t pinned_budget,bool pooled=false,const char* asset_cubin=nullptr,bool async_stages=false,bool fused=false,bool event_fused=false,bool resident_input=false,FusionTuning tuning={});
  ~ResidentNumericContext();
  ResidentNumericContext(const ResidentNumericContext&)=delete;
  ResidentNumericContext& operator=(const ResidentNumericContext&)=delete;
