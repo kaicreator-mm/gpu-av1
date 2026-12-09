@@ -1,4 +1,4 @@
-#include "hetero/strategy_search.hpp"
+#include "hetero/session_choice.hpp"
 #include "hetero/epoch_slots.hpp"
 #include "hetero/prefetch_window.hpp"
 // Derived from accepted G03 generated_real.cpp; reuse its actual provider witness.
@@ -86,7 +86,7 @@ struct DriverSession {
     std::unique_ptr<CudaDriver> api;
     void *ctx{},*mod{},*kernel{};
     bool busy{},closed{};
-    size_t creations{};
+    size_t creations{},fault_launches{};
     void acquire(){
         need(!closed&&!busy,"session ownership");
         busy=true;
@@ -291,7 +291,7 @@ struct Backend final:DevicePlanBackend{
             check(api->record(l->end,l->stream),"end");
             // Actual device work has been enqueued, then inject owner
             // failure, not a hardware fault. CudaCompletion aborts.
-            if(fault&&kind=='G')throw std::runtime_error("injected after actual CUDA launch");
+            if(fault&&kind=='G'){++session.fault_launches;throw std::runtime_error("injected after actual CUDA launch");}
         },[this,l,kind]{
             need(!poisoned,"terminal device");int rc=api->query(l->end);if(rc==600)return false;check(rc,"query");
             float begin=0,end=0;check(api->elapsed(&begin,origin,l->begin),"begin timing");check(api->elapsed(&end,origin,l->end),"end timing");
@@ -351,7 +351,9 @@ struct Backend final:DevicePlanBackend{
     }
 };
 }
-void run_window(int argc,char** argv,Id window_id,DriverSession& session,bool keep_context){
+void run_window(int argc,char** argv,Id window_id,DriverSession& session,bool keep_context,SealedSessionGuard& guard,bool inject=false){
+    need(guard.begin(window_id),"owner window admission");
+    try{
     using namespace hetero;
     const auto whole_begin=Clock::now();
     need(argc==4||argc==5,"search_mixed_real arm decoded.yuv chain|boundary [cold|warm]");
@@ -487,7 +489,7 @@ void run_window(int argc,char** argv,Id window_id,DriverSession& session,bool ke
     need(cpu_steps+gpu_steps==groups*(stages+size_t(boundary))&&(feedback||cpu_steps)&&(!gpu||(gpu_steps&&transfers)),"generated route");
     need(gpu||(!gpu_steps&&!transfers),"generated CPU only");
     const auto oracle_begin=Clock::now();
-    Backend backend(gpu,session,window_id,keep_context);backend.boundary=boundary;backend.expected_plan=&result.plan;backend.expected_commits=&result.commits;
+    Backend backend(gpu,session,window_id,keep_context,inject);backend.boundary=boundary;backend.expected_plan=&result.plan;backend.expected_commits=&result.commits;
     const auto oracle_end=Clock::now();
     auto req=result.request->execution_view();
     std::vector<DeviceObservation> observations;observations.reserve(result.plan.steps.size());
@@ -561,6 +563,7 @@ void run_window(int argc,char** argv,Id window_id,DriverSession& session,bool ke
     need(s.h2d==backend.h2d&&s.d2h==backend.d2h&&swap_quiet(before,discover_host(window_id+1)),"actual DMA and swap");
     need(backend.window_released&&(!gpu||(keep_context?!session.busy&&session.ctx!=nullptr:backend.destroyed)),"sealed CUDA window");
     need(rss()<=profile.admitted[Resource::host_bytes],"process RSS over admitted envelope");
+    need(guard.seal(window_id,s,result.plan.steps.size(),backend.buffers.size(),backend.window_released,true),"owner window seal");
     const auto whole_end=Clock::now();
     const auto elapsed=[](auto a,auto b){return std::chrono::duration_cast<std::chrono::nanoseconds>(b-a).count();};
     const auto whole_ns=elapsed(whole_begin,whole_end);
@@ -610,25 +613,54 @@ void run_window(int argc,char** argv,Id window_id,DriverSession& session,bool ke
             <<",\"cross_epoch_launches\":"<<s.cross_epoch_launches<<",\"physical_slots\":"<<s.physical_slots
             <<",\"cpu_id\":"<<profile.cpu_ids.front()<<",\"snapshot\":"<<profile.snapshot<<"}\n";
     }
+    }catch(...){guard.fail();session.close();throw;}
 }
 int main(int argc,char** argv){try{
     need(argc==4||argc==5,"search_mixed_real arm decoded.yuv chain|boundary [cold|warm]");
-    if(argc==4){DriverSession owner;run_window(argc,argv,1,owner,false);return 0;}
-    const std::string session_mode=argv[4];
-    need((session_mode=="cold"||session_mode=="warm")&&std::string(argv[1])=="12-rolling","bounded sealed-window comparison");
+    if(argc==4){DriverSession owner;SealedSessionGuard guard(1);run_window(argc,argv,1,owner,false,guard);need(guard.close(),"single seal");return 0;}
+    std::string session_mode=argv[4];
+    const std::string requested=session_mode;
+    need((session_mode=="cold"||session_mode=="warm"||session_mode=="auto"||session_mode=="fault-first"||session_mode=="fault-second")&&std::string(argv[1])=="12-rolling","bounded sealed-window comparison");
+    // Witness-specific registration, bound to slice3 exact records. No
+    // extrapolation to a different provider/hardware/workload or window count.
+    const SessionScope chain{7,1,1,1,1111,3,2},boundary_scope{7,1,1,2,1111,3,2};
+    const std::array<SessionEvidence,2> evidence{{
+        {chain,3461,3462,430,510,{933898,949568,954331},{940111,944112,959766}},
+        {boundary_scope,3461,3462,430,510,{951659,954046,956697},{945210,949197,941062}}
+    }};
+    const auto scope=std::string(argv[3])=="chain"?chain:boundary_scope;
+    const auto decision=choose_session(scope,{true,true,true,true,32ULL*1024*1024,32ULL*1024*1024},evidence);
+    if(session_mode=="auto"){
+        need(decision.choice!=SessionChoice::hold,"context unavailable");
+        session_mode=decision.choice==SessionChoice::context_module?"warm":"cold";
+    }
+    if(session_mode=="fault-first"||session_mode=="fault-second"){
+        DriverSession owner;SealedSessionGuard guard(2);
+        const Id fail_at=session_mode=="fault-first"?1:2;
+        bool rejected=false;
+        try{for(Id id=1;id<=2;++id)run_window(argc,argv,id,owner,true,guard,id==fail_at);}
+        catch(...){rejected=true;}
+        need(rejected&&owner.fault_launches==1&&guard.poisoned()&&guard.completed()==fail_at-1,"actual injected failure latch");
+        need(owner.closed&&!owner.ctx&&!owner.busy&&!guard.begin(fail_at+1),"no advance after fault");
+        bool reacquire=false;try{owner.acquire();}catch(...){reacquire=true;}
+        need(reacquire&&owner.creations==1,"closed owner cannot reacquire");
+        std::cout<<"{\"fault_window\":"<<fail_at<<",\"completed\":"<<guard.completed()<<",\"fault_launches\":"<<owner.fault_launches<<",\"poisoned\":true,\"next_rejected\":true,\"reacquire_rejected\":true,\"context_destroyed\":true}\n";
+        return 0;
+    }
     const auto begin=Clock::now();
-    size_t creations=0;uint64_t close_ns=0;
+    size_t creations=0;uint64_t close_ns=0;SealedSessionGuard guard(2);
     if(session_mode=="warm"){
         DriverSession owner;
-        for(Id id=1;id<=2;++id)run_window(argc,argv,id,owner,true);
+        for(Id id=1;id<=2;++id)run_window(argc,argv,id,owner,true,guard);
         need(owner.creations==1&&!owner.busy,"single sealed owner");
         const auto t=Clock::now();need(owner.close()&&!owner.ctx,"final context teardown");
         close_ns=std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now()-t).count();
         creations=owner.creations;
     }else{
-        for(Id id=1;id<=2;++id){DriverSession owner;run_window(argc,argv,id,owner,false);need(owner.closed&&!owner.ctx&&!owner.busy,"cold context teardown");creations+=owner.creations;}
+        for(Id id=1;id<=2;++id){DriverSession owner;run_window(argc,argv,id,owner,false,guard);need(owner.closed&&!owner.ctx&&!owner.busy,"cold context teardown");creations+=owner.creations;}
         need(creations==2,"two cold contexts");
     }
-    std::cout<<"{\"session_mode\":\""<<session_mode<<"\",\"windows\":2,\"session_creations\":"<<creations<<",\"session_whole_ns\":"<<std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now()-begin).count()<<",\"final_close_ns\":"<<close_ns<<",\"context_destroyed\":true}\n";
+    need(guard.close(),"both windows sealed");
+    std::cout<<"{\"requested\":\""<<requested<<"\",\"decision_reason\":"<<unsigned(decision.reason)<<",\"session_mode\":\""<<session_mode<<"\",\"windows\":2,\"session_creations\":"<<creations<<",\"session_whole_ns\":"<<std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now()-begin).count()<<",\"final_close_ns\":"<<close_ns<<",\"context_destroyed\":true}\n";
     return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}}
