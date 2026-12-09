@@ -16,6 +16,10 @@ static_assert(sizeof(Candidate)==12);
 using Top=std::array<Candidate,5>;
 static_assert(sizeof(Top)==60);
 inline constexpr uint32_t invalid=UINT32_MAX;
+// Half-pixel coordinates; bilinear open-loop diagnostic, not AV1 normative interpolation.
+struct HalfCandidate {uint32_t sad,satd;int32_t dx2,dy2;bool operator==(const HalfCandidate&)const=default;};
+using HalfTop=std::array<HalfCandidate,5>;
+static_assert(sizeof(HalfCandidate)==16&&sizeof(HalfTop)==80);
 inline constexpr char ptx[]=R"ptx(
 .version 6.0
 .target sm_70
@@ -171,13 +175,264 @@ ld.global.u32 %r6,[%d3+300];
 st.global.u32 [%d5+48],%r6; st.global.u32 [%d5+52],0; st.global.u32 [%d5+56],0;
 ret;
 }
+.visible .entry halfpel(.param .u64 src,.param .u64 ref,.param .u64 ints,.param .u64 costs,.param .u32 width,.param .u32 height){
+.reg .pred %p<6>;
+.reg .b32 %r<48>;
+.reg .b32 %v<16>;
+.reg .b64 %d<16>;
+ld.param.u64 %d0,[src]; ld.param.u64 %d1,[ref]; ld.param.u64 %d2,[ints]; ld.param.u64 %d3,[costs];
+ld.param.u32 %r0,[width]; ld.param.u32 %r1,[height];
+mov.u32 %r2,%ctaid.x; mov.u32 %r3,%tid.x;
+shr.u32 %r4,%r3,4; and.b32 %r5,%r3,15;
+div.u32 %r6,%r0,16; div.u32 %r7,%r2,%r6; rem.u32 %r8,%r2,%r6;
+shl.b32 %r7,%r7,4; shl.b32 %r8,%r8,4;
+mul.wide.u32 %d6,%r2,60; add.u64 %d7,%d2,%d6;
+ld.global.s32 %r9,[%d7+4]; ld.global.s32 %r10,[%d7+8];
+shl.b32 %r9,%r9,1; shl.b32 %r10,%r10,1;
+rem.u32 %r11,%r4,3; div.u32 %r12,%r4,3; sub.s32 %r11,%r11,1; sub.s32 %r12,%r12,1;
+add.s32 %r9,%r9,%r11; add.s32 %r10,%r10,%r12;
+setp.eq.u32 %p0,%r4,9; @%p0 mov.u32 %r9,0; @%p0 mov.u32 %r10,0;
+shr.s32 %r13,%r9,1; shr.s32 %r14,%r10,1; and.b32 %r15,%r9,1; and.b32 %r16,%r10,1;
+add.s32 %r17,%r8,%r13; add.s32 %r18,%r7,%r14;
+mov.u32 %r40,0; mov.u32 %r45,0; mov.pred %p1,0;
+setp.lt.s32 %p0,%r9,-32; @%p0 bra INVALID;
+setp.gt.s32 %p0,%r9,32; @%p0 bra INVALID;
+setp.lt.s32 %p0,%r10,-32; @%p0 bra INVALID;
+setp.gt.s32 %p0,%r10,32; @%p0 bra INVALID;
+setp.lt.s32 %p0,%r17,0; @%p0 bra INVALID;
+setp.lt.s32 %p0,%r18,0; @%p0 bra INVALID;
+add.u32 %r30,%r17,16; add.u32 %r30,%r30,%r15; setp.gt.u32 %p0,%r30,%r0; @%p0 bra INVALID;
+add.u32 %r30,%r18,16; add.u32 %r30,%r30,%r16; setp.gt.u32 %p0,%r30,%r1; @%p0 bra INVALID;
+and.b32 %r23,%r5,3; shl.b32 %r23,%r23,2; shr.u32 %r24,%r5,2; shl.b32 %r24,%r24,2;
+add.u32 %r19,%r8,%r23; add.u32 %r20,%r7,%r24; add.u32 %r21,%r17,%r23; add.u32 %r22,%r18,%r24;
+sub.u32 %r23,2,%r15; sub.u32 %r24,2,%r16;
+mul.lo.u32 %r25,%r23,%r24; mul.lo.u32 %r26,%r15,%r24; mul.lo.u32 %r27,%r23,%r16; mul.lo.u32 %r28,%r15,%r16;
+cvt.u64.u32 %d4,%r15; mul.wide.u32 %d5,%r16,%r0;
+add.u32 %r30,%r20,0; mad.lo.u32 %r31,%r30,%r0,%r19; add.u32 %r31,%r31,0;
+add.u32 %r30,%r22,0; mad.lo.u32 %r32,%r30,%r0,%r21; add.u32 %r32,%r32,0;
+cvt.u64.u32 %d6,%r31; add.u64 %d7,%d0,%d6;
+cvt.u64.u32 %d6,%r32; add.u64 %d8,%d1,%d6;
+add.u64 %d9,%d8,%d4; add.u64 %d10,%d8,%d5; add.u64 %d11,%d10,%d4;
+ld.global.u8 %r33,[%d7]; ld.global.u8 %r34,[%d8]; ld.global.u8 %r35,[%d9]; ld.global.u8 %r36,[%d10]; ld.global.u8 %r37,[%d11];
+mul.lo.u32 %r38,%r34,%r25; mad.lo.u32 %r38,%r35,%r26,%r38; mad.lo.u32 %r38,%r36,%r27,%r38; mad.lo.u32 %r38,%r37,%r28,%r38; add.u32 %r38,%r38,2; shr.u32 %r38,%r38,2;
+sub.s32 %v0,%r33,%r38; abs.s32 %r39,%v0; add.u32 %r40,%r40,%r39;
+add.u32 %r30,%r20,0; mad.lo.u32 %r31,%r30,%r0,%r19; add.u32 %r31,%r31,1;
+add.u32 %r30,%r22,0; mad.lo.u32 %r32,%r30,%r0,%r21; add.u32 %r32,%r32,1;
+cvt.u64.u32 %d6,%r31; add.u64 %d7,%d0,%d6;
+cvt.u64.u32 %d6,%r32; add.u64 %d8,%d1,%d6;
+add.u64 %d9,%d8,%d4; add.u64 %d10,%d8,%d5; add.u64 %d11,%d10,%d4;
+ld.global.u8 %r33,[%d7]; ld.global.u8 %r34,[%d8]; ld.global.u8 %r35,[%d9]; ld.global.u8 %r36,[%d10]; ld.global.u8 %r37,[%d11];
+mul.lo.u32 %r38,%r34,%r25; mad.lo.u32 %r38,%r35,%r26,%r38; mad.lo.u32 %r38,%r36,%r27,%r38; mad.lo.u32 %r38,%r37,%r28,%r38; add.u32 %r38,%r38,2; shr.u32 %r38,%r38,2;
+sub.s32 %v1,%r33,%r38; abs.s32 %r39,%v1; add.u32 %r40,%r40,%r39;
+add.u32 %r30,%r20,0; mad.lo.u32 %r31,%r30,%r0,%r19; add.u32 %r31,%r31,2;
+add.u32 %r30,%r22,0; mad.lo.u32 %r32,%r30,%r0,%r21; add.u32 %r32,%r32,2;
+cvt.u64.u32 %d6,%r31; add.u64 %d7,%d0,%d6;
+cvt.u64.u32 %d6,%r32; add.u64 %d8,%d1,%d6;
+add.u64 %d9,%d8,%d4; add.u64 %d10,%d8,%d5; add.u64 %d11,%d10,%d4;
+ld.global.u8 %r33,[%d7]; ld.global.u8 %r34,[%d8]; ld.global.u8 %r35,[%d9]; ld.global.u8 %r36,[%d10]; ld.global.u8 %r37,[%d11];
+mul.lo.u32 %r38,%r34,%r25; mad.lo.u32 %r38,%r35,%r26,%r38; mad.lo.u32 %r38,%r36,%r27,%r38; mad.lo.u32 %r38,%r37,%r28,%r38; add.u32 %r38,%r38,2; shr.u32 %r38,%r38,2;
+sub.s32 %v2,%r33,%r38; abs.s32 %r39,%v2; add.u32 %r40,%r40,%r39;
+add.u32 %r30,%r20,0; mad.lo.u32 %r31,%r30,%r0,%r19; add.u32 %r31,%r31,3;
+add.u32 %r30,%r22,0; mad.lo.u32 %r32,%r30,%r0,%r21; add.u32 %r32,%r32,3;
+cvt.u64.u32 %d6,%r31; add.u64 %d7,%d0,%d6;
+cvt.u64.u32 %d6,%r32; add.u64 %d8,%d1,%d6;
+add.u64 %d9,%d8,%d4; add.u64 %d10,%d8,%d5; add.u64 %d11,%d10,%d4;
+ld.global.u8 %r33,[%d7]; ld.global.u8 %r34,[%d8]; ld.global.u8 %r35,[%d9]; ld.global.u8 %r36,[%d10]; ld.global.u8 %r37,[%d11];
+mul.lo.u32 %r38,%r34,%r25; mad.lo.u32 %r38,%r35,%r26,%r38; mad.lo.u32 %r38,%r36,%r27,%r38; mad.lo.u32 %r38,%r37,%r28,%r38; add.u32 %r38,%r38,2; shr.u32 %r38,%r38,2;
+sub.s32 %v3,%r33,%r38; abs.s32 %r39,%v3; add.u32 %r40,%r40,%r39;
+add.u32 %r30,%r20,1; mad.lo.u32 %r31,%r30,%r0,%r19; add.u32 %r31,%r31,0;
+add.u32 %r30,%r22,1; mad.lo.u32 %r32,%r30,%r0,%r21; add.u32 %r32,%r32,0;
+cvt.u64.u32 %d6,%r31; add.u64 %d7,%d0,%d6;
+cvt.u64.u32 %d6,%r32; add.u64 %d8,%d1,%d6;
+add.u64 %d9,%d8,%d4; add.u64 %d10,%d8,%d5; add.u64 %d11,%d10,%d4;
+ld.global.u8 %r33,[%d7]; ld.global.u8 %r34,[%d8]; ld.global.u8 %r35,[%d9]; ld.global.u8 %r36,[%d10]; ld.global.u8 %r37,[%d11];
+mul.lo.u32 %r38,%r34,%r25; mad.lo.u32 %r38,%r35,%r26,%r38; mad.lo.u32 %r38,%r36,%r27,%r38; mad.lo.u32 %r38,%r37,%r28,%r38; add.u32 %r38,%r38,2; shr.u32 %r38,%r38,2;
+sub.s32 %v4,%r33,%r38; abs.s32 %r39,%v4; add.u32 %r40,%r40,%r39;
+add.u32 %r30,%r20,1; mad.lo.u32 %r31,%r30,%r0,%r19; add.u32 %r31,%r31,1;
+add.u32 %r30,%r22,1; mad.lo.u32 %r32,%r30,%r0,%r21; add.u32 %r32,%r32,1;
+cvt.u64.u32 %d6,%r31; add.u64 %d7,%d0,%d6;
+cvt.u64.u32 %d6,%r32; add.u64 %d8,%d1,%d6;
+add.u64 %d9,%d8,%d4; add.u64 %d10,%d8,%d5; add.u64 %d11,%d10,%d4;
+ld.global.u8 %r33,[%d7]; ld.global.u8 %r34,[%d8]; ld.global.u8 %r35,[%d9]; ld.global.u8 %r36,[%d10]; ld.global.u8 %r37,[%d11];
+mul.lo.u32 %r38,%r34,%r25; mad.lo.u32 %r38,%r35,%r26,%r38; mad.lo.u32 %r38,%r36,%r27,%r38; mad.lo.u32 %r38,%r37,%r28,%r38; add.u32 %r38,%r38,2; shr.u32 %r38,%r38,2;
+sub.s32 %v5,%r33,%r38; abs.s32 %r39,%v5; add.u32 %r40,%r40,%r39;
+add.u32 %r30,%r20,1; mad.lo.u32 %r31,%r30,%r0,%r19; add.u32 %r31,%r31,2;
+add.u32 %r30,%r22,1; mad.lo.u32 %r32,%r30,%r0,%r21; add.u32 %r32,%r32,2;
+cvt.u64.u32 %d6,%r31; add.u64 %d7,%d0,%d6;
+cvt.u64.u32 %d6,%r32; add.u64 %d8,%d1,%d6;
+add.u64 %d9,%d8,%d4; add.u64 %d10,%d8,%d5; add.u64 %d11,%d10,%d4;
+ld.global.u8 %r33,[%d7]; ld.global.u8 %r34,[%d8]; ld.global.u8 %r35,[%d9]; ld.global.u8 %r36,[%d10]; ld.global.u8 %r37,[%d11];
+mul.lo.u32 %r38,%r34,%r25; mad.lo.u32 %r38,%r35,%r26,%r38; mad.lo.u32 %r38,%r36,%r27,%r38; mad.lo.u32 %r38,%r37,%r28,%r38; add.u32 %r38,%r38,2; shr.u32 %r38,%r38,2;
+sub.s32 %v6,%r33,%r38; abs.s32 %r39,%v6; add.u32 %r40,%r40,%r39;
+add.u32 %r30,%r20,1; mad.lo.u32 %r31,%r30,%r0,%r19; add.u32 %r31,%r31,3;
+add.u32 %r30,%r22,1; mad.lo.u32 %r32,%r30,%r0,%r21; add.u32 %r32,%r32,3;
+cvt.u64.u32 %d6,%r31; add.u64 %d7,%d0,%d6;
+cvt.u64.u32 %d6,%r32; add.u64 %d8,%d1,%d6;
+add.u64 %d9,%d8,%d4; add.u64 %d10,%d8,%d5; add.u64 %d11,%d10,%d4;
+ld.global.u8 %r33,[%d7]; ld.global.u8 %r34,[%d8]; ld.global.u8 %r35,[%d9]; ld.global.u8 %r36,[%d10]; ld.global.u8 %r37,[%d11];
+mul.lo.u32 %r38,%r34,%r25; mad.lo.u32 %r38,%r35,%r26,%r38; mad.lo.u32 %r38,%r36,%r27,%r38; mad.lo.u32 %r38,%r37,%r28,%r38; add.u32 %r38,%r38,2; shr.u32 %r38,%r38,2;
+sub.s32 %v7,%r33,%r38; abs.s32 %r39,%v7; add.u32 %r40,%r40,%r39;
+add.u32 %r30,%r20,2; mad.lo.u32 %r31,%r30,%r0,%r19; add.u32 %r31,%r31,0;
+add.u32 %r30,%r22,2; mad.lo.u32 %r32,%r30,%r0,%r21; add.u32 %r32,%r32,0;
+cvt.u64.u32 %d6,%r31; add.u64 %d7,%d0,%d6;
+cvt.u64.u32 %d6,%r32; add.u64 %d8,%d1,%d6;
+add.u64 %d9,%d8,%d4; add.u64 %d10,%d8,%d5; add.u64 %d11,%d10,%d4;
+ld.global.u8 %r33,[%d7]; ld.global.u8 %r34,[%d8]; ld.global.u8 %r35,[%d9]; ld.global.u8 %r36,[%d10]; ld.global.u8 %r37,[%d11];
+mul.lo.u32 %r38,%r34,%r25; mad.lo.u32 %r38,%r35,%r26,%r38; mad.lo.u32 %r38,%r36,%r27,%r38; mad.lo.u32 %r38,%r37,%r28,%r38; add.u32 %r38,%r38,2; shr.u32 %r38,%r38,2;
+sub.s32 %v8,%r33,%r38; abs.s32 %r39,%v8; add.u32 %r40,%r40,%r39;
+add.u32 %r30,%r20,2; mad.lo.u32 %r31,%r30,%r0,%r19; add.u32 %r31,%r31,1;
+add.u32 %r30,%r22,2; mad.lo.u32 %r32,%r30,%r0,%r21; add.u32 %r32,%r32,1;
+cvt.u64.u32 %d6,%r31; add.u64 %d7,%d0,%d6;
+cvt.u64.u32 %d6,%r32; add.u64 %d8,%d1,%d6;
+add.u64 %d9,%d8,%d4; add.u64 %d10,%d8,%d5; add.u64 %d11,%d10,%d4;
+ld.global.u8 %r33,[%d7]; ld.global.u8 %r34,[%d8]; ld.global.u8 %r35,[%d9]; ld.global.u8 %r36,[%d10]; ld.global.u8 %r37,[%d11];
+mul.lo.u32 %r38,%r34,%r25; mad.lo.u32 %r38,%r35,%r26,%r38; mad.lo.u32 %r38,%r36,%r27,%r38; mad.lo.u32 %r38,%r37,%r28,%r38; add.u32 %r38,%r38,2; shr.u32 %r38,%r38,2;
+sub.s32 %v9,%r33,%r38; abs.s32 %r39,%v9; add.u32 %r40,%r40,%r39;
+add.u32 %r30,%r20,2; mad.lo.u32 %r31,%r30,%r0,%r19; add.u32 %r31,%r31,2;
+add.u32 %r30,%r22,2; mad.lo.u32 %r32,%r30,%r0,%r21; add.u32 %r32,%r32,2;
+cvt.u64.u32 %d6,%r31; add.u64 %d7,%d0,%d6;
+cvt.u64.u32 %d6,%r32; add.u64 %d8,%d1,%d6;
+add.u64 %d9,%d8,%d4; add.u64 %d10,%d8,%d5; add.u64 %d11,%d10,%d4;
+ld.global.u8 %r33,[%d7]; ld.global.u8 %r34,[%d8]; ld.global.u8 %r35,[%d9]; ld.global.u8 %r36,[%d10]; ld.global.u8 %r37,[%d11];
+mul.lo.u32 %r38,%r34,%r25; mad.lo.u32 %r38,%r35,%r26,%r38; mad.lo.u32 %r38,%r36,%r27,%r38; mad.lo.u32 %r38,%r37,%r28,%r38; add.u32 %r38,%r38,2; shr.u32 %r38,%r38,2;
+sub.s32 %v10,%r33,%r38; abs.s32 %r39,%v10; add.u32 %r40,%r40,%r39;
+add.u32 %r30,%r20,2; mad.lo.u32 %r31,%r30,%r0,%r19; add.u32 %r31,%r31,3;
+add.u32 %r30,%r22,2; mad.lo.u32 %r32,%r30,%r0,%r21; add.u32 %r32,%r32,3;
+cvt.u64.u32 %d6,%r31; add.u64 %d7,%d0,%d6;
+cvt.u64.u32 %d6,%r32; add.u64 %d8,%d1,%d6;
+add.u64 %d9,%d8,%d4; add.u64 %d10,%d8,%d5; add.u64 %d11,%d10,%d4;
+ld.global.u8 %r33,[%d7]; ld.global.u8 %r34,[%d8]; ld.global.u8 %r35,[%d9]; ld.global.u8 %r36,[%d10]; ld.global.u8 %r37,[%d11];
+mul.lo.u32 %r38,%r34,%r25; mad.lo.u32 %r38,%r35,%r26,%r38; mad.lo.u32 %r38,%r36,%r27,%r38; mad.lo.u32 %r38,%r37,%r28,%r38; add.u32 %r38,%r38,2; shr.u32 %r38,%r38,2;
+sub.s32 %v11,%r33,%r38; abs.s32 %r39,%v11; add.u32 %r40,%r40,%r39;
+add.u32 %r30,%r20,3; mad.lo.u32 %r31,%r30,%r0,%r19; add.u32 %r31,%r31,0;
+add.u32 %r30,%r22,3; mad.lo.u32 %r32,%r30,%r0,%r21; add.u32 %r32,%r32,0;
+cvt.u64.u32 %d6,%r31; add.u64 %d7,%d0,%d6;
+cvt.u64.u32 %d6,%r32; add.u64 %d8,%d1,%d6;
+add.u64 %d9,%d8,%d4; add.u64 %d10,%d8,%d5; add.u64 %d11,%d10,%d4;
+ld.global.u8 %r33,[%d7]; ld.global.u8 %r34,[%d8]; ld.global.u8 %r35,[%d9]; ld.global.u8 %r36,[%d10]; ld.global.u8 %r37,[%d11];
+mul.lo.u32 %r38,%r34,%r25; mad.lo.u32 %r38,%r35,%r26,%r38; mad.lo.u32 %r38,%r36,%r27,%r38; mad.lo.u32 %r38,%r37,%r28,%r38; add.u32 %r38,%r38,2; shr.u32 %r38,%r38,2;
+sub.s32 %v12,%r33,%r38; abs.s32 %r39,%v12; add.u32 %r40,%r40,%r39;
+add.u32 %r30,%r20,3; mad.lo.u32 %r31,%r30,%r0,%r19; add.u32 %r31,%r31,1;
+add.u32 %r30,%r22,3; mad.lo.u32 %r32,%r30,%r0,%r21; add.u32 %r32,%r32,1;
+cvt.u64.u32 %d6,%r31; add.u64 %d7,%d0,%d6;
+cvt.u64.u32 %d6,%r32; add.u64 %d8,%d1,%d6;
+add.u64 %d9,%d8,%d4; add.u64 %d10,%d8,%d5; add.u64 %d11,%d10,%d4;
+ld.global.u8 %r33,[%d7]; ld.global.u8 %r34,[%d8]; ld.global.u8 %r35,[%d9]; ld.global.u8 %r36,[%d10]; ld.global.u8 %r37,[%d11];
+mul.lo.u32 %r38,%r34,%r25; mad.lo.u32 %r38,%r35,%r26,%r38; mad.lo.u32 %r38,%r36,%r27,%r38; mad.lo.u32 %r38,%r37,%r28,%r38; add.u32 %r38,%r38,2; shr.u32 %r38,%r38,2;
+sub.s32 %v13,%r33,%r38; abs.s32 %r39,%v13; add.u32 %r40,%r40,%r39;
+add.u32 %r30,%r20,3; mad.lo.u32 %r31,%r30,%r0,%r19; add.u32 %r31,%r31,2;
+add.u32 %r30,%r22,3; mad.lo.u32 %r32,%r30,%r0,%r21; add.u32 %r32,%r32,2;
+cvt.u64.u32 %d6,%r31; add.u64 %d7,%d0,%d6;
+cvt.u64.u32 %d6,%r32; add.u64 %d8,%d1,%d6;
+add.u64 %d9,%d8,%d4; add.u64 %d10,%d8,%d5; add.u64 %d11,%d10,%d4;
+ld.global.u8 %r33,[%d7]; ld.global.u8 %r34,[%d8]; ld.global.u8 %r35,[%d9]; ld.global.u8 %r36,[%d10]; ld.global.u8 %r37,[%d11];
+mul.lo.u32 %r38,%r34,%r25; mad.lo.u32 %r38,%r35,%r26,%r38; mad.lo.u32 %r38,%r36,%r27,%r38; mad.lo.u32 %r38,%r37,%r28,%r38; add.u32 %r38,%r38,2; shr.u32 %r38,%r38,2;
+sub.s32 %v14,%r33,%r38; abs.s32 %r39,%v14; add.u32 %r40,%r40,%r39;
+add.u32 %r30,%r20,3; mad.lo.u32 %r31,%r30,%r0,%r19; add.u32 %r31,%r31,3;
+add.u32 %r30,%r22,3; mad.lo.u32 %r32,%r30,%r0,%r21; add.u32 %r32,%r32,3;
+cvt.u64.u32 %d6,%r31; add.u64 %d7,%d0,%d6;
+cvt.u64.u32 %d6,%r32; add.u64 %d8,%d1,%d6;
+add.u64 %d9,%d8,%d4; add.u64 %d10,%d8,%d5; add.u64 %d11,%d10,%d4;
+ld.global.u8 %r33,[%d7]; ld.global.u8 %r34,[%d8]; ld.global.u8 %r35,[%d9]; ld.global.u8 %r36,[%d10]; ld.global.u8 %r37,[%d11];
+mul.lo.u32 %r38,%r34,%r25; mad.lo.u32 %r38,%r35,%r26,%r38; mad.lo.u32 %r38,%r36,%r27,%r38; mad.lo.u32 %r38,%r37,%r28,%r38; add.u32 %r38,%r38,2; shr.u32 %r38,%r38,2;
+sub.s32 %v15,%r33,%r38; abs.s32 %r39,%v15; add.u32 %r40,%r40,%r39;
+add.s32 %r41,%v0,%v3; add.s32 %r42,%v1,%v2; sub.s32 %r43,%v1,%v2; sub.s32 %r44,%v0,%v3;
+add.s32 %v0,%r41,%r42; add.s32 %v1,%r44,%r43; sub.s32 %v2,%r41,%r42; sub.s32 %v3,%r44,%r43;
+add.s32 %r41,%v4,%v7; add.s32 %r42,%v5,%v6; sub.s32 %r43,%v5,%v6; sub.s32 %r44,%v4,%v7;
+add.s32 %v4,%r41,%r42; add.s32 %v5,%r44,%r43; sub.s32 %v6,%r41,%r42; sub.s32 %v7,%r44,%r43;
+add.s32 %r41,%v8,%v11; add.s32 %r42,%v9,%v10; sub.s32 %r43,%v9,%v10; sub.s32 %r44,%v8,%v11;
+add.s32 %v8,%r41,%r42; add.s32 %v9,%r44,%r43; sub.s32 %v10,%r41,%r42; sub.s32 %v11,%r44,%r43;
+add.s32 %r41,%v12,%v15; add.s32 %r42,%v13,%v14; sub.s32 %r43,%v13,%v14; sub.s32 %r44,%v12,%v15;
+add.s32 %v12,%r41,%r42; add.s32 %v13,%r44,%r43; sub.s32 %v14,%r41,%r42; sub.s32 %v15,%r44,%r43;
+add.s32 %r41,%v0,%v12; add.s32 %r42,%v4,%v8; sub.s32 %r43,%v4,%v8; sub.s32 %r44,%v0,%v12;
+add.s32 %v0,%r41,%r42; add.s32 %v4,%r44,%r43; sub.s32 %v8,%r41,%r42; sub.s32 %v12,%r44,%r43;
+add.s32 %r41,%v1,%v13; add.s32 %r42,%v5,%v9; sub.s32 %r43,%v5,%v9; sub.s32 %r44,%v1,%v13;
+add.s32 %v1,%r41,%r42; add.s32 %v5,%r44,%r43; sub.s32 %v9,%r41,%r42; sub.s32 %v13,%r44,%r43;
+add.s32 %r41,%v2,%v14; add.s32 %r42,%v6,%v10; sub.s32 %r43,%v6,%v10; sub.s32 %r44,%v2,%v14;
+add.s32 %v2,%r41,%r42; add.s32 %v6,%r44,%r43; sub.s32 %v10,%r41,%r42; sub.s32 %v14,%r44,%r43;
+add.s32 %r41,%v3,%v15; add.s32 %r42,%v7,%v11; sub.s32 %r43,%v7,%v11; sub.s32 %r44,%v3,%v15;
+add.s32 %v3,%r41,%r42; add.s32 %v7,%r44,%r43; sub.s32 %v11,%r41,%r42; sub.s32 %v15,%r44,%r43;
+abs.s32 %r39,%v0; add.u32 %r45,%r45,%r39;
+abs.s32 %r39,%v1; add.u32 %r45,%r45,%r39;
+abs.s32 %r39,%v2; add.u32 %r45,%r45,%r39;
+abs.s32 %r39,%v3; add.u32 %r45,%r45,%r39;
+abs.s32 %r39,%v4; add.u32 %r45,%r45,%r39;
+abs.s32 %r39,%v5; add.u32 %r45,%r45,%r39;
+abs.s32 %r39,%v6; add.u32 %r45,%r45,%r39;
+abs.s32 %r39,%v7; add.u32 %r45,%r45,%r39;
+abs.s32 %r39,%v8; add.u32 %r45,%r45,%r39;
+abs.s32 %r39,%v9; add.u32 %r45,%r45,%r39;
+abs.s32 %r39,%v10; add.u32 %r45,%r45,%r39;
+abs.s32 %r39,%v11; add.u32 %r45,%r45,%r39;
+abs.s32 %r39,%v12; add.u32 %r45,%r45,%r39;
+abs.s32 %r39,%v13; add.u32 %r45,%r45,%r39;
+abs.s32 %r39,%v14; add.u32 %r45,%r45,%r39;
+abs.s32 %r39,%v15; add.u32 %r45,%r45,%r39;
+
+add.u32 %r45,%r45,1; shr.u32 %r45,%r45,1;
+bra REDUCE;
+INVALID: mov.pred %p1,1;
+REDUCE:
+shfl.sync.bfly.b32 %r46,%r40,8,31,0xffffffff; add.u32 %r40,%r40,%r46;
+shfl.sync.bfly.b32 %r46,%r45,8,31,0xffffffff; add.u32 %r45,%r45,%r46;
+shfl.sync.bfly.b32 %r46,%r40,4,31,0xffffffff; add.u32 %r40,%r40,%r46;
+shfl.sync.bfly.b32 %r46,%r45,4,31,0xffffffff; add.u32 %r45,%r45,%r46;
+shfl.sync.bfly.b32 %r46,%r40,2,31,0xffffffff; add.u32 %r40,%r40,%r46;
+shfl.sync.bfly.b32 %r46,%r45,2,31,0xffffffff; add.u32 %r45,%r45,%r46;
+shfl.sync.bfly.b32 %r46,%r40,1,31,0xffffffff; add.u32 %r40,%r40,%r46;
+shfl.sync.bfly.b32 %r46,%r45,1,31,0xffffffff; add.u32 %r45,%r45,%r46;
+setp.ne.u32 %p0,%r5,0; @%p0 bra DONE;
+@%p1 mov.u32 %r40,0xffffffff; @%p1 mov.u32 %r45,0xffffffff;
+mad.lo.u32 %r30,%r2,10,%r4; mul.wide.u32 %d6,%r30,16; add.u64 %d7,%d3,%d6;
+st.global.u32 [%d7],%r40; st.global.u32 [%d7+4],%r45; st.global.u32 [%d7+8],%r9; st.global.u32 [%d7+12],%r10;
+DONE: ret;
+}
+.visible .entry rank_half(.param .u64 costs,.param .u64 result){
+.reg .pred %p<5>;
+.reg .b32 %r<24>;
+.reg .b64 %d<10>;
+ld.param.u64 %d0,[costs]; ld.param.u64 %d1,[result];
+mov.u32 %r0,%ctaid.x; mov.u32 %r1,%tid.x;
+mul.wide.u32 %d2,%r0,160; add.u64 %d3,%d0,%d2;
+mul.wide.u32 %d4,%r0,80; add.u64 %d5,%d1,%d4;
+setp.ge.u32 %p0,%r1,4; @%p0 bra INITZERO;
+mul.wide.u32 %d6,%r1,16; add.u64 %d7,%d5,%d6;
+st.global.u32 [%d7],0xffffffff; st.global.u32 [%d7+4],0xffffffff; st.global.u32 [%d7+8],0; st.global.u32 [%d7+12],0;
+INITZERO:
+setp.ne.u32 %p0,%r1,9; @%p0 bra SYNC;
+ld.global.u32 %r2,[%d3+144]; ld.global.u32 %r3,[%d3+148];
+st.global.u32 [%d5+64],%r2; st.global.u32 [%d5+68],%r3; st.global.u32 [%d5+72],0; st.global.u32 [%d5+76],0;
+SYNC: bar.sync 0;
+setp.ge.u32 %p0,%r1,10; @%p0 bra DONE;
+ld.global.s32 %r16,[%d3+72]; ld.global.s32 %r17,[%d3+76];
+or.b32 %r18,%r16,%r17;
+setp.eq.u32 %p0,%r1,9; setp.eq.u32 %p1,%r18,0; and.pred %p2,%p0,%p1; @%p2 bra DONE;
+mul.wide.u32 %d6,%r1,16; add.u64 %d7,%d3,%d6;
+ld.global.u32 %r2,[%d7]; ld.global.u32 %r3,[%d7+4]; ld.global.s32 %r4,[%d7+8]; ld.global.s32 %r5,[%d7+12];
+setp.eq.u32 %p0,%r3,0xffffffff; @%p0 bra DONE;
+mov.u32 %r6,0; mov.u32 %r7,0;
+SCAN:
+setp.eq.u32 %p0,%r7,9; setp.eq.u32 %p1,%r18,0; and.pred %p2,%p0,%p1; @%p2 bra SKIP;
+mul.wide.u32 %d8,%r7,16; add.u64 %d9,%d3,%d8;
+ld.global.u32 %r8,[%d9]; ld.global.u32 %r9,[%d9+4]; ld.global.s32 %r10,[%d9+8]; ld.global.s32 %r11,[%d9+12];
+setp.lt.u32 %p0,%r9,%r3; @%p0 bra LESS; setp.ne.u32 %p0,%r9,%r3; @%p0 bra SKIP;
+setp.lt.u32 %p0,%r8,%r2; @%p0 bra LESS; setp.ne.u32 %p0,%r8,%r2; @%p0 bra SKIP;
+setp.lt.s32 %p0,%r11,%r5; @%p0 bra LESS; setp.ne.s32 %p0,%r11,%r5; @%p0 bra SKIP;
+setp.ge.s32 %p0,%r10,%r4; @%p0 bra SKIP;
+LESS: add.u32 %r6,%r6,1;
+SKIP: add.u32 %r7,%r7,1; setp.lt.u32 %p0,%r7,10; @%p0 bra SCAN;
+setp.ge.u32 %p0,%r6,4; @%p0 bra DONE;
+mul.wide.u32 %d6,%r6,16; add.u64 %d7,%d5,%d6;
+st.global.u32 [%d7],%r2; st.global.u32 [%d7+4],%r3; st.global.u32 [%d7+8],%r4; st.global.u32 [%d7+12],%r5;
+DONE: ret;
+}
 )ptx";
 class IntegerSearch {
     using V=void*;using D=uint64_t;
     struct State {
-        hetero::CudaDriver a;V ctx{},mod{},stream{},event{},pyr{},coarse{},rankc{},fine{},rankf{},pin{};
-        D src{},ref{},sp{},rp{},cc{},cw{},fc{},fw{};
-        unsigned w{},h{},blocks{};size_t bytes{},outbytes{},device{},pinned{};bool busy{},terminal{},safe{};
+        hetero::CudaDriver a;V ctx{},mod{},stream{},event{},pyr{},coarse{},rankc{},fine{},rankf{},half{},rankh{},pin{};
+        D src{},ref{},sp{},rp{},cc{},cw{},fc{},fw{},hc{},hw{};
+        unsigned w{},h{},blocks{};size_t bytes{},outbytes{},halfbytes{},device{},pinned{};bool fractional{},busy{},terminal{},safe{};
         std::thread::id owner=std::this_thread::get_id();
         static void need(bool ok,const char* msg){if(!ok)throw std::logic_error(msg);}
         static void check(int rc,const char* msg){if(rc)throw std::runtime_error(std::string(msg)+":"+std::to_string(rc));}
@@ -189,7 +444,7 @@ class IntegerSearch {
             if(ok){auto pass=[&](int rc){if(rc)ok=false;};
                 if(event)pass(a.event_destroy(event));
                 if(stream)pass(a.stream_destroy(stream));
-                for(D p:{src,ref,sp,rp,cc,cw,fc,fw})if(p)pass(a.free(p));
+                for(D p:{src,ref,sp,rp,cc,cw,fc,fw,hc,hw})if(p)pass(a.free(p));
                 if(pin)pass(a.unpin(pin));
                 if(mod)pass(a.unload(mod));
             }
@@ -200,28 +455,34 @@ class IntegerSearch {
     };
     std::shared_ptr<State> s_;
 public:
-    IntegerSearch(const hetero::ResourceProfile& p,unsigned w,unsigned h){
+    IntegerSearch(const hetero::ResourceProfile& p,unsigned w,unsigned h,bool fractional=false){
         using hetero::Resource;
         State::need(p.snapshot&&p.gpu_admitted&&p.admitted.valid()&&w>=32&&h>=32&&w<=1920&&h<=1088&&w%16==0&&h%16==0,"motion admission geometry");
         size_t n=size_t(w)*h,b=n/256,ob=b*sizeof(Top);
         size_t device=2*n+n/2+b*(289*12+12+26*12+sizeof(Top)),pin=2*n+ob;
+        const size_t hb=fractional?b*sizeof(HalfTop):0;device+=fractional?b*(10*sizeof(HalfCandidate)+sizeof(HalfTop)):0;pin+=hb;
         State::need(device<=p.admitted[Resource::device_bytes]&&pin<=p.admitted[Resource::pinned_bytes]&&p.admitted[Resource::task_slots]&&p.admitted[Resource::event_slots],"motion allocation bound");
-        auto s=std::make_shared<State>();s->w=w;s->h=h;s->blocks=b;s->bytes=n;s->outbytes=ob;s->device=device;s->pinned=pin;
+        auto s=std::make_shared<State>();s->w=w;s->h=h;s->blocks=b;s->bytes=n;s->outbytes=ob;s->device=device;s->pinned=pin;s->fractional=fractional;s->halfbytes=hb;
         State::check(s->a.init(0),"init");int d,maj,min;State::check(s->a.dev(&d,0),"device");State::check(s->a.attr(&maj,75,d),"major");State::check(s->a.attr(&min,76,d),"minor");State::need(maj==7&&min==0,"SM70");
         State::check(s->a.ctx_create(&s->ctx,0,d),"context");State::check(s->a.load(&s->mod,ptx),"motion PTX");
         for(auto q:std::array<std::pair<V*,const char*>,5>{{{&s->pyr,"pyramid"},{&s->coarse,"coarse"},{&s->rankc,"rank_coarse"},{&s->fine,"fine"},{&s->rankf,"rank_fine"}}}){
             State::check(s->a.function(q.first,s->mod,q.second),"motion symbol");int local=0,shared=0;State::check(s->a.fn_attr(&local,3,*q.first),"local");State::check(s->a.fn_attr(&shared,1,*q.first),"shared");State::need(!local&&!shared,"unbudgeted motion scratch");
         }
+        if(fractional){
+            for(auto q:std::array<std::pair<V*,const char*>,2>{{{&s->half,"halfpel"},{&s->rankh,"rank_half"}}}){
+                State::check(s->a.function(q.first,s->mod,q.second),"half symbol");int local=0,shared=0;State::check(s->a.fn_attr(&local,3,*q.first),"half local");State::check(s->a.fn_attr(&shared,1,*q.first),"half shared");State::need(!local&&!shared,"unbudgeted half scratch");
+            }
+        }
         auto alloc=[&](D& q,size_t z){State::check(s->a.alloc(&q,z),"motion alloc");};
-        alloc(s->src,n);alloc(s->ref,n);alloc(s->sp,n/4);alloc(s->rp,n/4);alloc(s->cc,b*289*12);alloc(s->cw,b*12);alloc(s->fc,b*26*12);alloc(s->fw,ob);
+        alloc(s->src,n);alloc(s->ref,n);alloc(s->sp,n/4);alloc(s->rp,n/4);alloc(s->cc,b*289*12);alloc(s->cw,b*12);alloc(s->fc,b*26*12);alloc(s->fw,ob);if(fractional){alloc(s->hc,b*10*sizeof(HalfCandidate));alloc(s->hw,hb);}
         State::check(s->a.pin(&s->pin,pin,0),"motion pinned");State::check(s->a.stream_create(&s->stream,1),"motion stream");State::check(s->a.event_create(&s->event,2),"motion event");s_=std::move(s);
     }
     IntegerSearch(const IntegerSearch&)=delete;IntegerSearch& operator=(const IntegerSearch&)=delete;
     ~IntegerSearch(){if(s_)s_->close();}
     size_t device_bytes()const{return s_->device;}size_t pinned_bytes()const{return s_->pinned;}
-    std::unique_ptr<hetero::CompletionEvent> submit(const hetero::Operation& op,std::span<const uint8_t> src,std::span<const uint8_t> ref,std::span<Top> out){
-        auto s=s_;State::need(!s->terminal&&!s->busy&&s->owner==std::this_thread::get_id()&&src.size()==s->bytes&&ref.size()==s->bytes&&out.size()==s->blocks,"motion submit extent");
-        return std::make_unique<hetero::CudaCompletion>(op,[s,src,ref]{
+    std::unique_ptr<hetero::CompletionEvent> submit(const hetero::Operation& op,std::span<const uint8_t> src,std::span<const uint8_t> ref,std::span<Top> out,std::span<HalfTop> halfout={}){
+        auto s=s_;State::need(!s->terminal&&!s->busy&&s->owner==std::this_thread::get_id()&&src.size()==s->bytes&&ref.size()==s->bytes&&out.size()==s->blocks&&(halfout.empty()||(s->fractional&&halfout.size()==s->blocks)),"motion submit extent");
+        return std::make_unique<hetero::CudaCompletion>(op,[s,src,ref,halfout]{
             s->busy=true;auto* p=static_cast<uint8_t*>(s->pin);std::memcpy(p,src.data(),s->bytes);std::memcpy(p+s->bytes,ref.data(),s->bytes);
             State::check(s->a.h2d(s->src,p,s->bytes,s->stream),"source H2D");State::check(s->a.h2d(s->ref,p+s->bytes,s->bytes,s->stream),"reference H2D");
             auto w=s->w,h=s->h,hw=w/2,hh=h/2;unsigned grid=(s->bytes/4+255)/256;
@@ -230,9 +491,14 @@ public:
             V cr[]{&s->cc,&s->cw};s->launch(s->rankc,s->blocks,1,cr);
             V fa[]{&s->src,&s->ref,&s->fc,&s->cw,&w,&h};s->launch(s->fine,s->blocks,32,fa);
             V fr[]{&s->fc,&s->fw};s->launch(s->rankf,s->blocks,1,fr);
+            if(!halfout.empty()){
+                V ha[]{&s->src,&s->ref,&s->fw,&s->hc,&w,&h};s->launch(s->half,s->blocks,160,ha);
+                V hr[]{&s->hc,&s->hw};s->launch(s->rankh,s->blocks,32,hr);
+                State::check(s->a.d2h(p+2*s->bytes+s->outbytes,s->hw,s->halfbytes,s->stream),"half shortlist D2H");
+            }
             State::check(s->a.d2h(p+2*s->bytes,s->fw,s->outbytes,s->stream),"motion shortlist D2H");
             State::check(s->a.record(s->event,s->stream),"motion event");
-        },[s,out]{int rc=s->a.query(s->event);if(rc==600)return false;State::check(rc,"motion event query");std::memcpy(out.data(),static_cast<uint8_t*>(s->pin)+2*s->bytes,s->outbytes);s->busy=false;return true;},[s]{return s->close();});
+        },[s,out,halfout]{int rc=s->a.query(s->event);if(rc==600)return false;State::check(rc,"motion event query");std::memcpy(out.data(),static_cast<uint8_t*>(s->pin)+2*s->bytes,s->outbytes);if(!halfout.empty())std::memcpy(halfout.data(),static_cast<uint8_t*>(s->pin)+2*s->bytes+s->outbytes,s->halfbytes);s->busy=false;return true;},[s]{return s->close();});
     }
     bool close(){State::need(!s_->busy,"motion busy");return s_->close();}
 };

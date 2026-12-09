@@ -33,32 +33,68 @@ std::vector<Top> oracle(const std::vector<uint8_t>& a,const std::vector<uint8_t>
         add(0,0);std::sort(cs.begin(),cs.end(),less);out[k].fill({invalid,0,0});std::copy_n(cs.begin(),std::min<size_t>(4,cs.size()),out[k].begin());out[k][4]=cost(a,b,W,H,16,x,y,0,0);
     }return out;
 }
+// Independent direct Hadamard matrix oracle (not GPU butterfly ordering).
+HalfCandidate halfcost(const std::vector<uint8_t>& a,const std::vector<uint8_t>& b,int x,int y,int dx,int dy){
+    auto floor2=[](int z){return z>=0?z/2:-((-z+1)/2);};
+    int ix=floor2(dx),iy=floor2(dy),fx=dx-2*ix,fy=dy-2*iy;
+    if(std::abs(dx)>32||std::abs(dy)>32||x+ix<0||y+iy<0||x+ix+16+fx>W||y+iy+16+fy>H)return {invalid,invalid,dx,dy};
+    uint32_t sad=0,satd=0;
+    constexpr int m[4][4]={{1,1,1,1},{1,1,-1,-1},{1,-1,-1,1},{1,-1,1,-1}};
+    for(int ty=0;ty<16;ty+=4)for(int tx=0;tx<16;tx+=4){
+        int d[4][4]{};
+        for(int j=0;j<4;++j)for(int i=0;i<4;++i){
+            int u=x+tx+i,v=y+ty+j,k=(v+iy)*W+u+ix;
+            int pred=((2-fx)*(2-fy)*b[k]+fx*(2-fy)*b[k+fx]+(2-fx)*fy*b[k+fy*W]+fx*fy*b[k+fy*W+fx]+2)/4;
+            d[j][i]=int(a[v*W+u])-pred;sad+=std::abs(d[j][i]);
+        }
+        unsigned z=0;
+        for(int j=0;j<4;++j)for(int i=0;i<4;++i){
+            int c=0;for(int v=0;v<4;++v)for(int u=0;u<4;++u)c+=m[j][v]*d[v][u]*m[i][u];z+=std::abs(c);
+        }satd+=(z+1)/2;
+    }return {sad,satd,dx,dy};
+}
+std::vector<HalfTop> half_oracle(const std::vector<uint8_t>& a,const std::vector<uint8_t>& b,const std::vector<Top>& ints){
+    std::vector<HalfTop> out(N);
+    for(int k=0;k<N;++k){
+        int x=k%(W/B)*B,y=k/(W/B)*B;std::vector<HalfCandidate> c;
+        auto add=[&](int dx,int dy){auto v=halfcost(a,b,x,y,dx,dy);if(v.satd!=invalid&&std::find(c.begin(),c.end(),v)==c.end())c.push_back(v);};
+        for(int dy=-1;dy<=1;++dy)for(int dx=-1;dx<=1;++dx)add(2*ints[k][0].dx+dx,2*ints[k][0].dy+dy);
+        add(0,0);std::sort(c.begin(),c.end(),[](auto a,auto b){return std::tie(a.satd,a.sad,a.dy2,a.dx2)<std::tie(b.satd,b.sad,b.dy2,b.dx2);});
+        out[k].fill({invalid,invalid,0,0});std::copy_n(c.begin(),std::min<size_t>(4,c.size()),out[k].begin());out[k][4]=halfcost(a,b,x,y,0,0);
+    }return out;
+}
 CompletionProof wait(CompletionEvent& e){auto end=std::chrono::steady_clock::now()+std::chrono::seconds(20);while(std::chrono::steady_clock::now()<end){if(auto p=e.proof())return *p;if(e.poll()==EventStatus::failed)throw std::runtime_error("motion failed");std::this_thread::yield();}throw std::runtime_error("motion timeout");}
 int main(int argc,char** argv){try{
     ResourceProfile p{};p.snapshot=1;p.gpu_admitted=true;p.admitted[Resource::device_bytes]=64*1024*1024;p.admitted[Resource::pinned_bytes]=p.admitted[Resource::host_bytes]=8*1024*1024;p.admitted[Resource::task_slots]=p.admitted[Resource::event_slots]=1;
     auto bad=p;bad.admitted[Resource::device_bytes]=1;reject([&]{IntegerSearch s(bad,W,H);});
-    IntegerSearch gpu(p,W,H);auto caps=p.admitted;caps[Resource::device_bytes]-=gpu.device_bytes();caps[Resource::host_bytes]-=gpu.pinned_bytes();caps[Resource::pinned_bytes]-=gpu.pinned_bytes();CreditLedger ledger(caps);
+    IntegerSearch gpu(p,W,H,true);auto caps=p.admitted;caps[Resource::device_bytes]-=gpu.device_bytes();caps[Resource::host_bytes]-=gpu.pinned_bytes();caps[Resource::pinned_bytes]-=gpu.pinned_bytes();CreditLedger ledger(caps);
     Credits work{};work[Resource::task_slots]=work[Resource::event_slots]=1;
     std::vector<uint8_t> a(W*H),b(W*H);std::vector<Top> out(N);std::mt19937 rng(7131);for(auto& x:b)x=uint8_t(rng()%256);
     unsigned id=0;
     auto run=[&](const char* name,int dx,int dy){
-        auto ref=oracle(a,b);auto op=ledger.operation(++id);auto t=ledger.admit(work,op);need(bool(t),"work admission");
+        auto ref=oracle(a,b);auto href=half_oracle(a,b,ref);auto op=ledger.operation(++id);auto t=ledger.admit(work,op);need(bool(t),"work admission");
         reject([&]{gpu.submit(op,std::span(a).first(10),b,out);});
-        auto e=gpu.submit(op,a,b,out);auto proof=wait(*e);ledger.complete(*t,proof);
-        need(out==ref,"GPU CPU exact top-K");
-        unsigned known=0,zero=0;
-        for(int k=0;k<N;++k){auto z=out[k][0];need(z.sad!=invalid,"valid winner");need(out[k][4].dx==0&&out[k][4].dy==0&&out[k][4].sad!=invalid,"explicit zero retained");if(z.dx==dx&&z.dy==dy&&z.sad==0)++known;if(z.sad==0)++zero;}
+        auto e=gpu.submit(op,a,b,out,half);auto proof=wait(*e);ledger.complete(*t,proof);
+        need(out==ref,"GPU CPU exact top-K");need(half==href,"GPU CPU exact half/SATD");
+        unsigned known=0,zero=0,half_known=0,half_zero=0;
+        for(int k=0;k<N;++k){auto z=out[k][0];need(z.sad!=invalid,"valid winner");need(out[k][4].dx==0&&out[k][4].dy==0&&out[k][4].sad!=invalid,"explicit zero retained");if(z.dx==dx&&z.dy==dy&&z.sad==0)++known;if(z.sad==0)++zero;auto hv=half[k][0];need(hv.satd!=invalid&&half[k][4].dx2==0&&half[k][4].dy2==0,"half winner and zero");if(hv.sad==0)++half_zero;if(hv.dx2==dx&&hv.dy2==dy&&hv.satd==0)++half_known;}
         if(std::string_view(name)=="translation")need(known>=((W/B)-2)*((H/B)-2),"known interior translation");
-        if(std::string_view(name)=="cut")need(zero==0,"scene cut not false exact");
-        std::cout<<"MOTION "<<name<<" blocks="<<N<<" exact_top4=1 explicit_zero=1 known="<<known<<" zero_sad="<<zero<<"\n";
+        if(std::string_view(name)=="cut")need(zero==0&&half_zero==0,"scene cut not false exact");
+        if(std::string_view(name)=="half-translation")need(half_known>=((W/B)-4)*((H/B)-4),"half translation interior");
+        std::cout<<"MOTION "<<name<<" blocks="<<N<<" exact_top4=1 explicit_zero=1 known="<<known<<" zero_sad="<<zero<<" half_exact=1 half_known="<<half_known<<" half_zero="<<half_zero<<"\n";
     };
     for(int y=0;y<H;++y)for(int x=0;x<W;++x)a[y*W+x]=b[std::clamp(y-6,0,H-1)*W+std::clamp(x+8,0,W-1)];
     run("translation",8,-6);
+    // Smooth texture ensures the integer coarse seed remains near half shift.
+    for(int y=0;y<H;++y)for(int x=0;x<W;++x)b[y*W+x]=uint8_t((x*3+y*5+(x*y)%37)%251);
+    for(int y=0;y<H;++y)for(int x=0;x<W;++x){int u=std::clamp(x+4,0,W-1),v=std::clamp(y-3,0,H-1);a[y*W+x]=(unsigned(b[v*W+u])+b[v*W+std::min(u+1,W-1)]+1)/2;}
+    run("half-translation",9,-6);
+    for(auto& x:b)x=uint8_t(rng()%256);
     for(auto& x:a)x=uint8_t(rng()%256);
     run("cut",0,0);
     std::fill(a.begin(),a.end(),77);std::fill(b.begin(),b.end(),77);run("tie",0,0);
     if(argc==2){std::ifstream f(argv[1],std::ios::binary);need(bool(f),"raw source");f.read(reinterpret_cast<char*>(b.data()),b.size());need(f.gcount()==std::streamsize(b.size()),"raw first");f.read(reinterpret_cast<char*>(a.data()),a.size());need(f.gcount()==std::streamsize(a.size()),"raw second");run("historical-real",0,0);}
     else need(argc==1,"usage");
     need(!ledger.live()&&ledger.used()==Credits{}&&gpu.close(),"terminal");
-    std::cout<<"B02_INTEGER checks="<<checks<<" device="<<gpu.device_bytes()<<" pinned="<<gpu.pinned_bytes()<<" PASS\n";
+    std::cout<<"B02_HALF checks="<<checks<<" device="<<gpu.device_bytes()<<" pinned="<<gpu.pinned_bytes()<<" PASS\n";
 }catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}}
