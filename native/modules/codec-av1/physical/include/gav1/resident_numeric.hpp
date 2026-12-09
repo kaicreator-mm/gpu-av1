@@ -12,14 +12,17 @@ struct ResidentNumericStats {
 enum class ResidentNumericStrategy {reference, sm70_parallel_projection, intra_anchor_analysis};
 // Experimental shared CUDA context. Lane reservations are bounded across
 // GOPs; each lane still owns its stream, event and backing slots.
+struct ResidentAssetStats {uint64_t module_loads{},table_uploads{},table_bytes{},module_unloads{},table_frees{};};
 class ResidentNumericContext {
  public:
- ResidentNumericContext(unsigned lanes,uint64_t host_budget,uint64_t device_budget,uint64_t pinned_budget,bool pooled=false);
+ ResidentNumericContext(unsigned lanes,uint64_t host_budget,uint64_t device_budget,uint64_t pinned_budget,bool pooled=false,const char* asset_cubin=nullptr);
  ~ResidentNumericContext();
  ResidentNumericContext(const ResidentNumericContext&)=delete;
  ResidentNumericContext& operator=(const ResidentNumericContext&)=delete;
  unsigned peak_lanes()const noexcept;
  bool pooled()const noexcept;
+ bool shared_assets()const noexcept;
+ ResidentAssetStats asset_stats()const;
  hetero::BackingPoolStats pool_stats()const;
  bool failed()const noexcept;
  bool close()noexcept;

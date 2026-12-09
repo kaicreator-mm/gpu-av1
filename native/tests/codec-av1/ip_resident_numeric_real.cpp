@@ -77,7 +77,7 @@ int run_one(int argc,char** argv,std::shared_ptr<gav1::ResidentNumericContext> c
   if(retained)need(life.sealed_gops==before.sealed_gops+1&&(!reused||((common->pooled()||life.allocations==before.allocations)&&life.reuses>before.reuses)),"persistent backing reuse");
   auto& p=result.inter;auto& k=result.key;
   if(intra)need(!key_gpu&&key_stats.regions==k.native_unique&&k.native_region_reused&&key_stats.launches==key_stats.batches&&key_stats.pool_uploads==1,"intra analysis actual counts");
-  need(result.published_frames==2&&result.reference_imports==1&&result.generations==windows&&commits==p.sb&&numeric==p.sb&&g.regions==p.native_unique&&p.native_unique+p.native_region_reused==p.prepared&&p.native_conditional_reused<=p.conditional&&g.batches==attempts&&g.launches==4*g.batches&&g.pool_uploads==1&&g.proofs==4*g.batches+1&&g.transfers==2*g.batches+1&&g.retired==5*g.batches+1&&hetero::swap_quiet(host,hetero::discover_host(2)),"native chain actual counts");
+  need(result.published_frames==2&&result.reference_imports==1&&result.generations==windows&&commits==p.sb&&numeric==p.sb&&g.regions==p.native_unique&&p.native_unique+p.native_region_reused==p.prepared&&p.native_conditional_reused<=p.conditional&&g.batches==attempts&&g.launches==4*g.batches&&g.pool_uploads==1&&g.proofs==4*g.batches+1&&g.transfers==2*g.batches+1&&g.retired==(5+unsigned(common&&common->shared_assets()))*g.batches+1&&hetero::swap_quiet(host,hetero::discover_host(2)),"native chain actual counts");
   auto ns=std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-start).count();
   Bytes ivf{'D','K','I','F'};put(ivf,0,2);put(ivf,32,2);ivf.insert(ivf.end(),{'A','V','0','1'});put(ivf,w,2);put(ivf,h,2);put(ivf,30,4);put(ivf,1,4);put(ivf,2,4);put(ivf,0,4);
   for(auto* z:{&k,&p}){put(ivf,z->packet.size(),4);put(ivf,z==&k?0:1,8);ivf.insert(ivf.end(),z->packet.begin(),z->packet.end());}
@@ -90,15 +90,16 @@ int run_one(int argc,char** argv,std::shared_ptr<gav1::ResidentNumericContext> c
 }
 
 int main(int argc,char** argv){
- if(argc<2||(std::string(argv[1])!="--shared-gops"&&std::string(argv[1])!="--isolated-gops"&&std::string(argv[1])!="--shared-fault"&&std::string(argv[1])!="--shared-segments"&&std::string(argv[1])!="--isolated-segments"&&std::string(argv[1])!="--shared-group-fault"&&std::string(argv[1])!="--persistent-gops"&&std::string(argv[1])!="--persistent-segments"&&std::string(argv[1])!="--persistent-fault"&&std::string(argv[1])!="--pooled-gops"&&std::string(argv[1])!="--pooled-segments"&&std::string(argv[1])!="--pooled-fault"))return run_one(argc,argv);
+ if(argc<2||(std::string(argv[1])!="--shared-gops"&&std::string(argv[1])!="--isolated-gops"&&std::string(argv[1])!="--shared-fault"&&std::string(argv[1])!="--shared-segments"&&std::string(argv[1])!="--isolated-segments"&&std::string(argv[1])!="--shared-group-fault"&&std::string(argv[1])!="--persistent-gops"&&std::string(argv[1])!="--persistent-segments"&&std::string(argv[1])!="--persistent-fault"&&std::string(argv[1])!="--pooled-gops"&&std::string(argv[1])!="--pooled-segments"&&std::string(argv[1])!="--pooled-fault"&&std::string(argv[1])!="--asset-gops"&&std::string(argv[1])!="--asset-segments"&&std::string(argv[1])!="--asset-fault"))return run_one(argc,argv);
  try{
   need(argc==9,"usage group-mode lanes algorithm source width height prefix cubin");
   const bool shared_fault=std::string(argv[1])=="--shared-fault";
-  const bool pooled=std::string(argv[1])=="--pooled-gops"||std::string(argv[1])=="--pooled-segments"||std::string(argv[1])=="--pooled-fault";
-  const bool persistent_fault=std::string(argv[1])=="--persistent-fault"||std::string(argv[1])=="--pooled-fault";
+  const bool assets=std::string(argv[1])=="--asset-gops"||std::string(argv[1])=="--asset-segments"||std::string(argv[1])=="--asset-fault";
+  const bool pooled=assets||std::string(argv[1])=="--pooled-gops"||std::string(argv[1])=="--pooled-segments"||std::string(argv[1])=="--pooled-fault";
+  const bool persistent_fault=std::string(argv[1])=="--persistent-fault"||std::string(argv[1])=="--pooled-fault"||std::string(argv[1])=="--asset-fault";
   const bool persistent=std::string(argv[1])=="--persistent-gops"||std::string(argv[1])=="--persistent-segments"||persistent_fault||pooled;
   const bool group_fault=std::string(argv[1])=="--shared-group-fault"||persistent_fault;
-  const bool segments=std::string(argv[1])=="--shared-segments"||std::string(argv[1])=="--isolated-segments"||std::string(argv[1])=="--persistent-segments"||std::string(argv[1])=="--pooled-segments";
+  const bool segments=std::string(argv[1])=="--shared-segments"||std::string(argv[1])=="--isolated-segments"||std::string(argv[1])=="--persistent-segments"||std::string(argv[1])=="--pooled-segments"||std::string(argv[1])=="--asset-segments";
   const bool shared=std::string(argv[1])=="--shared-gops"||std::string(argv[1])=="--shared-segments"||shared_fault||group_fault||persistent;
   unsigned lanes=std::stoul(argv[2]);need(lanes==1||lanes==2||lanes==4,"diagnostic lanes");
   cpu_set_t allowed;CPU_ZERO(&allowed);need(sched_getaffinity(0,sizeof(allowed),&allowed)==0,"affinity");
@@ -119,7 +120,7 @@ int main(int argc,char** argv){
   const hetero::GroupCapacity capacity{count,lanes,cores.size(),16,group_profile.admitted[hetero::Resource::host_bytes],lanes*64*mib,lanes*16*mib,256*mib,64*mib,16*mib};
   need(hetero::bounded_group_lanes(capacity)==lanes,"group capacity");
   std::shared_ptr<gav1::ResidentNumericContext> common;
-  if(shared)common=std::make_shared<gav1::ResidentNumericContext>(lanes,lanes*256ULL*1024*1024,lanes*64ULL*1024*1024,lanes*16ULL*1024*1024,pooled);
+  if(shared)common=std::make_shared<gav1::ResidentNumericContext>(lanes,lanes*256ULL*1024*1024,lanes*64ULL*1024*1024,lanes*16ULL*1024*1024,pooled,assets?argv[8]:nullptr);
   if(shared_fault){
    cpu_set_t set;CPU_ZERO(&set);CPU_SET(cores.front(),&set);need(sched_setaffinity(0,sizeof(set),&set)==0,"fault affinity");
    std::string pre=std::string(argv[7])+"-fault",mode="intra-fault";
@@ -154,6 +155,7 @@ int main(int argc,char** argv){
   const bool closed=!common||common->close();
   if(pooled){const auto p=common->pool_stats();need(closed&&p.closed&&!p.live&&p.borrows==p.returns&&p.allocations==p.frees&&!p.device_bytes&&!p.pinned_bytes&&p.allocations<=lanes*7&&p.reuses>0&&!p.quarantined,"pooled terminal receipt");
    std::cout<<"POOL_RECEIPT "<<p.allocations<<" "<<p.frees<<" "<<p.borrows<<" "<<p.reuses<<" "<<p.cross_owner_reuses<<" "<<p.peak_device<<" "<<p.peak_pinned<<"\n";}
+  if(assets){auto a=common->asset_stats();need(closed&&a.module_loads==1&&a.table_uploads==1&&a.table_bytes==372064&&a.module_unloads==1&&a.table_frees==1,"shared assets terminal receipt");std::cout<<"ASSET_RECEIPT "<<a.module_loads<<" "<<a.table_uploads<<" "<<a.table_bytes<<" "<<a.module_unloads<<" "<<a.table_frees<<"\n";}
   if(group_fault){need(injected&&failed&&poisoned&&closed&&!run.cleanup_failures&&!std::filesystem::exists(complete)&&(!persistent_fault||(run.completed==1&&run.started==2)),"group fail closed");std::cout<<"GROUP_FAULT_REJECTED\n";return 0;}
   if(run.error&&!group_fault)std::rethrow_exception(run.error);
   need(!failed&&!poisoned&&closed&&run.started==count&&run.completed==count,"GOP group failure");

@@ -1,4 +1,5 @@
 #include "gav1/resident_numeric.hpp"
+#include "gav1/numeric_table_pack.hpp"
 #include "hetero/cuda_driver.hpp"
 #include "hetero/cuda_backing_slots.hpp"
 #include "hetero/bounded_backing_pool.hpp"
@@ -23,8 +24,13 @@ constexpr uint64_t input_cap=cap*20,output_cap=cap*(116+4*4096);
 constexpr uint64_t scratch_cap=cap*(4172+2*4104+2*16+116);
 constexpr Id sid=7320;
 constexpr size_t intra_bytes=81*sizeof(int);
+constexpr uint64_t asset_cap=mib;
 void need(bool x,const char* s){if(!x)throw std::runtime_error(s);}
 void check(int rc,const char* s){if(rc)throw std::runtime_error(std::string(s)+":"+std::to_string(rc));}
+std::vector<char> load_cubin(const char* path){
+ std::ifstream f(path,std::ios::binary|std::ios::ate);auto n=f.tellg();need(bool(f)&&n>0&&n<static_cast<std::streamoff>(32*mib),"numeric cubin");
+ std::vector<char> bytes(static_cast<size_t>(n));f.seekg(0);f.read(bytes.data(),n);need(bool(f),"numeric cubin read");return bytes;
+}
 struct Region{unsigned origin,stride,n,id;};
 static_assert(sizeof(Region)==16&&sizeof(int)==4);
 // Logical codec slots preserve generation identity. Only the immutable
@@ -109,9 +115,14 @@ struct ResidentNumericContext::Impl {
  unsigned limit{},live{},peak{};
  uint64_t next_owner=1;
  std::unique_ptr<BoundedBackingPool> pool;
+ std::string asset_path;
+ void* asset_module{};
+ uint64_t asset_device{},asset_table{},asset_basis{},asset_norm{};
+ ResidentAssetStats assets;
  bool poisoned{},closed{},close_ok=true;
- Impl(unsigned lanes,uint64_t hb,uint64_t db,uint64_t pb,bool pooled):limit(lanes){
+ Impl(unsigned lanes,uint64_t hb,uint64_t db,uint64_t pb,bool pooled,const char* asset_cubin):limit(lanes){
   need(lanes&&lanes<=16&&lanes<=hb/host_cap&&lanes<=db/device_cap&&lanes<=pb/pinned_cap,"shared numeric admission");
+  need(!asset_cubin||(pooled&&*asset_cubin),"shared asset admission");
   api.bind(push,"cuCtxPushCurrent_v2");api.bind(pop,"cuCtxPopCurrent_v2");
   check(api.init(0),"shared init");int dev=0;check(api.dev(&dev,0),"shared device");
   check(api.ctx_create(&ctx,0,dev),"shared context");
@@ -119,7 +130,19 @@ struct ResidentNumericContext::Impl {
    using MemInfo=int(*)(size_t*,size_t*);MemInfo meminfo{};api.bind(meminfo,"cuMemGetInfo_v2");
    size_t available=0,total=0;check(meminfo(&available,&total),"shared memory");
    need(total>=available&&available>=uint64_t(lanes)*device_cap+1024*mib,"shared headroom");
-   if(pooled)pool=std::make_unique<BoundedBackingPool>(uint64_t(lanes)*device_cap,uint64_t(lanes)*pinned_cap,lanes*7,
+   if(asset_cubin){
+    asset_path=asset_cubin;
+    auto bytes=load_cubin(asset_cubin);check(api.load(&asset_module,bytes.data()),"shared asset module");++assets.module_loads;
+    auto tables=native_numeric_tables();auto packed=pack_numeric_tables(tables.levels,tables.bases,tables.norms);
+    need(!packed.bytes.empty()&&packed.bytes.size()<=asset_cap,"shared table admission");
+    check(api.alloc(&asset_device,packed.bytes.size()),"shared table allocation");
+    check(api.upload(asset_device,packed.bytes.data(),packed.bytes.size()),"shared table upload");
+    // Synchronous upload is followed by actual context proof before any lane attaches.
+    check(api.ctx_sync(),"shared asset ready");
+    asset_table=packed.table;asset_basis=packed.basis;asset_norm=packed.norm;
+    ++assets.table_uploads;assets.table_bytes=packed.bytes.size();
+   }
+   if(pooled)pool=std::make_unique<BoundedBackingPool>(uint64_t(lanes)*device_cap-assets.table_bytes,uint64_t(lanes)*pinned_cap,lanes*7,
     [this](PoolSpace s,uint64_t n)->uint64_t{
      if(s==PoolSpace::device){uint64_t d=0;check(api.alloc(&d,n),"shared device allocate");return d;}
      void* p{};check(api.pin(&p,n,0),"shared pinned allocate");return reinterpret_cast<std::uintptr_t>(p);
@@ -127,7 +150,7 @@ struct ResidentNumericContext::Impl {
      return s==PoolSpace::device?api.free(value)==0:api.unpin(reinterpret_cast<void*>(static_cast<std::uintptr_t>(value)))==0;
     });
    void* popped{};check(pop(&popped),"shared detach owner");need(popped==ctx,"shared owner identity");
-  }catch(...){api.ctx_destroy(ctx);ctx=nullptr;throw;}
+  }catch(...){if(asset_device)api.free(asset_device);if(asset_module)api.unload(asset_module);api.ctx_destroy(ctx);ctx=nullptr;throw;}
  }
  ~Impl(){close();}
  void* attach(uint64_t& id){
@@ -155,6 +178,10 @@ struct ResidentNumericContext::Impl {
    else{
     const bool q=api.ctx_sync()==0;
     try{ok=pool->close(q)&&q;}catch(...){ok=false;}
+    if(q){
+     if(asset_device){if(api.free(asset_device)==0){asset_device=0;++assets.table_frees;}else ok=false;}
+     if(asset_module){if(api.unload(asset_module)==0){asset_module=nullptr;++assets.module_unloads;}else ok=false;}
+    }
     void* popped{};ok=pop(&popped)==0&&popped==ctx&&ok;
    }
   }
@@ -162,10 +189,12 @@ struct ResidentNumericContext::Impl {
   poisoned=poisoned||!close_ok;return close_ok;
  }
 };
-ResidentNumericContext::ResidentNumericContext(unsigned n,uint64_t h,uint64_t d,uint64_t p,bool pooled):impl_(std::make_unique<Impl>(n,h,d,p,pooled)){}
+ResidentNumericContext::ResidentNumericContext(unsigned n,uint64_t h,uint64_t d,uint64_t p,bool pooled,const char* asset_cubin):impl_(std::make_unique<Impl>(n,h,d,p,pooled,asset_cubin)){}
 ResidentNumericContext::~ResidentNumericContext()=default;
 unsigned ResidentNumericContext::peak_lanes()const noexcept{return impl_->peak_lanes();}
 bool ResidentNumericContext::pooled()const noexcept{return bool(impl_->pool);}
+bool ResidentNumericContext::shared_assets()const noexcept{return !impl_->asset_path.empty();}
+ResidentAssetStats ResidentNumericContext::asset_stats()const{std::lock_guard lock(impl_->mutex);return impl_->assets;}
 BackingPoolStats ResidentNumericContext::pool_stats()const{return impl_->pool?impl_->pool->stats():BackingPoolStats{};}
 bool ResidentNumericContext::failed()const noexcept{return impl_->failed();}
 bool ResidentNumericContext::close()noexcept{return impl_->close();}
@@ -177,6 +206,7 @@ struct ResidentNumericSession::Impl {
  void *ctx{},*module{},*stream{},*event{},*prepare_fn{},*intra_prepare_fn{},*inter_prepare_fn{},*inverse_fn{},*publish_fn{},*pack_fn{};
  std::unique_ptr<NumericBacking> backing;
  uint64_t shared_owner{};
+ bool borrowed_assets{};
  std::vector<uint8_t> pool;
  std::array<unsigned,3> base{},stride{},rows{};
  uint64_t frame_bytes{},table_offset{},basis_offset{},norm_offset{};
@@ -194,8 +224,9 @@ struct ResidentNumericSession::Impl {
   profile.gpu_admitted=true;profile.admitted[Resource::device_bytes]=device_cap;
   profile.admitted[Resource::scratch_bytes]=32*mib;profile.admitted[Resource::pinned_bytes]=pinned_cap;
   try{
-   std::ifstream f(path,std::ios::binary|std::ios::ate);auto n=f.tellg();need(bool(f)&&n>0&&n<static_cast<std::streamoff>(32*mib),"numeric cubin");
-   std::vector<char> bytes(static_cast<size_t>(n));f.seekg(0);f.read(bytes.data(),n);need(bool(f),"numeric cubin read");
+   borrowed_assets=shared&&shared->shared_assets();
+   if(borrowed_assets)need(shared->impl_->asset_path==path,"shared cubin identity");
+   std::vector<char> bytes;if(!borrowed_assets)bytes=load_cubin(path);
    check(api.init(0),"init");int dev=0,major=0,minor=0;check(api.dev(&dev,0),"device");
    for(auto x:{std::pair{75,&major},std::pair{76,&minor},std::pair{16,&sms},std::pair{10,&warp},std::pair{1,&threads}})check(api.attr(x.second,x.first,dev),"hardware");
    need(major==7&&minor==0&&sms>0&&warp==32&&threads>=128,"SM70 hardware");
@@ -204,7 +235,8 @@ struct ResidentNumericSession::Impl {
    using MemInfo=int(*)(size_t*,size_t*);MemInfo meminfo{};api.bind(meminfo,"cuMemGetInfo_v2");
    size_t available=0,total=0;check(meminfo(&available,&total),"device memory admission");
    need(total>=available&&available>=device_cap+1024*mib,"numeric device headroom");
-   check(api.load(&module,bytes.data()),"module");
+   if(borrowed_assets){module=shared->impl_->asset_module;need(module&&shared->impl_->asset_device,"shared assets ready");}
+   else check(api.load(&module,bytes.data()),"module");
    std::vector<std::pair<void**,const char*>> functions{{&prepare_fn,intra?"intra_anchor_analysis_sm70":strategy==ResidentNumericStrategy::reference?"prepare_regions_sm70":"prepare_regions_parallel_sm70"}};
    if(intra)functions.push_back({&inter_prepare_fn,"prepare_regions_sm70"});
    functions.push_back({&inverse_fn,"chain_inverse"});functions.push_back({&publish_fn,"chain_publish"});functions.push_back({&pack_fn,"chain_rd_pack"});
@@ -230,7 +262,7 @@ struct ResidentNumericSession::Impl {
   if(backing){const bool q=ok;ok=backing->close(q,poisoned)&&ok;auto b=backing->stats();stat.device_peak=b.peak_device;stat.pinned_peak=b.peak_pinned;}
   if(event){ok=api.event_destroy(event)==0&&ok;event=nullptr;}
   if(stream){ok=api.stream_destroy(stream)==0&&ok;stream=nullptr;}
-  if(module){ok=api.unload(module)==0&&ok;module=nullptr;}
+  if(module){if(!borrowed_assets)ok=api.unload(module)==0&&ok;module=nullptr;}
   if(ctx){if(shared)ok=shared->impl_->detach(poisoned||!ok)&&ok;else ok=api.ctx_destroy(ctx)==0&&ok;ctx=nullptr;}
   closed=true;close_ok=ok;if(!ok)poisoned=true;return ok;
  }
@@ -247,6 +279,7 @@ struct ResidentNumericSession::Impl {
    else need(pool.size()==frame_bytes+base[p],"reference plane identity");
    pool.insert(pool.end(),it->input.begin(),it->input.end());if(!k&&p==2)frame_bytes=pool.size();
   }
+  if(borrowed_assets){need(pool.size()<=2*plane_cap,"shared frame pool cap");return;}
   auto tables=native_numeric_tables();
   need(tables.levels.size()==3*4095&&tables.bases.size()==15*(256+1024+4096)&&tables.norms.size()==45,"numeric static tables");
   if(intra){for(unsigned sh=0;sh<3;++sh){const auto* t=tables.levels.data()+sh*4095;need(t[0]>1&&t[0]<=2047&&t[1]<=-255&&t[1+2*(t[0]-1)]>=255,"intra level coverage");for(int j=1;j<t[0];++j)need(t[1+2*j]>t[1+2*(j-1)]&&t[1+2*j]-t[1+2*(j-1)]<=int(4>>sh),"intra level gap");}}
@@ -285,24 +318,30 @@ struct ResidentNumericSession::Impl {
   return {b.allocations,b.reuses,sealed_gops};
  }
  struct Batch final:DevicePlanBackend{
-  Impl& s;DataVersion in,out,pool_id,scratch_id;std::vector<uint8_t> wire,staged;unsigned n;bool fault,upload;
+  Impl& s;DataVersion in,out,pool_id,scratch_id,asset_id;std::vector<uint8_t> wire,staged;unsigned n;bool fault,upload;
   struct Buffer{uint64_t bytes;BackingSlotView v;};
   std::map<ReplicaKey,Buffer> live;BackingSlotView scratch{};
   bool busy{},stopped{},abort_ok=true;unsigned launches{},copies{},published{},retired{};
   uint64_t scratch_bytes()const{return s.intra?0:n*(4172+2*4104+2*16+116);}
-  Batch(Impl& p,Id generation,std::vector<uint8_t> w,size_t bytes,unsigned count,bool inject):s(p),in{sid,1,generation},out{sid,2,generation},pool_id{sid,3,generation},scratch_id{sid,4,generation},wire(std::move(w)),staged(bytes),n(count),fault(inject),upload(!s.ready){}
+  Batch(Impl& p,Id generation,std::vector<uint8_t> w,size_t bytes,unsigned count,bool inject):s(p),in{sid,1,generation},out{sid,2,generation},pool_id{sid,3,generation},scratch_id{sid,4,generation},asset_id{sid,5,1},wire(std::move(w)),staged(bytes),n(count),fault(inject),upload(!s.ready){}
   ~Batch()override{if(!stopped)abort();}
   size_t slot(ReplicaKey k)const{return k.first==pool_id?(k.second==2?4:5):(k.second==1?0:2)+(k.first==out?1:0);}
   Credits prepare(const PlanRequest& req,const ExecutionPlan& plan)override{
-   need(!stopped&&live.empty()&&req.profile.gpu_admitted&&req.data.size()==3&&plan.epochs.size()==1,"numeric sealed plan");
+   need(!stopped&&live.empty()&&req.profile.gpu_admitted&&req.data.size()==3+size_t(s.borrowed_assets)&&plan.epochs.size()==1,"numeric sealed plan");
    Credits actual{};
    for(auto& x:plan.retirements){ReplicaKey k{x.version,x.storage};
+    if(k.first==asset_id){
+     need(s.borrowed_assets&&k.second==2,"shared table replica");
+     auto bytes=s.shared->impl_->assets.table_bytes;
+     need(live.emplace(k,Buffer{bytes,{nullptr,s.shared->impl_->asset_device}}).second,"duplicate shared table replica");
+     actual[Resource::device_bytes]+=bytes;continue;
+    }
     need((k.first==in||k.first==out||k.first==pool_id)&&(k.second==1||k.second==2),"numeric replica");
     auto bytes=k.first==in?wire.size():k.first==out?staged.size():s.pool.size();
     auto v=s.backing->acquire(slot(k),k.first,bytes);need(live.emplace(k,Buffer{bytes,v}).second,"duplicate numeric replica");
     if(k.second==1){actual[Resource::host_bytes]+=bytes;actual[Resource::pinned_bytes]+=bytes;}else actual[Resource::device_bytes]+=bytes;
    }
-   need(actual==plan.resident&&live.size()==5+unsigned(upload),"numeric plan footprint");
+   need(actual==plan.resident&&live.size()==5+unsigned(upload)+unsigned(s.borrowed_assets),"numeric plan footprint");
    std::memcpy(live.at({in,1}).v.host,wire.data(),wire.size());
    if(upload)std::memcpy(live.at({pool_id,1}).v.host,s.pool.data(),s.pool.size());
    return actual;
@@ -325,11 +364,13 @@ struct ResidentNumericSession::Impl {
      else throw std::runtime_error("numeric DMA direction");
      ++copies;
     }else{
-     need(step.kind==StepKind::compute&&step.device==2&&step.implementation==s.operation&&!launches&&a.size()==3,"numeric chain route");
+     need(step.kind==StepKind::compute&&step.device==2&&step.implementation==s.operation&&!launches&&a.size()==3+size_t(s.borrowed_assets),"numeric chain route");
      auto has=[&](DataVersion id,uint64_t bytes,bool write){return std::count_if(a.begin(),a.end(),[&](const auto& x){return x.data==id&&!x.offset&&x.bytes==bytes&&x.write==write;})==1;};
      need(has(in,wire.size(),false)&&has(pool_id,s.pool.size(),false)&&has(out,staged.size(),true),"numeric chain accesses");
+     if(s.borrowed_assets)need(has(asset_id,s.shared->impl_->assets.table_bytes,false),"shared table access");
      if(!s.intra)scratch=s.backing->acquire(6,scratch_id,scratch_bytes());
      auto p=live.at({pool_id,2}).v.device,src=p,ref=p+s.frame_bytes,table=p+s.table_offset,basis=p+s.basis_offset,norm=p+s.norm_offset;
+     if(s.borrowed_assets){const auto a=live.at({asset_id,2}).v.device;table=a+s.shared->impl_->asset_table;basis=a+s.shared->impl_->asset_basis;norm=a+s.shared->impl_->asset_norm;}
      auto desc=live.at({in,2}).v.device,dst=live.at({out,2}).v.device;
      check(s.api.memset(dst,0,staged.size(),s.stream),"clear intra publication");
      if(s.intra){void* args[]{&src,&desc,&basis,&norm,&dst,&n};check(s.api.launch(s.prepare_fn,n,1,1,128,1,1,0,s.stream,args,nullptr),"intra anchor analysis");++launches;if(fault)throw std::runtime_error("injected intra analysis launch");}
@@ -345,8 +386,8 @@ struct ResidentNumericSession::Impl {
     check(s.api.record(s.event,s.stream),"numeric event");
    },[this]{const int rc=s.api.query(s.event);if(rc==600)return false;check(rc,"numeric event query");if(scratch.device){s.backing->retire(6,scratch_id);scratch={};}busy=false;return true;},[this]{s.poisoned=true;if(s.shared)s.shared->impl_->fail();busy=false;return s.sync();});
   }
-  void retire(ReplicaKey k)override{need(!busy,"numeric retire busy");s.backing->retire(slot(k),k.first);live.erase(k);++retired;}
-  void finish()override{need(live.empty()&&!busy&&!scratch.device&&s.backing->idle()&&launches==(s.intra?1u:4u)&&copies==2+unsigned(upload)&&published==1&&retired==5+unsigned(upload),"numeric terminal");stopped=true;}
+  void retire(ReplicaKey k)override{need(!busy,"numeric retire busy");if(k.first!=asset_id)s.backing->retire(slot(k),k.first);else need(s.borrowed_assets&&k.second==2&&live.contains(k),"shared table logical retirement");live.erase(k);++retired;}
+  void finish()override{need(live.empty()&&!busy&&!scratch.device&&s.backing->idle()&&launches==(s.intra?1u:4u)&&copies==2+unsigned(upload)&&published==1&&retired==5+unsigned(upload)+unsigned(s.borrowed_assets),"numeric terminal");stopped=true;}
   bool abort()noexcept override{if(stopped)return abort_ok;s.poisoned=true;abort_ok=s.close();live.clear();busy=false;stopped=true;return abort_ok;}
  };
  std::vector<NativeNumeric> execute(std::span<const InverseRegion> regions,bool fault,std::vector<IntraAnchorAnalysis>* analysis=nullptr){
@@ -372,13 +413,15 @@ struct ResidentNumericSession::Impl {
    std::array<HardwareStorage,2> storage{{{1,Location::pinned,pinned_cap,4},{2,Location::device,device_cap,4}}};
    std::array<HardwareLink,2> links{{{41,1,2,3,4,4},{42,2,1,3,4,4}}};
    HardwareProfileView hw{sid,host,profile,devices,storage,links};
-   std::array<DeclaredVersion,3> versions{{{b.in,ib,VersionOrigin::external,false,true},{b.pool_id,pb,VersionOrigin::external,false,true},{b.out,ob,VersionOrigin::produced,false,true}}};
-   std::array<DataAccess,3> access{{{b.in,0,ib,false},{b.pool_id,0,pb,false},{b.out,0,ob,true}}};
+   std::vector<DeclaredVersion> versions{{b.in,ib,VersionOrigin::external,false,true},{b.pool_id,pb,VersionOrigin::external,false,true},{b.out,ob,VersionOrigin::produced,false,true}};
+   std::vector<DataAccess> access{{b.in,0,ib,false},{b.pool_id,0,pb,false},{b.out,0,ob,true}};
+   if(borrowed_assets){const auto n=shared->impl_->assets.table_bytes;versions.push_back({b.asset_id,n,VersionOrigin::external,false,true});access.push_back({b.asset_id,0,n,false});}
    std::array<DataAccess,1> pub{{{b.out,0,ob,false}}};
    std::array<TaskDeclaration,2> tasks{{{{1,operation,0,0,{},access,n},operation,{&compute,1}},{{2,7321,0,0,{},pub,n},7321,{&publish,1}}}};
    auto graph=generate_semantic_graph({versions,tasks,{}});need(bool(graph.graph),"native numeric semantic graph");
-   std::array<InitialReplica,2> replicas{{{b.in,1},{b.pool_id,b.upload?1u:2u}}};
-   auto key=[&](Capability c){CostEvidenceKey k{};k.subject=CostSubject::compute;k.hardware=k.toolchain=k.driver=sid;k.provider=operation;k.operation=c.operation;k.implementation=c.implementation;k.equivalence=c.equivalence;k.device=c.device;k.shape=k.layout=k.residency=k.pressure=sid;k.protocol=operation;k.precision=32;k.work_units=k.batch=n;k.workers=c.device==1?1:0;k.slots=c.device==2?1:0;k.link=k.bytes=0;return k;};
+   std::vector<InitialReplica> replicas{{b.in,1},{b.pool_id,b.upload?1u:2u}};
+   if(borrowed_assets)replicas.push_back({b.asset_id,2});
+   auto key=[&](Capability c){CostEvidenceKey k{};k.subject=CostSubject::compute;k.hardware=k.toolchain=k.driver=sid;k.provider=operation;k.operation=c.operation;k.implementation=c.implementation;k.equivalence=c.equivalence;k.device=c.device;k.shape=k.layout=k.pressure=sid;k.residency=borrowed_assets?7327:sid;k.protocol=operation;k.precision=32;k.work_units=k.batch=n;k.workers=c.device==1?1:0;k.slots=c.device==2?1:0;k.link=k.bytes=0;return k;};
    auto gk=key(compute),hk=key(publish),uk=gk,dk=gk,rk=gk;
    uk.subject=dk.subject=rk.subject=CostSubject::transfer;uk.device=dk.device=rk.device=3;uk.link=rk.link=41;dk.link=42;uk.bytes=ib;dk.bytes=ob;rk.bytes=pb;uk.work_units=dk.work_units=rk.work_units=1;
    auto query=[&](CostEvidenceKey k,CostWindowKind kind){return CostQuery{k,profile.snapshot,sid,sid,kind};};
@@ -396,7 +439,7 @@ struct ResidentNumericSession::Impl {
     throw std::runtime_error(reason);
    }
    auto receipt=execute_generated_plan(result.registered.baseline,b,true,DeviceDispatch::queues,false,DeviceExecution::epoch_barrier);
-   need(receipt.computes==2&&receipt.transfers==2+unsigned(b.upload)&&receipt.proofs==4+unsigned(b.upload)&&receipt.retired==5+unsigned(b.upload)&&receipt.terminal==Credits{}&&receipt.h2d==ib+(b.upload?pb:0)&&receipt.d2h==ob,"numeric generated receipt");
+   need(receipt.computes==2&&receipt.transfers==2+unsigned(b.upload)&&receipt.proofs==4+unsigned(b.upload)&&receipt.retired==5+unsigned(b.upload)+unsigned(borrowed_assets)&&receipt.terminal==Credits{}&&receipt.h2d==ib+(b.upload?pb:0)&&receipt.d2h==ob,"numeric generated receipt");
    std::vector<NativeNumeric> values;values.reserve(n);uint64_t candidates=0,eligible=0;
    for(unsigned j=0;j<n;++j){
     if(intra){std::array<int,81> m{};std::memcpy(m.data(),b.staged.data()+offsets[j],intra_bytes);const auto d=desc[j];const int nn=int(d.n*d.n);
