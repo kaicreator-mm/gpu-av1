@@ -12,3 +12,8 @@ target_include_directories(r5_frame_dma_real PRIVATE ../../../../modules/codec-a
 target_link_libraries(r5_frame_dma_real PRIVATE hetero_cuda_backend)
 target_compile_options(r5_frame_dma_real PRIVATE -Wall -Wextra -Wpedantic -Werror)
 # Physical executable intentionally not registered as automatic CTest.
+
+add_executable(r5_frame_device_real frame_device_real.cpp)
+target_include_directories(r5_frame_device_real PRIVATE ../../../../modules/codec-av1/physical/residency)
+target_link_libraries(r5_frame_device_real PRIVATE hetero_cuda_backend)
+target_compile_options(r5_frame_device_real PRIVATE -Wall -Wextra -Wpedantic -Werror)

@@ -22,7 +22,7 @@ void run(unsigned w,unsigned h){
     auto p=profile();auto f=frame_storage420(w,h);
     auto bad=p;bad.admitted[Resource::pinned_bytes]=f.active_bytes*2;bad.admitted[Resource::host_bytes]=bad.admitted[Resource::pinned_bytes];
     if(f.bytes>f.active_bytes)reject([&]{FrameDmaPool x(bad,w,h,2,2,2);});
-    CreditLedger ledger(p.admitted);FrameDmaPool pool(p,w,h,2,2,2);
+    FrameDmaPool pool(p,w,h,2,2,2);CreditLedger ledger(pool.work_credits());
     auto charge=pool.stats();need(charge.device_bytes==4*f.bytes&&charge.pinned_bytes==2*f.bytes,"actual allocated bytes");
     std::vector<uint8_t> src(f.active_bytes),ref(f.active_bytes),a(f.active_bytes),b(f.active_bytes);
     for(unsigned gen=1;gen<=6;++gen){
@@ -55,7 +55,7 @@ void run(unsigned w,unsigned h){
 // Four live versions at once, with one generation retained while next
 // generation is transferred. Same owner/ledger, independent frame banks.
 void overlap(){
-    auto p=profile();CreditLedger ledger(p.admitted);FrameDmaPool pool(p,1920,1080,2,2,2);
+    auto p=profile();FrameDmaPool pool(p,1920,1080,2,2,2);CreditLedger ledger(pool.work_credits());
     auto f=pool.layout();std::vector<uint8_t> a(f.active_bytes),out(f.active_bytes);
     struct Live {std::shared_ptr<VersionLifetime> v;FrameKind kind;uint8_t value;};
     std::vector<Live> live;Id task=1;
@@ -90,7 +90,7 @@ void overlap(){
     std::cout<<"FRAME_DMA_OVERLAP live=4 generations=3 recycled=5 backpressure=1 exact=1\n";
 }
 void cancelled(){
-    auto p=profile();CreditLedger ledger(p.admitted);FrameDmaPool pool(p,640,384,2,2,2);
+    auto p=profile();FrameDmaPool pool(p,640,384,2,2,2);CreditLedger ledger(pool.work_credits());
     auto op=ledger.operation(1);auto v=std::make_shared<VersionLifetime>(DataVersion{2,1,1},op);
     auto t=ledger.admit(one(),op);need(bool(t),"cancel admission");std::vector<uint8_t> a(pool.layout().active_bytes,7);
     auto e=pool.upload(op,v,FrameKind::original,a);
