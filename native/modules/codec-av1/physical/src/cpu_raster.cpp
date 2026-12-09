@@ -19,6 +19,8 @@ struct OwnerBackend final:DevicePlanBackend {
     const std::map<DataVersion,DataVersion>& original;
     std::span<const Id> ids;
     bool inject,launched{},stopped{};
+    Id faulted_task{};
+    size_t normative{};
     std::map<DataVersion,CodecBytes> live;
     std::set<Id> computed,ordered;
     Id last_sequence{};
@@ -61,13 +63,18 @@ struct OwnerBackend final:DevicePlanBackend {
             task.run(); // actual native numerical or combined RD/context body
             need(computed.insert(s.task).second,"once-only actual body");
             launched=true;
-            if(inject)throw std::runtime_error("actual owner post-compute fault");
+            if(inject&&(!frontier.split_rd||task.stage==InterStage::rd_context)){
+                faulted_task=s.task;
+                throw std::runtime_error(frontier.split_rd?"actual selected RD pre-commit fault":"actual owner post-compute fault");
+            }
         }else{
-            // This is a separate receipt of the real synchronous RD effect,
-            // NOT a second invocation or a split normative RD implementation.
             need(n.commit_domain&&computed.contains(s.task)&&n.sequence>last_sequence&&
-                ordered.insert(s.task).second,"ordered owner-effect receipt");
-            last_sequence=n.sequence;
+                !ordered.contains(s.task),"ordered owner commit");
+            if(frontier.split_rd){
+                need(task.stage==InterStage::rd_context&&bool(task.commit),"actual selected RD commit body");
+                task.commit();++normative;
+            }else need(!task.commit,"combined effect receipt only");
+            ordered.insert(s.task);last_sequence=n.sequence;
         }
         return std::make_unique<Immediate>(op); // only after actual body/receipt
     }
@@ -156,9 +163,10 @@ CpuWindowReceipt execute_cpu_raster(const SemanticWindow& window,const InterFron
         auto stats=execute_generated_plan(physical,backend,true,DeviceDispatch::queues,false,DeviceExecution::epoch_barrier);
         need(stats.computes==ids.size()&&stats.commits==backend.ordered.size()&&!stats.transfers&&
             stats.proofs==stats.computes+stats.commits&&stats.retired==backend.retired&&stats.terminal==Credits{}&&backend.stopped,"actual checked terminal");
-        return {window.generation,stats.computes,stats.commits,stats.proofs,stats.retired,stats.resident[Resource::host_bytes],stats.estimated_ns,stats.wall_ns,optimized.edges.certificates.size()};
+        return {window.generation,stats.computes,stats.commits,stats.proofs,stats.retired,stats.resident[Resource::host_bytes],stats.estimated_ns,stats.wall_ns,optimized.edges.certificates.size(),backend.normative};
     }catch(...){
-        if(inject)need(backend.launched&&backend.stopped&&backend.live.empty(),"actual synchronous fault quiescence");
+        if(inject)need(backend.launched&&backend.faulted_task&&backend.stopped&&backend.live.empty()&&
+            !backend.ordered.contains(backend.faulted_task)&&(!f.split_rd||backend.normative==0),"actual synchronous fault quiescence");
         throw;
     }
 }

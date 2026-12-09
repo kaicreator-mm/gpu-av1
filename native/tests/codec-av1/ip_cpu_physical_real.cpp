@@ -14,15 +14,16 @@ int main(int argc,char** argv){
         if(argc!=6&&argc!=7)throw std::runtime_error("usage: inter_real algorithm.so source.yuv width height output_prefix");
         unsigned w=std::stoul(argv[3]),h=std::stoul(argv[4]);if(!((w==640&&h==384)||(w==1920&&h==1080)))throw std::runtime_error("geometry");
         std::ifstream in(argv[2],std::ios::binary);Bytes a(w*h*3/2),b(a.size());in.read(reinterpret_cast<char*>(a.data()),a.size());if(size_t(in.gcount())!=a.size())throw std::runtime_error("key input");in.read(reinterpret_cast<char*>(b.data()),b.size());if(size_t(in.gcount())!=b.size())throw std::runtime_error("inter input");
-        const bool fault=argc==7&&std::string(argv[6])=="fault";
-        if(argc==7&&!fault)throw std::runtime_error("mode");
+        const std::string mode=argc==7?argv[6]:"split";
+        const bool fault=mode=="fault",rd_fault=mode=="fault-rd",split=mode!="combined"&&!fault;
+        if(mode!="split"&&mode!="combined"&&!fault&&!rd_fault)throw std::runtime_error("mode");
         auto host=hetero::discover_host(1);hetero::HostPolicy policy{};
         policy.reserve_bytes=8ULL*1024*1024*1024;
         policy.ceilings[hetero::Resource::host_bytes]=256ULL*1024*1024;
         policy.ceilings[hetero::Resource::cpu_lanes]=1;
         policy.ceilings[hetero::Resource::task_slots]=policy.ceilings[hetero::Resource::event_slots]=8;
         auto profile=hetero::admit_host(host,policy);
-        size_t physical_windows=0,host_windows=0,physical_tasks=0,commits=0,proofs=0,retired=0,peak_resident=0,certificates=0;
+        size_t physical_windows=0,host_windows=0,physical_tasks=0,commits=0,proofs=0,retired=0,peak_resident=0,certificates=0,normative=0;
         bool fault_started=false;
         auto start=std::chrono::steady_clock::now();
         size_t windows=0,tasks=0,edges=0,mandatory=0,finals=0,bindings=0;
@@ -33,8 +34,10 @@ int main(int argc,char** argv){
             const auto stage=f.tasks.front().stage;
             const bool raster=stage==gav1::InterStage::numeric||stage==gav1::InterStage::intra_rd;
             if(raster){
-                fault_started=fault;
-                auto receipt=gav1::execute_cpu_raster(window,f,ids,host,profile,fault);
+                const bool inject=fault||(rd_fault&&f.split_rd);
+                fault_started=inject;
+                auto receipt=gav1::execute_cpu_raster(window,f,ids,host,profile,inject);
+                normative+=receipt.normative_commits;
                 ++physical_windows;physical_tasks+=receipt.computes;commits+=receipt.ordered_receipts;
                 proofs+=receipt.proofs;retired+=receipt.retired_leases;peak_resident=std::max<uint64_t>(peak_resident,receipt.resident_bytes);certificates+=receipt.certificates;
                 for(auto& t:f.tasks)if(t.stage==gav1::InterStage::numeric)mandatory+=t.items;
@@ -55,18 +58,20 @@ int main(int argc,char** argv){
             }
             if(f.finalization)++finals;
             ++windows;tasks+=f.tasks.size();edges+=graph.edges.size();bindings+=graph.versions.size();
-        });}catch(const std::runtime_error& e){
-            if(!fault||!fault_started||std::string(e.what())!="actual owner post-compute fault"||physical_windows||!result.key.packet.empty()||!result.inter.packet.empty())throw;
-            std::cout<<"{\"post_compute_fault\":true,\"no_partial_gop\":true,\"quiescent\":true}\n";return 0;
+        },split);}catch(const std::runtime_error& e){
+            if((!fault&&!rd_fault)||!fault_started||std::string(e.what())!=(rd_fault?"actual selected RD pre-commit fault":"actual owner post-compute fault")||
+                (rd_fault?physical_windows==0:physical_windows!=0)||normative||!result.key.packet.empty()||!result.inter.packet.empty())throw;
+            std::cout<<"{\"post_compute_fault\":true,\"rd_precommit\":"<<(rd_fault?"true":"false")<<",\"no_partial_gop\":true,\"quiescent\":true}\n";return 0;
         }
-        if(fault)throw std::runtime_error("fault not injected");
+        if(fault||rd_fault)throw std::runtime_error("fault not injected");
         if(!hetero::swap_quiet(host,hetero::discover_host(2)))throw std::runtime_error("swap changed");
         if(host_windows!=6||physical_windows+host_windows!=windows||proofs!=physical_tasks+commits||certificates)
             throw std::runtime_error("physical scope counts");
         auto& key=result.key;auto& p=result.inter;
         if(finals!=2||result.published_frames!=2||result.reference_imports!=1||
             result.generations!=windows||tasks!=key.sb+2*p.sb+10||mandatory!=p.prepared||
-            p.declared_created!=p.sb||p.declared_retired!=p.sb||!p.declared_peak_live||p.declared_peak_live>4||p.declared_peak_payload>4*512*1024)
+            p.declared_created!=p.sb||p.declared_retired!=p.sb||!p.declared_peak_live||p.declared_peak_live>(split?2u:4u)||p.declared_peak_payload>(split?2u:4u)*512*1024||
+            normative!=(split?p.sb:0))
             throw std::runtime_error("semantic actual counts");
         std::cout<<"{\"windows\":"<<windows<<",\"semantic_tasks\":"<<tasks<<",\"semantic_edges\":"<<edges
                  <<",\"mandatory_items\":"<<mandatory<<",\"finalizations\":"<<finals
@@ -76,6 +81,7 @@ int main(int argc,char** argv){
                  <<",\"published_frames\":"<<result.published_frames<<",\"reference_imports\":"<<result.reference_imports
                  <<",\"physical_windows\":"<<physical_windows<<",\"host_windows\":"<<host_windows
                  <<",\"physical_tasks\":"<<physical_tasks<<",\"ordered_receipts\":"<<commits<<",\"physical_proofs\":"<<proofs
+                 <<",\"normative_rd_commits\":"<<normative<<",\"split_rd\":"<<(split?"true":"false")
                  <<",\"retired_leases\":"<<retired<<",\"peak_resident_bytes\":"<<peak_resident<<",\"certificates\":"<<certificates
                  <<",\"actual_cpu\":true}\n";
         write(std::string(argv[5])+"-key.ledger",key.canonical);write(std::string(argv[5])+"-key.proposals",key.proposals);write(std::string(argv[5])+"-key.tile",key.tile);
