@@ -1,5 +1,6 @@
 #include "hetero/optimization.hpp"
 #include "hetero/epoch_slots.hpp"
+#include "hetero/prefetch_window.hpp"
 // Derived from accepted G03 generated_real.cpp; reuse its actual provider witness.
 // Actual S02 step routing and replica authority witness. The neutral
 // executor has no codec or CUDA dependency. This backend implements
@@ -306,10 +307,11 @@ struct Backend final:DevicePlanBackend{
 }
 int main(int argc,char** argv){try{
     using namespace hetero;
-    need(argc==3,"optimization_window_real baseline|selected|guarded|priority decoded.yuv");
-    const std::string arm=argv[1];need(arm=="baseline"||arm=="selected"||arm=="guarded"||arm=="priority","arm");
+    need(argc==3||argc==4,"optimization_window_real baseline|selected|guarded|priority|prefetch-barrier|prefetch-rolling decoded.yuv [boundary]");
+    const std::string arm=argv[1];const bool prefetch=arm=="prefetch-barrier"||arm=="prefetch-rolling";need(arm=="baseline"||arm=="selected"||arm=="guarded"||arm=="priority"||prefetch,"arm");
     const std::string mode="mixed";
-    const bool gpu=true,feedback=false,boundary=false,observe=false;
+    const bool gpu=true,feedback=false,boundary=argc==4,observe=false;
+    need(!boundary||(prefetch&&std::string(argv[3])=="boundary"),"boundary arm");
     uint32_t gpu_lanes=1,dma_lanes=1;size_t window=12;
     std::ifstream f(argv[2],std::ios::binary);
     f.read(reinterpret_cast<char*>(media.data()),media.size()*sizeof(uint32_t));
@@ -402,9 +404,9 @@ int main(int argc,char** argv){try{
     OptimizationInput iq{};iq.variants=registry;iq.replicas=replicas;iq.commits=commits;iq.limits=limits;iq.control_bytes=control_bytes;
     std::array<WindowCostScope,2> scopes{{{12,1111,queries,copies,commit_queries,{},experimental},{24,1112,q24,c24,commit24,{},price24}}};
     auto search=choose_residency_window(*graph.graph,hw,iq,scopes,arm=="guarded"?std::optional<WindowGrowthBudget>(WindowGrowthBudget{}):std::nullopt);
-    need(search.status==WindowSearchStatus::valid&&search.selected==(arm=="guarded"?0:1)&&search.candidates.size()==2,"actual window search");
+    need(search.status==WindowSearchStatus::valid&&search.selected&&search.candidates.size()==2&&(prefetch||search.selected==(arm=="guarded"?0:1)),"actual window search");
     need(search.candidates[1].growth_rejected==(arm=="guarded"),"explicit growth disposition");
-    const auto index=(arm=="baseline"||arm=="priority")?size_t(0):*search.selected;
+    const auto index=(arm=="baseline"||arm=="priority"||prefetch)?size_t(0):*search.selected;
     auto& chosen=search.candidates[index];window=chosen.epoch_tasks;
     auto result=std::move(chosen.physical);
     need(result.request&&result.request->execution_view().limits.epoch_tasks==window,"selected immutable request");
@@ -432,13 +434,33 @@ int main(int argc,char** argv){try{
     auto path=analyze_critical_path(result.plan);need(path.valid,"actual exact path");
     std::vector<uint64_t> ranks(result.plan.steps.size());
     for(const auto& p:path.priorities)ranks.at(p.step)=p.remaining_ns;
+    PrefetchWindow candidate;
+    if(prefetch){
+        candidate=planned_prefetch_window(req,result.plan);
+        need(candidate.status==PrefetchStatus::candidate&&!candidate.copies.empty(),"planned prefetch candidate");
+        need(planned_prefetch_window(req,result.plan,0).status==PrefetchStatus::budget,"zero copy budget");
+        need(planned_prefetch_window(req,result.plan,64,0).status==PrefetchStatus::budget,"zero byte budget");
+        auto malformed=result.plan;malformed.epochs.front().end_step=0;
+        need(planned_prefetch_window(req,malformed).status==PrefetchStatus::invalid,"malformed epoch");
+    }
     auto s=arm=="priority"?execute_device_plan_prioritized(req,result.request->control_bytes(),result.plan,backend,{ranks,32},true,observer):
-        execute_device_plan_checked(req,result.request->control_bytes(),result.plan,backend,false,DeviceDispatch::queues,true,DeviceExecution::rolling,observer);
+        execute_device_plan_checked(req,result.request->control_bytes(),result.plan,backend,false,DeviceDispatch::queues,true,arm=="prefetch-barrier"?DeviceExecution::epoch_barrier:DeviceExecution::rolling,observer);
     std::vector<size_t> launch_order(s.trace.size());for(size_t i=0;i<launch_order.size();++i)launch_order[i]=i;
     std::sort(launch_order.begin(),launch_order.end(),[&](auto a,auto b){return s.trace[a].admit_ns!=s.trace[b].admit_ns?s.trace[a].admit_ns<s.trace[b].admit_ns:a<b;});
     uint64_t launch_digest=1469598103934665603ULL;
     for(auto i:launch_order)launch_digest=(launch_digest^i)*1099511628211ULL;
     need(arm=="priority"||(!s.priority_passes&&!s.priority_reorders),"default priority disabled");
+    size_t early_copies=0;uint64_t early_bytes=0,lead_ns=0;
+    for(const auto& c:candidate.copies){
+        const auto& t=s.trace.at(c.step);
+        const auto& consumer=s.trace.at(c.consumer);
+        need(t.admit_ns&&t.final_proof_ns&&t.done_ns&&t.done_ns<=consumer.admit_ns,"actual transfer before consumer");
+        uint64_t earlier_done=0;
+        for(size_t i=0;i<result.plan.epochs[c.epoch].first_step;++i)
+            earlier_done=std::max(earlier_done,s.trace.at(i).done_ns);
+        if(t.admit_ns<earlier_done){++early_copies;early_bytes+=c.bytes;lead_ns+=earlier_done-t.admit_ns;}
+    }
+    need(arm!="prefetch-barrier"||!early_copies,"barrier no early copy");
     if(observe){
         need(observations.size()==s.proofs,"complete observation coverage");
         std::set<size_t> seen;
@@ -453,7 +475,7 @@ int main(int argc,char** argv){try{
     need(!gpu||backend.destroyed,"CUDA teardown");
     need(rss()<=profile.admitted[Resource::host_bytes],"process RSS over admitted envelope");
     std::cout<<"{\"arm\":\""<<arm<<"\",\"selected_index\":"<<*search.selected<<",\"growth_rejected\":"<<(search.candidates[1].growth_rejected?"true":"false")<<",\"baseline_estimate\":"<<search.candidates[0].physical.plan.estimated_ns<<",\"mode\":\""<<mode<<"\",\"feedback\":"<<(feedback?"true":"false")<<",\"boundary\":"<<(boundary?"true":"false")<<",\"gpu_lanes\":"<<gpu_lanes<<",\"dma_lanes\":"<<dma_lanes<<",\"window\":"<<window<<",\"groups\":"<<groups<<",\"cpu_compute\":"<<cpu_steps<<",\"gpu_compute\":"<<gpu_steps
-        <<",\"transfers\":"<<s.transfers<<",\"commits\":"<<s.commits<<",\"proofs\":"<<s.proofs<<",\"retired\":"<<s.retired
+        <<",\"prefetch_candidates\":"<<candidate.copies.size()<<",\"prefetch_candidate_bytes\":"<<candidate.bytes<<",\"early_copies\":"<<early_copies<<",\"early_bytes\":"<<early_bytes<<",\"early_lead_ns_sum\":"<<lead_ns<<",\"transfers\":"<<s.transfers<<",\"commits\":"<<s.commits<<",\"proofs\":"<<s.proofs<<",\"retired\":"<<s.retired
         <<",\"h2d_bytes\":"<<s.h2d<<",\"d2h_bytes\":"<<s.d2h<<",\"reused_slots\":"<<backend.reused
         <<",\"resident_host_bytes\":"<<s.resident[Resource::host_bytes]<<",\"resident_device_bytes\":"<<s.resident[Resource::device_bytes]<<",\"resident_pinned_bytes\":"<<s.resident[Resource::pinned_bytes]<<",\"peak_active\":"<<s.peak_active<<",\"wall_ns\":"<<s.wall_ns<<",\"peak_rss_bytes\":"<<rss()
         <<",\"priority_passes\":"<<s.priority_passes<<",\"priority_reorders\":"<<s.priority_reorders<<",\"priority_ns\":"<<s.priority_ns<<",\"launch_digest\":\""<<launch_digest<<"\""<<",\"estimated_ns\":"<<s.estimated_ns<<",\"cpu_gpu_overlap_estimate_ns\":"<<backend.overlap('G')
