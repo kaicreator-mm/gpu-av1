@@ -1,0 +1,2 @@
+# A01 reviewer
+Check exact source/tag and licenses including patent conditions, actual selected source headers/dependencies, no copying without approval; all legacy path dispositions and retained negatives; no default promotion, no currentness fabrication. Independently verify actual readback and any claimed test; unresolved source rights and material shared path changes held. Required independent acceptance before A02.

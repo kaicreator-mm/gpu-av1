@@ -1,0 +1,2451 @@
+{
+  "schema": "r5-a01-svt-source-reference-v1",
+  "source": {
+    "repository": "https://gitlab.com/AOMediaCodec/SVT-AV1",
+    "project_id": 24327400,
+    "tag": "v2.3.0",
+    "tag_object": "c6dcc96ca63588b4045caa0ab5193a2420162630",
+    "commit": "6e69def4ec283fe0b71195671245c3b768bebdef",
+    "root_tree_computed": "5dae6a82328f0e3149f5a6a40faff749426f0288",
+    "codec_tree": "7efebf7917a0e37fdc7de0181141ec311b26ec8a",
+    "codec_entries": 231,
+    "notice_root_absent": true,
+    "notice_candidates": [
+      "NOTICE",
+      "NOTICE.md"
+    ]
+  },
+  "status": "EXACT_REFERENCE_PIN_AND_SCOPE_INVENTORY_VERIFIED_NO_DIRECT_IMPORT",
+  "jobs": {
+    "tag": "job_01M9DNZWW000FTM1V42Q5BB80A",
+    "tree": "job_01M9DP0E3400E322CZPV21JPDW",
+    "tree_calculation": "job_01M9DP1FS0008378CP2XD6Y47F (tree recomputation succeeded, raw URL retrieval failed 403; recovered via exact blob API)",
+    "license": "job_01M9DP2EAV00DYWXS5NDN7K4HS",
+    "files": "job_01M9DP3N3Q00PW0HSPRVV343JE",
+    "symbols": "job_01M9DP56G0007DXVGD7XH2C03G",
+    "third": "job_01M9DP71Y800EDV8NWE677RJFJ"
+  },
+  "files": [
+    {
+      "path": "LICENSE.md",
+      "blob": "aff96d15ed2018f3867a87ff8f1120c2ab93fe41",
+      "sha256": "0acc2fcb27472bdc9aaf8b71f37055bbdac4f54671b7d922f241bd7fcd0dd3e6",
+      "bytes": 1709,
+      "license": "ROOT_OR_DOC_REFERENCE",
+      "direct_includes": [],
+      "consumers": [],
+      "disposition": [],
+      "copied": false,
+      "direct_import_admitted": false
+    },
+    {
+      "path": "PATENTS.md",
+      "blob": "1de4dd7531b907d3b597161172fb27ef70a998ad",
+      "sha256": "20678ab10402659106dc4c147c97b2a6e94b5c0695415e15a8f195ebc3547922",
+      "bytes": 5767,
+      "license": "ROOT_OR_DOC_REFERENCE",
+      "direct_includes": [],
+      "consumers": [],
+      "disposition": [],
+      "copied": false,
+      "direct_import_admitted": false
+    },
+    {
+      "path": "LICENSE-BSD2.md",
+      "blob": "4d380cfb5c8b1406cdfbe0388b81d642304ab766",
+      "sha256": "c582fcbeb9cf972a60d298bfaf41dc5adff2dd14208946edcb9bb56a281e8438",
+      "bytes": 1316,
+      "license": "ROOT_OR_DOC_REFERENCE",
+      "direct_includes": [],
+      "consumers": [],
+      "disposition": [],
+      "copied": false,
+      "direct_import_admitted": false
+    },
+    {
+      "path": "CMakeLists.txt",
+      "blob": "abaffacaaf93ab80ddc40cf8b8556a3ea56ace11",
+      "sha256": "592de21e576affead6ad2ad9e09cf03796250da0d0ada7f26213cfccb2b81797",
+      "bytes": 26864,
+      "license": "BSD-2-Clause + AOM Patent License 1.0 (header)",
+      "direct_includes": [
+        "arm_sve.h",
+        "arm_neon_sve_bridge.h",
+        "arm_sve.h"
+      ],
+      "consumers": [],
+      "disposition": [],
+      "copied": false,
+      "direct_import_admitted": false
+    },
+    {
+      "path": "README.md",
+      "blob": "1359eb845e295ed2f743ed940fbf73b7165a84af",
+      "sha256": "3e20b6824494eed0f89c35cb21c6296b9539c5733f73d9d668d337b22fb22bd6",
+      "bytes": 5812,
+      "license": "ROOT_OR_DOC_REFERENCE",
+      "direct_includes": [],
+      "consumers": [],
+      "disposition": [],
+      "copied": false,
+      "direct_import_admitted": false
+    },
+    {
+      "path": "Source/Lib/Codec/CMakeLists.txt",
+      "blob": "f12e272b1698c3b7ec64b30469971826931d8280",
+      "sha256": "027e9aa5f5b81339d84d92a38e1a559aafe14ec52ac063114a1abf8fa8e9ddcf",
+      "bytes": 8317,
+      "license": "BSD-2-Clause + AOM Patent License 1.0 (header)",
+      "direct_includes": [],
+      "consumers": [],
+      "disposition": [],
+      "copied": false,
+      "direct_import_admitted": false
+    },
+    {
+      "path": "Source/Lib/Codec/av1me.c",
+      "blob": "2ea9cbebaad682b36b7411ce3f3f9e70a2b66aca",
+      "sha256": "dc23cebbd1f5296c11f317d4c4c25ae1d09c9acadef8a4438cca5af291530bd0",
+      "bytes": 60689,
+      "license": "BSD-2-Clause + AOM Patent License 1.0",
+      "direct_includes": [
+        "limits.h",
+        "math.h",
+        "stdio.h",
+        "av1me.h",
+        "mcomp.h",
+        "utility.h",
+        "pcs.h",
+        "sequence_control_set.h",
+        "aom_dsp_rtcd.h",
+        "md_process.h",
+        "adaptive_mv_pred.h"
+      ],
+      "consumers": [
+        "B02"
+      ],
+      "disposition": [
+        "ALGORITHM_REFERENCE_NATIVE_IMPLEMENTATION"
+      ],
+      "copied": false,
+      "direct_import_admitted": false
+    },
+    {
+      "path": "Source/Lib/Codec/me_process.c",
+      "blob": "aa539e1458337fa3fc7f3bbde477f42c901aac16",
+      "sha256": "ec2414a82d1bae6902b7060a810b0eabc6b2dadb649edb12231a3993b7c28b78",
+      "bytes": 19352,
+      "license": "BSD-2-Clause + AOM Patent License 1.0",
+      "direct_includes": [
+        "stdlib.h",
+        "enc_handle.h",
+        "utility.h",
+        "pcs.h",
+        "pd_results.h",
+        "me_process.h",
+        "me_results.h",
+        "reference_object.h",
+        "motion_estimation.h",
+        "lambda_rate_tables.h",
+        "compute_sad.h",
+        "emmintrin.h",
+        "temporal_filtering.h",
+        "global_me.h",
+        "resize.h",
+        "pic_demux_results.h",
+        "rc_tasks.h",
+        "firstpass.h",
+        "initial_rc_process.h",
+        "enc_mode_config.h"
+      ],
+      "consumers": [
+        "B02"
+      ],
+      "disposition": [
+        "ALGORITHM_REFERENCE_NATIVE_IMPLEMENTATION"
+      ],
+      "copied": false,
+      "direct_import_admitted": false
+    },
+    {
+      "path": "Source/Lib/Codec/motion_estimation.c",
+      "blob": "05610ae04263b65c69bb3a5aeef1b2707228e394",
+      "sha256": "687eec01cf9eb47532aa14cae9bbec1e1fa192008c30a5f8dc0fc39af818cbb8",
+      "bytes": 173959,
+      "license": "BSD-2-Clause + AOM Patent License 1.0",
+      "direct_includes": [
+        "stdio.h",
+        "inttypes.h",
+        "aom_dsp_rtcd.h",
+        "pcs.h",
+        "sequence_control_set.h",
+        "motion_estimation.h",
+        "utility.h",
+        "compute_sad.h",
+        "reference_object.h",
+        "enc_intra_prediction.h",
+        "lambda_rate_tables.h",
+        "transforms.h",
+        "svt_log.h",
+        "resize.h"
+      ],
+      "consumers": [
+        "B02"
+      ],
+      "disposition": [
+        "ALGORITHM_REFERENCE_NATIVE_IMPLEMENTATION"
+      ],
+      "copied": false,
+      "direct_import_admitted": false
+    },
+    {
+      "path": "Source/Lib/Codec/me_sad_calculation.c",
+      "blob": "1ca0e5a700be9f4348d7a81157ffc92675cc8e84",
+      "sha256": "5f29162c6065ae24d8f9412b5d94ca606ebb93a94ba88cf483368e25adafcef4",
+      "bytes": 788,
+      "license": "BSD-2-Clause + AOM Patent License 1.0",
+      "direct_includes": [
+        "me_sad_calculation.h"
+      ],
+      "consumers": [
+        "B02"
+      ],
+      "disposition": [
+        "ALGORITHM_REFERENCE_NATIVE_IMPLEMENTATION"
+      ],
+      "copied": false,
+      "direct_import_admitted": false
+    },
+    {
+      "path": "Source/Lib/Codec/md_process.c",
+      "blob": "7aeae620947381b4f5096bc1f238df1c98a54c59",
+      "sha256": "6a541e002bce67f8b1a78c83c320bb9e55dfb699d3cb152755e3d29ae8e019af",
+      "bytes": 33192,
+      "license": "BSD-2-Clause + AOM Patent License 1.0",
+      "direct_includes": [
+        "stdlib.h",
+        "utility.h",
+        "md_process.h",
+        "lambda_rate_tables.h",
+        "rc_process.h",
+        "enc_mode_config.h"
+      ],
+      "consumers": [
+        "B03"
+      ],
+      "disposition": [
+        "ALGORITHM_REFERENCE_NATIVE_IMPLEMENTATION"
+      ],
+      "copied": false,
+      "direct_import_admitted": false
+    },
+    {
+      "path": "Source/Lib/Codec/mode_decision.c",
+      "blob": "dd36ca89ae18d1f46ad720c5861f168fd296532e",
+      "sha256": "6144059d083d7499059063c989be28f0259fa1506155f980252a9f9f38715d13",
+      "bytes": 273700,
+      "license": "BSD-3-Clause-Clear + AOM Patent License 1.0",
+      "direct_includes": [
+        "stdlib.h",
+        "limits.h",
+        "common_utils.h",
+        "sequence_control_set.h",
+        "mode_decision.h",
+        "md_process.h",
+        "motion_estimation.h",
+        "av1me.h",
+        "hash.h",
+        "enc_inter_prediction.h",
+        "rd_cost.h",
+        "aom_dsp_rtcd.h",
+        "svt_log.h",
+        "resize.h",
+        "mcomp.h",
+        "src_ops_process.h"
+      ],
+      "consumers": [
+        "B03"
+      ],
+      "disposition": [
+        "ALGORITHM_REFERENCE_NATIVE_IMPLEMENTATION"
+      ],
+      "copied": false,
+      "direct_import_admitted": false
+    },
+    {
+      "path": "Source/Lib/Codec/md_rate_estimation.c",
+      "blob": "44860a01e42cfdd817e4646cb30821ad6dbea502",
+      "sha256": "ab9f071fae7391a9edc8ff8eb4014f3b34c3cd1eaad1be677d295ee5601764de",
+      "bytes": 57425,
+      "license": "BSD-2-Clause + AOM Patent License 1.0",
+      "direct_includes": [
+        "stdlib.h",
+        "md_rate_estimation.h",
+        "common_utils.h",
+        "filter.h",
+        "entropy_coding.h",
+        "bitstream_unit.h",
+        "rd_cost.h",
+        "inter_prediction.h"
+      ],
+      "consumers": [
+        "B03",
+        "C01"
+      ],
+      "disposition": [
+        "ALGORITHM_REFERENCE_NATIVE_IMPLEMENTATION",
+        "ADAPTATION_CANDIDATE_REFERENCE_ONLY_UNTIL_EXACT_IMPORT_GATE"
+      ],
+      "copied": false,
+      "direct_import_admitted": false
+    },
+    {
+      "path": "Source/Lib/Codec/enc_dec_process.c",
+      "blob": "c594aaab65254fa378fadd180b7098fd80a88af3",
+      "sha256": "9b7a5163a8954c659112d0a3e3383ac57de0acc4c86445634f7f8cb207c3b8e9",
+      "bytes": 199931,
+      "license": "BSD-3-Clause-Clear + AOM Patent License 1.0",
+      "direct_includes": [
+        "stdlib.h",
+        "enc_handle.h",
+        "enc_dec_tasks.h",
+        "enc_dec_results.h",
+        "coding_loop.h",
+        "EbSvtAv1ErrorCodes.h",
+        "utility.h",
+        "common_dsp_rtcd.h",
+        "rd_cost.h",
+        "pd_process.h",
+        "firstpass.h",
+        "pic_analysis_process.h",
+        "resize.h",
+        "enc_mode_config.h"
+      ],
+      "consumers": [
+        "B05"
+      ],
+      "disposition": [
+        "ALGORITHM_REFERENCE_NATIVE_IMPLEMENTATION"
+      ],
+      "copied": false,
+      "direct_import_admitted": false
+    },
+    {
+      "path": "Source/Lib/Codec/enc_dec_segments.c",
+      "blob": "17ebbd55f86b1e562a0034c9c78292b45c5eb5dd",
+      "sha256": "62d7d54644324e275a3fde2021337af480772c20d16dd1828d62a71600a3cdd5",
+      "bytes": 7556,
+      "license": "BSD-2-Clause + AOM Patent License 1.0",
+      "direct_includes": [
+        "stdlib.h",
+        "string.h",
+        "enc_dec_segments.h"
+      ],
+      "consumers": [
+        "B05",
+        "A02/B01"
+      ],
+      "disposition": [
+        "ALGORITHM_REFERENCE_NATIVE_IMPLEMENTATION",
+        "REFERENCE_ONLY_REJECT_EXECUTION_RUNTIME_IMPORT"
+      ],
+      "copied": false,
+      "direct_import_admitted": false
+    },
+    {
+      "path": "Source/Lib/Codec/full_loop.c",
+      "blob": "0ff9acc91d7711d9cfc90a8a93dc46f93a84bdcc",
+      "sha256": "c0e2335a0b8d3f28e7a3ad818097142472145ad2deb69ebfab3464f98d3f592e",
+      "bytes": 132738,
+      "license": "BSD-3-Clause-Clear + AOM Patent License 1.0",
+      "direct_includes": [
+        "definitions.h",
+        "full_loop.h",
+        "rd_cost.h",
+        "aom_dsp_rtcd.h"
+      ],
+      "consumers": [
+        "B04",
+        "B05"
+      ],
+      "disposition": [
+        "PROJECT_ASSET_FIRST_REFERENCE_UPSTREAM",
+        "ALGORITHM_REFERENCE_NATIVE_IMPLEMENTATION"
+      ],
+      "copied": false,
+      "direct_import_admitted": false
+    },
+    {
+      "path": "Source/Lib/Codec/rd_cost.c",
+      "blob": "e509249b6872e758a7110e972e8918580ea3ea9d",
+      "sha256": "fb003c3c14f3f16a5f908f3503c263dcc99e099dc424f1ad015ffd0a22e30e2b",
+      "bytes": 97865,
+      "license": "BSD-2-Clause + AOM Patent License 1.0",
+      "direct_includes": [
+        "rd_cost.h",
+        "common_utils.h",
+        "aom_dsp_rtcd.h",
+        "svt_log.h",
+        "enc_inter_prediction.h",
+        "full_loop.h",
+        "entropy_coding.h",
+        "assert.h"
+      ],
+      "consumers": [
+        "B05"
+      ],
+      "disposition": [
+        "ALGORITHM_REFERENCE_NATIVE_IMPLEMENTATION"
+      ],
+      "copied": false,
+      "direct_import_admitted": false
+    },
+    {
+      "path": "Source/Lib/Codec/entropy_coding.c",
+      "blob": "725ff48a10a6b77dce5fd8dd339d87b3035a2563",
+      "sha256": "7e8b07c95ea9ab6e22cafbc9b29f3f35c5d834de47099a94ec1bfaca50abf0ad",
+      "bytes": 256077,
+      "license": "BSD-2-Clause + AOM Patent License 1.0",
+      "direct_includes": [
+        "stdlib.h",
+        "string.h",
+        "math.h",
+        "EbSvtAv1.h",
+        "entropy_coding.h",
+        "utility.h",
+        "transforms.h",
+        "ec_process.h",
+        "common_utils.h",
+        "adaptive_mv_pred.h",
+        "rd_cost.h",
+        "svt_log.h",
+        "full_loop.h",
+        "aom_dsp_rtcd.h",
+        "inter_prediction.h",
+        "mode_decision.h",
+        "restoration.h"
+      ],
+      "consumers": [
+        "C01"
+      ],
+      "disposition": [
+        "ADAPTATION_CANDIDATE_REFERENCE_ONLY_UNTIL_EXACT_IMPORT_GATE"
+      ],
+      "copied": false,
+      "direct_import_admitted": false
+    },
+    {
+      "path": "Source/Lib/Codec/rc_process.c",
+      "blob": "512d54c37691c803a0263d5d3f168a0d99beef16",
+      "sha256": "f7b7c30f25581c09b455c784a19e45e75c1a331ec087d1f7a2b5a25845cfe7bc",
+      "bytes": 193150,
+      "license": "BSD-3-Clause-Clear + AOM Patent License 1.0",
+      "direct_includes": [
+        "stdlib.h",
+        "definitions.h",
+        "enc_handle.h",
+        "rc_process.h",
+        "sequence_control_set.h",
+        "pcs.h",
+        "utility.h",
+        "EbSvtAv1ErrorCodes.h",
+        "entropy_coding.h",
+        "rc_results.h",
+        "rc_tasks.h",
+        "segmentation.h",
+        "svt_log.h",
+        "rd_cost.h",
+        "lambda_rate_tables.h",
+        "pass2_strategy.h",
+        "transforms.h",
+        "aom_dsp_rtcd.h",
+        "svt_log.h",
+        "intra_prediction.h",
+        "motion_estimation.h",
+        "pd_results.h",
+        "resize.h",
+        "src_ops_process.h",
+        "enc_mode_config.h"
+      ],
+      "consumers": [
+        "C01"
+      ],
+      "disposition": [
+        "ADAPTATION_CANDIDATE_REFERENCE_ONLY_UNTIL_EXACT_IMPORT_GATE"
+      ],
+      "copied": false,
+      "direct_import_admitted": false
+    },
+    {
+      "path": "Source/Lib/Codec/initial_rc_process.c",
+      "blob": "f475b5b39f2ee6e62fa348654e0d2dd1f38b77ec",
+      "sha256": "1fe2ba4d812d928bafddfd0d6250320ac60509d0b9801ccfdfa2b729ef49fda8",
+      "bytes": 35650,
+      "license": "BSD-3-Clause-Clear + AOM Patent License 1.0",
+      "direct_includes": [
+        "enc_handle.h",
+        "pcs.h",
+        "sequence_control_set.h",
+        "me_results.h",
+        "initial_rc_process.h",
+        "initial_rc_results.h",
+        "me_context.h",
+        "utility.h",
+        "reference_object.h",
+        "resize.h",
+        "common_dsp_rtcd.h",
+        "svt_log.h",
+        "pd_process.h",
+        "firstpass.h"
+      ],
+      "consumers": [
+        "C01"
+      ],
+      "disposition": [
+        "ADAPTATION_CANDIDATE_REFERENCE_ONLY_UNTIL_EXACT_IMPORT_GATE"
+      ],
+      "copied": false,
+      "direct_import_admitted": false
+    },
+    {
+      "path": "Source/Lib/Codec/pic_manager_process.c",
+      "blob": "68818abae397eb3ee567b5923a1349583fa5d452",
+      "sha256": "f660b32461e7dbff27b71996cb7b0a45d0d8730d8bb572609f1977e0941d5499",
+      "bytes": 55755,
+      "license": "BSD-2-Clause + AOM Patent License 1.0",
+      "direct_includes": [
+        "stdlib.h",
+        "string.h",
+        "enc_handle.h",
+        "utility.h",
+        "pcs.h",
+        "sequence_control_set.h",
+        "pic_manager_process.h",
+        "reference_object.h",
+        "pic_demux_results.h",
+        "pic_manager_queue.h",
+        "pred_structure.h",
+        "rc_tasks.h",
+        "EbSvtAv1ErrorCodes.h",
+        "entropy_coding.h",
+        "svt_log.h"
+      ],
+      "consumers": [
+        "C02",
+        "A02/B01"
+      ],
+      "disposition": [
+        "ALGORITHM_REFERENCE_NATIVE_IMPLEMENTATION",
+        "REFERENCE_ONLY_REJECT_EXECUTION_RUNTIME_IMPORT"
+      ],
+      "copied": false,
+      "direct_import_admitted": false
+    },
+    {
+      "path": "Source/Lib/Codec/resource_coordination_process.c",
+      "blob": "344693390e9a806e41aacf54ff340e8ec0f2d62a",
+      "sha256": "52df3564d48005812d838a3b4d05fbae7f7b4a4a38f17e5a009bb8219344bd4c",
+      "bytes": 65495,
+      "license": "BSD-2-Clause + AOM Patent License 1.0",
+      "direct_includes": [
+        "stdlib.h",
+        "string.h",
+        "enc_handle.h",
+        "sys_resource_manager.h",
+        "pcs.h",
+        "sequence_control_set.h",
+        "pic_buffer_desc.h",
+        "resource_coordination_process.h",
+        "resource_coordination_results.h",
+        "transforms.h",
+        "resize.h",
+        "svt_time.h",
+        "object.h",
+        "svt_log.h",
+        "pass2_strategy.h",
+        "common_dsp_rtcd.h",
+        "resize.h",
+        "metadata_handle.h",
+        "enc_mode_config.h"
+      ],
+      "consumers": [
+        "C02",
+        "A02/B01"
+      ],
+      "disposition": [
+        "ALGORITHM_REFERENCE_NATIVE_IMPLEMENTATION",
+        "REFERENCE_ONLY_REJECT_EXECUTION_RUNTIME_IMPORT"
+      ],
+      "copied": false,
+      "direct_import_admitted": false
+    },
+    {
+      "path": "Source/Lib/Codec/pic_analysis_process.c",
+      "blob": "7438bcf75b0b177d5623f4013c57389aaefecb25",
+      "sha256": "8a9f686bf705261a5f785bae3f0ecb913e2073fd88be14f22334b106d30a8ac9",
+      "bytes": 117096,
+      "license": "BSD-3-Clause-Clear + AOM Patent License 1.0",
+      "direct_includes": [
+        "stdlib.h",
+        "string.h",
+        "aom_dsp_rtcd.h",
+        "definitions.h",
+        "enc_handle.h",
+        "sys_resource_manager.h",
+        "pcs.h",
+        "sequence_control_set.h",
+        "pic_buffer_desc.h",
+        "resource_coordination_results.h",
+        "pic_analysis_process.h",
+        "pic_analysis_results.h",
+        "reference_object.h",
+        "utility.h",
+        "me_context.h",
+        "pic_operators.h",
+        "resize.h",
+        "av1me.h"
+      ],
+      "consumers": [
+        "B02"
+      ],
+      "disposition": [
+        "ALGORITHM_REFERENCE_NATIVE_IMPLEMENTATION"
+      ],
+      "copied": false,
+      "direct_import_admitted": false
+    },
+    {
+      "path": "Source/Lib/Codec/enc_intra_prediction.c",
+      "blob": "d87f9ab68993337b253881a4c44a1c2f25a26a19",
+      "sha256": "6d4e42749e57750231b10f4abdf405d30a01eb50472efaa7c6c7b95840e3722f",
+      "bytes": 60593,
+      "license": "BSD-2-Clause + AOM Patent License 1.0",
+      "direct_includes": [
+        "stdlib.h",
+        "string.h",
+        "enc_intra_prediction.h",
+        "md_process.h",
+        "common_dsp_rtcd.h"
+      ],
+      "consumers": [
+        "B03"
+      ],
+      "disposition": [
+        "ALGORITHM_REFERENCE_NATIVE_IMPLEMENTATION"
+      ],
+      "copied": false,
+      "direct_import_admitted": false
+    },
+    {
+      "path": "Source/Lib/Codec/enc_inter_prediction.c",
+      "blob": "4b3ffcee8ae27c1da1b5e41e837384ca1c509c63",
+      "sha256": "d079cc846f64c8ad0f9f19cdfc8dadd2c4ee10eb85f593f2c1e52a7aba422613",
+      "bytes": 264022,
+      "license": "BSD-2-Clause + AOM Patent License 1.0",
+      "direct_includes": [
+        "stdlib.h",
+        "enc_inter_prediction.h",
+        "aom_dsp_rtcd.h",
+        "rd_cost.h",
+        "resize.h",
+        "av1me.h"
+      ],
+      "consumers": [
+        "B03"
+      ],
+      "disposition": [
+        "ALGORITHM_REFERENCE_NATIVE_IMPLEMENTATION"
+      ],
+      "copied": false,
+      "direct_import_admitted": false
+    },
+    {
+      "path": "Source/Lib/Codec/deblocking_filter.c",
+      "blob": "b84e14242662b3120153b62b8f18aec4031da377",
+      "sha256": "be68483e8696a0bc84c61bd066366953cddc8b230307a5798c3a9c705e9d8e86",
+      "bytes": 64414,
+      "license": "BSD-2-Clause + AOM Patent License 1.0",
+      "direct_includes": [
+        "string.h",
+        "deblocking_filter.h",
+        "definitions.h",
+        "utility.h",
+        "pcs.h",
+        "coding_unit.h",
+        "sequence_control_set.h",
+        "reference_object.h",
+        "common_utils.h"
+      ],
+      "consumers": [
+        "B06"
+      ],
+      "disposition": [
+        "ALGORITHM_REFERENCE_NATIVE_IMPLEMENTATION"
+      ],
+      "copied": false,
+      "direct_import_admitted": false
+    },
+    {
+      "path": "Source/Lib/Codec/cdef.c",
+      "blob": "a17f3c087f9bc81de2e8a015b71e439f87b11d00",
+      "sha256": "eed6049c1a3d2ab6248c01180771964bdb2a65bddcd00d8f8d76dd974541dca8",
+      "bytes": 19182,
+      "license": "BSD-2-Clause + AOM Patent License 1.0",
+      "direct_includes": [
+        "cdef.h",
+        "common_dsp_rtcd.h",
+        "bitstream_unit.h"
+      ],
+      "consumers": [
+        "B06"
+      ],
+      "disposition": [
+        "ALGORITHM_REFERENCE_NATIVE_IMPLEMENTATION"
+      ],
+      "copied": false,
+      "direct_import_admitted": false
+    },
+    {
+      "path": "Source/Lib/Codec/restoration.c",
+      "blob": "d56e47fb0004cd5d41263e625c2b46aa5c550fd5",
+      "sha256": "0633651f4b4f4f257fb8e8e331e9da91ecb6f0bf016f4d0c3078e1b1a070e00e",
+      "bytes": 85774,
+      "license": "BSD-2-Clause + AOM Patent License 1.0",
+      "direct_includes": [
+        "av1_common.h",
+        "common_dsp_rtcd.h",
+        "restoration.h",
+        "utility.h",
+        "svt_log.h",
+        "intra_prediction.h",
+        "pcs.h"
+      ],
+      "consumers": [
+        "B06"
+      ],
+      "disposition": [
+        "ALGORITHM_REFERENCE_NATIVE_IMPLEMENTATION"
+      ],
+      "copied": false,
+      "direct_import_admitted": false
+    },
+    {
+      "path": "Source/Lib/Codec/transforms.c",
+      "blob": "ce75364943c5509d0244e0f07416279b0ecd24ab",
+      "sha256": "41c121ed7e430fa54fcd95bf7d4d435863b26d9a45e57fd3ab2b7daa075fb2cd",
+      "bytes": 267080,
+      "license": "BSD-2-Clause + AOM Patent License 1.0",
+      "direct_includes": [
+        "stdlib.h",
+        "transforms.h",
+        "aom_dsp_rtcd.h"
+      ],
+      "consumers": [
+        "B04"
+      ],
+      "disposition": [
+        "PROJECT_ASSET_FIRST_REFERENCE_UPSTREAM"
+      ],
+      "copied": false,
+      "direct_import_admitted": false
+    },
+    {
+      "path": "Source/Lib/Codec/inv_transforms.c",
+      "blob": "da74116448df3bbc4435a4e09e93dd1f2765392f",
+      "sha256": "656be83dc207a1716514a0788652774b558e17a84fa50bb4697e6f7dc27c6ea1",
+      "bytes": 163307,
+      "license": "BSD-2-Clause + AOM Patent License 1.0",
+      "direct_includes": [
+        "stdlib.h",
+        "inv_transforms.h",
+        "common_dsp_rtcd.h"
+      ],
+      "consumers": [
+        "B04"
+      ],
+      "disposition": [
+        "PROJECT_ASSET_FIRST_REFERENCE_UPSTREAM"
+      ],
+      "copied": false,
+      "direct_import_admitted": false
+    },
+    {
+      "path": "Source/Lib/Codec/pred_structure.c",
+      "blob": "5871230745a4554f562086877eab748e7f119613",
+      "sha256": "b701d1bfc2b3759ba8244447cfa228d9199883eb7125066fd7cd03e49c37b6bb",
+      "bytes": 44987,
+      "license": "BSD-2-Clause + AOM Patent License 1.0",
+      "direct_includes": [
+        "stdlib.h",
+        "pred_structure.h",
+        "utility.h",
+        "common_dsp_rtcd.h",
+        "sequence_control_set.h"
+      ],
+      "consumers": [
+        "C02"
+      ],
+      "disposition": [
+        "ALGORITHM_REFERENCE_NATIVE_IMPLEMENTATION"
+      ],
+      "copied": false,
+      "direct_import_admitted": false
+    },
+    {
+      "path": "Source/Lib/Codec/packetization_process.c",
+      "blob": "a2d54439c95951a87d19cf37d3aa6152cbb7588a",
+      "sha256": "54fb93a1000adc9d9cc9020b9623453e5f79eda9085e00d82017ac6ae4dbd56c",
+      "bytes": 48475,
+      "license": "BSD-2-Clause + AOM Patent License 1.0",
+      "direct_includes": [
+        "stdlib.h",
+        "enc_handle.h",
+        "packetization_process.h",
+        "ec_results.h",
+        "sequence_control_set.h",
+        "pcs.h",
+        "entropy_coding.h",
+        "rc_tasks.h",
+        "svt_time.h",
+        "md_process.h",
+        "pic_demux_results.h",
+        "svt_log.h",
+        "EbSvtAv1ErrorCodes.h",
+        "pd_results.h",
+        "restoration.h",
+        "rc_process.h",
+        "enc_mode_config.h"
+      ],
+      "consumers": [
+        "C01"
+      ],
+      "disposition": [
+        "ADAPTATION_CANDIDATE_REFERENCE_ONLY_UNTIL_EXACT_IMPORT_GATE"
+      ],
+      "copied": false,
+      "direct_import_admitted": false
+    },
+    {
+      "path": "Source/Lib/Codec/sys_resource_manager.c",
+      "blob": "404abcf56515b628fb0469a226f70e397dd51d5f",
+      "sha256": "29a64b633b4cd647112fb862bd27da7da7d5acaefa70277f566cb448ca231498",
+      "bytes": 28643,
+      "license": "BSD-2-Clause + AOM Patent License 1.0",
+      "direct_includes": [
+        "stdlib.h",
+        "sys_resource_manager.h",
+        "definitions.h",
+        "svt_threads.h",
+        "svt_log.h"
+      ],
+      "consumers": [
+        "A02/B01"
+      ],
+      "disposition": [
+        "REFERENCE_ONLY_REJECT_EXECUTION_RUNTIME_IMPORT"
+      ],
+      "copied": false,
+      "direct_import_admitted": false
+    },
+    {
+      "path": "Source/Lib/Codec/reference_object.c",
+      "blob": "fd7f9a14d8e1a36385cac78592a7cc8ee55c892e",
+      "sha256": "0383cc77fbfba9e6ac2d32e9ce6cdf5ea72b7f43d66b56ed6c32bd6a89810296",
+      "bytes": 27941,
+      "license": "BSD-2-Clause + AOM Patent License 1.0",
+      "direct_includes": [
+        "stdlib.h",
+        "string.h",
+        "svt_threads.h",
+        "reference_object.h",
+        "pic_buffer_desc.h",
+        "utility.h",
+        "enc_mode_config.h"
+      ],
+      "consumers": [
+        "B06",
+        "C02",
+        "A02/B01"
+      ],
+      "disposition": [
+        "ALGORITHM_REFERENCE_NATIVE_IMPLEMENTATION",
+        "ALGORITHM_REFERENCE_NATIVE_IMPLEMENTATION",
+        "REFERENCE_ONLY_REJECT_EXECUTION_RUNTIME_IMPORT"
+      ],
+      "copied": false,
+      "direct_import_admitted": false
+    },
+    {
+      "path": "Docs/svt-av1-encoder-design.md",
+      "blob": "c573f054399d793443dbe13e281452f081d86e1b",
+      "sha256": "946bf656c3b9a0f19abac80013f43a65715d0ab16b035907a8591d378212256a",
+      "bytes": 40315,
+      "license": "ROOT_OR_DOC_REFERENCE",
+      "direct_includes": [],
+      "consumers": [],
+      "disposition": [],
+      "copied": false,
+      "direct_import_admitted": false
+    },
+    {
+      "path": "Docs/Appendix-Open-Loop-Motion-Estimation.md",
+      "blob": "1fcd64c0d60df7937bf1e80c992280a142b8eaa7",
+      "sha256": "2be803489f99ee0f7dc7dca192fc4e8f2e9432ec07b003deade11ac150594798",
+      "bytes": 12658,
+      "license": "ROOT_OR_DOC_REFERENCE",
+      "direct_includes": [],
+      "consumers": [],
+      "disposition": [],
+      "copied": false,
+      "direct_import_admitted": false
+    },
+    {
+      "path": "Docs/Appendix-Mode-Decision.md",
+      "blob": "7163075876587324fffb6033063b0891d045b974",
+      "sha256": "375944458b786682dc62c9f826ef3ebadf0e9109b697da674c175f6bfcfaa90b",
+      "bytes": 12268,
+      "license": "ROOT_OR_DOC_REFERENCE",
+      "direct_includes": [],
+      "consumers": [],
+      "disposition": [],
+      "copied": false,
+      "direct_import_admitted": false
+    },
+    {
+      "path": "Docs/Appendix-Rate-Control.md",
+      "blob": "ecc5cafc0d30b362aa0132edd9a01f9630ae56a5",
+      "sha256": "966ebd53ea51b07ed5dd736e5b4caa8b8c445f9a4113085655233b96b01a528a",
+      "bytes": 39488,
+      "license": "ROOT_OR_DOC_REFERENCE",
+      "direct_includes": [],
+      "consumers": [],
+      "disposition": [],
+      "copied": false,
+      "direct_import_admitted": false
+    }
+  ],
+  "symbols": [
+    {
+      "path": "motion_estimation.c",
+      "blob": "05610ae04263b65c69bb3a5aeef1b2707228e394",
+      "symbols": [
+        [
+          "open_loop_me_get_eight_search_point_results_block",
+          429
+        ],
+        [
+          "open_loop_me_fullpel_search_sblock",
+          781
+        ],
+        [
+          "hme_level_0",
+          820
+        ],
+        [
+          "hme_level_1",
+          923
+        ],
+        [
+          "hme_level_2",
+          1025
+        ],
+        [
+          "svt_aom_get_me_info_index",
+          1121
+        ],
+        [
+          "get_me_reference",
+          1210
+        ],
+        [
+          "integer_search_b64",
+          1249
+        ],
+        [
+          "me_prune_ref",
+          1592
+        ],
+        [
+          "prehme_core",
+          1638
+        ],
+        [
+          "check_prehme_early_exit",
+          1763
+        ],
+        [
+          "prehme_b64",
+          1792
+        ],
+        [
+          "get_hme_l0_search_area",
+          1870
+        ],
+        [
+          "hme_level0_b64",
+          1976
+        ],
+        [
+          "hme_level1_b64",
+          2111
+        ],
+        [
+          "hme_level2_b64",
+          2197
+        ],
+        [
+          "hme_b64",
+          2511
+        ],
+        [
+          "hme_prune_ref_and_adjust_sr",
+          2547
+        ],
+        [
+          "construct_me_candidate_array_mrp_off",
+          2602
+        ],
+        [
+          "construct_me_candidate_array_single_ref",
+          2716
+        ],
+        [
+          "construct_me_candidate_array",
+          2768
+        ],
+        [
+          "init_me_hme_data",
+          3080
+        ],
+        [
+          "svt_aom_open_loop_intra_search_mb",
+          3225
+        ]
+      ]
+    },
+    {
+      "path": "me_process.c",
+      "blob": "aa539e1458337fa3fc7f3bbde477f42c901aac16",
+      "symbols": []
+    },
+    {
+      "path": "mode_decision.c",
+      "blob": "dd36ca89ae18d1f46ad720c5861f168fd296532e",
+      "symbols": [
+        [
+          "svt_aom_is_me_data_present",
+          147
+        ],
+        [
+          "warped_motion_mode_allowed",
+          173
+        ],
+        [
+          "svt_aom_obmc_motion_mode_allowed",
+          178
+        ],
+        [
+          "svt_aom_have_newmv_in_inter_mode",
+          213
+        ],
+        [
+          "svt_get_ref_frame_type",
+          220
+        ],
+        [
+          "inter_intra_search",
+          271
+        ],
+        [
+          "determine_compound_mode",
+          478
+        ],
+        [
+          "mode_decision_cand_bf_dctor",
+          590
+        ],
+        [
+          "mode_decision_scratch_cand_bf_dctor",
+          596
+        ],
+        [
+          "svt_aom_mode_decision_cand_bf_ctor",
+          607
+        ],
+        [
+          "svt_aom_mode_decision_scratch_cand_bf_ctor",
+          660
+        ],
+        [
+          "inj_non_simple_modes",
+          842
+        ],
+        [
+          "unipred_3x3_candidates_injection",
+          933
+        ],
+        [
+          "bipred_3x3_candidates_injection",
+          1059
+        ],
+        [
+          "inject_mvp_candidates_ii_light_pd1",
+          1358
+        ],
+        [
+          "inject_mvp_candidates_ii",
+          1553
+        ],
+        [
+          "inject_new_nearest_new_comb_candidates",
+          1874
+        ],
+        [
+          "init_me_luts_bd",
+          2401
+        ],
+        [
+          "svt_av1_init_me_luts",
+          2411
+        ],
+        [
+          "single_motion_search",
+          2425
+        ],
+        [
+          "inject_new_candidates_light_pd0",
+          2627
+        ],
+        [
+          "inject_new_candidates_light_pd1",
+          2724
+        ],
+        [
+          "inject_new_candidates",
+          2900
+        ],
+        [
+          "inject_global_candidates",
+          3121
+        ],
+        [
+          "inject_pme_candidates",
+          3292
+        ],
+        [
+          "inject_inter_candidates_light_pd0",
+          3482
+        ],
+        [
+          "inject_inter_candidates_light_pd1",
+          3495
+        ],
+        [
+          "svt_aom_inject_inter_candidates",
+          3526
+        ],
+        [
+          "intra_bc_search",
+          3606
+        ],
+        [
+          "inject_intra_bc_candidates",
+          3759
+        ],
+        [
+          "inject_intra_candidates",
+          3873
+        ],
+        [
+          "inject_filter_intra_candidates",
+          3935
+        ],
+        [
+          "inject_zz_backup_candidate",
+          3985
+        ],
+        [
+          "inject_palette_candidates",
+          4036
+        ],
+        [
+          "eliminate_candidate_based_on_pme_me_results",
+          4098
+        ],
+        [
+          "generate_md_stage_0_cand_light_pd0",
+          4111
+        ],
+        [
+          "generate_md_stage_0_cand_light_pd1",
+          4149
+        ],
+        [
+          "generate_md_stage_0_cand",
+          4192
+        ],
+        [
+          "svt_aom_product_full_mode_decision_light_pd1",
+          4301
+        ],
+        [
+          "derive_ssim_threshold_factor_for_full_md",
+          4465
+        ],
+        [
+          "svt_aom_product_full_mode_decision",
+          4471
+        ],
+        [
+          "aom_av1_set_ssim_rdmult",
+          4778
+        ],
+        [
+          "svt_spatial_full_distortion_ssim_kernel",
+          5083
+        ]
+      ]
+    },
+    {
+      "path": "md_process.c",
+      "blob": "7aeae620947381b4f5096bc1f238df1c98a54c59",
+      "symbols": [
+        [
+          "mode_decision_context_dctor",
+          21
+        ],
+        [
+          "svt_aom_mode_decision_context_ctor",
+          127
+        ],
+        [
+          "svt_aom_reset_mode_decision_neighbor_arrays",
+          487
+        ],
+        [
+          "svt_aom_reset_mode_decision",
+          592
+        ],
+        [
+          "svt_aom_mode_decision_configure_sb",
+          626
+        ]
+      ]
+    },
+    {
+      "path": "full_loop.c",
+      "blob": "0ff9acc91d7711d9cfc90a8a93dc46f93a84bdcc",
+      "symbols": [
+        [
+          "svt_aom_quantize_b_c_ii",
+          25
+        ],
+        [
+          "svt_aom_quantize_b_c",
+          77
+        ],
+        [
+          "svt_aom_highbd_quantize_b_c",
+          145
+        ],
+        [
+          "svt_av1_highbd_quantize_b_facade",
+          196
+        ],
+        [
+          "av1_quantize_b_facade_ii",
+          237
+        ],
+        [
+          "quantize_fp_helper_c",
+          278
+        ],
+        [
+          "svt_av1_quantize_fp_c",
+          340
+        ],
+        [
+          "svt_av1_quantize_fp_qm_c",
+          361
+        ],
+        [
+          "highbd_quantize_fp_helper_c",
+          383
+        ],
+        [
+          "svt_av1_highbd_quantize_fp_c",
+          451
+        ],
+        [
+          "svt_av1_quantize_fp_32x32_c",
+          472
+        ],
+        [
+          "svt_av1_quantize_fp_64x64_c",
+          493
+        ],
+        [
+          "svt_av1_quantize_fp_facade",
+          514
+        ],
+        [
+          "svt_av1_highbd_quantize_fp_facade",
+          585
+        ],
+        [
+          "svt_av1_highbd_quantize_fp_qm_c",
+          623
+        ],
+        [
+          "get_eob_cost",
+          690
+        ],
+        [
+          "get_golomb_cost",
+          722
+        ],
+        [
+          "get_br_cost",
+          730
+        ],
+        [
+          "get_coeff_cost_general",
+          734
+        ],
+        [
+          "get_br_cost_with_diff",
+          776
+        ],
+        [
+          "get_two_coeff_cost_simple",
+          795
+        ],
+        [
+          "get_coeff_cost_eob",
+          819
+        ],
+        [
+          "update_coeff_eob_fast",
+          1089
+        ],
+        [
+          "svt_fast_optimize_b",
+          1115
+        ],
+        [
+          "svt_aom_quantize_inv_quantize_light",
+          1349
+        ],
+        [
+          "svt_aom_quantize_inv_quantize",
+          1462
+        ],
+        [
+          "svt_aom_inv_transform_recon_wrapper",
+          1688
+        ],
+        [
+          "svt_aom_full_loop_chroma_light_pd1",
+          1720
+        ],
+        [
+          "svt_aom_full_loop_uv",
+          1914
+        ],
+        [
+          "compute_depth_costs",
+          2405
+        ],
+        [
+          "svt_aom_compute_depth_costs_md_skip_light_pd0",
+          2526
+        ],
+        [
+          "svt_aom_compute_depth_costs_md_skip",
+          2558
+        ]
+      ]
+    },
+    {
+      "path": "rd_cost.c",
+      "blob": "e509249b6872e758a7110e972e8918580ea3ea9d",
+      "symbols": [
+        [
+          "mv_cost",
+          61
+        ],
+        [
+          "svt_av1_mv_bit_cost_light",
+          67
+        ],
+        [
+          "svt_av1_mv_bit_cost",
+          74
+        ],
+        [
+          "get_golomb_cost",
+          90
+        ],
+        [
+          "av1_transform_type_rate_estimation",
+          113
+        ],
+        [
+          "get_eob_cost",
+          281
+        ],
+        [
+          "av1_cost_skip_txb",
+          299
+        ],
+        [
+          "av1_cost_coeffs_txb_loop_cost_one_eob",
+          310
+        ],
+        [
+          "av1_cost_coeffs_txb_loop_cost_eob",
+          339
+        ],
+        [
+          "svt_av1_cost_coeffs_txb",
+          434
+        ],
+        [
+          "svt_aom_get_intra_uv_fast_rate",
+          560
+        ],
+        [
+          "svt_aom_intra_fast_cost",
+          608
+        ],
+        [
+          "estimate_ref_frame_type_bits",
+          754
+        ],
+        [
+          "get_compound_mode_rate",
+          895
+        ],
+        [
+          "av1_inter_fast_cost_light",
+          955
+        ],
+        [
+          "svt_aom_inter_fast_cost",
+          1129
+        ],
+        [
+          "svt_aom_full_cost_light_pd0",
+          1503
+        ],
+        [
+          "svt_aom_full_cost",
+          1521
+        ],
+        [
+          "txfm_partition_update",
+          1696
+        ],
+        [
+          "txfm_partition_context",
+          1719
+        ],
+        [
+          "cost_tx_size_vartx",
+          1741
+        ],
+        [
+          "set_txfm_ctx",
+          1797
+        ],
+        [
+          "set_txfm_ctxs",
+          1802
+        ],
+        [
+          "cost_selected_tx_size",
+          1861
+        ],
+        [
+          "svt_aom_partition_rate_cost",
+          1954
+        ]
+      ]
+    },
+    {
+      "path": "rc_process.c",
+      "blob": "512d54c37691c803a0263d5d3f168a0d99beef16",
+      "symbols": [
+        [
+          "svt_aom_rate_control_coded_frames_stats_context_ctor",
+          144
+        ],
+        [
+          "rate_control_context_dctor",
+          151
+        ],
+        [
+          "svt_aom_rate_control_context_ctor",
+          157
+        ],
+        [
+          "svt_av1_convert_qindex_to_q_fp8",
+          180
+        ],
+        [
+          "svt_av1_convert_qindex_to_q",
+          211
+        ],
+        [
+          "find_qindex_by_rate",
+          618
+        ],
+        [
+          "svt_av1_compute_qdelta_by_rate",
+          641
+        ],
+        [
+          "svt_av1_frame_type_qdelta",
+          669
+        ],
+        [
+          "av1_frame_type_qdelta_org",
+          693
+        ],
+        [
+          "svt_av1_get_q_index_from_qstep_ratio",
+          757
+        ],
+        [
+          "crf_qindex_calc",
+          782
+        ],
+        [
+          "cqp_qindex_calc",
+          923
+        ],
+        [
+          "def_inter_rd_multiplier",
+          984
+        ],
+        [
+          "def_arf_rd_multiplier",
+          989
+        ],
+        [
+          "def_kf_rd_multiplier",
+          994
+        ],
+        [
+          "svt_aom_compute_rd_mult_based_on_qindex",
+          996
+        ],
+        [
+          "svt_aom_compute_rd_mult",
+          1031
+        ],
+        [
+          "svt_aom_compute_fast_lambda",
+          1067
+        ],
+        [
+          "generate_b64_me_qindex_map",
+          1305
+        ],
+        [
+          "av1_find_qindex",
+          1581
+        ],
+        [
+          "process_tpl_stats_frame_kf_gfu_boost",
+          1673
+        ],
+        [
+          "get_rate_correction_factor",
+          1756
+        ],
+        [
+          "set_rate_correction_factor",
+          1779
+        ],
+        [
+          "find_closest_qindex_by_rate",
+          1820
+        ],
+        [
+          "av1_rc_update_rate_correction_factors",
+          2236
+        ],
+        [
+          "vbr_rate_correction",
+          2484
+        ],
+        [
+          "av1_set_target_rate",
+          2516
+        ],
+        [
+          "av1_rc_compute_frame_size_bounds",
+          2682
+        ],
+        [
+          "svt_aom_rate_control_kernel",
+          3115
+        ]
+      ]
+    },
+    {
+      "path": "entropy_coding.c",
+      "blob": "725ff48a10a6b77dce5fd8dd339d87b3035a2563",
+      "symbols": [
+        [
+          "svt_aom_partition_cdf_length",
+          997
+        ],
+        [
+          "svt_aom_get_kf_y_mode_ctx",
+          1084
+        ],
+        [
+          "encode_intra_luma_mode_kf_av1",
+          1105
+        ],
+        [
+          "encode_intra_luma_mode_nonkey_av1",
+          1124
+        ],
+        [
+          "encode_intra_chroma_mode_av1",
+          1155
+        ],
+        [
+          "av1_get_skip_mode_context",
+          1174
+        ],
+        [
+          "encode_skip_mode_av1",
+          1186
+        ],
+        [
+          "svt_aom_motion_mode_allowed",
+          1234
+        ],
+        [
+          "write_motion_mode",
+          1268
+        ],
+        [
+          "svt_aom_reset_entropy_coder",
+          1291
+        ],
+        [
+          "entropy_tile_info_dctor",
+          1302
+        ],
+        [
+          "svt_aom_entropy_tile_info_ctor",
+          1307
+        ],
+        [
+          "entropy_coder_dctor",
+          1340
+        ],
+        [
+          "svt_aom_entropy_coder_ctor",
+          1347
+        ],
+        [
+          "write_inter_mode",
+          1426
+        ],
+        [
+          "write_inter_compound_mode",
+          1657
+        ],
+        [
+          "svt_aom_get_reference_mode_cdf",
+          1664
+        ],
+        [
+          "svt_aom_get_comp_reference_type_cdf",
+          1677
+        ],
+        [
+          "svt_aom_get_pred_cdf_uni_comp_ref_p",
+          1682
+        ],
+        [
+          "svt_aom_get_pred_cdf_uni_comp_ref_p1",
+          1687
+        ],
+        [
+          "svt_aom_get_pred_cdf_uni_comp_ref_p2",
+          1692
+        ],
+        [
+          "svt_aom_get_pred_cdf_comp_ref_p",
+          1697
+        ],
+        [
+          "svt_aom_get_pred_cdf_comp_ref_p1",
+          1702
+        ],
+        [
+          "svt_aom_get_pred_cdf_comp_ref_p2",
+          1707
+        ],
+        [
+          "svt_aom_get_pred_cdf_comp_bwdref_p",
+          1712
+        ],
+        [
+          "svt_aom_get_pred_cdf_comp_bwdref_p1",
+          1717
+        ],
+        [
+          "svt_aom_get_reference_mode_context_new",
+          1855
+        ],
+        [
+          "svt_aom_get_pred_cdf_single_ref_p1",
+          2045
+        ],
+        [
+          "svt_aom_get_pred_cdf_single_ref_p2",
+          2048
+        ],
+        [
+          "svt_aom_get_pred_cdf_single_ref_p3",
+          2051
+        ],
+        [
+          "svt_aom_get_pred_cdf_single_ref_p4",
+          2054
+        ],
+        [
+          "svt_aom_get_pred_cdf_single_ref_p5",
+          2057
+        ],
+        [
+          "svt_aom_get_pred_cdf_single_ref_p6",
+          2060
+        ],
+        [
+          "encode_restoration_mode",
+          2168
+        ],
+        [
+          "encode_segmentation",
+          2241
+        ],
+        [
+          "encode_quantization",
+          2359
+        ],
+        [
+          "write_frame_size",
+          2626
+        ],
+        [
+          "get_ref_order_hint",
+          3166
+        ],
+        [
+          "write_frame_size_with_refs",
+          3174
+        ],
+        [
+          "write_frame_header_obu",
+          3712
+        ],
+        [
+          "svt_aom_write_frame_header_av1",
+          3768
+        ],
+        [
+          "svt_aom_get_palette_mode_ctx",
+          4153
+        ],
+        [
+          "svt_aom_write_uniform_cost",
+          4210
+        ],
+        [
+          "write_palette_mode_info",
+          4253
+        ],
+        [
+          "txfm_partition_update",
+          4340
+        ]
+      ]
+    },
+    {
+      "path": "enc_dec_segments.c",
+      "blob": "17ebbd55f86b1e562a0034c9c78292b45c5eb5dd",
+      "symbols": [
+        [
+          "enc_dec_segments_dctor",
+          17
+        ],
+        [
+          "svt_aom_enc_dec_segments_ctor",
+          36
+        ],
+        [
+          "svt_aom_enc_dec_segments_init",
+          71
+        ]
+      ]
+    },
+    {
+      "path": "pred_structure.c",
+      "blob": "5871230745a4554f562086877eab748e7f119613",
+      "symbols": []
+    },
+    {
+      "path": "transforms.c",
+      "blob": "ce75364943c5509d0244e0f07416279b0ecd24ab",
+      "symbols": [
+        [
+          "svt_aom_fwd_txfm_type_to_func",
+          2238
+        ],
+        [
+          "set_fwd_txfm_non_scale_range",
+          2326
+        ],
+        [
+          "svt_aom_transform_config",
+          2344
+        ],
+        [
+          "svt_handle_transform64x64_c",
+          2374
+        ],
+        [
+          "svt_av1_transform_two_d_64x64_c",
+          2388
+        ],
+        [
+          "svt_av1_transform_two_d_32x32_c",
+          2398
+        ],
+        [
+          "svt_av1_transform_two_d_16x16_c",
+          2407
+        ],
+        [
+          "svt_av1_transform_two_d_8x8_c",
+          2417
+        ],
+        [
+          "svt_av1_transform_two_d_4x4_c",
+          2427
+        ],
+        [
+          "svt_av1_fwd_txfm2d_64x32_c",
+          2440
+        ],
+        [
+          "svt_handle_transform64x32_c",
+          2450
+        ],
+        [
+          "svt_av1_fwd_txfm2d_32x64_c",
+          2460
+        ],
+        [
+          "svt_handle_transform32x64_c",
+          2471
+        ],
+        [
+          "svt_av1_fwd_txfm2d_64x16_c",
+          2477
+        ],
+        [
+          "svt_handle_transform64x16_c",
+          2487
+        ],
+        [
+          "svt_av1_fwd_txfm2d_16x64_c",
+          2497
+        ],
+        [
+          "svt_handle_transform16x64_c",
+          2508
+        ],
+        [
+          "svt_handle_transform16x64_N2_N4_c",
+          2514
+        ],
+        [
+          "svt_handle_transform32x64_N2_N4_c",
+          2519
+        ],
+        [
+          "svt_handle_transform64x16_N2_N4_c",
+          2524
+        ],
+        [
+          "svt_handle_transform64x32_N2_N4_c",
+          2531
+        ],
+        [
+          "svt_handle_transform64x64_N2_N4_c",
+          2538
+        ],
+        [
+          "svt_av1_fwd_txfm2d_32x16_c",
+          2544
+        ],
+        [
+          "svt_av1_fwd_txfm2d_16x32_c",
+          2553
+        ],
+        [
+          "svt_av1_fwd_txfm2d_16x8_c",
+          2562
+        ],
+        [
+          "svt_av1_fwd_txfm2d_8x16_c",
+          2571
+        ],
+        [
+          "svt_av1_fwd_txfm2d_32x8_c",
+          2580
+        ],
+        [
+          "svt_av1_fwd_txfm2d_8x32_c",
+          2589
+        ],
+        [
+          "svt_av1_fwd_txfm2d_16x4_c",
+          2598
+        ],
+        [
+          "svt_av1_fwd_txfm2d_4x16_c",
+          2607
+        ],
+        [
+          "svt_av1_fwd_txfm2d_8x4_c",
+          2616
+        ],
+        [
+          "svt_av1_fwd_txfm2d_4x8_c",
+          2625
+        ],
+        [
+          "av1_estimate_transform_N2",
+          2633
+        ],
+        [
+          "av1_estimate_transform_N4",
+          2779
+        ],
+        [
+          "av1_estimate_transform_ONLY_DC",
+          2925
+        ],
+        [
+          "av1_estimate_transform_default",
+          2950
+        ],
+        [
+          "svt_aom_estimate_transform",
+          3100
+        ],
+        [
+          "highbd_fwd_txfm_64x64_n4",
+          3156
+        ],
+        [
+          "highbd_fwd_txfm_32x64_n4",
+          3163
+        ],
+        [
+          "highbd_fwd_txfm_64x32_n4",
+          3170
+        ],
+        [
+          "highbd_fwd_txfm_16x64_n4",
+          3177
+        ],
+        [
+          "highbd_fwd_txfm_64x16_n4",
+          3184
+        ],
+        [
+          "highbd_fwd_txfm_32x32_n4",
+          3191
+        ],
+        [
+          "highbd_fwd_txfm_16x16_n4",
+          3198
+        ],
+        [
+          "highbd_fwd_txfm_8x8_n4",
+          3205
+        ]
+      ]
+    },
+    {
+      "path": "inv_transforms.c",
+      "blob": "da74116448df3bbc4435a4e09e93dd1f2765392f",
+      "symbols": [
+        [
+          "svt_aom_inv_txfm_type_to_func",
+          2363
+        ],
+        [
+          "svt_av1_get_inv_txfm_cfg",
+          2436
+        ],
+        [
+          "inv_txfm2d_add_c",
+          2459
+        ],
+        [
+          "inv_txfm2d_add_facade",
+          2536
+        ],
+        [
+          "svt_av1_inv_txfm2d_add_4x4_c",
+          2545
+        ],
+        [
+          "svt_av1_inv_txfm2d_add_8x8_c",
+          2550
+        ],
+        [
+          "svt_av1_inv_txfm2d_add_16x16_c",
+          2555
+        ],
+        [
+          "svt_av1_inv_txfm2d_add_32x32_c",
+          2561
+        ],
+        [
+          "svt_av1_inv_txfm2d_add_64x64_c",
+          2567
+        ],
+        [
+          "svt_av1_inv_txfm2d_add_4x8_c",
+          2582
+        ],
+        [
+          "svt_av1_inv_txfm2d_add_8x4_c",
+          2589
+        ],
+        [
+          "svt_av1_inv_txfm2d_add_8x16_c",
+          2596
+        ],
+        [
+          "svt_av1_inv_txfm2d_add_16x8_c",
+          2604
+        ],
+        [
+          "svt_av1_inv_txfm2d_add_16x32_c",
+          2612
+        ],
+        [
+          "svt_av1_inv_txfm2d_add_32x16_c",
+          2620
+        ],
+        [
+          "svt_av1_inv_txfm2d_add_64x32_c",
+          2628
+        ],
+        [
+          "svt_av1_inv_txfm2d_add_32x64_c",
+          2644
+        ],
+        [
+          "svt_av1_inv_txfm2d_add_16x64_c",
+          2658
+        ],
+        [
+          "svt_av1_inv_txfm2d_add_64x16_c",
+          2672
+        ],
+        [
+          "svt_av1_inv_txfm2d_add_4x16_c",
+          2688
+        ],
+        [
+          "svt_av1_inv_txfm2d_add_16x4_c",
+          2695
+        ],
+        [
+          "svt_av1_inv_txfm2d_add_8x32_c",
+          2702
+        ],
+        [
+          "svt_av1_inv_txfm2d_add_32x8_c",
+          2710
+        ],
+        [
+          "svt_av1_highbd_inv_txfm_add_4x4",
+          2834
+        ],
+        [
+          "highbd_inv_txfm_add_8x8",
+          2850
+        ],
+        [
+          "highbd_inv_txfm_add_16x16",
+          2859
+        ],
+        [
+          "highbd_inv_txfm_add_32x32",
+          2868
+        ],
+        [
+          "highbd_inv_txfm_add_64x64",
+          2883
+        ],
+        [
+          "highbd_inv_txfm_add_4x8",
+          2893
+        ],
+        [
+          "highbd_inv_txfm_add_8x4",
+          2907
+        ],
+        [
+          "highbd_inv_txfm_add_8x16",
+          2921
+        ],
+        [
+          "highbd_inv_txfm_add_16x8",
+          2935
+        ],
+        [
+          "highbd_inv_txfm_add_16x32",
+          2949
+        ],
+        [
+          "highbd_inv_txfm_add_32x16",
+          2963
+        ],
+        [
+          "highbd_inv_txfm_add_16x4",
+          2977
+        ],
+        [
+          "highbd_inv_txfm_add_4x16",
+          2990
+        ],
+        [
+          "highbd_inv_txfm_add_32x8",
+          3003
+        ],
+        [
+          "highbd_inv_txfm_add_8x32",
+          3017
+        ],
+        [
+          "highbd_inv_txfm_add_32x64",
+          3031
+        ],
+        [
+          "highbd_inv_txfm_add_64x32",
+          3045
+        ],
+        [
+          "highbd_inv_txfm_add_16x64",
+          3059
+        ],
+        [
+          "highbd_inv_txfm_add_64x16",
+          3073
+        ],
+        [
+          "svt_aom_inv_transform_recon8bit",
+          3087
+        ],
+        [
+          "highbd_inv_txfm_add",
+          3115
+        ],
+        [
+          "svt_aom_inv_transform_recon",
+          3148
+        ]
+      ]
+    },
+    {
+      "path": "Appendix-Open-Loop-Motion-Estimation.md",
+      "blob": "1fcd64c0d60df7937bf1e80c992280a142b8eaa7",
+      "headings": [
+        "# Open-Loop Motion Estimation",
+        "## Description of the Algorithm",
+        "### Pre-Hierarchical Motion Estimation (pre-HME)",
+        "### Hierarchical Motion Estimation (HME)",
+        "### Search Centre Selection",
+        "### Motion Estimation (ME)",
+        "## Implementation of the Algorithm",
+        "## Optimization",
+        "### Pre-HME Optimization",
+        "### Search Area Sizes",
+        "### HME Level 0 Search Area Adjustment",
+        "### ME Search Area Adjustment",
+        "### HME/ME-based reference pruning",
+        "### ME Early Exit",
+        "## Notes"
+      ]
+    },
+    {
+      "path": "Appendix-Mode-Decision.md",
+      "blob": "7163075876587324fffb6033063b0891d045b974",
+      "headings": [
+        "# Mode Decision and Encode Pass Appendix",
+        "## High Level Description",
+        "### Partitioning Decision",
+        "### Mode Decision",
+        "### Encode Pass",
+        "## Optimizations",
+        "### Depth Refinement",
+        "### Depth Removal",
+        "### Light MD Paths",
+        "### Bypass Encode Pass",
+        "## Neighbor Array",
+        "## Notes"
+      ]
+    },
+    {
+      "path": "Appendix-Rate-Control.md",
+      "blob": "ecc5cafc0d30b362aa0132edd9a01f9630ae56a5",
+      "headings": [
+        "# High Level Description of Rate Control in SVT-AV1",
+        "## Table of Contents",
+        "## Introduction",
+        "## High Level Idea",
+        "### One-Pass VBR + Look Ahead",
+        "### Two-Pass VBR",
+        "## VBR Rate Control Flow",
+        "### First-Pass: CRF Encoding based on the second Prediction Structure",
+        "### Second Pass",
+        "## second Pass RC Algorithm in Detail",
+        "### GoP-level Bit Assignment (get_kf_group_bits())",
+        "#### One-Pass VBR + LAD with Look Ahead Shorter than GoP size",
+        "#### One-Pass VBR + LAD with Look Ahead Longer than GoP size",
+        "#### Two-Pass VBR:",
+        "### Mini-GoP level Bit Assignment (calculate_total_GF_group_bits())",
+        "#### One-Pass VBR + LAD",
+        "#### Two-Pass",
+        "### Frame Level Bit Assignment",
+        "#### One-Pass VBR + LAD",
+        "#### Two-Pass",
+        "### Frame Level QP assignment",
+        "#### Identifying the Subset of Qindex Values to work with",
+        "#### Identifying the Best Qindex",
+        "### SB-based QP-Modulation Algorithm",
+        "### Block-based Lambda Modulation Algorithm",
+        "### Re-encoding",
+        "### Post Encode RC Update",
+        "## Constant Bitrate Rate Control",
+        "### CBR Data Flow",
+        "### Setting the virtual buffer parameters (set_rc_buffer_sizes())",
+        "### Determining the target frame size for the frame being processed (one_pass_rt_rate_alloc())",
+        "#### A. Key frame target frame size calculation (calc_iframe_target_size_one_pass_cbr())"
+      ]
+    },
+    {
+      "path": "svt-av1-encoder-design.md",
+      "blob": "c573f054399d793443dbe13e281452f081d86e1b",
+      "headings": [
+        "# Encoder Design for SVT-AV1 (Scalable Video Technology for AV1 Encoder)",
+        "## Table of Contents",
+        "## List of Figures",
+        "## List of Tables",
+        "# Introduction",
+        "# Definitions",
+        "### General Definitions",
+        "### Source Partitioning",
+        "## High-level encoder architecture",
+        "## Inter-process data and control management",
+        "### Objects",
+        "#### Sequence Control Set",
+        "#### Picture Control Set",
+        "#### Picture Descriptors",
+        "#### Results",
+        "## System Resource Manager (SRM)",
+        "### Resource manager components",
+        "#### Empty object FIFO",
+        "#### Producer empty object FIFO",
+        "#### Producer process",
+        "#### Producer process FIFO",
+        "#### Full object FIFO",
+        "#### Consumer full object FIFO",
+        "#### Consumer process",
+        "#### Consumer process FIFO",
+        "#### Resource manager execution flow snapshot",
+        "## High-level Data Structures",
+        "### Configuration Set",
+        "### Sequence Control Set (SCS)",
+        "### Picture Control Set (PCS)",
+        "### Picture Descriptors",
+        "## Encoder Processes and Algorithms"
+      ]
+    }
+  ],
+  "third_party": [
+    {
+      "path": "third_party/aom",
+      "tree": "c3b7691c46423551d052c97cafc1e079c5c40518",
+      "entries": 1,
+      "disposition": "NOT_IMPORTED; transitive source/license closure required before future adoption",
+      "license_files": []
+    },
+    {
+      "path": "third_party/aom_dsp",
+      "tree": "e235df9a3001b35f39b06d717bcbba79af3cd4a5",
+      "entries": 2,
+      "disposition": "NOT_IMPORTED; transitive source/license closure required before future adoption",
+      "license_files": []
+    },
+    {
+      "path": "third_party/cpuinfo",
+      "tree": "13aa2ee42a16a957f972af1771ab9f10bc06a430",
+      "entries": 5,
+      "disposition": "NOT_IMPORTED; transitive source/license closure required before future adoption",
+      "license_files": [
+        {
+          "path": "third_party/cpuinfo/LICENSE",
+          "blob": "3f9a4f020cec01f29e5b9dce6630e02d82f2118d",
+          "sha256": "8e7e60636c3aa0cb03571a1a841ce5697f9551ff92b3c426c2561613d15ade70"
+        }
+      ]
+    },
+    {
+      "path": "third_party/fastfeat",
+      "tree": "3b35cc658c50ab56010e061e80187439990008f0",
+      "entries": 7,
+      "disposition": "NOT_IMPORTED; transitive source/license closure required before future adoption",
+      "license_files": [
+        {
+          "path": "third_party/fastfeat/LICENSE",
+          "blob": "f347008d6efb09fb21dd0ce29faa539db6d08a95",
+          "sha256": "043dcfd059386f9facd376351b2bd79325778744aa442177390cdfcca54babed"
+        }
+      ]
+    },
+    {
+      "path": "third_party/googletest",
+      "tree": "e6c82a20cc11e7a327a3ce5885a2e2b05c467491",
+      "entries": 8,
+      "disposition": "NOT_IMPORTED; transitive source/license closure required before future adoption",
+      "license_files": []
+    },
+    {
+      "path": "third_party/safestringlib",
+      "tree": "004aeb16f1f7ce5502492f3358b3e8f9dc6322cb",
+      "entries": 12,
+      "disposition": "NOT_IMPORTED; transitive source/license closure required before future adoption",
+      "license_files": [
+        {
+          "path": "third_party/safestringlib/LICENSE",
+          "blob": "fa365052e4f92b0c1c8d8e8e7587173f94c7ff94",
+          "sha256": "c0f99a208799ca20c9ccf31a30533d49334eb458dca5a3d14f9afe3e884e5d7d"
+        }
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "consumer": "B02",
+      "names": [
+        "av1me.c",
+        "me_process.c",
+        "motion_estimation.c",
+        "me_sad_calculation.c",
+        "pic_analysis_process.c"
+      ],
+      "adapt": "Native GPU hierarchy: pre-HME, coarse/fine levels, original-picture candidates, bounded reference prune/top-K. Existing score/coarse32/fine32 and partition_score16 retained; add explicit original and reconstructed versions, zero/translation/scene cut tests; final compensation only reconstructed ref.",
+      "disposition": "ALGORITHM_REFERENCE_NATIVE_IMPLEMENTATION"
+    },
+    {
+      "consumer": "B03",
+      "names": [
+        "mode_decision.c",
+        "md_process.c",
+        "md_rate_estimation.c",
+        "enc_intra_prediction.c",
+        "enc_inter_prediction.c"
+      ],
+      "adapt": "Candidate injection and stage-0/staged prune, separate neighbor/context readiness, preserve zero/backup candidate, cheap rate estimate then true RD; GPU batch across legal regions, no per-candidate host roundtrip.",
+      "disposition": "ALGORITHM_REFERENCE_NATIVE_IMPLEMENTATION"
+    },
+    {
+      "consumer": "B04",
+      "names": [
+        "transforms.c",
+        "inv_transforms.c",
+        "full_loop.c"
+      ],
+      "adapt": "Reuse project exact integer kernels; expand common shapes and quantization using independently implemented bounded scalar/GPU routes, compare normative reconstruction. Upstream quantization helpers in full_loop; never assume copied transform code is bitstream equality.",
+      "disposition": "PROJECT_ASSET_FIRST_REFERENCE_UPSTREAM"
+    },
+    {
+      "consumer": "B05",
+      "names": [
+        "full_loop.c",
+        "rd_cost.c",
+        "enc_dec_process.c",
+        "enc_dec_segments.c"
+      ],
+      "adapt": "Use staged fast/full rate and distortion, fused GPU transform/reconstruction/SSE and only finalist outputs, ordered CPU context commit. Segment dependencies as codec declarations, existing neutral runtime schedules them.",
+      "disposition": "ALGORITHM_REFERENCE_NATIVE_IMPLEMENTATION"
+    },
+    {
+      "consumer": "B06",
+      "names": [
+        "deblocking_filter.c",
+        "cdef.c",
+        "restoration.c",
+        "reference_object.c"
+      ],
+      "adapt": "Normative order and halo dependencies; retain filtered immutable versions, original baseline host-mediated proof. Applicable filters only with syntax and decoder-exact recon.",
+      "disposition": "ALGORITHM_REFERENCE_NATIVE_IMPLEMENTATION"
+    },
+    {
+      "consumer": "C01",
+      "names": [
+        "rc_process.c",
+        "initial_rc_process.c",
+        "entropy_coding.c",
+        "packetization_process.c",
+        "md_rate_estimation.c"
+      ],
+      "adapt": "Use maturity of frame/GOP rate assignment, Q/lambda and feedback, ordered context/CDF/OBU logic. Existing native entropy as baseline; upstream CPU adaptation possible only with file-specific dependency/license closure and owner-scoped path handoff. No direct copied code admitted here.",
+      "disposition": "ADAPTATION_CANDIDATE_REFERENCE_ONLY_UNTIL_EXACT_IMPORT_GATE"
+    },
+    {
+      "consumer": "C02",
+      "names": [
+        "pred_structure.c",
+        "pic_manager_process.c",
+        "reference_object.c",
+        "resource_coordination_process.c"
+      ],
+      "adapt": "Bounded lookahead and legal reference/picture order, use current DataVersion/last-reader. No CPU SVT thread graph, native first common closed long GOP.",
+      "disposition": "ALGORITHM_REFERENCE_NATIVE_IMPLEMENTATION"
+    },
+    {
+      "consumer": "A02/B01",
+      "names": [
+        "sys_resource_manager.c",
+        "resource_coordination_process.c",
+        "pic_manager_process.c",
+        "reference_object.c",
+        "enc_dec_segments.c"
+      ],
+      "adapt": "Only semantic data ownership/segment dependency reference. Do not import SVT resource manager/threads/FIFO or create competing executor. Reuse current neutral graph and credit contracts.",
+      "disposition": "REFERENCE_ONLY_REJECT_EXECUTION_RUNTIME_IMPORT"
+    }
+  ],
+  "no_upstream_source_import": true,
+  "no_gpu_use": true
+}
