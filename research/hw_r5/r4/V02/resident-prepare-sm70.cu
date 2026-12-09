@@ -5,6 +5,16 @@
 struct Region { unsigned origin,stride,n,id; };
 struct AnchorResult { int id,status,q,sse,ac[15]; unsigned char recon[4096]; };
 static_assert(sizeof(Region)==16 && sizeof(AnchorResult)==4172);
+// Host ABI: gav1/fused_numeric_dispatch.hpp. Each route is CTA-uniform.
+// Original region IDs and original output offsets are preserved.
+struct FusedNumericJob {
+ unsigned long long source,reference,regions,anchors,recon,meta,summary,output;
+ unsigned long long source_bytes,reference_bytes;
+ unsigned count,reserved;
+};
+struct FusedNumericBlock {unsigned job,local;};
+static_assert(sizeof(FusedNumericJob)==88&&sizeof(FusedNumericBlock)==8);
+
 __device__ __forceinline__ int px(int x){return max(0,min(255,x));}
 __device__ __forceinline__ long long ratio(long long a,long long b){return a>=0?(a+b/2)/b:-((-a+b/2)/b);}
 __device__ long long sum128(long long v,long long* s){
@@ -12,9 +22,9 @@ __device__ long long sum128(long long v,long long* s){
  for(int k=64;k;k>>=1){if(t<k)s[t]+=s[t+k];__syncthreads();}
  long long z=s[0];__syncthreads();return z;
 }
-extern "C" __global__ void prepare_regions_sm70(const unsigned char* source,const unsigned char* reference,
+__device__ __forceinline__ void prepare_regions_sm70_body(unsigned block,const unsigned char* source,const unsigned char* reference,
  const Region* regions,const int* tables,const int* bases,const long long* norms,AnchorResult* output,unsigned count){
- unsigned id=blockIdx.x;if(id>=count)return;
+ unsigned id=block;if(id>=count)return;
  const auto d=regions[id];auto& out=output[id];
  int t=threadIdx.x,n=d.n,nn=n*n,shape=n==16?0:n==32?1:2;
  if(n!=16&&n!=32&&n!=64){if(t==0){out.id=d.id;out.status=1;}return;}
@@ -53,14 +63,22 @@ extern "C" __global__ void prepare_regions_sm70(const unsigned char* source,cons
   __syncthreads();
  }
 }
+extern "C" __global__ void prepare_regions_sm70(const unsigned char* source,const unsigned char* reference,
+ const Region* regions,const int* tables,const int* bases,const long long* norms,AnchorResult* output,unsigned count){prepare_regions_sm70_body(blockIdx.x,source,reference,regions,tables,bases,norms,output,count);}
+extern "C" __global__ void fused_prepare_regions_sm70(const FusedNumericJob* jobs,const FusedNumericBlock* blocks,const int* tables,const int* bases,const long long* norms,unsigned count){
+ const unsigned b=blockIdx.x;if(b>=count)return;const auto route=blocks[b];const auto j=jobs[route.job];
+ prepare_regions_sm70_body(route.local,reinterpret_cast<const unsigned char*>(j.source),reinterpret_cast<const unsigned char*>(j.reference),
+ reinterpret_cast<const Region*>(j.regions),tables,bases,norms,reinterpret_cast<AnchorResult*>(j.anchors),j.count);
+}
+
 
 // SM70 alternative: independent, four-warp FP32 projection on the DC
 // residual rather than fifteen serial residual updates. This is a new
 // encoder search policy, NOT an exact replacement or a Tensor Core claim.
 // The downstream selected reconstruction remains the exact integer chain.
-extern "C" __global__ void prepare_regions_parallel_sm70(const unsigned char* source,const unsigned char* reference,
+__device__ __forceinline__ void prepare_regions_parallel_sm70_body(unsigned block,const unsigned char* source,const unsigned char* reference,
  const Region* regions,const int* tables,const int* bases,const long long* norms,AnchorResult* output,unsigned count){
- unsigned id=blockIdx.x;if(id>=count)return;
+ unsigned id=block;if(id>=count)return;
  const auto d=regions[id];auto& out=output[id];
  int t=threadIdx.x,n=d.n,nn=n*n,shape=n==16?0:n==32?1:2;
  if(n!=16&&n!=32&&n!=64){if(t==0){out.id=d.id;out.status=1;}return;}
@@ -105,13 +123,21 @@ extern "C" __global__ void prepare_regions_parallel_sm70(const unsigned char* so
   }
  }
 }
+extern "C" __global__ void prepare_regions_parallel_sm70(const unsigned char* source,const unsigned char* reference,
+ const Region* regions,const int* tables,const int* bases,const long long* norms,AnchorResult* output,unsigned count){prepare_regions_parallel_sm70_body(blockIdx.x,source,reference,regions,tables,bases,norms,output,count);}
+extern "C" __global__ void fused_prepare_regions_parallel_sm70(const FusedNumericJob* jobs,const FusedNumericBlock* blocks,const int* tables,const int* bases,const long long* norms,unsigned count){
+ const unsigned b=blockIdx.x;if(b>=count)return;const auto route=blocks[b];const auto j=jobs[route.job];
+ prepare_regions_parallel_sm70_body(route.local,reinterpret_cast<const unsigned char*>(j.source),reinterpret_cast<const unsigned char*>(j.reference),
+ reinterpret_cast<const Region*>(j.regions),tables,bases,norms,reinterpret_cast<AnchorResult*>(j.anchors),j.count);
+}
+
 
 // Independent intra analysis. Fixed Q208 tables cover [-255,255] with
 // maximum gaps 4/2/1. A best clipped integer DC pixel therefore lies
 // within half a gap of the source mean; all such pixels are projected.
-extern "C" __global__ void intra_anchor_analysis_sm70(const unsigned char* source,const Region* regions,
+__device__ __forceinline__ void intra_anchor_analysis_sm70_body(unsigned block,const unsigned char* source,const Region* regions,
  const int* bases,const long long* norms,int* output,unsigned count){
- unsigned id=blockIdx.x;if(id>=count)return;const auto d=regions[id];int* out=output+81*id;
+ unsigned id=block;if(id>=count)return;const auto d=regions[id];int* out=output+81*id;
  int t=threadIdx.x,n=d.n,nn=n*n,shape=n==16?0:n==32?1:2;
  if(n!=16&&n!=32&&n!=64){if(!t){out[0]=id;out[1]=1;}return;}
  const int* basis=bases+(shape==0?0:shape==1?15*256:15*(256+1024));
@@ -137,3 +163,10 @@ extern "C" __global__ void intra_anchor_analysis_sm70(const unsigned char* sourc
   }
  }
 }
+extern "C" __global__ void intra_anchor_analysis_sm70(const unsigned char* source,const Region* regions,
+ const int* bases,const long long* norms,int* output,unsigned count){intra_anchor_analysis_sm70_body(blockIdx.x,source,regions,bases,norms,output,count);}
+extern "C" __global__ void fused_intra_anchor_analysis_sm70(const FusedNumericJob* jobs,const FusedNumericBlock* blocks,const int* bases,const long long* norms,unsigned count){
+ const unsigned b=blockIdx.x;if(b>=count)return;const auto route=blocks[b];const auto j=jobs[route.job];
+ intra_anchor_analysis_sm70_body(route.local,reinterpret_cast<const unsigned char*>(j.source),reinterpret_cast<const Region*>(j.regions),bases,norms,reinterpret_cast<int*>(j.output),j.count);
+}
+
