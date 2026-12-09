@@ -5,14 +5,19 @@
 namespace gav1 {
 struct InverseRouteStats {
     uint64_t batches{},blocks{},gpu_launches{},proofs{},transfers{},h2d{},d2h{},commits{},retired{},compared{},failed_wire{};
+    uint64_t structurally_checked{},oracle_ns{};
     uint64_t peak_device_bytes{},peak_pinned_bytes{},scratch_per_block{},wall_ns{};
 };
+// Explicit per-session research setting. Full independent comparison is
+// the default. The experimental route requires an external exact GOP
+// comparison; it is NOT a qualified production capability or fallback.
+enum class InverseAudit {full, paired_experiment};
 // Actual bounded mandatory inter inverse provider. Persistent driver
 // owner; each sealed batch has a separate generated checked plan.
 // Caller must hold idle V100 lease and have no other active ledger.
 class InversePhysicalSession {
 public:
-    InversePhysicalSession(const char* cubin,const char* cpu_oracle,const hetero::HostSnapshot&,const hetero::ResourceProfile&);
+    InversePhysicalSession(const char* cubin,const char* cpu_oracle,const hetero::HostSnapshot&,const hetero::ResourceProfile&,InverseAudit audit=InverseAudit::full);
     ~InversePhysicalSession();
     InversePhysicalSession(const InversePhysicalSession&)=delete;
     InversePhysicalSession& operator=(const InversePhysicalSession&)=delete;

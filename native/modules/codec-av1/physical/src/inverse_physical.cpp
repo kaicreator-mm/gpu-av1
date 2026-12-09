@@ -29,13 +29,14 @@ struct InversePhysicalSession::Impl {
     const std::thread::id owner=std::this_thread::get_id();
     HostSnapshot host;
     ResourceProfile profile;
+    const InverseAudit audit;
     void *ctx{},*module{},*kernel{},*stream{},*event{},*cpu_library{};
     Inverse oracle{};
     int cpu{},major{},minor{},sms{},warp{},threads{},local{},shared{};
     bool poisoned{},closed{},close_ok=true,active{},fault_launched{};
     uint64_t next=1;
     InverseRouteStats counters;
-    Impl(const char* cubin,const char* cpu_path,const HostSnapshot& h,const ResourceProfile& p):host(h),profile(p){
+    Impl(const char* cubin,const char* cpu_path,const HostSnapshot& h,const ResourceProfile& p,InverseAudit a):host(h),profile(p),audit(a){
         need(profile.cpu_ids.size()==1&&profile.admitted[Resource::host_bytes]==host_cap&&!profile.gpu_admitted,"actual owner host authority");
         cpu=profile.cpu_ids.front();need(sched_getcpu()==cpu,"actual owner affinity");
         profile.gpu_admitted=true;profile.admitted[Resource::device_bytes]=device_cap;
@@ -156,6 +157,14 @@ struct InversePhysicalSession::Impl {
         need(!closed&&!poisoned&&!active&&owner==std::this_thread::get_id()&&sched_getcpu()==cpu&&n&&n<=inverse_batch_limit&&input.size()==n*inverse_input_ints&&output.size()==n*inverse_output_ints,"actual inverse batch scope");
         active=true;
         try{
+            // Reject malformed mandatory wire before any device operation.
+            for(unsigned i=0;i<n;++i){
+                auto a=input.subspan(i*inverse_input_ints,inverse_input_ints);
+                need((a[0]==16||a[0]==32||a[0]==64)&&a[1]==208&&a[2]==0,"actual inverse input header");
+                const size_t size=a[0],tw=std::min<size_t>(size,32);
+                for(size_t j=0;j<tw*tw;++j)need(a[3+j]>=-1023&&a[3+j]<=1023,"inverse input coefficient range");
+                for(size_t j=0;j<size*size;++j)need(a[1027+j]>=0&&a[1027+j]<=255,"inverse input prediction range");
+            }
             const uint64_t scratch=counters.scratch_per_block*n;
             Credits gpu{};gpu[Resource::task_slots]=gpu[Resource::event_slots]=1;
             gpu[Resource::device_bytes]=gpu[Resource::scratch_bytes]=scratch;
@@ -203,22 +212,37 @@ struct InversePhysicalSession::Impl {
             auto stats=execute_generated_plan(plan,backend,true,DeviceDispatch::queues,false,DeviceExecution::epoch_barrier);
             need(stats.computes==1&&stats.transfers==2&&stats.commits==1&&stats.proofs==4&&stats.retired==4&&
                 stats.terminal==Credits{}&&stats.h2d==ib&&stats.d2h==ob,"actual inverse proof and DMA");
-            // Independent CPU validation of the exact defined result fields.
-            // CPU output is NEVER substituted for actual device output.
+            // Structural validation is always required. The explicit paired
+            // experiment skips only the redundant full CPU inverse, not
+            // identity, arithmetic error, range or reconstruction checks.
             std::vector<int> expected(inverse_output_ints);
             for(unsigned i=0;i<n;++i){
-                std::fill(expected.begin(),expected.end(),0);
                 auto a=input.subspan(i*inverse_input_ints,inverse_input_ints);
                 auto b=std::span<const int>(backend.staged).subspan(i*inverse_output_ints,inverse_output_ints);
-                need(oracle(a.data(),expected.data(),1,cpu)==0&&b[0]==expected[0]&&b[1]==expected[1],"exact inverse status identity");
-                if(b[1])++counters.failed_wire;
-                else{
-                    const size_t size=a[0],tw=std::min<size_t>(size,32);
-                    need((size==16||size==32||size==64)&&std::equal(b.begin()+2,b.begin()+2+tw*tw,expected.begin()+2)&&
+                const size_t size=a[0],tw=std::min<size_t>(size,32);
+                need(b[0]==a[2]&&b[1]>=0,"inverse status identity");
+                if(b[1]){
+                    int axis=(b[1]-1)/(64*4096),v=(b[1]-1)%(64*4096);
+                    need(axis<2&&v/4096<int(size)&&v%4096>0&&(v%4096-1)/128>=2&&(v%4096-1)/128<=31,"inverse arithmetic failure identity");
+                    ++counters.failed_wire;
+                }else{
+                    for(size_t k=0;k<tw*tw;++k)need(b[2+k]>=-32768&&b[2+k]<=32767,"inverse dequant range");
+                    for(size_t k=0;k<size*size;++k){
+                        const int res=b[1026+k],rec=b[5122+k];
+                        need(res>=-16384&&res<=16383&&rec==std::clamp(a[1027+k]+res,0,255),"inverse reconstruction consistency");
+                    }
+                }
+                ++counters.structurally_checked;
+                if(audit==InverseAudit::full){
+                    const auto start=std::chrono::steady_clock::now();
+                    std::fill(expected.begin(),expected.end(),0);
+                    need(oracle(a.data(),expected.data(),1,cpu)==0&&b[0]==expected[0]&&b[1]==expected[1],"exact inverse status identity");
+                    if(!b[1])need(std::equal(b.begin()+2,b.begin()+2+tw*tw,expected.begin()+2)&&
                         std::equal(b.begin()+1026,b.begin()+1026+size*size,expected.begin()+1026)&&
                         std::equal(b.begin()+5122,b.begin()+5122+size*size,expected.begin()+5122),"actual exact inverse wire values");
+                    counters.oracle_ns+=std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-start).count();
+                    ++counters.compared;
                 }
-                ++counters.compared;
             }
             std::copy(backend.staged.begin(),backend.staged.end(),output.begin());
             ++counters.batches;counters.blocks+=n;counters.gpu_launches+=backend.launches;counters.proofs+=stats.proofs;
@@ -229,7 +253,7 @@ struct InversePhysicalSession::Impl {
         }catch(...){active=false;poisoned=true;const bool ok=close();need(ok,"inverse cleanup not certified");if(fault)need(fault_launched,"fault before actual inverse launch");throw;}
     }
 };
-InversePhysicalSession::InversePhysicalSession(const char* c,const char* a,const HostSnapshot& h,const ResourceProfile& p):impl_(std::make_unique<Impl>(c,a,h,p)){}
+InversePhysicalSession::InversePhysicalSession(const char* c,const char* a,const HostSnapshot& h,const ResourceProfile& p,InverseAudit audit):impl_(std::make_unique<Impl>(c,a,h,p,audit)){}
 InversePhysicalSession::~InversePhysicalSession()=default;
 void InversePhysicalSession::execute(std::span<const int> i,std::span<int> o,unsigned n,bool fault){impl_->execute(i,o,n,fault);}
 bool InversePhysicalSession::close()noexcept{return impl_->close();}
