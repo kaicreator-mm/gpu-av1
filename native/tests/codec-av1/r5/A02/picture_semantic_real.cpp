@@ -56,7 +56,7 @@ Outcome execute(const PictureConfig& c,const SemanticGraph& g,bool fault,GraphEx
     std::vector<InitialReplica> init;for(auto v:g.versions)if(v.origin==VersionOrigin::external)init.push_back({v.id,1});
     std::vector<RouteCostQuery> rq;std::vector<CommitCostQuery> cq;std::vector<ConservativeCost> prices;
     auto query=[&](Capability cap,Id items){
-        CostEvidenceKey k{};k.subject=CostSubject::compute;k.hardware=91;k.toolchain=k.driver=k.provider=1;k.operation=cap.operation;k.implementation=cap.implementation;k.equivalence=cap.equivalence;k.device=1;k.shape=k.precision=k.layout=k.residency=k.pressure=k.protocol=1;k.work_units=items;k.batch=k.workers=1;
+        CostEvidenceKey k{};k.subject=CostSubject::compute;k.hardware=91;k.toolchain=k.driver=k.provider=1;k.operation=cap.operation;k.implementation=cap.implementation;k.equivalence=cap.equivalence;k.device=1;k.shape=k.precision=k.layout=k.residency=k.pressure=k.protocol=1;k.work_units=items;k.batch=k.workers=1;k.slots=k.link=k.bytes=0;
         if(std::none_of(prices.begin(),prices.end(),[&](auto& p){return p.key==k;}))prices.push_back({k,81,1,CostWindowKind::route_service,1000});
         return CostQuery{k,81,1,1,CostWindowKind::route_service};
     };
