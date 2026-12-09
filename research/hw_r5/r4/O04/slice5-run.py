@@ -7,6 +7,23 @@ region='420' if stage=='calibration' else '550'
 assert not (r/(stage+'.json')).exists()
 baseline={'tight':'2x16','roomy':'2x24'}
 arms={'tight':['2x16','1x24'],'roomy':['2x24','2x16','1x24']}
+# Historical aggregate effective rates are reference-only and may order
+# exploration, not grant current cost qualification or resource authority.
+history=json.loads((d/'research/hw_r5/r4/O03/HISTORICAL_COST_OBSERVATIONS.json').read_text())
+assert history['status']=='EXTRACTED_REFERENCE_ONLY'
+seeds={}
+for arm in ('1x24','2x16','2x24'):
+ slots,batch=map(int,arm.split('x'));refs=[]
+ for shape,count in ((32,192),(64,128)):
+  rid=f'M66b-compute-{shape}-gpu-{slots}-{batch}'
+  record=next(x for x in history['records'] if x['id']==rid)
+  assert record['qualification']=='reference_only' and record['unit']=='groups/s'
+  rate=record['summary']['median'];assert rate>0
+  refs.append(dict(id=rid,groups=count,historical_rate=rate))
+ seeds[arm]=dict(references=refs,ordering_hint=sum(x['groups']/x['historical_rate'] for x in refs))
+for p in arms:
+ arms[p]=[baseline[p]]+sorted((a for a in arms[p] if a!=baseline[p]),key=lambda a:seeds[a]['ordering_hint'])
+(r/(stage+'-historical-seeds.json')).write_text(json.dumps(dict(qualification='reference_only',seeds=seeds,initial_arms=arms),indent=2)+'\n')
 if stage=='holdout':
  frozen=json.loads((r/'calibration-selection.json').read_text())
  assert [x['pressure'] for x in frozen]==['tight','roomy']
@@ -31,9 +48,8 @@ def sha(p):
 for pressure in ['tight','roomy']:
  for block in range(3):
   order=arms[pressure][block%len(arms[pressure]):]+arms[pressure][:block%len(arms[pressure])]
-  if block%2:order=order[::-1]
-  # Two-arm holdout alternates order explicitly.
-  if stage=='holdout':order=arms[pressure][::(-1 if block%2 else 1)]
+  # Two arms alternate AB/BA; three arms rotate through positions.
+  if len(arms[pressure])==2:order=arms[pressure][::(-1 if block%2 else 1)]
   for arm in order:
    pre=idle();name=f'{stage}-{pressure}-{block}-{arm}';rss=threads=peak=samples=0;avail=2**63-1
    prefix=r/name
