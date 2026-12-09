@@ -53,3 +53,55 @@ extern "C" __global__ void prepare_regions_sm70(const unsigned char* source,cons
   __syncthreads();
  }
 }
+
+// SM70 alternative: independent, four-warp FP32 projection on the DC
+// residual rather than fifteen serial residual updates. This is a new
+// encoder search policy, NOT an exact replacement or a Tensor Core claim.
+// The downstream selected reconstruction remains the exact integer chain.
+extern "C" __global__ void prepare_regions_parallel_sm70(const unsigned char* source,const unsigned char* reference,
+ const Region* regions,const int* tables,const int* bases,const long long* norms,AnchorResult* output,unsigned count){
+ unsigned id=blockIdx.x;if(id>=count)return;
+ const auto d=regions[id];auto& out=output[id];
+ int t=threadIdx.x,n=d.n,nn=n*n,shape=n==16?0:n==32?1:2;
+ if(n!=16&&n!=32&&n!=64){if(t==0){out.id=d.id;out.status=1;}return;}
+ const int* table=tables+shape*4095;const int length=table[0];const int* levels=table+1;
+ const int* basis=bases+(shape==0?0:shape==1?15*256:15*(256+1024));
+ const long long* norm=norms+shape*15;
+ __shared__ long long tmp[128];
+ __shared__ short residual[4096];
+ __shared__ int j,bestq,bestr,besterr;
+ long long diff=0;
+ for(int i=t;i<nn;i+=128){unsigned a=d.origin+(i/n)*d.stride+i%n;diff+=int(source[a])-int(reference[a]);}
+ long long total=sum128(diff,tmp);
+ if(t==0){
+  int lo=0,hi=length;
+  while(lo<hi){int mid=(lo+hi)/2;if((long long)levels[2*mid]*nn<total)lo=mid+1;else hi=mid;}
+  j=lo;besterr=2147483647;bestq=0;bestr=0;
+ }
+ __syncthreads();
+ for(int k=0;k<6;++k){
+  int idx=max(0,j-2)+k;bool use=k==5||idx<min(length,j+3);
+  int r=k==5||!use?0:levels[2*idx],v=k==5||!use?0:levels[2*idx+1];
+  long long e=0;
+  for(int i=t;i<nn;i+=128){unsigned a=d.origin+(i/n)*d.stride+i%n;int z=int(source[a])-px(int(reference[a])+r);e+=z*z;}
+  int s=int(sum128(e,tmp));
+  if(t==0&&use&&(s<besterr||(s==besterr&&(abs(v)<abs(bestq)||(abs(v)==abs(bestq)&&(v<bestq||(v==bestq&&r<bestr))))))){besterr=s;bestq=v;bestr=r;}
+  __syncthreads();
+ }
+ if(t==0){out.id=d.id;out.status=0;out.q=bestq;out.sse=besterr;}
+ for(int i=t;i<nn;i+=128){unsigned a=d.origin+(i/n)*d.stride+i%n;int v=px(int(reference[a])+bestr);out.recon[i]=v;residual[i]=short(int(source[a])-v);}
+ __syncthreads();
+ // Zero distortion needs no AC search. Otherwise one warp handles an
+ // independent basis projection, using coalesced basis loads and shuffles.
+ const int lane=t&31,warp=t>>5;
+ for(int k=warp;k<15;k+=4){
+  float dot=0;
+  if(besterr)for(int i=lane;i<nn;i+=32)dot+=float(residual[i])*float(basis[k*nn+i]);
+  for(int shift=16;shift;shift>>=1)dot+=__shfl_down_sync(0xffffffffu,dot,shift);
+  if(!lane){
+   const float v=32.0f*dot/float(norm[k]);
+   int q=int(floorf(fabsf(v)+0.5f));if(v<0)q=-q;
+   out.ac[k]=max(-63,min(63,q));
+  }
+ }
+}

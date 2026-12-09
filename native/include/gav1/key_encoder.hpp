@@ -5,6 +5,7 @@
 #include <functional>
 #include <span>
 #include <vector>
+#include <utility>
 namespace gav1 {
 // Scoped real key-frame vertical slice. Algorithms from existing native
 // library; no reference interpreter at execution. One visible YUV420 frame.

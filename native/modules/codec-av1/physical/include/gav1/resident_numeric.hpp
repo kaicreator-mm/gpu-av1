@@ -6,9 +6,12 @@ namespace gav1 {
 struct ResidentNumericStats {
  uint64_t batches{},regions{},launches{},transfers{},proofs{},retired{},h2d{},d2h{},pool_uploads{},active_candidates{},eligible_candidates{},wall_ns{},device_peak{},pinned_peak{};
 };
+// Separate codec strategy; approximate search is never registered as
+// equivalent to the exact reference operation. Both use normative inverse.
+enum class ResidentNumericStrategy {reference, sm70_parallel_projection};
 class ResidentNumericSession {
  public:
- ResidentNumericSession(const char* cubin,const hetero::HostSnapshot&,const hetero::ResourceProfile&);
+ ResidentNumericSession(const char* cubin,const hetero::HostSnapshot&,const hetero::ResourceProfile&,ResidentNumericStrategy=ResidentNumericStrategy::reference);
  ~ResidentNumericSession();
  ResidentNumericSession(const ResidentNumericSession&)=delete;
  ResidentNumericSession& operator=(const ResidentNumericSession&)=delete;

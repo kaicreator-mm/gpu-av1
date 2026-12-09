@@ -13,11 +13,13 @@ void write(const std::string& p,const Bytes& b){std::ofstream f(p,std::ios::bina
 int main(int argc,char** argv){
  try{
   need(argc==7||argc==8,"usage algorithm source width height prefix cubin [fault|late-fault]");
-  const bool fault=argc==8;const bool late=fault&&std::string(argv[7])=="late-fault";need(!fault||late||std::string(argv[7])=="fault","mode");
+  const std::string mode=argc==8?argv[7]:"reference";
+  const bool parallel=mode=="parallel",late=mode=="late-fault",fault=late||mode=="fault";
+  need(mode=="reference"||parallel||fault,"mode");
   unsigned w=std::stoul(argv[3]),h=std::stoul(argv[4]);need((w==640&&h==384)||(w==1920&&h==1080),"geometry");
   Bytes a(w*h*3/2),b(a.size());std::ifstream in(argv[2],std::ios::binary);in.read(reinterpret_cast<char*>(a.data()),a.size());need(size_t(in.gcount())==a.size(),"I");in.read(reinterpret_cast<char*>(b.data()),b.size());need(size_t(in.gcount())==b.size(),"P");
   auto host=hetero::discover_host(1);hetero::HostPolicy policy{};policy.reserve_bytes=8ULL*1024*1024*1024;policy.ceilings[hetero::Resource::host_bytes]=256ULL*1024*1024;policy.ceilings[hetero::Resource::cpu_lanes]=1;policy.ceilings[hetero::Resource::task_slots]=policy.ceilings[hetero::Resource::event_slots]=8;
-  auto profile=hetero::admit_host(host,policy);gav1::ResidentNumericSession gpu(argv[6],host,profile);
+  auto profile=hetero::admit_host(host,policy);gav1::ResidentNumericSession gpu(argv[6],host,profile,parallel?gav1::ResidentNumericStrategy::sm70_parallel_projection:gav1::ResidentNumericStrategy::reference);
   bool bound=false,injected=false;uint64_t attempts=0,commits=0,numeric=0,windows=0;
   gav1::NumericBatchExecutor batch=[&](auto regions){++attempts;injected=fault&&attempts==(late?2u:1u);return gpu.execute(regions,injected);};
   auto start=std::chrono::steady_clock::now();gav1::DeclaredGopOutput result;
@@ -49,6 +51,6 @@ int main(int argc,char** argv){
   for(auto* z:{&k,&p}){put(ivf,z->packet.size(),4);put(ivf,z==&k?0:1,8);ivf.insert(ivf.end(),z->packet.begin(),z->packet.end());}
   Bytes rec=k.visible_recon;rec.insert(rec.end(),p.visible_recon.begin(),p.visible_recon.end());std::string pre=argv[5];
   write(pre+".ivf",ivf);write(pre+".yuv",rec);write(pre+".ledger",p.canonical);write(pre+".proposals",p.proposals);write(pre+".tile",p.tile);write(pre+"-key.ledger",k.canonical);write(pre+"-key.proposals",k.proposals);write(pre+"-key.tile",k.tile);
-  std::cout<<"{\"regions\":"<<g.regions<<",\"batches\":"<<g.batches<<",\"launches\":"<<g.launches<<",\"transfers\":"<<g.transfers<<",\"proofs\":"<<g.proofs<<",\"retired\":"<<g.retired<<",\"h2d\":"<<g.h2d<<",\"d2h\":"<<g.d2h<<",\"active_candidates\":"<<g.active_candidates<<",\"eligible_candidates\":"<<g.eligible_candidates<<",\"pool_uploads\":"<<g.pool_uploads<<",\"gpu_wall_ns\":"<<g.wall_ns<<",\"peak_device\":"<<g.device_peak<<",\"peak_pinned\":"<<g.pinned_peak<<",\"conditional_cpu\":"<<p.conditional<<",\"normative_commits\":"<<commits<<",\"wall_ns\":"<<ns<<"}\n";
+  std::cout<<"{\"strategy\":\""<<(parallel?"sm70_parallel_projection":"reference")<<"\",\"regions\":"<<g.regions<<",\"batches\":"<<g.batches<<",\"launches\":"<<g.launches<<",\"transfers\":"<<g.transfers<<",\"proofs\":"<<g.proofs<<",\"retired\":"<<g.retired<<",\"h2d\":"<<g.h2d<<",\"d2h\":"<<g.d2h<<",\"active_candidates\":"<<g.active_candidates<<",\"eligible_candidates\":"<<g.eligible_candidates<<",\"pool_uploads\":"<<g.pool_uploads<<",\"gpu_wall_ns\":"<<g.wall_ns<<",\"peak_device\":"<<g.device_peak<<",\"peak_pinned\":"<<g.pinned_peak<<",\"conditional_cpu\":"<<p.conditional<<",\"normative_commits\":"<<commits<<",\"wall_ns\":"<<ns<<"}\n";
  }catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}
 }

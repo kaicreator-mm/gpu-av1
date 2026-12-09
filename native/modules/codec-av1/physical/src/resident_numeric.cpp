@@ -34,10 +34,13 @@ struct ResidentNumericSession::Impl {
  std::vector<uint8_t> pool;
  std::array<unsigned,3> base{},stride{},rows{};
  uint64_t frame_bytes{},table_offset{},basis_offset{},norm_offset{};
+ const ResidentNumericStrategy strategy;
+ const Id operation;
  int cpu{},sms{},warp{},threads{};uint64_t local_bound{},next=1;
  bool ready{},closed{},poisoned{},close_ok=true,active{};
  ResidentNumericStats stat;
- Impl(const char* path,const HostSnapshot& h,const ResourceProfile& p):host(h),profile(p){
+ Impl(const char* path,const HostSnapshot& h,const ResourceProfile& p,ResidentNumericStrategy selected):host(h),profile(p),strategy(selected),operation(selected==ResidentNumericStrategy::reference?sid:7325){
+  need(strategy==ResidentNumericStrategy::reference||strategy==ResidentNumericStrategy::sm70_parallel_projection,"numeric strategy");
   need(profile.cpu_ids.size()==1&&profile.admitted[Resource::host_bytes]==host_cap&&!profile.gpu_admitted,"native numeric host authority");
   cpu=profile.cpu_ids.front();need(sched_getcpu()==cpu,"numeric affinity");
   profile.gpu_admitted=true;profile.admitted[Resource::device_bytes]=device_cap;
@@ -48,8 +51,12 @@ struct ResidentNumericSession::Impl {
    check(api.init(0),"init");int dev=0,major=0,minor=0;check(api.dev(&dev,0),"device");
    for(auto x:{std::pair{75,&major},std::pair{76,&minor},std::pair{16,&sms},std::pair{10,&warp},std::pair{1,&threads}})check(api.attr(x.second,x.first,dev),"hardware");
    need(major==7&&minor==0&&sms>0&&warp==32&&threads>=128,"SM70 hardware");
-   check(api.ctx_create(&ctx,0,dev),"context");check(api.load(&module,bytes.data()),"module");
-   for(auto x:{std::pair{&prepare_fn,"prepare_regions_sm70"},std::pair{&inverse_fn,"chain_inverse"},std::pair{&publish_fn,"chain_publish"},std::pair{&pack_fn,"chain_rd_pack"}}){
+   check(api.ctx_create(&ctx,0,dev),"context");
+   using MemInfo=int(*)(size_t*,size_t*);MemInfo meminfo{};api.bind(meminfo,"cuMemGetInfo_v2");
+   size_t available=0,total=0;check(meminfo(&available,&total),"device memory admission");
+   need(total>=available&&available>=device_cap+1024*mib,"numeric device headroom");
+   check(api.load(&module,bytes.data()),"module");
+   for(auto x:{std::pair{&prepare_fn,strategy==ResidentNumericStrategy::reference?"prepare_regions_sm70":"prepare_regions_parallel_sm70"},std::pair{&inverse_fn,"chain_inverse"},std::pair{&publish_fn,"chain_publish"},std::pair{&pack_fn,"chain_rd_pack"}}){
     check(api.function(x.first,module,x.second),"chain function");
     int local=0,shared=0,maxthreads=0;check(api.fn_attr(&local,3,*x.first),"local");check(api.fn_attr(&shared,1,*x.first),"shared");check(api.fn_attr(&maxthreads,0,*x.first),"threads");
     need(local>=0&&shared>=0&&shared<=49152&&maxthreads>=(x.first==&inverse_fn?64:128),"chain resource");
@@ -63,7 +70,8 @@ struct ResidentNumericSession::Impl {
  ~Impl(){close();}
  bool sync()noexcept{return ctx&&owner==std::this_thread::get_id()&&api.ctx_sync()==0;}
  bool close()noexcept{
-  if(closed)return close_ok;if(owner!=std::this_thread::get_id())return false;
+  if(closed)return close_ok;
+  if(owner!=std::this_thread::get_id())return false;
   bool ok=!ctx||sync();
   if(backing){const bool q=ok;ok=backing->close(q,poisoned)&&ok;auto b=backing->stats();stat.device_peak=b.peak_device;stat.pinned_peak=b.peak_pinned;}
   if(event){ok=api.event_destroy(event)==0&&ok;event=nullptr;}
@@ -131,7 +139,9 @@ struct ResidentNumericSession::Impl {
      else throw std::runtime_error("numeric DMA direction");
      ++copies;
     }else{
-     need(step.kind==StepKind::compute&&step.device==2&&step.implementation==sid&&!launches,"numeric chain route");
+     need(step.kind==StepKind::compute&&step.device==2&&step.implementation==s.operation&&!launches&&a.size()==3,"numeric chain route");
+     auto has=[&](DataVersion id,uint64_t bytes,bool write){return std::count_if(a.begin(),a.end(),[&](const auto& x){return x.data==id&&!x.offset&&x.bytes==bytes&&x.write==write;})==1;};
+     need(has(in,wire.size(),false)&&has(pool_id,s.pool.size(),false)&&has(out,staged.size(),true),"numeric chain accesses");
      scratch=s.backing->acquire(6,scratch_id,scratch_bytes());
      auto p=live.at({pool_id,2}).v.device,src=p,ref=p+s.frame_bytes,table=p+s.table_offset,basis=p+s.basis_offset,norm=p+s.norm_offset;
      auto desc=live.at({in,2}).v.device,dst=live.at({out,2}).v.device;
@@ -164,7 +174,7 @@ struct ResidentNumericSession::Impl {
    const auto ib=b.wire.size(),pb=pool.size();
    Credits gpu{};gpu[Resource::task_slots]=gpu[Resource::event_slots]=1;gpu[Resource::device_bytes]=gpu[Resource::scratch_bytes]=b.scratch_bytes()+local_bound;
    Credits hc{};hc[Resource::cpu_lanes]=hc[Resource::task_slots]=hc[Resource::event_slots]=1;
-   Capability compute{sid,sid,sid,2,DeviceKind::cuda,1,cap,false,false,false,gpu},publish{7321,7321,7321,1,DeviceKind::cpu,1,cap,false,false,false,hc};
+   Capability compute{operation,operation,operation,2,DeviceKind::cuda,1,cap,false,false,false,gpu},publish{7321,7321,7321,1,DeviceKind::cpu,1,cap,false,false,false,hc};
    VariantRequirements requirement{};requirement.minimum_cuda=ComputeCapability{7,0};requirement.needs_streams=requirement.needs_events=true;
    std::array<RegisteredVariant,2> registry{{{compute,requirement,ReaderProofMode::terminal},{publish,{},ReaderProofMode::terminal}}};
    CudaDescription cuda{};cuda.architecture=ComputeCapability{7,0};cuda.multiprocessors=sms;cuda.warp_size=warp;cuda.max_block_threads=threads;cuda.streams=cuda.events=true;
@@ -175,10 +185,10 @@ struct ResidentNumericSession::Impl {
    std::array<DeclaredVersion,3> versions{{{b.in,ib,VersionOrigin::external,false,true},{b.pool_id,pb,VersionOrigin::external,false,true},{b.out,ob,VersionOrigin::produced,false,true}}};
    std::array<DataAccess,3> access{{{b.in,0,ib,false},{b.pool_id,0,pb,false},{b.out,0,ob,true}}};
    std::array<DataAccess,1> pub{{{b.out,0,ob,false}}};
-   std::array<TaskDeclaration,2> tasks{{{{1,sid,0,0,{},access,n},sid,{&compute,1}},{{2,7321,0,0,{},pub,n},7321,{&publish,1}}}};
+   std::array<TaskDeclaration,2> tasks{{{{1,operation,0,0,{},access,n},operation,{&compute,1}},{{2,7321,0,0,{},pub,n},7321,{&publish,1}}}};
    auto graph=generate_semantic_graph({versions,tasks,{}});need(bool(graph.graph),"native numeric semantic graph");
    std::array<InitialReplica,2> replicas{{{b.in,1},{b.pool_id,b.upload?1u:2u}}};
-   auto key=[&](Capability c){CostEvidenceKey k{};k.subject=CostSubject::compute;k.hardware=k.toolchain=k.driver=k.provider=sid;k.operation=c.operation;k.implementation=c.implementation;k.equivalence=c.equivalence;k.device=c.device;k.shape=k.layout=k.residency=k.pressure=k.protocol=sid;k.precision=32;k.work_units=k.batch=n;k.workers=c.device==1?1:0;k.slots=c.device==2?1:0;return k;};
+   auto key=[&](Capability c){CostEvidenceKey k{};k.subject=CostSubject::compute;k.hardware=k.toolchain=k.driver=sid;k.provider=operation;k.operation=c.operation;k.implementation=c.implementation;k.equivalence=c.equivalence;k.device=c.device;k.shape=k.layout=k.residency=k.pressure=sid;k.protocol=operation;k.precision=32;k.work_units=k.batch=n;k.workers=c.device==1?1:0;k.slots=c.device==2?1:0;return k;};
    auto gk=key(compute),hk=key(publish),uk=gk,dk=gk,rk=gk;
    uk.subject=dk.subject=rk.subject=CostSubject::transfer;uk.device=dk.device=rk.device=3;uk.link=rk.link=41;dk.link=42;uk.bytes=ib;dk.bytes=ob;rk.bytes=pb;uk.work_units=dk.work_units=rk.work_units=1;
    auto query=[&](CostEvidenceKey k,CostWindowKind kind){return CostQuery{k,profile.snapshot,sid,sid,kind};};
@@ -220,7 +230,7 @@ struct ResidentNumericSession::Impl {
   }catch(...){poisoned=true;active=false;close();throw;}
  }
 };
-ResidentNumericSession::ResidentNumericSession(const char* cubin,const HostSnapshot& h,const ResourceProfile& p):impl_(std::make_unique<Impl>(cubin,h,p)){}
+ResidentNumericSession::ResidentNumericSession(const char* cubin,const HostSnapshot& h,const ResourceProfile& p,ResidentNumericStrategy strategy):impl_(std::make_unique<Impl>(cubin,h,p,strategy)){}
 ResidentNumericSession::~ResidentNumericSession()=default;
 void ResidentNumericSession::bind(unsigned w,unsigned h,std::span<const CodecBinding> b){impl_->bind(w,h,b);}
 std::vector<NativeNumeric> ResidentNumericSession::execute(std::span<const InverseRegion> r,bool fault){return impl_->execute(r,fault);}
