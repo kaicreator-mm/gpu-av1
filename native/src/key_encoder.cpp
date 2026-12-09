@@ -541,17 +541,19 @@ static KeyOutput encode_global_p_impl(uint32_t w,uint32_t h,std::span<const uint
             std::function<void()> group;
             if(numeric_window)group=[&]{
                 std::vector<int> wire;
+                std::vector<InverseRegion> regions;
                 std::array<NumericDrafts,4> drafts;
                 for(size_t i=0;i<n;++i){
                     need(!ready[i]&&!done[i]&&!data[i],"duplicate grouped numeric");
                     data[i]=std::make_unique<PreparedSB>();
                     const auto ordinal=first+i;
-                    collect_numeric(*data[i],f,ref,int(ordinal%cols),int(ordinal/cols),true,drafts[i],wire);
+                    collect_numeric(*data[i],f,ref,int(ordinal%cols),int(ordinal/cols),true,drafts[i],wire,regions);
                 }
                 const auto blocks=wire.size()/inverse_input_ints;
                 need(wire.size()%inverse_input_ints==0&&blocks<=n*inverse_batch_limit&&blocks<=inverse_group_limit,"joint inverse extent");
                 std::vector<int> output(blocks*inverse_result_ints(result_mode));
-                if(blocks)(*inverse_batch)(wire,output,unsigned(blocks));
+                need(regions.size()==blocks,"group region count");
+                if(blocks)(*inverse_batch)(wire,output,unsigned(blocks),regions);
                 for(size_t i=0;i<n;++i){finish_precompute(*data[i],drafts[i],output,result_mode);publish_numeric(i);}
             };
             auto bindings=plane_bindings(view,&ref);

@@ -36,7 +36,8 @@ struct InversePhysicalSession::Impl {
     ResourceProfile profile;
     const InverseAudit audit;
     const InversePlacement placement;
-    const bool compact,persistent,projected,fused,shared_input,resident_ref;
+    const bool compact,persistent,projected,fused,shared_input,resident_ref,coordinate_ref;
+    std::array<unsigned,3> ref_base{},ref_stride{},ref_rows{};
     std::vector<unsigned char> reference;
     std::map<std::string,std::pair<unsigned,unsigned>> reference_index;
     bool reference_ready{};
@@ -60,7 +61,7 @@ struct InversePhysicalSession::Impl {
         counters.backing_live_pinned=b.allocated_pinned;
         counters.backing_quarantined=b.quarantined;
     }
-    Id gpu_impl()const{return resident_ref?7316:shared_input?7314:fused?7313:compact?7304:7301;}
+    Id gpu_impl()const{return coordinate_ref?7317:resident_ref?7316:shared_input?7314:fused?7313:compact?7304:7301;}
     Id cpu_impl()const{return compact?7305:7303;}
     void *ctx{},*module{},*kernel{},*stream{},*event{},*cpu_library{};
     Inverse oracle{};
@@ -68,7 +69,7 @@ struct InversePhysicalSession::Impl {
     bool poisoned{},closed{},close_ok=true,active{},fault_launched{};
     uint64_t next=1;
     InverseRouteStats counters;
-    Impl(const char* cubin,const char* cpu_path,const HostSnapshot& h,const ResourceProfile& p,InverseAudit a,InversePlacement policy,InverseWire wire,InverseBacking mode,unsigned max_blocks):host(h),profile(p),audit(a),placement(policy),compact(wire!=InverseWire::legacy),persistent(mode==InverseBacking::persistent),projected(wire==InverseWire::resident_projection),fused(wire==InverseWire::sm70_fused_projection||wire==InverseWire::sm70_shared_projection||wire==InverseWire::sm70_reference_projection),shared_input(wire==InverseWire::sm70_shared_projection||wire==InverseWire::sm70_reference_projection),resident_ref(wire==InverseWire::sm70_reference_projection),batch_limit(max_blocks){
+    Impl(const char* cubin,const char* cpu_path,const HostSnapshot& h,const ResourceProfile& p,InverseAudit a,InversePlacement policy,InverseWire wire,InverseBacking mode,unsigned max_blocks):host(h),profile(p),audit(a),placement(policy),compact(wire!=InverseWire::legacy),persistent(mode==InverseBacking::persistent),projected(wire==InverseWire::resident_projection),fused(wire==InverseWire::sm70_fused_projection||wire==InverseWire::sm70_shared_projection||(wire==InverseWire::sm70_reference_projection||wire==InverseWire::sm70_coordinate_projection)),shared_input(wire==InverseWire::sm70_shared_projection||(wire==InverseWire::sm70_reference_projection||wire==InverseWire::sm70_coordinate_projection)),resident_ref((wire==InverseWire::sm70_reference_projection||wire==InverseWire::sm70_coordinate_projection)),coordinate_ref(wire==InverseWire::sm70_coordinate_projection),batch_limit(max_blocks){
         need(batch_limit==inverse_batch_limit||(fused&&persistent&&(batch_limit==2*inverse_batch_limit||batch_limit==inverse_group_limit)),"actual batch admission");
         need(mode==InverseBacking::per_batch||mode==InverseBacking::persistent,"backing mode");
         need(wire==InverseWire::legacy||wire==InverseWire::compact||wire==InverseWire::resident_projection||fused,"inverse wire policy");
@@ -202,7 +203,8 @@ struct InversePhysicalSession::Impl {
             const auto it=std::find_if(bindings.begin(),bindings.end(),[&](const auto& x){return x.role==role;});
             need(it!=bindings.end()&&!it->writer&&it->input.size()==size_t(stride)*rows&&it->bytes==it->input.size(),"reference binding extent");
             const unsigned base=reference.size();reference.insert(reference.end(),it->input.begin(),it->input.end());
-            for(unsigned n:{16u,32u,64u})for(unsigned y=0;y+n<=rows;y+=16)for(unsigned x=0;x+n<=stride;x+=16){
+            ref_base[p]=base;ref_stride[p]=stride;ref_rows[p]=rows;
+            if(!coordinate_ref)for(unsigned n:{16u,32u,64u})for(unsigned y=0;y+n<=rows;y+=16)for(unsigned x=0;x+n<=stride;x+=16){
                 std::string key;key.reserve(n*n);
                 for(unsigned j=0;j<n;++j)key.append(reinterpret_cast<const char*>(it->input.data()+(y+j)*stride+x),n);
                 reference_index.try_emplace(std::move(key),base+y*stride+x,stride);
@@ -212,7 +214,8 @@ struct InversePhysicalSession::Impl {
         counters.reference_bytes=reference.size();
         counters.reference_bind_ns=std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-start).count();
     }
-    PackedInput pack_reference(std::span<const int> input,unsigned count){
+    PackedInput pack_reference(std::span<const int> input,unsigned count,std::span<const InverseRegion> regions){
+        need(!coordinate_ref||regions.size()==count,"coordinate region count");
         need(!reference.empty(),"reference not bound");
         PackedInput p;std::vector<ResidentInverseInput> headers(count);
         p.bytes.reserve(count*(sizeof(ResidentInverseInput)+2048));p.bytes.resize(count*sizeof(ResidentInverseInput));
@@ -222,11 +225,20 @@ struct InversePhysicalSession::Impl {
             auto& h=headers[i];h.size=n;h.qindex=a[1];h.identity=a[2];h.coeff_offset=p.bytes.size();
             p.bytes.resize(p.bytes.size()+2u*tw*tw);
             for(int j=0;j<tw*tw;++j){short v=static_cast<short>(a[3+j]);std::memcpy(p.bytes.data()+h.coeff_offset+2*j,&v,2);}
-            std::string key(n*n,'\0');for(int j=0;j<n*n;++j)key[j]=static_cast<char>(a[1027+j]);
-            auto it=reference_index.find(key);need(it!=reference_index.end(),"prediction not in published reference");
-            h.reference_offset=it->second.first;h.stride=it->second.second;
+            if(coordinate_ref){
+                const auto r=regions[i];need(r.plane<3&&r.size==unsigned(n),"reference coordinate shape");
+                const auto stride=ref_stride[r.plane],rows=ref_rows[r.plane];
+                need(unsigned(n)<=stride&&unsigned(n)<=rows&&r.x<=stride-unsigned(n)&&r.y<=rows-unsigned(n),"reference coordinate bounds");
+                h.reference_offset=ref_base[r.plane]+r.y*stride+r.x;h.stride=stride;
+                for(unsigned y=0;y<unsigned(n);++y)for(unsigned x=0;x<unsigned(n);++x)
+                    need(reference[h.reference_offset+y*stride+x]==a[1027+y*n+x],"reference coordinate provenance");
+            }else{
+                std::string key(n*n,'\0');for(int j=0;j<n*n;++j)key[j]=static_cast<char>(a[1027+j]);
+                auto it=reference_index.find(key);need(it!=reference_index.end(),"prediction not in published reference");
+                h.reference_offset=it->second.first;h.stride=it->second.second;
+            }
             need(uint64_t(h.reference_offset)+uint64_t(n-1)*h.stride+n<=reference.size(),"reference descriptor extent");
-            ++p.hits;p.saved+=key.size();
+            ++p.hits;p.saved+=n*n;
         }
         std::memcpy(p.bytes.data(),headers.data(),headers.size()*sizeof(ResidentInverseInput));return p;
     }
@@ -369,7 +381,7 @@ struct InversePhysicalSession::Impl {
             ok=s.close()&&ok;live.clear();stopped=true;abort_ok=ok;return ok;
         }
     };
-    void execute(std::span<const int> input,std::span<int> output,unsigned n,bool fault,bool packed_result=false){
+    void execute(std::span<const int> input,std::span<int> output,unsigned n,bool fault,bool packed_result=false,std::span<const InverseRegion> regions={}){
         const size_t words=packed_result?inverse_packed_output_ints:inverse_output_ints;
         need(!packed_result||narrow(),"packed result route required");
         need(!closed&&!poisoned&&!active&&owner==std::this_thread::get_id()&&sched_getcpu()==cpu&&n&&n<=batch_limit&&input.size()==n*inverse_input_ints&&output.size()==n*words,"actual inverse batch scope");
@@ -386,7 +398,7 @@ struct InversePhysicalSession::Impl {
             PackedInput packed;
             if(shared_input){
                 const auto started=std::chrono::steady_clock::now();
-                packed=resident_ref?pack_reference(input,n):pack_shared(input,n);
+                packed=resident_ref?pack_reference(input,n,regions):pack_shared(input,n);
                 counters.pack_ns+=std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-started).count();
             }
             const auto planning_started=std::chrono::steady_clock::now();
@@ -521,6 +533,7 @@ InversePhysicalSession::~InversePhysicalSession()=default;
 void InversePhysicalSession::execute(std::span<const int> i,std::span<int> o,unsigned n,bool fault){impl_->execute(i,o,n,fault);}
 void InversePhysicalSession::bind_reference(unsigned w,unsigned h,std::span<const CodecBinding> b){impl_->bind_reference(w,h,b);}
 void InversePhysicalSession::execute_packed(std::span<const int> i,std::span<int> o,unsigned n,bool fault){impl_->execute(i,o,n,fault,true);}
+void InversePhysicalSession::execute_regions(std::span<const int> i,std::span<int> o,unsigned n,std::span<const InverseRegion> r,bool fault){impl_->execute(i,o,n,fault,true,r);}
 bool InversePhysicalSession::close()noexcept{return impl_->close();}
 const InverseRouteStats& InversePhysicalSession::stats()const noexcept{return impl_->counters;}
 bool InversePhysicalSession::failed()const noexcept{return impl_->poisoned;}

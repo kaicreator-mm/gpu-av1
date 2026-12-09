@@ -63,7 +63,8 @@ inline constexpr unsigned inverse_group_limit=4*inverse_batch_limit;
 // Synchronous sealed mandatory-inter inverse batch. Each input/output is
 // the existing exact native inverse wire. Provider must fill all results
 // or throw; no CPU fallback. Not callable inside another physical ledger.
-using InverseBatchExecutor=std::function<void(std::span<const int>,std::span<int>,unsigned)>;
+struct InverseRegion {unsigned plane,x,y,size;};
+using InverseBatchExecutor=std::function<void(std::span<const int>,std::span<int>,unsigned,std::span<const InverseRegion>)>;
 // Narrow result is explicitly selected by caller; unreturned fields are poison, never consumed.
 // Packed reconstruction uses two int32 header fields followed by 4096
 // byte pixels in aligned int storage. Only the active shape is consumed.
