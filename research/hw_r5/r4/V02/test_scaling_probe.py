@@ -61,6 +61,10 @@ class Scaling(unittest.TestCase):
         log = '1/2 Test #1: a ...***Failed 0.1 sec\nswap quiet\n\n    Start 2: b\n2/2 Test #2: b ... Passed\n\n50% tests passed, 1 tests failed out of 2\n'
         self.assertEqual(regression_status(8, log, True), 'HOLD_SWAP_IN_DIAGNOSTIC_ONLY')
         self.assertEqual(regression_status(0, '', False), 'PASS')
+        seen = []
+        dma = log.replace('Test #1: a ', 'Test #1: hetero_device_rolling_host ').replace('swap quiet', 'actual DMA counts')
+        self.assertEqual(regression_status(8, dma, True, seen.append), 'HOLD_SWAP_IN_DIAGNOSTIC_ONLY')
+        self.assertEqual(seen, ['hetero_device_rolling_host'])
         for rc, text, allow in ((8, log, False), (8, log.replace('swap quiet', 'actual DMA counts'), True), (1, log, True)):
             with self.assertRaises(RuntimeError):
                 regression_status(rc, text, allow)

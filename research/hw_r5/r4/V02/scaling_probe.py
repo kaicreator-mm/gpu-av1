@@ -95,17 +95,65 @@ def swap_observation(before, after, allow_in=False):
     return delta
 
 
-def regression_status(rc, log, allow_in=False):
+def regression_status(rc, log, allow_in=False, dma_witness=None):
     if rc == 0:
         return 'PASS'
-    # CTest prints each failed test's stdout in its own block. Only the
-    # unambiguous final swap assertion is eligible, not compound DMA errors.
     import re
-    failures = re.findall(r'^\s*\d+/\d+ Test #\d+:.*?\*\*\*Failed[^\n]*\n(.*?)(?=\n\s*Start \d+:|\n\s*\d+% tests passed)', log, re.M | re.S)
+    failures = re.findall(r'^\s*\d+/\d+ Test #\d+:\s+(\S+) [^\n]*\*\*\*Failed[^\n]*\n(.*?)(?=\n\s*Start \d+:|\n\s*\d+% tests passed)', log, re.M | re.S)
     count = re.search(r'(\d+) tests? failed out of \d+', log)
-    require(allow_in and rc == 8 and count and len(failures) == int(count[1]) and failures
-            and all(x.strip().splitlines()[-1:] == ['swap quiet'] for x in failures), 'non-waived CTest failure')
+    require(allow_in and rc == 8 and count and len(failures) == int(count[1]) and failures, 'non-waived CTest failure')
+    for name, block in failures:
+        reason = block.strip().splitlines()[-1:]
+        if reason == ['swap quiet']:
+            continue
+        require(reason == ['actual DMA counts'] and name in ('hetero_device_plan_host', 'hetero_device_rolling_host')
+                and dma_witness is not None, 'non-waived CTest failure')
+        dma_witness(name)
     return 'HOLD_SWAP_IN_DIAGNOSTIC_ONLY'
+
+
+def separated_dma_witness(a, build, name, out):
+    # Independent temporary test executable: preserve the exact source tree,
+    # all count/oracle checks, and report swap separately. Never count as CTest PASS.
+    import shlex
+    source = a.repo / 'native/tests/scheduler/heterogeneous/device_plan_real.cpp'
+    require(subprocess.check_output(['git', 'hash-object', str(source)], text=True).strip()
+            == '908f8c6a680883a7a08434b727144c2838936600', 'DMA witness source identity')
+    catalog = json.loads(subprocess.check_output(['ctest', '--test-dir', str(build), '--show-only=json-v1'], text=True))
+    matches = [t['command'] for t in catalog['tests'] if t['name'] == name]
+    require(len(matches) == 1, 'DMA test command scope')
+    cmd = matches[0]
+    base = Path(cmd[0]).parent
+    meta = base / 'CMakeFiles/hetero_device_plan_real.dir'
+    original = source.read_text()
+    old = 'need(s.h2d==backend.h2d&&s.d2h==backend.d2h&&swap_quiet(before,discover_host(2)),"actual DMA counts");'
+    require(original.count(old) == 1 and original.count('\\\"swap_quiet\\\":true') == 1, 'DMA assertion identity')
+    replacement = 'need(s.h2d==backend.h2d&&s.d2h==backend.d2h,"actual DMA counts"); const bool observed_swap_quiet=swap_quiet(before,discover_host(2));'
+    modified = original.replace(old, replacement).replace('\\\"swap_quiet\\\":true', '\\\"swap_quiet\\\":"<<(observed_swap_quiet?"true":"false")<<"')
+    witness = out / ('dma-' + name)
+    witness.mkdir(parents=True)
+    cpp = witness / 'witness.cpp'
+    cpp.write_text(modified)
+    flags = dict(line.split(' = ', 1) for line in (meta / 'flags.make').read_text().splitlines() if ' = ' in line)
+    obj = witness / 'witness.o'
+    exe = witness / 'witness'
+    with (witness / 'build.log').open('w') as log:
+        subprocess.run(['/usr/bin/c++', *shlex.split(flags.get('CXX_DEFINES', '')), *shlex.split(flags['CXX_INCLUDES']),
+                        *shlex.split(flags['CXX_FLAGS']), '-c', str(cpp), '-o', str(obj)],
+                       cwd=base, stdout=log, stderr=subprocess.STDOUT, check=True, timeout=60)
+        link = shlex.split((meta / 'link.txt').read_text())
+        objects = [i for i, v in enumerate(link) if v.endswith('/device_plan_real.cpp.o')]
+        require(len(objects) == 1 and '-o' in link, 'DMA link scope')
+        link[objects[0]] = str(obj)
+        link[link.index('-o') + 1] = str(exe)
+        link = [v for v in link if not v.startswith('-Wl,--dependency-file=')]
+        subprocess.run(link, cwd=base, stdout=log, stderr=subprocess.STDOUT, check=True, timeout=60)
+    with (witness / 'result.json').open('w') as log:
+        subprocess.run(['taskset', '-c', '0-7', str(exe), *cmd[1:]], stdout=log, stderr=subprocess.STDOUT, check=True, timeout=30)
+    result = json.loads((witness / 'result.json').read_text())
+    require(result['exact'] is True and result['terminal_credits_zero'] is True and result['h2d'] == result['d2h'] == 0,
+            'DMA independent witness')
+    return result
 
 
 def clean_gpu():
@@ -136,7 +184,7 @@ def run(a):
         for label, build in (('owned', a.owned), ('integrated', a.integrated)):
             with (a.out / f'ctest-{label}.log').open('w') as log:
                 result = subprocess.run(['taskset', '-c', '0-7', 'ctest', '--test-dir', str(build), '--output-on-failure'], stdout=log, stderr=subprocess.STDOUT, check=False, timeout=90)
-            regressions.append(dict(build=label, rc=result.returncode, status=regression_status(result.returncode, (a.out / f'ctest-{label}.log').read_text(), a.allow_swap_in)))
+            regressions.append(dict(build=label, rc=result.returncode, status=regression_status(result.returncode, (a.out / f'ctest-{label}.log').read_text(), a.allow_swap_in, lambda name: separated_dma_witness(a, build, name, a.out / label))))
         regression_end = snapshot(); quiet(regression_end)
         regression_swap = swap_observation(after, regression_end, a.allow_swap_in)
         require(not any(r['rc'] for r in regressions) or regression_swap[0] > 0, 'swap-only failure lacks observed page-in')
