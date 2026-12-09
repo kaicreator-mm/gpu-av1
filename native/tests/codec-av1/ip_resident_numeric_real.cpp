@@ -106,7 +106,7 @@ int run_one(int argc,char** argv,std::shared_ptr<gav1::ResidentNumericContext> c
 int main(int argc,char** argv){
  if(argc<2||(std::string(argv[1])!="--shared-gops"&&std::string(argv[1])!="--isolated-gops"&&std::string(argv[1])!="--shared-fault"&&std::string(argv[1])!="--shared-segments"&&std::string(argv[1])!="--isolated-segments"&&std::string(argv[1])!="--shared-group-fault"&&std::string(argv[1])!="--persistent-gops"&&std::string(argv[1])!="--persistent-segments"&&std::string(argv[1])!="--persistent-fault"&&std::string(argv[1])!="--pooled-gops"&&std::string(argv[1])!="--pooled-segments"&&std::string(argv[1])!="--pooled-fault"&&std::string(argv[1])!="--asset-gops"&&std::string(argv[1])!="--asset-segments"&&std::string(argv[1])!="--asset-fault"&&std::string(argv[1])!="--async-gops"&&std::string(argv[1])!="--async-segments"&&std::string(argv[1])!="--async-fault"&&std::string(argv[1])!="--prefetch-gops"&&std::string(argv[1])!="--prefetch-segments"&&std::string(argv[1])!="--prefetch-fault"&&std::string(argv[1])!="--fused-gops"&&std::string(argv[1])!="--fused-segments"&&std::string(argv[1])!="--fused-fault"&&std::string(argv[1])!="--event-gops"&&std::string(argv[1])!="--event-segments"&&std::string(argv[1])!="--event-fault"&&std::string(argv[1])!="--resident-gops"&&std::string(argv[1])!="--resident-segments"&&std::string(argv[1])!="--resident-fault"))return run_one(argc,argv);
  try{
-  need(argc==9||argc==14,"usage group-mode lanes algorithm source width height prefix cubin [gop_count wait_us group_depth jobs_per_group share_loader]");
+  need(argc==9||argc==14||argc==15,"usage group-mode lanes algorithm source width height prefix cubin [gop_count wait_us group_depth jobs_per_group share_loader [allow_smt]]");
   const bool shared_fault=std::string(argv[1])=="--shared-fault";
   const bool resident_input=std::string(argv[1])=="--resident-gops"||std::string(argv[1])=="--resident-segments"||std::string(argv[1])=="--resident-fault";
   const bool event_fused=resident_input||std::string(argv[1])=="--event-gops"||std::string(argv[1])=="--event-segments"||std::string(argv[1])=="--event-fault";
@@ -121,12 +121,13 @@ int main(int argc,char** argv){
   const bool segments=std::string(argv[1])=="--shared-segments"||std::string(argv[1])=="--isolated-segments"||std::string(argv[1])=="--persistent-segments"||std::string(argv[1])=="--pooled-segments"||std::string(argv[1])=="--asset-segments"||std::string(argv[1])=="--async-segments"||std::string(argv[1])=="--prefetch-segments"||std::string(argv[1])=="--fused-segments"||std::string(argv[1])=="--event-segments"||std::string(argv[1])=="--resident-segments";
   const bool shared=std::string(argv[1])=="--shared-gops"||std::string(argv[1])=="--shared-segments"||shared_fault||group_fault||persistent;
   unsigned lanes=gav1::parse_tuning_unsigned(argv[2]);need(lanes>=1&&lanes<=16,"diagnostic lanes");
-  unsigned requested_count=0;gav1::FusionTuning tuning{};bool share_loader=false;
-  if(argc==14){
+  unsigned requested_count=0;gav1::FusionTuning tuning{};bool share_loader=false,allow_smt=false;
+  if(argc>=14){
    requested_count=gav1::parse_tuning_unsigned(argv[9]);
    tuning={gav1::parse_tuning_unsigned(argv[10]),gav1::parse_tuning_unsigned(argv[11]),gav1::parse_tuning_unsigned(argv[12])};
    const auto share=gav1::parse_tuning_unsigned(argv[13]);need(share<=1,"share loader flag");share_loader=share!=0;
   }
+  if(argc==15){const auto smt=gav1::parse_tuning_unsigned(argv[14]);need(smt<=1,"allow SMT flag");allow_smt=smt!=0;}
   const auto resolved=gav1::resolve_fusion_tuning(lanes,fused,event_fused,tuning);
   const unsigned host_lanes=gav1::required_host_lanes(lanes,prefetch,share_loader);
   cpu_set_t allowed;CPU_ZERO(&allowed);need(sched_getaffinity(0,sizeof(allowed),&allowed)==0,"affinity");
@@ -142,7 +143,7 @@ int main(int argc,char** argv){
   const uint64_t prefetch_bytes=buffers*pair_bytes;
   const uint64_t prefetch_control=prefetch?8ULL*1024*1024:0;
   const uint64_t host_budget=lanes*256ULL*1024*1024+prefetch_bytes+prefetch_control;
-  auto host=hetero::discover_host(1);hetero::HostPolicy group_policy{};group_policy.reserve_bytes=8ULL*1024*1024*1024;group_policy.ceilings[hetero::Resource::host_bytes]=host_budget;group_policy.ceilings[hetero::Resource::cpu_lanes]=host_lanes;
+  auto host=hetero::discover_host(1);hetero::HostPolicy group_policy{};group_policy.reserve_bytes=8ULL*1024*1024*1024;group_policy.allow_smt=allow_smt;group_policy.ceilings[hetero::Resource::host_bytes]=host_budget;group_policy.ceilings[hetero::Resource::cpu_lanes]=host_lanes;
   auto group_profile=hetero::admit_host(host,group_policy);
   need(group_profile.admitted[hetero::Resource::host_bytes]>=host_budget&&group_profile.admitted[hetero::Resource::cpu_lanes]>=host_lanes&&group_profile.cpu_ids.size()>=host_lanes,"group host credits");
   cores=group_profile.cpu_ids;
@@ -219,7 +220,7 @@ int main(int argc,char** argv){
   for(auto& log:logs)std::cout<<log;
   auto ns=std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-start).count();
   std::cout<<"GROUP "<<lanes<<" "<<shared<<" "<<peak<<" "<<ns<<"\n";
-  std::cout<<"GROUP_TUNING "<<count<<" "<<lanes<<" "<<host_lanes<<" "<<share_loader<<" "<<loader_cpu<<" "<<resolved.wait_us<<" "<<resolved.depth<<" "<<resolved.jobs<<"\n";
+  std::cout<<"GROUP_TUNING "<<count<<" "<<lanes<<" "<<host_lanes<<" "<<share_loader<<" "<<loader_cpu<<" "<<resolved.wait_us<<" "<<resolved.depth<<" "<<resolved.jobs<<" "<<allow_smt<<" "<<group_profile.physical_cores<<" "<<group_profile.logical_cpus<<"\n";
   std::cout<<"GROUP_RECEIPT "<<run.started<<" "<<run.completed<<" "<<run.peak_active<<" "<<run.cleanup_failures<<"\n";
   return 0;
  }catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}
