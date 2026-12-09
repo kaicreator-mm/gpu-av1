@@ -5,7 +5,7 @@
 #include <memory>
 namespace gav1 {
 struct ResidentNumericStats {
- uint64_t batches{},regions{},launches{},transfers{},proofs{},retired{},h2d{},d2h{},pool_uploads{},active_candidates{},eligible_candidates{},wall_ns{},device_peak{},pinned_peak{};
+ uint64_t batches{},regions{},launches{},transfers{},proofs{},retired{},h2d{},d2h{},pool_uploads{},active_candidates{},eligible_candidates{},wall_ns{},device_peak{},pinned_peak{},peak_stage_pending{},dual_upload_batches{};
 };
 // Separate codec strategy; approximate search is never registered as
 // equivalent to the exact reference operation. Both use normative inverse.
@@ -15,13 +15,14 @@ enum class ResidentNumericStrategy {reference, sm70_parallel_projection, intra_a
 struct ResidentAssetStats {uint64_t module_loads{},table_uploads{},table_bytes{},module_unloads{},table_frees{};};
 class ResidentNumericContext {
  public:
- ResidentNumericContext(unsigned lanes,uint64_t host_budget,uint64_t device_budget,uint64_t pinned_budget,bool pooled=false,const char* asset_cubin=nullptr);
+ ResidentNumericContext(unsigned lanes,uint64_t host_budget,uint64_t device_budget,uint64_t pinned_budget,bool pooled=false,const char* asset_cubin=nullptr,bool async_stages=false);
  ~ResidentNumericContext();
  ResidentNumericContext(const ResidentNumericContext&)=delete;
  ResidentNumericContext& operator=(const ResidentNumericContext&)=delete;
  unsigned peak_lanes()const noexcept;
  bool pooled()const noexcept;
  bool shared_assets()const noexcept;
+ bool async_stages()const noexcept;
  ResidentAssetStats asset_stats()const;
  hetero::BackingPoolStats pool_stats()const;
  bool failed()const noexcept;
