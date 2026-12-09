@@ -20,9 +20,18 @@ class Scaling(unittest.TestCase):
     def test_receipt(self):
         log = ('GROUP 8 1 8 2000000000\nGROUP_RECEIPT 32 32 8 0\n'
                'GROUP_TUNING 32 8 8 1 0 100 2 8 0 8 16\n'
-               'EVENT_FUSED_RECEIPT 8192 4000 3000 2 8 720000 10000 6000000 8192 0\n')
+               'EVENT_FUSED_RECEIPT 8192 4000 3000 2 8 720000 10000 6000000 8192 0\n'
+               'EVENT_TIMING_RECEIPT 400000 800000 1200000 1600000 20000 5000 1000 8 1000 1000 2000 4000\n')
         cfg = plan('scale', 4)[1]
         self.assertEqual(receipt(log, cfg, 32)['fps'], 32)
+        self.assertEqual(receipt(log, cfg, 32)['slot_wait_ns_per_group'], 200)
+        self.assertEqual(receipt(log, cfg, 32)['proof_wait_ns_per_group'], 400)
+        for bad in (log.replace('1000 1000 2000 4000', '1000 1000 2001 4000'),
+                    log.replace('5000 1000 8', '5001 1000 8'),
+                    log.replace('20000 5000', '2000000 5000'),
+                    log.replace('5000 1000 8', '5000 1000 9')):
+            with self.assertRaises(RuntimeError):
+                receipt(bad, cfg, 32)
         for bad in (log.replace('32 32 8 0', '32 31 8 0'), log.replace('100 2 8 0 8 16', '250 2 8 0 8 16'),
                     log.replace('8192 0\n', '8191 1\n'), log.replace('3000 2 8', '3000 3 8'), log + log):
             with self.assertRaises(RuntimeError):

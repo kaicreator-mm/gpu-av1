@@ -60,14 +60,22 @@ def receipt(log, cfg, count):
     r = row('GROUP_RECEIPT', 4)
     t = row('GROUP_TUNING', 11)
     e = row('EVENT_FUSED_RECEIPT', 10)
+    timing = row('EVENT_TIMING_RECEIPT', 12)
     require(g[:3] == [n, 1, n] and g[3] > 0, 'group capacity')
     require(r[:2] == [count, count] and 1 <= r[2] <= n and r[3] == 0, 'group terminal')
     require(t[:4] == [count, n, n, share] and t[5:9] == [wait, depth, jobs, smt], 'tuning identity')
     require(t[9:] == [8, 16] and t[4] >= 0, 'host topology')
     require(0 < e[1] <= e[0] and 0 <= e[2] <= e[1] and 1 <= e[3] <= depth and 1 <= e[4] <= jobs, 'event bounds')
     require(e[0] == e[8] and e[9] == 0 and e[5] > 0 and e[6] > 0, 'event terminal')
+    require(all(x >= 0 for x in timing) and sum(timing[8:11]) == e[1] == timing[11], 'timing group accounting')
+    require(timing[5] == timing[6] + timing[11] and 1 <= timing[7] <= n, 'timing poll accounting')
+    require(timing[4] <= timing[0] + timing[1], 'timing queue accounting')
     return dict(wall_ns=g[3], fps=2e9 * count / g[3], requests=e[0], groups=e[1], merged=e[2],
-                peak_inflight=e[3], peak_jobs=e[4], launches=e[6], descriptor_bytes=e[7])
+                peak_inflight=e[3], peak_jobs=e[4], launches=e[6], descriptor_bytes=e[7],
+                collect_ns_per_group=timing[0]/e[1], slot_wait_ns_per_group=timing[1]/e[1],
+                submit_ns_per_group=timing[2]/e[1], proof_wait_ns_per_group=timing[3]/e[1],
+                max_queue_ns=timing[4], poll_calls=timing[5], pending_polls=timing[6],
+                peak_outstanding=timing[7], sealed_full=timing[8], sealed_pressure=timing[9], sealed_deadline=timing[10])
 
 
 def snapshot():
@@ -131,7 +139,10 @@ def run(a):
                 if len(rows) == 1:
                     from segment_ivf import assemble_and_publish
                     assemble_and_publish(Path(str(prefix) + '.complete'), a.out / 'ordered-witness', a.count, 1920, 1080)
-        summary = [dict(config=c, median_fps=statistics.median(r['fps'] for r in rows if r['config'] == c)) for c in configs]
+        metrics = ('fps', 'launches', 'collect_ns_per_group', 'slot_wait_ns_per_group', 'submit_ns_per_group',
+                   'proof_wait_ns_per_group', 'max_queue_ns', 'pending_polls', 'peak_outstanding')
+        summary = [dict(config=c, **{'median_' + k: statistics.median(r[k] for r in rows if r['config'] == c)
+                                    for k in metrics}) for c in configs]
         write_json(a.out / 'summary.json', summary)
 
 
