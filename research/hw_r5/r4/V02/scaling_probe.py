@@ -199,13 +199,16 @@ def run(a):
                 require(shutil.disk_usage(a.out).free >= 20 * 1024 * MIB, 'disk headroom')
                 s = snapshot(); quiet(s); clean_gpu()
                 prefix = a.out / ('r' + str(rep) + '-' + '-'.join(map(str, cfg)))
-                cmd = [str(a.binary), '--event-gops', str(cfg[0]), str(a.algorithm), str(a.source), '1920', '1080', str(prefix), str(a.cubin), str(a.count), *map(str, cfg[1:])]
+                cmd = [str(a.binary), '--event-gops', str(cfg[0]), str(a.algorithm), str(a.source), '1920', '1080', str(prefix), str(a.cubin), str(a.count), *map(str, cfg[1:]), str(int(a.allow_swap_in))]
                 with prefix.with_suffix('.log').open('w') as log, prefix.with_suffix('.err').open('w') as err:
                     subprocess.run(cmd, stdout=log, stderr=err, check=True, timeout=120)
                 end = snapshot(); clean_gpu(); quiet(end)
                 delta = swap_observation(s, end, a.allow_swap_in)
                 verify_group(Path(str(prefix) + '.complete'), a.count, ref)
-                rows.append(dict(config=cfg, repetition=rep, before=s, after=end, swap_delta=delta, **receipt(prefix.with_suffix('.log').read_text(), cfg, a.count)))
+                text = prefix.with_suffix('.log').read_text()
+                gops = [json.loads(line) for line in text.splitlines() if line.startswith('{')]
+                require(len(gops) == a.count and all(g['swap_in_diagnostic'] == a.allow_swap_in and g['swap_out_delta'] == 0 and g['swap_in_delta'] >= 0 for g in gops), 'per-GOP swap receipt')
+                rows.append(dict(config=cfg, repetition=rep, before=s, after=end, swap_delta=delta, gops_with_page_in=sum(g['swap_in_delta'] > 0 for g in gops), **receipt(text, cfg, a.count)))
                 write_json(a.out / 'observations.json', rows)
                 if len(rows) == 1:
                     from segment_ivf import assemble_and_publish

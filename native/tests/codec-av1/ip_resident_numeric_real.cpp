@@ -17,7 +17,7 @@ using Bytes=std::vector<uint8_t>;
 void need(bool b,const char* s){if(!b)throw std::runtime_error(s);}
 void put(Bytes& b,uint64_t v,unsigned n){for(unsigned i=0;i<n;++i)b.push_back((v>>(8*i))&255);}
 void write(const std::string& p,const Bytes& b){std::ofstream f(p,std::ios::binary);f.write(reinterpret_cast<const char*>(b.data()),b.size());need(bool(f),"write");}
-int run_one(int argc,char** argv,std::shared_ptr<gav1::ResidentNumericContext> common={},std::ostream& out=std::cout,uint64_t pair_index=0,std::unique_ptr<gav1::ResidentNumericSession>* retained=nullptr,std::span<const uint8_t> prefetched={}){
+int run_one(int argc,char** argv,std::shared_ptr<gav1::ResidentNumericContext> common={},std::ostream& out=std::cout,uint64_t pair_index=0,std::unique_ptr<gav1::ResidentNumericSession>* retained=nullptr,std::span<const uint8_t> prefetched={},bool allow_swap_in=false){
  try{
   need(argc==7||argc==8,"usage algorithm source width height prefix cubin [fault|late-fault]");
   const std::string mode=argc==8?argv[7]:"reference";
@@ -89,7 +89,9 @@ int run_one(int argc,char** argv,std::shared_ptr<gav1::ResidentNumericContext> c
   if(retained)need(life.sealed_gops==before.sealed_gops+1&&(!reused||((common->pooled()||life.allocations==before.allocations)&&life.reuses>before.reuses)),"persistent backing reuse");
   auto& p=result.inter;auto& k=result.key;
   if(intra)need(!key_gpu&&key_stats.regions==k.native_unique&&k.native_region_reused&&key_stats.launches==key_stats.batches&&key_stats.pool_uploads==unsigned(!early),"intra analysis actual counts");
-  need(result.published_frames==2&&result.reference_imports==1&&result.generations==windows&&commits==p.sb&&numeric==p.sb&&g.regions==p.native_unique&&p.native_unique+p.native_region_reused==p.prepared&&p.native_conditional_reused<=p.conditional&&g.batches==attempts&&g.launches==4*g.batches&&g.pool_uploads==unsigned(!early)&&g.proofs==4*g.batches+unsigned(!early)&&g.transfers==2*g.batches+unsigned(!early)&&g.retired==(5+unsigned(common&&common->shared_assets()))*g.batches+unsigned(!early)&&hetero::swap_quiet(host,hetero::discover_host(2)),"native chain actual counts");
+  need(result.published_frames==2&&result.reference_imports==1&&result.generations==windows&&commits==p.sb&&numeric==p.sb&&g.regions==p.native_unique&&p.native_unique+p.native_region_reused==p.prepared&&p.native_conditional_reused<=p.conditional&&g.batches==attempts&&g.launches==4*g.batches&&g.pool_uploads==unsigned(!early)&&g.proofs==4*g.batches+unsigned(!early)&&g.transfers==2*g.batches+unsigned(!early)&&g.retired==(5+unsigned(common&&common->shared_assets()))*g.batches+unsigned(!early),"native chain actual counts");
+  const auto terminal_host=hetero::discover_host(2);
+  need(host.swap_counters_known&&terminal_host.swap_counters_known&&terminal_host.swap_in>=host.swap_in&&terminal_host.swap_out==host.swap_out&&(allow_swap_in||terminal_host.swap_in==host.swap_in),"native chain swap quiet");
   need(g.peak_stage_pending>=1&&g.peak_stage_pending<=2&&g.dual_upload_batches<=1&&key_stats.dual_upload_batches<=1,"stage receipt bounds");
   if(early){const uint64_t extent=uint64_t(w)*((h+63)/64*64)*3/2;need(key_stats.early_h2d==2*extent&&key_stats.early_uploads==1&&g.early_h2d==extent&&g.early_uploads==1,"resident ingress receipt");}
   auto ns=std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-start).count();
@@ -97,7 +99,7 @@ int run_one(int argc,char** argv,std::shared_ptr<gav1::ResidentNumericContext> c
   for(auto* z:{&k,&p}){put(ivf,z->packet.size(),4);put(ivf,z==&k?0:1,8);ivf.insert(ivf.end(),z->packet.begin(),z->packet.end());}
   Bytes rec=k.visible_recon;rec.insert(rec.end(),p.visible_recon.begin(),p.visible_recon.end());std::string pre=argv[5];
   write(pre+".ivf",ivf);write(pre+".yuv",rec);write(pre+".ledger",p.canonical);write(pre+".proposals",p.proposals);write(pre+".tile",p.tile);write(pre+"-key.ledger",k.canonical);write(pre+"-key.proposals",k.proposals);write(pre+"-key.tile",k.tile);
-  out<<"{\"strategy\":\""<<(parallel?"sm70_parallel_projection":"reference")<<"\",\"regions\":"<<g.regions<<",\"shared_context\":"<<(shared?"true":"false")<<",\"intra_regions\":"<<key_stats.regions<<",\"intra_consumed\":"<<k.native_region_reused<<",\"intra_launches\":"<<key_stats.launches<<",\"intra_h2d\":"<<key_stats.h2d<<",\"intra_d2h\":"<<key_stats.d2h<<",\"intra_gpu_ns\":"<<key_stats.wall_ns<<",\"batches\":"<<g.batches<<",\"launches\":"<<g.launches<<",\"transfers\":"<<g.transfers<<",\"proofs\":"<<g.proofs<<",\"retired\":"<<g.retired<<",\"h2d\":"<<g.h2d<<",\"d2h\":"<<g.d2h<<",\"active_candidates\":"<<g.active_candidates<<",\"eligible_candidates\":"<<g.eligible_candidates<<",\"pool_uploads\":"<<g.pool_uploads<<",\"gpu_wall_ns\":"<<g.wall_ns<<",\"peak_device\":"<<g.device_peak<<",\"peak_pinned\":"<<g.pinned_peak<<",\"logical_mandatory\":"<<p.prepared<<",\"mandatory_region_reused\":"<<p.native_region_reused<<",\"conditional_region_reused\":"<<p.native_conditional_reused<<",\"conditional_cpu\":"<<(p.conditional-p.native_conditional_reused)<<",\"normative_commits\":"<<commits<<",\"wall_ns\":"<<ns<<",\"persistent\":"<<(retained?"true":"false")<<",\"session_reused\":"<<(reused?"true":"false")<<",\"backing_allocations\":"<<life.allocations<<",\"backing_reuses\":"<<life.reuses<<",\"sealed_gops\":"<<life.sealed_gops<<",\"intra_peak_stage_pending\":"<<key_stats.peak_stage_pending<<",\"intra_dual_upload_batches\":"<<key_stats.dual_upload_batches<<",\"peak_stage_pending\":"<<g.peak_stage_pending<<",\"dual_upload_batches\":"<<g.dual_upload_batches<<",\"early_h2d\":"<<(key_stats.early_h2d+g.early_h2d)<<",\"early_uploads\":"<<(key_stats.early_uploads+g.early_uploads)<<"}\n";
+  out<<"{\"strategy\":\""<<(parallel?"sm70_parallel_projection":"reference")<<"\",\"regions\":"<<g.regions<<",\"shared_context\":"<<(shared?"true":"false")<<",\"intra_regions\":"<<key_stats.regions<<",\"intra_consumed\":"<<k.native_region_reused<<",\"intra_launches\":"<<key_stats.launches<<",\"intra_h2d\":"<<key_stats.h2d<<",\"intra_d2h\":"<<key_stats.d2h<<",\"intra_gpu_ns\":"<<key_stats.wall_ns<<",\"batches\":"<<g.batches<<",\"launches\":"<<g.launches<<",\"transfers\":"<<g.transfers<<",\"proofs\":"<<g.proofs<<",\"retired\":"<<g.retired<<",\"h2d\":"<<g.h2d<<",\"d2h\":"<<g.d2h<<",\"active_candidates\":"<<g.active_candidates<<",\"eligible_candidates\":"<<g.eligible_candidates<<",\"pool_uploads\":"<<g.pool_uploads<<",\"gpu_wall_ns\":"<<g.wall_ns<<",\"peak_device\":"<<g.device_peak<<",\"peak_pinned\":"<<g.pinned_peak<<",\"logical_mandatory\":"<<p.prepared<<",\"mandatory_region_reused\":"<<p.native_region_reused<<",\"conditional_region_reused\":"<<p.native_conditional_reused<<",\"conditional_cpu\":"<<(p.conditional-p.native_conditional_reused)<<",\"normative_commits\":"<<commits<<",\"wall_ns\":"<<ns<<",\"persistent\":"<<(retained?"true":"false")<<",\"session_reused\":"<<(reused?"true":"false")<<",\"backing_allocations\":"<<life.allocations<<",\"backing_reuses\":"<<life.reuses<<",\"sealed_gops\":"<<life.sealed_gops<<",\"intra_peak_stage_pending\":"<<key_stats.peak_stage_pending<<",\"intra_dual_upload_batches\":"<<key_stats.dual_upload_batches<<",\"peak_stage_pending\":"<<g.peak_stage_pending<<",\"dual_upload_batches\":"<<g.dual_upload_batches<<",\"early_h2d\":"<<(key_stats.early_h2d+g.early_h2d)<<",\"early_uploads\":"<<(key_stats.early_uploads+g.early_uploads)<<",\"swap_in_delta\":"<<(terminal_host.swap_in-host.swap_in)<<",\"swap_out_delta\":"<<(terminal_host.swap_out-host.swap_out)<<",\"swap_in_diagnostic\":"<<(allow_swap_in?"true":"false")<<"}\n";
   if(retained)*retained=std::move(gpu);
   return 0;
  }catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}
@@ -106,7 +108,7 @@ int run_one(int argc,char** argv,std::shared_ptr<gav1::ResidentNumericContext> c
 int main(int argc,char** argv){
  if(argc<2||(std::string(argv[1])!="--shared-gops"&&std::string(argv[1])!="--isolated-gops"&&std::string(argv[1])!="--shared-fault"&&std::string(argv[1])!="--shared-segments"&&std::string(argv[1])!="--isolated-segments"&&std::string(argv[1])!="--shared-group-fault"&&std::string(argv[1])!="--persistent-gops"&&std::string(argv[1])!="--persistent-segments"&&std::string(argv[1])!="--persistent-fault"&&std::string(argv[1])!="--pooled-gops"&&std::string(argv[1])!="--pooled-segments"&&std::string(argv[1])!="--pooled-fault"&&std::string(argv[1])!="--asset-gops"&&std::string(argv[1])!="--asset-segments"&&std::string(argv[1])!="--asset-fault"&&std::string(argv[1])!="--async-gops"&&std::string(argv[1])!="--async-segments"&&std::string(argv[1])!="--async-fault"&&std::string(argv[1])!="--prefetch-gops"&&std::string(argv[1])!="--prefetch-segments"&&std::string(argv[1])!="--prefetch-fault"&&std::string(argv[1])!="--fused-gops"&&std::string(argv[1])!="--fused-segments"&&std::string(argv[1])!="--fused-fault"&&std::string(argv[1])!="--event-gops"&&std::string(argv[1])!="--event-segments"&&std::string(argv[1])!="--event-fault"&&std::string(argv[1])!="--resident-gops"&&std::string(argv[1])!="--resident-segments"&&std::string(argv[1])!="--resident-fault"))return run_one(argc,argv);
  try{
-  need(argc==9||argc==14||argc==15,"usage group-mode lanes algorithm source width height prefix cubin [gop_count wait_us group_depth jobs_per_group share_loader [allow_smt]]");
+  need(argc==9||argc==14||argc==15||argc==16,"usage group-mode lanes algorithm source width height prefix cubin [gop_count wait_us group_depth jobs_per_group share_loader [allow_smt [allow_swap_in]]]");
   const bool shared_fault=std::string(argv[1])=="--shared-fault";
   const bool resident_input=std::string(argv[1])=="--resident-gops"||std::string(argv[1])=="--resident-segments"||std::string(argv[1])=="--resident-fault";
   const bool event_fused=resident_input||std::string(argv[1])=="--event-gops"||std::string(argv[1])=="--event-segments"||std::string(argv[1])=="--event-fault";
@@ -121,13 +123,14 @@ int main(int argc,char** argv){
   const bool segments=std::string(argv[1])=="--shared-segments"||std::string(argv[1])=="--isolated-segments"||std::string(argv[1])=="--persistent-segments"||std::string(argv[1])=="--pooled-segments"||std::string(argv[1])=="--asset-segments"||std::string(argv[1])=="--async-segments"||std::string(argv[1])=="--prefetch-segments"||std::string(argv[1])=="--fused-segments"||std::string(argv[1])=="--event-segments"||std::string(argv[1])=="--resident-segments";
   const bool shared=std::string(argv[1])=="--shared-gops"||std::string(argv[1])=="--shared-segments"||shared_fault||group_fault||persistent;
   unsigned lanes=gav1::parse_tuning_unsigned(argv[2]);need(lanes>=1&&lanes<=16,"diagnostic lanes");
-  unsigned requested_count=0;gav1::FusionTuning tuning{};bool share_loader=false,allow_smt=false;
+  unsigned requested_count=0;gav1::FusionTuning tuning{};bool share_loader=false,allow_smt=false,allow_swap_in=false;
   if(argc>=14){
    requested_count=gav1::parse_tuning_unsigned(argv[9]);
    tuning={gav1::parse_tuning_unsigned(argv[10]),gav1::parse_tuning_unsigned(argv[11]),gav1::parse_tuning_unsigned(argv[12])};
    const auto share=gav1::parse_tuning_unsigned(argv[13]);need(share<=1,"share loader flag");share_loader=share!=0;
   }
-  if(argc==15){const auto smt=gav1::parse_tuning_unsigned(argv[14]);need(smt<=1,"allow SMT flag");allow_smt=smt!=0;}
+  if(argc>=15){const auto smt=gav1::parse_tuning_unsigned(argv[14]);need(smt<=1,"allow SMT flag");allow_smt=smt!=0;}
+  if(argc==16){const auto flag=gav1::parse_tuning_unsigned(argv[15]);need(flag<=1&&event_fused&&!group_fault&&!shared_fault,"swap diagnostic scope");allow_swap_in=flag!=0;}
   const auto resolved=gav1::resolve_fusion_tuning(lanes,fused,event_fused,tuning);
   const unsigned host_lanes=gav1::required_host_lanes(lanes,prefetch,share_loader);
   cpu_set_t allowed;CPU_ZERO(&allowed);need(sched_getaffinity(0,sizeof(allowed),&allowed)==0,"affinity");
@@ -188,7 +191,7 @@ int main(int argc,char** argv){
    std::string prefix=(stage/("g"+std::to_string(i))).string(),mode=group_fault&&i==(persistent_fault?1u:0u)?"intra-fault":"intra-shared";
    char* args[]{argv[0],argv[3],argv[4],argv[5],argv[6],prefix.data(),argv[8],mode.data()};
    std::ostringstream log;
-   const int rc=run_one(8,args,common,log,segments?i:0,persistent?&retained[lane]:nullptr,input);
+   const int rc=run_one(8,args,common,log,segments?i:0,persistent?&retained[lane]:nullptr,input,allow_swap_in);
    if(group_fault&&i==(persistent_fault?1u:0u)){injected=(rc==0&&common->failed()&&log.str().find("actual_intra_fault")!=std::string::npos);throw std::runtime_error("group injected fault");}
    need(rc==0,"GOP worker failed");logs[i]=log.str();
    };
