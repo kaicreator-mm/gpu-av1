@@ -9,6 +9,7 @@
 #include <cstring>
 #include <fstream>
 #include <map>
+#include <mutex>
 #include <sched.h>
 #include <stdexcept>
 namespace gav1 {
@@ -27,8 +28,58 @@ struct Region{unsigned origin,stride,n,id;};
 static_assert(sizeof(Region)==16&&sizeof(int)==4);
 struct Done:CompletionEvent{explicit Done(const Operation& o):CompletionEvent(o){}EventStatus poll()override{return EventStatus::complete;}bool quiesce()noexcept override{return true;}};
 }
+struct ResidentNumericContext::Impl {
+ CudaDriver api;
+ std::thread::id owner=std::this_thread::get_id();
+ mutable std::mutex mutex;
+ void* ctx{};
+ int(*push)(void*){};
+ int(*pop)(void**){};
+ unsigned limit{},live{},peak{};
+ bool poisoned{},closed{},close_ok=true;
+ Impl(unsigned lanes,uint64_t hb,uint64_t db,uint64_t pb):limit(lanes){
+  need(lanes&&lanes<=16&&lanes<=hb/host_cap&&lanes<=db/device_cap&&lanes<=pb/pinned_cap,"shared numeric admission");
+  api.bind(push,"cuCtxPushCurrent_v2");api.bind(pop,"cuCtxPopCurrent_v2");
+  check(api.init(0),"shared init");int dev=0;check(api.dev(&dev,0),"shared device");
+  check(api.ctx_create(&ctx,0,dev),"shared context");
+  try{
+   using MemInfo=int(*)(size_t*,size_t*);MemInfo meminfo{};api.bind(meminfo,"cuMemGetInfo_v2");
+   size_t available=0,total=0;check(meminfo(&available,&total),"shared memory");
+   need(total>=available&&available>=uint64_t(lanes)*device_cap+1024*mib,"shared headroom");
+   void* popped{};check(pop(&popped),"shared detach owner");need(popped==ctx,"shared owner identity");
+  }catch(...){api.ctx_destroy(ctx);ctx=nullptr;throw;}
+ }
+ ~Impl(){close();}
+ void* attach(){
+  std::lock_guard lock(mutex);need(!closed&&!poisoned&&live<limit,"shared lane unavailable");
+  check(push(ctx),"shared attach");++live;peak=std::max(peak,live);return ctx;
+ }
+ bool detach(bool fault)noexcept{
+  std::lock_guard lock(mutex);
+  void* popped{};bool ok=live&&pop(&popped)==0&&popped==ctx;
+  if(live)--live;
+  poisoned=poisoned||fault||!ok;return ok;
+ }
+ bool failed()const noexcept{std::lock_guard lock(mutex);return poisoned;}
+ void fail()noexcept{std::lock_guard lock(mutex);poisoned=true;}
+ unsigned peak_lanes()const noexcept{std::lock_guard lock(mutex);return peak;}
+ bool close()noexcept{
+  std::lock_guard lock(mutex);
+  if(closed)return close_ok;
+  if(owner!=std::this_thread::get_id()||live)return false;
+  close_ok=!ctx||api.ctx_destroy(ctx)==0;ctx=nullptr;closed=true;
+  poisoned=poisoned||!close_ok;return close_ok;
+ }
+};
+ResidentNumericContext::ResidentNumericContext(unsigned n,uint64_t h,uint64_t d,uint64_t p):impl_(std::make_unique<Impl>(n,h,d,p)){}
+ResidentNumericContext::~ResidentNumericContext()=default;
+unsigned ResidentNumericContext::peak_lanes()const noexcept{return impl_->peak_lanes();}
+bool ResidentNumericContext::failed()const noexcept{return impl_->failed();}
+bool ResidentNumericContext::close()noexcept{return impl_->close();}
 struct ResidentNumericSession::Impl {
  CudaDriver api;HostSnapshot host;ResourceProfile profile;
+ std::shared_ptr<ResidentNumericContext> shared;
+ int(*stream_sync)(void*){};
  std::thread::id owner=std::this_thread::get_id();
  void *ctx{},*module{},*stream{},*event{},*prepare_fn{},*inter_prepare_fn{},*inverse_fn{},*publish_fn{},*pack_fn{};
  std::unique_ptr<CudaBackingSlots> backing;
@@ -41,7 +92,7 @@ struct ResidentNumericSession::Impl {
  int cpu{},sms{},warp{},threads{};uint64_t local_bound{},next=1;
  bool ready{},closed{},poisoned{},close_ok=true,active{};
  ResidentNumericStats stat;
- Impl(const char* path,const HostSnapshot& h,const ResourceProfile& p,ResidentNumericStrategy selected):host(h),profile(p),strategy(selected),operation(selected==ResidentNumericStrategy::reference?sid:selected==ResidentNumericStrategy::intra_anchor_analysis?7326:7325),intra(selected==ResidentNumericStrategy::intra_anchor_analysis){
+ Impl(const char* path,const HostSnapshot& h,const ResourceProfile& p,ResidentNumericStrategy selected,std::shared_ptr<ResidentNumericContext> common):host(h),profile(p),shared(std::move(common)),strategy(selected),operation(selected==ResidentNumericStrategy::reference?sid:selected==ResidentNumericStrategy::intra_anchor_analysis?7326:7325),intra(selected==ResidentNumericStrategy::intra_anchor_analysis){
   need(strategy==ResidentNumericStrategy::reference||strategy==ResidentNumericStrategy::sm70_parallel_projection||intra,"numeric strategy");
   need(profile.cpu_ids.size()==1&&profile.admitted[Resource::host_bytes]==host_cap&&!profile.gpu_admitted,"native numeric host authority");
   cpu=profile.cpu_ids.front();need(sched_getcpu()==cpu,"numeric affinity");
@@ -53,7 +104,8 @@ struct ResidentNumericSession::Impl {
    check(api.init(0),"init");int dev=0,major=0,minor=0;check(api.dev(&dev,0),"device");
    for(auto x:{std::pair{75,&major},std::pair{76,&minor},std::pair{16,&sms},std::pair{10,&warp},std::pair{1,&threads}})check(api.attr(x.second,x.first,dev),"hardware");
    need(major==7&&minor==0&&sms>0&&warp==32&&threads>=128,"SM70 hardware");
-   check(api.ctx_create(&ctx,0,dev),"context");
+   if(shared){api.bind(stream_sync,"cuStreamSynchronize");ctx=shared->impl_->attach();}
+   else check(api.ctx_create(&ctx,0,dev),"context");
    using MemInfo=int(*)(size_t*,size_t*);MemInfo meminfo{};api.bind(meminfo,"cuMemGetInfo_v2");
    size_t available=0,total=0;check(meminfo(&available,&total),"device memory admission");
    need(total>=available&&available>=device_cap+1024*mib,"numeric device headroom");
@@ -73,20 +125,21 @@ struct ResidentNumericSession::Impl {
   }catch(...){poisoned=true;close();throw;}
  }
  ~Impl(){close();}
- bool sync()noexcept{return ctx&&owner==std::this_thread::get_id()&&api.ctx_sync()==0;}
+ bool sync()noexcept{return ctx&&owner==std::this_thread::get_id()&&(shared?(!stream||stream_sync(stream)==0):api.ctx_sync()==0);}
  bool close()noexcept{
   if(closed)return close_ok;
   if(owner!=std::this_thread::get_id())return false;
+  if(shared&&poisoned)shared->impl_->fail();
   bool ok=!ctx||sync();
   if(backing){const bool q=ok;ok=backing->close(q,poisoned)&&ok;auto b=backing->stats();stat.device_peak=b.peak_device;stat.pinned_peak=b.peak_pinned;}
   if(event){ok=api.event_destroy(event)==0&&ok;event=nullptr;}
   if(stream){ok=api.stream_destroy(stream)==0&&ok;stream=nullptr;}
   if(module){ok=api.unload(module)==0&&ok;module=nullptr;}
-  if(ctx){ok=api.ctx_destroy(ctx)==0&&ok;ctx=nullptr;}
+  if(ctx){if(shared)ok=shared->impl_->detach(poisoned||!ok)&&ok;else ok=api.ctx_destroy(ctx)==0&&ok;ctx=nullptr;}
   closed=true;close_ok=ok;if(!ok)poisoned=true;return ok;
  }
  void bind(unsigned w,unsigned h,std::span<const CodecBinding> bindings){
-  need(!closed&&!poisoned&&!active&&pool.empty()&&owner==std::this_thread::get_id(),"numeric bind scope");
+  need(!closed&&!poisoned&&(!shared||!shared->failed())&&!active&&pool.empty()&&owner==std::this_thread::get_id(),"numeric bind scope");
   need((w==640&&h==384)||(w==1920&&h==1080),"numeric geometry");
   const auto padded=(h+63)/64*64;
   for(unsigned k=0;k<(intra?1u:2u);++k)for(unsigned p=0;p<3;++p){
@@ -106,7 +159,7 @@ struct ResidentNumericSession::Impl {
   need(pool.size()<=pool_cap,"numeric pool cap");
  }
  ResidentNumericStats begin_inter(unsigned w,unsigned h,std::span<const CodecBinding> bindings){
-  need(intra&&!closed&&!poisoned&&!active&&ready&&owner==std::this_thread::get_id()&&backing->idle()&&inter_prepare_fn,"intra to inter transition");
+  need(intra&&!closed&&!poisoned&&(!shared||!shared->failed())&&!active&&ready&&owner==std::this_thread::get_id()&&backing->idle()&&inter_prepare_fn,"intra to inter transition");
   try{
    need(sync(),"intra transition quiescence");auto completed=stat;auto bs=backing->stats();completed.device_peak=bs.peak_device;completed.pinned_peak=bs.peak_pinned;
    // All I leases are retired. New immutable P pool has a new version
@@ -142,6 +195,7 @@ struct ResidentNumericSession::Impl {
   bool available(const PlanStep&)const override{return !stopped&&!busy&&!s.poisoned;}
   std::unique_ptr<CompletionEvent> submit(const PlanStep& step,const Operation& op,std::span<const DataAccess> a)override{
    need(available(step),"numeric provider busy");
+   need(!s.shared||!s.shared->failed(),"shared numeric peer failure");
    if(step.kind==StepKind::compute&&step.device==1){
     need(step.implementation==7321&&a.size()==1&&a[0].data==out&&!a[0].write&&a[0].bytes==staged.size()&&launches==(s.intra?1u:4u)&&copies==2+unsigned(upload)&&!published,"numeric publication");
     std::memcpy(staged.data(),live.at({out,1}).v.host,staged.size());++published;return std::make_unique<Done>(op);
@@ -174,7 +228,7 @@ struct ResidentNumericSession::Impl {
      }
     }
     check(s.api.record(s.event,s.stream),"numeric event");
-   },[this]{const int rc=s.api.query(s.event);if(rc==600)return false;check(rc,"numeric event query");if(scratch.device){s.backing->retire(6,scratch_id);scratch={};}busy=false;return true;},[this]{s.poisoned=true;busy=false;return s.sync();});
+   },[this]{const int rc=s.api.query(s.event);if(rc==600)return false;check(rc,"numeric event query");if(scratch.device){s.backing->retire(6,scratch_id);scratch={};}busy=false;return true;},[this]{s.poisoned=true;if(s.shared)s.shared->impl_->fail();busy=false;return s.sync();});
   }
   void retire(ReplicaKey k)override{need(!busy,"numeric retire busy");s.backing->retire(slot(k),k.first);live.erase(k);++retired;}
   void finish()override{need(live.empty()&&!busy&&!scratch.device&&s.backing->idle()&&launches==(s.intra?1u:4u)&&copies==2+unsigned(upload)&&published==1&&retired==5+unsigned(upload),"numeric terminal");stopped=true;}
@@ -182,7 +236,7 @@ struct ResidentNumericSession::Impl {
  };
  std::vector<NativeNumeric> execute(std::span<const InverseRegion> regions,bool fault,std::vector<IntraAnchorAnalysis>* analysis=nullptr){
   need(bool(analysis)==intra,"native numeric result mode");
-  need(!closed&&!poisoned&&!active&&!pool.empty()&&owner==std::this_thread::get_id()&&sched_getcpu()==cpu&&!regions.empty()&&regions.size()<=cap,"actual native numeric scope");
+  need(!closed&&!poisoned&&(!shared||!shared->failed())&&!active&&!pool.empty()&&owner==std::this_thread::get_id()&&sched_getcpu()==cpu&&!regions.empty()&&regions.size()<=cap,"actual native numeric scope");
   active=true;auto started=std::chrono::steady_clock::now();
   try{
    unsigned n=regions.size();std::vector<Region> desc;std::vector<unsigned> offsets;unsigned ob=0;
@@ -265,7 +319,7 @@ struct ResidentNumericSession::Impl {
   }catch(...){poisoned=true;active=false;close();throw;}
  }
 };
-ResidentNumericSession::ResidentNumericSession(const char* cubin,const HostSnapshot& h,const ResourceProfile& p,ResidentNumericStrategy strategy):impl_(std::make_unique<Impl>(cubin,h,p,strategy)){}
+ResidentNumericSession::ResidentNumericSession(const char* cubin,const HostSnapshot& h,const ResourceProfile& p,ResidentNumericStrategy strategy,std::shared_ptr<ResidentNumericContext> shared):impl_(std::make_unique<Impl>(cubin,h,p,strategy,std::move(shared))){}
 ResidentNumericSession::~ResidentNumericSession()=default;
 void ResidentNumericSession::bind(unsigned w,unsigned h,std::span<const CodecBinding> b){impl_->bind(w,h,b);}
 std::vector<NativeNumeric> ResidentNumericSession::execute(std::span<const InverseRegion> r,bool fault){return impl_->execute(r,fault);}

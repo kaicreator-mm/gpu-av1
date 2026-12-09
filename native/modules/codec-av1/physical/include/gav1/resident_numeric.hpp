@@ -9,9 +9,24 @@ struct ResidentNumericStats {
 // Separate codec strategy; approximate search is never registered as
 // equivalent to the exact reference operation. Both use normative inverse.
 enum class ResidentNumericStrategy {reference, sm70_parallel_projection, intra_anchor_analysis};
+// Experimental shared CUDA context. Lane reservations are bounded across
+// GOPs; each lane still owns its stream, event and backing slots.
+class ResidentNumericContext {
+ public:
+ ResidentNumericContext(unsigned lanes,uint64_t host_budget,uint64_t device_budget,uint64_t pinned_budget);
+ ~ResidentNumericContext();
+ ResidentNumericContext(const ResidentNumericContext&)=delete;
+ ResidentNumericContext& operator=(const ResidentNumericContext&)=delete;
+ unsigned peak_lanes()const noexcept;
+ bool failed()const noexcept;
+ bool close()noexcept;
+ private:
+ friend class ResidentNumericSession;
+ struct Impl;std::unique_ptr<Impl> impl_;
+};
 class ResidentNumericSession {
  public:
- ResidentNumericSession(const char* cubin,const hetero::HostSnapshot&,const hetero::ResourceProfile&,ResidentNumericStrategy=ResidentNumericStrategy::reference);
+ ResidentNumericSession(const char* cubin,const hetero::HostSnapshot&,const hetero::ResourceProfile&,ResidentNumericStrategy=ResidentNumericStrategy::reference,std::shared_ptr<ResidentNumericContext> shared={});
  ~ResidentNumericSession();
  ResidentNumericSession(const ResidentNumericSession&)=delete;
  ResidentNumericSession& operator=(const ResidentNumericSession&)=delete;
