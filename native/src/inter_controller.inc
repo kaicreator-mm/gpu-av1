@@ -4,10 +4,15 @@
 using XY=std::pair<int,int>;
 using Grid=std::map<XY,SmallCell>;
 using WorkKey=std::tuple<int,int,int,int,int,int,int>; // root x/y/size, plane, physical x/y, TX
+using RegionKey=std::tuple<int,int,int,int>; // plane, x, y, transform size
+RegionKey physical_region(const WorkKey& k){auto [rx,ry,root,p,x,y,n]=k;(void)rx;(void)ry;(void)root;return {p,x,y,n};}
 struct PreparedSB {
     std::map<WorkKey,Numeric> cache;
     std::map<WorkKey,bool> consumed;
-    uint64_t precomputed{},late{},hits{};
+    // Only populated by the GPU-native mandatory-region producer. The
+    // source and reference are immutable for this P frame.
+    std::map<RegionKey,WorkKey> region_index;
+    uint64_t precomputed{},late{},hits{},conditional_reused{};
     size_t bytes{};
 };
 Bytes ref_crop(const gav1_frame_view& v,int p,int x,int y,int n){
@@ -80,7 +85,10 @@ struct InterTrial:Trial {
     std::vector<Candidate> get_numeric(int x,int y,int root,int p,int a,int b,int n,int sx,int sy,const gav1_rate_profile* profile){
         auto key=work_key(x,y,root,p,a,b,n);auto i=data.cache.find(key);
         if(i==data.cache.end()){
-            auto v=compute_key(f,ref,key);data.bytes+=numeric_bytes(v);
+            auto cached=data.region_index.find(physical_region(key));
+            auto v=cached==data.region_index.end()?compute_key(f,ref,key):data.cache.at(cached->second);
+            if(cached!=data.region_index.end())++data.conditional_reused;
+            data.bytes+=numeric_bytes(v);
             i=data.cache.emplace(key,std::move(v)).first;++data.late;
             need(data.cache.size()<=55&&data.bytes<=512*1024,"conditional payload bound");
         }
@@ -204,6 +212,7 @@ void commit_sb(Frame& f,PreparedSB& data,SelectedInter& selected){
     cat(f.result.proposals,selected.diagnostics.proposals);
     cat(f.result.canonical,selected.diagnostics.canonical);
     f.result.prepared+=data.precomputed;f.result.conditional+=data.late;f.result.reused+=data.hits;
+    f.result.native_conditional_reused+=data.conditional_reused;
     f.result.peak_payload=std::max(f.result.peak_payload,data.bytes);
     selected.trial.reset();
 }

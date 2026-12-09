@@ -540,6 +540,8 @@ static KeyOutput encode_global_p_impl(uint32_t w,uint32_t h,std::span<const uint
                 if(numeric_batch){
                     std::array<std::vector<WorkKey>,4> keys;
                     std::vector<InverseRegion> regions;
+                    std::map<RegionKey,size_t> unique;
+                    std::vector<size_t> uses,indices;
                     for(size_t i=0;i<n;++i){
                         need(!ready[i]&&!done[i]&&!data[i],"duplicate native numeric");
                         data[i]=std::make_unique<PreparedSB>();
@@ -547,14 +549,22 @@ static KeyOutput encode_global_p_impl(uint32_t w,uint32_t h,std::span<const uint
                         keys[i]=mandatory_keys(f,int(ordinal%cols),int(ordinal/cols));
                         for(auto& key:keys[i]){
                             auto [rx,ry,root,p,x,y,size]=key;(void)rx;(void)ry;(void)root;
-                            regions.push_back({unsigned(p),unsigned(x),unsigned(y),unsigned(size)});
+                            auto [it,added]=unique.try_emplace(physical_region(key),regions.size());
+                            if(added){regions.push_back({unsigned(p),unsigned(x),unsigned(y),unsigned(size)});uses.push_back(0);}
+                            ++uses[it->second];indices.push_back(it->second);
+                            data[i]->region_index.try_emplace(physical_region(key),key);
                         }
                     }
                     auto values=(*numeric_batch)(regions);
                     need(values.size()==regions.size(),"native numeric result count");
+                    f.result.native_unique+=regions.size();f.result.native_region_reused+=indices.size()-regions.size();
                     size_t j=0;
                     for(size_t i=0;i<n;++i){
-                        for(auto& key:keys[i])publish_numeric_value(*data[i],key,std::move(values[j++]));
+                        for(auto& key:keys[i]){
+                            auto index=indices[j++];need(uses[index]>0,"numeric region fanout");
+                            if(--uses[index])publish_numeric_value(*data[i],key,values[index]);
+                            else publish_numeric_value(*data[i],key,std::move(values[index]));
+                        }
                         need(data[i]->precomputed<=35&&data[i]->bytes<=512*1024,"native SB payload");
                         publish_numeric(i);
                     }

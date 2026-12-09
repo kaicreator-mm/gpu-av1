@@ -15,6 +15,7 @@ struct KeyOutput {
     std::vector<uint8_t> canonical; // selected syntax + SB trial decisions
     uint64_t candidates{},ac{},sb{};
     uint64_t declared_created{},declared_retired{},declared_peak_live{},declared_peak_payload{};
+    uint64_t native_unique{},native_region_reused{},native_conditional_reused{};
     uint64_t prepared{},conditional{},reused{},runtime_jobs{},runtime_peak{},runtime_bytes{},registered_bytes{},peak_payload{};
 };
 KeyOutput encode_key(uint32_t w,uint32_t h,std::span<const uint8_t> input,const char* algorithm_library,bool diagnostics=true,bool retain_recon=false);
