@@ -47,5 +47,5 @@ struct DeclaredGopOutput {
     size_t tracked_objects,published_frames,reference_imports;
 };
 DeclaredGopOutput encode_ip_declared(hetero::Id session,uint32_t w,uint32_t h,CodecBytes key_input,CodecBytes p_input,
-    const char* algorithm,const WindowConsumer&,bool split_rd=false);
+    const char* algorithm,const WindowConsumer&,bool split_rd=false,const InverseBatchExecutor& inverse_batch={});
 }

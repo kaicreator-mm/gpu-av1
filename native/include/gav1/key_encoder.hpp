@@ -54,6 +54,12 @@ struct InterFrontier {
     bool split_rd{}; // bounded two-SB P raster only
 };
 using InterFrontierRunner=std::function<void(const InterFrontier&)>;
+inline constexpr size_t inverse_input_ints=5123,inverse_output_ints=9218;
+inline constexpr unsigned inverse_batch_limit=70;
+// Synchronous sealed mandatory-inter inverse batch. Each input/output is
+// the existing exact native inverse wire. Provider must fill all results
+// or throw; no CPU fallback. Not callable inside another physical ledger.
+using InverseBatchExecutor=std::function<void(std::span<const int>,std::span<int>,unsigned)>;
 KeyOutput encode_key_declared(uint32_t w,uint32_t h,std::span<const uint8_t> input,const char* algorithm_library,const InterFrontierRunner&,bool diagnostics=true);
-KeyOutput encode_global_p_declared(uint32_t w,uint32_t h,std::span<const uint8_t> input,std::span<const uint8_t> reference,const char* algorithm_library,const InterFrontierRunner&,bool diagnostics=true,bool split_rd=false);
+KeyOutput encode_global_p_declared(uint32_t w,uint32_t h,std::span<const uint8_t> input,std::span<const uint8_t> reference,const char* algorithm_library,const InterFrontierRunner&,bool diagnostics=true,bool split_rd=false,const InverseBatchExecutor& inverse_batch={});
 }

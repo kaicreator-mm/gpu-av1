@@ -101,9 +101,16 @@ const std::vector<std::pair<int,int>>& inter_levels(int n){
         }return r;
     }();need(n==16||n==32||n==64,"inter levels");return all[n==16?0:n==32?1:2];
 }
-Numeric numeric(const Alg& alg,const Bytes&s,const Bytes& prediction,int n,int intra){
-    auto t=tables(n);Numeric z;NumericChoice base;base.recon.resize(n*n);int q=0;int64_t err=0;
-    std::array<int,16> full{},anchor{},shortq{},zero{};
+struct NumericDraft {
+    Numeric value;
+    Bytes source,prediction;
+    int n{};
+    size_t first{};
+    std::vector<std::array<int,16>> pending;
+};
+NumericDraft prepare_numeric(const Alg& alg,Bytes s,Bytes prediction,int n,int intra,std::vector<int>& input){
+    auto t=tables(n);NumericDraft d;auto& z=d.value;NumericChoice base;base.recon.resize(n*n);int q=0;int64_t err=0;
+    std::array<int,16> full{},anchor{},shortq{};
     need(s.size()==size_t(n*n)&&prediction.size()==s.size(),"numeric shape");
     if(intra>=0)need(alg.anchor(n,s.data(),intra,t.levels,t.basis,t.norm,&q,&err,base.recon.data(),full.data()+1)==0,"intra anchor");
     else{
@@ -119,24 +126,49 @@ Numeric numeric(const Alg& alg,const Bytes&s,const Bytes& prediction,int n,int i
     need(q>=-1023&&q<=1023&&err>=0&&err<=n*n*65025&&error(s,base.recon)==uint64_t(err),"anchor identity");
     full[0]=anchor[0]=q;std::copy_n(full.begin(),5,shortq.begin());z.dc=q;z.anchor_sse=err;base.q=anchor;base.sse=err;
     z.proposals.push_back({0,anchor});z.choices.push_back(std::move(base));
+    d.n=n;d.first=input.size()/inverse_input_ints;
     auto previous=anchor;
     for(auto& v:{shortq,full}){
         if(v==anchor||v==previous)continue;
-        previous=v;z.proposals.push_back({1,v});NumericChoice c;c.q=v;c.recon.resize(n*n);
+        previous=v;z.proposals.push_back({1,v});
         need(std::all_of(v.begin()+1,v.end(),[](int a){return a>=-63&&a<=63;}),"AC proposal domain");
-        ++z.ac;std::array<int,5123> in{};std::array<int,9218> o{};in[0]=n;in[1]=208;
+        ++z.ac;d.pending.push_back(v);
+        const size_t offset=input.size();input.resize(offset+inverse_input_ints);
+        int* in=input.data()+offset;in[0]=n;in[1]=208;
         int stride=std::min(n,32);for(int i=0;i<16;i++)in[3+scan32[i]/32*stride+scan32[i]%32]=v[i];
-        std::copy(prediction.begin(),prediction.end(),in.begin()+1027);
-        need(alg.inverse(in.data(),o.data(),1,alg.cpu)==0&&o[0]==0&&o[1]>=0,"inverse ABI");
-        if(o[1]){int axis=(o[1]-1)/(64*4096),a=(o[1]-1)%(64*4096),vec=a/4096,stage=(a%4096-1)/128;need(a%4096>0&&axis<2&&vec<n&&stage>=2&&stage<=31,"inverse arithmetic failure identity");continue;}
-        for(int k=0;k<stride*stride;k++)need(o[2+k]>=-32768&&o[2+k]<=32767,"dequant range");
-        for(int k=0;k<n*n;k++){int a=o[5122+k];need(a>=0&&a<=255&&o[1026+k]>=-16384&&o[1026+k]<=16383,"inverse range");c.recon[k]=a;}
-        c.sse=error(s,c.recon);if(c.sse<=uint64_t(err))z.choices.push_back(std::move(c));
+        std::copy(prediction.begin(),prediction.end(),in+1027);
     }
+    d.source=std::move(s);d.prediction=std::move(prediction);
+    return d;
+}
+Numeric finish_numeric(NumericDraft d,std::span<const int> outputs){
+    auto& z=d.value;const auto& s=d.source;const auto& prediction=d.prediction;
+    const int n=d.n,stride=std::min(n,32);
+    const auto err=z.anchor_sse;
+    for(size_t i=0;i<d.pending.size();++i){
+        const size_t offset=(d.first+i)*inverse_output_ints;
+        need(offset<=outputs.size()&&outputs.size()-offset>=inverse_output_ints,"inverse result extent");
+        auto o=outputs.subspan(offset,inverse_output_ints);
+        need(o[0]==0&&o[1]>=0,"inverse ABI");
+        if(o[1]){int axis=(o[1]-1)/(64*4096),a=(o[1]-1)%(64*4096),vec=a/4096,stage=(a%4096-1)/128;need(a%4096>0&&axis<2&&vec<n&&stage>=2&&stage<=31,"inverse arithmetic failure identity");continue;}
+        NumericChoice choice;choice.q=d.pending[i];choice.recon.resize(n*n);
+        for(int k=0;k<stride*stride;k++)need(o[2+k]>=-32768&&o[2+k]<=32767,"dequant range");
+        for(int k=0;k<n*n;k++){int a=o[5122+k];need(a>=0&&a<=255&&o[1026+k]>=-16384&&o[1026+k]<=16383,"inverse range");choice.recon[k]=a;}
+        choice.sse=error(s,choice.recon);if(choice.sse<=err)z.choices.push_back(std::move(choice));
+    }
+    std::array<int,16> zero{};
     if(std::none_of(z.choices.begin(),z.choices.end(),[](auto& c){return c.q==std::array<int,16>{};})){
         z.proposals.push_back({2,zero});z.choices.push_back({zero,prediction,error(s,prediction)});
     }
-    return z;
+    return std::move(z);
+}
+Numeric numeric(const Alg& alg,const Bytes& s,const Bytes& prediction,int n,int intra){
+    std::vector<int> input;
+    auto draft=prepare_numeric(alg,s,prediction,n,intra,input);
+    std::vector<int> output(draft.pending.size()*inverse_output_ints);
+    for(size_t i=0;i<draft.pending.size();++i)
+        need(alg.inverse(input.data()+i*inverse_input_ints,output.data()+i*inverse_output_ints,1,alg.cpu)==0,"inverse ABI");
+    return finish_numeric(std::move(draft),output);
 }
 std::vector<Candidate> bind_numeric(const Numeric& z,int n,int p,int x,int y,const gav1_rate_profile* profile){
     std::vector<Candidate> cs;cs.reserve(z.choices.size());
@@ -439,7 +471,7 @@ KeyOutput encode_key_declared(uint32_t w,uint32_t h,std::span<const uint8_t> inp
     return encode_key_impl(w,h,input,library,diagnostics,true,&runner);
 }
 
-static KeyOutput encode_global_p_impl(uint32_t w,uint32_t h,std::span<const uint8_t> input,std::span<const uint8_t> reference,const char* library,bool diagnostics,bool continuous,const InterFrontierRunner* runner,bool split_rd=false){
+static KeyOutput encode_global_p_impl(uint32_t w,uint32_t h,std::span<const uint8_t> input,std::span<const uint8_t> reference,const char* library,bool diagnostics,bool continuous,const InterFrontierRunner* runner,bool split_rd=false,const InverseBatchExecutor* inverse_batch=nullptr){
     need((w==640&&h==384)||(w==1920&&h==1080),"inter geometry");
     FrameOwner owner,ref_owner;gav1_frame_view view{},ref{};
     prepare_frames(w,h,input,reference,true,owner,view,ref_owner,ref,runner);
@@ -460,7 +492,7 @@ static KeyOutput encode_global_p_impl(uint32_t w,uint32_t h,std::span<const uint
             for(size_t i=0;i<n;++i){
                 size_t ordinal=first+i+1;int bx=int((ordinal-1)%cols),by=int((ordinal-1)/cols);
                 tasks.push_back({2*ordinal-1,ordinal,InterStage::numeric,uint32_t((by+1)*64<=f.vh?35:7),
-                    [&,i,bx,by]{need(!ready[i]&&!done[i],"duplicate numeric");data[i]=std::make_unique<PreparedSB>();precompute(*data[i],f,ref,bx,by);
+                    [&,i,bx,by]{need(!ready[i]&&!done[i],"duplicate numeric");data[i]=std::make_unique<PreparedSB>();precompute(*data[i],f,ref,bx,by,inverse_batch);
                         payload_bytes+=data[i]->bytes;++live;++f.result.declared_created;
                         f.result.declared_peak_live=std::max<uint64_t>(f.result.declared_peak_live,live);
                         f.result.declared_peak_payload=std::max<uint64_t>(f.result.declared_peak_payload,payload_bytes);
@@ -511,8 +543,8 @@ static KeyOutput encode_global_p_impl(uint32_t w,uint32_t h,std::span<const uint
 KeyOutput encode_global_p(uint32_t w,uint32_t h,std::span<const uint8_t> input,std::span<const uint8_t> reference,const char* library,bool diagnostics,bool continuous){
     return encode_global_p_impl(w,h,input,reference,library,diagnostics,continuous,nullptr);
 }
-KeyOutput encode_global_p_declared(uint32_t w,uint32_t h,std::span<const uint8_t> input,std::span<const uint8_t> reference,const char* library,const InterFrontierRunner& runner,bool diagnostics,bool split_rd){
-    need(bool(runner),"declared runner required");
-    return encode_global_p_impl(w,h,input,reference,library,diagnostics,false,&runner,split_rd);
+KeyOutput encode_global_p_declared(uint32_t w,uint32_t h,std::span<const uint8_t> input,std::span<const uint8_t> reference,const char* library,const InterFrontierRunner& runner,bool diagnostics,bool split_rd,const InverseBatchExecutor& inverse_batch){
+    need(bool(runner)&&(!inverse_batch||split_rd),"declared runner required or inverse batch scope");
+    return encode_global_p_impl(w,h,input,reference,library,diagnostics,false,&runner,split_rd,inverse_batch?&inverse_batch:nullptr);
 }
 }
