@@ -52,6 +52,43 @@ void run(unsigned w,unsigned h){
     need(pool.close()&&pool.stats().destroyed&&!pool.stats().quarantined,"clean teardown");
     std::cout<<"FRAME_DMA "<<w<<"x"<<h<<" padded="<<f.bytes<<" device="<<s.device_bytes<<" pinned="<<s.pinned_bytes<<" h2d="<<s.h2d<<" d2h="<<s.d2h<<" uploads="<<s.uploads<<" downloads="<<s.downloads<<" retired="<<s.recycles<<" exact=1\n";
 }
+// Four live versions at once, with one generation retained while next
+// generation is transferred. Same owner/ledger, independent frame banks.
+void overlap(){
+    auto p=profile();CreditLedger ledger(p.admitted);FrameDmaPool pool(p,1920,1080,2,2,2);
+    auto f=pool.layout();std::vector<uint8_t> a(f.active_bytes),out(f.active_bytes);
+    struct Live {std::shared_ptr<VersionLifetime> v;FrameKind kind;uint8_t value;};
+    std::vector<Live> live;Id task=1;
+    auto fill=[&](unsigned gen){
+        auto po=ledger.operation(task++),pr=ledger.operation(task++);
+        auto o=std::make_shared<VersionLifetime>(DataVersion{3,1,gen},po),r=std::make_shared<VersionLifetime>(DataVersion{3,2,gen},pr);
+        auto to=ledger.admit(one(),po),tr=ledger.admit(one(),pr);need(to&&tr,"overlap producer credits");
+        std::fill(a.begin(),a.end(),uint8_t(gen*10+1));auto eo=pool.upload(po,o,FrameKind::original,a);
+        std::fill(a.begin(),a.end(),uint8_t(gen*10+2));auto er=pool.upload(pr,r,FrameKind::filtered,a);
+        auto oo=wait(*eo),rr=wait(*er);o->publish(oo);r->publish(rr);ledger.complete(*to,oo);ledger.complete(*tr,rr);
+        live.push_back({o,FrameKind::original,uint8_t(gen*10+1)});live.push_back({r,FrameKind::filtered,uint8_t(gen*10+2)});
+    };
+    fill(1);fill(2);
+    auto rejected=ledger.operation(task++);auto v=std::make_shared<VersionLifetime>(DataVersion{3,1,3},rejected);
+    auto ticket=ledger.admit(one(),rejected);need(bool(ticket),"backpressure admission");
+    reject([&]{pool.upload(rejected,v,FrameKind::original,a);});
+    auto read_retire=[&](Live& x){
+        auto op=ledger.operation(task++);x.v->acquire(op);auto t=ledger.admit(one(),op);need(bool(t),"overlap read credits");
+        auto e=pool.download(op,x.v,x.kind,out);x.v->seal();x.v->commit();reject([&]{pool.retire(x.v,x.kind);});
+        auto proof=wait(*e);need(std::all_of(out.begin(),out.end(),[&](uint8_t b){return b==x.value;}),"retained generation exact");
+        x.v->release(op,proof);ledger.complete(*t,proof);pool.retire(x.v,x.kind);
+    };
+    read_retire(live[0]);read_retire(live[1]);
+    // The same admitted operation can retry after a pre-launch capacity
+    // rejection, since no event or physical access was bound.
+    std::fill(a.begin(),a.end(),31);auto e=pool.upload(rejected,v,FrameKind::original,a);auto proof=wait(*e);v->publish(proof);ledger.complete(*ticket,proof);
+    live.push_back({v,FrameKind::original,31});
+    // Generation 2 must survive the generation 3 reuse of bank 1.
+    for(size_t i=2;i<live.size();++i)read_retire(live[i]);
+    auto s=pool.stats();need(s.uploads==5&&s.downloads==5&&s.recycles==5,"overlap accounting");
+    need(ledger.used()==Credits{}&&pool.close(),"overlap teardown");
+    std::cout<<"FRAME_DMA_OVERLAP live=4 generations=3 recycled=5 backpressure=1 exact=1\n";
+}
 void cancelled(){
     auto p=profile();CreditLedger ledger(p.admitted);FrameDmaPool pool(p,640,384,2,2,2);
     auto op=ledger.operation(1);auto v=std::make_shared<VersionLifetime>(DataVersion{2,1,1},op);
@@ -61,4 +98,4 @@ void cancelled(){
     ledger.quarantine(*t);need(pool.stats().terminal&&pool.stats().destroyed,"cancel terminal");
     reject([&]{pool.upload(op,v,FrameKind::original,a);});
 }
-int main(){try{run(640,384);run(1920,1080);cancelled();std::cout<<"B01_FRAME_DMA checks="<<checks<<" PASS\n";}catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}}
+int main(){try{run(640,384);run(1920,1080);overlap();cancelled();std::cout<<"B01_FRAME_DMA checks="<<checks<<" PASS\n";}catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}}

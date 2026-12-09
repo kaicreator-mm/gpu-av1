@@ -18,7 +18,7 @@ struct FrameDmaStats {uint64_t device_bytes{},pinned_bytes{},h2d{},d2h{},uploads
 class FrameDmaPool {
     using V=void*;using D=uint64_t;
     struct Slot {D ptr{};FrameKind kind{};std::shared_ptr<hetero::VersionLifetime> life;};
-    struct Lane {V pin{},stream{},event{};bool busy{};};
+    struct Lane {V pin{},stream{},event{};bool busy{};Slot* slot{};};
     struct State {
         hetero::CudaDriver a;V ctx{};FrameStorage f;
         std::vector<Slot> slots;std::vector<Lane> lanes;
@@ -94,10 +94,10 @@ public:
         auto* l=&s->lane();
         // Binding event may reject an unadmitted operation before launch.
         return std::make_unique<hetero::CudaCompletion>(op,[s,slot,l,v,input]{
-            slot->life=v;l->busy=true;s->pack(l->pin,input);
+            slot->life=v;l->busy=true;l->slot=slot;s->pack(l->pin,input);
             State::check(s->a.h2d(slot->ptr,l->pin,s->f.bytes,l->stream),"frame H2D");
             State::check(s->a.record(l->event,l->stream),"frame H2D event");
-        },[s,l]{if(!s->ready(*l))return false;l->busy=false;s->stats.h2d+=s->f.bytes;++s->stats.uploads;return true;},[s]{return s->abort();});
+        },[s,l]{if(!s->ready(*l))return false;l->busy=false;l->slot=nullptr;s->stats.h2d+=s->f.bytes;++s->stats.uploads;return true;},[s]{return s->abort();});
     }
     // Diagnostic readback. Caller must acquire the reader in the existing
     // neutral lifetime before invoking and retain destination until proof.
@@ -105,14 +105,15 @@ public:
         auto s=s_;auto* slot=&s->find(v,k);State::need(v->available()&&output.size()==s->f.active_bytes,"download extent/version");
         auto* l=&s->lane();
         return std::make_unique<hetero::CudaCompletion>(op,[s,slot,l]{
-            l->busy=true;State::check(s->a.d2h(l->pin,slot->ptr,s->f.bytes,l->stream),"frame D2H");
+            l->busy=true;l->slot=slot;State::check(s->a.d2h(l->pin,slot->ptr,s->f.bytes,l->stream),"frame D2H");
             State::check(s->a.record(l->event,l->stream),"frame D2H event");
-        },[s,l,output]{if(!s->ready(*l))return false;s->unpack(output,l->pin);l->busy=false;s->stats.d2h+=s->f.bytes;++s->stats.downloads;return true;},[s]{return s->abort();});
+        },[s,l,output]{if(!s->ready(*l))return false;s->unpack(output,l->pin);l->busy=false;l->slot=nullptr;s->stats.d2h+=s->f.bytes;++s->stats.downloads;return true;},[s]{return s->abort();});
     }
     void retire(const std::shared_ptr<hetero::VersionLifetime>& v,FrameKind k){
         auto& x=s_->find(v,k);
         // No physical recycle unless neutral producer/readers/commit/seal
         // certify retirement. The physical binding is not independent authority.
+        for(const auto& l:s_->lanes)State::need(!l.busy||l.slot!=&x,"physical DMA still active");
         v->retire();x.life.reset();++s_->stats.recycles;
     }
     bool close(){
