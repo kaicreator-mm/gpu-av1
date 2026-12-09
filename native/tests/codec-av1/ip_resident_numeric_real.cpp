@@ -1,5 +1,6 @@
 #include "gav1/mixed_raster.hpp"
 #include "gav1/resident_numeric.hpp"
+#include "hetero/bounded_group.hpp"
 #include <algorithm>
 #include <chrono>
 #include <fstream>
@@ -99,6 +100,9 @@ int main(int argc,char** argv){
   auto group_profile=hetero::admit_host(host,group_policy);
   need(group_profile.admitted[hetero::Resource::host_bytes]>=lanes*256ULL*1024*1024&&group_profile.admitted[hetero::Resource::cpu_lanes]>=lanes,"group host credits");
   cores=group_profile.cpu_ids;
+  constexpr uint64_t mib=1024*1024;
+  const hetero::GroupCapacity capacity{count,lanes,cores.size(),16,group_profile.admitted[hetero::Resource::host_bytes],lanes*64*mib,lanes*16*mib,256*mib,64*mib,16*mib};
+  need(hetero::bounded_group_lanes(capacity)==lanes,"group capacity");
   std::shared_ptr<gav1::ResidentNumericContext> common;
   if(shared)common=std::make_shared<gav1::ResidentNumericContext>(lanes,lanes*256ULL*1024*1024,lanes*64ULL*1024*1024,lanes*16ULL*1024*1024);
   if(shared_fault){
@@ -114,35 +118,31 @@ int main(int argc,char** argv){
   }
   const std::filesystem::path stage=std::string(argv[7])+".staging",complete=std::string(argv[7])+".complete";
   need(!std::filesystem::exists(complete)&&std::filesystem::create_directory(stage),"group staging");
-  std::atomic<unsigned> next{0};std::atomic<bool> failed{false};
   std::vector<std::string> logs(count);
   std::atomic<bool> injected{false};
-  std::vector<std::jthread> workers;
-  for(unsigned lane=0;lane<lanes;++lane)workers.emplace_back([&,lane]{
-   try{
-    cpu_set_t set;CPU_ZERO(&set);CPU_SET(cores[lane],&set);need(sched_setaffinity(0,sizeof(set),&set)==0,"worker affinity");
-    while(!failed){
-     unsigned i=next.fetch_add(1);if(i>=count)break;
-     std::string prefix=(stage/("g"+std::to_string(i))).string(),mode=group_fault&&i==0?"intra-fault":"intra-shared";
-     char* args[]{argv[0],argv[3],argv[4],argv[5],argv[6],prefix.data(),argv[8],mode.data()};
-     std::ostringstream log;
-     const int rc=run_one(8,args,common,log,segments?i:0);
-     if(group_fault&&i==0){injected=(rc==0&&common->failed()&&log.str().find("actual_intra_fault")!=std::string::npos);failed=true;break;}
-     if(rc!=0){failed=true;break;}logs[i]=log.str();
-    }
-   }catch(const std::exception& e){std::cerr<<e.what()<<"\n";failed=true;}
+  auto run=hetero::run_bounded_group(count,lanes,[&](size_t lane){
+   cpu_set_t set;CPU_ZERO(&set);CPU_SET(cores[lane],&set);need(sched_setaffinity(0,sizeof(set),&set)==0,"worker affinity");
+  },[&](size_t,size_t i){
+   std::string prefix=(stage/("g"+std::to_string(i))).string(),mode=group_fault&&i==0?"intra-fault":"intra-shared";
+   char* args[]{argv[0],argv[3],argv[4],argv[5],argv[6],prefix.data(),argv[8],mode.data()};
+   std::ostringstream log;
+   const int rc=run_one(8,args,common,log,segments?i:0);
+   if(group_fault&&i==0){injected=(rc==0&&common->failed()&&log.str().find("actual_intra_fault")!=std::string::npos);throw std::runtime_error("group injected fault");}
+   need(rc==0,"GOP worker failed");logs[i]=log.str();
   });
-  workers.clear();
+  const bool failed=run.failed;
   unsigned peak=common?common->peak_lanes():0;
   const bool poisoned=common&&common->failed();
   const bool closed=!common||common->close();
   if(group_fault){need(injected&&failed&&poisoned&&closed&&!std::filesystem::exists(complete),"group fail closed");std::cout<<"GROUP_FAULT_REJECTED\n";return 0;}
-  need(!failed&&!poisoned&&closed,"GOP group failure");
+  if(run.error&&!group_fault)std::rethrow_exception(run.error);
+  need(!failed&&!poisoned&&closed&&run.started==count&&run.completed==count,"GOP group failure");
   for(auto& log:logs)need(!log.empty(),"missing GOP");
   std::filesystem::rename(stage,complete);
   for(auto& log:logs)std::cout<<log;
   auto ns=std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-start).count();
   std::cout<<"GROUP "<<lanes<<" "<<shared<<" "<<peak<<" "<<ns<<"\n";
+  std::cout<<"GROUP_RECEIPT "<<run.started<<" "<<run.completed<<" "<<run.peak_active<<"\n";
   return 0;
  }catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}
 }
