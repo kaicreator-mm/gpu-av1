@@ -1,0 +1,18 @@
+{
+  "status": "PASS",
+  "architecture": "sm_70",
+  "driver": 13000,
+  "ptx_sha256": "0c472c0dc2e4e37462074315cdb6a5761c50bd0ff080a86d200bd0bcee2c402f",
+  "output_sha256": "2d71c2d9491890cf801d91e2627ee8cf29ccec0fbed29f82992f0317ec6e60d3",
+  "exact_pairs": 8388608,
+  "attrs": {
+    "registers_per_thread": 8,
+    "local_bytes_per_thread": 0,
+    "shared_bytes": 0
+  },
+  "compiler": "driver PTX JIT",
+  "cuda_cpp": false,
+  "nvrtc": false,
+  "job": "job_01M9CPNZVN00099993516JANM8",
+  "exit": 0
+}

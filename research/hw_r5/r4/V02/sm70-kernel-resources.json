@@ -1,0 +1,20 @@
+{
+  "inverse_blocks_compact": {
+    "local_bytes_per_thread": 256,
+    "max_threads": 1024,
+    "registers_per_thread": 55,
+    "shared_bytes": 16644
+  },
+  "inverse_project": {
+    "local_bytes_per_thread": 0,
+    "max_threads": 1024,
+    "registers_per_thread": 20,
+    "shared_bytes": 4
+  },
+  "inverse_sm70_fused": {
+    "local_bytes_per_thread": 0,
+    "max_threads": 256,
+    "registers_per_thread": 206,
+    "shared_bytes": 8580
+  }
+}
