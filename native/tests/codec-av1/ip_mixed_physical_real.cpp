@@ -65,10 +65,15 @@ int main(int argc,char** argv){
             }
             if(f.finalization)++finals;
             ++windows;tasks+=f.tasks.size();edges+=graph.edges.size();bindings+=graph.versions.size();
-        },true,inverse);}catch(const std::runtime_error& e){
+        },true,inverse);}catch(const std::logic_error& e){
             if(!fault||!fault_started||std::string(e.what())!="provider failed"||!gpu.failed()||!gpu.close()||
                 gpu.stats().batches||!result.key.packet.empty()||!result.inter.packet.empty())throw;
-            std::cout<<"{\"actual_gpu_fault\":true,\"no_partial_gop\":true,\"quiescent\":true,\"committed_inverse_batches\":0}\n";return 0;
+            std::vector<int> retry_in(gav1::inverse_input_ints),retry_out(gav1::inverse_output_ints,12345);
+            retry_in[0]=16;retry_in[1]=208;
+            bool retry_rejected=false;
+            try{gpu.execute(retry_in,retry_out,1);}catch(const std::runtime_error& failure){retry_rejected=std::string(failure.what())=="actual inverse batch scope";}
+            if(!retry_rejected||!std::all_of(retry_out.begin(),retry_out.end(),[](int x){return x==12345;})||gpu.stats().batches||!gpu.close())throw std::runtime_error("poisoned inverse retry");
+            std::cout<<"{\"actual_gpu_fault\":true,\"no_partial_gop\":true,\"quiescent\":true,\"retry_rejected\":true,\"committed_inverse_batches\":0}\n";return 0;
         }
         if(fault)throw std::runtime_error("fault not injected");
         if(!gpu.close()||gpu.failed())throw std::runtime_error("GPU close");
