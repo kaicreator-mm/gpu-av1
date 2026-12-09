@@ -1,0 +1,40 @@
+{
+  "scope": "author structural check only; independent design review not run",
+  "node_count": 13,
+  "edge_count": 19,
+  "unique_ids": 13,
+  "topological_order": [
+    "R5-A01",
+    "R5-B00",
+    "R5-A02",
+    "R5-B01",
+    "R5-B02",
+    "R5-B04",
+    "R5-C01",
+    "R5-B03",
+    "R5-B06",
+    "R5-B05",
+    "R5-C02",
+    "R5-D01",
+    "R5-E01"
+  ],
+  "acyclic": true,
+  "roots": [
+    "R5-A01",
+    "R5-B00"
+  ],
+  "prior_unfinished": [
+    79,
+    80,
+    81
+  ],
+  "native_activation": false,
+  "delta_review_source": "#28/7554250945",
+  "repair_findings": [
+    "R5-RV-P1-01",
+    "R5-RV-P1-02"
+  ],
+  "topology_unchanged": true,
+  "pack_consistency": 13,
+  "independent_delta_review": "NOT_RUN"
+}
