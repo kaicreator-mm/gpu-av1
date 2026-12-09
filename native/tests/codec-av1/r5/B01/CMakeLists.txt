@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.20)
+project(gav1_r5_b01 LANGUAGES CXX)
+enable_testing()
+add_executable(r5_frame_layout_real frame_layout_real.cpp)
+target_include_directories(r5_frame_layout_real PRIVATE ../../../../modules/codec-av1/physical/residency)
+target_compile_features(r5_frame_layout_real PRIVATE cxx_std_20)
+target_compile_options(r5_frame_layout_real PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME r5_frame_layout_real COMMAND r5_frame_layout_real)
