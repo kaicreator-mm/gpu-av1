@@ -29,8 +29,8 @@
   "id": "R5-B00",
   "title": "独立素材和公平基准",
   "dependencies": [],
-  "deliverable": "Admit full Big Buck Bunny and diverse natural clips, disjoint tuning/holdout; pin libaom and SVT executable/version/preset, quality and resource measurement protocol before candidate timing.",
-  "acceptance": "Hash and strict decode inputs; actual same-source CPU comparator curves at multiple bitrate/quality points; full clip and holdout manifests, repeatability, no synthetic repeats treated as independent.",
+  "deliverable": "Admit full Big Buck Bunny and diverse natural clips, disjoint tuning/holdout; pin libaom and SVT executable/version/preset, quality and resource measurement protocol before candidate timing. Seal disjoint tuning/calibration and independent holdout manifests; pin comparator executable SHA/version/preset, workload/resources/threads, finite search/repeats/plateau, uncertainty; obtain Owner approval of prospective numerical criteria.",
+  "acceptance": "Hash and strict decode inputs; actual same-source CPU comparator curves at multiple bitrate/quality points; full clip and holdout manifests, repeatability, no synthetic repeats treated as independent. Owner-approved protocol and actual comparator curves before D01 product timing/selection; no retrospective thresholds or holdout access for tuning.",
   "allowed_write_set": [
     "research/hw_r5/r5/B00/",
     "native/tests/codec-av1/r5/B00/"

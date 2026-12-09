@@ -32,8 +32,8 @@
     "R5-A01",
     "R5-A02"
   ],
-  "deliverable": "Adapt lawful upstream rate control/entropy logic or equivalent native algorithms; explicit complexity, Q, buffer and coding-context ownership, C ABI compatibility.",
-  "acceptance": "Actual multiple rate points and bounded rate/buffer behavior; standard legal entropy symbols, decode; no hidden fallback.",
+  "deliverable": "Adapt lawful upstream rate control/entropy logic or equivalent native algorithms; explicit complexity, Q, buffer and coding-context ownership, C ABI compatibility. Before B00 only correctness and prospectively fixed bounded local diagnostic input/work/comparator.",
+  "acceptance": "Actual multiple rate points and bounded rate/buffer behavior; standard legal entropy symbols, decode; no hidden fallback. Any module rate-point, RD, recall, throughput or quality evidence is local diagnostic, not product selection/qualification or default promotion.",
   "allowed_write_set": [
     "native/modules/codec-av1/algorithms/control/",
     "research/hw_r5/r5/C01/",

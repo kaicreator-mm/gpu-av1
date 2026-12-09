@@ -33,8 +33,8 @@
     "R5-B06",
     "R5-C01"
   ],
-  "deliverable": "Extend fixed two-frame GOP to practical variable/long closed GOP, scene cuts, multiple reference versions and lookahead with bounded horizon; hierarchical prediction only where correct.",
-  "acceptance": "Actual long GOP I/P and selected multi-ref closed-loop, independent decoder exact recon, frame count/PTS, safe reset and failure; no claim of unsupported tools.",
+  "deliverable": "Extend fixed two-frame GOP to practical variable/long closed GOP, scene cuts, multiple reference versions and lookahead with bounded horizon; hierarchical prediction only where correct. Before B00 only correctness and prospectively fixed bounded local diagnostic input/work/comparator. Extend rolling refs/filters while preserving original V02 host-mediated publication baseline and direct device only on actual proof.",
+  "acceptance": "Actual long GOP I/P and selected multi-ref closed-loop, independent decoder exact recon, frame count/PTS, safe reset and failure; no claim of unsupported tools. Any module rate-point, RD, recall, throughput or quality evidence is local diagnostic, not product selection/qualification or default promotion. Preserve original two-slot regression (not long GOP cap), selected commit, reference version/lifetime and physical faults; INHERITANCE V02 mandatory.",
   "allowed_write_set": [
     "native/modules/codec-av1/semantic/long_gop/",
     "research/hw_r5/r5/C02/",

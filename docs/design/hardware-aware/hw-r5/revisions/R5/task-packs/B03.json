@@ -32,8 +32,8 @@
     "R5-A02",
     "R5-B02"
   ],
-  "deliverable": "Regional partition/intra/inter candidate generation, cheap scoring and top-K, full RD shortlist; batch independent candidates/planes, preserve readiness; configurable budget/quality preset.",
-  "acceptance": "Actual candidate recall/RD tradeoff and bounded work; report negative candidates and same-strategy exactness; changed strategy independently evaluate, not force equality to SVT.",
+  "deliverable": "Regional partition/intra/inter candidate generation, cheap scoring and top-K, full RD shortlist; batch independent candidates/planes, preserve readiness; configurable budget/quality preset. Before B00 only correctness and prospectively fixed bounded local diagnostic input/work/comparator.",
+  "acceptance": "Actual candidate recall/RD tradeoff and bounded work; report negative candidates and same-strategy exactness; changed strategy independently evaluate, not force equality to SVT. Any module rate-point, RD, recall, throughput or quality evidence is local diagnostic, not product selection/qualification or default promotion.",
   "allowed_write_set": [
     "native/modules/codec-av1/algorithms/mode/",
     "research/hw_r5/r5/B03/",

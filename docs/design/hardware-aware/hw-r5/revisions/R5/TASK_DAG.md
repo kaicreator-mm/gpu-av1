@@ -19,3 +19,5 @@ Owner direction confirmed; exact design review and native activation pending.
 | R5-E01 | 多内容等质量验收和交付 | R5-D01 | required |
 
 13 nodes, 19 edges. See packs and activation.
+
+B00 is native prerequisite of D01, sole product candidate timing/selection owner. Earlier module work only correctness/local fixed diagnostics. D01 seals candidate/config/protocol before E01 independent holdout; no holdout retuning or premature promotion. INHERITANCE matrix original regression mandatory. Topology unchanged.

@@ -32,8 +32,8 @@
     "R5-B01",
     "R5-B04"
   ],
-  "deliverable": "Common AV1 deblock/CDEF/restoration as applicable, normative order, halo readiness and immutable filtered reference publication; omit unsupported tools explicitly rather than fake bitstream flags.",
-  "acceptance": "Real filtered reconstruction equals dual decoders; reference version consumed by subsequent frames and safe reuse; actual CPU/GPU path.",
+  "deliverable": "Common AV1 deblock/CDEF/restoration as applicable, normative order, halo readiness and immutable filtered reference publication; omit unsupported tools explicitly rather than fake bitstream flags. Before B00 only correctness and prospectively fixed bounded local diagnostic input/work/comparator.",
+  "acceptance": "Real filtered reconstruction equals dual decoders; reference version consumed by subsequent frames and safe reuse; actual CPU/GPU path. Any module rate-point, RD, recall, throughput or quality evidence is local diagnostic, not product selection/qualification or default promotion.",
   "allowed_write_set": [
     "native/modules/codec-av1/algorithms/filter/",
     "research/hw_r5/r5/B06/",

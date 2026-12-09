@@ -31,8 +31,8 @@
   "dependencies": [
     "R5-A02"
   ],
-  "deliverable": "SM70 downsample pyramid and coarse-to-fine integer/subpixel candidate search, SAD/SATD, zero and alternative candidates, bounded top-K; source frames for open-loop only, reconstructed refs for final compensation.",
-  "acceptance": "Real translation and scene cut witnesses, deterministic bounded search, compare optimized CPU reference; actual legal motion syntax/closed-loop reconstruction before admission.",
+  "deliverable": "SM70 downsample pyramid and coarse-to-fine integer/subpixel candidate search, SAD/SATD, zero and alternative candidates, bounded top-K; source frames for open-loop only, reconstructed refs for final compensation. Before B00 only correctness and prospectively fixed bounded local diagnostic input/work/comparator.",
+  "acceptance": "Real translation and scene cut witnesses, deterministic bounded search, compare optimized CPU reference; actual legal motion syntax/closed-loop reconstruction before admission. Any module rate-point, RD, recall, throughput or quality evidence is local diagnostic, not product selection/qualification or default promotion.",
   "allowed_write_set": [
     "native/modules/codec-av1/algorithms/cuda/motion/",
     "research/hw_r5/r5/B02/",

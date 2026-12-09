@@ -33,8 +33,8 @@
     "R5-B03",
     "R5-B04"
   ],
-  "deliverable": "Fuse prediction/residual/transform/reconstruction/SSE and candidate scoring, retain intermediate data device-local, return bounded finalists, exact context-aware rate and ordered commit; actual generated graph.",
-  "acceptance": "Real nonzero motion/multimode I/P closed-loop; fresh dual decoder exact selected recon; actual provider proof, failure injection, paired bytes/throughput and quality.",
+  "deliverable": "Fuse prediction/residual/transform/reconstruction/SSE and candidate scoring, retain intermediate data device-local, return bounded finalists, exact context-aware rate and ordered commit; actual generated graph. Before B00 only correctness and prospectively fixed bounded local diagnostic input/work/comparator. Original V02 generated CPU then actual mixed I/P, host-mediated safe reference publication first, selected RD reaches actual commit, direct device refs only on proof.",
+  "acceptance": "Real nonzero motion/multimode I/P closed-loop; fresh dual decoder exact selected recon; actual provider proof, failure injection, paired bytes/throughput and quality. Any module rate-point, RD, recall, throughput or quality evidence is local diagnostic, not product selection/qualification or default promotion. Constrained two-slot original regression, actual generated plans and optimization certificates, byte-identical original-strategy ledger/IVF/recon and fresh dual decoder, bounded rolling refs and physical faults, same-work serialized/mixed diagnostic; no numeric witness substitute. INHERITANCE V02 rows mandatory.",
   "allowed_write_set": [
     "native/modules/codec-av1/physical/rd/",
     "research/hw_r5/r5/B05/",

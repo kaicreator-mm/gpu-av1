@@ -32,8 +32,8 @@
     "R5-C02",
     "R5-B00"
   ],
-  "deliverable": "Integrate codec-generated graphs with existing scheduler; task-driven placement/aggregation, bounded pipeline, native FFmpeg consumer, actual timing and transfers; reconcile legacy R4 default regression.",
-  "acceptance": "Actual whole clip continuous encode and native/FFmpeg, comparable CPU/mixed routes, correlated useful overlap and memory, no leaks or missed frames, fair quality and speed.",
+  "deliverable": "Integrate codec-generated graphs with existing scheduler; task-driven placement/aggregation, bounded pipeline, native FFmpeg consumer, actual timing and transfers; reconcile legacy R4 default regression. Consume owner-frozen B00 protocol and tuning/calibration only; finite prospective generated schedule candidates incl safe/no-change. Freeze exact selected candidate/config, comparator and protocol before first E01 holdout. No holdout tuning or default promotion. Revalidate original V02/V03 obligations.",
+  "acceptance": "Actual whole clip continuous encode and native/FFmpeg, comparable CPU/mixed routes, correlated useful overlap and memory, no leaks or missed frames, fair quality and speed. Actual generated CPU then mixed I/P, constrained two-slot RD, optimization certificates, actual selected commit, original 640x384/1080p 8-bit YUV420 Q208 exact ledger/IVF/recon + fresh dual decoder, real multi-GOP and independent tuning content, same-work serial/CPU/mixed, native/FFmpeg C ABI/neutral fixtures, actual fault/teardown and resource envelope, >=1 FPS native1080p original engineering milestone not SLA, distinct single-session vs aggregate throughput/latency/resources. INHERITANCE matrix mandatory; changed strategy separate.",
   "allowed_write_set": [
     "native/modules/codec-av1/integration/",
     "research/hw_r5/r5/D01/",

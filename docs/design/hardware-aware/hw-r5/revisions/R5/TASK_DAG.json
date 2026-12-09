@@ -143,8 +143,8 @@
       "id": "R5-B00",
       "title": "独立素材和公平基准",
       "dependencies": [],
-      "deliverable": "Admit full Big Buck Bunny and diverse natural clips, disjoint tuning/holdout; pin libaom and SVT executable/version/preset, quality and resource measurement protocol before candidate timing.",
-      "acceptance": "Hash and strict decode inputs; actual same-source CPU comparator curves at multiple bitrate/quality points; full clip and holdout manifests, repeatability, no synthetic repeats treated as independent.",
+      "deliverable": "Admit full Big Buck Bunny and diverse natural clips, disjoint tuning/holdout; pin libaom and SVT executable/version/preset, quality and resource measurement protocol before candidate timing. Seal disjoint tuning/calibration and independent holdout manifests; pin comparator executable SHA/version/preset, workload/resources/threads, finite search/repeats/plateau, uncertainty; obtain Owner approval of prospective numerical criteria.",
+      "acceptance": "Hash and strict decode inputs; actual same-source CPU comparator curves at multiple bitrate/quality points; full clip and holdout manifests, repeatability, no synthetic repeats treated as independent. Owner-approved protocol and actual comparator curves before D01 product timing/selection; no retrospective thresholds or holdout access for tuning.",
       "allowed_write_set": [
         "research/hw_r5/r5/B00/",
         "native/tests/codec-av1/r5/B00/"
@@ -186,8 +186,8 @@
       "dependencies": [
         "R5-A02"
       ],
-      "deliverable": "Bounded streaming frame/region pools, immutable reference generations, transfer and retire proofs, prefetch and backpressure; preserve existing allocation credits and shared runtime.",
-      "acceptance": "Actual multi-frame resident/eviction/failure tests, exact reconstruction and bytes, no early recycle; frame pool not whole-film GPU loading.",
+      "deliverable": "Bounded streaming frame/region pools, immutable reference generations, transfer and retire proofs, prefetch and backpressure; preserve existing allocation credits and shared runtime. Before B00 only correctness and prospectively fixed bounded local diagnostic input/work/comparator.",
+      "acceptance": "Actual multi-frame resident/eviction/failure tests, exact reconstruction and bytes, no early recycle; frame pool not whole-film GPU loading. Any module rate-point, RD, recall, throughput or quality evidence is local diagnostic, not product selection/qualification or default promotion.",
       "allowed_write_set": [
         "native/modules/codec-av1/physical/residency/",
         "research/hw_r5/r5/B01/",
@@ -230,8 +230,8 @@
       "dependencies": [
         "R5-A02"
       ],
-      "deliverable": "SM70 downsample pyramid and coarse-to-fine integer/subpixel candidate search, SAD/SATD, zero and alternative candidates, bounded top-K; source frames for open-loop only, reconstructed refs for final compensation.",
-      "acceptance": "Real translation and scene cut witnesses, deterministic bounded search, compare optimized CPU reference; actual legal motion syntax/closed-loop reconstruction before admission.",
+      "deliverable": "SM70 downsample pyramid and coarse-to-fine integer/subpixel candidate search, SAD/SATD, zero and alternative candidates, bounded top-K; source frames for open-loop only, reconstructed refs for final compensation. Before B00 only correctness and prospectively fixed bounded local diagnostic input/work/comparator.",
+      "acceptance": "Real translation and scene cut witnesses, deterministic bounded search, compare optimized CPU reference; actual legal motion syntax/closed-loop reconstruction before admission. Any module rate-point, RD, recall, throughput or quality evidence is local diagnostic, not product selection/qualification or default promotion.",
       "allowed_write_set": [
         "native/modules/codec-av1/algorithms/cuda/motion/",
         "research/hw_r5/r5/B02/",
@@ -275,8 +275,8 @@
         "R5-A02",
         "R5-B02"
       ],
-      "deliverable": "Regional partition/intra/inter candidate generation, cheap scoring and top-K, full RD shortlist; batch independent candidates/planes, preserve readiness; configurable budget/quality preset.",
-      "acceptance": "Actual candidate recall/RD tradeoff and bounded work; report negative candidates and same-strategy exactness; changed strategy independently evaluate, not force equality to SVT.",
+      "deliverable": "Regional partition/intra/inter candidate generation, cheap scoring and top-K, full RD shortlist; batch independent candidates/planes, preserve readiness; configurable budget/quality preset. Before B00 only correctness and prospectively fixed bounded local diagnostic input/work/comparator.",
+      "acceptance": "Actual candidate recall/RD tradeoff and bounded work; report negative candidates and same-strategy exactness; changed strategy independently evaluate, not force equality to SVT. Any module rate-point, RD, recall, throughput or quality evidence is local diagnostic, not product selection/qualification or default promotion.",
       "allowed_write_set": [
         "native/modules/codec-av1/algorithms/mode/",
         "research/hw_r5/r5/B03/",
@@ -319,8 +319,8 @@
       "dependencies": [
         "R5-A02"
       ],
-      "deliverable": "Reuse normative integer transform and inverse, sparse input, shape-bounded output, batch forward transform/quant/dequant/inverse for common sizes; CPU variants as eligible routes.",
-      "acceptance": "Exact arithmetic and actual ready batches, active reconstruction and dual decoder; no per-candidate GPU offload default unless real benefit.",
+      "deliverable": "Reuse normative integer transform and inverse, sparse input, shape-bounded output, batch forward transform/quant/dequant/inverse for common sizes; CPU variants as eligible routes. Before B00 only correctness and prospectively fixed bounded local diagnostic input/work/comparator.",
+      "acceptance": "Exact arithmetic and actual ready batches, active reconstruction and dual decoder; no per-candidate GPU offload default unless real benefit. Any module rate-point, RD, recall, throughput or quality evidence is local diagnostic, not product selection/qualification or default promotion.",
       "allowed_write_set": [
         "native/modules/codec-av1/algorithms/cuda/transform/",
         "research/hw_r5/r5/B04/",
@@ -365,8 +365,8 @@
         "R5-B03",
         "R5-B04"
       ],
-      "deliverable": "Fuse prediction/residual/transform/reconstruction/SSE and candidate scoring, retain intermediate data device-local, return bounded finalists, exact context-aware rate and ordered commit; actual generated graph.",
-      "acceptance": "Real nonzero motion/multimode I/P closed-loop; fresh dual decoder exact selected recon; actual provider proof, failure injection, paired bytes/throughput and quality.",
+      "deliverable": "Fuse prediction/residual/transform/reconstruction/SSE and candidate scoring, retain intermediate data device-local, return bounded finalists, exact context-aware rate and ordered commit; actual generated graph. Before B00 only correctness and prospectively fixed bounded local diagnostic input/work/comparator. Original V02 generated CPU then actual mixed I/P, host-mediated safe reference publication first, selected RD reaches actual commit, direct device refs only on proof.",
+      "acceptance": "Real nonzero motion/multimode I/P closed-loop; fresh dual decoder exact selected recon; actual provider proof, failure injection, paired bytes/throughput and quality. Any module rate-point, RD, recall, throughput or quality evidence is local diagnostic, not product selection/qualification or default promotion. Constrained two-slot original regression, actual generated plans and optimization certificates, byte-identical original-strategy ledger/IVF/recon and fresh dual decoder, bounded rolling refs and physical faults, same-work serialized/mixed diagnostic; no numeric witness substitute. INHERITANCE V02 rows mandatory.",
       "allowed_write_set": [
         "native/modules/codec-av1/physical/rd/",
         "research/hw_r5/r5/B05/",
@@ -410,8 +410,8 @@
         "R5-B01",
         "R5-B04"
       ],
-      "deliverable": "Common AV1 deblock/CDEF/restoration as applicable, normative order, halo readiness and immutable filtered reference publication; omit unsupported tools explicitly rather than fake bitstream flags.",
-      "acceptance": "Real filtered reconstruction equals dual decoders; reference version consumed by subsequent frames and safe reuse; actual CPU/GPU path.",
+      "deliverable": "Common AV1 deblock/CDEF/restoration as applicable, normative order, halo readiness and immutable filtered reference publication; omit unsupported tools explicitly rather than fake bitstream flags. Before B00 only correctness and prospectively fixed bounded local diagnostic input/work/comparator.",
+      "acceptance": "Real filtered reconstruction equals dual decoders; reference version consumed by subsequent frames and safe reuse; actual CPU/GPU path. Any module rate-point, RD, recall, throughput or quality evidence is local diagnostic, not product selection/qualification or default promotion.",
       "allowed_write_set": [
         "native/modules/codec-av1/algorithms/filter/",
         "research/hw_r5/r5/B06/",
@@ -455,8 +455,8 @@
         "R5-A01",
         "R5-A02"
       ],
-      "deliverable": "Adapt lawful upstream rate control/entropy logic or equivalent native algorithms; explicit complexity, Q, buffer and coding-context ownership, C ABI compatibility.",
-      "acceptance": "Actual multiple rate points and bounded rate/buffer behavior; standard legal entropy symbols, decode; no hidden fallback.",
+      "deliverable": "Adapt lawful upstream rate control/entropy logic or equivalent native algorithms; explicit complexity, Q, buffer and coding-context ownership, C ABI compatibility. Before B00 only correctness and prospectively fixed bounded local diagnostic input/work/comparator.",
+      "acceptance": "Actual multiple rate points and bounded rate/buffer behavior; standard legal entropy symbols, decode; no hidden fallback. Any module rate-point, RD, recall, throughput or quality evidence is local diagnostic, not product selection/qualification or default promotion.",
       "allowed_write_set": [
         "native/modules/codec-av1/algorithms/control/",
         "research/hw_r5/r5/C01/",
@@ -501,8 +501,8 @@
         "R5-B06",
         "R5-C01"
       ],
-      "deliverable": "Extend fixed two-frame GOP to practical variable/long closed GOP, scene cuts, multiple reference versions and lookahead with bounded horizon; hierarchical prediction only where correct.",
-      "acceptance": "Actual long GOP I/P and selected multi-ref closed-loop, independent decoder exact recon, frame count/PTS, safe reset and failure; no claim of unsupported tools.",
+      "deliverable": "Extend fixed two-frame GOP to practical variable/long closed GOP, scene cuts, multiple reference versions and lookahead with bounded horizon; hierarchical prediction only where correct. Before B00 only correctness and prospectively fixed bounded local diagnostic input/work/comparator. Extend rolling refs/filters while preserving original V02 host-mediated publication baseline and direct device only on actual proof.",
+      "acceptance": "Actual long GOP I/P and selected multi-ref closed-loop, independent decoder exact recon, frame count/PTS, safe reset and failure; no claim of unsupported tools. Any module rate-point, RD, recall, throughput or quality evidence is local diagnostic, not product selection/qualification or default promotion. Preserve original two-slot regression (not long GOP cap), selected commit, reference version/lifetime and physical faults; INHERITANCE V02 mandatory.",
       "allowed_write_set": [
         "native/modules/codec-av1/semantic/long_gop/",
         "research/hw_r5/r5/C02/",
@@ -546,8 +546,8 @@
         "R5-C02",
         "R5-B00"
       ],
-      "deliverable": "Integrate codec-generated graphs with existing scheduler; task-driven placement/aggregation, bounded pipeline, native FFmpeg consumer, actual timing and transfers; reconcile legacy R4 default regression.",
-      "acceptance": "Actual whole clip continuous encode and native/FFmpeg, comparable CPU/mixed routes, correlated useful overlap and memory, no leaks or missed frames, fair quality and speed.",
+      "deliverable": "Integrate codec-generated graphs with existing scheduler; task-driven placement/aggregation, bounded pipeline, native FFmpeg consumer, actual timing and transfers; reconcile legacy R4 default regression. Consume owner-frozen B00 protocol and tuning/calibration only; finite prospective generated schedule candidates incl safe/no-change. Freeze exact selected candidate/config, comparator and protocol before first E01 holdout. No holdout tuning or default promotion. Revalidate original V02/V03 obligations.",
+      "acceptance": "Actual whole clip continuous encode and native/FFmpeg, comparable CPU/mixed routes, correlated useful overlap and memory, no leaks or missed frames, fair quality and speed. Actual generated CPU then mixed I/P, constrained two-slot RD, optimization certificates, actual selected commit, original 640x384/1080p 8-bit YUV420 Q208 exact ledger/IVF/recon + fresh dual decoder, real multi-GOP and independent tuning content, same-work serial/CPU/mixed, native/FFmpeg C ABI/neutral fixtures, actual fault/teardown and resource envelope, >=1 FPS native1080p original engineering milestone not SLA, distinct single-session vs aggregate throughput/latency/resources. INHERITANCE matrix mandatory; changed strategy separate.",
       "allowed_write_set": [
         "native/modules/codec-av1/integration/",
         "research/hw_r5/r5/D01/",
@@ -590,8 +590,8 @@
       "dependencies": [
         "R5-D01"
       ],
-      "deliverable": "Independent holdout, full-length video, quality-rate curves/BD-rate, end-to-end sustained throughput latency and CPU/GPU resources against pinned SVT and libaom. Candidate freeze/default promotion only on accepted evidence.",
-      "acceptance": "Dual decoder exact for every admitted bitstream; no regressions, applicable quality and throughput gates; independent cumulative review, failure/recovery, FFmpeg delivery; preserve honest HOLD if targets fail.",
+      "deliverable": "Independent holdout on exact D01-selected candidate/config and prospectively sealed acceptance protocol before first evaluation; full-length video, quality-rate curves/BD-rate, sustained throughput latency and CPU/GPU resources against pinned SVT/libaom. No tuning on holdout. Default promotion only after pass; on failure retain safe/no-change/HOLD; changed candidate requires new sealed independent holdout.",
+      "acceptance": "Dual decoder exact for every admitted bitstream; no regressions, applicable quality and throughput gates; independent cumulative review, failure/recovery, FFmpeg delivery; preserve honest HOLD if targets fail. All INHERITANCE V02–V04 rows mandatory exact evidence; final held-out real multi-GOP own normative reconstruction dual decoder exact, original Q208 640/1080 same-strategy regression, C ABI/native/FFmpeg/neutral fixture compatibility, actual fault/teardown, bounded memory and strict no-active-swap, sustained gain beyond prospectively frozen noise, distinct single-session/aggregate throughput/latency/resources, independent exact-current qualification. No absent evidence or automatic release.",
       "allowed_write_set": [
         "research/hw_r5/r5/E01/",
         "native/tests/codec-av1/r5/E01/"

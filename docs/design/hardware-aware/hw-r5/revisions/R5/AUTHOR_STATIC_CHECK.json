@@ -28,5 +28,13 @@
     80,
     81
   ],
-  "native_activation": false
+  "native_activation": false,
+  "delta_review_source": "#28/7554250945",
+  "repair_findings": [
+    "R5-RV-P1-01",
+    "R5-RV-P1-02"
+  ],
+  "topology_unchanged": true,
+  "pack_consistency": 13,
+  "independent_delta_review": "NOT_RUN"
 }
