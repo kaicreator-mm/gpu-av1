@@ -6,6 +6,7 @@
 #include <array>
 #include <cstring>
 #include <iostream>
+#include <numeric>
 #include <stdexcept>
 
 using namespace hetero;
@@ -32,12 +33,28 @@ void inspect(const PictureConfig& c,const SemanticGraph& g){
     const auto n=c.region_bytes.size();
     need(g.nodes.size()==(c.frames==2?6+5*n:3+2*n),"node extent");
     need(g.aliases.size()==c.frames,"logical aliases");
+    need(std::all_of(g.versions.begin(),g.versions.end(),[](const auto& v){return v.sealed_ephemeral&&!v.observable;}),"closed-window backing scope");
+    for(const auto& node:g.nodes){
+        need(node.operation>=8101&&node.operation<=8106&&node.equivalence==node.operation+100,"strategy namespace");
+        for(const auto& cap:node.capabilities)need(cap.operation==node.operation&&cap.equivalence==node.equivalence,"variant exact identity");
+    }
+    for(unsigned f=0;f<c.frames;++f)for(unsigned r=1;r<n;++r){
+        const auto& prior=writer(g,picture_version(c,f,PictureObject::recon,r-1));
+        const auto& current=writer(g,picture_version(c,f,PictureObject::shortlist,r));
+        need(edge(g,prior.task,current.task,DependencyKind::committed),"ordered causal region");
+    }
     for(unsigned f=0;f<c.frames;++f)need(g.aliases[f].target==picture_version(c,f,PictureObject::original),"alias canonical original");
     for(unsigned r=0;r<n;++r)if(c.frames==2){
         const auto& m=writer(g,picture_version(c,1,PictureObject::search,r));
         const auto& p=writer(g,picture_version(c,0,PictureObject::manifest));
         const auto& s=writer(g,picture_version(c,1,PictureObject::shortlist,r));
-        need(!edge(g,p.task,m.task,DependencyKind::committed)&&edge(g,p.task,s.task,DependencyKind::committed),"open vs closed readiness");
+        // Check transitive reachability, not merely absence of a direct edge.
+        std::set<Id> reachable{p.task};
+        for(auto id:g.topological_order)if(reachable.contains(id))
+            for(const auto& e:g.edges)if(e.from==id)reachable.insert(e.to);
+        need(!reachable.contains(m.task)&&edge(g,p.task,s.task,DependencyKind::committed),"open vs closed readiness");
+        const auto& filtered=writer(g,picture_version(c,0,PictureObject::filtered));
+        need(edge(g,filtered.task,s.task,DependencyKind::published),"filtered data publication");
         need(std::none_of(m.accesses.begin(),m.accesses.end(),[&](auto a){return a.data==picture_version(c,0,PictureObject::filtered);}),"open loop original only");
         need(std::any_of(s.accesses.begin(),s.accesses.end(),[&](auto a){return !a.write&&a.data==picture_version(c,0,PictureObject::filtered);}),"closed loop filtered");
     }
@@ -69,7 +86,9 @@ Outcome execute(const PictureConfig& c,const SemanticGraph& g,bool fault,GraphEx
         for(auto& t:phys.commits)std::cerr<<"commit "<<t.task<<" decision="<<unsigned(t.decision)<<" cost="<<unsigned(t.cost.status)<<"\n";
     }
     need(phys.status==PhysicalStatus::valid&&bool(phys.request),"generated physical baseline");
-    std::vector<std::byte> a(64),b(64);for(unsigned i=0;i<64;++i){a[i]=std::byte(i);b[i]=std::byte(i+3);}
+    const auto extent=std::accumulate(c.region_bytes.begin(),c.region_bytes.end(),uint64_t(0));
+    need(extent<=256&&c.frames==2,"fixture extent");
+    std::vector<std::byte> a(extent),b(extent);for(unsigned i=0;i<extent;++i){a[i]=std::byte(i%256);b[i]=std::byte((i+3)%256);}
     std::vector<GraphInput> inputs{{picture_version(c,0,PictureObject::original),a},{picture_version(c,1,PictureObject::original),b}};
     std::atomic<bool> injected=false;
     std::vector<GraphImplementation> impls;
@@ -142,6 +161,28 @@ int main(){
     execute(c,w.graph,true,GraphExecution::rolling);
     for(Id gen=2;gen<=32;++gen){c.generation=gen;auto x=compile_picture_window(compiler,c,caps);need(x.required_predecessor==gen-1&&compiler.tracked_objects()==w.graph.versions.size(),"bounded successive windows");}
     need(w.graph.nodes.front().task==1,"old graph immutable");
-    std::cout<<"A02_PICTURE "<<checks.load()<<" checks; 32 windows; epoch "<<epoch.computed<<","<<epoch.committed<<","<<epoch.proofs<<","<<epoch.retired<<" rolling "<<rolling.computed<<","<<rolling.committed<<","<<rolling.proofs<<","<<rolling.retired<<" fault rejected\n";
+    PictureConfig key{2,1,PictureStrategy::staged_v1,{1},1,1};
+    auto no_motion=caps;no_motion[unsigned(PictureStage::open_loop)].clear();
+    SemanticWindowCompiler keys(key.session);auto one=compile_picture_window(keys,key,no_motion);
+    inspect(key,one.graph);
+    need(one.graph.nodes.size()==5,"single-frame bounded graph");
+    PictureConfig wide{3,1,PictureStrategy::staged_v1,{3,5,7,9,11,13,15,17},2,16};
+    SemanticWindowCompiler max_window(wide.session);auto m=compile_picture_window(max_window,wide,caps);
+    inspect(wide,m.graph);
+    need(m.graph.nodes.size()==46,"maximum region/candidate graph");
+    auto full=execute(wide,m.graph,false,GraphExecution::rolling);
+    // Require the runtime to retire every version after its actual readers.
+    need(full.computed==46&&full.committed==18&&full.proofs==64&&full.retired==m.graph.versions.size(),"max graph actual terminal");
+    // GPU capability declarations are accepted only under the same strategy
+    // identity. This is not a physical GPU registration or execution claim.
+    auto hybrid=caps;auto cuda=hybrid[unsigned(PictureStage::open_loop)][0];
+    cuda.implementation=8402;cuda.device=2;cuda.kind=DeviceKind::cuda;
+    cuda.resources[Resource::cpu_lanes]=0;
+    cuda.resources[Resource::device_bytes]=1024;
+    hybrid[unsigned(PictureStage::open_loop)].push_back(cuda);
+    PictureConfig mix{4,1,PictureStrategy::staged_v1,{32,32},2,4};SemanticWindowCompiler mixed(mix.session);
+    auto mw=compile_picture_window(mixed,mix,hybrid);
+    need(writer(mw.graph,picture_version(mix,1,PictureObject::search)).capabilities.size()==2,"device alternatives remain declarative");
+    std::cout<<"A02_PICTURE "<<checks.load()<<" checks; 32 windows; epoch "<<epoch.computed<<","<<epoch.committed<<","<<epoch.proofs<<","<<epoch.retired<<" rolling "<<rolling.computed<<","<<rolling.committed<<","<<rolling.proofs<<","<<rolling.retired<<" max "<<full.computed<<","<<full.committed<<","<<full.proofs<<","<<full.retired<<" fault rejected\n";
  }catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}
 }
