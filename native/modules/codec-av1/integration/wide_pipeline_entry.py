@@ -1,0 +1,77 @@
+"""Full-video input adapter for the bounded native GOP executor.
+
+External owner supplies admitted placement and resource lifetime. Neither input
+adapter grants task authority, selects candidates, or starts a new scheduler.
+"""
+import subprocess
+from contextlib import contextmanager
+from pathlib import Path
+from schedule_portfolio import need, identity
+from stream_output import digest_file
+from wide_pipeline import run, stream_groups
+from wide_pair import pin_files
+from wide_gop import FRAME
+
+
+class ExactInput:
+    """Read an exact extent from file/pipe; wait for decoder success at EOF."""
+    def __init__(self,stream,finish):
+        self.stream=stream;self.finish=finish;self.eof=False
+    def read(self,n):
+        need(type(n) is int and 0<n<=4*FRAME and not self.eof,'input read extent')
+        data=bytearray()
+        while len(data)<n:
+            b=self.stream.read(n-len(data));need(type(b) is bytes,'binary input')
+            if not b:
+                self.finish();self.eof=True;break
+            data.extend(b)
+        return bytes(data)
+
+
+@contextmanager
+def raw_input(path,frames,sha):
+    path=Path(path);need(path.is_file() and path.stat().st_size==frames*FRAME,'normalized input extent')
+    need(digest_file(path)==sha,'normalized input pin')
+    with path.open('rb') as f:
+        yield ExactInput(f,lambda:None)
+
+
+@contextmanager
+def demux_input(path,source_sha,ffmpeg,log):
+    """No resize, filtering, seek, frame truncation, or implicit FPS conversion."""
+    path=Path(path);need(path.is_file() and digest_file(path)==source_sha,'container source pin')
+    cmd=[str(ffmpeg),'-nostdin','-v','error','-xerror','-threads','1','-i',str(path),'-map','0:v:0','-an','-sn','-dn','-pix_fmt','yuv420p','-fps_mode','passthrough','-f','rawvideo','pipe:1']
+    with Path(log).open('xb') as err,subprocess.Popen(cmd,stdout=subprocess.PIPE,stderr=err,start_new_session=True) as p:
+        try:
+            def finish():
+                need(p.wait(timeout=30)==0,'source decoder failed')
+                need(digest_file(path)==source_sha,'container source drift')
+            yield ExactInput(p.stdout,finish)
+        finally:
+            if p.poll() is None:
+                p.kill();p.wait()
+
+
+def execute(*,source,out,frames,source_sha256,normalized_sha256,source_mode,plan,assets,context,authorize,timeout=900,decode_timeout=3600):
+    """Run in the existing admitted service; source geometry/FPS pinned first.
+
+    For demux, an independently established normalized YUV SHA is mandatory.
+    Source format conversion is restricted to YUV420p; no geometry conversion.
+    """
+    stream_groups(frames);need(source_mode in ('raw','demux') and identity(source_sha256,64) and identity(normalized_sha256,64),'source identity')
+    need(callable(authorize) and authorize(plan,context) is True,'external task admission required')
+    paths=pin_files(assets)
+    if source_mode=='raw':need(source_sha256==normalized_sha256,'raw input identity')
+    else:
+        import json
+        from fractions import Fraction
+        info=json.loads(subprocess.check_output([str(paths['ffprobe']),'-v','error','-select_streams','v:0','-show_entries','stream=width,height,avg_frame_rate','-of','json',str(source)],timeout=30))
+        need(len(info['streams'])==1,'one source video stream')
+        m=info['streams'][0];need((m['width'],m['height'],Fraction(m['avg_frame_rate']))==(1920,1080,30),'source geometry/FPS')
+    # Use inherited real visible edge padding, not an arbitrary caller callback.
+    import encode_cli
+    from codec_aligned import edge_pad
+    out=Path(out);ctx=dict(context,source_mode=source_mode,container_sha256=source_sha256,normalized_sha256=normalized_sha256)
+    manager=raw_input(source,frames,source_sha256) if source_mode=='raw' else demux_input(source,source_sha256,paths['ffmpeg'],out.with_name(out.name+'.source.log'))
+    with manager as f:
+        return run(f,out,frames=frames,plan=plan,assets=assets,context=ctx,pad=lambda shown:edge_pad(shown,(1920,1080)),expected_source_sha256=normalized_sha256,timeout=timeout,decode_timeout=decode_timeout)
