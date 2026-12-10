@@ -32,7 +32,7 @@ def main():
         nat=NativeCPU(lib,g,max_frames=4,qindex=160)
         device=AdaptiveGPU(cubin,nat) if cubin else None
         boundary=FilterBoundary(nat,stages,device)
-        options=dict(adaptive=True,adaptive_inter=True,partition_motion=True,rd_zero=True)
+        options=dict(adaptive=True,adaptive_inter=True,partition_motion=True)
         if stages:options.update(deblock_level=32,deblock_chroma=24,deblock_sharpness=2,cdef_params=(4,8,2,6,1),restoration=8)
         try:
             v,y,l=encode(raw,(0,),boundary,MotionEncoder(motion,fast_anchor=True,compact=True,radius=16,rd_zero=True),**options)
