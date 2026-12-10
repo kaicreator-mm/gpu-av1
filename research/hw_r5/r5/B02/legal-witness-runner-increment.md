@@ -1,0 +1,9 @@
+# B02 executable legal-witness runner
+
+Inherited B02 claim #101/7558455235, prior source-shortlist receipt #101/7577830026, concurrency proposal 430c70bc3fd5e051e7d300f082ccf86f6a6826fa not active. Implementation 749129ed3d919dc1df9f21538d9e71090b9f0524, runner SHA256 f0a3ba61fa02c731b0ebc1b592c30bf9dcb9e2b992b82a0ff008b043a0a2f966, exact Git readback matches actual tested bytes. Existing native tree 17925d84a6b1eae5f3034c8b4dc78e90315d0e82, pinned actual binaries, inputs, oracle shortlists and prior receipts.
+
+Actual V100-host CPU job job_01M9FJJ3N400AGJFX26J0JHZ9D exit0: bash -n PASS, 1920 oracle blocks, both fixed pairs reproduced, four actual AV1 streams freshly dual-decoder verified, both shortlist and report hashes and all four IVF hashes identical to prior receipt. Evidence /home/cc/build/hw-r5-r5/b02-witness.odtAYf/replay; replay.log SHA256 9b3018a2eab6c91cfde7457c8b2da932a6092f0997064e4642952824700b6c01. No new independent source or throughput claim. Previous periodic recall HOLD and bits/SSE tradeoff retained.
+
+Runner has explicit cpu-replay and exclusive-gpu modes; GPU mode requires both original locks and idle check, actual GPU export with 35s limit, releases GPU before CPU legal syntax, explicitly passes gpu-open route and checks reports/bitstreams against oracle. GPU route not executed or qualified. CPU replay does not pretend to be GPU evidence. Current actual lock attempt job_01M9FJFRBD0043C2R2SF9BGYXW exit77; no CUDA submission. Concurrent exception still requires independent delta acceptance and cooperative incumbent admission. No new DAG node, no PR or closeout. All jobs terminal.
+
+Experience: pin actual artifacts and make route explicit; numerical parity is insufficient without lawful reconstruction/decoder proof. Separate scarce-device lifetime from downstream syntax verification. Reproduce exact historical witness instead of growing scope during resource blockage.
