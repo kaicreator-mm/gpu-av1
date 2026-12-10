@@ -10,6 +10,7 @@ import sys
 from stream_output import StreamOutput, need, digest_file
 from graph_route import GraphRoute
 from picture_io import PictureIO
+from native_window import NativeWindow
 
 
 def run(a):
@@ -38,12 +39,14 @@ def run(a):
         lib,_,_=build(a.build,False,False); graph=None
     native_sha=digest_file(Path(lib)); source_sha=digest_file(a.input)
     context=dict(route=a.route,source_sha256=source_sha,native_sha256=native_sha,
-                 graph_assets=graph.identity if graph else None, qindex=q,geometry=list(g), filter_window=a.filter_window,io_window=a.io_window)
+                 graph_assets=graph.identity if graph else None, qindex=q,geometry=list(g), filter_window=a.filter_window,io_window=a.io_window,native_window=a.native_window)
     seq,_=codec.prior.seq(g,True,True)
     kh,_=codec.prior.header(q,levels,cdef,lr,False)
     chain=RollingReferences(max_gop=12)
     sink=StreamOutput(a.out,width=g[0],height=g[1],fps=30,frames=a.frames,context=context)
     source_read=sha256()
+    cpu=NativeWindow(lambda:NativeCPU(lib,g,max_frames=4,qindex=q),frames=a.frames,
+                     window=a.native_window,geometry=g,qindex=q)
     try:
         if a.filter_window>1:
             graph.configure_filter_window(a.frames,a.filter_window,lambda:NativeCPU(lib,g,max_frames=4,qindex=q))
@@ -51,7 +54,7 @@ def run(a):
             previous=None; raw=pipe.take(); future=pipe.take()
             for i in range(a.frames):
                 plan=chain.begin(i,raw,previous,future or None)
-                native=NativeCPU(lib,g,max_frames=4,qindex=q)
+                native=cpu.acquire(i)
                 source_read.update(raw)
                 if graph:
                     tile,y,l,proof=graph.encode(raw,plan,chain,native,g,cdef=cdef,restoration=lr,encode_frame=encode_frame)
@@ -77,14 +80,17 @@ def run(a):
                     selected_slot=plan.selected_slot,selected_index=plan.selected_index,refresh_slot=plan.refresh_slot,
                     reference_sha256=sha256(plan.reference).hexdigest() if plan.reference is not None else None,
                     slots=slots,graph_proof=proof))
+                cpu.complete(i,native)
+                del native
                 previous=raw; raw=future; future=pipe.take() if i+1<a.frames else b''
             need(not raw and not future and chain.next_index==a.frames,'source/commit extent')
             sink.context['io']=pipe.finish()
+            sink.context['native_reuse']=cpu.finish()
         need(source_read.hexdigest()==source_sha and digest_file(Path(lib))==native_sha,'input/native drift')
         if graph: graph.finish(); graph.check_identity()
         return sink.seal(timeout=a.timeout)
     except BaseException:
-        chain.abort(); sink.abort()
+        cpu.abort(); chain.abort(); sink.abort()
         if graph: graph.abort()
         raise
 
@@ -98,5 +104,6 @@ if __name__=='__main__':
     p.add_argument('--filter-cubin',type=Path)
     p.add_argument('--filter-window',type=int,choices=(1,2,4),default=1)
     p.add_argument('--io-window',type=int,choices=(1,2),default=1)
+    p.add_argument('--native-window',type=int,choices=(1,2,4),default=1)
     p.add_argument('--timeout',type=int,default=3600)
     print(json.dumps(run(p.parse_args())))
