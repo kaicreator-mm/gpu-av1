@@ -1,0 +1,16 @@
+{
+  "cases": [
+    {
+      "condition": "wrong generation, reference kind or extent",
+      "action": "reject before transfer or read"
+    },
+    {
+      "condition": "budget exhaustion or unfinished last reader",
+      "action": "backpressure, no reuse"
+    },
+    {
+      "condition": "provider or DMA failure",
+      "action": "terminal owner quarantine; quiescence before freeing, no future-window publication"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "cases": [
+    "actual multiframe original/filtered reference identity and transfer",
+    "budget bound and backpressure",
+    "actual producer and final-reader completion before retirement",
+    "prefetch overlap and eviction with exact bytes",
+    "injected failure and quiescent teardown",
+    "regression of shared contracts and legacy resident path"
+  ],
+  "no_product_timing": true
+}
