@@ -30,7 +30,12 @@ extern "C" int r5_mode_rank(unsigned size,unsigned count,unsigned k,
         off+=n*n;
     }
     auto key=[&](unsigned i){return std::tuple(costs[i],std::abs(vectors[2*i])+std::abs(vectors[2*i+1]),vectors[2*i],vectors[2*i+1]);};
-    std::sort(order.begin()+1,order.begin()+count,[&](unsigned a,unsigned b){return key(a)<key(b);});
+    // Bounded insertion sort: at most fifteen movable entries, explicit zero fixed.
+    for(unsigned i=2;i<count;++i){
+        const auto v=order[i];unsigned j=i;
+        while(j>1&&key(v)<key(order[j-1])){order[j]=order[j-1];--j;}
+        order[j]=v;
+    }
     std::copy_n(costs.begin(),count,scores);
     std::copy_n(order.begin(),retained,indices);
     return int(retained);
