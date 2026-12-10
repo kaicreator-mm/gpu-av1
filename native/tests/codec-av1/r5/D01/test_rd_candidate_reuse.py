@@ -1,6 +1,7 @@
 import unittest
+from copy import deepcopy
 from types import SimpleNamespace
-from rd_candidate_reuse import ResidualMemo,RegionResidualReuse
+from rd_candidate_reuse import ResidualMemo,RegionResidualReuse,copy_value
 
 class MemoTest(unittest.TestCase):
     def setUp(self):
@@ -49,4 +50,14 @@ class MemoTest(unittest.TestCase):
         self.assertIs(p.orig,self.original)
         with self.assertRaisesRegex(ValueError,'unavailable'):g.execute(p,2,4,32,[1],fail,None)
         with self.assertRaisesRegex(ValueError,'terminal'):g.finish()
+    def test_copy_native_shaped_record(self):
+        value=[dict(coeff=[0]*1024,recon=list(range(256))*16,sse=17,bits=2.25,
+                    rows=[({'field':'coeff','symbol':1,'context':(0,1)},[1,32768])],
+                    context=(0,1),nonzero=True,key=(0,)*16,dc_q=1,sse_dc=18)]
+        copy=copy_value(value);self.assertEqual(copy,deepcopy(value))
+        copy[0]['coeff'][0]=4;copy[0]['recon'][1]=9;copy[0]['rows'][0][1][0]=8
+        self.assertEqual((value[0]['coeff'][0],value[0]['recon'][1],value[0]['rows'][0][1][0]),(0,1,1))
+    def test_copy_unknown_rejected(self):
+        with self.assertRaisesRegex(ValueError,'unsupported residual'):copy_value({'a':object()})
+        with self.assertRaisesRegex(ValueError,'record keys'):copy_value({1:2})
 if __name__=='__main__':unittest.main()
