@@ -34,9 +34,10 @@ def run(a):
     need(a.route in ('cpu','graph-cpu','graph-sm70'), 'explicit route')
     need((a.filter_cubin is not None) == (a.route == 'graph-sm70'), 'explicit filter cubin route')
     need(a.filter_window == 1 or (a.route == 'graph-sm70' and a.filter_window in (2,4)), 'explicit filter window')
+    need(a.region_session_lib is None or a.route in ('graph-cpu','graph-sm70'),'explicit graph session route')
     if a.route in ('graph-cpu','graph-sm70'):
         need(a.assets is not None and a.control is not None, 'explicit graph assets')
-        lib=a.build/'native.so'; graph=GraphRoute(a.assets,a.control,filter_cubin=a.filter_cubin)
+        lib=a.build/'native.so'; graph=GraphRoute(a.assets,a.control,filter_cubin=a.filter_cubin,region_session_lib=a.region_session_lib)
     else:
         need(a.assets is None and a.control is None, 'unused graph assets')
         lib,_,_=build(a.build,False,False); graph=None
@@ -102,7 +103,7 @@ def run(a):
             need(not raw and not future and chain.next_index==a.frames,'source/commit extent')
             sink.context['io']=pipe.finish()
             sink.context['native_reuse']=cpu.finish()
-        if graph: graph.finish()
+        if graph: sink.context['region_plan_session']=graph.finish()
         sink.context['encode_timing']=dict(wall_ns=perf_counter_ns()-encode_start,picture_ns=picture_ns,
             scope='source ingress through committed output drain; excludes build and verification')
         need(source_read.hexdigest()==source_sha and digest_file(Path(lib))==native_sha,'input/native drift')
@@ -121,6 +122,7 @@ if __name__=='__main__':
     p.add_argument('--route',choices=('cpu','graph-cpu','graph-sm70'),default='cpu')
     p.add_argument('--assets',type=Path); p.add_argument('--control',type=Path)
     p.add_argument('--filter-cubin',type=Path)
+    p.add_argument('--region-session-lib',type=Path)
     p.add_argument('--filter-window',type=int,choices=(1,2,4),default=1)
     p.add_argument('--io-window',type=int,choices=(1,2),default=1)
     p.add_argument('--native-window',type=int,choices=(1,2,4),default=1)
