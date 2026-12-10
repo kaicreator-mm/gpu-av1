@@ -1,0 +1,51 @@
+{
+  "geometry": [
+    640,
+    384
+  ],
+  "inputs": [
+    "accepted B02 historical pair"
+  ],
+  "profiles": [
+    {
+      "deblock": [
+        32,
+        24,
+        2
+      ],
+      "cdef": [
+        4,
+        8,
+        2,
+        6,
+        1
+      ],
+      "restoration": 8
+    },
+    {
+      "deblock": [
+        0,
+        0,
+        0
+      ],
+      "cdef": null,
+      "restoration": null
+    }
+  ],
+  "routes": [
+    "cpu",
+    "sm70"
+  ],
+  "qindex": 160,
+  "keys": [
+    0
+  ],
+  "tests": [
+    "actual filter stage byte parity",
+    "filtered LAST hash consumed",
+    "fresh dual decoder",
+    "wrong stage, stale reference, incomplete halo, failure publication denied",
+    "affected CPU regressions"
+  ],
+  "no_product_timing": true
+}
