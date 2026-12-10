@@ -3,6 +3,8 @@
 #include <cstdint>
 #include <stdexcept>
 #include <limits>
+#include <span>
+#include <cstring>
 
 namespace gav1::r5 {
 // Storage geometry only. No allocation, version ownership, or completion
@@ -58,5 +60,25 @@ inline TransferRows transfer_rows(const FrameStorage& f,unsigned plane,uint64_t 
     const auto end=checked_add(checked_add(offset,checked_mul(count-1,p.pitch)),p.width);
     if(end>f.bytes)throw std::invalid_argument("transfer extent");
     return {offset,p.pitch,p.width,count,checked_mul(p.width,count)};
+}
+// A packed rectangular readback from an immutable resident plane. Transfer
+// one contiguous padded row band, then crop on the host. Charge actual
+// transferred bytes (not just active rectangle); no extra device allocation.
+struct RegionRead {uint64_t offset{},pitch{},x{},row_bytes{},rows{},transfer_bytes{},active_bytes{};};
+inline RegionRead region_read(const FrameStorage& f,unsigned plane,uint64_t x,uint64_t y,uint64_t w,uint64_t h){
+    if(plane>=f.planes.size())throw std::invalid_argument("region plane");
+    const auto p=f.planes[plane];
+    if(!w||!h||!p.width||p.width>p.pitch||x>=p.width||w>p.width-x||y>=p.rows||h>p.rows-y)
+        throw std::invalid_argument("region bounds");
+    auto offset=checked_add(p.offset,checked_mul(y,p.pitch)),bytes=checked_mul(h,p.pitch);
+    if(checked_add(offset,bytes)>f.bytes)throw std::invalid_argument("region transfer extent");
+    return {offset,p.pitch,x,w,h,bytes,checked_mul(w,h)};
+}
+inline void unpack_region(const RegionRead& r,std::span<const uint8_t> staged,std::span<uint8_t> out){
+    if(!r.rows||!r.row_bytes||r.x>=r.pitch||r.row_bytes>r.pitch-r.x||
+        checked_mul(r.rows,r.pitch)!=r.transfer_bytes||checked_mul(r.rows,r.row_bytes)!=r.active_bytes||
+        staged.size()!=r.transfer_bytes||out.size()!=r.active_bytes)
+        throw std::invalid_argument("region staging extent");
+    for(uint64_t y=0;y<r.rows;++y)std::memcpy(out.data()+y*r.row_bytes,staged.data()+y*r.pitch+r.x,r.row_bytes);
 }
 }

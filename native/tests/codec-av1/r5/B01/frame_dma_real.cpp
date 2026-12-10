@@ -111,4 +111,28 @@ void wrong_reader(){
     need(std::all_of(out.begin(),out.end(),[](uint8_t x){return x==99;}),"no failed read publication");
     reject([&]{pool.retire(v,FrameKind::original);});need(ledger.live()==0,"no fabricated reader admission");
 }
-int main(){try{run(640,384);run(1920,1080);overlap();cancelled();wrong_reader();std::cout<<"B01_FRAME_DMA checks="<<checks<<" PASS\n";}catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}}
+void regions(){
+    FrameDmaPool pool(profile(),1920,1080,2,2,2);CreditLedger ledger(pool.work_credits());auto f=pool.layout();
+    std::vector<uint8_t> src(f.active_bytes);for(size_t i=0;i<src.size();++i)src[i]=uint8_t((i*17+i/53)%251);
+    auto op=ledger.operation(1);auto v=std::make_shared<ResidentFrame>(DataVersion{6,1,1},op);
+    auto t=ledger.admit(one(),op);need(bool(t),"region producer admit");auto e=pool.upload(op,v,FrameKind::original,src);
+    auto proof=wait(*e);v->publish(proof);v->commit();ledger.complete(*t,proof);
+    uint64_t transferred=0,active=0;Id task=2;size_t base=0;
+    for(unsigned p=0;p<3;++p){auto plane=f.planes[p];
+        for(auto rect:std::array<std::array<uint64_t,4>,3>{{{0,0,16,16},{plane.width-32,plane.rows-32,32,32},{plane.width/2,plane.rows/2,64,64}}}){
+            auto [x,y,w,h]=rect;auto r=region_read(f,p,x,y,w,h);std::vector<uint8_t> out(r.active_bytes,99),expected;
+            for(uint64_t j=0;j<h;++j){auto at=base+(y+j)*plane.width+x;expected.insert(expected.end(),src.begin()+at,src.begin()+at+w);}
+            auto reader=ledger.operation(task++);auto rt=ledger.admit(one(),reader);need(bool(rt),"region reader admit");
+            reject([&]{pool.download_region(reader,v,FrameKind::original,p,plane.width,y,w,h,out);});
+            auto read=pool.download_region(reader,v,FrameKind::original,p,x,y,w,h,out);
+            reject([&]{pool.retire(v,FrameKind::original);});auto rp=wait(*read);
+            need(out==expected,"region exact crop");v->release(reader,rp);ledger.complete(*rt,rp);
+            transferred+=r.transfer_bytes;active+=r.active_bytes;
+        }base+=plane.width*plane.rows;
+    }
+    v->seal();pool.retire(v,FrameKind::original);
+    auto stats=pool.stats();need(stats.region_downloads==9&&stats.downloads==0&&stats.region_d2h==transferred&&stats.d2h==transferred&&stats.region_active_bytes==active,"region exact byte accounting");
+    need(transferred<9*f.bytes&&ledger.live()==0&&pool.close(),"region terminal");
+    std::cout<<"FRAME_REGION count=9 transfer="<<transferred<<" active="<<active<<" full_frame_equivalent="<<9*f.bytes<<" exact=1\n";
+}
+int main(){try{run(640,384);run(1920,1080);overlap();cancelled();wrong_reader();regions();std::cout<<"B01_FRAME_DMA checks="<<checks<<" PASS\n";}catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}}

@@ -15,7 +15,7 @@ namespace gav1::r5 {
 // Caller owns neutral admission, publication, acquisition, release, commit.
 // A shared VersionLifetime binds a physical slot until neutral retirement.
 enum class FrameKind { original, filtered };
-struct FrameDmaStats {uint64_t device_bytes{},pinned_bytes{},h2d{},d2h{},uploads{},downloads{},recycles{},device_ops{},device_read_bytes{},device_write_bytes{};bool terminal{},destroyed{},quarantined{};};
+struct FrameDmaStats {uint64_t device_bytes{},pinned_bytes{},h2d{},d2h{},uploads{},downloads{},recycles{},device_ops{},device_read_bytes{},device_write_bytes{};bool terminal{},destroyed{},quarantined{};uint64_t region_downloads{},region_d2h{},region_active_bytes{};};
 class FrameDmaPool {
     using V=void*;using D=uint64_t;
     struct Slot {D ptr{};FrameKind kind{};std::shared_ptr<ResidentFrame> life;};
@@ -121,6 +121,28 @@ public:
             l->busy=true;l->slot=slot;State::check(s->a.d2h(l->pin,slot->ptr,s->f.bytes,l->stream),"frame D2H");
             State::check(s->a.record(l->event,l->stream),"frame D2H event");
         },[s,l,output]{if(!s->ready(*l))return false;s->unpack(output,l->pin);l->busy=false;l->slot=nullptr;s->stats.d2h+=s->f.bytes;++s->stats.downloads;return true;},[s]{return s->abort();});
+        }catch(...){s->abort();throw;}
+    }
+    // Immutable region read using the existing admitted lane and slot.
+    // One contiguous padded row-band transfer; no per-row DMA or extra pool.
+    std::unique_ptr<hetero::CompletionEvent> download_region(
+            const hetero::Operation& op,const std::shared_ptr<ResidentFrame>& v,FrameKind k,
+            unsigned plane,uint64_t x,uint64_t y,uint64_t w,uint64_t h,std::span<uint8_t> output){
+        auto s=s_;auto* slot=&s->find(v,k);auto r=region_read(s->f,plane,x,y,w,h);
+        State::need(v->available()&&output.size()==r.active_bytes,"region extent/version");
+        auto* l=&s->lane();
+        try{v->acquire(op);
+        return std::make_unique<hetero::CudaCompletion>(op,[s,slot,l,r]{
+            l->busy=true;l->slot=slot;
+            State::check(s->a.d2h(l->pin,slot->ptr+r.offset,r.transfer_bytes,l->stream),"region D2H");
+            State::check(s->a.record(l->event,l->stream),"region D2H event");
+        },[s,l,r,output]{
+            if(!s->ready(*l))return false;
+            unpack_region(r,{static_cast<const uint8_t*>(l->pin),size_t(r.transfer_bytes)},output);
+            l->busy=false;l->slot=nullptr;s->stats.d2h+=r.transfer_bytes;
+            ++s->stats.region_downloads;s->stats.region_d2h+=r.transfer_bytes;s->stats.region_active_bytes+=r.active_bytes;
+            return true;
+        },[s]{return s->abort();});
         }catch(...){s->abort();throw;}
     }
     // Diagnostic native kernel in the SAME context and storage as DMA.

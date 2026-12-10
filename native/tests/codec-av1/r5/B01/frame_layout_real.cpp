@@ -27,6 +27,20 @@ int main(){
             prior_end=p.offset+p.pitch*p.rows;
         }
         need(prior_end==f.bytes&&cursor==f.active_bytes&&src==out);
+        size_t plane_base=0;
+        for(unsigned i=0;i<3;++i){
+            auto p=f.planes[i];
+            for(auto rect:std::array<std::array<uint64_t,4>,4>{{{0,0,16,16},{p.width-17,p.rows-19,17,19},{p.width/3,p.rows/4,32,24},{0,0,p.width,p.rows}}}){
+                auto [x,y,rw,rh]=rect;auto r=region_read(f,i,x,y,rw,rh);
+                need(r.offset==p.offset+y*p.pitch&&r.transfer_bytes==rh*p.pitch&&r.active_bytes==rw*rh);
+                std::vector<uint8_t> got(r.active_bytes,0x55),expected;
+                for(uint64_t j=0;j<rh;++j){auto pos=plane_base+(y+j)*p.width+x;expected.insert(expected.end(),src.begin()+pos,src.begin()+pos+rw);}
+                unpack_region(r,{dst.data()+r.offset,size_t(r.transfer_bytes)},got);need(got==expected);
+                auto old=got;reject([&]{unpack_region(r,{dst.data()+r.offset,size_t(r.transfer_bytes-1)},got);});need(got==old);
+            }
+            reject([&]{region_read(f,i,p.width,0,1,1);});reject([&]{region_read(f,i,0,p.rows,1,1);});
+            reject([&]{region_read(f,i,0,0,UINT64_MAX,1);});reject([&]{region_read(f,i,0,0,1,0);});plane_base+=p.width*p.rows;
+        }
         auto c=frame_pool_charge(f,3,2,2,4096,f.bytes*5+4096,f.active_bytes*2,4096);
         need(c.device_bytes==f.bytes*5+4096&&c.pinned_bytes==f.active_bytes*2&&c.scratch_bytes==4096);
         reject([&]{frame_pool_charge(f,3,2,2,4096,c.device_bytes-1,c.pinned_bytes,4096);});
@@ -40,5 +54,5 @@ int main(){
     reject([&]{frame_pool_charge(f,1,2,1,0,UINT64_MAX,UINT64_MAX,UINT64_MAX);});
     reject([&]{frame_pool_charge(f,2,2,5,0,UINT64_MAX,UINT64_MAX,UINT64_MAX);});
     reject([]{checked_mul(UINT64_MAX,2);});reject([]{checked_add(UINT64_MAX,1);});
-    std::cout<<"B01_FRAME_LAYOUT checks="<<checks<<" geometries=18 host_active_byte_roundtrips=18 PASS\n";
+    std::cout<<"B01_FRAME_LAYOUT checks="<<checks<<" geometries=18 host_active_byte_roundtrips=18 region_roundtrips=216 PASS\n";
 }
