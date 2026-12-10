@@ -8,6 +8,7 @@ from hashlib import sha256
 import os
 import sys
 import subprocess
+from time import perf_counter_ns
 from stream_output import StreamOutput, need, digest_file
 from graph_route import GraphRoute
 from picture_io import PictureIO
@@ -60,11 +61,13 @@ def run(a):
     cpu=NativeWindow(lambda:NativeCPU(lib,g,max_frames=4,qindex=q),frames=a.frames,
                      window=a.native_window,geometry=g,qindex=q)
     try:
+        encode_start=perf_counter_ns(); picture_ns=[]
         if a.filter_window>1:
             graph.configure_filter_window(a.frames,a.filter_window,lambda:NativeCPU(lib,g,max_frames=4,qindex=q))
         with a.input.open('rb') as source, PictureIO(source,sink,frames=a.frames,frame_bytes=f,window=a.io_window) as pipe:
             previous=None; raw=pipe.take(); future=pipe.take()
             for i in range(a.frames):
+                picture_start=perf_counter_ns()
                 plan=chain.begin(i,raw,previous,future or None)
                 native=cpu.acquire(i)
                 source_read.update(raw)
@@ -95,11 +98,15 @@ def run(a):
                 cpu.complete(i,native)
                 del native
                 previous=raw; raw=future; future=pipe.take() if i+1<a.frames else b''
+                picture_ns.append(perf_counter_ns()-picture_start)
             need(not raw and not future and chain.next_index==a.frames,'source/commit extent')
             sink.context['io']=pipe.finish()
             sink.context['native_reuse']=cpu.finish()
+        if graph: graph.finish()
+        sink.context['encode_timing']=dict(wall_ns=perf_counter_ns()-encode_start,picture_ns=picture_ns,
+            scope='source ingress through committed output drain; excludes build and verification')
         need(source_read.hexdigest()==source_sha and digest_file(Path(lib))==native_sha,'input/native drift')
-        if graph: graph.finish(); graph.check_identity()
+        if graph: graph.check_identity()
         return sink.seal(timeout=a.timeout)
     except BaseException:
         cpu.abort(); chain.abort(); sink.abort()
