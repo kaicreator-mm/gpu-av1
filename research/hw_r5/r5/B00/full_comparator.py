@@ -27,7 +27,7 @@ def measure_full(ffmpeg,ffprobe,source,source_receipt,tool_pins,out,*,arm,crf,go
     need(sha256(source)==receipt["source_sha256"],"source changed")
     hashes=Path(source_receipt).parent/"source.framehash"
     need(sha256(hashes)==receipt["normalized_hash_manifest_sha256"],"source manifest changed")
-    framehash(hashes,fps,frames,Fraction(receipt["first_pts_seconds"]),w*h*3//2)
+    framehash(hashes,fps,frames,Fraction(receipt["first_pts_seconds"]),w*h*3//2,Fraction(meta["time_base"]))
     expected=json.loads(Path(tool_pins).read_text())
     need(pin_tools(ffmpeg,ffprobe)==expected,"toolchain drift")
     # Reuse identical eligible encoder settings from the bounded core,

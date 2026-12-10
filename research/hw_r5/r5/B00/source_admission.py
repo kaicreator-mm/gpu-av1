@@ -32,7 +32,7 @@ def probe(ffprobe,source):
     m=json.loads(subprocess.check_output([str(ffprobe),"-v","error","-select_streams","v:0","-show_entries","stream=codec_name,width,height,r_frame_rate,avg_frame_rate,duration,nb_frames,pix_fmt,start_pts,time_base","-of","json",str(source)],timeout=30))["streams"]
     need(len(m)==1,"video stream");return m[0]
 
-def framehash(path,fps,frames,start=Fraction(0),frame_bytes=None):
+def framehash(path,fps,frames,start=Fraction(0),frame_bytes=None,source_tick=None):
     # ffmpeg framehash v2: stream,dts,pts,duration,size,hash
     hashes=[];pts=[];tb=None
     with Path(path).open() as f:
@@ -43,7 +43,14 @@ def framehash(path,fps,frames,start=Fraction(0),frame_bytes=None):
                 need(len(s)==6 and s[0]=="0" and re.fullmatch("[0-9a-f]{64}",s[5]),"invalid framehash")
                 need(frame_bytes is None or int(s[4])==frame_bytes,"decoded frame byte count")
                 pts.append(int(s[2]));hashes.append(s[5])
-    need(tb is not None and len(pts)==frames and all(p*tb==start+Fraction(i,fps) for i,p in enumerate(pts)),"frame count/PTS")
+    need(tb is not None and len(pts)==frames and all(a<b for a,b in zip(pts,pts[1:])),"frame count/order")
+    # A coarse source timebase cannot represent 1/30 exactly. Permit only
+    # nearest-tick rounding on that actual timebase, never accumulated drift.
+    tolerance=Fraction(0)
+    if source_tick is not None:
+        need(tb==source_tick and tb<=Fraction(1,2*fps),"source timebase")
+        if Fraction(1,fps)/tb%1:tolerance=tb/2
+    need(all(abs(p*tb-start-Fraction(i,fps))<=tolerance for i,p in enumerate(pts)),"frame PTS")
     return hashes
 
 def verify_source(ffmpeg,ffprobe,source,out,*,w,h,fps,frames,threads):
@@ -56,9 +63,9 @@ def verify_source(ffmpeg,ffprobe,source,out,*,w,h,fps,frames,threads):
     # No -frames cap: strict entire input decode, exact frame count and timebase.
     cmd=[str(ffmpeg),"-nostdin","-v","error","-xerror","-copyts","-threads",str(threads),"-i",str(source),"-map","0:v:0","-an","-pix_fmt","yuv420p","-fps_mode","passthrough","-enc_time_base","demux","-f","framehash","-hash","sha256",str(out/"source.framehash")]
     run(cmd,out/"decode.log",360)
-    hashes=framehash(out/"source.framehash",fps,frames,start, w*h*3//2)
+    hashes=framehash(out/"source.framehash",fps,frames,start, w*h*3//2,Fraction(meta["time_base"]))
     need(sha256(source)==identity,"source changed")
-    receipt=dict(source_sha256=identity,meta=meta,frames=len(hashes),first_pts_seconds=str(start),normalized_hash_manifest_sha256=sha256(out/"source.framehash"),command=cmd)
+    receipt=dict(source_sha256=identity,meta=meta,frames=len(hashes),first_pts_seconds=str(start),source_timebase=meta["time_base"],normalized_hash_manifest_sha256=sha256(out/"source.framehash"),command=cmd)
     (out/"receipt.json").write_text(json.dumps(receipt,indent=2)+"\n")
     return receipt
 
