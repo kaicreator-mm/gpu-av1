@@ -12,7 +12,7 @@ from direct_frame_binding import DirectFrameBinding
 
 
 class GraphRoute:
-    def __init__(self, assets, control, *, filter_cubin=None, region_session_lib=None, rd_reuse=False, resident_window_lib=None, resident_window=1, direct_handoff=False, fast_projection=False):
+    def __init__(self, assets, control, *, filter_cubin=None, region_session_lib=None, rd_reuse=False, resident_window_lib=None, resident_window=1, direct_handoff=False, fast_projection=False, prediction_reuse=False):
         from native_rank import NativeRank
         from region_graph import RegionGraph
         from selected_rate import Entropy
@@ -39,6 +39,10 @@ class GraphRoute:
         need(not direct_handoff or (self.device and resident_window_lib is not None),'direct resident route')
         self.direct_handoff=direct_handoff
         self.fast_projection=fast_projection
+        self.prediction_reuse=None
+        if prediction_reuse:
+            from prediction_reuse import PredictionReuse
+            self.prediction_reuse=PredictionReuse()
         need((resident_window_lib is not None)==(resident_window in (2,4)) and (resident_window==1 or self.device),'resident window route')
         if resident_window_lib is not None:self.paths['resident_window']=Path(resident_window_lib)
         self.identity = {k:digest_file(v) for k,v in self.paths.items()}
@@ -92,18 +96,21 @@ class GraphRoute:
             physical = dict(cubin=self.paths['cubin'], resident=self.paths['resident'],
                             handoff_lib=self.paths['handoff']) if self.device else {}
             fast=getattr(self,'fast_projection',False)
-            if window or fast:
+            reuse=getattr(self,'prediction_reuse',None)
+            frame_graph=reuse.frame(self.graph,native,ref) if reuse else self.graph
+            if window or fast or reuse:
                 with ExitStack() as stack:
                     factory=self.projection_module.Portfolio
                     if window:factory=window.portfolio_factory(factory)
                     if fast:
                         from projection_prepare import fast_portfolio
                         factory=fast_portfolio(factory,native)
+                    if reuse:factory=frame_graph.portfolio_factory(factory)
                     stack.enter_context(patch.object(self.projection_module,'Portfolio',factory))
                     if getattr(self,'direct_handoff',False):
                         binding=DirectFrameBinding(self.paths['handoff'],raw,ref)
                         stack.enter_context(patch.object(self.projection_module,'handoff',binding))
-                    return self.encode_inter(raw,ref,native,self.batch,self.graph,self.paths['bridge'],restoration=restoration,**physical)
+                    return self.encode_inter(raw,ref,native,self.batch,frame_graph,self.paths['bridge'],restoration=restoration,**physical)
             return self.encode_inter(raw,ref,native,self.batch,self.graph,self.paths['bridge'],
                                      restoration=restoration,**physical)
         (tile,y,ledger,projection),entropy = self.entropy.encode(work)
