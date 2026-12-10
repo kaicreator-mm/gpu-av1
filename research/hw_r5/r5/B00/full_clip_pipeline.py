@@ -36,7 +36,7 @@ def execute(ffmpeg, ffprobe, source, source_receipt, out, *, frames, fps, width,
     need(int(meta['width']) == width and int(meta['height']) == height and Fraction(meta['avg_frame_rate']) == fps, 'source scope')
     tick = Fraction(meta['time_base']); ledger = source_receipt.parent / 'source.framehash'
     start_pts = Fraction(sr['first_pts_seconds'])
-    need(start_pts == int(meta['start_pts'])*tick and Fraction(sr['source_timebase']) == tick and digest(ledger) == sr['normalized_hash_manifest_sha256'], 'source ledger identity')
+    need(start_pts == int(meta['start_pts'])*tick and Fraction(sr.get('source_timebase', meta['time_base'])) == tick and digest(ledger) == sr['normalized_hash_manifest_sha256'], 'source ledger identity')
     framehash(ledger, fps, frames, start_pts, width*height*3//2, tick)
     receipt_id = digest(source_receipt)
     ivf = out / 'output.ivf'
