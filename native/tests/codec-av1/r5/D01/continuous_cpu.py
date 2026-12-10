@@ -28,6 +28,7 @@ def run(a):
     levels=deblock.config(32,24,2); cdef=(4,8,2,6,1)
     need(a.route in ('cpu','graph-cpu','graph-sm70'), 'explicit route')
     need((a.filter_cubin is not None) == (a.route == 'graph-sm70'), 'explicit filter cubin route')
+    need(a.filter_window == 1 or (a.route == 'graph-sm70' and a.filter_window in (2,4)), 'explicit filter window')
     if a.route in ('graph-cpu','graph-sm70'):
         need(a.assets is not None and a.control is not None, 'explicit graph assets')
         lib=a.build/'native.so'; graph=GraphRoute(a.assets,a.control,filter_cubin=a.filter_cubin)
@@ -36,13 +37,15 @@ def run(a):
         lib,_,_=build(a.build,False,False); graph=None
     native_sha=digest_file(Path(lib)); source_sha=digest_file(a.input)
     context=dict(route=a.route,source_sha256=source_sha,native_sha256=native_sha,
-                 graph_assets=graph.identity if graph else None, qindex=q,geometry=list(g))
+                 graph_assets=graph.identity if graph else None, qindex=q,geometry=list(g), filter_window=a.filter_window)
     seq,_=codec.prior.seq(g,True,True)
     kh,_=codec.prior.header(q,levels,cdef,lr,False)
     chain=RollingReferences(max_gop=12)
     sink=StreamOutput(a.out,width=g[0],height=g[1],fps=30,frames=a.frames,context=context)
     source_read=sha256()
     try:
+        if a.filter_window>1:
+            graph.configure_filter_window(a.frames,a.filter_window,lambda:NativeCPU(lib,g,max_frames=4,qindex=q))
         with a.input.open('rb') as source:
             previous=None; raw=source.read(f); future=source.read(f)
             for i in range(a.frames):
@@ -75,10 +78,12 @@ def run(a):
                 previous=raw; raw=future; future=source.read(f)
             need(not raw and not future and chain.next_index==a.frames,'source/commit extent')
         need(source_read.hexdigest()==source_sha and digest_file(Path(lib))==native_sha,'input/native drift')
-        if graph: graph.check_identity()
+        if graph: graph.finish(); graph.check_identity()
         return sink.seal(timeout=a.timeout)
     except BaseException:
-        chain.abort(); sink.abort(); raise
+        chain.abort(); sink.abort()
+        if graph: graph.abort()
+        raise
 
 
 if __name__=='__main__':
@@ -88,5 +93,6 @@ if __name__=='__main__':
     p.add_argument('--route',choices=('cpu','graph-cpu','graph-sm70'),default='cpu')
     p.add_argument('--assets',type=Path); p.add_argument('--control',type=Path)
     p.add_argument('--filter-cubin',type=Path)
+    p.add_argument('--filter-window',type=int,choices=(1,2,4),default=1)
     p.add_argument('--timeout',type=int,default=3600)
     print(json.dumps(run(p.parse_args())))
