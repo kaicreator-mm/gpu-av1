@@ -1,5 +1,5 @@
-"""Native CPU wide rolling-reference candidate. Existing edge and entropy code.
-Bounded 2..4-picture closed groups; no loop filters, graph or GPU epoch claim.
+"""Native wide rolling-reference candidate. Existing edge and entropy code.
+Bounded 2..4-picture closed groups; no loop filters or graph; explicit compact GPU score route.
 """
 import hashlib
 import struct
@@ -9,7 +9,7 @@ from wide_reference import wide_owner,INTERNAL,VISIBLE
 from wide_gop import FRAME,WIDTH,HEIGHT,FPS
 
 
-def encode_group(raw,n,native,*,owner,edge_pad,visible_pixels,prior,selected_header,encode_frame,timing):
+def encode_group(raw,n,native,*,owner,edge_pad,visible_pixels,prior,selected_header,encode_frame,timing,device=None):
     need(type(n) is int and 2<=n<=4 and type(raw) is bytes and len(raw)==n*FRAME,'wide rolling extent')
     need(native.geometry==INTERNAL and native.qindex==208 and native.max_frames>=n,'wide native profile')
     need(owner.next_index==0 and owner.max_gop==n,'fresh rolling owner')
@@ -22,6 +22,7 @@ def encode_group(raw,n,native,*,owner,edge_pad,visible_pixels,prior,selected_hea
             src=edge_pad(raw[i*FRAME:(i+1)*FRAME],VISIBLE)
             future=edge_pad(raw[(i+1)*FRAME:(i+2)*FRAME],VISIBLE) if i+1<n else None
             plan=owner.begin(i,src,previous,future)
+            if device is not None:device.begin_frame(i,plan.key,plan.reference)
             if plan.key:
                 tile,padded,l=encode_frame(src,i,native,INTERNAL,visible_height=1080);header=kh
             else:
@@ -32,6 +33,7 @@ def encode_group(raw,n,native,*,owner,edge_pad,visible_pixels,prior,selected_hea
             packet=prior.obu(2,b'')+(seq if i==0 else b'')+header+tile
             packets.append(packet);related.append(len(header)+len(tile));keys.append(plan.key)
             level=timing(VISIBLE,packets,related,keys)
+            if device is not None:device.publish_frame(i,published)
             slots=owner.publish_selected(plan,published)
             l['tile'].pop('symbols')
             rows.append(dict(l,index=i,key=plan.key,slots=slots,generation=owner.generation,recon_sha256=hashlib.sha256(published).hexdigest(),
@@ -49,17 +51,39 @@ def encode_group(raw,n,native,*,owner,edge_pad,visible_pixels,prior,selected_hea
         level['peak_pool']=peak
         ivf=struct.pack('<4sHH4sHHIIII',b'DKIF',0,32,b'AV01',WIDTH,HEIGHT,FPS,1,n,0)
         ivf+=b''.join(struct.pack('<IQ',len(p),i)+p for i,p in enumerate(packets))
-        return ivf,b''.join(recon),dict(frames=rows,level=level),dict(device=None,wall_ms=(perf_counter_ns()-start)/1e6,scope='wide rolling CPU only')
+        return ivf,b''.join(recon),dict(frames=rows,level=level),dict(device=None,wall_ms=(perf_counter_ns()-start)/1e6,scope='wide rolling compact GPU score' if device is not None else 'wide rolling CPU only')
     except BaseException:
         owner.abort();raise
 
 
-def native_rolling_encoder(native_lib):
+def native_rolling_encoder(native_lib,cubin=None):
     from encode_cli import NativeCPU
     from codec_aligned import edge_pad,visible_pixels,codec,timing
     from rolling_refs import selected_header
     from adaptive_partition import encode_frame
     def encode(raw,n):
-        return encode_group(raw,n,NativeCPU(native_lib,INTERNAL,max_frames=4,qindex=208),owner=wide_owner(n),edge_pad=edge_pad,
-            visible_pixels=visible_pixels,prior=codec.prior,selected_header=selected_header,encode_frame=encode_frame,timing=timing)
+        native=NativeCPU(native_lib,INTERNAL,max_frames=4,qindex=208);owner=wide_owner(n);gpu=None
+        if cubin is not None:
+            import os
+            from adaptive_gpu import AdaptiveGPU
+            from resource_contract import FrameEpoch
+            from wide_epoch import rolling_epoch_type
+            need(not any(v!='0' for k,v in os.environ.items() if k.startswith('GPU_AV1_EXPERIMENTAL_')),'wide rolling compact scope')
+            gpu=AdaptiveGPU(cubin,native)
+        try:
+            if gpu is not None:
+                need(gpu.source_frame is None and gpu.filters is None and gpu.partition_motion_gpu is None and not gpu.frontier_enabled,'wide rolling device scope')
+                gpu.epoch=rolling_epoch_type(FrameEpoch)(owner,n)
+            ivf,recon,ledger,metrics=encode_group(raw,n,gpu if gpu is not None else native,owner=owner,edge_pad=edge_pad,
+                visible_pixels=visible_pixels,prior=codec.prior,selected_header=selected_header,encode_frame=encode_frame,timing=timing,device=gpu)
+            if gpu is not None:
+                receipt=gpu.close();e=receipt['frame_epoch'];inter=[r for r in ledger['frames'] if not r['key']]
+                need(e['published']==n and e['last_epoch']==n-1 and e['active'] is None and e['admitted_frontier_groups']==0 and
+                     e['rolling_inter']==len(inter) and e['rolling_non_last']==sum(r['rolling']['selected_index']!=r['index']-1 for r in inter),'wide rolling GPU epoch receipt')
+                metrics['device']=receipt
+            return ivf,recon,ledger,metrics
+        except BaseException as exc:
+            owner.abort()
+            if gpu is not None and not gpu.closed:gpu.close(exc)
+            raise
     return encode,lambda shown:edge_pad(shown,VISIBLE)
