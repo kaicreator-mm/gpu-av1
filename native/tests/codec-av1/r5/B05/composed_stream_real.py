@@ -1,5 +1,5 @@
 """B05 actual B03+B04 bounded host-mediated changed-policy I/P witness."""
-import argparse,copy,hashlib,json,struct,subprocess,sys
+import argparse,copy,hashlib,json,struct,subprocess,sys,time
 from pathlib import Path
 from unittest.mock import patch
 from regional_mode import MotionPool,rank,need,ZERO,BUDGETS
@@ -11,7 +11,7 @@ def sha(b):return hashlib.sha256(b).hexdigest()
 def main():
     p=argparse.ArgumentParser()
     for k in ("repo","input","shortlist","out"):p.add_argument("--"+k,type=Path,required=True)
-    p.add_argument("--native",type=Path,required=True);p.add_argument("--bridge",type=Path,required=True);p.add_argument("--cubin",type=Path);p.add_argument("--graph",type=Path);p.add_argument("--inject-rd",action="store_true");p.add_argument("--frame-handoff",type=Path);a=p.parse_args();need(not a.inject_rd or a.graph,"fault requires graph");need(not a.frame_handoff or (a.cubin and a.graph),"explicit physical handoff route");a.out.mkdir();batch=NativeRank(a.native);graph=RegionGraph(a.graph) if a.graph else None
+    p.add_argument("--native",type=Path,required=True);p.add_argument("--bridge",type=Path,required=True);p.add_argument("--cubin",type=Path);p.add_argument("--graph",type=Path);p.add_argument("--inject-rd",action="store_true");p.add_argument("--frame-handoff",type=Path);p.add_argument("--resident-provider",type=Path);a=p.parse_args();need(not a.resident_provider or (a.cubin and a.graph and a.frame_handoff),"explicit resident provider scope");need(not a.inject_rd or a.graph,"fault requires graph");need(not a.frame_handoff or (a.cubin and a.graph),"explicit physical handoff route");a.out.mkdir();batch=NativeRank(a.native);graph=RegionGraph(a.graph) if a.graph else None
     sys.path.insert(0,str(a.repo/"research/g06i"))
     from encode_cli import NativeCPU,build
     from codec_aligned import codec,timing
@@ -59,6 +59,7 @@ def main():
             need((shortlist,scores)==rank(candidates,cheap,k,reference_ready=True),"native scalar parity")
             counts["regions"]+=1;counts["pool"]+=len(candidates);counts["evaluated"]+=len(shortlist)
             selected_blocks=[packed[candidates.index(v)] for v in shortlist]
+            portfolio.vectors=shortlist
             trials=[]
             def select():
                 for v in shortlist:
@@ -92,14 +93,16 @@ def main():
                 portfolio.prepare(x,y,size,selected_blocks)
                 commit(select())
         try:
-            with Portfolio(a.bridge,a.cubin,q,ap,ac) as portfolio:
+            started=time.perf_counter_ns()
+            with Portfolio(a.bridge,a.cubin,q,ap,ac,resident=a.resident_provider,source=source,reference=ref) as portfolio:
                 with patch.object(ap,"leaf",staged),patch.object(ap,"candidates",portfolio.augment):
                     tile,y,ledger=ap.encode_frame(source,1,native,g,reference=ref,rd_zero=True,partition_motion=True,half=True)
                 counts.update(portfolio.stats);counts.update(portfolio.selected(ledger,y,ref,native,g))
+            wall_ns=time.perf_counter_ns()-started
         except RuntimeError as e:
             if not a.inject_rd or str(e)!="injected after actual RD selection":raise
             need(not list(a.out.glob("*.ivf")) and counts["regions"]==1 and portfolio.stats["waves"]==1,"no partial GOP")
-            (a.out/"fault.json").write_text(json.dumps(dict(fault="post-RD-precommit",backend="sm70" if a.cubin else "cpu_projection",no_commit=True,no_partial_gop=True,provider_closed=True,actual_waves=1))+"\n")
+            (a.out/"fault.json").write_text(json.dumps(dict(fault="post-RD-precommit",backend="sm70_resident" if a.resident_provider else "sm70" if a.cubin else "cpu_projection",no_commit=True,no_partial_gop=True,provider_closed=True,actual_waves=1))+"\n")
             print("B05_ACTUAL_RD_FAULT_PASS",flush=True);return
         need(not a.inject_rd,"fault unexpectedly completed")
         need(ledger["reference_sha256"]==sha(ref),"reference ledger")
@@ -114,9 +117,9 @@ def main():
         for dec in ("libdav1d","libaom-av1"):
             got=subprocess.check_output(["ffmpeg","-v","error","-threads","1","-c:v",dec,"-i",str(out),"-frames:v","2","-pix_fmt","yuv420p","-f","rawvideo","-"],timeout=20)
             need(got==ref+y,"dual decoder "+tag+" "+dec)
-        row=dict(tag=tag,k=k,**counts,leaves=len(leaves),nonzero=sum(leaf["mv"]!=[0,0] for leaf in leaves),inter_bits=len(second)*8,sse=ledger["sse"],ivf_sha256=sha(data),recon_sha256=sha(ref+y),dual_decoder_exact=True)
+        row=dict(tag=tag,k=k,**counts,projection_sha256=portfolio.digest.hexdigest(),provider_wall_ns=wall_ns,device=portfolio.device_stats,leaves=len(leaves),nonzero=sum(leaf["mv"]!=[0,0] for leaf in leaves),inter_bits=len(second)*8,sse=ledger["sse"],ivf_sha256=sha(data),recon_sha256=sha(ref+y),dual_decoder_exact=True)
         rows.append(row);print("B05_COMPOSED",json.dumps(row),flush=True)
-    need({k:v for k,v in rows[0].items() if k not in ("tag","graph_executed_rewrite")}=={k:v for k,v in rows[-1].items() if k not in ("tag","graph_executed_rewrite")},"same-policy replay")
+    need({k:v for k,v in rows[0].items() if k not in ("tag","graph_executed_rewrite","provider_wall_ns")}=={k:v for k,v in rows[-1].items() if k not in ("tag","graph_executed_rewrite")},"same-policy replay")
     report=dict(status="LOCAL_DIAGNOSTIC_ONLY",backend="sm70" if a.cubin else "cpu_projection",input_sha256=sha(raw),shortlist_sha256=sha(wire),committed_reference_sha256=sha(ref),frame_handoff=handoff_stats,runs=rows,product_qualified=False)
     (a.out/"report.json").write_text(json.dumps(report,sort_keys=True,indent=2)+"\n")
     print("B05_COMPOSED_PASS",len(rows),flush=True)
