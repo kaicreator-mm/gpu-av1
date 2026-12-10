@@ -52,7 +52,14 @@ def run(a):
                          resident_window_lib=a.resident_window_lib,resident_window=a.resident_window,direct_handoff=a.direct_handoff,fast_projection=a.fast_projection,prediction_reuse=a.prediction_reuse,gpu_rd_score=a.gpu_rd_score)
     else:
         need(a.assets is None and a.control is None, 'unused graph assets')
-        lib,_,_=build(a.build,False,False); graph=None
+        # Bound calibration uses the same prebuilt, manifest-pinned native
+        # library as graph routes. Legacy unbound diagnostics retain build().
+        if a.schedule_manifest is not None:
+            lib=a.build/'native.so'
+            need(lib.is_file(),'bound native library absent')
+        else:
+            lib,_,_=build(a.build,False,False)
+        graph=None
     native_sha=digest_file(Path(lib)); source_sha=digest_file(a.input)
     context=dict(route=a.route,source_sha256=source_sha,native_sha256=native_sha,
                  graph_assets=graph.identity if graph else None, qindex=q,geometry=list(g), filter_window=a.filter_window,io_window=a.io_window,native_window=a.native_window,region_cache=a.region_session_lib is not None,rd_reuse=a.rd_reuse,resident_window=a.resident_window,direct_handoff=a.direct_handoff,fast_projection=a.fast_projection,prediction_reuse=a.prediction_reuse,gpu_rd_score=a.gpu_rd_score)
@@ -60,7 +67,7 @@ def run(a):
     need(all(x is None for x in schedule_args) or all(x is not None for x in schedule_args),'complete schedule binding')
     if a.schedule_manifest is not None:
         head=subprocess.check_output(['git','-C',str(a.repo),'rev-parse','HEAD'],text=True,timeout=10).strip()
-        dirty=subprocess.check_output(['git','-C',str(a.repo),'status','--porcelain','--untracked-files=no'],text=True,timeout=10)
+        dirty=subprocess.check_output(['git','-C',str(a.repo),'status','--porcelain','--untracked-files=all'],text=True,timeout=10)
         need(not dirty,'tracked source drift')
         context['schedule']=bind_runtime(json.loads(a.schedule_manifest.read_text()),a.candidate_id,
             head=head,protocol=a.protocol_sha,source=source_sha,frames=a.frames,
