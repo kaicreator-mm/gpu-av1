@@ -52,4 +52,19 @@ class StreamTest(unittest.TestCase):
     def test_existing(self):
         s=self.sink('existing'); s.abort()
         with self.assertRaises(FileExistsError): self.sink('existing')
+    def test_bound_evidence(self):
+        s=StreamOutput(self.root/'bound',width=64,height=64,fps=30,frames=12,context={'route':'fixture'})
+        for row in self.rows: s.append_committed(*row,evidence={'generation':row[0]//4+1})
+        r=s.seal(timeout=30)
+        self.assertEqual(r['context'],{'route':'fixture'})
+        from stream_output import digest_file
+        self.assertEqual(r['ledger_sha256'],digest_file(s.out/'frames.jsonl'))
+        self.assertEqual(json.loads((s.out/'frames.jsonl').read_text().splitlines()[4])['evidence'],{'generation':2})
+    def test_journal_drift(self):
+        s=self.sink('tampered')
+        for row in self.rows: s.append_committed(*row,evidence={'scope':'fixture'})
+        s.ledger.flush()
+        with (s.out/'frames.jsonl').open('ab') as f: f.write(b'corrupt')
+        with self.assertRaisesRegex(ValueError,'journal drift'): s.seal(timeout=30)
+        self.assertFalse((s.out/'selected.ivf').exists())
 if __name__=='__main__': unittest.main()
