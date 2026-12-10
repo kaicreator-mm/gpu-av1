@@ -170,6 +170,11 @@ struct Context {
     }
     void validate(State& s){
         check(r.profile.snapshot&&r.profile.admitted.valid()&&r.limits.tasks&&r.limits.variants_per_task&&r.limits.steps&&r.limits.attempts&&r.limits.descriptors,"invalid profile/budget");
+        switch(r.limits.placement){
+            case PlacementPolicy::earliest_finish:case PlacementPolicy::prefer_cuda:
+            case PlacementPolicy::prefer_cpu:case PlacementPolicy::minimize_transfer:break;
+            default:throw Invalid("placement policy");
+        }
         if(r.tasks.size()>r.limits.tasks)throw Exhausted("task budget");
         check(!r.tasks.empty()&&!r.devices.empty()&&!r.storage.empty(),"empty graph");
         size_t remaining=r.limits.descriptors;
@@ -275,7 +280,10 @@ struct Context {
             Id id=0;
             for(const auto& [k,t]:task){(void)t;if(!done.contains(k)&&std::all_of(parents[k].begin(),parents[k].end(),[&](Id p){return done.contains(p);})){id=k;break;}}
             check(id,"cyclic semantic/commit graph");const auto& t=*task.at(id);const auto& q=t.semantic;
-            std::optional<State> best;Done best_done{};U best_end=UINT64_MAX,best_compute=UINT64_MAX;Id best_impl=UINT64_MAX,best_device=UINT64_MAX;
+            std::optional<State> best;Done best_done{};
+            using Rank=std::tuple<U,U,U,U,Id,Id>;
+            Rank best_rank{UINT64_MAX,UINT64_MAX,UINT64_MAX,UINT64_MAX,UINT64_MAX,UINT64_MAX};
+            const size_t prior_steps=s.steps.size();
             for(const auto& v:t.variants){
                 count();const auto& c=v.capability;const auto& d=*dev.at(c.device);
                 if(c.equivalence!=t.equivalence||!known(v.cost)||!known_kind(v.cost.kind)||!allowed(d)||!eligible(q,c,r.profile.admitted))continue;
@@ -314,8 +322,16 @@ struct Context {
                         commit=append(trial,std::move(ordered),t.commit_cost.ns);
                     }
                     U end=trial.steps[commit].end_ns,ce=trial.steps[compute].end_ns;
-                    if(std::tie(end,ce,c.implementation,d.id)<std::tie(best_end,best_compute,best_impl,best_device)){
-                        best=std::move(trial);best_done={compute,compute,commit};best_end=end;best_compute=ce;best_impl=c.implementation;best_device=d.id;
+                    U miss=0,copy_bytes=0;
+                    if(r.limits.placement!=PlacementPolicy::earliest_finish){
+                        if(r.limits.placement==PlacementPolicy::prefer_cuda)miss=d.kind!=DeviceKind::cuda;
+                        if(r.limits.placement==PlacementPolicy::prefer_cpu)miss=d.kind!=DeviceKind::cpu;
+                        for(size_t k=prior_steps;k<trial.steps.size();++k)
+                            if(trial.steps[k].kind==StepKind::transfer)copy_bytes=add(copy_bytes,trial.steps[k].bytes);
+                    }
+                    const Rank rank{miss,copy_bytes,end,ce,c.implementation,d.id};
+                    if(!best||rank<best_rank){
+                        best=std::move(trial);best_done={compute,compute,commit};best_rank=rank;
                     }
                 }catch(const Infeasible&){if(t.variants.size()==1)throw;}
             }

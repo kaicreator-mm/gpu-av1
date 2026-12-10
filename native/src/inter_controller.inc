@@ -4,10 +4,15 @@
 using XY=std::pair<int,int>;
 using Grid=std::map<XY,SmallCell>;
 using WorkKey=std::tuple<int,int,int,int,int,int,int>; // root x/y/size, plane, physical x/y, TX
+using RegionKey=std::tuple<int,int,int,int>; // plane, x, y, transform size
+RegionKey physical_region(const WorkKey& k){auto [rx,ry,root,p,x,y,n]=k;(void)rx;(void)ry;(void)root;return {p,x,y,n};}
 struct PreparedSB {
     std::map<WorkKey,Numeric> cache;
     std::map<WorkKey,bool> consumed;
-    uint64_t precomputed{},late{},hits{};
+    // Only populated by the GPU-native mandatory-region producer. The
+    // source and reference are immutable for this P frame.
+    std::map<RegionKey,WorkKey> region_index;
+    uint64_t precomputed{},late{},hits{},conditional_reused{};
     size_t bytes{};
 };
 Bytes ref_crop(const gav1_frame_view& v,int p,int x,int y,int n){
@@ -23,19 +28,49 @@ size_t numeric_bytes(const Numeric& n){
     for(auto& c:n.choices)b+=c.recon.capacity();
     return b;
 }
-void precompute(PreparedSB& data,const Frame& f,const gav1_frame_view& ref,int bx,int by){
+using NumericDrafts=std::vector<std::pair<WorkKey,NumericDraft>>;
+void publish_numeric_value(PreparedSB& data,const WorkKey& k,Numeric v){
+    data.bytes+=numeric_bytes(v);need(data.cache.emplace(k,std::move(v)).second,"duplicate mandatory numeric");++data.precomputed;
+}
+std::vector<WorkKey> mandatory_keys(const Frame& f,int bx,int by){
+    std::vector<WorkKey> keys;
     auto leaf=[&](int x,int y,int root){
-        auto add=[&](WorkKey k){auto v=compute_key(f,ref,k);data.bytes+=numeric_bytes(v);need(data.cache.emplace(k,std::move(v)).second,"duplicate mandatory numeric");++data.precomputed;};
-        for(int p=0;p<3;p++)add(work_key(x,y,root,p,x*(p?16:32),y*(p?16:32),p?root/2:root));
-        for(int j=0;j<2;j++)for(int i=0;i<2;i++)add(work_key(x,y,root,0,x*32+i*root/2,y*32+j*root/2,root/2));
+        for(int p=0;p<3;p++)keys.push_back(work_key(x,y,root,p,x*(p?16:32),y*(p?16:32),p?root/2:root));
+        for(int j=0;j<2;j++)for(int i=0;i<2;i++)keys.push_back(work_key(x,y,root,0,x*32+i*root/2,y*32+j*root/2,root/2));
     };
     leaf(2*bx,2*by,64);
     if((by+1)*64<=f.vh)for(int j=0;j<2;j++)for(int i=0;i<2;i++)leaf(2*bx+i,2*by+j,32);
+    need(keys.size()<=35,"mandatory key bound");return keys;
+}
+void collect_numeric(PreparedSB& data,const Frame& f,const gav1_frame_view& ref,int bx,int by,bool defer,NumericDrafts& drafts,std::vector<int>& input,std::vector<InverseRegion>& regions){
+    const auto initial=input.size();
+    for(auto k:mandatory_keys(f,bx,by)){
+        if(!defer){publish_numeric_value(data,k,compute_key(f,ref,k));continue;}
+        auto [rx,ry,root,p,a,b,n]=k;(void)rx;(void)ry;(void)root;
+        drafts.emplace_back(k,prepare_numeric(f.alg,f.crop(p,a,b,n),ref_crop(ref,p,a,b,n),n,-1,input));
+        for(size_t j=0;j<drafts.back().second.pending.size();++j)regions.push_back({unsigned(p),unsigned(a),unsigned(b),unsigned(n)});
+    }
+    need(drafts.size()<=35&&input.size()-initial<=inverse_batch_limit*inverse_input_ints,"SB draft bound");
+}
+void finish_precompute(PreparedSB& data,NumericDrafts& drafts,std::span<const int> output,InverseResultMode mode){
+    for(auto& [key,draft]:drafts)publish_numeric_value(data,key,finish_numeric(std::move(draft),output,mode));
     need(data.precomputed<=35&&data.bytes<=512*1024,"mandatory SB payload bound");
 }
+void precompute(PreparedSB& data,const Frame& f,const gav1_frame_view& ref,int bx,int by,const InverseBatchExecutor* inverse_batch=nullptr,InverseResultMode result_mode=InverseResultMode::full){
+    NumericDrafts drafts;
+    std::vector<int> input;
+    std::vector<InverseRegion> regions;
+    collect_numeric(data,f,ref,bx,by,bool(inverse_batch),drafts,input,regions);
+    const auto count=input.size()/inverse_input_ints;
+    need(input.size()%inverse_input_ints==0&&count<=inverse_batch_limit,"inverse batch extent");
+    std::vector<int> output(count*inverse_result_ints(result_mode));
+    need(regions.size()==count,"inverse region count");
+    if(count)(*inverse_batch)(input,output,unsigned(count),regions);
+    finish_precompute(data,drafts,output,result_mode);
+}
 struct InterTrial:Trial {
-    const gav1_frame_view& ref;PreparedSB& data;
-    InterTrial(Frame& f,int bx,int by,const gav1_frame_view& r,PreparedSB& d):Trial(f,bx,by),ref(r),data(d){}
+    const gav1_frame_view& ref;PreparedSB& data;KeyOutput& staged;
+    InterTrial(Frame& f,int bx,int by,const gav1_frame_view& r,PreparedSB& d,KeyOutput& diagnostics):Trial(f,bx,by),ref(r),data(d),staged(diagnostics){}
     SmallCell neighbor(const Grid& g,int x,int y)const{
         auto i=g.find({x,y});if(i!=g.end())return i->second;
         if(x<0||y<0)return {};
@@ -50,14 +85,17 @@ struct InterTrial:Trial {
     std::vector<Candidate> get_numeric(int x,int y,int root,int p,int a,int b,int n,int sx,int sy,const gav1_rate_profile* profile){
         auto key=work_key(x,y,root,p,a,b,n);auto i=data.cache.find(key);
         if(i==data.cache.end()){
-            auto v=compute_key(f,ref,key);data.bytes+=numeric_bytes(v);
+            auto cached=data.region_index.find(physical_region(key));
+            auto v=cached==data.region_index.end()?compute_key(f,ref,key):data.cache.at(cached->second);
+            if(cached!=data.region_index.end())++data.conditional_reused;
+            data.bytes+=numeric_bytes(v);
             i=data.cache.emplace(key,std::move(v)).first;++data.late;
             need(data.cache.size()<=55&&data.bytes<=512*1024,"conditional payload bound");
         }
         auto& z=i->second;
         if(data.consumed.emplace(key,true).second){
-            f.result.candidates+=z.proposals.size();f.result.ac+=z.ac;
-            if(f.diagnostic)for(auto& [role,v]:z.proposals){auto& out=f.result.proposals;for(int k:{sx,sy,n,p,role})put(out,k,4);for(int q:v)put(out,q,2);}
+            staged.candidates+=z.proposals.size();staged.ac+=z.ac;
+            if(f.diagnostic)for(auto& [role,v]:z.proposals){auto& out=staged.proposals;for(int k:{sx,sy,n,p,role})put(out,k,4);for(int q:v)put(out,q,2);}
         }else ++data.hits;
         return bind_numeric(z,n,p,sx,sy,profile);
     }
@@ -146,16 +184,38 @@ struct InterTrial:Trial {
         }
     }
 };
-void consume_sb(Frame& f,const gav1_frame_view& ref,PreparedSB& data,int bx,int by){
-    InterTrial none(f,bx,by,ref,data),split(f,bx,by,ref,data);
+// RD work is private until the selected trial's normative commit.
+// The heap owner stays stable while InterTrial borrows its staged diagnostics.
+struct SelectedInter {
+    KeyOutput diagnostics;
+    std::unique_ptr<InterTrial> trial;
+};
+std::unique_ptr<SelectedInter> select_sb(Frame& f,const gav1_frame_view& ref,PreparedSB& data,int bx,int by){
+    auto selected=std::make_unique<SelectedInter>();
+    auto no=std::make_unique<InterTrial>(f,bx,by,ref,data,selected->diagnostics);
+    auto yes=std::make_unique<InterTrial>(f,bx,by,ref,data,selected->diagnostics);
+    auto& none=*no;auto& split=*yes;
     int x=2*bx,y=2*by;none.part(x,y,64,0);none.inter_leaf(x,y,64);
     double b0=rate(none.rows);auto c0=std::tuple(none.sse+lambda_rd*b0,b0,none.sse,0);
     bool partial=(by+1)*64>f.vh,chosen=false;double b1=0;uint64_t s1=0;
     if(!partial){split.part(x,y,64,3);for(int j=0;j<2;j++)for(int i=0;i<2;i++){split.part(x+i,y+j,32,0);split.inter_leaf(x+i,y+j,32);}b1=rate(split.rows);s1=split.sse;chosen=std::tuple(s1+lambda_rd*b1,b1,s1,1)<c0;}
     auto& t=chosen?split:none;
-    if(f.diagnostic){auto& r=f.result.canonical;put(r,bx,2);put(r,by,2);put(r,partial?1:2,1);put(r,chosen,1);f64(r,std::get<0>(c0));f64(r,b0);put(r,none.sse,8);if(!partial){f64(r,s1+lambda_rd*b1);f64(r,b1);put(r,s1,8);}put(r,t.decisions.size(),4);cat(r,t.decisions);}
-    t.commit();++f.result.sb;
+    if(f.diagnostic){auto& r=selected->diagnostics.canonical;put(r,bx,2);put(r,by,2);put(r,partial?1:2,1);put(r,chosen,1);f64(r,std::get<0>(c0));f64(r,b0);put(r,none.sse,8);if(!partial){f64(r,s1+lambda_rd*b1);f64(r,b1);put(r,s1,8);}put(r,t.decisions.size(),4);cat(r,t.decisions);}
     need(data.consumed.size()==data.cache.size(),"unconsumed mandatory work");
+    selected->trial=chosen?std::move(yes):std::move(no);
+    return selected;
+}
+void commit_sb(Frame& f,PreparedSB& data,SelectedInter& selected){
+    need(bool(selected.trial),"selected RD trial missing");
+    selected.trial->commit();++f.result.sb;
+    f.result.candidates+=selected.diagnostics.candidates;f.result.ac+=selected.diagnostics.ac;
+    cat(f.result.proposals,selected.diagnostics.proposals);
+    cat(f.result.canonical,selected.diagnostics.canonical);
     f.result.prepared+=data.precomputed;f.result.conditional+=data.late;f.result.reused+=data.hits;
+    f.result.native_conditional_reused+=data.conditional_reused;
     f.result.peak_payload=std::max(f.result.peak_payload,data.bytes);
+    selected.trial.reset();
+}
+void consume_sb(Frame& f,const gav1_frame_view& ref,PreparedSB& data,int bx,int by){
+    auto selected=select_sb(f,ref,data,bx,by);commit_sb(f,data,*selected);
 }
