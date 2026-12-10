@@ -12,3 +12,8 @@ target_include_directories(r5_frame_handoff PRIVATE ../../../../modules/codec-av
 target_link_libraries(r5_frame_handoff PRIVATE hetero_cuda_backend)
 target_compile_features(r5_frame_handoff PRIVATE cxx_std_20)
 target_compile_options(r5_frame_handoff PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_library(r5_resident_projection SHARED ../../../../modules/codec-av1/physical/rd/resident_projection.cpp ../../../../src/data.cpp)
+target_include_directories(r5_resident_projection PRIVATE ../../../../modules/codec-av1/algorithms/cuda/transform ../../../../include)
+target_link_libraries(r5_resident_projection PRIVATE hetero_cuda_backend)
+target_compile_features(r5_resident_projection PRIVATE cxx_std_20)
+target_compile_options(r5_resident_projection PRIVATE -Wall -Wextra -Wpedantic -Werror)
