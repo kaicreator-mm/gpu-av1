@@ -1,13 +1,14 @@
-"""Explicit C02/B05 graph route for D01 continuous CPU encoding.
+"""Explicit C02/B05 graph route for D01 continuous CPU/SM70 encoding.
 The existing codec owner and registered regional graph own all commits.
-No new scheduler, CUDA initialization, fallback or performance authority.
+No new scheduler, implicit fallback or performance authority.
 """
+import os
 from pathlib import Path
 from stream_output import digest_file, need
 
 
 class GraphRoute:
-    def __init__(self, assets, control):
+    def __init__(self, assets, control, *, filter_cubin=None):
         from native_rank import NativeRank
         from region_graph import RegionGraph
         from selected_rate import Entropy
@@ -17,6 +18,16 @@ class GraphRoute:
         assets, control = Path(assets), Path(control)
         self.paths = dict(rank=assets/'b05-mode.so', graph=assets/'graph-build/libr5_region_graph.so',
                           bridge=assets/'b04-build/libr5_proposal_bridge.so', entropy=control/'libr5_entropy.so')
+        self.device = filter_cubin is not None
+        if self.device:
+            need(os.environ.get('GPU_AV1_EXPERIMENTAL_LOOP_FILTERS') == '1' and
+                 os.environ.get('GPU_AV1_EXPERIMENTAL_FILTER_CHAIN') == '1', 'explicit GPU filter admission')
+            from adaptive_gpu import AdaptiveGPU
+            self.gpu_factory = AdaptiveGPU
+            self.paths.update(cubin=assets/'resident-projection.cubin',
+                              resident=assets/'graph-build/libr5_resident_projection.so',
+                              handoff=assets/'graph-build/libr5_frame_handoff.so',
+                              filter_cubin=Path(filter_cubin))
         self.identity = {k:digest_file(v) for k,v in self.paths.items()}
         self.batch = NativeRank(self.paths['rank']); self.graph = RegionGraph(self.paths['graph'])
         self.entropy = Entropy(self.paths['entropy'], ac_wire)
@@ -30,7 +41,10 @@ class GraphRoute:
             if plan.key:
                 return (*encode_frame(raw,0,native,geometry,restoration=restoration),None)
             ref = chain.get(plan.index,plan.generation)
-            return self.encode_inter(raw,ref,native,self.batch,self.graph,self.paths['bridge'],restoration=restoration)
+            physical = dict(cubin=self.paths['cubin'], resident=self.paths['resident'],
+                            handoff_lib=self.paths['handoff']) if self.device else {}
+            return self.encode_inter(raw,ref,native,self.batch,self.graph,self.paths['bridge'],
+                                     restoration=restoration,**physical)
         (tile,y,ledger,projection),entropy = self.entropy.encode(work)
         if not plan.key:
             need(projection is not None and projection['regions'] == 300 and projection['evaluated'] <= 1200,
@@ -38,11 +52,33 @@ class GraphRoute:
             need(projection['graph_computes'] == 600 and projection['graph_commits'] == 300 and
                  projection['graph_proofs'] == 900 and projection['graph_retired'] == 900,
                  'actual regional graph proof extent')
-        boundary = self.boundary(native,self.order,None)
-        boundary.begin_frame(0,True,None); boundary.begin_filter_chain(0,y,geometry,self.order)
-        y = boundary.deblock(y,geometry,[b['split'] for b in ledger['blocks']],32,24,2,
-                             ledger.get('tx_splits'),ledger.get('tx_grid'))
-        pre = y; y = boundary.cdef(y,geometry,ledger['skip_grid'],cdef)
-        y = boundary.restoration(y,geometry,restoration,pre)
-        boundary.finish_filter_chain(0,y); boundary.publish_frame(0,y)
-        return tile,y,ledger,dict(projection=projection,entropy=entropy,filters=boundary.records[0]['chain'])
+            if self.device:
+                d, h = projection['device'], projection['handoff']
+                need(d is not None and h is not None and d['closed'] == 1 and d['waves'] == 300 and
+                     d['items'] == projection['ready'] and d['h2d'] == 737280 + 40*d['items'] and
+                     d['launches'] == 3*d['waves'] and d['proofs'] == d['waves'] and
+                     h['context_destroyed'] == 1, 'resident projection terminal proof')
+            else:
+                need(projection.get('device') is None and projection.get('handoff') is None,
+                     'unexpected physical projection')
+        gpu = self.gpu_factory(self.paths['filter_cubin'].read_bytes(),native) if self.device else None
+        metrics = None
+        try:
+            boundary = self.boundary(native,self.order,gpu)
+            boundary.begin_frame(0,True,None); boundary.begin_filter_chain(0,y,geometry,self.order)
+            y = boundary.deblock(y,geometry,[b['split'] for b in ledger['blocks']],32,24,2,
+                                 ledger.get('tx_splits'),ledger.get('tx_grid'))
+            pre = y; y = boundary.cdef(y,geometry,ledger['skip_grid'],cdef)
+            y = boundary.restoration(y,geometry,restoration,pre)
+            boundary.finish_filter_chain(0,y); boundary.publish_frame(0,y)
+        except BaseException as exc:
+            if gpu is not None: gpu.close(exc)
+            raise
+        if gpu is not None:
+            metrics = gpu.close()
+            m = metrics['loop_filters']
+            need(metrics['context_destroyed'] and not metrics['cleanup_errors'] and metrics['ac'] == 0 and
+                 m['calls'] == dict(deblock=1,cdef=1,restoration=1) and not m['publication_pending'],
+                 'physical filter terminal proof')
+        return tile,y,ledger,dict(projection=projection,entropy=entropy,filters=boundary.records[0]['chain'],
+                                  filter_device=metrics)
