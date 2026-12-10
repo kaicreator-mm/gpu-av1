@@ -8,7 +8,8 @@ out="$1"
 test ! -e "$out"
 mkdir "$out"
 C="/sys/fs/cgroup$(awk -F: '$1=="0"{print $3}' /proc/self/cgroup)"
-test "$(cat "$C/memory.max")" = 2147483648
+test "$(cat "$C/memory.max")" = 12884901888
+test "$(cat "$C/cpu.max")" = "100000 100000"
 test "$(cat "$C/memory.swap.max")" = 0
 test "$(cat "$C/pids.max")" = 128
 test "$(taskset -pc $$ | awk '{print $NF}')" = 0
@@ -73,7 +74,7 @@ def full(n):
  return int(next(x for x in (p/n).read_text().splitlines() if x.startswith("full ")).split("total=")[1])
 full_delta=full("pressure-after.txt")-full("pressure-before.txt")
 ok=all(v==0 for v in delta.values()) and peak<=2147483648 and current==0 and full_delta==0 and all(v==0 for v in swap.values())
-r=dict(status="PASS" if ok else "HOLD_RESOURCE",memory_peak=peak,memory_events_delta=delta,swap_current=current,global_swap_delta=swap,cgroup_full_pressure_us=full_delta,limits=dict(memory_max=2147483648,swap_max=0,tasks_max=128,cpus=[0]))
+r=dict(status="PASS" if ok else "HOLD_RESOURCE",memory_peak=peak,memory_events_delta=delta,swap_current=current,global_swap_delta=swap,cgroup_full_pressure_us=full_delta,limits=dict(memory_max=12884901888,observed_peak_max=2147483648,swap_max=0,tasks_max=128,cpus=[0],cpu_quota="100000 100000"))
 (p/"resource-receipt.json").write_text(json.dumps(r,sort_keys=True,indent=2)+"\n")
 print(json.dumps(r))
 assert ok,"strict isolated resource gate"
