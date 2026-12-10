@@ -1,0 +1,14 @@
+import tempfile,unittest
+from pathlib import Path
+from source_admission import framehash
+class TestPts(unittest.TestCase):
+    def test_pts(self):
+        with tempfile.TemporaryDirectory() as td:
+            p=Path(td)/"f";h="a"*64
+            def write(pts):
+                p.write_text("#tb 0: 1/30\n"+"".join(f"0, {i}, {v}, 1, 100, {h}\n" for i,v in enumerate(pts)))
+            write([0,1,2]);self.assertEqual(framehash(p,30,3),[h]*3)
+            for wrong in ([0,1],[0,2,3],[0,1,1],[1,2,3]):
+                write(wrong)
+                with self.assertRaises(ValueError):framehash(p,30,3)
+if __name__=="__main__":unittest.main()
