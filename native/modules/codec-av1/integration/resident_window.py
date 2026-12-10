@@ -20,10 +20,14 @@ class NativeResidentAPI:
                           ('run',[P,P,P,P,Z]),('end',[P,C.POINTER(U),Z]),('close',[P,C.POINTER(U),Z])):
             f=getattr(self.lib,'r5_d01_resident_window_'+name);f.argtypes=args;f.restype=C.c_int;setattr(self,'_'+name,f)
     def open(self,cubin,src,ref,limit):
-        a=C.create_string_buffer(src);b=C.create_string_buffer(ref)
+        # Bytes remain alive for the whole synchronous native call; the
+        # provider uploads before returning and retains no host pointers.
+        need(type(src) is bytes and type(ref) is bytes and len(src)==len(ref)==FRAME,'resident ABI frames')
+        a=C.c_char_p(src);b=C.c_char_p(ref)
         return self._open(os.fsencode(cubin),a,b,len(src),limit,C.byref(self.handle))
     def begin(self,src,ref):
-        a=C.create_string_buffer(src);b=C.create_string_buffer(ref)
+        need(type(src) is bytes and type(ref) is bytes and len(src)==len(ref)==FRAME,'resident ABI frames')
+        a=C.c_char_p(src);b=C.c_char_p(ref)
         return self._begin(self.handle,a,b,len(src))
     def run(self,req,desc,out,count):return self._run(self.handle,req,desc,out,count)
     def end(self):
@@ -38,6 +42,8 @@ class ResidentWindow:
         self.pool=ThreadPoolExecutor(max_workers=1,thread_name_prefix='d01-resident-owner')
         self.opened=False;self.active=False;self.failed=False;self.closed=False
         self.frames=0;self.ref_reuses=0;self.windows=0;self.current=[]
+        self.last_reference=None;self.active_reference=None;self.expected_reuse=0
+        self.wave_count=0;self.item_count=0
         self.closed_frames=0;self.h2d=0;self.d2h=0;self.peak_device=0;self.peak_pinned=0
     def _check(self):need(get_ident()==self.owner and not self.failed and not self.closed,'resident window unavailable')
     def _call(self,name,*args):return self.pool.submit(getattr(self.api,name),*args).result()
@@ -45,29 +51,39 @@ class ResidentWindow:
         self._check()
         try:
             need(not self.active and type(src) is bytes and type(ref) is bytes and len(src)==len(ref)==FRAME,'resident frame binding')
-            if self.opened:rc=self._call('begin',src,ref)
+            if self.opened:
+                need(self.last_reference is not None,'resident prior reference missing')
+                rc=self._call('begin',src,ref)
             else:
                 need(not self.current,'resident window residue')
                 rc=self._call('open',self.cubin,src,ref,self.limit)
                 if rc==0:self.opened=True
-            need(rc==0,'resident frame upload');self.active=True;return self
+            need(rc==0,'resident frame upload')
+            self.expected_reuse=int(self.last_reference is not None and self.last_reference==ref)
+            self.active_reference=ref;self.wave_count=self.item_count=0
+            self.active=True;return self
         except BaseException:self.failed=True;raise
     def run(self,handle,req,desc,out,count):
         self._check()
         try:
-            need(handle is self and self.active and 1<=count<=48,'resident wave binding')
-            rc=self._call('run',req,desc,out,count);need(rc==0,'resident wave execution');return rc
+            need(handle is self and self.opened and self.active and type(count) is int and 1<=count<=48 and self.wave_count<300,'resident wave binding')
+            rc=self._call('run',req,desc,out,count);need(rc==0,'resident wave execution')
+            self.wave_count+=1;self.item_count+=count;return rc
         except BaseException:self.failed=True;raise
     def end(self):
         self._check()
         try:
             need(self.opened and self.active,'resident frame missing')
             rc,z=self._call('end');need(rc==0 and len(z)==12,'resident frame receipt')
+            need(all(type(v) is int and v>=0 for v in z),'resident counter domain')
             r=dict(zip(COUNTERS+('frame_complete','reference_reused','window_frames'),z))
             need(r['frame_complete']==1 and r['reference_reused'] in (0,1) and r['window_frames']==len(self.current)+1 and
                  (self.current or r['reference_reused']==0) and r['waves']==300 and r['launches']==900 and r['proofs']==300 and
                  300<=r['items']<=14400 and r['h2d']==(2-r['reference_reused'])*FRAME+40*r['items'],'resident frame evidence')
-            self.active=False;self.current.append(r);self.frames+=1;self.ref_reuses+=r['reference_reused']
+            need(r['waves']==self.wave_count and r['items']==self.item_count and r['reference_reused']==self.expected_reuse,'resident observed work drift')
+            need(0<r['device_bytes']<=64*1024**2 and 0<r['pinned_bytes']<=8*1024**2 and r['scratch_bytes']<=32*1024**2 and r['scratch_bytes']<=r['device_bytes'] and r['d2h']>0,'resident resource extent')
+            self.last_reference=self.active_reference;self.active_reference=None
+            self.active=False;self.current.append(r.copy());self.frames+=1;self.ref_reuses+=r['reference_reused']
             if len(self.current)==self.limit:self.flush()
             return r
         except BaseException:self.failed=True;raise
@@ -82,7 +98,7 @@ class ResidentWindow:
             for i,k in enumerate(COUNTERS[6:],6):need(all(r[k]==z[i] for r in self.current),'resident allocation drift')
             self.closed_frames+=z[11];self.h2d+=z[2];self.d2h+=z[3]
             self.peak_device=max(self.peak_device,z[6]);self.peak_pinned=max(self.peak_pinned,z[7])
-            self.windows+=1;self.current.clear()
+            self.windows+=1;self.current.clear();self.last_reference=None
         except BaseException:self.failed=True;raise
     def finish(self):
         self._check()
@@ -101,6 +117,7 @@ class ResidentWindow:
                 rc,z=self._call('close');self.opened=False
                 need(len(z)==12 and z[9]==1,'resident abort destruction proof')
         finally:
+            self.last_reference=self.active_reference=None;self.current.clear()
             self.closed=True;self.pool.shutdown(wait=True)
     def portfolio_factory(self,original):
         window=self
