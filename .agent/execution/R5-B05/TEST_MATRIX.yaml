@@ -1,0 +1,34 @@
+{
+  "original": {
+    "source": "qualified retained V02 640x384 Q208 real-small pair, original reference",
+    "two_slot": true,
+    "arms": [
+      "generated_cpu",
+      "generated_mixed",
+      "same_work_serialized"
+    ],
+    "checks": [
+      "actual generated plans and optimization certificates",
+      "eight-file exact ledger/IVF/recon/proposals/tile against original",
+      "fresh dual decoder",
+      "physical first and later launch fault",
+      "bounded reference lifetimes and terminal credits"
+    ]
+  },
+  "changed": {
+    "source": "fixed accepted B02 historical and translated pairs 640x384 Q208",
+    "profiles": [
+      "existing CPU ordered RD",
+      "explicit GPU finalist provider"
+    ],
+    "checks": [
+      "nonzero and multiple legal modes",
+      "exact same-policy route and actual selected commit",
+      "actual generated graph",
+      "bounded rolling reference and fault",
+      "paired local diagnostic costs"
+    ]
+  },
+  "resources": "both original leases and idle before physical work; strict resource caps; stop first failure",
+  "promotion": false
+}
