@@ -75,4 +75,26 @@ class MixedTest(unittest.TestCase):
         events=[];self.g.resident_window=SimpleNamespace(flush=lambda:events.append('flush'))
         self.case.plan.key=True;self.case.run_graph();self.assertEqual(events,['flush'])
 
+    def test_direct_resident_binding(self):
+        from direct_frame_binding import FRAME
+        source=bytes(FRAME);ref=b'\1'*FRAME;original=object();handoff=object()
+        self.g.projection_module=SimpleNamespace(Portfolio=original,handoff=handoff)
+        self.g.resident_window=SimpleNamespace(portfolio_factory=lambda cls:'adapter')
+        self.g.direct_handoff=True;self.case.chain.get=lambda *a:ref
+        self.projection['device'].pop('closed')
+        self.projection['device'].update(frame_complete=1,reference_reused=0)
+        def inter(raw,r,*a,**kw):
+            x,y,h=self.g.projection_module.handoff(kw['handoff_lib'],raw,r)
+            self.assertIs(x,source);self.assertIs(y,ref)
+            self.projection['handoff']=h
+            return b'tile',b'y',self.case.ledger,self.projection
+        self.g.encode_inter=inter
+        def run():
+            return self.g.encode(source,self.case.plan,self.case.chain,object(),(640,384),cdef=None,restoration=8,encode_frame=None)
+        result=run();self.assertEqual(result[3]['projection']['handoff']['mode'],'direct_resident_binding')
+        self.assertIs(self.g.projection_module.Portfolio,original);self.assertIs(self.g.projection_module.handoff,handoff)
+        self.g.encode_inter=lambda *a,**kw:(b'tile',b'y',self.case.ledger,self.projection)
+        with self.assertRaisesRegex(ValueError,'direct frame receipt'):run()
+        self.assertIs(self.g.projection_module.handoff,handoff)
+
 if __name__=='__main__': unittest.main()
