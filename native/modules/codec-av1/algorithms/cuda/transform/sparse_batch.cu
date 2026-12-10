@@ -36,3 +36,41 @@ extern "C" __global__ void r5_sparse_reconstruct(const unsigned char* in,unsigne
     for(int k=32;k;k>>=1){if(t<unsigned(k))errors[t]+=errors[t+k];__syncthreads();}
     if(t==0)o[2]=errors[0];
 }
+
+// Encoder-side bounded projection, not a normative forward transform.
+// One warp per low-frequency coefficient. Reuse Q12 cosine and q tables.
+// Inverse scaling for TX16/32/64: row shift2, final shift4; dequant
+// divisor N/16. Approximate orthogonal projection inverts that scale.
+extern "C" __global__ void r5_sparse_project(unsigned char* in,unsigned char* out,const unsigned* offsets,unsigned count,unsigned tail){
+    unsigned b=blockIdx.x,t=threadIdx.x;if(b>=count)return;
+    unsigned k=t/32,lane=t%32;
+    constexpr int scan[16]={0,1,32,64,33,2,3,34,65,96,128,97,66,35,4,5};
+    int* a=reinterpret_cast<int*>(in+offsets[2*b]);
+    int n=a[0],qi=a[1],u=scan[k]%32,v=scan[k]/32;
+    const unsigned char* src=reinterpret_cast<const unsigned char*>(a+20);
+    const unsigned char* pred=src+n*n;
+    long long sum=0;
+    for(unsigned i=lane;i<unsigned(n*n);i+=32){
+        int x=i%n,y=i/n;
+        int bx=u?co((2*x+1)*u*64/n):co(32);
+        int by=v?co((2*y+1)*v*64/n):co(32);
+        sum+=static_cast<long long>(int(src[i])-int(pred[i]))*bx*by;
+    }
+    for(int step=16;step;step>>=1)sum+=__shfl_down_sync(0xffffffff,sum,step);
+    __shared__ int q[16];
+    if(!lane){
+        long long num=sum*256*(n/16),den=static_cast<long long>(n)*n*4096*4096*(k?AC[qi]:DC[qi]);
+        long long level=num>=0?(num+den/2)/den:-((-num+den/2)/den);
+        int cap=k?63:1023;
+        q[k]=int(level<-cap?-cap:level>cap?cap:level);
+        a[4+k]=q[k];
+    }
+    __syncthreads();
+    if(!t){
+        int eob=0;for(int i=0;i<16;++i)if(q[i])eob=i+1;
+        a[3]=eob;
+        // Tail: ordinal, canonical EOB and 16 signed coefficients.
+        int* rec=reinterpret_cast<int*>(out+tail+b*72);
+        rec[0]=a[2];rec[1]=eob;for(int i=0;i<16;++i)rec[2+i]=q[i];
+    }
+}
