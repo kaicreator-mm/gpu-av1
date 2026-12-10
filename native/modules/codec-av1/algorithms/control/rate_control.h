@@ -23,6 +23,11 @@ GAV1_API gav1_status gav1_r5_rate_begin(gav1_r5_rate*,uint32_t complexity,gav1_r
 GAV1_API gav1_status gav1_r5_rate_observe(gav1_r5_rate*,uint64_t token,uint32_t qindex,uint32_t bits,gav1_r5_plan*,gav1_r5_decision*);
 GAV1_API gav1_status gav1_r5_rate_commit(gav1_r5_rate*,const gav1_r5_decision*);
 GAV1_API gav1_status gav1_r5_rate_abort(gav1_r5_rate*,uint64_t token);
+/* Evidence for the current completed trial sequence, before commit/abort.
+ * Boundary flags are observations, not proof that every other Q is infeasible. */
+enum {GAV1_R5_RATE_WITHIN_TOLERANCE=1,GAV1_R5_RATE_Q_FLOOR_LOW=2,GAV1_R5_RATE_Q_CEILING_HIGH=4,GAV1_R5_RATE_TRIAL_LIMIT=8,GAV1_R5_RATE_NO_FEASIBLE=16};
+typedef struct gav1_r5_rate_feedback {uint32_t budget_bits,room_bits,observed_min_bits,observed_max_bits,flags,trial_count;} gav1_r5_rate_feedback;
+GAV1_API gav1_status gav1_r5_rate_get_feedback(const gav1_r5_rate*,gav1_r5_rate_feedback*);
 #ifdef __cplusplus
 }
 #endif

@@ -52,7 +52,22 @@ extern "C" gav1_status gav1_r5_rate_observe(gav1_r5_rate* s,uint64_t token,uint3
     unsigned desired=qstep(q,direction*(uint64_t(bits)*5>uint64_t(s->budget)*7||uint64_t(bits)*5<uint64_t(s->budget)*3?3:1));
     unsigned candidate=0;
     if(!close&&s->count<3){
-        for(unsigned c=128;c<=240;c+=16){
+        // Bracket interpolation is a proposal only. The selected result always
+        // uses observed feasible bits, including nonmonotone responses.
+        uint64_t best_error=UINT64_MAX;
+        for(unsigned i=0;i<s->count;++i)for(unsigned j=i+1;j<s->count;++j){
+            auto a=s->observed[i],b=s->observed[j];if(a.q>b.q)std::swap(a,b);
+            if(!((a.bits<s->budget&&b.bits>s->budget)||(a.bits>s->budget&&b.bits<s->budget)))continue;
+            auto span=b.q-a.q;
+            for(unsigned c=a.q+16;c<b.q;c+=16){
+                bool used=false;for(unsigned k=0;k<s->count;++k)used|=s->observed[k].q==c;
+                if(used)continue;
+                uint64_t estimate=uint64_t(a.bits)*(b.q-c)+uint64_t(b.bits)*(c-a.q),goal=uint64_t(s->budget)*span;
+                uint64_t error=estimate>goal?estimate-goal:goal-estimate;
+                if(!candidate||error<best_error||(error==best_error&&c<candidate)){candidate=c;best_error=error;}
+            }
+        }
+        if(!candidate)for(unsigned c=128;c<=240;c+=16){
             if((direction>0&&c<=q)||(direction<0&&c>=q))continue;
             bool used=false;for(unsigned i=0;i<s->count;++i)used|=s->observed[i].q==c;
             if(!used&&(!candidate||distance(c,desired)<distance(candidate,desired)||(distance(c,desired)==distance(candidate,desired)&&distance(c,q)<distance(candidate,q))))candidate=c;
@@ -71,4 +86,17 @@ extern "C" gav1_status gav1_r5_rate_commit(gav1_r5_rate* s,const gav1_r5_decisio
 extern "C" gav1_status gav1_r5_rate_abort(gav1_r5_rate* s,uint64_t token){
     if(!s||!s->state.pending||token!=s->sequence)return GAV1_INVALID;
     s->state.pending=0;s->decided=s->failed=false;return GAV1_OK;
+}
+extern "C" gav1_status gav1_r5_rate_get_feedback(const gav1_r5_rate* s,gav1_r5_rate_feedback* out){
+    if(!s||!out||!s->state.pending||(!s->decided&&!s->failed)||!s->count)return GAV1_INVALID;
+    gav1_r5_rate_feedback f{s->budget,s->room,UINT32_MAX,0,0,s->count};
+    for(unsigned i=0;i<s->count;++i){auto t=s->observed[i];
+        f.observed_min_bits=std::min(f.observed_min_bits,t.bits);f.observed_max_bits=std::max(f.observed_max_bits,t.bits);
+        if(t.q==128&&t.bits<s->budget&&uint64_t(distance(t.bits,s->budget))*20>s->budget)f.flags|=GAV1_R5_RATE_Q_FLOOR_LOW;
+        if(t.q==240&&t.bits>s->budget&&uint64_t(distance(t.bits,s->budget))*20>s->budget)f.flags|=GAV1_R5_RATE_Q_CEILING_HIGH;
+    }
+    if(s->count==3)f.flags|=GAV1_R5_RATE_TRIAL_LIMIT;
+    if(s->failed)f.flags|=GAV1_R5_RATE_NO_FEASIBLE;
+    else if(uint64_t(distance(s->selected.bits,s->budget))*20<=s->budget)f.flags|=GAV1_R5_RATE_WITHIN_TOLERANCE;
+    *out=f;return GAV1_OK;
 }
