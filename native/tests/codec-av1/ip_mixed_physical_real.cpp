@@ -37,7 +37,7 @@ int main(int argc,char** argv){
         policy.ceilings[hetero::Resource::cpu_lanes]=1;
         policy.ceilings[hetero::Resource::task_slots]=policy.ceilings[hetero::Resource::event_slots]=8;
         auto profile=hetero::admit_host(host,policy);
-        size_t physical_windows=0,host_windows=0,physical_tasks=0,commits=0,proofs=0,retired=0,peak_resident=0,certificates=0,normative=0;
+        size_t physical_windows=0,host_windows=0,physical_tasks=0,commits=0,proofs=0,retired=0,peak_resident=0,certificates=0,normative=0,identities=0;
         gav1::InversePhysicalSession gpu(argv[6],argv[1],host,profile,experiment?gav1::InverseAudit::paired_experiment:gav1::InverseAudit::full,cpu_first?gav1::InversePlacement::cpu_first:gav1::InversePlacement::gpu_first,coordinates?gav1::InverseWire::sm70_coordinate_projection:resident?gav1::InverseWire::sm70_reference_projection:shared?gav1::InverseWire::sm70_shared_projection:fused?gav1::InverseWire::sm70_fused_projection:projected?gav1::InverseWire::resident_projection:compact?gav1::InverseWire::compact:gav1::InverseWire::legacy,persistent?gav1::InverseBacking::persistent:gav1::InverseBacking::per_batch,numeric_window?numeric_window*gav1::inverse_batch_limit:gav1::inverse_batch_limit);
         size_t numeric_bodies=0,batch_attempts=0;bool bound=false;
         bool fault_started=false;
@@ -61,7 +61,7 @@ int main(int argc,char** argv){
                 }else receipt=gav1::execute_cpu_raster(window,f,ids,host,profile);
                 normative+=receipt.normative_commits;
                 ++physical_windows;physical_tasks+=receipt.computes;commits+=receipt.ordered_receipts;
-                proofs+=receipt.proofs;retired+=receipt.retired_leases;peak_resident=std::max<uint64_t>(peak_resident,receipt.resident_bytes);certificates+=receipt.certificates;
+                proofs+=receipt.proofs;retired+=receipt.retired_leases;peak_resident=std::max<uint64_t>(peak_resident,receipt.resident_bytes);certificates+=receipt.certificates;identities+=receipt.identity_verified;
                 for(auto& t:f.tasks)if(t.stage==gav1::InterStage::numeric)mandatory+=t.items;
             }else{
             ++host_windows;
@@ -95,7 +95,7 @@ int main(int argc,char** argv){
         if(!gpu.close()||gpu.failed())throw std::runtime_error("GPU close");
         auto& gs=gpu.stats();
         if(!hetero::swap_quiet(host,hetero::discover_host(2)))throw std::runtime_error("swap changed");
-        if(host_windows!=6||physical_windows+host_windows!=windows||proofs!=physical_tasks+commits||certificates)
+        if(host_windows!=6||physical_windows+host_windows!=windows||proofs!=physical_tasks+commits||certificates||identities!=physical_windows)
             throw std::runtime_error("physical scope counts");
         auto& key=result.key;auto& p=result.inter;
         if(finals!=2||result.published_frames!=2||result.reference_imports!=1||
@@ -152,7 +152,7 @@ int main(int argc,char** argv){
                  <<",\"h2d\":"<<gs.h2d<<",\"d2h\":"<<gs.d2h<<",\"gpu_commits\":"<<gs.commits<<",\"gpu_retired\":"<<gs.retired
                  <<",\"peak_device_bytes\":"<<gs.peak_device_bytes<<",\"peak_pinned_bytes\":"<<gs.peak_pinned_bytes
                  <<",\"scratch_per_block\":"<<gs.scratch_per_block<<",\"gpu_wall_ns\":"<<gs.wall_ns
-                 <<",\"retired_leases\":"<<retired<<",\"peak_resident_bytes\":"<<peak_resident<<",\"certificates\":"<<certificates
+                 <<",\"retired_leases\":"<<retired<<",\"peak_resident_bytes\":"<<peak_resident<<",\"certificates\":"<<certificates<<",\"verified_no_change_windows\":"<<identities
                  <<",\"actual_mixed\":true}\n";
         write(std::string(argv[5])+"-key.ledger",key.canonical);write(std::string(argv[5])+"-key.proposals",key.proposals);write(std::string(argv[5])+"-key.tile",key.tile);
         auto ns=std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-start).count();
