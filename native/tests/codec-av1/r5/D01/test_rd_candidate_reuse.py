@@ -1,7 +1,7 @@
 import unittest
 from copy import deepcopy
 from types import SimpleNamespace
-from rd_candidate_reuse import ResidualMemo,RegionResidualReuse,copy_value,compile_copy
+from rd_candidate_reuse import ResidualMemo,RegionResidualReuse,copy_value,compile_copy,ProfileKeys
 
 class MemoTest(unittest.TestCase):
     def setUp(self):
@@ -74,4 +74,23 @@ class MemoTest(unittest.TestCase):
         self.assertEqual(materialize(),value)
         with self.assertRaisesRegex(ValueError,'unsupported residual'):compile_copy({'a':[object()]})
         with self.assertRaisesRegex(ValueError,'record keys'):compile_copy({1:2})
+    def test_profile_alias_order_and_mutation(self):
+        p=ProfileKeys();a={'a':[1,32768],'b':2};k=p.key(a)
+        self.assertEqual(p.key({'b':2,'a':[1,32768]}),k)
+        self.assertEqual(p.key(a),k);a['a'][0]=2
+        self.assertNotEqual(p.key(a),k);a['a'][0]=1;self.assertEqual(p.key(a),k)
+    def test_profile_alias_exact_types(self):
+        p=ProfileKeys();keys=[p.key({'a':v}) for v in (1,True,1.0,False,0,-0.0,0.0)]
+        self.assertEqual(len(set(keys)),7)
+        with self.assertRaises(ValueError):p.key({'a':float('nan')})
+        with self.assertRaises(TypeError):p.key({'a':object()})
+    def test_profile_alias_bound_and_fallback(self):
+        p=ProfileKeys()
+        for i in range(20):self.assertEqual(p.key({'a':i}),'{'+'"a":'+str(i)+'}')
+        self.assertEqual(len(p.aliases),12);self.assertEqual(p.key({'a':19}),'{'+'"a":19}')
+        with self.assertRaisesRegex(ValueError,'context bound'):p.key({'a':'x'*131072})
+    def test_profile_alias_no_reference_topology_dependency(self):
+        p=ProfileKeys();a=[1,32768]
+        self.assertEqual(p.key({'a':a,'b':a}),p.key({'a':[1,32768],'b':[1,32768]}))
+        self.assertEqual(len(p.aliases),1)
 if __name__=='__main__':unittest.main()
