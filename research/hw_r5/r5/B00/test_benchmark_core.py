@@ -44,10 +44,10 @@ class TestContract(unittest.TestCase):
         with tempfile.TemporaryDirectory() as t:
             root=pathlib.Path(t); src=root/'fixture.yuv'
             subprocess.run([ff,'-nostdin','-v','error','-f','lavfi','-i','testsrc2=size=128x128:rate=12','-frames:v','12','-pix_fmt','yuv420p','-f','rawvideo',str(src)],check=True,timeout=30)
-            opts=dict(source_sha=sha256(src),ffmpeg_sha=sha256(ff),ffprobe_sha=sha256(fp),w=128,h=128,frames=12,fps=12,gop=12,threads=2,crf=40,timeout=60)
+            opts=dict(source_sha=sha256(src),ffmpeg_sha=sha256(ff),ffprobe_sha=sha256(fp),w=128,h=128,frames=12,fps=12,gop=6,threads=2,crf=40,timeout=60)
             for arm in ('aom-good8','svt-p12'):
                 r=measure_point(ff,fp,src,root/arm,arm=arm,**opts)
-                self.assertTrue(r['dual_decoder_exact']);self.assertEqual(r['frames'],12);self.assertGreater(r['ivf_bytes'],32);self.assertEqual(r['payload_bytes']+r['container_bytes'],r['ivf_bytes']);self.assertEqual(r['packet_count'],12)
+                self.assertEqual(r['keyframe_indices'],[0,6]);self.assertTrue(r['fixed_gop_verified']);self.assertTrue(r['dual_decoder_exact']);self.assertEqual(r['frames'],12);self.assertGreater(r['ivf_bytes'],32);self.assertEqual(r['payload_bytes']+r['container_bytes'],r['ivf_bytes']);self.assertEqual(r['packet_count'],12)
                 self.assertTrue((root/arm/'receipt.json').is_file())
                 self.assertFalse((root/arm/'libdav1d.yuv').exists())
                 print('FIXTURE',arm,r['ivf_bytes'],r['psnr_db'],r['ssim'])
