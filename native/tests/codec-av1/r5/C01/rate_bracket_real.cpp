@@ -25,7 +25,7 @@ Outcome picture(gav1_r5_rate* s,unsigned complexity,const std::array<unsigned,8>
 int main(){try{
     // Drain 10k, corrected budget 12500. 160 -> 208 straddles; 192 is closer
     // by interpolation than the legacy directional probe at 176.
-    auto s=create();auto z=picture(s.get(),128,{30000,27000,24000,18000,12600,10000,7000,4000});
+    auto s=create();auto z=picture(s.get(),128,{30000,27000,24000,18000,12600,7000,5000,4000});
     need(z.q==std::array<unsigned,3>{160,208,192}&&z.d.qindex==192&&z.d.bits==12600,"bracket witness");need(gav1_r5_rate_commit(s.get(),&z.d)==GAV1_OK,"commit bracket");
     s=create(128);z=picture(s.get(),128,{4000,3500,3000,2800,2000,1800,1500,1000});need((z.f.flags&GAV1_R5_RATE_Q_FLOOR_LOW)&&!(z.f.flags&GAV1_R5_RATE_WITHIN_TOLERANCE),"floor flag");need(gav1_r5_rate_commit(s.get(),&z.d)==GAV1_OK,"commit floor");
     s=create(240,30,10,10);z=picture(s.get(),128,{100,100,100,100,100,100,100,100});need((z.f.flags&GAV1_R5_RATE_NO_FEASIBLE)&&(z.f.flags&GAV1_R5_RATE_Q_CEILING_HIGH),"ceiling hold");need(gav1_r5_rate_abort(s.get(),1)==GAV1_OK&&!state(s.get()).frames,"abort unchanged");
