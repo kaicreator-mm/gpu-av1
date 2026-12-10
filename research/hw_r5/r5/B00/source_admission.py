@@ -29,10 +29,10 @@ def pin_tools(ffmpeg,ffprobe):
     return result
 
 def probe(ffprobe,source):
-    m=json.loads(subprocess.check_output([str(ffprobe),"-v","error","-select_streams","v:0","-show_entries","stream=codec_name,width,height,r_frame_rate,avg_frame_rate,duration,nb_frames,pix_fmt","-of","json",str(source)],timeout=30))["streams"]
+    m=json.loads(subprocess.check_output([str(ffprobe),"-v","error","-select_streams","v:0","-show_entries","stream=codec_name,width,height,r_frame_rate,avg_frame_rate,duration,nb_frames,pix_fmt,start_pts,time_base","-of","json",str(source)],timeout=30))["streams"]
     need(len(m)==1,"video stream");return m[0]
 
-def framehash(path,fps,frames,require_gop=None):
+def framehash(path,fps,frames,start=Fraction(0),frame_bytes=None):
     # ffmpeg framehash v2: stream,dts,pts,duration,size,hash
     hashes=[];pts=[];tb=None
     with Path(path).open() as f:
@@ -41,8 +41,9 @@ def framehash(path,fps,frames,require_gop=None):
             elif not line.startswith("#") and line.strip():
                 s=[x.strip() for x in line.split(",")]
                 need(len(s)==6 and s[0]=="0" and re.fullmatch("[0-9a-f]{64}",s[5]),"invalid framehash")
+                need(frame_bytes is None or int(s[4])==frame_bytes,"decoded frame byte count")
                 pts.append(int(s[2]));hashes.append(s[5])
-    need(tb is not None and len(pts)==frames and all(p*tb==Fraction(i,fps) for i,p in enumerate(pts)),"frame count/PTS")
+    need(tb is not None and len(pts)==frames and all(p*tb==start+Fraction(i,fps) for i,p in enumerate(pts)),"frame count/PTS")
     return hashes
 
 def verify_source(ffmpeg,ffprobe,source,out,*,w,h,fps,frames,threads):
@@ -51,12 +52,13 @@ def verify_source(ffmpeg,ffprobe,source,out,*,w,h,fps,frames,threads):
     identity=sha256(source);meta=probe(ffprobe,source)
     need(int(meta["width"])==w and int(meta["height"])==h and Fraction(meta["avg_frame_rate"])==fps,"source geometry/rate")
     if meta.get("nb_frames") not in (None,"N/A"):need(int(meta["nb_frames"])==frames,"source frame extent")
+    start=Fraction(int(meta["start_pts"]))*Fraction(meta["time_base"])
     # No -frames cap: strict entire input decode, exact frame count and timebase.
-    cmd=[str(ffmpeg),"-nostdin","-v","error","-xerror","-threads",str(threads),"-i",str(source),"-map","0:v:0","-an","-pix_fmt","yuv420p","-fps_mode","passthrough","-f","framehash","-hash","sha256",str(out/"source.framehash")]
-    run(cmd,out/"decode.log",180)
-    hashes=framehash(out/"source.framehash",fps,frames)
+    cmd=[str(ffmpeg),"-nostdin","-v","error","-xerror","-copyts","-threads",str(threads),"-i",str(source),"-map","0:v:0","-an","-pix_fmt","yuv420p","-fps_mode","passthrough","-f","framehash","-hash","sha256",str(out/"source.framehash")]
+    run(cmd,out/"decode.log",360)
+    hashes=framehash(out/"source.framehash",fps,frames,start, w*h*3//2)
     need(sha256(source)==identity,"source changed")
-    receipt=dict(source_sha256=identity,meta=meta,frames=len(hashes),normalized_hash_manifest_sha256=sha256(out/"source.framehash"),command=cmd)
+    receipt=dict(source_sha256=identity,meta=meta,frames=len(hashes),first_pts_seconds=str(start),normalized_hash_manifest_sha256=sha256(out/"source.framehash"),command=cmd)
     (out/"receipt.json").write_text(json.dumps(receipt,indent=2)+"\n")
     return receipt
 
