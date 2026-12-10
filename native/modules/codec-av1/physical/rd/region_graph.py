@@ -53,7 +53,9 @@ class RegionGraph:
                 errors.append(e);return 1
         src=C.create_string_buffer(data);result=(C.c_uint64*8)()
         rc=self.f(src,len(data),callback,int(rewritten),result,8)
-        if errors:raise errors[0]
+        if errors:
+            if inject:need(rc!=0 and seen==[1,2] and not any(result),"injected RD must not commit")
+            raise errors[0]
         need(rc==0 and seen==[1,2,3],"graph execution")
         stats=dict(zip(("computes","commits","proofs","retired","certificates","resident_bytes","optimizer_selected_rewrite","executed_rewrite"),result))
         need(tuple(result[:5])==(2,1,3,3,1),"graph proof")
