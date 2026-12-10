@@ -1,9 +1,11 @@
 """Actual AV1 output fixtures; graph counters/timing are synthetic contracts."""
 import json
+import hashlib
 import unittest
 from pathlib import Path
 from schedule_portfolio import inventory, Knobs, bind_candidate
 from schedule_evaluate import evaluate, inspect_attempt
+from schedule_evidence import GraphEvidence
 from stream_output import StreamOutput
 import test_stream_output as fixture
 
@@ -23,9 +25,10 @@ class EvaluationTest(unittest.TestCase):
                     encode_timing=dict(wall_ns=100000-ordinal*10000+rep,picture_ns=[1000]*f.n,scope='source ingress through committed output drain; excludes build and verification'))
                 s=StreamOutput(p,width=64,height=64,fps=30,frames=f.n,context=context)
                 for i,packet,recon,key in f.rows:
-                    proj=None if key else dict(regions=300,evaluated=600,graph_computes=600,graph_commits=300,graph_proofs=900,graph_retired=900)
+                    proj=None if key else dict(regions=300,pool=601,evaluated=600,nonzero_trials=100,waves=300,ready=900,rejects=0,duplicates=20,sse_rejects=20,added=100,consumed=3000,selected=10,selected_nonzero_motion=5,graph_computes=600,graph_commits=300,graph_proofs=900,graph_retired=900,graph_certificates=300,graph_executed_rewrite=0,graph_optimizer_selected_rewrite=0,projection_sha256='a'*64,device=None,handoff=None)
+                    h=hashlib.sha256(recon).hexdigest();filters=[dict(stage=stage,input_sha256=h,output_sha256=h) for stage in ('deblock','cdef','restoration')]
                     e=dict(generation=i//4+1,selected_slot=None if key else 0,selected_index=None if key else i-1,refresh_slot=None if key else 0,reference_sha256=None,slots=[i]*8,
-                        graph_proof=None if k.route=='cpu' else dict(projection=proj))
+                        graph_proof=None if k.route=='cpu' else dict(projection=proj,entropy=dict(symbols=100,payload_bytes=10,payload_sha256='e'*64),filters=filters,filter_device=None))
                     s.append_committed(i,packet,recon,key,evidence=e)
                 s.seal(timeout=30)
     @classmethod
