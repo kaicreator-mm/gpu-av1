@@ -54,7 +54,7 @@ def verify_source(ffmpeg,ffprobe,source,out,*,w,h,fps,frames,threads):
     if meta.get("nb_frames") not in (None,"N/A"):need(int(meta["nb_frames"])==frames,"source frame extent")
     start=Fraction(int(meta["start_pts"]))*Fraction(meta["time_base"])
     # No -frames cap: strict entire input decode, exact frame count and timebase.
-    cmd=[str(ffmpeg),"-nostdin","-v","error","-xerror","-copyts","-threads",str(threads),"-i",str(source),"-map","0:v:0","-an","-pix_fmt","yuv420p","-fps_mode","passthrough","-f","framehash","-hash","sha256",str(out/"source.framehash")]
+    cmd=[str(ffmpeg),"-nostdin","-v","error","-xerror","-copyts","-threads",str(threads),"-i",str(source),"-map","0:v:0","-an","-pix_fmt","yuv420p","-fps_mode","passthrough","-enc_time_base","demux","-f","framehash","-hash","sha256",str(out/"source.framehash")]
     run(cmd,out/"decode.log",360)
     hashes=framehash(out/"source.framehash",fps,frames,start, w*h*3//2)
     need(sha256(source)==identity,"source changed")
