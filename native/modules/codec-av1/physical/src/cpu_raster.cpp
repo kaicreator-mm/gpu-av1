@@ -157,13 +157,16 @@ CpuWindowReceipt execute_cpu_raster(const SemanticWindow& window,const InterFron
     need(optimized.registered.selected==std::optional<Id>(0)&&optimized.registered.baseline.status==PhysicalStatus::valid&&
         optimized.edges.status==EdgeRewriteStatus::valid&&!optimized.select_edges&&optimized.edges.certificates.empty()&&
         optimized.baseline_path.valid,"generic certified no-change identity");
+    // The original raster is genuinely read-only: verify its no-change
+    // certificate rather than inventing a removable dependency.
+    need(optimized.edges.candidate && verify_edge_rewrite(g,optimized.edges,hw,registry),"actual original identity verification");
     const auto& physical=optimized.registered.baseline;
     OwnerBackend backend(f,g,original,ids,inject);
     try{
         auto stats=execute_generated_plan(physical,backend,true,DeviceDispatch::queues,false,DeviceExecution::epoch_barrier);
         need(stats.computes==ids.size()&&stats.commits==backend.ordered.size()&&!stats.transfers&&
             stats.proofs==stats.computes+stats.commits&&stats.retired==backend.retired&&stats.terminal==Credits{}&&backend.stopped,"actual checked terminal");
-        return {window.generation,stats.computes,stats.commits,stats.proofs,stats.retired,stats.resident[Resource::host_bytes],stats.estimated_ns,stats.wall_ns,optimized.edges.certificates.size(),backend.normative};
+        return {window.generation,stats.computes,stats.commits,stats.proofs,stats.retired,stats.resident[Resource::host_bytes],stats.estimated_ns,stats.wall_ns,optimized.edges.certificates.size(),backend.normative,1};
     }catch(...){
         if(inject)need(backend.launched&&backend.faulted_task&&backend.stopped&&backend.live.empty()&&
             !backend.ordered.contains(backend.faulted_task)&&(!f.split_rd||backend.normative==0),"actual synchronous fault quiescence");
