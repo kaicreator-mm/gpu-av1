@@ -98,6 +98,10 @@ extern "C" int r5_region_graph(const Byte* input,size_t bytes,Callback cb,unsign
     std::array<CommitCostQuery,1> cq{{{2,query(commit)}}};
     OptimizationInput oi{};oi.variants=reg;oi.replicas=init;oi.queries=rq;oi.commits=commits;oi.commit_queries=cq;oi.fallback=prices;oi.control_bytes=16*1024*1024;
     auto plan=optimize_frontier(*g.graph,hw,oi);
+    if(plan.registered.baseline.status!=PhysicalStatus::valid||!plan.edge_plan||plan.edge_plan->status!=PhysicalStatus::valid||plan.edges.certificates.size()!=1){
+        std::cerr<<"baseline="<<unsigned(plan.registered.baseline.status)<<" edge="<<(plan.edge_plan?int(plan.edge_plan->status):-1)<<" edge_status="<<unsigned(plan.edges.status)<<" certs="<<plan.edges.certificates.size()<<" plan_reason="<<plan.registered.baseline.plan.reason<<" rejected="<<plan.registered.baseline.rejected_task<<"\n";
+        for(auto& e:g.graph->edges)std::cerr<<"edge "<<e.from<<" "<<e.to<<" phase="<<unsigned(e.phase)<<" origin="<<unsigned(e.origin)<<"\n";
+    }
     need(plan.registered.baseline.status==PhysicalStatus::valid&&plan.edge_plan&&plan.edge_plan->status==PhysicalStatus::valid&&plan.edges.certificates.size()==1&&verify_edge_rewrite(*g.graph,plan.edges,hw,reg),"actual certificate and both plans");
     need(plan.baseline_path.valid&&plan.edge_path.valid,"critical path proof");
     auto& selected=rewritten?*plan.edge_plan:plan.registered.baseline;
