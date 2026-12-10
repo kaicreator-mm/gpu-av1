@@ -10,7 +10,7 @@ class PortfolioTest(unittest.TestCase):
         return inventory(scope=self.scope,**args)
     def test_finite_and_deterministic(self):
         a=self.make();self.assertEqual(a,self.make());self.assertEqual(len(a['candidates']),6)
-        self.assertEqual(a['candidates'][0]['knobs'],dict(route='cpu',filter_window=1,io_window=1,native_window=1))
+        self.assertEqual(a['candidates'][0]['knobs'],dict(route='cpu',filter_window=1,io_window=1,native_window=1,region_cache=False))
         self.assertIsNone(a['selection'])
     def test_cpu_only(self):
         self.assertEqual(len(self.make(graph_cpu=False,sm70=False,coexistence=False)['candidates']),1)
@@ -50,5 +50,24 @@ class PortfolioTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'inventory identity'):
             bind_runtime(a,r['candidate_id'],head=self.scope['head'],protocol=self.scope['protocol'],source='f'*64,
                          frames=18,assets=assets,actual_assets=assets['cpu'],knobs=Knobs('cpu'))
+
+    def test_cache_candidates_separate(self):
+        a=self.make(region_cache=True)
+        self.assertEqual(len(a['candidates']),8)
+        self.assertEqual([r['knobs']['route'] for r in a['candidates'] if r['knobs']['region_cache']],['graph-cpu','graph-sm70'])
+        self.assertIn('--region-cache',a['candidates'][-1]['arguments'])
+        self.assertEqual(len({r['candidate_id'] for r in a['candidates']}),8)
+    def test_cache_asset_identity(self):
+        cold={'native':'1'*64,'graph':{'rank':'2'*64}}
+        hot={'native':'1'*64,'graph':{'rank':'2'*64,'region_session':'3'*64}}
+        assets={'graph-cpu':cold,'graph-cpu+cache':hot}
+        self.scope['assets']=digest(assets)
+        a=self.make(sm70=False,coexistence=False,region_cache=True);r=a['candidates'][-1]
+        args=dict(head=self.scope['head'],protocol=self.scope['protocol'],source=self.scope['source'],frames=18,assets=assets,actual_assets=hot,knobs=Knobs(**r['knobs']))
+        self.assertEqual(bind_runtime(a,r['candidate_id'],**args)['candidate_id'],r['candidate_id'])
+        args['actual_assets']=cold
+        with self.assertRaisesRegex(ValueError,'route asset drift'):bind_runtime(a,r['candidate_id'],**args)
+        args['assets']={'graph-cpu+cache':cold};args['actual_assets']=cold
+        with self.assertRaisesRegex(ValueError,'cache asset identity'):bind_runtime(a,r['candidate_id'],**args)
 
 if __name__=='__main__':unittest.main()
