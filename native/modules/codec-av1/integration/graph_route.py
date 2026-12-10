@@ -5,6 +5,7 @@ No new scheduler, implicit fallback or performance authority.
 import os
 from pathlib import Path
 from stream_output import digest_file, need
+from filter_session import FilterSession
 
 
 class GraphRoute:
@@ -32,6 +33,18 @@ class GraphRoute:
         self.batch = NativeRank(self.paths['rank']); self.graph = RegionGraph(self.paths['graph'])
         self.entropy = Entropy(self.paths['entropy'], ac_wire)
         self.encode_inter = encode_inter; self.boundary = FilterBoundary; self.order = ORDER
+
+    def configure_filter_window(self, frames, window, native_factory):
+        need(self.device and not getattr(self,'filter_session',None),'explicit filter window route')
+        cubin=self.paths['filter_cubin'].read_bytes()
+        self.filter_session=FilterSession(frames=frames,window=window,native_factory=native_factory,
+            gpu_factory=lambda native:self.gpu_factory(cubin,native),boundary=self.boundary,order=self.order)
+
+    def finish(self):
+        if getattr(self,'filter_session',None): self.filter_session.finish()
+
+    def abort(self):
+        if getattr(self,'filter_session',None): self.filter_session.abort()
 
     def check_identity(self):
         need(self.identity == {k:digest_file(v) for k,v in self.paths.items()}, 'graph asset drift')
@@ -61,6 +74,9 @@ class GraphRoute:
             else:
                 need(projection.get('device') is None and projection.get('handoff') is None,
                      'unexpected physical projection')
+        if getattr(self,'filter_session',None):
+            y,filters,window=self.filter_session.process(plan.index,y,ledger,geometry,cdef=cdef,restoration=restoration)
+            return tile,y,ledger,dict(projection=projection,entropy=entropy,filters=filters,filter_window=window)
         gpu = self.gpu_factory(self.paths['filter_cubin'].read_bytes(),native) if self.device else None
         metrics = None
         try:
