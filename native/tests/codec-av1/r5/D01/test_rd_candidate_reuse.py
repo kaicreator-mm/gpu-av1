@@ -1,7 +1,7 @@
 import unittest
 from copy import deepcopy
 from types import SimpleNamespace
-from rd_candidate_reuse import ResidualMemo,RegionResidualReuse,copy_value
+from rd_candidate_reuse import ResidualMemo,RegionResidualReuse,copy_value,compile_copy
 
 class MemoTest(unittest.TestCase):
     def setUp(self):
@@ -60,4 +60,18 @@ class MemoTest(unittest.TestCase):
     def test_copy_unknown_rejected(self):
         with self.assertRaisesRegex(ValueError,'unsupported residual'):copy_value({'a':object()})
         with self.assertRaisesRegex(ValueError,'record keys'):copy_value({1:2})
+    def test_compiled_snapshot_isolation(self):
+        value=[dict(coeff=[1,2],recon=[3,4],rows=[({'symbol':1},[1,32768])],context=(0,1))]
+        expected=deepcopy(value);materialize=compile_copy(value)
+        value[0]['coeff'][0]=9;value[0]['rows'][0][0]['symbol']=0
+        first=materialize();self.assertEqual(first,expected)
+        first[0]['recon'][0]=0;first[0]['rows'][0][1][0]=99
+        self.assertEqual(materialize(),expected)
+    def test_compiled_snapshot_types(self):
+        value={'nested':([1,2],{'rows':[(1,[3,4])]}),'atomic':(1,False,None,b'a')}
+        materialize=compile_copy(value);copy=materialize();self.assertEqual(copy,value)
+        copy['nested'][0][0]=9;copy['nested'][1]['rows'][0][1][0]=8
+        self.assertEqual(materialize(),value)
+        with self.assertRaisesRegex(ValueError,'unsupported residual'):compile_copy({'a':[object()]})
+        with self.assertRaisesRegex(ValueError,'record keys'):compile_copy({1:2})
 if __name__=='__main__':unittest.main()
