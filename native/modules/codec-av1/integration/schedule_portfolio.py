@@ -26,19 +26,27 @@ class Knobs:
     filter_window: int = 1
     io_window: int = 1
     native_window: int = 1
+    region_cache: bool = False
 
     def arguments(self):
-        return ['--route', self.route, '--filter-window', str(self.filter_window),
-                '--io-window', str(self.io_window), '--native-window', str(self.native_window)]
+        args=['--route', self.route, '--filter-window', str(self.filter_window),
+              '--io-window', str(self.io_window), '--native-window', str(self.native_window)]
+        if self.region_cache:args.append('--region-cache')
+        return args
+
+    def asset_key(self):
+        need(type(self.region_cache) is bool and (not self.region_cache or self.route in ('graph-cpu','graph-sm70')), 'cache route')
+        return self.route+('+cache' if self.region_cache else '')
 
 
-def inventory(*, scope, graph_cpu, sm70, coexistence, host_prefetch):
+def inventory(*, scope, graph_cpu, sm70, coexistence, host_prefetch, region_cache=False):
     need(type(scope) is dict and set(scope) == {'head','protocol','source','assets','frames','purpose'}, 'exact scope')
     need(identity(scope['head'],40) and all(identity(scope[k],64) for k in ('protocol','source','assets')), 'scope digest')
     need(type(scope['frames']) is int and 2 <= scope['frames'] <= 36000 and scope['purpose']=='calibration', 'calibration only')
-    need(all(type(v) is bool for v in (graph_cpu,sm70,coexistence,host_prefetch)), 'explicit capabilities')
+    need(all(type(v) is bool for v in (graph_cpu,sm70,coexistence,host_prefetch,region_cache)), 'explicit capabilities')
     need(not sm70 or graph_cpu, 'SM70 graph dependency')
     need(not coexistence or sm70, 'physical coexistence dependency')
+    need(not region_cache or graph_cpu, 'cache graph dependency')
     # No Cartesian product. Keep a cold route for each capability class;
     # compare only two bounded host/context reuse candidates.
     routes=[Knobs('cpu')]
@@ -50,6 +58,9 @@ def inventory(*, scope, graph_cpu, sm70, coexistence, host_prefetch):
         routes.append(Knobs('graph-sm70'))
         if coexistence and host_prefetch:
             routes.extend((Knobs('graph-sm70',2,2,2),Knobs('graph-sm70',4,2,4)))
+    if region_cache:
+        routes.append(Knobs('graph-cpu',region_cache=True))
+        if sm70:routes.append(Knobs('graph-sm70',region_cache=True))
     rows=[]
     for k in routes:
         row=dict(scope=scope.copy(),knobs=asdict(k),arguments=k.arguments())
@@ -62,7 +73,7 @@ def bind_candidate(manifest, candidate_id, *, scope, knobs):
     need(manifest.get('authority')=='PREPARATION_ONLY' and manifest.get('selection') is None,'candidate authority')
     need(manifest.get('scope')==scope and manifest.get('inventory_id')==digest(manifest['candidates']), 'inventory identity')
     rows=manifest['candidates']
-    need(1<=len(rows)<=6 and len({r['candidate_id'] for r in rows})==len(rows),'inventory bound')
+    need(1<=len(rows)<=8 and len({r['candidate_id'] for r in rows})==len(rows),'inventory bound')
     matches=[r for r in rows if r['candidate_id']==candidate_id]
     need(len(matches)==1,'unknown candidate')
     row=matches[0]
@@ -75,8 +86,12 @@ def bind_candidate(manifest, candidate_id, *, scope, knobs):
 
 def bind_runtime(manifest, candidate_id, *, head, protocol, source, frames, assets, actual_assets, knobs):
     """Bind a calibration candidate to actual source/route identities, not caller labels."""
-    need(type(assets) is dict and set(assets)<= {'cpu','graph-cpu','graph-sm70'} and knobs.route in assets,
+    key=knobs.asset_key()
+    need(type(assets) is dict and set(assets)<= {'cpu','graph-cpu','graph-sm70','graph-cpu+cache','graph-sm70+cache'} and key in assets,
          'route asset manifest')
-    need(assets[knobs.route]==actual_assets, 'route asset drift')
+    need(assets[key]==actual_assets, 'route asset drift')
+    graph=actual_assets.get('graph')
+    has_cache=type(graph) is dict and 'region_session' in graph
+    need(has_cache==knobs.region_cache,'cache asset identity')
     scope=dict(head=head,protocol=protocol,source=source,assets=digest(assets),frames=frames,purpose='calibration')
     return bind_candidate(manifest,candidate_id,scope=scope,knobs=knobs)
