@@ -4,6 +4,7 @@ Only the existing Portfolio.orig result is memoized. The portfolio's augment,
 causal syntax, motion trial selection and native commit execute as before.
 """
 import json
+import marshal
 from threading import get_ident
 from time import perf_counter_ns
 from stream_output import need
@@ -63,9 +64,30 @@ def compile_copy(value):
     raise ValueError('unsupported residual record type')
 
 
+class ProfileKeys:
+    """Region-local acceleration of the existing canonical JSON context key.
+
+    Marshal v2 is only an in-process lookup alias (never deserialized or
+    persisted). It preserves built-in types and avoids reference topology.
+    Every new alias is checked by the original strict JSON canonicalizer.
+    Different ordering or alias saturation still uses the original key.
+    """
+    def __init__(self):self.aliases={}
+
+    def key(self,prof):
+        try:alias=marshal.dumps(prof,2)
+        except (TypeError,ValueError,OverflowError):alias=None
+        if alias is not None and alias in self.aliases:return self.aliases[alias]
+        profile=json.dumps(prof,sort_keys=True,separators=(',',':'),allow_nan=False)
+        need(len(profile)<=131072,'residual context bound')
+        if alias is not None and len(alias)<=131072 and len(self.aliases)<12:
+            self.aliases[alias]=profile
+        return profile
+
+
 class ResidualMemo:
     def __init__(self, original):
-        self.original=original; self.native=None; self.scope=None; self.cache={}
+        self.original=original; self.native=None; self.scope=None; self.cache={}; self.profiles=ProfileKeys()
         self.calls=0; self.hits=0; self.misses=0; self.saved_ns=0
         self.lookup_ns=0; self.original_ns=0
 
@@ -80,8 +102,7 @@ class ResidualMemo:
         raw=bytes(src); prediction=bytes(pred)
         need(len(raw)==len(prediction)==n*n,'residual block extent')
         # Exact bytes and complete coefficient/CDF context, not a lossy hash.
-        profile=json.dumps(prof,sort_keys=True,separators=(',',':'),allow_nan=False)
-        need(len(profile)<=131072,'residual context bound')
+        profile=self.profiles.key(prof)
         key=(n,p,ordinal,raw,prediction,profile)
         self.calls+=1
         if key in self.cache:
@@ -124,7 +145,7 @@ class RegionResidualReuse:
         except BaseException:
             self.failed=True;raise
         finally:
-            memo.cache.clear()
+            memo.cache.clear();memo.profiles.aliases.clear()
 
     def finish(self):
         need(get_ident()==self.owner and not self.failed and not self.closed,'residual session terminal proof')
