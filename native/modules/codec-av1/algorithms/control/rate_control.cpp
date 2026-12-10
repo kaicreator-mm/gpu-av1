@@ -28,7 +28,9 @@ extern "C" gav1_status gav1_r5_rate_begin(gav1_r5_rate* s,uint32_t complexity,ga
     const auto target=s->cfg.target_bps;
     unsigned drain=unsigned((s->state.frames+1)*target/30-s->state.frames*target/30);
     unsigned after=s->state.fullness>drain?s->state.fullness-drain:0,room=s->cfg.buffer_bits-after;
-    int64_t correction=(int64_t(s->cfg.buffer_bits/2)-after)/8;
+    // Feedback is measured at the committed picture boundary, before drain.
+    // At half-full steady state the nominal budget is exactly the drain.
+    int64_t correction=(int64_t(s->cfg.buffer_bits/2)-s->state.fullness)/8;
     int64_t budget=std::clamp(int64_t(drain)+correction,int64_t(std::max(1u,drain/2)),int64_t(drain)*2);
     unsigned q=s->state.qindex;
     if(s->state.frames){

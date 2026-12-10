@@ -1,8 +1,10 @@
-"""Scoped real I-P-P rate feedback and selected reference chain witness."""
+"""Scoped real I-P-P rate feedback and selected reference chain witness; optional fixed eight-picture comparison."""
 from packet_feedback_real import *
 def main():
     p=argparse.ArgumentParser()
     for k in ("repo","build","input","out"):p.add_argument("--"+k,type=Path,required=True)
+    p.add_argument("--frames",type=int,choices=(3,8),default=3)
+    p.add_argument("--policy",choices=("legacy","boundary"),required=True)
     a=p.parse_args();need(os.sched_getaffinity(0)=={0},"CPU0 scope")
     sys.path.insert(0,str(a.repo/"research/g06i"))
     from encode_cli import NativeCPU,build
@@ -11,7 +13,7 @@ def main():
     import deblock
     import ac_wire as ac
     a.out.mkdir()
-    raw=a.input.read_bytes();frame=640*384*3//2;need(len(raw)==3*frame,"three source frames")
+    raw=a.input.read_bytes();frame=640*384*3//2;need(len(raw)==a.frames*frame,"source extent")
     lib=C.CDLL(str((a.build/"libr5_entropy.so").resolve()))
     fn=bind(lib,"gav1_entropy_encode",[C.POINTER(Symbol),C.c_size_t,C.POINTER(C.c_uint16),C.c_size_t,C.POINTER(C.c_uint8),C.c_size_t,C.POINTER(C.c_size_t),C.POINTER(State)])
     rate=C.CDLL(str((a.build/"libr5_control.so").resolve()));P=C.c_void_p;U=C.c_uint32;L=C.c_uint64
@@ -39,23 +41,25 @@ def main():
     geometry=(640,384);levels=deblock.config(0,0,0)
     seq,_=codec.prior.seq(geometry,False,False)
     sessions=[];all_trials=0
-    # Prospective scope: I-P-P, 3 retained frames, fixed two target sessions;
+    # Fixed 300/600 kbps, 3 or 8 retained frames;
     # no speculative cross-frame cache, no filters or motion search.
     for target in (300000,600000):
         cfg=Config(C.sizeof(Config),target,target*2,target,160);s=P();need(create(C.byref(cfg),C.byref(s))==0,"controller create")
         chain=codec.inter.ReferenceChain(geometry);packets=[];related=[];keys=[];recon=[];decisions=[];total=0
         try:
-            for i in range(3):
-                key=i==0;source=raw[i*frame:(i+1)*frame]
+            for i in range(a.frames):
+                key=i%4==0;source=raw[i*frame:(i+1)*frame]
                 reference=None if key else chain.get(i,chain.generation)
                 ref_hash=None if key else sha(reference)
                 # Each speculative candidate starts with identical committed
                 # reconstruction and fresh native instance/context.
-                plan=Plan();need(begin(s,128,C.byref(plan))==0,"begin")
+                # A positive measured luma-change index, bounded to the existing ABI.
+                complexity=128 if key else max(1,min(1024,32+sum(abs(x-y) for x,y in zip(source[:640*384:16],raw[(i-1)*frame:(i-1)*frame+640*384:16]))//1920))
+                plan=Plan();need(begin(s,complexity,C.byref(plan))==0,"begin")
                 trials=[];candidates={}
                 while True:
                     q=plan.qindex;need(q not in candidates and len(trials)<3,"trial bound")
-                    before=len(receipts);n=NativeCPU(native,geometry,qindex=q,max_frames=4)
+                    before=len(receipts);n=NativeCPU(native,geometry,qindex=q,max_frames=8)
                     with patch.object(ac,"entropy",entropy):
                         if key:
                             tile,y,l=encode_frame(source,i,n,geometry,intra_tx=True)
@@ -80,18 +84,18 @@ def main():
                     packets.append(selected);related.append(rel);keys.append(key);recon.append(y)
                     v=RateState();need(get(s,C.byref(v))==0,"state");total+=d.bits
                     need(v.bits==total and v.frames==i+1 and v.fullness<=cfg.buffer_bits and v.fullness+v.drained_bits==cfg.initial_fullness+v.bits,"buffer accounting")
-                    result=dict(frame=i,key=key,reference_sha256=ref_hash,selected_q=d.qindex,bits=d.bits,budget=plan.budget_bits,fullness=v.fullness,slots=slots,recon_sha256=sha(y),trials=trials)
+                    result=dict(frame=i,key=key,complexity=complexity,reference_sha256=ref_hash,selected_q=d.qindex,bits=d.bits,budget=plan.budget_bits,fullness=v.fullness,slots=slots,recon_sha256=sha(y),trials=trials)
                     decisions.append(result);print("C01_INTER_FRAME",json.dumps(dict(target=target,**result),sort_keys=True),flush=True);break
-            need(chain.next_index==3 and len(packets)==3,"committed extent")
-            data=struct.pack("<4sHH4sHHIIII",b"DKIF",0,32,b"AV01",640,384,30,1,3,0)+b"".join(struct.pack("<IQ",len(p),i)+p for i,p in enumerate(packets))
+            need(chain.next_index==a.frames and len(packets)==a.frames,"committed extent")
+            data=struct.pack("<4sHH4sHHIIII",b"DKIF",0,32,b"AV01",640,384,30,1,a.frames,0)+b"".join(struct.pack("<IQ",len(p),i)+p for i,p in enumerate(packets))
             ivf=a.out/f"selected-{target}.ivf";ivf.write_bytes(data);expected=b"".join(recon)
             for decoder in ("libdav1d","libaom-av1"):
-                got=subprocess.check_output(["ffmpeg","-v","error","-threads","1","-c:v",decoder,"-i",str(ivf),"-frames:v","3","-pix_fmt","yuv420p","-f","rawvideo","-"],timeout=20)
+                got=subprocess.check_output(["ffmpeg","-v","error","-threads","1","-c:v",decoder,"-i",str(ivf),"-frames:v",str(a.frames),"-pix_fmt","yuv420p","-f","rawvideo","-"],timeout=20)
                 need(got==expected,"selected inter decoder mismatch "+decoder)
-            result=dict(target_bps=target,actual_bits=total,frames=3,decisions=decisions,ivf_sha256=sha(data),recon_sha256=sha(expected),dual_decoder=True,distinct_q=len({d["selected_q"] for d in decisions}))
+            result=dict(target_bps=target,actual_bits=total,frames=a.frames,decisions=decisions,ivf_sha256=sha(data),recon_sha256=sha(expected),dual_decoder=True,distinct_q=len({d["selected_q"] for d in decisions}))
             sessions.append(result);print("C01_INTER_SESSION",json.dumps({k:v for k,v in result.items() if k!="decisions"},sort_keys=True),flush=True)
         finally:destroy(s)
-    report=dict(scope="historical three-frame I-P-P with isolated actual reference trials, CPU native entropy, no product qualification",input_sha256=sha(raw),sessions=sessions,trials=all_trials,symbols=sum(x["symbols"] for x in receipts))
+    report=dict(scope="retained historical bounded I-P-P(-P) groups, isolated reference trials, CPU native entropy, no product qualification",policy=a.policy,input_sha256=sha(raw),sessions=sessions,trials=all_trials,symbols=sum(x["symbols"] for x in receipts))
     (a.out/"report.json").write_text(json.dumps(report,sort_keys=True,indent=2)+"\n")
     print("C01_INTER_PASS",all_trials,"actual trials",report["symbols"],"symbols",len(sessions),"sessions",flush=True)
 if __name__=="__main__":main()

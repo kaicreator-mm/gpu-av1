@@ -8,7 +8,7 @@
 using Ptr=std::unique_ptr<gav1_r5_rate,decltype(&gav1_r5_rate_destroy)>;
 unsigned checks=0;
 void need(bool b,const char* msg){++checks;if(!b)throw std::runtime_error(msg);}
-Ptr create(unsigned q=160,unsigned rate=300000,unsigned cap=600000,unsigned initial=290000){gav1_r5_rate_config cfg{sizeof(cfg),rate,cap,initial,q};gav1_r5_rate* raw=nullptr;need(gav1_r5_rate_create(&cfg,&raw)==GAV1_OK,"create");return Ptr(raw,gav1_r5_rate_destroy);}
+Ptr create(unsigned q=160,unsigned rate=300000,unsigned cap=600000,unsigned initial=280000){gav1_r5_rate_config cfg{sizeof(cfg),rate,cap,initial,q};gav1_r5_rate* raw=nullptr;need(gav1_r5_rate_create(&cfg,&raw)==GAV1_OK,"create");return Ptr(raw,gav1_r5_rate_destroy);}
 gav1_r5_rate_state state(gav1_r5_rate* s){gav1_r5_rate_state v{};need(gav1_r5_rate_get(s,&v)==GAV1_OK,"state");return v;}
 struct Outcome{gav1_status status;gav1_r5_decision d;gav1_r5_rate_feedback f;std::array<unsigned,3> q;};
 Outcome picture(gav1_r5_rate* s,unsigned complexity,const std::array<unsigned,8>& bits){
@@ -23,12 +23,21 @@ Outcome picture(gav1_r5_rate* s,unsigned complexity,const std::array<unsigned,8>
     return {rc,d,f,seen};
 }
 int main(){try{
-    // Drain 10k, corrected budget 12500. 160 -> 208 straddles; 192 is closer
+    // Drain 10k, initial fullness 280k, corrected budget 12500. 160 -> 208 straddles; 192 is closer
     // by interpolation than the legacy directional probe at 176.
     auto s=create();auto z=picture(s.get(),128,{30000,27000,24000,18000,12600,7000,5000,4000});
     need(z.q==std::array<unsigned,3>{160,208,192}&&z.d.qindex==192&&z.d.bits==12600,"bracket witness");need(gav1_r5_rate_commit(s.get(),&z.d)==GAV1_OK,"commit bracket");
     s=create(128);z=picture(s.get(),128,{4000,3500,3000,2800,2000,1800,1500,1000});need((z.f.flags&GAV1_R5_RATE_Q_FLOOR_LOW)&&!(z.f.flags&GAV1_R5_RATE_WITHIN_TOLERANCE),"floor flag");need(gav1_r5_rate_commit(s.get(),&z.d)==GAV1_OK,"commit floor");
     s=create(240,30,10,10);z=picture(s.get(),128,{100,100,100,100,100,100,100,100});need((z.f.flags&GAV1_R5_RATE_NO_FEASIBLE)&&(z.f.flags&GAV1_R5_RATE_Q_CEILING_HIGH),"ceiling hold");need(gav1_r5_rate_abort(s.get(),1)==GAV1_OK&&!state(s.get()).frames,"abort unchanged");
+    // Exact steady state: no systematic extra budget at half-full.
+    s=create(160,300000,600000,300000);
+    for(unsigned i=0;i<120;++i){
+        auto before=state(s.get());gav1_r5_plan p{},next{};gav1_r5_decision d{};
+        need(gav1_r5_rate_begin(s.get(),128,&p)==GAV1_OK&&p.budget_bits==10000,"unbiased nominal budget");
+        need(gav1_r5_rate_observe(s.get(),p.token,p.qindex,10000,&next,&d)==GAV1_OK,"exact packet");
+        need(gav1_r5_rate_commit(s.get(),&d)==GAV1_OK,"steady commit");
+        auto after=state(s.get());need(after.fullness==before.fullness&&after.bits==before.bits+10000,"steady queue");
+    }
     std::mt19937 rng(613);unsigned commits=0,holds=0,limits=0,floors=0,ceilings=0;
     // Deliberately nonmonotone synthetic observed sizes, not video or entropy.
     for(unsigned rate:{300001u,600007u,1200011u}){
