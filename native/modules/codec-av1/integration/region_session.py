@@ -15,6 +15,9 @@ class RegionSession:
         self.open.argtypes=[C.POINTER(P)];self.open.restype=C.c_int
         self.run=self.lib.r5_d01_region_run
         self.run.argtypes=[P,P,Z,CB,C.c_uint,C.POINTER(U),Z];self.run.restype=C.c_int
+        self.profile_native=getattr(self.lib,'r5_d01_region_profile',None)
+        if self.profile_native is not None:
+            self.profile_native.argtypes=[P,C.POINTER(U),Z];self.profile_native.restype=C.c_int
         self.close_native=self.lib.r5_d01_region_close
         self.close_native.argtypes=[P,C.POINTER(U),Z];self.close_native.restype=C.c_int
         self.handle=P();self.owner=get_ident();self.calls=0;self.failed=False;self.closed=False
@@ -48,10 +51,24 @@ class RegionSession:
 
     def finish(self):
         self._check()
+        profile=None
+        if self.profile_native is not None:
+            raw=(C.c_uint64*8)()
+            if self.handle.value:
+                need(self.profile_native(self.handle,raw,8)==0,'region timing receipt')
+            calls,total,admission,build,execute,prepare,rd,commit=raw
+            need(calls==self.calls and admission+build+execute<=total and prepare+rd+commit<=execute,
+                 'region timing extent')
+            profile=dict(calls=calls,total_ns=total,admission_ns=admission,plan_build_ns=build,
+                         execute_ns=execute,projection_callback_ns=prepare,rd_callback_ns=rd,commit_callback_ns=commit,
+                         executor_other_ns=execute-prepare-rd-commit,
+                         scope='host monotonic intervals; callbacks nested in execution; not device kernel timings')
         rc,(hits,misses,entries)=self._close()
         need(rc==0 and hits+misses==self.calls and entries==misses<=8,'region session terminal proof')
-        return dict(calls=self.calls,hits=hits,misses=misses,entries=entries,
+        report=dict(calls=self.calls,hits=hits,misses=misses,entries=entries,
                     scope='owning plans only; fresh native executor and proof per call')
+        if profile is not None:report['timing']=profile
+        return report
 
     def abort(self):
         if self.closed:return
