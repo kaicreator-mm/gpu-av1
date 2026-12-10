@@ -1,0 +1,99 @@
+"""B05 actual B03+B04 bounded host-mediated changed-policy I/P witness."""
+import argparse,copy,hashlib,json,struct,subprocess,sys
+from pathlib import Path
+from unittest.mock import patch
+from regional_mode import MotionPool,rank,need,ZERO,BUDGETS
+from native_rank import NativeRank
+from projection_portfolio import Portfolio
+def sha(b):return hashlib.sha256(b).hexdigest()
+def main():
+    p=argparse.ArgumentParser()
+    for k in ("repo","input","shortlist","out"):p.add_argument("--"+k,type=Path,required=True)
+    p.add_argument("--native",type=Path,required=True);p.add_argument("--bridge",type=Path,required=True);p.add_argument("--cubin",type=Path);a=p.parse_args();a.out.mkdir();batch=NativeRank(a.native)
+    sys.path.insert(0,str(a.repo/"research/g06i"))
+    from encode_cli import NativeCPU,build
+    from codec_aligned import codec,timing
+    import adaptive_partition as ap,partition_mv as pm,subpel,deblock,ac_wire as ac
+    w,h=640,384;g=(w,h);f=w*h*3//2;q=208
+    raw=a.input.read_bytes();wire=a.shortlist.read_bytes()
+    need(len(raw)==2*f,"pair extent");pool=MotionPool(wire,w,h)
+    lib,_,cubin=build(a.out/"legacy-build",False,False);need(cubin is None,"CPU route")
+    levels=deblock.config(0,0,0);seq,_=codec.prior.seq(g,False,False)
+    key,recon,_=ap.encode_frame(raw[:f],0,NativeCPU(lib,g,qindex=q,max_frames=4),g,intra_tx=True)
+    hdr,_=codec.prior.header(q,levels,None,None,True);first=codec.prior.obu(2,b"")+seq+hdr+key
+    chain=codec.inter.ReferenceChain(g);chain.publish(0,True,recon);ref=chain.get(1,chain.generation)
+    need(ref==recon and sha(ref)!=sha(raw[:f]),"committed LAST")
+    source=raw[f:];original_leaf=ap.leaf
+    rows=[]
+    # All K values fixed by JIT before experiment; K4 replay is same-policy proof.
+    for k,tag in [(4,"k4"),(4,"k4-replay")]:
+        native=NativeCPU(lib,g,qindex=q,max_frames=4)
+        counts=dict(regions=0,pool=0,evaluated=0,nonzero_trials=0)
+        def staged(t,src,nat,x,y,size,reference=None,rd_zero=False,search_raw=None,radius=16,half=False,tx_select=False,intra_tx=False):
+            need(nat is native and reference is ref and search_raw==source and rd_zero and half and not tx_select and not intra_tx and radius==16,"actual inter readiness/profile")
+            candidates=pool.region(x,y,size,pm.legal)
+            def pack(v):
+                sources=[];predictions=[]
+                for p in range(3):
+                    scale=1 if p==0 else 2;n=size//scale;pw=w//scale
+                    px=x*32//scale;py=y*32//scale
+                    s=b"".join(src[p][(py+j)*pw+px:(py+j)*pw+px+n] for j in range(n))
+                    pred=nat.predict_partition(ref,g,p,x,y,size,v) if any(z%16 for z in v) else ap.reference_prediction(ref,g,p,px,py,n,v)
+                    sources.append(s);predictions.append(bytes(pred))
+                return b"".join(sources),b"".join(predictions)
+            packed=[pack(v) for v in candidates]
+            source_block=packed[0][0];need(all(a==source_block for a,b in packed),"source identity")
+            def cheap(v):
+                a,b=packed[candidates.index(v)];off=0;total=0
+                for n in (size,size//2,size//2):
+                    total+=sum(abs(a[off+j*n+i]-b[off+j*n+i]) for j in range(0,n,4) for i in range(0,n,4));off+=n*n
+                return total
+            shortlist,scores=batch.rank(size,source_block,[b for a,b in packed],candidates,k)
+            need((shortlist,scores)==rank(candidates,cheap,k,reference_ready=True),"native scalar parity")
+            counts["regions"]+=1;counts["pool"]+=len(candidates);counts["evaluated"]+=len(shortlist)
+            portfolio.prepare(x,y,size,[packed[candidates.index(v)] for v in shortlist])
+            trials=[]
+            for v in shortlist:
+                trial=copy.copy(t);trial.local=dict(t.local);trial.rows=list(t.rows);trial.leaves=list(t.leaves)
+                trial.planes=[bytearray(p) for p in t.planes]
+                need(trial.cells is t.cells and trial.out is t.out,"committed context identity")
+                before=len(trial.rows);sse0=trial.sse
+                def search(raw_arg,ref_arg,rx,ry,sz,r):
+                    need(raw_arg==source and ref_arg is ref and (rx,ry,sz,r)==(x,y,size,16),"search identity")
+                    return (v if all(z%16==0 for z in v) else ZERO),0
+                def refine(n,raw_arg,ref_arg,geometry,rx,ry,sz,seed,r,*args):
+                    need(n is nat and raw_arg==source and ref_arg is ref and geometry==g and (rx,ry,sz,r)==(x,y,size,16),"refine identity")
+                    return v
+                with patch.object(nat,"partition_search",search),patch.object(subpel,"refine_partition",refine):
+                    original_leaf(trial,src,nat,x,y,size,reference,rd_zero,search_raw,radius,half,tx_select,intra_tx)
+                bits=ap.rate(trial.rows[before:]);sse=trial.sse-sse0
+                chosen=tuple(trial.leaves[-1]["mv"])
+                need(chosen in (ZERO,v),"selected outside trial")
+                counts["nonzero_trials"]+=int(chosen!=ZERO)
+                trials.append(((sse+nat.rd_lambda*bits,bits,sse,chosen,v),trial))
+            best=min(trials,key=lambda z:z[0])[1]
+            # Only selected trial mutates the original partition trial.
+            t.local,t.rows,t.leaves,t.planes,t.sse=best.local,best.rows,best.leaves,best.planes,best.sse
+        with Portfolio(a.bridge,a.cubin,q,ap,ac) as portfolio:
+            with patch.object(ap,"leaf",staged),patch.object(ap,"candidates",portfolio.augment):
+                tile,y,ledger=ap.encode_frame(source,1,native,g,reference=ref,rd_zero=True,partition_motion=True,half=True)
+            counts.update(portfolio.stats);counts.update(portfolio.selected(ledger,y,ref,native,g))
+        need(ledger["reference_sha256"]==sha(ref),"reference ledger")
+        need(counts["regions"]==300 and counts["evaluated"]<=counts["regions"]*k and counts["evaluated"]<=counts["pool"],"bounded work")
+        leaves=[leaf for b in ledger["blocks"] for leaf in b["leaves"]]
+        for leaf in leaves:
+            v=tuple(leaf["mv"]);need(v in pool.region(leaf["x"]//32,leaf["y"]//32,leaf["size"],pm.legal),"selected proposal")
+        hdr2,_=codec.inter.inter_header(q,levels,False,None,None);second=codec.prior.obu(2,b"")+hdr2+tile
+        timing(g,[first,second],[len(hdr)+len(key),len(hdr2)+len(tile)],[True,False])
+        data=struct.pack("<4sHH4sHHIIII",b"DKIF",0,32,b"AV01",w,h,30,1,2,0)+b"".join(struct.pack("<IQ",len(z),i)+z for i,z in enumerate((first,second)))
+        out=a.out/(tag+".ivf");out.write_bytes(data)
+        for dec in ("libdav1d","libaom-av1"):
+            got=subprocess.check_output(["ffmpeg","-v","error","-threads","1","-c:v",dec,"-i",str(out),"-frames:v","2","-pix_fmt","yuv420p","-f","rawvideo","-"],timeout=20)
+            need(got==ref+y,"dual decoder "+tag+" "+dec)
+        row=dict(tag=tag,k=k,**counts,leaves=len(leaves),nonzero=sum(leaf["mv"]!=[0,0] for leaf in leaves),inter_bits=len(second)*8,sse=ledger["sse"],ivf_sha256=sha(data),recon_sha256=sha(ref+y),dual_decoder_exact=True)
+        rows.append(row);print("B05_COMPOSED",json.dumps(row),flush=True)
+    need({k:v for k,v in rows[0].items() if k!="tag"}=={k:v for k,v in rows[-1].items() if k!="tag"},"same-policy replay")
+    report=dict(status="LOCAL_DIAGNOSTIC_ONLY",backend="sm70" if a.cubin else "cpu_projection",input_sha256=sha(raw),shortlist_sha256=sha(wire),committed_reference_sha256=sha(ref),runs=rows,product_qualified=False)
+    (a.out/"report.json").write_text(json.dumps(report,sort_keys=True,indent=2)+"\n")
+    print("B05_COMPOSED_PASS",len(rows),flush=True)
+if __name__=="__main__":main()
