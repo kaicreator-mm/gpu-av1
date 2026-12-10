@@ -98,4 +98,17 @@ void cancelled(){
     ledger.quarantine(*t);need(pool.stats().terminal&&pool.stats().destroyed,"cancel terminal");
     reject([&]{pool.upload(op,v,FrameKind::original,a);});
 }
-int main(){try{run(640,384);run(1920,1080);overlap();cancelled();std::cout<<"B01_FRAME_DMA checks="<<checks<<" PASS\n";}catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}}
+void wrong_reader(){
+    FrameDmaPool pool(profile(),640,384,2,2,2);CreditLedger ledger(pool.work_credits());
+    auto p=ledger.operation(1);auto v=std::make_shared<ResidentFrame>(DataVersion{5,1,1},p);
+    auto t=ledger.admit(one(),p);need(bool(t),"producer admit");std::vector<uint8_t> raw(pool.layout().active_bytes,7),out(raw.size(),99);
+    auto e=pool.upload(p,v,FrameKind::original,raw);auto pp=wait(*e);v->publish(pp);v->commit();ledger.complete(*t,pp);
+    auto reader=ledger.operation(2);
+    // Acquiring the reader then failing event admission must quarantine the
+    // entire pool rather than leave an orphaned reader or recyclable slot.
+    reject([&]{pool.download(reader,v,FrameKind::original,out);});
+    need(pool.stats().terminal&&pool.stats().destroyed&&!v->available()&&!v->can_retire(),"bad reader terminal");
+    need(std::all_of(out.begin(),out.end(),[](uint8_t x){return x==99;}),"no failed read publication");
+    reject([&]{pool.retire(v,FrameKind::original);});need(ledger.live()==0,"no fabricated reader admission");
+}
+int main(){try{run(640,384);run(1920,1080);overlap();cancelled();wrong_reader();std::cout<<"B01_FRAME_DMA checks="<<checks<<" PASS\n";}catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}}
