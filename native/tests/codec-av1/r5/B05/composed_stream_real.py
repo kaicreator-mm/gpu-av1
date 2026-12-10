@@ -10,7 +10,7 @@ def sha(b):return hashlib.sha256(b).hexdigest()
 def main():
     p=argparse.ArgumentParser()
     for k in ("repo","input","shortlist","out"):p.add_argument("--"+k,type=Path,required=True)
-    p.add_argument("--native",type=Path,required=True);p.add_argument("--bridge",type=Path,required=True);p.add_argument("--cubin",type=Path);p.add_argument("--graph",type=Path);a=p.parse_args();a.out.mkdir();batch=NativeRank(a.native);graph=RegionGraph(a.graph) if a.graph else None
+    p.add_argument("--native",type=Path,required=True);p.add_argument("--bridge",type=Path,required=True);p.add_argument("--cubin",type=Path);p.add_argument("--graph",type=Path);p.add_argument("--inject-rd",action="store_true");a=p.parse_args();need(not a.inject_rd or a.graph,"fault requires graph");a.out.mkdir();batch=NativeRank(a.native);graph=RegionGraph(a.graph) if a.graph else None
     sys.path.insert(0,str(a.repo/"research/g06i"))
     from encode_cli import NativeCPU,build
     from codec_aligned import codec,timing
@@ -78,17 +78,24 @@ def main():
                 best=trials[j][1]
                 t.local,t.rows,t.leaves,t.planes,t.sse=best.local,best.rows,best.leaves,best.planes,best.sse
             if graph:
-                stats=graph.execute(portfolio,x,y,size,selected_blocks,select,commit,rewritten=(tag=="k4-replay"))
+                stats=graph.execute(portfolio,x,y,size,selected_blocks,select,commit,rewritten=(tag=="k4-replay"),inject=a.inject_rd)
                 for name,value in stats.items():
                     if name=="resident_bytes":counts["graph_peak_resident_bytes"]=max(counts.get("graph_peak_resident_bytes",0),value)
                     else:counts["graph_"+name]=counts.get("graph_"+name,0)+value
             else:
                 portfolio.prepare(x,y,size,selected_blocks)
                 commit(select())
-        with Portfolio(a.bridge,a.cubin,q,ap,ac) as portfolio:
-            with patch.object(ap,"leaf",staged),patch.object(ap,"candidates",portfolio.augment):
-                tile,y,ledger=ap.encode_frame(source,1,native,g,reference=ref,rd_zero=True,partition_motion=True,half=True)
-            counts.update(portfolio.stats);counts.update(portfolio.selected(ledger,y,ref,native,g))
+        try:
+            with Portfolio(a.bridge,a.cubin,q,ap,ac) as portfolio:
+                with patch.object(ap,"leaf",staged),patch.object(ap,"candidates",portfolio.augment):
+                    tile,y,ledger=ap.encode_frame(source,1,native,g,reference=ref,rd_zero=True,partition_motion=True,half=True)
+                counts.update(portfolio.stats);counts.update(portfolio.selected(ledger,y,ref,native,g))
+        except RuntimeError as e:
+            if not a.inject_rd or str(e)!="injected after actual RD selection":raise
+            need(not list(a.out.glob("*.ivf")) and counts["regions"]==1 and portfolio.stats["waves"]==1,"no partial GOP")
+            (a.out/"fault.json").write_text(json.dumps(dict(fault="post-RD-precommit",backend="sm70" if a.cubin else "cpu_projection",no_commit=True,no_partial_gop=True,provider_closed=True,actual_waves=1))+"\n")
+            print("B05_ACTUAL_RD_FAULT_PASS",flush=True);return
+        need(not a.inject_rd,"fault unexpectedly completed")
         need(ledger["reference_sha256"]==sha(ref),"reference ledger")
         need(counts["regions"]==300 and counts["evaluated"]<=counts["regions"]*k and counts["evaluated"]<=counts["pool"],"bounded work")
         leaves=[leaf for b in ledger["blocks"] for leaf in b["leaves"]]
