@@ -111,20 +111,22 @@ public:
             State::check(s->a.record(l->event,l->stream),"frame H2D event");
         },[s,l]{if(!s->ready(*l))return false;l->busy=false;l->slot=nullptr;s->stats.h2d+=s->f.bytes;++s->stats.uploads;return true;},[s]{return s->abort();});
     }
-    // Diagnostic readback. Provider acquires the neutral reader when launch starts;
+    // Diagnostic readback. Provider acquires the neutral reader before binding the event;
     // caller retains destination and releases reader with actual proof.
     std::unique_ptr<hetero::CompletionEvent> download(const hetero::Operation& op,const std::shared_ptr<ResidentFrame>& v,FrameKind k,std::span<uint8_t> output){
         auto s=s_;auto* slot=&s->find(v,k);State::need(v->available()&&output.size()==s->f.active_bytes,"download extent/version");
         auto* l=&s->lane();
-        return std::make_unique<hetero::CudaCompletion>(op,[s,slot,l,v,op]{
-            v->acquire(op);l->busy=true;l->slot=slot;State::check(s->a.d2h(l->pin,slot->ptr,s->f.bytes,l->stream),"frame D2H");
+        try{v->acquire(op);
+        return std::make_unique<hetero::CudaCompletion>(op,[s,slot,l]{
+            l->busy=true;l->slot=slot;State::check(s->a.d2h(l->pin,slot->ptr,s->f.bytes,l->stream),"frame D2H");
             State::check(s->a.record(l->event,l->stream),"frame D2H event");
         },[s,l,output]{if(!s->ready(*l))return false;s->unpack(output,l->pin);l->busy=false;l->slot=nullptr;s->stats.d2h+=s->f.bytes;++s->stats.downloads;return true;},[s]{return s->abort();});
+        }catch(...){s->abort();throw;}
     }
     // Diagnostic native kernel in the SAME context and storage as DMA.
     // Not AV1 prediction, filter or normative reconstruction. Deliberately
     // limited to this sealed operation; no raw device address escapes.
-    // Caller owns the producer; provider binds both neutral reader acquisitions at launch.
+    // Caller owns the producer; provider binds both neutral reader acquisitions before event creation.
     std::unique_ptr<hetero::CompletionEvent> blend_witness(
             const hetero::Operation& op,const std::shared_ptr<ResidentFrame>& original,
             const std::shared_ptr<ResidentFrame>& prior,
@@ -137,8 +139,8 @@ public:
         for(auto& q:s->slots){State::need(!q.life||q.life->id()!=z,"duplicate device output");if(!dst&&!q.life&&q.kind==FrameKind::filtered)dst=&q;}
         if(!dst)throw std::length_error("filtered bank backpressure");
         auto* l=&s->lane();
-        return std::make_unique<hetero::CudaCompletion>(op,[s,a,b,dst,l,output,original,prior,op]{
-            original->acquire(op);prior->acquire(op);
+        try{original->acquire(op);prior->acquire(op);
+        return std::make_unique<hetero::CudaCompletion>(op,[s,a,b,dst,l,output]{
             if(!s->kernel){
                 // JIT once per context. Zero local/shared memory required.
                 static constexpr char ptx[]=R"ptx(
@@ -185,6 +187,7 @@ DONE: ret;
             State::check(s->a.record(l->event,l->stream),"frame kernel event");
         },[s,l]{if(!s->ready(*l))return false;l->busy=false;l->slot=l->read0=l->read1=nullptr;
             ++s->stats.device_ops;s->stats.device_read_bytes+=2*s->f.bytes;s->stats.device_write_bytes+=s->f.bytes;return true;},[s]{return s->abort();});
+        }catch(...){s->abort();throw;}
     }
     void retire(const std::shared_ptr<ResidentFrame>& v,FrameKind k){
         auto& x=s_->find(v,k);
