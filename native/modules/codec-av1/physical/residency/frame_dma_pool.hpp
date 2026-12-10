@@ -1,5 +1,6 @@
 #pragma once
 #include "frame_layout.hpp"
+#include "resident_frame.hpp"
 #include "hetero/cuda_driver.hpp"
 #include "hetero/cuda_completion.hpp"
 #include <algorithm>
@@ -17,7 +18,7 @@ enum class FrameKind { original, filtered };
 struct FrameDmaStats {uint64_t device_bytes{},pinned_bytes{},h2d{},d2h{},uploads{},downloads{},recycles{},device_ops{},device_read_bytes{},device_write_bytes{};bool terminal{},destroyed{},quarantined{};};
 class FrameDmaPool {
     using V=void*;using D=uint64_t;
-    struct Slot {D ptr{};FrameKind kind{};std::shared_ptr<hetero::VersionLifetime> life;};
+    struct Slot {D ptr{};FrameKind kind{};std::shared_ptr<ResidentFrame> life;};
     struct Lane {V pin{},stream{},event{};bool busy{};Slot* slot{};Slot* read0{};Slot* read1{};};
     struct State {
         hetero::CudaDriver a;V ctx{},module{},kernel{};FrameStorage f;
@@ -28,8 +29,8 @@ class FrameDmaPool {
         static void check(int rc,const char* msg){if(rc)throw std::runtime_error(std::string(msg)+":"+std::to_string(rc));}
         void usable()const{need(owner==std::this_thread::get_id()&&!stats.terminal,"frame DMA owner terminal");V c{};check(current(&c),"current context");need(c==ctx,"wrong frame context");}
         bool close()noexcept{
-            if(stats.terminal)return stats.destroyed&&!stats.quarantined;
             if(owner!=std::this_thread::get_id())return false;
+            if(stats.terminal)return stats.destroyed&&!stats.quarantined;
             stats.terminal=true;
             if(!ctx){stats.destroyed=true;return true;}
             V c{};bool safe=current&&current(&c)==0&&c==ctx&&a.ctx_sync()==0;
@@ -46,7 +47,7 @@ class FrameDmaPool {
         }
         bool abort()noexcept{if(owner!=std::this_thread::get_id())return false;for(auto& s:slots)if(s.life)s.life->quarantine();return close();}
         ~State(){abort();}
-        Slot& find(const std::shared_ptr<hetero::VersionLifetime>& v,FrameKind k){
+        Slot& find(const std::shared_ptr<ResidentFrame>& v,FrameKind k){
             usable();need(bool(v),"null version");
             for(auto& s:slots)if(s.life==v&&s.kind==k)return s;
             throw std::logic_error("frame version not resident in requested kind");
@@ -97,8 +98,8 @@ public:
     FrameStorage layout()const{return s_->f;}
     FrameDmaStats stats()const{return s_->stats;}
     hetero::Credits work_credits()const{s_->usable();return s_->work_caps;}
-    std::unique_ptr<hetero::CompletionEvent> upload(const hetero::Operation& op,const std::shared_ptr<hetero::VersionLifetime>& v,FrameKind k,std::span<const uint8_t> input){
-        auto s=s_;s->usable();State::need(v&&!v->available()&&input.size()==s->f.active_bytes,"upload extent/version");
+    std::unique_ptr<hetero::CompletionEvent> upload(const hetero::Operation& op,const std::shared_ptr<ResidentFrame>& v,FrameKind k,std::span<const uint8_t> input){
+        auto s=s_;s->usable();State::need(v&&v->produced_by(op)&&!v->available()&&input.size()==s->f.active_bytes,"upload extent/version");
         Slot* slot=nullptr;
         for(auto& x:s->slots){State::need(!x.life||x.life->id()!=v->id(),"duplicate resident identity");if(!slot&&!x.life&&x.kind==k)slot=&x;}
         if(!slot)throw std::length_error("frame slot backpressure");
@@ -110,33 +111,34 @@ public:
             State::check(s->a.record(l->event,l->stream),"frame H2D event");
         },[s,l]{if(!s->ready(*l))return false;l->busy=false;l->slot=nullptr;s->stats.h2d+=s->f.bytes;++s->stats.uploads;return true;},[s]{return s->abort();});
     }
-    // Diagnostic readback. Caller must acquire the reader in the existing
-    // neutral lifetime before invoking and retain destination until proof.
-    std::unique_ptr<hetero::CompletionEvent> download(const hetero::Operation& op,const std::shared_ptr<hetero::VersionLifetime>& v,FrameKind k,std::span<uint8_t> output){
+    // Diagnostic readback. Provider acquires the neutral reader when launch starts;
+    // caller retains destination and releases reader with actual proof.
+    std::unique_ptr<hetero::CompletionEvent> download(const hetero::Operation& op,const std::shared_ptr<ResidentFrame>& v,FrameKind k,std::span<uint8_t> output){
         auto s=s_;auto* slot=&s->find(v,k);State::need(v->available()&&output.size()==s->f.active_bytes,"download extent/version");
         auto* l=&s->lane();
-        return std::make_unique<hetero::CudaCompletion>(op,[s,slot,l]{
-            l->busy=true;l->slot=slot;State::check(s->a.d2h(l->pin,slot->ptr,s->f.bytes,l->stream),"frame D2H");
+        return std::make_unique<hetero::CudaCompletion>(op,[s,slot,l,v,op]{
+            v->acquire(op);l->busy=true;l->slot=slot;State::check(s->a.d2h(l->pin,slot->ptr,s->f.bytes,l->stream),"frame D2H");
             State::check(s->a.record(l->event,l->stream),"frame D2H event");
         },[s,l,output]{if(!s->ready(*l))return false;s->unpack(output,l->pin);l->busy=false;l->slot=nullptr;s->stats.d2h+=s->f.bytes;++s->stats.downloads;return true;},[s]{return s->abort();});
     }
     // Diagnostic native kernel in the SAME context and storage as DMA.
     // Not AV1 prediction, filter or normative reconstruction. Deliberately
     // limited to this sealed operation; no raw device address escapes.
-    // Caller owns the producer and both neutral reader acquisitions.
+    // Caller owns the producer; provider binds both neutral reader acquisitions at launch.
     std::unique_ptr<hetero::CompletionEvent> blend_witness(
-            const hetero::Operation& op,const std::shared_ptr<hetero::VersionLifetime>& original,
-            const std::shared_ptr<hetero::VersionLifetime>& prior,
-            const std::shared_ptr<hetero::VersionLifetime>& output){
+            const hetero::Operation& op,const std::shared_ptr<ResidentFrame>& original,
+            const std::shared_ptr<ResidentFrame>& prior,
+            const std::shared_ptr<ResidentFrame>& output){
         auto s=s_;auto* a=&s->find(original,FrameKind::original);auto* b=&s->find(prior,FrameKind::filtered);
-        State::need(original->available()&&prior->available()&&output&&!output->available(),"device dependency");
+        State::need(original->available()&&prior->available()&&output&&output->produced_by(op)&&!output->available(),"device dependency");
         auto x=original->id(),y=prior->id(),z=output->id();
         State::need(x.session==y.session&&x.session==z.session&&x.version==z.version&&y.version<z.version,"device generation");
         Slot* dst=nullptr;
         for(auto& q:s->slots){State::need(!q.life||q.life->id()!=z,"duplicate device output");if(!dst&&!q.life&&q.kind==FrameKind::filtered)dst=&q;}
         if(!dst)throw std::length_error("filtered bank backpressure");
         auto* l=&s->lane();
-        return std::make_unique<hetero::CudaCompletion>(op,[s,a,b,dst,l,output]{
+        return std::make_unique<hetero::CudaCompletion>(op,[s,a,b,dst,l,output,original,prior,op]{
+            original->acquire(op);prior->acquire(op);
             if(!s->kernel){
                 // JIT once per context. Zero local/shared memory required.
                 static constexpr char ptx[]=R"ptx(
@@ -184,7 +186,7 @@ DONE: ret;
         },[s,l]{if(!s->ready(*l))return false;l->busy=false;l->slot=l->read0=l->read1=nullptr;
             ++s->stats.device_ops;s->stats.device_read_bytes+=2*s->f.bytes;s->stats.device_write_bytes+=s->f.bytes;return true;},[s]{return s->abort();});
     }
-    void retire(const std::shared_ptr<hetero::VersionLifetime>& v,FrameKind k){
+    void retire(const std::shared_ptr<ResidentFrame>& v,FrameKind k){
         auto& x=s_->find(v,k);
         // No physical recycle unless neutral producer/readers/commit/seal
         // certify retirement. The physical binding is not independent authority.

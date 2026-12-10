@@ -28,13 +28,13 @@ void run(unsigned w,unsigned h){
     for(unsigned gen=1;gen<=6;++gen){
         for(size_t i=0;i<src.size();++i){src[i]=uint8_t(i*17+gen);ref[i]=uint8_t(i*19+gen*3);}
         auto po=ledger.operation(10*gen+1),pr=ledger.operation(10*gen+2);
-        auto o=std::make_shared<VersionLifetime>(DataVersion{1,1,gen},po),r=std::make_shared<VersionLifetime>(DataVersion{1,2,gen},pr);
+        auto o=std::make_shared<ResidentFrame>(DataVersion{1,1,gen},po),r=std::make_shared<ResidentFrame>(DataVersion{1,2,gen},pr);
         auto to=ledger.admit(one(),po),tr=ledger.admit(one(),pr);need(to&&tr,"producer credits");
+        reject([&]{pool.upload(pr,o,FrameKind::original,src);});
         auto eo=pool.upload(po,o,FrameKind::original,src),er=pool.upload(pr,r,FrameKind::filtered,ref);
         reject([&]{pool.retire(o,FrameKind::original);});
         auto oo=wait(*eo),rr=wait(*er);o->publish(oo);r->publish(rr);ledger.complete(*to,oo);ledger.complete(*tr,rr);
         auto ro=ledger.operation(10*gen+3),rf=ledger.operation(10*gen+4);
-        o->acquire(ro);r->acquire(rf);
         auto ao=ledger.admit(one(),ro),ar=ledger.admit(one(),rf);need(ao&&ar,"reader credits");
         reject([&]{pool.download(ro,o,FrameKind::filtered,a);});
         auto d0=pool.download(ro,o,FrameKind::original,a),d1=pool.download(rf,r,FrameKind::filtered,b);
@@ -57,11 +57,11 @@ void run(unsigned w,unsigned h){
 void overlap(){
     auto p=profile();FrameDmaPool pool(p,1920,1080,2,2,2);CreditLedger ledger(pool.work_credits());
     auto f=pool.layout();std::vector<uint8_t> a(f.active_bytes),out(f.active_bytes);
-    struct Live {std::shared_ptr<VersionLifetime> v;FrameKind kind;uint8_t value;};
+    struct Live {std::shared_ptr<ResidentFrame> v;FrameKind kind;uint8_t value;};
     std::vector<Live> live;Id task=1;
     auto fill=[&](unsigned gen){
         auto po=ledger.operation(task++),pr=ledger.operation(task++);
-        auto o=std::make_shared<VersionLifetime>(DataVersion{3,1,gen},po),r=std::make_shared<VersionLifetime>(DataVersion{3,2,gen},pr);
+        auto o=std::make_shared<ResidentFrame>(DataVersion{3,1,gen},po),r=std::make_shared<ResidentFrame>(DataVersion{3,2,gen},pr);
         auto to=ledger.admit(one(),po),tr=ledger.admit(one(),pr);need(to&&tr,"overlap producer credits");
         std::fill(a.begin(),a.end(),uint8_t(gen*10+1));auto eo=pool.upload(po,o,FrameKind::original,a);
         std::fill(a.begin(),a.end(),uint8_t(gen*10+2));auto er=pool.upload(pr,r,FrameKind::filtered,a);
@@ -69,11 +69,11 @@ void overlap(){
         live.push_back({o,FrameKind::original,uint8_t(gen*10+1)});live.push_back({r,FrameKind::filtered,uint8_t(gen*10+2)});
     };
     fill(1);fill(2);
-    auto rejected=ledger.operation(task++);auto v=std::make_shared<VersionLifetime>(DataVersion{3,1,3},rejected);
+    auto rejected=ledger.operation(task++);auto v=std::make_shared<ResidentFrame>(DataVersion{3,1,3},rejected);
     auto ticket=ledger.admit(one(),rejected);need(bool(ticket),"backpressure admission");
     reject([&]{pool.upload(rejected,v,FrameKind::original,a);});
     auto read_retire=[&](Live& x){
-        auto op=ledger.operation(task++);x.v->acquire(op);auto t=ledger.admit(one(),op);need(bool(t),"overlap read credits");
+        auto op=ledger.operation(task++);auto t=ledger.admit(one(),op);need(bool(t),"overlap read credits");
         auto e=pool.download(op,x.v,x.kind,out);x.v->seal();x.v->commit();reject([&]{pool.retire(x.v,x.kind);});
         auto proof=wait(*e);need(std::all_of(out.begin(),out.end(),[&](uint8_t b){return b==x.value;}),"retained generation exact");
         x.v->release(op,proof);ledger.complete(*t,proof);pool.retire(x.v,x.kind);
@@ -91,7 +91,7 @@ void overlap(){
 }
 void cancelled(){
     auto p=profile();FrameDmaPool pool(p,640,384,2,2,2);CreditLedger ledger(pool.work_credits());
-    auto op=ledger.operation(1);auto v=std::make_shared<VersionLifetime>(DataVersion{2,1,1},op);
+    auto op=ledger.operation(1);auto v=std::make_shared<ResidentFrame>(DataVersion{2,1,1},op);
     auto t=ledger.admit(one(),op);need(bool(t),"cancel admission");std::vector<uint8_t> a(pool.layout().active_bytes,7);
     auto e=pool.upload(op,v,FrameKind::original,a);
     need(e->quiesce(),"cancel quiescent");need(e->poll()==EventStatus::failed&&!e->proof()&&!v->available(),"cancel no publication");

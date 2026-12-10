@@ -33,7 +33,7 @@ void run(unsigned w,unsigned h,std::istream* input){
         else for(size_t i=0;i<raw.size();++i)raw[i]=uint8_t((i*17+i/31+n*23)%251);
     };
     auto upload=[&](unsigned gen,FrameKind k,const std::vector<uint8_t>& raw){
-        auto op=ledger.operation(task++);auto v=std::make_shared<VersionLifetime>(DataVersion{41,k==FrameKind::original?1u:2u,gen},op);
+        auto op=ledger.operation(task++);auto v=std::make_shared<ResidentFrame>(DataVersion{41,k==FrameKind::original?1u:2u,gen},op);
         auto t=ledger.admit(one(),op);need(bool(t),"upload admission");
         auto e=pool.upload(op,v,k,raw);auto pr=wait(*e);v->publish(pr);ledger.complete(*t,pr);v->commit();return v;
     };
@@ -44,20 +44,20 @@ void run(unsigned w,unsigned h,std::istream* input){
     read(2,raw);auto original=upload(2,FrameKind::original,raw);
     unsigned prefetched=0;
     for(unsigned gen=2;gen<=frames;++gen){
-        auto op=ledger.operation(task++);auto next=std::make_shared<VersionLifetime>(DataVersion{41,2,gen},op);
-        original->acquire(op);prior->acquire(op);auto t=ledger.admit(one(),op);need(bool(t),"kernel admission");
+        auto op=ledger.operation(task++);auto next=std::make_shared<ResidentFrame>(DataVersion{41,2,gen},op);
+        auto t=ledger.admit(one(),op);need(bool(t),"kernel admission");
         reject([&]{pool.blend_witness(op,prior,original,next);});
         auto e=pool.blend_witness(op,original,prior,next);
         original->seal();prior->seal();
         reject([&]{pool.retire(prior,FrameKind::filtered);});reject([&]{pool.retire(original,FrameKind::original);});
         // Launch next original upload before polling the current kernel.
         // Two live admitted operations, separate lanes and frame slots.
-        std::shared_ptr<VersionLifetime> pref;
+        std::shared_ptr<ResidentFrame> pref;
         std::optional<Ticket> pt;
         std::unique_ptr<CompletionEvent> pe;
         if(gen<frames){
             read(gen+1,next_raw);auto pre=ledger.operation(task++);
-            pref=std::make_shared<VersionLifetime>(DataVersion{41,1,gen+1},pre);
+            pref=std::make_shared<ResidentFrame>(DataVersion{41,1,gen+1},pre);
             pt=ledger.admit(one(),pre);need(bool(pt)&&ledger.live()==2,"concurrent prefetch admission");
             pe=pool.upload(pre,pref,FrameKind::original,next_raw);
             ++prefetched;
@@ -73,7 +73,7 @@ void run(unsigned w,unsigned h,std::istream* input){
         }
         need(pool.stats().d2h==0,"no intermediate D2H");
     }
-    auto op=ledger.operation(task++);prior->acquire(op);auto t=ledger.admit(one(),op);need(bool(t),"final read admission");
+    auto op=ledger.operation(task++);auto t=ledger.admit(one(),op);need(bool(t),"final read admission");
     auto e=pool.download(op,prior,FrameKind::filtered,out);auto pr=wait(*e);prior->release(op,pr);ledger.complete(*t,pr);retire(prior,FrameKind::filtered);
     need(out==expected,"device chain CPU oracle exact");
     s=pool.stats();need(s.uploads==frames&&s.downloads==1&&s.device_ops==frames-1&&s.recycles==2*frames-1&&prefetched==frames-2,"chain counts");
