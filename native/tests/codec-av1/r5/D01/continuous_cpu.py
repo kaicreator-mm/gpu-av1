@@ -41,7 +41,7 @@ def run(a):
          (a.resident_window==1 or (a.route=='graph-sm70' and a.filter_window==1 and a.schedule_manifest is None)),
          'resident window diagnostic scope')
     need(not a.direct_handoff or a.resident_window in (2,4),'direct resident route')
-    need(not a.fast_projection or (a.route in ('graph-cpu','graph-sm70') and a.schedule_manifest is None),'fast projection diagnostic scope')
+    need(not a.fast_projection or a.route in ('graph-cpu','graph-sm70'),'fast projection graph scope')
     if a.schedule_manifest is not None:
         need(a.region_cache==(a.region_session_lib is not None),'bound cache flag')
     if a.route in ('graph-cpu','graph-sm70'):
@@ -63,7 +63,7 @@ def run(a):
         context['schedule']=bind_runtime(json.loads(a.schedule_manifest.read_text()),a.candidate_id,
             head=head,protocol=a.protocol_sha,source=source_sha,frames=a.frames,
             assets=json.loads(a.schedule_assets.read_text()),actual_assets=dict(native=native_sha,graph=context['graph_assets']),
-            knobs=Knobs(a.route,a.filter_window,a.io_window,a.native_window,a.region_session_lib is not None,a.rd_reuse))
+            knobs=Knobs(a.route,a.filter_window,a.io_window,a.native_window,a.region_session_lib is not None,a.rd_reuse,a.fast_projection))
     seq,_=codec.prior.seq(g,True,True)
     kh,_=codec.prior.header(q,levels,cdef,lr,False)
     chain=RollingReferences(max_gop=12)
