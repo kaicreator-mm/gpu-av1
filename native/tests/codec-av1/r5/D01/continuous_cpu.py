@@ -37,17 +37,21 @@ def run(a):
     need(a.region_session_lib is None or a.route in ('graph-cpu','graph-sm70'),'explicit graph session route')
     need(not a.region_cache or a.region_session_lib is not None,'explicit cache library')
     need(not a.rd_reuse or a.route in ('graph-cpu','graph-sm70'),'explicit RD reuse route')
+    need((a.resident_window_lib is not None)==(a.resident_window in (2,4)) and
+         (a.resident_window==1 or (a.route=='graph-sm70' and a.filter_window==1 and a.schedule_manifest is None)),
+         'resident window diagnostic scope')
     if a.schedule_manifest is not None:
         need(a.region_cache==(a.region_session_lib is not None),'bound cache flag')
     if a.route in ('graph-cpu','graph-sm70'):
         need(a.assets is not None and a.control is not None, 'explicit graph assets')
-        lib=a.build/'native.so'; graph=GraphRoute(a.assets,a.control,filter_cubin=a.filter_cubin,region_session_lib=a.region_session_lib,rd_reuse=a.rd_reuse)
+        lib=a.build/'native.so'; graph=GraphRoute(a.assets,a.control,filter_cubin=a.filter_cubin,region_session_lib=a.region_session_lib,rd_reuse=a.rd_reuse,
+                         resident_window_lib=a.resident_window_lib,resident_window=a.resident_window)
     else:
         need(a.assets is None and a.control is None, 'unused graph assets')
         lib,_,_=build(a.build,False,False); graph=None
     native_sha=digest_file(Path(lib)); source_sha=digest_file(a.input)
     context=dict(route=a.route,source_sha256=source_sha,native_sha256=native_sha,
-                 graph_assets=graph.identity if graph else None, qindex=q,geometry=list(g), filter_window=a.filter_window,io_window=a.io_window,native_window=a.native_window,region_cache=a.region_session_lib is not None,rd_reuse=a.rd_reuse)
+                 graph_assets=graph.identity if graph else None, qindex=q,geometry=list(g), filter_window=a.filter_window,io_window=a.io_window,native_window=a.native_window,region_cache=a.region_session_lib is not None,rd_reuse=a.rd_reuse,resident_window=a.resident_window)
     schedule_args=(a.schedule_manifest,a.candidate_id,a.schedule_assets,a.protocol_sha)
     need(all(x is None for x in schedule_args) or all(x is not None for x in schedule_args),'complete schedule binding')
     if a.schedule_manifest is not None:
@@ -110,6 +114,7 @@ def run(a):
         if graph:
             sink.context['region_plan_session']=graph.finish()
             if graph.rd_reuse: sink.context['rd_reuse_report']=graph.rd_reuse.finish()
+            if graph.resident_window: sink.context['resident_window_report']=graph.resident_window.finish()
         sink.context['encode_timing']=dict(wall_ns=perf_counter_ns()-encode_start,picture_ns=picture_ns,
             scope='source ingress through committed output drain; excludes build and verification')
         need(source_read.hexdigest()==source_sha and digest_file(Path(lib))==native_sha,'input/native drift')
@@ -131,6 +136,8 @@ if __name__=='__main__':
     p.add_argument('--region-session-lib',type=Path)
     p.add_argument('--region-cache',action='store_true')
     p.add_argument('--rd-reuse',action='store_true')
+    p.add_argument('--resident-window-lib',type=Path)
+    p.add_argument('--resident-window',type=int,choices=(1,2,4),default=1)
     p.add_argument('--filter-window',type=int,choices=(1,2,4),default=1)
     p.add_argument('--io-window',type=int,choices=(1,2),default=1)
     p.add_argument('--native-window',type=int,choices=(1,2,4),default=1)
