@@ -56,30 +56,36 @@ def encode_group(raw,n,native,*,owner,edge_pad,visible_pixels,prior,selected_hea
         owner.abort();raise
 
 
-def native_rolling_encoder(native_lib,cubin=None):
+def native_rolling_encoder(native_lib,cubin=None,*,frontier=False):
+    need(type(frontier) is bool and (not frontier or cubin is not None),'wide frontier route')
     from encode_cli import NativeCPU
     from codec_aligned import edge_pad,visible_pixels,codec,timing
     from rolling_refs import selected_header
     from adaptive_partition import encode_frame
     def encode(raw,n):
-        native=NativeCPU(native_lib,INTERNAL,max_frames=4,qindex=208);owner=wide_owner(n);gpu=None
+        native=NativeCPU(native_lib,INTERNAL,max_frames=4,qindex=208);owner=wide_owner(n);gpu=None;binding=None
         if cubin is not None:
             import os
             from adaptive_gpu import AdaptiveGPU
             from resource_contract import FrameEpoch
             from wide_epoch import rolling_epoch_type
-            need(not any(v!='0' for k,v in os.environ.items() if k.startswith('GPU_AV1_EXPERIMENTAL_')),'wide rolling compact scope')
+            need(os.environ.get('GPU_AV1_EXPERIMENTAL_FRONTIER','0')==str(int(frontier)) and not any(v!='0' for k,v in os.environ.items() if k.startswith('GPU_AV1_EXPERIMENTAL_') and k!='GPU_AV1_EXPERIMENTAL_FRONTIER'),'wide rolling provider scope')
             gpu=AdaptiveGPU(cubin,native)
         try:
             if gpu is not None:
-                need(gpu.source_frame is None and gpu.filters is None and gpu.partition_motion_gpu is None and not gpu.frontier_enabled,'wide rolling device scope')
+                need(gpu.source_frame is None and gpu.filters is None and gpu.partition_motion_gpu is None and gpu.frontier_enabled is frontier and not gpu.child_waves_enabled,'wide rolling device scope')
                 gpu.epoch=rolling_epoch_type(FrameEpoch)(owner,n)
+                if frontier:
+                    from wide_frontier_binding import RollingWaveBinding
+                    binding=RollingWaveBinding(gpu,owner)
+                    gpu.submit_score_wave=binding.submit;gpu.consume_score_wave=binding.consume
             ivf,recon,ledger,metrics=encode_group(raw,n,gpu if gpu is not None else native,owner=owner,edge_pad=edge_pad,
                 visible_pixels=visible_pixels,prior=codec.prior,selected_header=selected_header,encode_frame=encode_frame,timing=timing,device=gpu)
             if gpu is not None:
                 receipt=gpu.close();e=receipt['frame_epoch'];inter=[r for r in ledger['frames'] if not r['key']]
-                need(e['published']==n and e['last_epoch']==n-1 and e['active'] is None and e['admitted_frontier_groups']==0 and
+                need(e['published']==n and e['last_epoch']==n-1 and e['active'] is None and (frontier or e['admitted_frontier_groups']==0) and
                      e['rolling_inter']==len(inter) and e['rolling_non_last']==sum(r['rolling']['selected_index']!=r['index']-1 for r in inter),'wide rolling GPU epoch receipt')
+                if binding is not None:metrics['frontier_binding']=binding.finish(receipt)
                 metrics['device']=receipt
             return ivf,recon,ledger,metrics
         except BaseException as exc:
