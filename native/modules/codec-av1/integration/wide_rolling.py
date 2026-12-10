@@ -1,0 +1,65 @@
+"""Native CPU wide rolling-reference candidate. Existing edge and entropy code.
+Bounded 2..4-picture closed groups; no loop filters, graph or GPU epoch claim.
+"""
+import hashlib
+import struct
+from time import perf_counter_ns
+from schedule_portfolio import need
+from wide_reference import wide_owner,INTERNAL,VISIBLE
+from wide_gop import FRAME,WIDTH,HEIGHT,FPS
+
+
+def encode_group(raw,n,native,*,owner,edge_pad,visible_pixels,prior,selected_header,encode_frame,timing):
+    need(type(n) is int and 2<=n<=4 and type(raw) is bytes and len(raw)==n*FRAME,'wide rolling extent')
+    need(native.geometry==INTERNAL and native.qindex==208 and native.max_frames>=n,'wide native profile')
+    need(owner.next_index==0 and owner.max_gop==n,'fresh rolling owner')
+    seq,_=prior.seq(VISIBLE,False,False);levels=(0,0,0,0,0)
+    kh,_=prior.header(208,levels,None,None,False)
+    packets=[];recon=[];rows=[];related=[];keys=[];previous=None
+    try:
+        start=perf_counter_ns()
+        for i in range(n):
+            src=edge_pad(raw[i*FRAME:(i+1)*FRAME],VISIBLE)
+            future=edge_pad(raw[(i+1)*FRAME:(i+2)*FRAME],VISIBLE) if i+1<n else None
+            plan=owner.begin(i,src,previous,future)
+            if plan.key:
+                tile,padded,l=encode_frame(src,i,native,INTERNAL,visible_height=1080);header=kh
+            else:
+                ref=owner.get(i,plan.generation)
+                tile,padded,l=encode_frame(src,i,native,INTERNAL,reference=ref,rd_zero=True,partition_motion=True,radius=16,half=True,visible_height=1080)
+                header,_=selected_header(plan,208,levels,None,None)
+            shown=visible_pixels(padded);published=edge_pad(shown,VISIBLE)
+            packet=prior.obu(2,b'')+(seq if i==0 else b'')+header+tile
+            packets.append(packet);related.append(len(header)+len(tile));keys.append(plan.key)
+            level=timing(VISIBLE,packets,related,keys)
+            slots=owner.publish_selected(plan,published)
+            l['tile'].pop('symbols')
+            rows.append(dict(l,index=i,key=plan.key,slots=slots,generation=owner.generation,recon_sha256=hashlib.sha256(published).hexdigest(),
+                rolling=dict(selected_slot=plan.selected_slot,selected_index=plan.selected_index,refresh_slot=plan.refresh_slot,reason=plan.reason,scores=plan.scores,
+                             reference_sha256=hashlib.sha256(plan.reference).hexdigest() if plan.reference is not None else None)))
+            previous=src;recon.append(shown)
+        # Re-evaluate inherited timing's decoder pool using actual slot lineage.
+        from fractions import Fraction
+        peak=0;slots=[None]*8
+        for i,(t,row) in enumerate(zip(level['frames'],rows,strict=True)):
+            active={v for v in slots if v is not None}
+            active.update(v['index'] for v in level['frames'][:i] if Fraction(v['presentation'])>=Fraction(t['removal']))
+            peak=max(peak,len(active)+1);need(peak<=10,'wide rolling decoder pool')
+            slots=row['slots'];t['slots']=slots
+        level['peak_pool']=peak
+        ivf=struct.pack('<4sHH4sHHIIII',b'DKIF',0,32,b'AV01',WIDTH,HEIGHT,FPS,1,n,0)
+        ivf+=b''.join(struct.pack('<IQ',len(p),i)+p for i,p in enumerate(packets))
+        return ivf,b''.join(recon),dict(frames=rows,level=level),dict(device=None,wall_ms=(perf_counter_ns()-start)/1e6,scope='wide rolling CPU only')
+    except BaseException:
+        owner.abort();raise
+
+
+def native_rolling_encoder(native_lib):
+    from encode_cli import NativeCPU
+    from codec_aligned import edge_pad,visible_pixels,codec,timing
+    from rolling_refs import selected_header
+    from adaptive_partition import encode_frame
+    def encode(raw,n):
+        return encode_group(raw,n,NativeCPU(native_lib,INTERNAL,max_frames=4,qindex=208),owner=wide_owner(n),edge_pad=edge_pad,
+            visible_pixels=visible_pixels,prior=codec.prior,selected_header=selected_header,encode_frame=encode_frame,timing=timing)
+    return encode,lambda shown:edge_pad(shown,VISIBLE)
