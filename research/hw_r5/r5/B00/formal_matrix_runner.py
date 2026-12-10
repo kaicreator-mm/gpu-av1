@@ -9,7 +9,8 @@ from comparator_matrix import plan,digest,summarize
 from source_admission import pin_tools
 from readiness_packet import prepare
 from holdout_gate import validate_commitments
-from host_resource_gate import snapshot,admit_host,verify_window,GIB
+from host_resource_gate import snapshot,admit_host,GIB
+from resource_policy import formal_host_window,verify_prefix_resource,OWNER_RESOURCE_REF
 
 PROTOCOL="a53273c5b090057da6745ef73e11045738c1fa02e0efecf4c1e7b417c9e03857"
 TUNING="970f342bb7160da6d1223029f7b0491d2aea18cfb09bb174ab8d790a8b402115"
@@ -58,7 +59,7 @@ def verified_prefix(root,matrix):
         need(env["run_id"]==row["run_id"] and env["ordinal"]==row["ordinal"] and env["matrix_sha256"]==MATRIX,"prefix identity")
         need(sha256(d/"receipt.json")==env["receipt_sha256"] and sha256(d/"output.ivf")==env["result"]["ivf_sha256"],"prefix artifact drift")
         need(json.loads((d/"receipt.json").read_text())==env["result"],"prefix receipt mismatch")
-        need(env["host_window"]["swap_in_pages"]==env["host_window"]["swap_out_pages"]==0,"prefix resource witness")
+        verify_prefix_resource(env);check_limits(env["cgroup"])
         rows.append(env)
     need(len(rows)%4==0,"partial group HOLD; retain failure, no automatic resume")
     need(len(list(root.glob("[0-9][0-9][0-9]-*")))==len(rows),"unexpected or incomplete run directory")
@@ -104,11 +105,12 @@ def run_group(protocol,tuning,pins_path,root):
                 finally:
                     stop.set();worker.join()
                 need(not errors,"resource monitor failure")
-                samples.append(snapshot());window=verify_window(samples);after=cgroup();check_limits(after)
+                samples.append(snapshot());window=formal_host_window(samples);after=cgroup();check_limits(after)
                 need(all(after[k]==limits[k] for k in ("memory_max","swap_max","pids_max","affinity")),"cgroup drift")
                 env=dict(run_id=row["run_id"],ordinal=row["ordinal"],matrix_sha256=MATRIX,result=result,
                          receipt_sha256=sha256(out/"receipt.json"),host_window=window,cgroup=after,
-                         resource_samples=samples,owner_ref="#99/7580895118",custody_ref="#99/7581733290")
+                         resource_samples=samples,owner_ref="#99/7580895118",custody_ref="#99/7581733290",
+                         owner_resource_ref=OWNER_RESOURCE_REF)
                 write(out/"envelope.json",env);previous.append(env)
                 print("B00_POINT_PASS",row["ordinal"],row["arm"],row["crf"],result["throughput_fps"],result["psnr_db"],result["bitrate_bps"],flush=True)
         need(len(previous)%4==0,"group incomplete")
