@@ -62,4 +62,17 @@ class MixedTest(unittest.TestCase):
         self.g.device=False
         with self.assertRaisesRegex(ValueError,'unexpected physical projection'): self.case.run_graph()
 
+    def test_resident_window_frame_receipt(self):
+        events=[];original=object()
+        self.g.projection_module=SimpleNamespace(Portfolio=original)
+        self.g.resident_window=SimpleNamespace(portfolio_factory=lambda cls:events.append(cls) or 'adapter')
+        self.projection['device'].pop('closed')
+        self.projection['device'].update(frame_complete=1,reference_reused=1,h2d=368640+40*900)
+        self.case.run_graph();self.assertEqual(events,[original]);self.assertIs(self.g.projection_module.Portfolio,original)
+        self.projection['device']['h2d']+=368640
+        with self.assertRaisesRegex(ValueError,'resident projection terminal proof'):self.case.run_graph()
+    def test_resident_window_key_flush(self):
+        events=[];self.g.resident_window=SimpleNamespace(flush=lambda:events.append('flush'))
+        self.case.plan.key=True;self.case.run_graph();self.assertEqual(events,['flush'])
+
 if __name__=='__main__': unittest.main()
