@@ -23,7 +23,7 @@ int main(int argc,char** argv){
         policy.ceilings[hetero::Resource::cpu_lanes]=1;
         policy.ceilings[hetero::Resource::task_slots]=policy.ceilings[hetero::Resource::event_slots]=8;
         auto profile=hetero::admit_host(host,policy);
-        size_t physical_windows=0,host_windows=0,physical_tasks=0,commits=0,proofs=0,retired=0,peak_resident=0,certificates=0,normative=0;
+        size_t physical_windows=0,host_windows=0,physical_tasks=0,commits=0,proofs=0,retired=0,peak_resident=0,certificates=0,normative=0,identities=0;
         bool fault_started=false;
         auto start=std::chrono::steady_clock::now();
         size_t windows=0,tasks=0,edges=0,mandatory=0,finals=0,bindings=0;
@@ -39,7 +39,7 @@ int main(int argc,char** argv){
                 auto receipt=gav1::execute_cpu_raster(window,f,ids,host,profile,inject);
                 normative+=receipt.normative_commits;
                 ++physical_windows;physical_tasks+=receipt.computes;commits+=receipt.ordered_receipts;
-                proofs+=receipt.proofs;retired+=receipt.retired_leases;peak_resident=std::max<uint64_t>(peak_resident,receipt.resident_bytes);certificates+=receipt.certificates;
+                proofs+=receipt.proofs;retired+=receipt.retired_leases;peak_resident=std::max<uint64_t>(peak_resident,receipt.resident_bytes);certificates+=receipt.certificates;identities+=receipt.identity_verified;
                 for(auto& t:f.tasks)if(t.stage==gav1::InterStage::numeric)mandatory+=t.items;
             }else{
             ++host_windows;
@@ -65,7 +65,7 @@ int main(int argc,char** argv){
         }
         if(fault||rd_fault)throw std::runtime_error("fault not injected");
         if(!hetero::swap_quiet(host,hetero::discover_host(2)))throw std::runtime_error("swap changed");
-        if(host_windows!=6||physical_windows+host_windows!=windows||proofs!=physical_tasks+commits||certificates)
+        if(host_windows!=6||physical_windows+host_windows!=windows||proofs!=physical_tasks+commits||certificates||identities!=physical_windows)
             throw std::runtime_error("physical scope counts");
         auto& key=result.key;auto& p=result.inter;
         if(finals!=2||result.published_frames!=2||result.reference_imports!=1||
@@ -82,7 +82,7 @@ int main(int argc,char** argv){
                  <<",\"physical_windows\":"<<physical_windows<<",\"host_windows\":"<<host_windows
                  <<",\"physical_tasks\":"<<physical_tasks<<",\"ordered_receipts\":"<<commits<<",\"physical_proofs\":"<<proofs
                  <<",\"normative_rd_commits\":"<<normative<<",\"split_rd\":"<<(split?"true":"false")
-                 <<",\"retired_leases\":"<<retired<<",\"peak_resident_bytes\":"<<peak_resident<<",\"certificates\":"<<certificates
+                 <<",\"retired_leases\":"<<retired<<",\"peak_resident_bytes\":"<<peak_resident<<",\"certificates\":"<<certificates<<",\"verified_no_change_windows\":"<<identities
                  <<",\"actual_cpu\":true}\n";
         write(std::string(argv[5])+"-key.ledger",key.canonical);write(std::string(argv[5])+"-key.proposals",key.proposals);write(std::string(argv[5])+"-key.tile",key.tile);
         auto ns=std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-start).count();
