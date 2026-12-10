@@ -1,0 +1,2 @@
+# B05 mandatory independent review
+Require both original V02 obligations and actual current R5 changed-strategy closed-loop evidence, exact subject and plan certificates, normative selected commit, fresh dual decoders, physical faults/release, actual bounded paired diagnostic. No numeric-only or synthetic graph substitution. Retain historical negatives and pending product gates. Owner shared path admission is distinct from independent acceptance.
