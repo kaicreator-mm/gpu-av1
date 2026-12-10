@@ -1,0 +1,2 @@
+# B06 exact scope
+Reuse existing qualified scalar/native CPU and SM70 filter math, no new scheduler. Whole-frame reconstruction supplies complete halos; fixed normative order deblock/CDEF/restoration, explicit omitted tools and identity on disabled path. Host-mediated immutable filtered reference first, no claim shared B01 context. Actual selected I/P streams and next-frame LAST, fresh dual decoder, CPU/GPU same-policy proof. Both original leases and idle for physical execution, cc only. Failure blocks publication. No holdout or product selection.
