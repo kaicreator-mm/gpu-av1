@@ -10,7 +10,7 @@ class PortfolioTest(unittest.TestCase):
         return inventory(scope=self.scope,**args)
     def test_finite_and_deterministic(self):
         a=self.make();self.assertEqual(a,self.make());self.assertEqual(len(a['candidates']),6)
-        self.assertEqual(a['candidates'][0]['knobs'],dict(route='cpu',filter_window=1,io_window=1,native_window=1,region_cache=False,rd_reuse=False))
+        self.assertEqual(a['candidates'][0]['knobs'],dict(route='cpu',filter_window=1,io_window=1,native_window=1,region_cache=False,rd_reuse=False,fast_projection=False))
         self.assertIsNone(a['selection'])
     def test_cpu_only(self):
         self.assertEqual(len(self.make(graph_cpu=False,sm70=False,coexistence=False)['candidates']),1)
@@ -86,5 +86,23 @@ class PortfolioTest(unittest.TestCase):
         self.assertEqual(bind_runtime(a,r['candidate_id'],knobs=Knobs(**r['knobs']),**args)['candidate_id'],r['candidate_id'])
         with self.assertRaisesRegex(ValueError,'candidate mismatch'):bind_runtime(a,r['candidate_id'],knobs=Knobs('graph-cpu'),**args)
         with self.assertRaisesRegex(ValueError,'RD reuse route'):Knobs('cpu',rd_reuse=True).asset_key()
+
+    def test_fast_projection_candidates(self):
+        a=self.make(region_cache=True,rd_reuse=True,fast_projection=True)
+        self.assertEqual(len(a['candidates']),12)
+        fast=[r for r in a['candidates'] if r['knobs']['fast_projection']]
+        self.assertEqual([r['knobs']['route'] for r in fast],['graph-cpu','graph-sm70'])
+        self.assertTrue(all(r['knobs']['rd_reuse'] and r['knobs']['region_cache'] and '--fast-projection' in r['arguments'] for r in fast))
+        self.assertEqual(len({r['candidate_id'] for r in a['candidates']}),12)
+        self.assertIsNone(a['selection'])
+        with self.assertRaisesRegex(ValueError,'fast projection graph dependency'):self.make(graph_cpu=False,sm70=False,coexistence=False,fast_projection=True)
+    def test_fast_projection_bound_no_silent_substitution(self):
+        assets={'graph-cpu':{'native':'1'*64,'graph':{'rank':'2'*64}}}
+        self.scope['assets']=digest(assets)
+        a=self.make(sm70=False,coexistence=False,fast_projection=True);r=a['candidates'][-1]
+        args=dict(head=self.scope['head'],protocol=self.scope['protocol'],source=self.scope['source'],frames=18,assets=assets,actual_assets=assets['graph-cpu'])
+        self.assertEqual(bind_runtime(a,r['candidate_id'],knobs=Knobs(**r['knobs']),**args)['candidate_id'],r['candidate_id'])
+        with self.assertRaisesRegex(ValueError,'candidate mismatch'):bind_runtime(a,r['candidate_id'],knobs=Knobs('graph-cpu'),**args)
+        with self.assertRaisesRegex(ValueError,'fast projection route'):Knobs('cpu',fast_projection=True).asset_key()
 
 if __name__=='__main__':unittest.main()
