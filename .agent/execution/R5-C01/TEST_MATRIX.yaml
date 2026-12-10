@@ -1,0 +1,33 @@
+{
+  "local_diagnostic": {
+    "fps": 30,
+    "targets_bps": [
+      300000,
+      600000,
+      1200000
+    ],
+    "qindexes": [
+      128,
+      144,
+      160,
+      176,
+      192,
+      208,
+      224,
+      240
+    ],
+    "frames_per_session": 12,
+    "seed": 613,
+    "buffer": "2 seconds target, half full",
+    "comparator": "actual integer bit accounting; legacy entropy self replay; actual existing reference packets when available"
+  },
+  "cases": [
+    "hard buffer rejection leaves state unchanged",
+    "retry at most three distinct Q choices",
+    "stale/duplicate ticket and ordered commit rejection",
+    "complexity step bounded",
+    "entropy payload and CDF errors",
+    "real rate points and dual decoder when actual codec integration available"
+  ],
+  "no_product_timing": true
+}

@@ -1,0 +1,2 @@
+# C01 exact-base contract
+#106 consumes #97 and #98 closed/completed, native dependencies read back on 2026-12-10. Base d77f9de06c63abb1d4ff00a65a67a6bcdab88155, frozen 3928b85caad02e4e50909ba2682d7879dac6e714:docs/design/hardware-aware/hw-r5/revisions/R5/task-packs/C01.json@a9ce30474e2feff47ce9fadc8f7534001924ae40. Reuse C ABI and existing native entropy. B00 remains unclosed; bounded local diagnostics only; no product timing, upstream source import, global policy promotion or hidden fallback.

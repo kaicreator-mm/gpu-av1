@@ -1,0 +1,46 @@
+{
+  "pack_id": "R5-C01@d77f9de06c63abb1d4ff00a65a67a6bcdab88155",
+  "task_id": "R5-C01",
+  "repository": "kaicreator-mm/gpu-av1",
+  "version": "HW-R5 R5",
+  "base_sha": "d77f9de06c63abb1d4ff00a65a67a6bcdab88155",
+  "task_pack_ref": "3928b85caad02e4e50909ba2682d7879dac6e714:docs/design/hardware-aware/hw-r5/revisions/R5/task-packs/C01.json@a9ce30474e2feff47ce9fadc8f7534001924ae40",
+  "branch": "task/hw-r5-r5-c01",
+  "parent_issue": "#28",
+  "agent_freedom": "F1_BOUNDED_IMPLEMENTATION",
+  "pinned_standard_revision": "933c4fd3e0e1b9f1a73ed6a9b552077baaf5376c",
+  "generated_by": "chatgpt-web:gpu-av1-r5-transition",
+  "generated_at": "2026-12-10",
+  "dependency_completion": [
+    {
+      "task": "R5-A01",
+      "issue": 97,
+      "state": "closed/completed"
+    },
+    {
+      "task": "R5-A02",
+      "issue": 98,
+      "state": "closed/completed",
+      "merge": "d77f9de06c63abb1d4ff00a65a67a6bcdab88155"
+    }
+  ],
+  "material_paths": [
+    "native/src/entropy.cpp",
+    "native/src/coeff.cpp",
+    "native/src/rate.cpp",
+    "research/g06i/rate_control.py",
+    "research/g06i/rate_search.py",
+    "native/modules/codec-av1/algorithms/control/",
+    "native/tests/codec-av1/r5/C01/"
+  ],
+  "core_artifacts": [
+    "MANIFEST.yaml",
+    "EXECUTION_CONTRACT.md",
+    "TEST_MATRIX.yaml",
+    "FAILURE_MATRIX.yaml",
+    "IMPLEMENTATION_MAP.md",
+    "REVIEW_CHECKLIST.md"
+  ],
+  "retention": "durable",
+  "pack_state_at_generation": "PACK_CURRENT"
+}

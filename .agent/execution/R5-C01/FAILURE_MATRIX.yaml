@@ -1,0 +1,1 @@
+{"invalid_config":"reject","stale_or_out_of_order":"reject unchanged","overflow_or_unreachable":"hold; bounded retry; no fallback","malformed_symbol_or_cdf":"reject unchanged"}
