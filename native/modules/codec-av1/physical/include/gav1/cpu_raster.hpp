@@ -4,7 +4,7 @@
 namespace gav1 {
 struct CpuWindowReceipt {
     hetero::Id generation{};
-    uint64_t computes{},ordered_receipts{},proofs{},retired_leases{},resident_bytes{},estimated_ns{},wall_ns{},certificates{},normative_commits{};
+    uint64_t computes{},ordered_receipts{},proofs{},retired_leases{},resident_bytes{},estimated_ns{},wall_ns{},certificates{},normative_commits{},identity_verified{};
 };
 // Actual synchronous owner CPU raster provider, not worker-thread dispatch.
 // The rest of the GOP has explicit V01 host phases, not silent fallback.
