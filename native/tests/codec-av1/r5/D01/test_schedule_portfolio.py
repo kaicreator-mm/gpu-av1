@@ -10,7 +10,7 @@ class PortfolioTest(unittest.TestCase):
         return inventory(scope=self.scope,**args)
     def test_finite_and_deterministic(self):
         a=self.make();self.assertEqual(a,self.make());self.assertEqual(len(a['candidates']),6)
-        self.assertEqual(a['candidates'][0]['knobs'],dict(route='cpu',filter_window=1,io_window=1,native_window=1,region_cache=False))
+        self.assertEqual(a['candidates'][0]['knobs'],dict(route='cpu',filter_window=1,io_window=1,native_window=1,region_cache=False,rd_reuse=False))
         self.assertIsNone(a['selection'])
     def test_cpu_only(self):
         self.assertEqual(len(self.make(graph_cpu=False,sm70=False,coexistence=False)['candidates']),1)
@@ -69,5 +69,22 @@ class PortfolioTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'route asset drift'):bind_runtime(a,r['candidate_id'],**args)
         args['assets']={'graph-cpu+cache':cold};args['actual_assets']=cold
         with self.assertRaisesRegex(ValueError,'cache asset identity'):bind_runtime(a,r['candidate_id'],**args)
+
+    def test_rd_reuse_candidates(self):
+        a=self.make(region_cache=True,rd_reuse=True)
+        self.assertEqual(len(a['candidates']),10)
+        hot=[r for r in a['candidates'] if r['knobs']['rd_reuse']]
+        self.assertEqual([r['knobs']['route'] for r in hot],['graph-cpu','graph-sm70'])
+        self.assertTrue(all(r['knobs']['region_cache'] and '--rd-reuse' in r['arguments'] for r in hot))
+        self.assertEqual(len({r['candidate_id'] for r in a['candidates']}),10)
+        with self.assertRaises(ValueError):self.make(graph_cpu=False,sm70=False,coexistence=False,rd_reuse=True)
+    def test_rd_reuse_binding(self):
+        assets={'graph-cpu':{'native':'1'*64,'graph':{'rank':'2'*64}}}
+        self.scope['assets']=digest(assets)
+        a=self.make(sm70=False,coexistence=False,rd_reuse=True);r=a['candidates'][-1]
+        args=dict(head=self.scope['head'],protocol=self.scope['protocol'],source=self.scope['source'],frames=18,assets=assets,actual_assets=assets['graph-cpu'])
+        self.assertEqual(bind_runtime(a,r['candidate_id'],knobs=Knobs(**r['knobs']),**args)['candidate_id'],r['candidate_id'])
+        with self.assertRaisesRegex(ValueError,'candidate mismatch'):bind_runtime(a,r['candidate_id'],knobs=Knobs('graph-cpu'),**args)
+        with self.assertRaisesRegex(ValueError,'RD reuse route'):Knobs('cpu',rd_reuse=True).asset_key()
 
 if __name__=='__main__':unittest.main()
