@@ -120,7 +120,7 @@ def main():
         row=dict(tag=tag,k=k,**counts,projection_sha256=portfolio.digest.hexdigest(),provider_wall_ns=wall_ns,device=portfolio.device_stats,leaves=len(leaves),nonzero=sum(leaf["mv"]!=[0,0] for leaf in leaves),inter_bits=len(second)*8,sse=ledger["sse"],ivf_sha256=sha(data),recon_sha256=sha(ref+y),dual_decoder_exact=True)
         rows.append(row);print("B05_COMPOSED",json.dumps(row),flush=True)
     need({k:v for k,v in rows[0].items() if k not in ("tag","graph_executed_rewrite","provider_wall_ns")}=={k:v for k,v in rows[-1].items() if k not in ("tag","graph_executed_rewrite","provider_wall_ns")},"same-policy replay")
-    report=dict(status="LOCAL_DIAGNOSTIC_ONLY",backend="sm70" if a.cubin else "cpu_projection",input_sha256=sha(raw),shortlist_sha256=sha(wire),committed_reference_sha256=sha(ref),frame_handoff=handoff_stats,runs=rows,product_qualified=False)
+    report=dict(status="LOCAL_DIAGNOSTIC_ONLY",backend="sm70_resident" if a.resident_provider else "sm70" if a.cubin else "cpu_projection",input_sha256=sha(raw),shortlist_sha256=sha(wire),committed_reference_sha256=sha(ref),frame_handoff=handoff_stats,runs=rows,product_qualified=False)
     (a.out/"report.json").write_text(json.dumps(report,sort_keys=True,indent=2)+"\n")
     print("B05_COMPOSED_PASS",len(rows),flush=True)
 if __name__=="__main__":main()
