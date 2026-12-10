@@ -61,10 +61,10 @@ def native_encoder(native_lib,motion_lib,cubin=None):
     return encode,lambda shown:edge_pad(shown,(WIDTH,HEIGHT))
 
 
-def stitch(source,out,*,frames,context,encode,pad,gpu=False,rolling=False,timeout=900):
+def stitch(source,out,*,frames,context,encode,pad,gpu=False,rolling=False,frontier=False,timeout=900):
     """Bounded GOP consumer; validate actual ledger and final fresh dual decode."""
-    sizes=groups(frames);need(type(gpu) is bool and type(rolling) is bool, 'explicit wide route')
-    ctx=dict(context,route=('wide-rolling-gpu' if gpu else 'wide-rolling-cpu') if rolling else 'legacy-wide-gpu' if gpu else 'legacy-wide-cpu',qindex=208,
+    sizes=groups(frames);need(type(gpu) is bool and type(rolling) is bool and type(frontier) is bool and (not frontier or gpu and rolling), 'explicit wide route')
+    ctx=dict(context,route=('wide-rolling-frontier' if frontier else 'wide-rolling-gpu' if gpu else 'wide-rolling-cpu') if rolling else 'legacy-wide-gpu' if gpu else 'legacy-wide-cpu',qindex=208,
              profile=('1920x1080 rolling reference; no loop filters or graph' if rolling else '1920x1080 inherited closed GOP; no loop filters; not rolling graph'),gop_sizes=sizes)
     sink=StreamOutput(out,width=WIDTH,height=HEIGHT,fps=FPS,frames=frames,packet_cap=16*1024**2,context=ctx)
     source_sha=hashlib.sha256();i=0;timings=[]
