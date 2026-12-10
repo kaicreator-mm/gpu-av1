@@ -3,7 +3,7 @@ Source and prediction are exact host-mediated bytes from committed LAST.
 No device-pointer export, new scheduler or alternate normative owner.
 """
 import ctypes as C
-import os
+import os,struct
 from hashlib import sha256
 from syntax_projection_real import Request,Response,P,bind
 
@@ -11,23 +11,41 @@ def need(ok,why):
     if not ok:raise RuntimeError(why)
 def key(p,x,y,n,pred):return (p,x,y,n,sha256(pred).hexdigest())
 
+class Desc(C.Structure):
+    _fields_=[(k,C.c_int32) for k in ('n','q','ordinal','plane','x','y','dx16','dy16')]
+
 class Portfolio:
-    def __init__(self,bridge,cubin,q,ap,ac):
-        self.lib=C.CDLL(str(bridge))
-        self.open=bind(self.lib,"r5_b04_bridge_open",[C.c_char_p,C.POINTER(P)])
-        self.run=bind(self.lib,"r5_b04_bridge_run",[P,C.POINTER(Request),C.POINTER(Response),C.c_size_t])
-        self.close=bind(self.lib,"r5_b04_bridge_close",[P])
+    def __init__(self,bridge,cubin,q,ap,ac,resident=None,source=None,reference=None):
+        self.resident=bool(resident);self.lib=C.CDLL(str(resident or bridge))
+        if self.resident:
+            self.open=bind(self.lib,"r5_resident_open",[C.c_char_p,P,P,C.c_size_t,C.POINTER(P)])
+            self.run=bind(self.lib,"r5_resident_run",[P,C.POINTER(Request),C.POINTER(Desc),C.POINTER(Response),C.c_size_t])
+            self.close=bind(self.lib,"r5_resident_close",[P,C.POINTER(C.c_uint64),C.c_size_t])
+        else:
+            self.open=bind(self.lib,"r5_b04_bridge_open",[C.c_char_p,C.POINTER(P)])
+            self.run=bind(self.lib,"r5_b04_bridge_run",[P,C.POINTER(Request),C.POINTER(Response),C.c_size_t])
+            self.close=bind(self.lib,"r5_b04_bridge_close",[P])
         self.handle=P();self.ap=ap;self.ac=ac;self.q=q
         self.orig=ap.candidates;self.current={};self.added={}
         self.stats=dict(waves=0,ready=0,rejects=0,duplicates=0,sse_rejects=0,added=0,consumed=0)
-        need(self.open(os.fsencode(cubin) if cubin else None,C.byref(self.handle))==0,"projection provider open")
+        self.digest=sha256();self.vectors=None;self.device_stats=None
+        if self.resident:
+            need(cubin and len(source)==len(reference)==368640,"resident exact frames")
+            src=C.create_string_buffer(source);ref=C.create_string_buffer(reference)
+            need(self.open(os.fsencode(cubin),C.cast(src,P),C.cast(ref,P),len(source),C.byref(self.handle))==0,"resident provider open")
+        else:need(self.open(os.fsencode(cubin) if cubin else None,C.byref(self.handle))==0,"projection provider open")
     def __enter__(self):return self
     def __exit__(self,*args):
-        need(self.close(self.handle)==0,"projection provider close")
+        if self.resident:
+            z=(C.c_uint64*10)();need(self.close(self.handle,z,10)==0,"resident provider close")
+            self.device_stats=dict(zip(("waves","items","h2d","d2h","launches","proofs","device_bytes","pinned_bytes","scratch_bytes","closed"),z))
+            need(z[0]==self.stats["waves"] and z[1]==self.stats["ready"] and z[4]==3*z[0] and z[5]==z[0] and z[9]==1,"resident terminal evidence")
+        else:need(self.close(self.handle)==0,"projection provider close")
     def prepare(self,x,y,size,blocks):
         need(size in (32,64) and 1<=len(blocks)<=16,"bounded finalist set")
-        self.current={};jobs={}
-        for src,pred in blocks:
+        self.current={};jobs={};coords={}
+        if self.resident:need(self.vectors is not None and len(self.vectors)==len(blocks),"resident vector provenance")
+        for idx,(src,pred) in enumerate(blocks):
             off=0
             for p,n in enumerate((size,size//2,size//2)):
                 end=off+n*n;s,pr=src[off:end],pred[off:end];off=end
@@ -35,6 +53,9 @@ class Portfolio:
                 k=key(p,x,y,n,pr)
                 if k in jobs:need(jobs[k]==(s,pr),"duplicate identity")
                 jobs[k]=(s,pr)
+                if self.resident:
+                    scale=1 if p==0 else 2;dy,dx=self.vectors[idx]
+                    coords[k]=(p,x*32//scale,y*32//scale,dx*2//scale,dy*2//scale)
             need(off==len(src)==len(pred),"packed extent")
         count=len(jobs);need(1<=count<=48,"wave cap")
         inputs=(Request*count)();outputs=(Response*count)();retained=[]
@@ -42,7 +63,10 @@ class Portfolio:
             n=k[3];ss=C.create_string_buffer(s);pp=C.create_string_buffer(pr);rr=C.create_string_buffer(n*n)
             retained.append((ss,pp,rr));inputs[i]=Request(n,self.q,i,C.cast(ss,P),C.cast(pp,P))
             outputs[i].recon=C.cast(rr,P);outputs[i].capacity=n*n
-        need(self.run(self.handle,inputs,outputs,count)==0,"projection provider failed")
+        if self.resident:
+            desc=(Desc*count)(*(Desc(k[3],self.q,i,*coords[k]) for i,k in enumerate(jobs)))
+            need(self.run(self.handle,inputs,desc,outputs,count)==0,"resident projection provider failed")
+        else:need(self.run(self.handle,inputs,outputs,count)==0,"projection provider failed")
         self.stats["waves"]+=1;self.stats["ready"]+=count
         for i,(k,(s,pr)) in enumerate(jobs.items()):
             n=k[3];z=outputs[i]
@@ -55,6 +79,7 @@ class Portfolio:
                 self.ac.validate_coeff(v,n);rec=retained[i][2].raw
                 need(z.sse==sum((a-b)**2 for a,b in zip(s,rec)),"returned SSE")
                 result=(v,rec,z.sse)
+            self.digest.update(repr(k).encode());self.digest.update(struct.pack("<IIi",z.ordinal,z.status,z.sse));self.digest.update(bytes(z.coeff));self.digest.update(b"" if result is None else result[1])
             self.current[k]=(s,pr,result)
     def augment(self,native,src,pred,n,p,x,y,index,ordinal,prof,rd_zero=False):
         s,pr=bytes(src),bytes(pred);k=key(p,x,y,n,pr)
