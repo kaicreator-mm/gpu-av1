@@ -28,29 +28,33 @@ class Knobs:
     native_window: int = 1
     region_cache: bool = False
     rd_reuse: bool = False
+    fast_projection: bool = False
 
     def arguments(self):
         args=['--route', self.route, '--filter-window', str(self.filter_window),
               '--io-window', str(self.io_window), '--native-window', str(self.native_window)]
         if self.region_cache:args.append('--region-cache')
         if self.rd_reuse:args.append('--rd-reuse')
+        if self.fast_projection:args.append('--fast-projection')
         return args
 
     def asset_key(self):
+        need(type(self.fast_projection) is bool and (not self.fast_projection or self.route in ('graph-cpu','graph-sm70')), 'fast projection route')
         need(type(self.rd_reuse) is bool and (not self.rd_reuse or self.route in ('graph-cpu','graph-sm70')), 'RD reuse route')
         need(type(self.region_cache) is bool and (not self.region_cache or self.route in ('graph-cpu','graph-sm70')), 'cache route')
         return self.route+('+cache' if self.region_cache else '')
 
 
-def inventory(*, scope, graph_cpu, sm70, coexistence, host_prefetch, region_cache=False, rd_reuse=False):
+def inventory(*, scope, graph_cpu, sm70, coexistence, host_prefetch, region_cache=False, rd_reuse=False, fast_projection=False):
     need(type(scope) is dict and set(scope) == {'head','protocol','source','assets','frames','purpose'}, 'exact scope')
     need(identity(scope['head'],40) and all(identity(scope[k],64) for k in ('protocol','source','assets')), 'scope digest')
     need(type(scope['frames']) is int and 2 <= scope['frames'] <= 36000 and scope['purpose']=='calibration', 'calibration only')
-    need(all(type(v) is bool for v in (graph_cpu,sm70,coexistence,host_prefetch,region_cache,rd_reuse)), 'explicit capabilities')
+    need(all(type(v) is bool for v in (graph_cpu,sm70,coexistence,host_prefetch,region_cache,rd_reuse,fast_projection)), 'explicit capabilities')
     need(not sm70 or graph_cpu, 'SM70 graph dependency')
     need(not coexistence or sm70, 'physical coexistence dependency')
     need(not region_cache or graph_cpu, 'cache graph dependency')
     need(not rd_reuse or graph_cpu, 'RD reuse graph dependency')
+    need(not fast_projection or graph_cpu, 'fast projection graph dependency')
     # No Cartesian product. Keep a cold route for each capability class;
     # compare only two bounded host/context reuse candidates.
     routes=[Knobs('cpu')]
@@ -68,6 +72,9 @@ def inventory(*, scope, graph_cpu, sm70, coexistence, host_prefetch, region_cach
     if rd_reuse:
         routes.append(Knobs('graph-cpu',region_cache=region_cache,rd_reuse=True))
         if sm70:routes.append(Knobs('graph-sm70',region_cache=region_cache,rd_reuse=True))
+    if fast_projection:
+        routes.append(Knobs('graph-cpu',region_cache=region_cache,rd_reuse=rd_reuse,fast_projection=True))
+        if sm70:routes.append(Knobs('graph-sm70',region_cache=region_cache,rd_reuse=rd_reuse,fast_projection=True))
     rows=[]
     for k in routes:
         row=dict(scope=scope.copy(),knobs=asdict(k),arguments=k.arguments())
@@ -80,7 +87,7 @@ def bind_candidate(manifest, candidate_id, *, scope, knobs):
     need(manifest.get('authority')=='PREPARATION_ONLY' and manifest.get('selection') is None,'candidate authority')
     need(manifest.get('scope')==scope and manifest.get('inventory_id')==digest(manifest['candidates']), 'inventory identity')
     rows=manifest['candidates']
-    need(1<=len(rows)<=10 and len({r['candidate_id'] for r in rows})==len(rows),'inventory bound')
+    need(1<=len(rows)<=12 and len({r['candidate_id'] for r in rows})==len(rows),'inventory bound')
     matches=[r for r in rows if r['candidate_id']==candidate_id]
     need(len(matches)==1,'unknown candidate')
     row=matches[0]
