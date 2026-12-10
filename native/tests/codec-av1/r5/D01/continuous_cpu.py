@@ -7,10 +7,12 @@ from pathlib import Path
 from hashlib import sha256
 import os
 import sys
+import subprocess
 from stream_output import StreamOutput, need, digest_file
 from graph_route import GraphRoute
 from picture_io import PictureIO
 from native_window import NativeWindow
+from schedule_portfolio import Knobs, bind_runtime
 
 
 def run(a):
@@ -40,6 +42,16 @@ def run(a):
     native_sha=digest_file(Path(lib)); source_sha=digest_file(a.input)
     context=dict(route=a.route,source_sha256=source_sha,native_sha256=native_sha,
                  graph_assets=graph.identity if graph else None, qindex=q,geometry=list(g), filter_window=a.filter_window,io_window=a.io_window,native_window=a.native_window)
+    schedule_args=(a.schedule_manifest,a.candidate_id,a.schedule_assets,a.protocol_sha)
+    need(all(x is None for x in schedule_args) or all(x is not None for x in schedule_args),'complete schedule binding')
+    if a.schedule_manifest is not None:
+        head=subprocess.check_output(['git','-C',str(a.repo),'rev-parse','HEAD'],text=True,timeout=10).strip()
+        dirty=subprocess.check_output(['git','-C',str(a.repo),'status','--porcelain','--untracked-files=no'],text=True,timeout=10)
+        need(not dirty,'tracked source drift')
+        context['schedule']=bind_runtime(json.loads(a.schedule_manifest.read_text()),a.candidate_id,
+            head=head,protocol=a.protocol_sha,source=source_sha,frames=a.frames,
+            assets=json.loads(a.schedule_assets.read_text()),actual_assets=dict(native=native_sha,graph=context['graph_assets']),
+            knobs=Knobs(a.route,a.filter_window,a.io_window,a.native_window))
     seq,_=codec.prior.seq(g,True,True)
     kh,_=codec.prior.header(q,levels,cdef,lr,False)
     chain=RollingReferences(max_gop=12)
@@ -105,5 +117,7 @@ if __name__=='__main__':
     p.add_argument('--filter-window',type=int,choices=(1,2,4),default=1)
     p.add_argument('--io-window',type=int,choices=(1,2),default=1)
     p.add_argument('--native-window',type=int,choices=(1,2,4),default=1)
+    p.add_argument('--schedule-manifest',type=Path); p.add_argument('--candidate-id')
+    p.add_argument('--schedule-assets',type=Path); p.add_argument('--protocol-sha')
     p.add_argument('--timeout',type=int,default=3600)
     print(json.dumps(run(p.parse_args())))
