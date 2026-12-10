@@ -1,0 +1,20 @@
+{
+  "cases": [
+    {
+      "condition": "bad geometry, candidate extent or budget",
+      "action": "reject atomically"
+    },
+    {
+      "condition": "stale or uncommitted reconstructed ref or intra neighbors",
+      "action": "no shortlist or final RD dispatch"
+    },
+    {
+      "condition": "missing normative evaluator or failed result",
+      "action": "no selection/commit; propagate"
+    },
+    {
+      "condition": "recall/RD tradeoff negative",
+      "action": "retain HOLD no default selection"
+    }
+  ]
+}

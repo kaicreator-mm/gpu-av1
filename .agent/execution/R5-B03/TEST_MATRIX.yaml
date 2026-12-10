@@ -1,0 +1,25 @@
+{
+  "cases": [
+    "actual fixed 640x384 historical and translated B02 pairs, accepted CPU oracle and GPU shortlist bytes",
+    "32/64 partitions, actual intra/inter/zero candidates, deterministic ties and budget",
+    "topK 2/4/8/16, actual recall against all admitted full-RD candidates, retain negative recall/distortion",
+    "reference/generation readiness and invalid budget rejection",
+    "same-strategy actual replay and dual decoder for legal path",
+    "affected regressions"
+  ],
+  "local_diagnostic": {
+    "geometry": [
+      640,
+      384
+    ],
+    "top_k": [
+      2,
+      4,
+      8,
+      16
+    ],
+    "candidate_pool_limit": 16,
+    "comparator": "full bounded pool; existing normative CPU path for final actual legal syntax"
+  },
+  "no_product_timing": true
+}
