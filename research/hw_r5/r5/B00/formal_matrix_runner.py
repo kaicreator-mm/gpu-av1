@@ -11,6 +11,7 @@ from readiness_packet import prepare
 from holdout_gate import validate_commitments
 from host_resource_gate import snapshot,admit_host,GIB
 from resource_policy import formal_host_window,verify_prefix_resource,OWNER_RESOURCE_REF
+from lease_admission import acquire_shared,MAX_WAIT_SECONDS
 
 PROTOCOL="a53273c5b090057da6745ef73e11045738c1fa02e0efecf4c1e7b417c9e03857"
 TUNING="970f342bb7160da6d1223029f7b0491d2aea18cfb09bb174ab8d790a8b402115"
@@ -65,8 +66,9 @@ def verified_prefix(root,matrix):
     need(len(list(root.glob("[0-9][0-9][0-9]-*")))==len(rows),"unexpected or incomplete run directory")
     return rows
 
-def run_group(protocol,tuning,pins_path,root):
+def run_group(protocol,tuning,pins_path,root,admission_wait=0):
     need(socket.gethostname().split(".")[0]=="cc","wrong host")
+    need(type(admission_wait) is int and 0<=admission_wait<=MAX_WAIT_SECONDS,"admission wait bound")
     matrix=exact_plan(protocol,tuning)
     root=Path(root).resolve();root.mkdir(parents=True,exist_ok=True)
     with (root/"controller.lock").open("a") as controller:
@@ -76,16 +78,21 @@ def run_group(protocol,tuning,pins_path,root):
             print("B00_MATRIX_ALREADY_COMPLETE",flush=True);return
         ff,fp=(str(Path(shutil.which(n)).resolve()) for n in ("ffmpeg","ffprobe"))
         pins=json.loads(Path(pins_path).read_text())
-        # Preflight is full asset/tool rehash, commitment-only, no holdout access.
-        proof=prepare(protocol,tuning,pins_path)
-        need(proof["matrix_sha256"]==MATRIX,"readiness drift")
-        first=snapshot();limits=cgroup();check_limits(limits)
-        admit_host(first,host_bytes=limits["memory_max"],pinned_bytes=0,threads=16)
+        check_limits(cgroup())
         fam={f["family"]:f for f in tuning["families"]}
         with Path("/home/cc/.cache/v100-shared-lease/lease.lock").open("a") as shared,Path("/home/cc/build/gpu-av1-physical.lock").open("a") as project:
-            fcntl.flock(shared,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            print("B00_ADMISSION_WAIT",admission_wait,"seconds",flush=True)
+            waited=acquire_shared(shared,admission_wait)
             fcntl.flock(project,fcntl.LOCK_EX|fcntl.LOCK_NB)
             gpu_idle()
+            # Fresh host and source/tool admission AFTER queueing; no measured
+            # interval includes the wait, and no prior proof authorizes work.
+            proof=prepare(protocol,tuning,pins_path)
+            need(proof["matrix_sha256"]==MATRIX,"readiness drift")
+            first=snapshot();limits=cgroup();check_limits(limits)
+            admit_host(first,host_bytes=limits["memory_max"],pinned_bytes=0,threads=16)
+            gpu_idle()
+            print("B00_ADMISSION_PASS",waited,"ns",flush=True)
             for row in matrix["runs"][len(previous):len(previous)+4]:
                 out=root/f'{row["ordinal"]:03d}-{row["run_id"]}'
                 before=snapshot();samples=[before];errors=[];stop=threading.Event()
@@ -120,5 +127,6 @@ def run_group(protocol,tuning,pins_path,root):
 if __name__=="__main__":
     p=argparse.ArgumentParser()
     for n in ("protocol","tuning","pins","out"):p.add_argument("--"+n,type=Path,required=True)
+    p.add_argument("--admission-wait",type=int,default=0,choices=range(MAX_WAIT_SECONDS+1))
     a=p.parse_args()
-    run_group(json.loads(a.protocol.read_text()),json.loads(a.tuning.read_text()),a.pins,a.out)
+    run_group(json.loads(a.protocol.read_text()),json.loads(a.tuning.read_text()),a.pins,a.out,a.admission_wait)
