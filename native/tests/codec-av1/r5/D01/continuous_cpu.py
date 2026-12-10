@@ -7,13 +7,17 @@ from pathlib import Path
 from hashlib import sha256
 import os
 import sys
-from stream_output import StreamOutput, need
+from stream_output import StreamOutput, need, digest_file
+from graph_route import GraphRoute
 
 
 def run(a):
     need(2 <= a.frames <= 36000 and len(os.sched_getaffinity(0)) == 1, 'bounded CPU scope')
-    sys.path.insert(0,str(a.repo/'research/g06i'))
-    sys.path.insert(0,str(a.repo/'native/modules/codec-av1/semantic/long_gop'))
+    for directory in ('research/g06i','research/g06f/f02','native/tests/codec-av1/r5/C01',
+                      'native/tests/codec-av1/r5/B04','native/modules/codec-av1/algorithms/filter',
+                      'native/modules/codec-av1/algorithms/mode','native/modules/codec-av1/physical/rd',
+                      'native/modules/codec-av1/semantic/long_gop'):
+        sys.path.insert(0,str(a.repo/directory))
     from encode_cli import NativeCPU, build
     from codec_aligned import codec
     from adaptive_partition import encode_frame
@@ -22,39 +26,55 @@ def run(a):
     g=(640,384); f=368640; q=208; lr=8
     need(a.input.stat().st_size == a.frames*f, 'source extent')
     levels=deblock.config(32,24,2); cdef=(4,8,2,6,1)
-    lib,_,_=build(a.build,False,False)
+    need(a.route in ('cpu','graph-cpu'), 'explicit route')
+    if a.route == 'graph-cpu':
+        need(a.assets is not None and a.control is not None, 'explicit graph assets')
+        lib=a.build/'native.so'; graph=GraphRoute(a.assets,a.control)
+    else:
+        need(a.assets is None and a.control is None, 'unused graph assets')
+        lib,_,_=build(a.build,False,False); graph=None
+    native_sha=digest_file(Path(lib)); source_sha=digest_file(a.input)
+    context=dict(route=a.route,source_sha256=source_sha,native_sha256=native_sha,
+                 graph_assets=graph.identity if graph else None, qindex=q,geometry=list(g))
     seq,_=codec.prior.seq(g,True,True)
     kh,_=codec.prior.header(q,levels,cdef,lr,False)
     chain=RollingReferences(max_gop=12)
-    sink=StreamOutput(a.out,width=g[0],height=g[1],fps=30,frames=a.frames)
+    sink=StreamOutput(a.out,width=g[0],height=g[1],fps=30,frames=a.frames,context=context)
+    source_read=sha256()
     try:
-        with a.input.open('rb') as source, (a.out/'references.jsonl').open('x') as evidence:
+        with a.input.open('rb') as source:
             previous=None; raw=source.read(f); future=source.read(f)
             for i in range(a.frames):
                 plan=chain.begin(i,raw,previous,future or None)
                 native=NativeCPU(lib,g,max_frames=4,qindex=q)
-                if plan.key:
-                    tile,y,l=encode_frame(raw,0,native,g,restoration=lr); hdr=kh
+                source_read.update(raw)
+                if graph:
+                    tile,y,l,proof=graph.encode(raw,plan,chain,native,g,cdef=cdef,restoration=lr,encode_frame=encode_frame)
                 else:
-                    reference=chain.get(i,plan.generation)
-                    tile,y,l=encode_frame(raw,1,native,g,reference=reference,rd_zero=True,restoration=lr)
-                    need(l['reference_sha256']==sha256(reference).hexdigest(),'selected reference identity')
+                    if plan.key:
+                        tile,y,l=encode_frame(raw,0,native,g,restoration=lr)
+                    else:
+                        reference=chain.get(i,plan.generation)
+                        tile,y,l=encode_frame(raw,1,native,g,reference=reference,rd_zero=True,restoration=lr)
+                    y=native.deblock(y,g,[b['split'] for b in l['blocks']],32,24,2,l.get('tx_splits'),l.get('tx_grid'))
+                    pre_cdef=y; y=native.cdef(y,g,l['skip_grid'],cdef)
+                    y=native.restoration(y,g,lr,pre_cdef)
+                    proof=None
+                if plan.key: hdr=kh
+                else:
+                    need(l['reference_sha256']==sha256(plan.reference).hexdigest(),'selected reference identity')
                     hdr,_=selected_header(plan,q,levels,cdef,lr)
-                y=native.deblock(y,g,[b['split'] for b in l['blocks']],32,24,2,l.get('tx_splits'),l.get('tx_grid'))
-                pre_cdef=y
-                y=native.cdef(y,g,l['skip_grid'],cdef)
-                y=native.restoration(y,g,lr,pre_cdef)
                 packet=codec.prior.obu(2,b'')+(seq if i==0 else b'')+hdr+tile
                 need(len(y)==f and 0<len(packet)<=12500,'packet and reconstruction extent')
                 slots=chain.publish_selected(plan,y)
-                sink.append_committed(i,packet,y,plan.key)
-                evidence.write(json.dumps(dict(index=i,key=plan.key,generation=chain.generation,
+                sink.append_committed(i,packet,y,plan.key,evidence=dict(generation=chain.generation,
                     selected_slot=plan.selected_slot,selected_index=plan.selected_index,refresh_slot=plan.refresh_slot,
                     reference_sha256=sha256(plan.reference).hexdigest() if plan.reference is not None else None,
-                    slots=slots,recon_sha256=sha256(y).hexdigest()))+'\n')
+                    slots=slots,graph_proof=proof))
                 previous=raw; raw=future; future=source.read(f)
             need(not raw and not future and chain.next_index==a.frames,'source/commit extent')
-            evidence.flush(); os.fsync(evidence.fileno())
+        need(source_read.hexdigest()==source_sha and digest_file(Path(lib))==native_sha,'input/native drift')
+        if graph: graph.check_identity()
         return sink.seal(timeout=a.timeout)
     except BaseException:
         chain.abort(); sink.abort(); raise
@@ -64,5 +84,7 @@ if __name__=='__main__':
     p=argparse.ArgumentParser()
     for n in ('repo','input','out','build'): p.add_argument('--'+n,type=Path,required=True)
     p.add_argument('--frames',type=int,required=True)
+    p.add_argument('--route',choices=('cpu','graph-cpu'),default='cpu')
+    p.add_argument('--assets',type=Path); p.add_argument('--control',type=Path)
     p.add_argument('--timeout',type=int,default=3600)
     print(json.dumps(run(p.parse_args())))
