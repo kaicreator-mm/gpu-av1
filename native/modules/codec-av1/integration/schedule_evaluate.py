@@ -8,6 +8,7 @@ from pathlib import Path
 from statistics import median
 from schedule_portfolio import Knobs, bind_candidate, digest, identity, need
 from stream_output import digest_file
+from schedule_evidence import GraphEvidence
 
 
 # The simple legacy CPU inter algorithm is not the B05 RD portfolio.
@@ -35,31 +36,23 @@ def inspect_attempt(root, manifest):
     # Compare the actual semantic work and selected-reference lineage, not
     # provider/device counters or the I/O/session diagnostic evidence.
     work=[]; keys=[]
+    evidence=GraphEvidence(knobs) if family(knobs.route)=='b05-rd' else None
     with (root/'frames.jsonl').open() as journal:
         for i,line in enumerate(journal):
             need(i<scope['frames'] and len(line.encode())<=65536,'journal extent')
             row=json.loads(line); e=row['evidence']; p=e['graph_proof']
             need(row['index']==i and type(row['key']) is bool and all(identity(row[k],64) for k in ('packet_sha256','recon_sha256')), 'picture identity')
             if row['key']:keys.append(i)
-            if family(knobs.route)=='b05-rd':
-                need(p is not None,'missing graph proof')
-                projection=p['projection']
-                if row['key']:
-                    need(projection is None,'key projection')
-                    counters=None
-                else:
-                    names=('regions','evaluated','graph_computes','graph_commits','graph_proofs','graph_retired')
-                    counters={k:projection[k] for k in names}
-                    need(all(type(x) is int and x>=0 for x in counters.values()) and
-                         counters['regions']==300 and 300<=counters['evaluated']<=1200 and
-                         (counters['graph_computes'],counters['graph_commits'],counters['graph_proofs'],counters['graph_retired'])==(600,300,900,900),'graph work extent')
+            if evidence:
+                counters=evidence.picture(row)
             else:
                 need(p is None,'legacy route graph drift'); counters=None
             work.append(dict(index=i,key=row['key'],packet=row['packet_sha256'],recon=row['recon_sha256'],bits=row['bits'],
                  lineage={k:e[k] for k in ('generation','selected_slot','selected_index','refresh_slot','reference_sha256','slots')},
                  graph_work=counters))
     need(len(work)==scope['frames'] and keys==report['keys'] and keys[0]==0,'picture count/keys')
-    return dict(candidate_id=cid, family=family(knobs.route), work_sha256=digest(work),
+    physical=evidence.finish(context) if evidence else None
+    return dict(candidate_id=cid, family=family(knobs.route), work_sha256=digest(work), physical=physical,
                 ivf_sha256=report['ivf_sha256'],recon_sha256=report['recon_sha256'],
                 wall_ns=total, report_sha256=digest_file(root/'report.json'))
 
