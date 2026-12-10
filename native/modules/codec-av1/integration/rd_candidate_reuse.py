@@ -3,11 +3,32 @@
 Only the existing Portfolio.orig result is memoized. The portfolio's augment,
 causal syntax, motion trial selection and native commit execute as before.
 """
-from copy import deepcopy
 import json
 from threading import get_ident
 from time import perf_counter_ns
 from stream_output import need
+
+
+_ATOMS=(int,float,bool,str,bytes,type(None))
+
+def copy_value(value):
+    """Copy the bounded built-in residual wire, including mutable syntax rows.
+
+    Flat numeric vectors use list.copy rather than per-element deepcopy.
+    Reject unknown object types; never share mutable candidate storage.
+    """
+    kind=type(value)
+    if kind in _ATOMS:return value
+    if kind is list:
+        if all(type(v) in _ATOMS for v in value):return value.copy()
+        return [copy_value(v) for v in value]
+    if kind is tuple:
+        if all(type(v) in _ATOMS for v in value):return value
+        return tuple(copy_value(v) for v in value)
+    if kind is dict:
+        need(all(type(k) is str for k in value),'candidate record keys')
+        return {k:copy_value(v) for k,v in value.items()}
+    raise ValueError('unsupported residual record type')
 
 
 class ResidualMemo:
@@ -34,7 +55,7 @@ class ResidualMemo:
         if key in self.cache:
             value,spent=self.cache[key]
             self.hits+=1;self.saved_ns+=spent
-            result=deepcopy(value)
+            result=copy_value(value)
             self.lookup_ns+=perf_counter_ns()-start
             return result
         need(len(self.cache)<12,'residual candidate cache bound')
@@ -43,7 +64,7 @@ class ResidualMemo:
         result=self.original(native,src,pred,n,p,x,y,index,ordinal,prof,rd_zero)
         spent=perf_counter_ns()-t;self.original_ns+=spent
         self.misses+=1
-        t=perf_counter_ns();self.cache[key]=(deepcopy(result),spent);self.lookup_ns+=perf_counter_ns()-t
+        t=perf_counter_ns();self.cache[key]=(copy_value(result),spent);self.lookup_ns+=perf_counter_ns()-t
         return result
 
 
