@@ -1,4 +1,4 @@
-"""D01 prepared consumer of C02's native closed-GOP CPU path.
+"""D01 prepared consumer of C02's native closed-GOP CPU/SM70 path.
 Only a correctness/continuity witness; no B00 timing or product authority.
 """
 import argparse
@@ -26,10 +26,11 @@ def run(a):
     g=(640,384); f=368640; q=208; lr=8
     need(a.input.stat().st_size == a.frames*f, 'source extent')
     levels=deblock.config(32,24,2); cdef=(4,8,2,6,1)
-    need(a.route in ('cpu','graph-cpu'), 'explicit route')
-    if a.route == 'graph-cpu':
+    need(a.route in ('cpu','graph-cpu','graph-sm70'), 'explicit route')
+    need((a.filter_cubin is not None) == (a.route == 'graph-sm70'), 'explicit filter cubin route')
+    if a.route in ('graph-cpu','graph-sm70'):
         need(a.assets is not None and a.control is not None, 'explicit graph assets')
-        lib=a.build/'native.so'; graph=GraphRoute(a.assets,a.control)
+        lib=a.build/'native.so'; graph=GraphRoute(a.assets,a.control,filter_cubin=a.filter_cubin)
     else:
         need(a.assets is None and a.control is None, 'unused graph assets')
         lib,_,_=build(a.build,False,False); graph=None
@@ -84,7 +85,8 @@ if __name__=='__main__':
     p=argparse.ArgumentParser()
     for n in ('repo','input','out','build'): p.add_argument('--'+n,type=Path,required=True)
     p.add_argument('--frames',type=int,required=True)
-    p.add_argument('--route',choices=('cpu','graph-cpu'),default='cpu')
+    p.add_argument('--route',choices=('cpu','graph-cpu','graph-sm70'),default='cpu')
     p.add_argument('--assets',type=Path); p.add_argument('--control',type=Path)
+    p.add_argument('--filter-cubin',type=Path)
     p.add_argument('--timeout',type=int,default=3600)
     print(json.dumps(run(p.parse_args())))
