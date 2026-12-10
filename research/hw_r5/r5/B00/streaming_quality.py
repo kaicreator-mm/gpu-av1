@@ -32,7 +32,8 @@ def verify(ffmpeg, source, ivf, source_receipt, dual_receipt, out, *, frames, fp
     need(sr['source_sha256'] == source_id and sr['frames'] == frames, 'source receipt identity')
     meta = sr['meta']
     need(int(meta['width']) == width and int(meta['height']) == height and Fraction(meta['avg_frame_rate']) == fps, 'source geometry/rate')
-    need(Fraction(sr['first_pts_seconds']) == 0, 'source must begin at zero')
+    start = Fraction(sr['first_pts_seconds'])
+    need(start == int(meta['start_pts'])*Fraction(meta['time_base']), 'source start PTS identity')
     source_ledger = source_receipt.parent / 'source.framehash'
     need(digest(source_ledger) == sr['normalized_hash_manifest_sha256'], 'source ledger identity')
     tick = Fraction(meta['time_base'])
@@ -47,7 +48,7 @@ def verify(ffmpeg, source, ivf, source_receipt, dual_receipt, out, *, frames, fp
             elif line.strip() and not line.startswith('#'):
                 row = [v.strip() for v in line.split(',')]
                 need(len(row) == 6 and row[0] == '0' and tb == tick, 'source ledger shape')
-                need(count < frames and abs(int(row[2])*tick-Fraction(count, fps)) <= tick/2, 'source PTS')
+                need(count < frames and abs(int(row[2])*tick-start-Fraction(count, fps)) <= (tick/2 if Fraction(1, fps)/tick % 1 else 0), 'source PTS')
                 need(int(row[4]) == width*height*3//2 and len(row[5]) == 64 and len(bytes.fromhex(row[5])) == 32, 'source frame identity')
                 count += 1
     need(count == frames, 'source ledger count')
