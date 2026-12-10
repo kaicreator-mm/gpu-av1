@@ -1,0 +1,41 @@
+{
+  "pack_id": "R5-B03@ca82f685088bc92f9f79cafd028b3ce7a325a62b",
+  "task_id": "R5-B03",
+  "repository": "kaicreator-mm/gpu-av1",
+  "version": "HW-R5 R5",
+  "base_sha": "ca82f685088bc92f9f79cafd028b3ce7a325a62b",
+  "task_pack_ref": "3928b85caad02e4e50909ba2682d7879dac6e714:docs/design/hardware-aware/hw-r5/revisions/R5/task-packs/B03.json@7a30e22527d74dcd0f785c580129b332059db51e",
+  "branch": "task/hw-r5-r5-b03",
+  "parent_issue": "#28",
+  "agent_freedom": "F1_BOUNDED_IMPLEMENTATION",
+  "pinned_standard_revision": "933c4fd3e0e1b9f1a73ed6a9b552077baaf5376c",
+  "dependency_completion": [
+    {
+      "task": "R5-A02",
+      "issue": 98,
+      "acceptance": "#28/7557134885",
+      "merge": "d77f9de06c63abb1d4ff00a65a67a6bcdab88155"
+    },
+    {
+      "task": "R5-B02",
+      "issue": 101,
+      "acceptance": "#101/7581435280",
+      "merge": "ca82f685088bc92f9f79cafd028b3ce7a325a62b"
+    }
+  ],
+  "material_paths": [
+    "native/modules/codec-av1/algorithms/mode/",
+    "native/tests/codec-av1/r5/B03/",
+    "research/hw_r5/r5/B03/"
+  ],
+  "core_artifacts": [
+    "MANIFEST.yaml",
+    "EXECUTION_CONTRACT.md",
+    "TEST_MATRIX.yaml",
+    "FAILURE_MATRIX.yaml",
+    "IMPLEMENTATION_MAP.md",
+    "REVIEW_CHECKLIST.md"
+  ],
+  "retention": "durable",
+  "pack_state_at_generation": "PACK_CURRENT"
+}
