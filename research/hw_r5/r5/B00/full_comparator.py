@@ -11,6 +11,7 @@ from fractions import Fraction
 from benchmark_core import need,sha256,commands,run
 from source_admission import pin_tools,framehash
 from ivf_audit import audit_ivf
+from gop_audit import audit_gop
 
 def measure_full(ffmpeg,ffprobe,source,source_receipt,tool_pins,out,*,arm,crf,gop,threads,timeout):
     """Strict verified full-video input; disk contains compressed stream + hashes,
@@ -40,6 +41,7 @@ def measure_full(ffmpeg,ffprobe,source,source_receipt,tool_pins,out,*,arm,crf,go
     out.mkdir(parents=True,exist_ok=False)
     t=time.perf_counter_ns();run(cmd,out/"encode.log",timeout);ns=time.perf_counter_ns()-t
     wire=audit_ivf(ivf,w=w,h=h,fps=fps,frames=frames)
+    gop_proof=audit_gop(ffprobe,ivf,frames=frames,fps=fps,gop=gop,timeout=timeout)
     decoded=[]
     for decoder in ("libdav1d","libaom-av1"):
         p=out/(decoder+".framehash")
@@ -60,6 +62,6 @@ def measure_full(ffmpeg,ffprobe,source,source_receipt,tool_pins,out,*,arm,crf,go
     ssim=re.findall(r"All:([\d.]+)",(out/"ssim.log").read_text())
     need(psnr and ssim,"quality metrics missing");q=float(psnr[-1]);ss=float(ssim[-1]);need(0<=ss<=1 and (math.isfinite(q) and q>=0 or q==math.inf),"quality")
     need(sha256(source)==receipt["source_sha256"] and pin_tools(ffmpeg,ffprobe)==expected,"post-run source/toolchain drift")
-    result=dict(scope="full-video source-decode+CPU-encode diagnostic; not raw-core or product timing",source_sha256=receipt["source_sha256"],source_manifest_sha256=receipt["normalized_hash_manifest_sha256"],tool_pins_sha256=sha256(tool_pins),arm=arm,crf=crf,threads=threads,gop=gop,frames=frames,fps=fps,encode_ns=ns,throughput_fps=frames*1e9/ns,bitrate_bps=wire["payload_bytes"]*8*fps/frames,psnr_db=q if math.isfinite(q) else "inf",ssim=ss,dual_decoder_exact=True,ivf_sha256=sha256(ivf),command=cmd,**wire)
+    result=dict(scope="full-video source-decode+CPU-encode diagnostic; not raw-core or product timing",source_sha256=receipt["source_sha256"],source_manifest_sha256=receipt["normalized_hash_manifest_sha256"],tool_pins_sha256=sha256(tool_pins),arm=arm,crf=crf,threads=threads,gop=gop,frames=frames,fps=fps,encode_ns=ns,throughput_fps=frames*1e9/ns,bitrate_bps=wire["payload_bytes"]*8*fps/frames,psnr_db=q if math.isfinite(q) else "inf",ssim=ss,dual_decoder_exact=True,ivf_sha256=sha256(ivf),command=cmd,**wire,**gop_proof)
     with (out/"receipt.json").open("x") as f:json.dump(result,f,indent=2,allow_nan=False)
     return result
