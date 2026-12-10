@@ -9,7 +9,7 @@ from filter_session import FilterSession
 
 
 class GraphRoute:
-    def __init__(self, assets, control, *, filter_cubin=None):
+    def __init__(self, assets, control, *, filter_cubin=None, region_session_lib=None):
         from native_rank import NativeRank
         from region_graph import RegionGraph
         from selected_rate import Entropy
@@ -29,8 +29,15 @@ class GraphRoute:
                               resident=assets/'graph-build/libr5_resident_projection.so',
                               handoff=assets/'graph-build/libr5_frame_handoff.so',
                               filter_cubin=Path(filter_cubin))
+        if region_session_lib is not None:
+            self.paths['region_session']=Path(region_session_lib)
         self.identity = {k:digest_file(v) for k,v in self.paths.items()}
-        self.batch = NativeRank(self.paths['rank']); self.graph = RegionGraph(self.paths['graph'])
+        self.batch = NativeRank(self.paths['rank'])
+        self.region_session=None
+        if region_session_lib is not None:
+            from region_session import RegionSession
+            self.region_session=RegionSession(self.paths['region_session']);self.graph=self.region_session
+        else:self.graph=RegionGraph(self.paths['graph'])
         self.entropy = Entropy(self.paths['entropy'], ac_wire)
         self.encode_inter = encode_inter; self.boundary = FilterBoundary; self.order = ORDER
 
@@ -42,9 +49,13 @@ class GraphRoute:
 
     def finish(self):
         if getattr(self,'filter_session',None): self.filter_session.finish()
+        return self.region_session.finish() if getattr(self,'region_session',None) else None
 
     def abort(self):
-        if getattr(self,'filter_session',None): self.filter_session.abort()
+        try:
+            if getattr(self,'filter_session',None): self.filter_session.abort()
+        finally:
+            if getattr(self,'region_session',None): self.region_session.abort()
 
     def check_identity(self):
         need(self.identity == {k:digest_file(v) for k,v in self.paths.items()}, 'graph asset drift')
