@@ -3,7 +3,7 @@
 set -euo pipefail
 umask 077
 [[ $(hostname -s) == cc && $(id -un) == cc ]] || { echo 'HOLD: wrong host'; exit 1; }
-D=/home/cc/build/hw-r5-r5/b00-swapin-policy-8f6a98b
+D=/home/cc/build/hw-r5-r5/b00-bounded-admission
 O=/home/cc/build/hw-r5-r5/b00-recovery-stage.Mbg0Kl/successor
 P=/home/cc/build/hw-r5-r5/b00-source.jT7wfr/tools.json
 cd "$D"
@@ -12,7 +12,8 @@ flock -n 9 || { echo 'HOLD: controller busy'; exit 1; }
 while read -r expected file; do
     [[ $(git hash-object -- "$file") == "$expected" ]] || { echo "HOLD: source drift: $file"; exit 1; }
 done <<'BLOBS'
-e5717fb55903feda0b62fb5270128e6b2ae054a4 formal_matrix_runner.py
+a65ae34fccbd1fd177d0b7f26a58b3a58f75a46a formal_matrix_runner.py
+1b583fdff400bbc182dc1f6b98e46f2ab9ef5ead lease_admission.py
 b3139bbe1179f90a24a222cb3898d56ab47c5568 resource_policy.py
 515993a9993849255fd8b19a76d8eab84a6d5e99 benchmark_core.py
 a22232d4e7a0416ea34e5987d2e59e68744ec87d source_admission.py
@@ -43,7 +44,6 @@ if [[ ${1-} == --preflight ]]; then
 fi
 [[ $# == 0 ]] || { echo 'HOLD: unexpected argument'; exit 1; }
 while (( n < 144 )); do
-    [[ -z $(nvidia-smi --query-compute-apps=pid --format=csv,noheader,nounits) ]] || { echo 'HOLD: GPU busy'; exit 77; }
     echo "B00_GROUP_START $n/144"
     # The exact Python runner rechecks shared/project admission and GPU idle.
     # Journal retains workload output even if the SSH client disconnects.
@@ -51,7 +51,7 @@ while (( n < 144 )); do
         -p MemoryAccounting=yes -p MemoryMax=48G -p MemorySwapMax=0 \
         -p TasksMax=1024 -p CPUAffinity=0-15 -p RuntimeMaxSec=900 \
         /usr/bin/python3 "$D/formal_matrix_runner.py" --protocol "$D/protocol-draft.json" \
-        --tuning "$D/tuning-manifest.json" --pins "$P" --out "$O"
+        --tuning "$D/tuning-manifest.json" --pins "$P" --out "$O" --admission-wait 300
     next=$(count)
     (( next == n + 4 )) || { echo 'HOLD: unexpected prefix'; exit 1; }
     n=$next
