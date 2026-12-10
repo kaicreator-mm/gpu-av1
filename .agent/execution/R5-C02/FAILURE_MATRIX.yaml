@@ -1,0 +1,9 @@
+{
+  "cases": [
+    "stale generation/slot: reject",
+    "out-of-order or incomplete selected publication: latch",
+    "physical provider failure: no frame/GOP publication, release",
+    "unsupported compound/hierarchy: reject",
+    "actual decoder or resource gate failure: stop preserve"
+  ]
+}

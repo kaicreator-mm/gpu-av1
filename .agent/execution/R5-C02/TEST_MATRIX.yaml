@@ -1,0 +1,28 @@
+{
+  "fixed_inputs": [
+    "retained C01 eight-frame historical pair for smoke",
+    "public tuning BBB first 12 distinct normalized frames followed by Bigora first 6 frames at 640x384 (explicit discontinuity; not independent corpus)"
+  ],
+  "profile": {
+    "width": 640,
+    "height": 384,
+    "qindex": 208,
+    "fps": 30,
+    "max_gop": 12,
+    "lookahead": 2,
+    "reference_slots": 3,
+    "filters": "fixed B06 deblock/CDEF/Wiener"
+  },
+  "routes": [
+    "CPU syntax/selected reference",
+    "physical B05/B06/C01 rolling integration"
+  ],
+  "checks": [
+    "actual long and variable closed GOP",
+    "selected older LAST mapping and exact reconstruction",
+    "bounded slot retirement and key reset",
+    "dual decoder count/PTS and bytes",
+    "fault before commit and no partial GOP"
+  ],
+  "scope": "fixed diagnostic only, no performance or product promotion"
+}

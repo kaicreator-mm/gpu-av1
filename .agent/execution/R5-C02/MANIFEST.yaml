@@ -1,0 +1,37 @@
+{
+  "pack_id": "R5-C02@f4dce0000063789299a7c8a3c87602737cb996ae",
+  "task_id": "R5-C02",
+  "repository": "kaicreator-mm/gpu-av1",
+  "base_sha": "f4dce0000063789299a7c8a3c87602737cb996ae",
+  "branch": "task/hw-r5-r5-c02",
+  "task_pack_ref": "3928b85caad02e4e50909ba2682d7879dac6e714:docs/design/hardware-aware/hw-r5/revisions/R5/task-packs/C02.json@c612e786a7e0be1f0b588a472033c638bc3fa126",
+  "agent_freedom": "F1_BOUNDED_IMPLEMENTATION",
+  "parent_issue": "#28",
+  "standard_revision": "933c4fd3e0e1b9f1a73ed6a9b552077baaf5376c",
+  "dependency_completion": [
+    {
+      "task": "R5-B05",
+      "issue": 104,
+      "merge": "f4dce0000063789299a7c8a3c87602737cb996ae",
+      "acceptance": "#104/7589473248"
+    },
+    {
+      "task": "R5-B06",
+      "issue": 105,
+      "merge": "beb9bd73ae77e86dd521182b025af28f300f9836",
+      "acceptance": "#105/7585522851"
+    },
+    {
+      "task": "R5-C01",
+      "issue": 106,
+      "merge": "5ba50235c50114e554f1b4da2b47ea92f1c82388",
+      "acceptance": "#106/7584575995"
+    }
+  ],
+  "material_paths": [
+    "native/modules/codec-av1/semantic/long_gop/",
+    "native/tests/codec-av1/r5/C02/",
+    "research/hw_r5/r5/C02/"
+  ],
+  "pack_state_at_generation": "PACK_CURRENT"
+}
