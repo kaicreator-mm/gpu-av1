@@ -1,0 +1,54 @@
+import copy
+import unittest
+from schedule_portfolio import inventory, bind_candidate, Knobs, digest, bind_runtime
+
+class PortfolioTest(unittest.TestCase):
+    def setUp(self):
+        self.scope=dict(head='a'*40,protocol='b'*64,source='c'*64,assets='d'*64,frames=18,purpose='calibration')
+    def make(self, **kw):
+        args=dict(graph_cpu=True,sm70=True,coexistence=True,host_prefetch=True);args.update(kw)
+        return inventory(scope=self.scope,**args)
+    def test_finite_and_deterministic(self):
+        a=self.make();self.assertEqual(a,self.make());self.assertEqual(len(a['candidates']),6)
+        self.assertEqual(a['candidates'][0]['knobs'],dict(route='cpu',filter_window=1,io_window=1,native_window=1))
+        self.assertIsNone(a['selection'])
+    def test_cpu_only(self):
+        self.assertEqual(len(self.make(graph_cpu=False,sm70=False,coexistence=False)['candidates']),1)
+    def test_no_context_coexistence(self):
+        a=self.make(coexistence=False);self.assertEqual(len(a['candidates']),4)
+        self.assertTrue(all(r['knobs']['filter_window']==1 for r in a['candidates']))
+    def test_no_prefetch(self):
+        self.assertEqual(len(self.make(host_prefetch=False)['candidates']),3)
+    def test_capability_invalid(self):
+        with self.assertRaises(ValueError):self.make(graph_cpu=False)
+    def test_holdout_rejected(self):
+        self.scope['purpose']='holdout'
+        with self.assertRaisesRegex(ValueError,'calibration only'):self.make()
+    def test_exact_bind(self):
+        a=self.make();r=a['candidates'][-1];k=Knobs(**r['knobs'])
+        b=bind_candidate(a,r['candidate_id'],scope=self.scope,knobs=k)
+        self.assertFalse(b['formal_authority']);self.assertEqual(b['knobs'],r['knobs'])
+        with self.assertRaisesRegex(ValueError,'candidate mismatch'):bind_candidate(a,r['candidate_id'],scope=self.scope,knobs=Knobs('cpu'))
+    def test_tamper(self):
+        a=self.make();r=a['candidates'][-1];k=Knobs(**r['knobs']);cid=r['candidate_id'];r['arguments'].append('--wrong')
+        with self.assertRaisesRegex(ValueError,'inventory identity'):bind_candidate(a,cid,scope=self.scope,knobs=k)
+        a['inventory_id']=digest(a['candidates'])
+        with self.assertRaisesRegex(ValueError,'candidate mismatch'):bind_candidate(a,cid,scope=self.scope,knobs=k)
+
+    def test_runtime_asset_binding(self):
+        assets={'cpu':{'native':'1'*64,'graph':None}, 'graph-cpu':{'native':'1'*64,'graph':{'rank':'2'*64}}}
+        self.scope['assets']=digest(assets)
+        a=self.make(sm70=False,coexistence=False);r=a['candidates'][1];k=Knobs(**r['knobs'])
+        args=dict(head=self.scope['head'],protocol=self.scope['protocol'],source=self.scope['source'],frames=18,
+                  assets=assets,actual_assets=assets['graph-cpu'],knobs=k)
+        self.assertEqual(bind_runtime(a,r['candidate_id'],**args)['candidate_id'],r['candidate_id'])
+        args['actual_assets']={'native':'3'*64,'graph':None}
+        with self.assertRaisesRegex(ValueError,'route asset drift'):bind_runtime(a,r['candidate_id'],**args)
+    def test_runtime_source_drift(self):
+        assets={'cpu':{'native':'1'*64,'graph':None}};self.scope['assets']=digest(assets)
+        a=self.make(graph_cpu=False,sm70=False,coexistence=False);r=a['candidates'][0]
+        with self.assertRaisesRegex(ValueError,'inventory identity'):
+            bind_runtime(a,r['candidate_id'],head=self.scope['head'],protocol=self.scope['protocol'],source='f'*64,
+                         frames=18,assets=assets,actual_assets=assets['cpu'],knobs=Knobs('cpu'))
+
+if __name__=='__main__':unittest.main()
