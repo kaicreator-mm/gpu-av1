@@ -23,6 +23,7 @@ class Filter:
 class GraphTest(unittest.TestCase):
     def setUp(self):
         self.g=GraphRoute.__new__(GraphRoute)
+        self.g.device=False
         self.g.batch=object(); self.g.graph=object(); self.g.paths={'bridge':Path('bridge')}
         self.g.entropy=SimpleNamespace(encode=lambda fn:(fn(),{'entropy':'fixture'}))
         self.g.boundary=Filter; self.g.order=('deblock','cdef','restoration')
