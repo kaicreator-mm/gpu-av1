@@ -1,0 +1,10 @@
+{
+  "cases": [
+    "missing exact handoff or source drift: HOLD no shared writes",
+    "original regression discrepancy: stop and preserve",
+    "candidate/reference/epoch mismatch: reject before dispatch",
+    "physical failure: quiesce and no partial GOP",
+    "early reuse or unbounded resources: reject",
+    "RD/throughput negative: retain, no promotion"
+  ]
+}

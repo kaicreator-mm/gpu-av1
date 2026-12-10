@@ -1,0 +1,114 @@
+// Actual bounded host-mediated regional finalist graph, existing neutral owner.
+// Projection callback may use its separately admitted B04 provider; this
+// graph registers host orchestration, not a native CUDA implementation.
+#include "hetero/generated_execution.hpp"
+#include "hetero/optimization.hpp"
+#include "hetero/host_profile.hpp"
+#include <array>
+#include <cstring>
+#include <iostream>
+#include <map>
+#include <stdexcept>
+#include <vector>
+using namespace hetero;
+namespace {
+using Byte=uint8_t;
+using Callback=int(*)(unsigned,const Byte*,size_t,Byte*,size_t);
+void need(bool b,const char* m){if(!b)throw std::runtime_error(m);}
+struct Immediate final:CompletionEvent{
+    explicit Immediate(const Operation& op):CompletionEvent(op){}
+    EventStatus poll()override{return EventStatus::complete;}
+    bool quiesce()noexcept override{return true;}
+};
+struct Owner final:DevicePlanBackend{
+    std::span<const Byte> input;
+    Callback callback;
+    std::map<DataVersion,std::vector<Byte>> backing;
+    std::map<DataVersion,bool> written;
+    unsigned stage{},retired{};bool stopped{},committed{};
+    Owner(std::span<const Byte> i,Callback c):input(i),callback(c){}
+    Credits prepare(const PlanRequest& r,const ExecutionPlan& p)override{
+        need(backing.empty()&&r.data.size()==3&&!stopped,"prepare extent");
+        Credits c{};
+        for(const auto& d:r.data){
+            need(d.bytes&&d.bytes<=262144,"buffer cap");
+            auto [it,ok]=backing.emplace(d.version,std::vector<Byte>(d.bytes));need(ok,"unique version");
+            bool ext=d.initial_locations.size()==1&&d.initial_locations[0]==1;
+            need(ext==(d.version.object==1),"external binding");
+            written.emplace(d.version,ext);
+            if(ext){need(input.size()==d.bytes,"actual input extent");std::copy(input.begin(),input.end(),it->second.begin());}
+            c[Resource::host_bytes]+=d.bytes;
+        }
+        need(c==p.resident,"actual resident charge");return c;
+    }
+    bool available(const PlanStep&)const override{return !stopped;}
+    std::unique_ptr<CompletionEvent> submit(const PlanStep& s,const Operation& op,std::span<const DataAccess> a)override{
+        need(!stopped&&s.device==1&&a.size()==2&&!a[0].write&&a[1].write&&!a[0].offset&&!a[1].offset,"exact descriptor");
+        auto& in=backing.at(a[0].data);auto& out=backing.at(a[1].data);
+        need(in.size()==a[0].bytes&&out.size()==a[1].bytes&&written.at(a[0].data),"published input");
+        if(s.kind==StepKind::compute){
+            need(s.task==stage+1&&s.implementation==8501+stage&&!written.at(a[1].data),"actual stage order");
+            need(callback(stage+1,in.data(),in.size(),out.data(),out.size())==0,"actual callback rejected");
+            written.at(a[1].data)=true;++stage;
+        }else{
+            need(s.kind==StepKind::commit&&s.task==2&&stage==2&&written.at(a[1].data)&&!committed,"ordered trial commit");
+            need(callback(3,out.data(),out.size(),nullptr,0)==0,"trial commit failed");committed=true;
+        }
+        return std::make_unique<Immediate>(op);
+    }
+    void retire(ReplicaKey k)override{need(k.second==1&&backing.erase(k.first)==1,"retire actual version");++retired;}
+    void finish()override{need(committed&&stage==2&&backing.empty()&&retired==3,"complete graph");stopped=true;}
+    bool abort()noexcept override{backing.clear();stopped=true;return true;}
+};
+}
+extern "C" int r5_region_graph(const Byte* input,size_t bytes,Callback cb,unsigned rewritten,uint64_t* result,size_t result_count)noexcept{
+ try{
+    need(input&&bytes&&bytes<=65536&&cb&&result&&result_count==8&&rewritten<=1,"ABI bounds");
+    auto host=discover_host(851);HostPolicy hp{};hp.reserve_bytes=8ULL*1024*1024*1024;
+    hp.ceilings[Resource::host_bytes]=64ULL*1024*1024;
+    hp.ceilings[Resource::cpu_lanes]=hp.ceilings[Resource::task_slots]=hp.ceilings[Resource::event_slots]=1;
+    auto p=admit_host(host,hp);need(p.cpu_ids.size()==1,"CPU affinity");
+    std::array<HardwareDevice,1> hd{{{1,1,DeviceKind::cpu,true,1,{}}}};
+    std::array<HardwareStorage,1> hs{{{1,Location::host,64ULL*1024*1024,1}}};
+    HardwareProfileView hw{851,host,p,hd,hs,{}};
+    Credits c{};c[Resource::cpu_lanes]=c[Resource::task_slots]=c[Resource::event_slots]=1;
+    std::array<Capability,1> a{{{8501,8501,8501,1,DeviceKind::cpu,1,65536,false,false,false,c}}};
+    std::array<Capability,1> b{{{8502,8502,8502,1,DeviceKind::cpu,1,65536,false,false,false,c}}};
+    Capability commit{8503,8503,8503,1,DeviceKind::cpu,1,65536,false,false,false,c};
+    std::array<RegisteredVariant,3> reg{{{a[0],{},ReaderProofMode::terminal},{b[0],{},ReaderProofMode::terminal},{commit,{},ReaderProofMode::terminal}}};
+    std::array<RegisteredCommit,1> commits{{{1,commit}}};
+    DataVersion src{1,1,1},finalists{1,2,1},decision{1,3,1};
+    std::array<DeclaredVersion,3> vs{{{src,bytes,VersionOrigin::external,false,true},{finalists,262144,VersionOrigin::produced,false,true},{decision,8,VersionOrigin::produced,false,true}}};
+    std::array<DataAccess,2> x{{{src,0,bytes,false},{finalists,0,262144,true}}},y{{{finalists,0,262144,false},{decision,0,8,true}}};
+    // Publication requested explicitly by codec owner and by the actual
+    // finalist buffer dependency. Certified removal preserves data proof.
+    std::array<Dependency,1> dep{{{1,DependencyKind::published}}};
+    std::array<TaskDeclaration,2> ts{{{{1,8501,0,0,{},x,1},8501,a},{{2,8502,1,1,dep,y,1},8502,b}}};
+    auto g=generate_semantic_graph({vs,ts,{}});need(bool(g.graph),"generated region graph");
+    std::array<InitialReplica,1> init{{{src,1}}};
+    std::vector<ConservativeCost> prices;
+    auto query=[&](Capability cap){
+        CostEvidenceKey k{};k.subject=CostSubject::compute;k.hardware=851;k.toolchain=k.driver=k.provider=851;
+        k.operation=cap.operation;k.implementation=cap.implementation;k.equivalence=cap.equivalence;k.device=1;
+        k.shape=bytes;k.precision=8;k.layout=k.residency=k.pressure=k.protocol=851;k.work_units=k.batch=k.workers=1;k.slots=k.link=k.bytes=0;
+        prices.push_back({k,851,Id(85100+prices.size()),CostWindowKind::route_service,1000000000});
+        return CostQuery{k,851,851,851,CostWindowKind::route_service};
+    };
+    std::array<RouteCostQuery,2> rq{{{1,query(a[0])},{2,query(b[0])}}};
+    std::array<CommitCostQuery,1> cq{{{2,query(commit)}}};
+    OptimizationInput oi{};oi.variants=reg;oi.replicas=init;oi.queries=rq;oi.commits=commits;oi.commit_queries=cq;oi.fallback=prices;oi.control_bytes=16*1024*1024;
+    auto plan=optimize_frontier(*g.graph,hw,oi);
+    if(plan.registered.baseline.status!=PhysicalStatus::valid||!plan.edge_plan||plan.edge_plan->status!=PhysicalStatus::valid||plan.edges.certificates.size()!=1){
+        std::cerr<<"baseline="<<unsigned(plan.registered.baseline.status)<<" edge="<<(plan.edge_plan?int(plan.edge_plan->status):-1)<<" edge_status="<<unsigned(plan.edges.status)<<" certs="<<plan.edges.certificates.size()<<" plan_reason="<<plan.registered.baseline.plan.reason<<" rejected="<<plan.registered.baseline.rejected_task<<"\n";
+        for(auto& e:g.graph->edges)std::cerr<<"edge "<<e.from<<" "<<e.to<<" phase="<<unsigned(e.phase)<<" origin="<<unsigned(e.origin)<<"\n";
+    }
+    need(plan.registered.baseline.status==PhysicalStatus::valid&&plan.edge_plan&&plan.edge_plan->status==PhysicalStatus::valid&&plan.edges.certificates.size()==1&&verify_edge_rewrite(*g.graph,plan.edges,hw,reg),"actual certificate and both plans");
+    need(plan.baseline_path.valid&&plan.edge_path.valid,"critical path proof");
+    auto& selected=rewritten?*plan.edge_plan:plan.registered.baseline;
+    Owner owner({input,bytes},cb);
+    auto s=execute_generated_plan(selected,owner,true,DeviceDispatch::queues,false,DeviceExecution::epoch_barrier);
+    need(s.computes==2&&s.commits==1&&s.proofs==3&&s.retired==3&&s.terminal==Credits{}&&owner.committed&&owner.stopped,"terminal proof");
+    std::array<uint64_t,8> receipt{s.computes,s.commits,s.proofs,s.retired,plan.edges.certificates.size(),s.resident[Resource::host_bytes],uint64_t(plan.select_edges),uint64_t(rewritten)};
+    std::copy(receipt.begin(),receipt.end(),result);return 0;
+ }catch(const std::exception& e){std::cerr<<"B05_REGION_GRAPH "<<e.what()<<"\n";return 1;}catch(...){return 2;}
+}

@@ -15,10 +15,11 @@ bool disjoint(CodecBytes a,CodecBytes b){
 bool observable(B b){return b==B::visible_reference||b==B::committed_packet||b==B::committed_recon;}
 CodecBytes backing(const CodecBinding& b){return b.writer?*b.output:b.input;}
 }
-VersionedGop::VersionedGop(Id session,uint32_t w,uint32_t h):
+VersionedGop::VersionedGop(Id session,uint32_t w,uint32_t h,bool split_rd,unsigned numeric_window,bool intra_analysis):
     session_(session),sb_(Id(w/64)*((h+63)/64)),width_(w),height_(h),
     extents_{size_t(w)*(h==1080?1088:h),size_t(w)*(h==1080?1088:h)/4,size_t(w)*(h==1080?1088:h)/4},
-    visible_(size_t(w)*h*3/2),compiler_(session){
+    visible_(size_t(w)*h*3/2),compiler_(session),split_rd_(split_rd),numeric_window_(numeric_window),intra_analysis_(intra_analysis){
+    require(!numeric_window_||(split_rd_&&(numeric_window_==2||numeric_window_==4)),"numeric window scope");
     require(session&&((w==640&&h==384)||(w==1920&&h==1080)),"GOP geometry");
 }
 DataVersion VersionedGop::version(B b)const{
@@ -32,6 +33,9 @@ SemanticWindow VersionedGop::begin(const InterFrontier& f){
     require(!failed_&&!active_&&phase_!=Phase::done,"GOP not ready");
     failed_=true; // any exception poisons this owner
     const bool inter=frame_==2;
+    require(f.split_rd==(split_rd_&&inter&&phase_==Phase::raster),"split RD scope");
+    require(bool(f.intra_prepare)==(intra_analysis_&&!inter&&phase_==Phase::raster),"intra analysis scope");
+    require(bool(f.numeric_group)==(numeric_window_&&inter&&phase_==Phase::raster),"numeric group scope");
     require(f.source_bytes==extents_&&f.reference_bytes==(inter?extents_:std::array<size_t,3>{}),"frame extents");
     require(!f.tasks.empty()&&f.tasks.size()<=8,"frontier size");
     std::map<B,const CodecBinding*> bindings;
@@ -61,7 +65,7 @@ SemanticWindow VersionedGop::begin(const InterFrontier& f){
         if(inter)bind(B::visible_reference,visible_,0,false);
         for(unsigned i=0;i<(inter?6u:3u);++i)bind(plane(i),extents_[i%3],1,true);
     }else if(phase_==Phase::raster){
-        const auto n=std::min<Id>(4,sb_-next_+1);
+        const auto n=std::min<Id>(f.split_rd?(numeric_window_?numeric_window_:2):4,sb_-next_+1);
         require(!f.finalization&&count==n*(inter?2:1),"raster extent");
         for(unsigned i=0;i<(inter?6u:3u);++i)bind(plane(i),extents_[i%3],0,true);
     }else if(phase_==Phase::finish){
@@ -90,7 +94,7 @@ SemanticWindow VersionedGop::begin(const InterFrontier& f){
     std::vector<TaskDeclaration> decls;
     for(size_t i=0;i<count;++i){
         const auto& t=f.tasks[i];const auto id=task_id(t);
-        require(bool(t.run)&&t.items,"task body");
+        require(bool(t.run)&&t.items&&bool(t.commit)==(f.split_rd&&t.stage==S::rd_context),"task body/commit");
         bool ordered=false;
         if(phase_==Phase::raster){
             const auto ordinal=next_+i/(inter?2:1);
@@ -100,7 +104,7 @@ SemanticWindow VersionedGop::begin(const InterFrontier& f){
                 (num?(t.items==7||t.items==35):t.items==1),"raster task");
             if(!num){
                 if(inter)deps[i].push_back({id-1,DependencyKind::computed});
-                if(i>(inter?1u:0u))deps[i].push_back({id-(inter?2u:1u),DependencyKind::computed});
+                if(i>(inter?1u:0u))deps[i].push_back({id-(inter?2u:1u),f.split_rd?DependencyKind::committed:DependencyKind::computed});
                 ordered=true;
             }
         }else if(phase_==Phase::finish){
@@ -171,9 +175,9 @@ void VersionedGop::complete(const InterFrontier& f){
     active_=false;failed_=false;pending_bindings_=nullptr;pending_count_=pending_tasks_=0;
 }
 DeclaredGopOutput encode_ip_declared(Id session,uint32_t w,uint32_t h,CodecBytes key_input,CodecBytes p_input,
-    const char* algorithm,const WindowConsumer& consume){
-    require(bool(consume),"window consumer");
-    VersionedGop owner(session,w,h);
+    const char* algorithm,const WindowConsumer& consume,bool split_rd,const InverseBatchExecutor& inverse_batch,InverseResultMode result_mode,unsigned numeric_window,const NumericBatchExecutor& numeric_batch,const IntraAnalysisExecutor& intra_analysis){
+    require(bool(consume)&&(!inverse_batch||split_rd)&&(!numeric_batch||split_rd),"window consumer/numeric batch scope");
+    VersionedGop owner(session,w,h,split_rd,numeric_window,bool(intra_analysis));
     auto runner=[&](const InterFrontier& f){
         auto window=owner.begin(f);
         std::vector<Id> ids;ids.reserve(f.tasks.size());
@@ -182,11 +186,11 @@ DeclaredGopOutput encode_ip_declared(Id session,uint32_t w,uint32_t h,CodecBytes
         owner.complete(f);
     };
     try{
-        auto key=encode_key_declared(w,h,key_input,algorithm,runner);
+        auto key=encode_key_declared(w,h,key_input,algorithm,runner,true,intra_analysis);
         require(owner.published_frames()==1&&!owner.finished(),"key publication");
         // The owner keeps the actual published backing alive through P
         // preparation; no caller-supplied substitute reference is possible.
-        auto inter=encode_global_p_declared(w,h,p_input,key.visible_recon,algorithm,runner);
+        auto inter=encode_global_p_declared(w,h,p_input,key.visible_recon,algorithm,runner,true,split_rd,inverse_batch,result_mode,numeric_window,numeric_batch);
         require(owner.finished()&&owner.published_frames()==2&&owner.reference_imports()==1,"GOP publication");
         return {std::move(key),std::move(inter),owner.generation(),owner.tracked_objects(),owner.published_frames(),owner.reference_imports()};
     }catch(...){owner.abort();throw;}

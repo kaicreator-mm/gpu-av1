@@ -1,0 +1,353 @@
+{
+  "status": "PROPOSED_NOT_AUTHORIZED",
+  "task": "R5-B05",
+  "issue": 104,
+  "base": "beb9bd73ae77e86dd521182b025af28f300f9836",
+  "legacy_base": "d2f31a3521c48af19da9630629212b9b5c3b385b",
+  "legacy_source": "7dcd9721f2daf4e2aeb4cc60cac62b8727fe0ce9",
+  "inventory_ref": "A01 legacy-v02-file-inventory.json",
+  "actual_readback_job": "job_01M9FY8BNH00MWYQZ6066BR2PT",
+  "counts": {
+    "clean_legacy_edit": 9,
+    "legacy_add": 39
+  },
+  "scope": "Original V02 internal project native assets only, exact per-path legacy blob candidate; rebase with all R5 additions retained. Separate serialized approval required before modifying shared/legacy paths. No upstream source, no other path, no gate/default changes. No automatic adoption, closure or merge; actual full affected tests and independent B05 review required.",
+  "paths": [
+    {
+      "path": "native/include/gav1/key_encoder.hpp",
+      "r4_base": "edb117a750b1e42462968178694cbd54d234aea8",
+      "legacy": "700dbec84a431e52fb3414feb2682efa5cac5d64",
+      "r5_current": "edb117a750b1e42462968178694cbd54d234aea8",
+      "relation": "clean_legacy_edit"
+    },
+    {
+      "path": "native/modules/backends/cuda/include/hetero/cuda_backing_slots.hpp",
+      "r4_base": null,
+      "legacy": "7b36b509d83da09831a38c31426a1dcd51227ad8",
+      "r5_current": null,
+      "relation": "legacy_add"
+    },
+    {
+      "path": "native/modules/codec-av1/physical/CMakeLists.txt",
+      "r4_base": null,
+      "legacy": "12b408579d889d9f526ff253aa01989fc9bf30ff",
+      "r5_current": null,
+      "relation": "legacy_add"
+    },
+    {
+      "path": "native/modules/codec-av1/physical/include/gav1/compact_inverse_wire.hpp",
+      "r4_base": null,
+      "legacy": "9ac66957e16335559e57203e0df87cee311cc170",
+      "r5_current": null,
+      "relation": "legacy_add"
+    },
+    {
+      "path": "native/modules/codec-av1/physical/include/gav1/cpu_raster.hpp",
+      "r4_base": null,
+      "legacy": "50f4039c5d707dcbac058018ea20b0dd30bb9db9",
+      "r5_current": null,
+      "relation": "legacy_add"
+    },
+    {
+      "path": "native/modules/codec-av1/physical/include/gav1/fused_numeric_dispatch.hpp",
+      "r4_base": null,
+      "legacy": "d0ca37b063c6d370349a8ed1f8ace5ec4cd9cde4",
+      "r5_current": null,
+      "relation": "legacy_add"
+    },
+    {
+      "path": "native/modules/codec-av1/physical/include/gav1/fused_numeric_launch.hpp",
+      "r4_base": null,
+      "legacy": "a70b05264703298448bf75bb102ce17bd72e4e0f",
+      "r5_current": null,
+      "relation": "legacy_add"
+    },
+    {
+      "path": "native/modules/codec-av1/physical/include/gav1/fusion_tuning.hpp",
+      "r4_base": null,
+      "legacy": "352b7eb090a2189d9c9b58a7f4a0c65ce3759549",
+      "r5_current": null,
+      "relation": "legacy_add"
+    },
+    {
+      "path": "native/modules/codec-av1/physical/include/gav1/inverse_physical.hpp",
+      "r4_base": null,
+      "legacy": "8dcc30642da364f203344d18b96abbd28ef2c0f5",
+      "r5_current": null,
+      "relation": "legacy_add"
+    },
+    {
+      "path": "native/modules/codec-av1/physical/include/gav1/mixed_raster.hpp",
+      "r4_base": null,
+      "legacy": "454a5fece6aa05d8ed415d5cbb143ab14ab3e0e9",
+      "r5_current": null,
+      "relation": "legacy_add"
+    },
+    {
+      "path": "native/modules/codec-av1/physical/include/gav1/numeric_table_pack.hpp",
+      "r4_base": null,
+      "legacy": "94a18004cb98902b3ba3c33e4d5ede27ed9d3f6b",
+      "r5_current": null,
+      "relation": "legacy_add"
+    },
+    {
+      "path": "native/modules/codec-av1/physical/include/gav1/resident_ingress.hpp",
+      "r4_base": null,
+      "legacy": "f7db3816cd8c115e91a6586f7ffc3e2fc9c4e631",
+      "r5_current": null,
+      "relation": "legacy_add"
+    },
+    {
+      "path": "native/modules/codec-av1/physical/include/gav1/resident_numeric.hpp",
+      "r4_base": null,
+      "legacy": "6223427f574cabb35aad864efb42b4412099ebd9",
+      "r5_current": null,
+      "relation": "legacy_add"
+    },
+    {
+      "path": "native/modules/codec-av1/physical/include/gav1/stage_gate.hpp",
+      "r4_base": null,
+      "legacy": "fb9b12cac17eccefc67491b1c20af489a92e8efd",
+      "r5_current": null,
+      "relation": "legacy_add"
+    },
+    {
+      "path": "native/modules/codec-av1/physical/src/cpu_raster.cpp",
+      "r4_base": null,
+      "legacy": "fc6d6fdccd361836c02c89e3bd717f991f895007",
+      "r5_current": null,
+      "relation": "legacy_add"
+    },
+    {
+      "path": "native/modules/codec-av1/physical/src/inverse_physical.cpp",
+      "r4_base": null,
+      "legacy": "fdce81dcb47f4cdd638ca389bf1e20fd04c04dbb",
+      "r5_current": null,
+      "relation": "legacy_add"
+    },
+    {
+      "path": "native/modules/codec-av1/physical/src/mixed_raster.cpp",
+      "r4_base": null,
+      "legacy": "79a52ce0361bf285e8ca9d16a520f1243cf1d667",
+      "r5_current": null,
+      "relation": "legacy_add"
+    },
+    {
+      "path": "native/modules/codec-av1/physical/src/resident_numeric.cpp",
+      "r4_base": null,
+      "legacy": "d343986a84153b7082b2ebca282842feb762e765",
+      "r5_current": null,
+      "relation": "legacy_add"
+    },
+    {
+      "path": "native/modules/codec-av1/semantic/include/gav1/inter_semantic.hpp",
+      "r4_base": "6756e41c98415a96b2103d462a9c8e420be265a9",
+      "legacy": "928f2c1ccd2c193a69151bed269c832cf3a6a050",
+      "r5_current": "6756e41c98415a96b2103d462a9c8e420be265a9",
+      "relation": "clean_legacy_edit"
+    },
+    {
+      "path": "native/modules/codec-av1/semantic/src/inter_semantic.cpp",
+      "r4_base": "63f3aade7decf763aef48b30f25a4da1accdeb06",
+      "legacy": "8c9ee572755b5e969587c81d267047e7145ebffb",
+      "r5_current": "63f3aade7decf763aef48b30f25a4da1accdeb06",
+      "relation": "clean_legacy_edit"
+    },
+    {
+      "path": "native/modules/integration/neutral/include/hetero/batch_rendezvous.hpp",
+      "r4_base": null,
+      "legacy": "c6ff40b8a223f3c6d508a2bc1d1c41d37fb91a76",
+      "r5_current": null,
+      "relation": "legacy_add"
+    },
+    {
+      "path": "native/modules/integration/neutral/include/hetero/bounded_backing_pool.hpp",
+      "r4_base": null,
+      "legacy": "c6c2df8862c7f7e1d3f9d83ae07c4274fefa07f4",
+      "r5_current": null,
+      "relation": "legacy_add"
+    },
+    {
+      "path": "native/modules/integration/neutral/include/hetero/bounded_group.hpp",
+      "r4_base": null,
+      "legacy": "ad6356cca86ec6ea5b95714e3cd6dd6b70528654",
+      "r5_current": null,
+      "relation": "legacy_add"
+    },
+    {
+      "path": "native/modules/integration/neutral/include/hetero/bounded_prefetch.hpp",
+      "r4_base": null,
+      "legacy": "cf40920bb22b67c227488cee816d4bae157dfba3",
+      "r5_current": null,
+      "relation": "legacy_add"
+    },
+    {
+      "path": "native/modules/integration/neutral/include/hetero/event_batch_queue.hpp",
+      "r4_base": null,
+      "legacy": "e8fe30533009d7dd219b26d3b62ee36fc778571d",
+      "r5_current": null,
+      "relation": "legacy_add"
+    },
+    {
+      "path": "native/modules/scheduler/include/hetero/planner.hpp",
+      "r4_base": "eb829e42c95ac916e39dfb9edfb7d0dfcc38c145",
+      "legacy": "91b52dec3910fa3df7f040e029d5c1dff28d1fcb",
+      "r5_current": "eb829e42c95ac916e39dfb9edfb7d0dfcc38c145",
+      "relation": "clean_legacy_edit"
+    },
+    {
+      "path": "native/modules/scheduler/src/planner.cpp",
+      "r4_base": "bea9a957da5dd737d7de680d6ec50ae31883960b",
+      "legacy": "501204339b30feea31eef4b06449f95c40052bb6",
+      "r5_current": "bea9a957da5dd737d7de680d6ec50ae31883960b",
+      "relation": "clean_legacy_edit"
+    },
+    {
+      "path": "native/src/inter_controller.inc",
+      "r4_base": "f55f0f6d55c3a3c399ded439f10f02c04f6986c1",
+      "legacy": "bc6b715b7ac1709af9444b3ef29eede97e634780",
+      "r5_current": "f55f0f6d55c3a3c399ded439f10f02c04f6986c1",
+      "relation": "clean_legacy_edit"
+    },
+    {
+      "path": "native/src/key_encoder.cpp",
+      "r4_base": "e6bae81cca78e215007d861c1099dada845de13c",
+      "legacy": "b052b861a9a43c7731c3f9fac326556d98b194af",
+      "r5_current": "e6bae81cca78e215007d861c1099dada845de13c",
+      "relation": "clean_legacy_edit"
+    },
+    {
+      "path": "native/tests/codec-av1/CMakeLists.txt",
+      "r4_base": "beb376b1609773918075463f94b9a4991a0d2db5",
+      "legacy": "42c30938a0e0c8d940649505cd2005948f1d3031",
+      "r5_current": "beb376b1609773918075463f94b9a4991a0d2db5",
+      "relation": "clean_legacy_edit"
+    },
+    {
+      "path": "native/tests/codec-av1/batch_rendezvous_contract.cpp",
+      "r4_base": null,
+      "legacy": "03e51f5305b6addfea3aaaf79d79903a86fb3dba",
+      "r5_current": null,
+      "relation": "legacy_add"
+    },
+    {
+      "path": "native/tests/codec-av1/bounded_backing_pool_contract.cpp",
+      "r4_base": null,
+      "legacy": "3204aca1af2d777fe8996b680fbf29c042e4eb35",
+      "r5_current": null,
+      "relation": "legacy_add"
+    },
+    {
+      "path": "native/tests/codec-av1/bounded_group_contract.cpp",
+      "r4_base": null,
+      "legacy": "930d7955aaf464d5335034993c9737ce715f1654",
+      "r5_current": null,
+      "relation": "legacy_add"
+    },
+    {
+      "path": "native/tests/codec-av1/bounded_prefetch_contract.cpp",
+      "r4_base": null,
+      "legacy": "18acbeeffc5ae847c8785efec2b5a75e34d346cf",
+      "r5_current": null,
+      "relation": "legacy_add"
+    },
+    {
+      "path": "native/tests/codec-av1/event_batch_queue_contract.cpp",
+      "r4_base": null,
+      "legacy": "6d4a0888efb3bbb364d1729ccc98b58e43a932be",
+      "r5_current": null,
+      "relation": "legacy_add"
+    },
+    {
+      "path": "native/tests/codec-av1/event_timing_contract.cpp",
+      "r4_base": null,
+      "legacy": "199dfa78fffd7c8719b59c59f112563c279e3d7b",
+      "r5_current": null,
+      "relation": "legacy_add"
+    },
+    {
+      "path": "native/tests/codec-av1/fused_numeric_dispatch_contract.cpp",
+      "r4_base": null,
+      "legacy": "570f31780ed41e06a1b1339c555528bfdd72c56d",
+      "r5_current": null,
+      "relation": "legacy_add"
+    },
+    {
+      "path": "native/tests/codec-av1/fused_numeric_launch_contract.cpp",
+      "r4_base": null,
+      "legacy": "85a653a758b63677a47e29d337720f2ea1018f08",
+      "r5_current": null,
+      "relation": "legacy_add"
+    },
+    {
+      "path": "native/tests/codec-av1/fused_numeric_real.cpp",
+      "r4_base": null,
+      "legacy": "4c3a5e99c1cca217438e1fe17023b001238249c8",
+      "r5_current": null,
+      "relation": "legacy_add"
+    },
+    {
+      "path": "native/tests/codec-av1/fusion_tuning_contract.cpp",
+      "r4_base": null,
+      "legacy": "1325ee3e7fa5afb300be6af5c37856095d97a321",
+      "r5_current": null,
+      "relation": "legacy_add"
+    },
+    {
+      "path": "native/tests/codec-av1/intra_sparse_real.cpp",
+      "r4_base": null,
+      "legacy": "7c08d9865dc614aa83bb52ef1991a0a41cc7c09e",
+      "r5_current": null,
+      "relation": "legacy_add"
+    },
+    {
+      "path": "native/tests/codec-av1/ip_cpu_physical_real.cpp",
+      "r4_base": null,
+      "legacy": "78a91355093c019598478378024ba3497aa297cd",
+      "r5_current": null,
+      "relation": "legacy_add"
+    },
+    {
+      "path": "native/tests/codec-av1/ip_mixed_physical_real.cpp",
+      "r4_base": null,
+      "legacy": "e8bdd1b1042b990547946792f0aea925842ae0b0",
+      "r5_current": null,
+      "relation": "legacy_add"
+    },
+    {
+      "path": "native/tests/codec-av1/ip_resident_numeric_real.cpp",
+      "r4_base": null,
+      "legacy": "8c00f3ac5e809bd292e8786dd888dbf9b9ac0bd4",
+      "r5_current": null,
+      "relation": "legacy_add"
+    },
+    {
+      "path": "native/tests/codec-av1/numeric_table_pack_contract.cpp",
+      "r4_base": null,
+      "legacy": "37cdee6bbda536e0b03b00310a5294e58736baff",
+      "r5_current": null,
+      "relation": "legacy_add"
+    },
+    {
+      "path": "native/tests/codec-av1/resident_ingress_contract.cpp",
+      "r4_base": null,
+      "legacy": "6bf0a299fd762bc76fbec7d1b19ef3f0e543af90",
+      "r5_current": null,
+      "relation": "legacy_add"
+    },
+    {
+      "path": "native/tests/codec-av1/stage_gate_contract.cpp",
+      "r4_base": null,
+      "legacy": "72e4f1b01f2a571d7ba19f1b309099a6bc6d7ab3",
+      "r5_current": null,
+      "relation": "legacy_add"
+    },
+    {
+      "path": "native/tests/scheduler/planner_real.cpp",
+      "r4_base": "e5af9c7a60870d80cd6c102807df352f0955076c",
+      "legacy": "88778c7c67a5a3c00e4ebd958ac4dd2a6fbccdfe",
+      "r5_current": "e5af9c7a60870d80cd6c102807df352f0955076c",
+      "relation": "clean_legacy_edit"
+    }
+  ]
+}
