@@ -3,16 +3,18 @@ The existing codec owner and registered regional graph own all commits.
 No new scheduler, implicit fallback or performance authority.
 """
 import os
+from unittest.mock import patch
 from pathlib import Path
 from stream_output import digest_file, need
 from filter_session import FilterSession
 
 
 class GraphRoute:
-    def __init__(self, assets, control, *, filter_cubin=None, region_session_lib=None, rd_reuse=False):
+    def __init__(self, assets, control, *, filter_cubin=None, region_session_lib=None, rd_reuse=False, resident_window_lib=None, resident_window=1):
         from native_rank import NativeRank
         from region_graph import RegionGraph
         from selected_rate import Entropy
+        import rolling_projection
         from rolling_projection import encode_inter
         from filter_boundary import FilterBoundary, ORDER
         import ac_wire
@@ -31,6 +33,9 @@ class GraphRoute:
                               filter_cubin=Path(filter_cubin))
         if region_session_lib is not None:
             self.paths['region_session']=Path(region_session_lib)
+        self.resident_window=None;self.projection_module=rolling_projection
+        need((resident_window_lib is not None)==(resident_window in (2,4)) and (resident_window==1 or self.device),'resident window route')
+        if resident_window_lib is not None:self.paths['resident_window']=Path(resident_window_lib)
         self.identity = {k:digest_file(v) for k,v in self.paths.items()}
         self.batch = NativeRank(self.paths['rank'])
         self.region_session=None
@@ -44,6 +49,9 @@ class GraphRoute:
             self.rd_reuse=RegionResidualReuse(self.graph);self.graph=self.rd_reuse
         self.entropy = Entropy(self.paths['entropy'], ac_wire)
         self.encode_inter = encode_inter; self.boundary = FilterBoundary; self.order = ORDER
+        if resident_window_lib is not None:
+            from resident_window import ResidentWindow
+            self.resident_window=ResidentWindow(self.paths['resident_window'],self.paths['cubin'],resident_window)
 
     def configure_filter_window(self, frames, window, native_factory):
         need(self.device and not getattr(self,'filter_session',None),'explicit filter window route')
@@ -59,18 +67,26 @@ class GraphRoute:
         try:
             if getattr(self,'filter_session',None): self.filter_session.abort()
         finally:
-            if getattr(self,'region_session',None): self.region_session.abort()
+            try:
+                if getattr(self,'region_session',None): self.region_session.abort()
+            finally:
+                if getattr(self,'resident_window',None): self.resident_window.abort()
 
     def check_identity(self):
         need(self.identity == {k:digest_file(v) for k,v in self.paths.items()}, 'graph asset drift')
 
     def encode(self, raw, plan, chain, native, geometry, *, cdef, restoration, encode_frame):
         def work():
+            window=getattr(self,'resident_window',None)
             if plan.key:
+                if window:window.flush()
                 return (*encode_frame(raw,0,native,geometry,restoration=restoration),None)
             ref = chain.get(plan.index,plan.generation)
             physical = dict(cubin=self.paths['cubin'], resident=self.paths['resident'],
                             handoff_lib=self.paths['handoff']) if self.device else {}
+            if window:
+                with patch.object(self.projection_module,'Portfolio',window.portfolio_factory(self.projection_module.Portfolio)):
+                    return self.encode_inter(raw,ref,native,self.batch,self.graph,self.paths['bridge'],restoration=restoration,**physical)
             return self.encode_inter(raw,ref,native,self.batch,self.graph,self.paths['bridge'],
                                      restoration=restoration,**physical)
         (tile,y,ledger,projection),entropy = self.entropy.encode(work)
@@ -82,8 +98,16 @@ class GraphRoute:
                  'actual regional graph proof extent')
             if self.device:
                 d, h = projection['device'], projection['handoff']
-                need(d is not None and h is not None and d['closed'] == 1 and d['waves'] == 300 and
-                     d['items'] == projection['ready'] and d['h2d'] == 737280 + 40*d['items'] and
+                window=getattr(self,'resident_window',None)
+                need(d is not None and h is not None,'resident projection terminal proof')
+                if window:
+                    need(d['frame_complete']==1 and d['reference_reused'] in (0,1),'resident frame completion')
+                    frame_upload=(2-d['reference_reused'])*368640
+                else:
+                    need(d['closed']==1,'resident projection terminal proof')
+                    frame_upload=737280
+                need(d['waves'] == 300 and
+                     d['items'] == projection['ready'] and d['h2d'] == frame_upload + 40*d['items'] and
                      d['launches'] == 3*d['waves'] and d['proofs'] == d['waves'] and
                      h['context_destroyed'] == 1, 'resident projection terminal proof')
             else:
