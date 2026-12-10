@@ -1,0 +1,82 @@
+"""Finite D01 execution candidates. No device admission or benchmark authority.
+The existing codec/scheduler owns execution; this module binds runner knobs.
+"""
+import hashlib
+import json
+from dataclasses import dataclass, asdict
+
+
+def need(ok, msg):
+    if not ok:
+        raise ValueError(msg)
+
+
+def digest(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(',', ':'),
+                                     allow_nan=False).encode()).hexdigest()
+
+
+def identity(value, length):
+    return type(value) is str and len(value) == length and all(c in '0123456789abcdef' for c in value)
+
+
+@dataclass(frozen=True)
+class Knobs:
+    route: str
+    filter_window: int = 1
+    io_window: int = 1
+    native_window: int = 1
+
+    def arguments(self):
+        return ['--route', self.route, '--filter-window', str(self.filter_window),
+                '--io-window', str(self.io_window), '--native-window', str(self.native_window)]
+
+
+def inventory(*, scope, graph_cpu, sm70, coexistence, host_prefetch):
+    need(type(scope) is dict and set(scope) == {'head','protocol','source','assets','frames','purpose'}, 'exact scope')
+    need(identity(scope['head'],40) and all(identity(scope[k],64) for k in ('protocol','source','assets')), 'scope digest')
+    need(type(scope['frames']) is int and 2 <= scope['frames'] <= 36000 and scope['purpose']=='calibration', 'calibration only')
+    need(all(type(v) is bool for v in (graph_cpu,sm70,coexistence,host_prefetch)), 'explicit capabilities')
+    need(not sm70 or graph_cpu, 'SM70 graph dependency')
+    need(not coexistence or sm70, 'physical coexistence dependency')
+    # No Cartesian product. Keep a cold route for each capability class;
+    # compare only two bounded host/context reuse candidates.
+    routes=[Knobs('cpu')]
+    if graph_cpu:
+        routes.append(Knobs('graph-cpu'))
+        if host_prefetch:
+            routes.append(Knobs('graph-cpu',1,2,2))
+    if sm70:
+        routes.append(Knobs('graph-sm70'))
+        if coexistence and host_prefetch:
+            routes.extend((Knobs('graph-sm70',2,2,2),Knobs('graph-sm70',4,2,4)))
+    rows=[]
+    for k in routes:
+        row=dict(scope=scope.copy(),knobs=asdict(k),arguments=k.arguments())
+        rows.append(dict(row,candidate_id=digest(row)))
+    return dict(scope=scope.copy(),candidates=rows,inventory_id=digest(rows),selection=None,
+                authority='PREPARATION_ONLY')
+
+
+def bind_candidate(manifest, candidate_id, *, scope, knobs):
+    need(manifest.get('authority')=='PREPARATION_ONLY' and manifest.get('selection') is None,'candidate authority')
+    need(manifest.get('scope')==scope and manifest.get('inventory_id')==digest(manifest['candidates']), 'inventory identity')
+    rows=manifest['candidates']
+    need(1<=len(rows)<=6 and len({r['candidate_id'] for r in rows})==len(rows),'inventory bound')
+    matches=[r for r in rows if r['candidate_id']==candidate_id]
+    need(len(matches)==1,'unknown candidate')
+    row=matches[0]
+    body={k:v for k,v in row.items() if k!='candidate_id'}
+    need(digest(body)==candidate_id and row['scope']==scope and row['knobs']==asdict(knobs) and
+         row['arguments']==knobs.arguments(),'candidate mismatch')
+    return dict(candidate_id=candidate_id,inventory_id=manifest['inventory_id'],scope=scope.copy(),
+                knobs=asdict(knobs),formal_authority=False)
+
+
+def bind_runtime(manifest, candidate_id, *, head, protocol, source, frames, assets, actual_assets, knobs):
+    """Bind a calibration candidate to actual source/route identities, not caller labels."""
+    need(type(assets) is dict and set(assets)<= {'cpu','graph-cpu','graph-sm70'} and knobs.route in assets,
+         'route asset manifest')
+    need(assets[knobs.route]==actual_assets, 'route asset drift')
+    scope=dict(head=head,protocol=protocol,source=source,assets=digest(assets),frames=frames,purpose='calibration')
+    return bind_candidate(manifest,candidate_id,scope=scope,knobs=knobs)
