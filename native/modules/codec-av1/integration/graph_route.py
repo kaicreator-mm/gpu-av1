@@ -9,7 +9,7 @@ from filter_session import FilterSession
 
 
 class GraphRoute:
-    def __init__(self, assets, control, *, filter_cubin=None, region_session_lib=None):
+    def __init__(self, assets, control, *, filter_cubin=None, region_session_lib=None, rd_reuse=False):
         from native_rank import NativeRank
         from region_graph import RegionGraph
         from selected_rate import Entropy
@@ -38,6 +38,10 @@ class GraphRoute:
             from region_session import RegionSession
             self.region_session=RegionSession(self.paths['region_session']);self.graph=self.region_session
         else:self.graph=RegionGraph(self.paths['graph'])
+        self.rd_reuse=None
+        if rd_reuse:
+            from rd_candidate_reuse import RegionResidualReuse
+            self.rd_reuse=RegionResidualReuse(self.graph);self.graph=self.rd_reuse
         self.entropy = Entropy(self.paths['entropy'], ac_wire)
         self.encode_inter = encode_inter; self.boundary = FilterBoundary; self.order = ORDER
 
