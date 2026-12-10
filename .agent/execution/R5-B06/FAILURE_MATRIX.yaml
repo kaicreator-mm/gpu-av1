@@ -1,0 +1,9 @@
+{
+  "cases": [
+    "missing/partial reconstruction halo: reject",
+    "out-of-order stage or wrong identity: terminal latch",
+    "stale reference: reject",
+    "GPU failure: no fallback/publication, context teardown",
+    "unsupported profile: explicit reject"
+  ]
+}
