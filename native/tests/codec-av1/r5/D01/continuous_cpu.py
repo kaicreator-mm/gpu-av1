@@ -37,7 +37,6 @@ def run(a):
     need(a.region_session_lib is None or a.route in ('graph-cpu','graph-sm70'),'explicit graph session route')
     need(not a.region_cache or a.region_session_lib is not None,'explicit cache library')
     need(not a.rd_reuse or a.route in ('graph-cpu','graph-sm70'),'explicit RD reuse route')
-    need(not a.rd_reuse or a.schedule_manifest is None,'RD reuse diagnostic only')
     if a.schedule_manifest is not None:
         need(a.region_cache==(a.region_session_lib is not None),'bound cache flag')
     if a.route in ('graph-cpu','graph-sm70'):
@@ -58,7 +57,7 @@ def run(a):
         context['schedule']=bind_runtime(json.loads(a.schedule_manifest.read_text()),a.candidate_id,
             head=head,protocol=a.protocol_sha,source=source_sha,frames=a.frames,
             assets=json.loads(a.schedule_assets.read_text()),actual_assets=dict(native=native_sha,graph=context['graph_assets']),
-            knobs=Knobs(a.route,a.filter_window,a.io_window,a.native_window,a.region_session_lib is not None))
+            knobs=Knobs(a.route,a.filter_window,a.io_window,a.native_window,a.region_session_lib is not None,a.rd_reuse))
     seq,_=codec.prior.seq(g,True,True)
     kh,_=codec.prior.header(q,levels,cdef,lr,False)
     chain=RollingReferences(max_gop=12)
