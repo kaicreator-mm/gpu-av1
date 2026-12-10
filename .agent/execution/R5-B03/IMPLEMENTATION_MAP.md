@@ -1,0 +1,2 @@
+# B03 implementation map
+Owned mode adapter consumes B02 fixed top4+zero integer/half proposals, generates unique legal partition/intra/inter candidates, cheap luma/chroma scores and bounded per-region topK; full RD uses actual reconstructed reference and existing normative codec evaluator. CPU-first bounded fixture, batch independent regions/planes without violating readiness. Later actual provider/graph composition in B05, no B01 import.
