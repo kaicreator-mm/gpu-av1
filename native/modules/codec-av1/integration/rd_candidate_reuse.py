@@ -31,6 +31,38 @@ def copy_value(value):
     raise ValueError('unsupported residual record type')
 
 
+def compile_copy(value):
+    """Validate and snapshot once; materialize fresh mutable records per hit.
+
+    The closures own private containers and expose only new mutable copies.
+    Atom validation remains on admission, not on every cache hit.
+    """
+    kind=type(value)
+    if kind in _ATOMS:return lambda: value
+    if kind is list:
+        if all(type(v) in _ATOMS for v in value):return value.copy().copy
+        # Entropy rows are (scalar symbol record, flat CDF). Snapshot them
+        # as a batch so a cache hit needs no per-symbol recursive dispatch.
+        if all(type(r) is tuple and len(r)==2 and type(r[0]) is dict and
+               all(type(k) is str and type(v) in _ATOMS for k,v in r[0].items()) and
+               type(r[1]) in (list,tuple) and all(type(v) in _ATOMS for v in r[1])
+               for r in value):
+            rows=[(r.copy(),c.copy() if type(c) is list else c) for r,c in value]
+            return lambda:[(r.copy(),c.copy() if type(c) is list else c) for r,c in rows]
+        children=tuple(compile_copy(v) for v in value)
+        return lambda:[f() for f in children]
+    if kind is tuple:
+        if all(type(v) in _ATOMS for v in value):return lambda: value
+        children=tuple(compile_copy(v) for v in value)
+        return lambda:tuple(f() for f in children)
+    if kind is dict:
+        need(all(type(k) is str for k in value),'candidate record keys')
+        if all(type(v) in _ATOMS for v in value.values()):return value.copy().copy
+        children=tuple((k,compile_copy(v)) for k,v in value.items())
+        return lambda:{k:f() for k,f in children}
+    raise ValueError('unsupported residual record type')
+
+
 class ResidualMemo:
     def __init__(self, original):
         self.original=original; self.native=None; self.scope=None; self.cache={}
@@ -53,9 +85,9 @@ class ResidualMemo:
         key=(n,p,ordinal,raw,prediction,profile)
         self.calls+=1
         if key in self.cache:
-            value,spent=self.cache[key]
+            materialize,spent=self.cache[key]
             self.hits+=1;self.saved_ns+=spent
-            result=copy_value(value)
+            result=materialize()
             self.lookup_ns+=perf_counter_ns()-start
             return result
         need(len(self.cache)<12,'residual candidate cache bound')
@@ -64,7 +96,7 @@ class ResidualMemo:
         result=self.original(native,src,pred,n,p,x,y,index,ordinal,prof,rd_zero)
         spent=perf_counter_ns()-t;self.original_ns+=spent
         self.misses+=1
-        t=perf_counter_ns();self.cache[key]=(copy_value(result),spent);self.lookup_ns+=perf_counter_ns()-t
+        t=perf_counter_ns();self.cache[key]=(compile_copy(result),spent);self.lookup_ns+=perf_counter_ns()-t
         return result
 
 
