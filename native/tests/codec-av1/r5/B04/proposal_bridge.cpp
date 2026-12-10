@@ -1,5 +1,6 @@
 // Test-only bounded CPU/GPU projection consumer ABI. No new scheduler.
 #include "sparse_batch.hpp"
+#include "proposal_session.hpp"
 #include "inverse.cu"
 #include <chrono>
 #include <thread>
@@ -34,6 +35,7 @@ gav1_sparse_coeff project_cpu(const Block& b){
 struct Request {uint32_t n,qindex,ordinal;const uint8_t* source;const uint8_t* prediction;};
 struct Response {gav1_sparse_coeff coeff;uint32_t ordinal,status;int32_t sse;uint8_t* recon;size_t capacity;};
 struct Bridge {
+    gav1::r5::tx::test::ProposalSession session;
     std::unique_ptr<Batch> batch;std::unique_ptr<CreditLedger> ledger;uint64_t epoch{};
     explicit Bridge(const char* cubin){
         if(!cubin)return;
@@ -52,6 +54,9 @@ extern "C" int r5_b04_bridge_open(const char* cubin,void** out){
 extern "C" int r5_b04_bridge_run(void* handle,const Request* in,Response* out,size_t count){
     if(!handle||!in||!out||!count||count>64)return 1;
     auto& b=*static_cast<Bridge*>(handle);
+    if(!b.session.owner())return 1;
+    std::optional<Ticket> admitted;
+    bool started=false;
     try{
         std::array<Block,64> blocks{};std::array<Result,64> results{};std::array<gav1_sparse_coeff,64> proposed{};
         Credits charge{};charge[Resource::task_slots]=charge[Resource::event_slots]=1;
@@ -61,13 +66,15 @@ extern "C" int r5_b04_bridge_run(void* handle,const Request* in,Response* out,si
             for(size_t j=0;j<i;++j)if(in[j].ordinal==a.ordinal)return 1;
             z.coeff.tx_size=a.n;z.qindex=a.qindex;z.ordinal=a.ordinal;z.source={a.source,a.n*a.n};z.prediction={a.prediction,a.n*a.n};charge[Resource::host_bytes]+=a.n*a.n+sizeof(gav1_sparse_coeff);
         }
+        if(!b.session.begin())return 1;
+        started=true;
         if(b.batch){
-            auto op=b.ledger->operation(++b.epoch);auto ticket=b.ledger->admit(charge,op);need(bool(ticket),"bridge budget");
+            auto op=b.ledger->operation(++b.epoch);admitted=b.ledger->admit(charge,op);need(bool(admitted),"bridge budget");
             for(size_t i=0;i<count;++i)results[i].recon.reserve(blocks[i].source.size());
             auto event=b.batch->submit(op,{blocks.data(),count},{results.data(),count},{proposed.data(),count});
             auto end=std::chrono::steady_clock::now()+std::chrono::seconds(20);
             for(;;){
-                if(auto proof=event->proof()){b.ledger->complete(*ticket,*proof);break;}
+                if(auto proof=event->proof()){b.ledger->complete(*admitted,*proof);admitted.reset();break;}
                 if(event->poll()==EventStatus::failed||std::chrono::steady_clock::now()>=end)throw std::runtime_error("bridge completion");
                 std::this_thread::yield();
             }
@@ -76,11 +83,17 @@ extern "C" int r5_b04_bridge_run(void* handle,const Request* in,Response* out,si
         }
         for(size_t i=0;i<count;++i){auto& x=results[i];need(x.ordinal==in[i].ordinal&&((x.status&&x.recon.empty()&&x.sse==-1)||(!x.status&&x.recon.size()==blocks[i].source.size()&&x.sse>=0)),"bridge result");}
         for(size_t i=0;i<count;++i){auto& z=out[i];auto& x=results[i];z.coeff=proposed[i];z.ordinal=x.ordinal;z.status=x.status;z.sse=x.sse;if(!x.status)std::memcpy(z.recon,x.recon.data(),x.recon.size());}
-        return 0;
-    }catch(...){return 2;}
+        need(b.session.finish(true),"bridge completion state");return 0;
+    }catch(...){
+        if(admitted){try{b.ledger->quarantine(*admitted);}catch(...){}}
+        if(started)b.session.finish(false);
+        return 2;
+    }
 }
 extern "C" int r5_b04_bridge_close(void* handle){
     if(!handle)return 1;
-    std::unique_ptr<Bridge> b(static_cast<Bridge*>(handle));
-    try{return !b->batch||(b->ledger->live()==0&&b->batch->close())?0:2;}catch(...){return 2;}
+    auto* raw=static_cast<Bridge*>(handle);
+    if(!raw->session.close())return 1;
+    std::unique_ptr<Bridge> b(raw);
+    try{bool safe=!b->batch||b->batch->close();return safe&&(!b->ledger||b->ledger->live()==0)?0:2;}catch(...){return 2;}
 }

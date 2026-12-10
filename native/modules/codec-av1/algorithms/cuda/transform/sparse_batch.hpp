@@ -95,6 +95,6 @@ public:
             std::copy_n(coeffs.begin(),proposals.size(),proposals.begin());s->busy=false;return true;
         },[s]{return s->close();});
     }
-    bool close(){State::need(!s_->busy,"batch active");return s_->close();}
+    bool close(){State::need(s_->owner==std::this_thread::get_id(),"batch owner");if(s_->terminal)return s_->safe;State::need(!s_->busy,"batch active");return s_->close();}
 };
 }
