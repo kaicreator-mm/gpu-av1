@@ -35,6 +35,9 @@ def run(a):
     need((a.filter_cubin is not None) == (a.route == 'graph-sm70'), 'explicit filter cubin route')
     need(a.filter_window == 1 or (a.route == 'graph-sm70' and a.filter_window in (2,4)), 'explicit filter window')
     need(a.region_session_lib is None or a.route in ('graph-cpu','graph-sm70'),'explicit graph session route')
+    need(not a.region_cache or a.region_session_lib is not None,'explicit cache library')
+    if a.schedule_manifest is not None:
+        need(a.region_cache==(a.region_session_lib is not None),'bound cache flag')
     if a.route in ('graph-cpu','graph-sm70'):
         need(a.assets is not None and a.control is not None, 'explicit graph assets')
         lib=a.build/'native.so'; graph=GraphRoute(a.assets,a.control,filter_cubin=a.filter_cubin,region_session_lib=a.region_session_lib)
@@ -43,7 +46,7 @@ def run(a):
         lib,_,_=build(a.build,False,False); graph=None
     native_sha=digest_file(Path(lib)); source_sha=digest_file(a.input)
     context=dict(route=a.route,source_sha256=source_sha,native_sha256=native_sha,
-                 graph_assets=graph.identity if graph else None, qindex=q,geometry=list(g), filter_window=a.filter_window,io_window=a.io_window,native_window=a.native_window)
+                 graph_assets=graph.identity if graph else None, qindex=q,geometry=list(g), filter_window=a.filter_window,io_window=a.io_window,native_window=a.native_window,region_cache=a.region_session_lib is not None)
     schedule_args=(a.schedule_manifest,a.candidate_id,a.schedule_assets,a.protocol_sha)
     need(all(x is None for x in schedule_args) or all(x is not None for x in schedule_args),'complete schedule binding')
     if a.schedule_manifest is not None:
@@ -53,7 +56,7 @@ def run(a):
         context['schedule']=bind_runtime(json.loads(a.schedule_manifest.read_text()),a.candidate_id,
             head=head,protocol=a.protocol_sha,source=source_sha,frames=a.frames,
             assets=json.loads(a.schedule_assets.read_text()),actual_assets=dict(native=native_sha,graph=context['graph_assets']),
-            knobs=Knobs(a.route,a.filter_window,a.io_window,a.native_window))
+            knobs=Knobs(a.route,a.filter_window,a.io_window,a.native_window,a.region_session_lib is not None))
     seq,_=codec.prior.seq(g,True,True)
     kh,_=codec.prior.header(q,levels,cdef,lr,False)
     chain=RollingReferences(max_gop=12)
@@ -123,6 +126,7 @@ if __name__=='__main__':
     p.add_argument('--assets',type=Path); p.add_argument('--control',type=Path)
     p.add_argument('--filter-cubin',type=Path)
     p.add_argument('--region-session-lib',type=Path)
+    p.add_argument('--region-cache',action='store_true')
     p.add_argument('--filter-window',type=int,choices=(1,2,4),default=1)
     p.add_argument('--io-window',type=int,choices=(1,2),default=1)
     p.add_argument('--native-window',type=int,choices=(1,2,4),default=1)
