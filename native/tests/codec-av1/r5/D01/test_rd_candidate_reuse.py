@@ -1,0 +1,52 @@
+import unittest
+from types import SimpleNamespace
+from rd_candidate_reuse import ResidualMemo,RegionResidualReuse
+
+class MemoTest(unittest.TestCase):
+    def setUp(self):
+        self.native=SimpleNamespace(qindex=208);self.actual=0
+        def original(*args):
+            self.actual+=1
+            return [{'coeff':[1,2],'recon':[3,4],'rows':[({'symbol':1},[1,32768])]}]
+        self.original=original
+        self.args=[self.native,bytes(256),bytes(256),16,1,2,4,1,7,{'cdf':[1,32768]},True]
+    def test_exact_hit_mutation_isolated(self):
+        m=ResidualMemo(self.original);a=m(*self.args);a[0]['coeff'][0]=9;a[0]['rows'][0][0]['symbol']=0
+        b=m(*self.args);self.assertEqual(b[0]['coeff'],[1,2]);self.assertEqual(b[0]['rows'][0][0]['symbol'],1)
+        b[0]['recon'][0]=0;self.assertEqual(m(*self.args)[0]['recon'],[3,4]);self.assertEqual((self.actual,m.hits,m.misses),(1,2,1))
+    def test_context_prediction_ordinal_misses(self):
+        m=ResidualMemo(self.original);m(*self.args)
+        for pos,value in ((2,bytes([1])*256),(8,8),(9,{'cdf':[2,32768]})):
+            a=self.args.copy();a[pos]=value;m(*a)
+        self.assertEqual((m.hits,m.misses),(0,4))
+    def test_region_drift(self):
+        m=ResidualMemo(self.original);m(*self.args);a=self.args.copy();a[5]=3
+        with self.assertRaisesRegex(ValueError,'owner drift'):m(*a)
+    def test_bound(self):
+        m=ResidualMemo(self.original)
+        for i in range(12):a=self.args.copy();a[8]=i;m(*a)
+        with self.assertRaisesRegex(ValueError,'cache bound'):m(*self.args[:8],100,*self.args[9:])
+    def test_wrapper_preserves_commit_and_origin(self):
+        p=SimpleNamespace(orig=self.original);events=[]
+        class G:
+            def execute(self,p,x,y,size,blocks,select,commit,**kw):
+                events.append('prepare');j=select();commit(j);return {'proofs':3}
+        g=RegionResidualReuse(G())
+        def select():
+            p.orig(*self.args);p.orig(*self.args);events.append('select');return 1
+        def commit(j):
+            self.assertIs(p.orig,self.original);events.append(j)
+        for _ in range(2):self.assertEqual(g.execute(p,2,4,32,[1],select,commit),{'proofs':3})
+        r=g.finish();self.assertEqual((r['regions'],r['logical_calls'],r['physical_calls'],r['hits'],r['peak_entries']),(2,4,2,2,1))
+        self.assertEqual(events,['prepare','select',1]*2)
+    def test_failure_latches(self):
+        p=SimpleNamespace(orig=self.original)
+        class G:
+            def execute(self,p,x,y,size,blocks,select,commit,**kw):return select()
+        g=RegionResidualReuse(G())
+        def fail():p.orig(*self.args);raise RuntimeError('failure')
+        with self.assertRaisesRegex(RuntimeError,'failure'):g.execute(p,2,4,32,[1],fail,None)
+        self.assertIs(p.orig,self.original)
+        with self.assertRaisesRegex(ValueError,'unavailable'):g.execute(p,2,4,32,[1],fail,None)
+        with self.assertRaisesRegex(ValueError,'terminal'):g.finish()
+if __name__=='__main__':unittest.main()
