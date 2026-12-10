@@ -12,7 +12,7 @@ from direct_frame_binding import DirectFrameBinding
 
 
 class GraphRoute:
-    def __init__(self, assets, control, *, filter_cubin=None, region_session_lib=None, rd_reuse=False, resident_window_lib=None, resident_window=1, direct_handoff=False, fast_projection=False, prediction_reuse=False):
+    def __init__(self, assets, control, *, filter_cubin=None, region_session_lib=None, rd_reuse=False, resident_window_lib=None, resident_window=1, direct_handoff=False, fast_projection=False, prediction_reuse=False, gpu_rd_score=False):
         from native_rank import NativeRank
         from region_graph import RegionGraph
         from selected_rate import Entropy
@@ -38,6 +38,11 @@ class GraphRoute:
         self.resident_window=None;self.projection_module=rolling_projection
         need(not direct_handoff or (self.device and resident_window_lib is not None),'direct resident route')
         self.direct_handoff=direct_handoff
+        need(not gpu_rd_score or (self.device and direct_handoff and resident_window_lib is not None),'GPU RD score route')
+        if gpu_rd_score:
+            flags=('FRONTIER','COMPACT_WAVES','CHILD_WAVES','RESIDENT_SOURCE','SMALL_SCORE','RESOURCE_POLICY','SERIAL','PARTITION_MOTION')
+            need(all(os.environ.get('GPU_AV1_EXPERIMENTAL_'+f,'0')=='0' for f in flags),'GPU RD compact scope')
+        self.gpu_rd_score=gpu_rd_score
         self.fast_projection=fast_projection
         self.prediction_reuse=None
         if prediction_reuse:
@@ -85,6 +90,22 @@ class GraphRoute:
         need(self.identity == {k:digest_file(v) for k,v in self.paths.items()}, 'graph asset drift')
 
     def encode(self, raw, plan, chain, native, geometry, *, cdef, restoration, encode_frame):
+        args=dict(cdef=cdef,restoration=restoration,encode_frame=encode_frame)
+        if not getattr(self,'gpu_rd_score',False) or plan.key:
+            return self._encode(raw,plan,chain,native,geometry,**args)
+        need(self.device and self.direct_handoff and self.resident_window is not None and
+             not getattr(self,'filter_session',None),'GPU RD context ownership')
+        import ac_wire
+        from gpu_residual_score import GpuResidualScore
+        gpu=self.gpu_factory(self.paths['filter_cubin'].read_bytes(),native)
+        try:
+            score=GpuResidualScore(native,gpu,ac_wire)
+            return self._encode(raw,plan,chain,native,geometry,gpu=gpu,score=score,**args)
+        except BaseException as exc:
+            if not gpu.closed:gpu.close(exc)
+            raise
+
+    def _encode(self, raw, plan, chain, native, geometry, *, cdef, restoration, encode_frame,gpu=None,score=None):
         binding=None
         def work():
             nonlocal binding
@@ -98,8 +119,9 @@ class GraphRoute:
             fast=getattr(self,'fast_projection',False)
             reuse=getattr(self,'prediction_reuse',None)
             frame_graph=reuse.frame(self.graph,native,ref) if reuse else self.graph
-            if window or fast or reuse:
+            if window or fast or reuse or score:
                 with ExitStack() as stack:
+                    if score:stack.enter_context(patch.object(native,'score_candidates',score,create=True))
                     factory=self.projection_module.Portfolio
                     if window:factory=window.portfolio_factory(factory)
                     if fast:
@@ -144,7 +166,7 @@ class GraphRoute:
         if getattr(self,'filter_session',None):
             y,filters,window=self.filter_session.process(plan.index,y,ledger,geometry,cdef=cdef,restoration=restoration)
             return tile,y,ledger,dict(projection=projection,entropy=entropy,filters=filters,filter_window=window)
-        gpu = self.gpu_factory(self.paths['filter_cubin'].read_bytes(),native) if self.device else None
+        if gpu is None and self.device:gpu=self.gpu_factory(self.paths['filter_cubin'].read_bytes(),native)
         metrics = None
         try:
             boundary = self.boundary(native,self.order,gpu)
@@ -160,8 +182,9 @@ class GraphRoute:
         if gpu is not None:
             metrics = gpu.close()
             m = metrics['loop_filters']
-            need(metrics['context_destroyed'] and not metrics['cleanup_errors'] and metrics['ac'] == 0 and
+            need(metrics['context_destroyed'] and not metrics['cleanup_errors'] and metrics['ac'] == (score.items if score else 0) and
                  m['calls'] == dict(deblock=1,cdef=1,restoration=1) and not m['publication_pending'],
                  'physical filter terminal proof')
-        return tile,y,ledger,dict(projection=projection,entropy=entropy,filters=boundary.records[0]['chain'],
-                                  filter_device=metrics)
+        proof=dict(projection=projection,entropy=entropy,filters=boundary.records[0]['chain'],filter_device=metrics)
+        if score:proof['rd_score_device']=score.finish(metrics)
+        return tile,y,ledger,proof
