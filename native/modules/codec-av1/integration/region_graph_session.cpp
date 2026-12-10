@@ -6,6 +6,7 @@
 #include "hetero/host_profile.hpp"
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <iostream>
 #include <map>
 #include <stdexcept>
@@ -15,6 +16,12 @@ using namespace hetero;
 namespace {
 using Byte=uint8_t;
 using Callback=int(*)(unsigned,const Byte*,size_t,Byte*,size_t);
+using Clock=std::chrono::steady_clock;
+uint64_t elapsed(Clock::time_point t){return uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now()-t).count());}
+struct Timing {
+    uint64_t calls{},total{},admission{},build{},execute{};
+    std::array<uint64_t,3> callback{};
+};
 void need(bool b,const char* m){if(!b)throw std::runtime_error(m);}
 struct Immediate final:CompletionEvent{
     explicit Immediate(const Operation& op):CompletionEvent(op){}
@@ -25,10 +32,15 @@ struct Immediate final:CompletionEvent{
 struct Owner final:DevicePlanBackend{
     std::span<const Byte> input;
     Callback callback;
+    Timing& timing;
     std::map<DataVersion,std::vector<Byte>> backing;
     std::map<DataVersion,bool> written;
     unsigned stage{},retired{};bool stopped{},committed{};
-    Owner(std::span<const Byte> i,Callback c):input(i),callback(c){}
+    Owner(std::span<const Byte> i,Callback c,Timing& t):input(i),callback(c),timing(t){}
+    int invoke(unsigned stage,const Byte* in,size_t n,Byte* out,size_t m){
+        auto start=Clock::now();auto rc=callback(stage,in,n,out,m);
+        timing.callback.at(stage-1)+=elapsed(start);return rc;
+    }
     Credits prepare(const PlanRequest& r,const ExecutionPlan& p)override{
         need(backing.empty()&&r.data.size()==3&&!stopped,"prepare extent");
         Credits c{};
@@ -50,11 +62,11 @@ struct Owner final:DevicePlanBackend{
         need(in.size()==a[0].bytes&&out.size()==a[1].bytes&&written.at(a[0].data),"published input");
         if(s.kind==StepKind::compute){
             need(s.task==stage+1&&s.implementation==8501+stage&&!written.at(a[1].data),"actual stage order");
-            need(callback(stage+1,in.data(),in.size(),out.data(),out.size())==0,"actual callback rejected");
+            need(invoke(stage+1,in.data(),in.size(),out.data(),out.size())==0,"actual callback rejected");
             written.at(a[1].data)=true;++stage;
         }else{
             need(s.kind==StepKind::commit&&s.task==2&&stage==2&&written.at(a[1].data)&&!committed,"ordered trial commit");
-            need(callback(3,out.data(),out.size(),nullptr,0)==0,"trial commit failed");committed=true;
+            need(invoke(3,out.data(),out.size(),nullptr,0)==0,"trial commit failed");committed=true;
         }
         return std::make_unique<Immediate>(op);
     }
@@ -100,6 +112,7 @@ struct Session {
     std::thread::id owner=std::this_thread::get_id();
     d01::RegionPlanCache<Key,OptimizationResult> cache;
     bool failed{};
+    Timing timing;
 };
 }
 extern "C" int r5_d01_region_open(void** out) noexcept {
@@ -113,6 +126,7 @@ extern "C" int r5_d01_region_run(void* handle,const Byte* input,size_t bytes,Cal
     try {
         need(input&&bytes&&bytes<=65536&&cb&&result&&result_count==8&&rewritten<=1,"ABI bounds");
         std::fill_n(result,result_count,0);
+        auto started=Clock::now();auto admitted_at=started;
         auto host=discover_host(851);HostPolicy hp{};hp.reserve_bytes=8ULL*1024*1024*1024;
         hp.ceilings[Resource::host_bytes]=64ULL*1024*1024;
         hp.ceilings[Resource::cpu_lanes]=hp.ceilings[Resource::task_slots]=hp.ceilings[Resource::event_slots]=1;
@@ -120,17 +134,29 @@ extern "C" int r5_d01_region_run(void* handle,const Byte* input,size_t bytes,Cal
         // Cached plans always use the complete fixed envelope; if pressure
         // reduces it, refuse this route rather than execute stale authority.
         need(p.cpu_ids.size()==1&&p.admitted==hp.ceilings&&!p.gpu_admitted,"fresh region admission");
+        session->timing.admission+=elapsed(admitted_at);
         Key key{bytes,p.cpu_ids[0],p.logical_cpus,p.physical_cores,p.avx2,p.avx512f};
-        auto receipt=session->cache.run(key,[&]{return build_plan(bytes,host,p);},[&](const OptimizationResult& plan){
+        auto receipt=session->cache.run(key,[&]{auto start=Clock::now();auto plan=build_plan(bytes,host,p);session->timing.build+=elapsed(start);return plan;},[&](const OptimizationResult& plan){
             const auto& selected=rewritten?*plan.edge_plan:plan.registered.baseline;
-            Owner owner({input,bytes},cb);
+            auto start=Clock::now();
+            Owner owner({input,bytes},cb,session->timing);
             auto s=execute_generated_plan(selected,owner,true,DeviceDispatch::queues,false,DeviceExecution::epoch_barrier);
             need(s.computes==2&&s.commits==1&&s.proofs==3&&s.retired==3&&s.terminal==Credits{}&&owner.committed&&owner.stopped,"terminal proof");
+            session->timing.execute+=elapsed(start);
             return std::array<uint64_t,8>{s.computes,s.commits,s.proofs,s.retired,plan.edges.certificates.size(),s.resident[Resource::host_bytes],uint64_t(plan.select_edges),uint64_t(rewritten)};
         });
-        std::copy(receipt.begin(),receipt.end(),result);return 0;
+        std::copy(receipt.begin(),receipt.end(),result);++session->timing.calls;session->timing.total+=elapsed(started);return 0;
     }catch(const std::exception& e){session->failed=true;std::cerr<<"D01_REGION_SESSION "<<e.what()<<'\n';return 1;}
     catch(...){session->failed=true;return 2;}
+}
+// Non-overlapping admission/build/execute intervals; callbacks are nested in execute.
+// Owner thread only; failed sessions cannot produce a successful timing receipt.
+extern "C" int r5_d01_region_profile(void* handle,uint64_t* result,size_t count) noexcept {
+    auto* s=static_cast<Session*>(handle);
+    if(!s||s->owner!=std::this_thread::get_id()||s->failed||!result||count!=8)return 1;
+    const auto& t=s->timing;
+    const std::array<uint64_t,8> values{t.calls,t.total,t.admission,t.build,t.execute,t.callback[0],t.callback[1],t.callback[2]};
+    std::copy(values.begin(),values.end(),result);return 0;
 }
 extern "C" int r5_d01_region_close(void* handle,uint64_t* result,size_t result_count) noexcept {
     auto* session=static_cast<Session*>(handle);
