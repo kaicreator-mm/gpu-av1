@@ -1,8 +1,9 @@
 import unittest
+import ctypes as C
 from pathlib import Path
 from threading import get_ident
 from types import SimpleNamespace
-from resident_window import ResidentWindow, FRAME
+from resident_window import ResidentWindow, NativeResidentAPI, FRAME
 
 class API:
     def __init__(self,path):self.owner=None;self.active=False;self.closed=0;self.calls=[];self.fail=False;self.bad=False
@@ -58,5 +59,55 @@ class WindowTests(unittest.TestCase):
         w=self.make();a=bytes(FRAME);w.begin(a,a);w.run(w,None,None,None,1)
         with self.assertRaisesRegex(ValueError,'frame evidence'):w.end()
         w.abort();self.assertEqual(w.api.closed,1)
+
+    def test_reference_reuse_must_match_actual_bytes(self):
+        w=self.make(4);a=bytes(FRAME);b=b'\1'*FRAME
+        self.frame(w,a,a);w.begin(a,b)
+        for _ in range(300):w.run(w,None,None,None,2)
+        original=w.api.end
+        def wrong():
+            rc,z=original();z[10]=1;z[2]-=FRAME;return rc,z
+        w.api.end=wrong
+        with self.assertRaisesRegex(ValueError,'observed work drift'):w.end()
+        w.abort();self.assertEqual(w.api.closed,1)
+    def test_items_must_match_observed_dispatch(self):
+        w=self.make();a=bytes(FRAME);w.begin(a,a)
+        for _ in range(300):w.run(w,None,None,None,2)
+        original=w.api.end
+        def wrong():
+            rc,z=original();z[1]+=1;z[2]+=40;return rc,z
+        w.api.end=wrong
+        with self.assertRaisesRegex(ValueError,'observed work drift'):w.end()
+        w.abort()
+    def test_resource_limit_on_frame_receipt(self):
+        w=self.make();a=bytes(FRAME);w.begin(a,a)
+        for _ in range(300):w.run(w,None,None,None,2)
+        original=w.api.end
+        def wrong():
+            rc,z=original();z[6]=64*1024**2+1;return rc,z
+        w.api.end=wrong
+        with self.assertRaisesRegex(ValueError,'resource extent'):w.end()
+        w.abort()
+    def test_returned_receipt_isolated(self):
+        w=self.make(4);a=bytes(FRAME);r=self.frame(w,a,a);r['items']=0
+        self.assertEqual(w.finish()['frames'],1)
+    def test_extra_wave_not_dispatched(self):
+        w=self.make();a=bytes(FRAME);w.begin(a,a)
+        for _ in range(300):w.run(w,None,None,None,2)
+        with self.assertRaisesRegex(ValueError,'wave binding'):w.run(w,None,None,None,2)
+        self.assertEqual(w.api.waves,300);w.abort()
+    def test_native_bytes_buffer_no_copy_binding(self):
+        src=bytes(range(256))*(FRAME//256);ref=bytes(reversed(range(256)))*(FRAME//256)
+        api=NativeResidentAPI.__new__(NativeResidentAPI);api.handle=C.c_void_p()
+        addr=lambda b:C.cast(C.c_char_p(b),C.c_void_p).value
+        seen=[]
+        def check(a,b,n):
+            self.assertEqual((C.cast(a,C.c_void_p).value,C.cast(b,C.c_void_p).value),(addr(src),addr(ref)))
+            self.assertEqual(C.string_at(a,n),src);self.assertEqual(C.string_at(b,n),ref);seen.append(n);return 0
+        api._open=lambda cubin,a,b,n,limit,h:check(a,b,n)
+        api._begin=lambda handle,a,b,n:check(a,b,n)
+        self.assertEqual(api.open(Path('cubin'),src,ref,2),0)
+        self.assertEqual(api.begin(src,ref),0);self.assertEqual(seen,[FRAME,FRAME])
+        with self.assertRaisesRegex(ValueError,'ABI frames'):api.begin(bytearray(src),ref)
 
 if __name__=='__main__':unittest.main()
