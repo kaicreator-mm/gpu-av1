@@ -9,6 +9,7 @@ import os
 import sys
 from stream_output import StreamOutput, need, digest_file
 from graph_route import GraphRoute
+from picture_io import PictureIO
 
 
 def run(a):
@@ -37,7 +38,7 @@ def run(a):
         lib,_,_=build(a.build,False,False); graph=None
     native_sha=digest_file(Path(lib)); source_sha=digest_file(a.input)
     context=dict(route=a.route,source_sha256=source_sha,native_sha256=native_sha,
-                 graph_assets=graph.identity if graph else None, qindex=q,geometry=list(g), filter_window=a.filter_window)
+                 graph_assets=graph.identity if graph else None, qindex=q,geometry=list(g), filter_window=a.filter_window,io_window=a.io_window)
     seq,_=codec.prior.seq(g,True,True)
     kh,_=codec.prior.header(q,levels,cdef,lr,False)
     chain=RollingReferences(max_gop=12)
@@ -46,8 +47,8 @@ def run(a):
     try:
         if a.filter_window>1:
             graph.configure_filter_window(a.frames,a.filter_window,lambda:NativeCPU(lib,g,max_frames=4,qindex=q))
-        with a.input.open('rb') as source:
-            previous=None; raw=source.read(f); future=source.read(f)
+        with a.input.open('rb') as source, PictureIO(source,sink,frames=a.frames,frame_bytes=f,window=a.io_window) as pipe:
+            previous=None; raw=pipe.take(); future=pipe.take()
             for i in range(a.frames):
                 plan=chain.begin(i,raw,previous,future or None)
                 native=NativeCPU(lib,g,max_frames=4,qindex=q)
@@ -70,13 +71,15 @@ def run(a):
                     hdr,_=selected_header(plan,q,levels,cdef,lr)
                 packet=codec.prior.obu(2,b'')+(seq if i==0 else b'')+hdr+tile
                 need(len(y)==f and 0<len(packet)<=12500,'packet and reconstruction extent')
+                pipe.drain_output()
                 slots=chain.publish_selected(plan,y)
-                sink.append_committed(i,packet,y,plan.key,evidence=dict(generation=chain.generation,
+                pipe.append_committed(i,packet,y,plan.key,evidence=dict(generation=chain.generation,
                     selected_slot=plan.selected_slot,selected_index=plan.selected_index,refresh_slot=plan.refresh_slot,
                     reference_sha256=sha256(plan.reference).hexdigest() if plan.reference is not None else None,
                     slots=slots,graph_proof=proof))
-                previous=raw; raw=future; future=source.read(f)
+                previous=raw; raw=future; future=pipe.take() if i+1<a.frames else b''
             need(not raw and not future and chain.next_index==a.frames,'source/commit extent')
+            sink.context['io']=pipe.finish()
         need(source_read.hexdigest()==source_sha and digest_file(Path(lib))==native_sha,'input/native drift')
         if graph: graph.finish(); graph.check_identity()
         return sink.seal(timeout=a.timeout)
@@ -94,5 +97,6 @@ if __name__=='__main__':
     p.add_argument('--assets',type=Path); p.add_argument('--control',type=Path)
     p.add_argument('--filter-cubin',type=Path)
     p.add_argument('--filter-window',type=int,choices=(1,2,4),default=1)
+    p.add_argument('--io-window',type=int,choices=(1,2),default=1)
     p.add_argument('--timeout',type=int,default=3600)
     print(json.dumps(run(p.parse_args())))
