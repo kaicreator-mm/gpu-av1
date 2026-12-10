@@ -50,6 +50,24 @@ class RegionSessionTest(unittest.TestCase):
         f=Fixture();s=f.make();s.execute(None);f.bad=True
         with self.assertRaisesRegex(ValueError,'terminal proof'):s.finish()
         s.abort();self.assertEqual(f.closes,1)
+    def test_profile(self):
+        f=Fixture()
+        def profile(h,out,n):
+            self.assertEqual(n,8)
+            for i,v in enumerate((f.calls,100,10,5,80,20,50,2)):out[i]=v
+            return 0
+        f.lib.r5_d01_region_profile=Entry(profile)
+        s=f.make();s.execute(None);r=s.finish()['timing']
+        self.assertEqual((r['calls'],r['executor_other_ns'],r['rd_callback_ns']),(1,8,50))
+    def test_profile_extent(self):
+        f=Fixture()
+        def profile(h,out,n):
+            for i,v in enumerate((1,100,20,20,80,10,50,10)):out[i]=v
+            return 0
+        f.lib.r5_d01_region_profile=Entry(profile)
+        s=f.make();s.execute(None)
+        with self.assertRaisesRegex(ValueError,'timing extent'):s.finish()
+        s.abort();self.assertEqual(f.closes,1)
     def test_abort(self):
         f=Fixture();s=f.make();s.execute(None);s.abort();s.abort();self.assertEqual(f.closes,1)
 
