@@ -1,0 +1,32 @@
+{
+  "cases": [
+    "mixed TX16/32/64 sparse canonical zero/DC/AC batch",
+    "exact recon and SSE vs existing inverse CPU math",
+    "invalid sparse input and capacity rejection",
+    "actual fault/cancel and cleanup",
+    "forward/quant",
+    "dual decoder when integrated"
+  ],
+  "local_diagnostic": {
+    "sizes": [
+      16,
+      32,
+      64
+    ],
+    "qindex": [
+      32,
+      128,
+      208,
+      240
+    ],
+    "batch_sizes": [
+      1,
+      8,
+      32,
+      64
+    ],
+    "seed": 419,
+    "comparator": "same accepted E01 CPU staged inverse; no timing"
+  },
+  "no_product_timing": true
+}

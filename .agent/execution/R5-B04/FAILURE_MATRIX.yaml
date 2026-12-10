@@ -1,0 +1,16 @@
+{
+  "cases": [
+    {
+      "condition": "bad sparse extent, qindex, capacity",
+      "action": "reject before launch"
+    },
+    {
+      "condition": "arithmetic overflow",
+      "action": "no successful recon publication"
+    },
+    {
+      "condition": "CUDA failure/cancel",
+      "action": "quiesce and poison"
+    }
+  ]
+}
