@@ -14,6 +14,8 @@ class FilterBoundary:
     def __init__(self,native,stages,device=None):
         require(stages in ((),ORDER),"only admitted fixed profile or explicit omission")
         require(native.geometry==(640,384),"bounded aligned geometry")
+        if device is not None:
+            require(device.native is native and device.filters is not None and device.filters.chain_enabled and stages==ORDER,"explicit fixed device chain")
         self.native=native
         self.device=device
         self.stages=stages
