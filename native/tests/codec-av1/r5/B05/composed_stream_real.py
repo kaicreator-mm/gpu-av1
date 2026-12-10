@@ -6,11 +6,12 @@ from regional_mode import MotionPool,rank,need,ZERO,BUDGETS
 from native_rank import NativeRank
 from projection_portfolio import Portfolio
 from region_graph import RegionGraph
+from frame_handoff import handoff
 def sha(b):return hashlib.sha256(b).hexdigest()
 def main():
     p=argparse.ArgumentParser()
     for k in ("repo","input","shortlist","out"):p.add_argument("--"+k,type=Path,required=True)
-    p.add_argument("--native",type=Path,required=True);p.add_argument("--bridge",type=Path,required=True);p.add_argument("--cubin",type=Path);p.add_argument("--graph",type=Path);p.add_argument("--inject-rd",action="store_true");a=p.parse_args();need(not a.inject_rd or a.graph,"fault requires graph");a.out.mkdir();batch=NativeRank(a.native);graph=RegionGraph(a.graph) if a.graph else None
+    p.add_argument("--native",type=Path,required=True);p.add_argument("--bridge",type=Path,required=True);p.add_argument("--cubin",type=Path);p.add_argument("--graph",type=Path);p.add_argument("--inject-rd",action="store_true");p.add_argument("--frame-handoff",type=Path);a=p.parse_args();need(not a.inject_rd or a.graph,"fault requires graph");need(not a.frame_handoff or (a.cubin and a.graph),"explicit physical handoff route");a.out.mkdir();batch=NativeRank(a.native);graph=RegionGraph(a.graph) if a.graph else None
     sys.path.insert(0,str(a.repo/"research/g06i"))
     from encode_cli import NativeCPU,build
     from codec_aligned import codec,timing
@@ -22,9 +23,14 @@ def main():
     levels=deblock.config(0,0,0);seq,_=codec.prior.seq(g,False,False)
     key,recon,_=ap.encode_frame(raw[:f],0,NativeCPU(lib,g,qindex=q,max_frames=4),g,intra_tx=True)
     hdr,_=codec.prior.header(q,levels,None,None,True);first=codec.prior.obu(2,b"")+seq+hdr+key
-    chain=codec.inter.ReferenceChain(g);chain.publish(0,True,recon);ref=chain.get(1,chain.generation)
-    need(ref==recon and sha(ref)!=sha(raw[:f]),"committed LAST")
-    source=raw[f:];original_leaf=ap.leaf
+    chain=codec.inter.ReferenceChain(g);chain.publish(0,True,recon);committed=chain.get(1,chain.generation)
+    need(committed==recon and sha(committed)!=sha(raw[:f]),"committed LAST")
+    source=raw[f:];ref=committed;handoff_stats=None
+    if a.frame_handoff:
+        source,ref,handoff_stats=handoff(a.frame_handoff,source,committed)
+        need(ref==committed and source==raw[f:],"actual committed handoff")
+        print("B05_FRAME_HANDOFF",json.dumps(handoff_stats,sort_keys=True),flush=True)
+    original_leaf=ap.leaf
     rows=[]
     # All K values fixed by JIT before experiment; K4 replay is same-policy proof.
     for k,tag in [(4,"k4"),(4,"k4-replay")]:
@@ -111,7 +117,7 @@ def main():
         row=dict(tag=tag,k=k,**counts,leaves=len(leaves),nonzero=sum(leaf["mv"]!=[0,0] for leaf in leaves),inter_bits=len(second)*8,sse=ledger["sse"],ivf_sha256=sha(data),recon_sha256=sha(ref+y),dual_decoder_exact=True)
         rows.append(row);print("B05_COMPOSED",json.dumps(row),flush=True)
     need({k:v for k,v in rows[0].items() if k not in ("tag","graph_executed_rewrite")}=={k:v for k,v in rows[-1].items() if k not in ("tag","graph_executed_rewrite")},"same-policy replay")
-    report=dict(status="LOCAL_DIAGNOSTIC_ONLY",backend="sm70" if a.cubin else "cpu_projection",input_sha256=sha(raw),shortlist_sha256=sha(wire),committed_reference_sha256=sha(ref),runs=rows,product_qualified=False)
+    report=dict(status="LOCAL_DIAGNOSTIC_ONLY",backend="sm70" if a.cubin else "cpu_projection",input_sha256=sha(raw),shortlist_sha256=sha(wire),committed_reference_sha256=sha(ref),frame_handoff=handoff_stats,runs=rows,product_qualified=False)
     (a.out/"report.json").write_text(json.dumps(report,sort_keys=True,indent=2)+"\n")
     print("B05_COMPOSED_PASS",len(rows),flush=True)
 if __name__=="__main__":main()
