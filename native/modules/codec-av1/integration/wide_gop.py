@@ -61,11 +61,11 @@ def native_encoder(native_lib,motion_lib,cubin=None):
     return encode,lambda shown:edge_pad(shown,(WIDTH,HEIGHT))
 
 
-def stitch(source,out,*,frames,context,encode,pad,gpu=False,timeout=900):
+def stitch(source,out,*,frames,context,encode,pad,gpu=False,rolling=False,timeout=900):
     """Bounded GOP consumer; validate actual ledger and final fresh dual decode."""
-    sizes=groups(frames);need(type(gpu) is bool, 'explicit wide route')
-    ctx=dict(context,route='legacy-wide-gpu' if gpu else 'legacy-wide-cpu',qindex=208,
-             profile='1920x1080 inherited closed GOP; no loop filters; not rolling graph',gop_sizes=sizes)
+    sizes=groups(frames);need(type(gpu) is bool and type(rolling) is bool and not (gpu and rolling), 'explicit wide route')
+    ctx=dict(context,route='wide-rolling-cpu' if rolling else 'legacy-wide-gpu' if gpu else 'legacy-wide-cpu',qindex=208,
+             profile=('1920x1080 rolling reference CPU; no loop filters or graph' if rolling else '1920x1080 inherited closed GOP; no loop filters; not rolling graph'),gop_sizes=sizes)
     sink=StreamOutput(out,width=WIDTH,height=HEIGHT,fps=FPS,frames=frames,packet_cap=16*1024**2,context=ctx)
     source_sha=hashlib.sha256();i=0;timings=[]
     try:
@@ -84,8 +84,10 @@ def stitch(source,out,*,frames,context,encode,pad,gpu=False,timeout=900):
             h=digest_file(path)
             for j,(packet,row) in enumerate(zip(pk,rows)):
                 shown=recon[j*FRAME:(j+1)*FRAME]
-                need(row['index']==j and row['key'] is (j==0) and row['recon_sha256']==hashlib.sha256(pad(shown)).hexdigest(),'wide native ledger identity')
-                sink.append_committed(i,packet,shown,j==0,evidence=dict(gop=gi,local_index=j,gop_receipt_sha256=h))
+                need(row['index']==j and type(row['key']) is bool and (row['key'] if j==0 else rolling or not row['key']) and row['recon_sha256']==hashlib.sha256(pad(shown)).hexdigest(),'wide native ledger identity')
+                evidence=dict(gop=gi,local_index=j,gop_receipt_sha256=h)
+                if rolling:evidence['rolling']=row['rolling']
+                sink.append_committed(i,packet,shown,row['key'],evidence=evidence)
                 i+=1
             timings.append(elapsed)
         need(i==frames,'wide frame count')
