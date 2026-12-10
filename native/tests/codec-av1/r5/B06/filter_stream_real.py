@@ -11,6 +11,7 @@ def main():
     for n in ("repo","input","out","build"):p.add_argument("--"+n,type=Path,required=True)
     p.add_argument("--route",choices=("cpu","sm70"),required=True)
     p.add_argument("--expected",type=Path)
+    p.add_argument("--cubin",type=Path)
     a=p.parse_args();a.out.mkdir()
     sys.path.insert(0,str(a.repo/"research/g06i"))
     from encode_cli import NativeCPU,build,cuda_source,guard
@@ -25,7 +26,8 @@ def main():
         lib,motion=a.build/"native.so",a.build/"motion.so"
         os.environ["GPU_AV1_EXPERIMENTAL_LOOP_FILTERS"]="1"
         os.environ["GPU_AV1_EXPERIMENTAL_FILTER_CHAIN"]="1"
-        cubin=guard.compile_kernel(cuda_source(True))
+        need(a.cubin is not None,"explicit pinned compiled SM70 input")
+        cubin=a.cubin.read_bytes()
         (a.out/"filter.cubin").write_bytes(cubin)
     rows=[]
     for tag,stages in ([("all",ORDER),("omitted",())] if cubin is None else [("all",ORDER)]):
