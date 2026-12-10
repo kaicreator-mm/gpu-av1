@@ -35,7 +35,8 @@ int main(int argc,char** argv){try{
         auto op=ledger.operation(++waves);auto charge=one;for(auto& b:blocks)charge[Resource::host_bytes]+=b.coeff.tx_size*b.coeff.tx_size;
         auto t=ledger.admit(charge,op);need(bool(t),"admit");
         reject([&]{batch.submit(op,blocks,results);});
-        for(size_t i=0;i<results.size();++i)results[i].recon.reserve(blocks[i].coeff.tx_size*blocks[i].coeff.tx_size);auto invalid=blocks;invalid[0].coeff.eob=17;reject([&]{batch.submit(op,invalid,results);});
+        for(size_t i=0;i<results.size();++i){results[i].recon.reserve(blocks[i].coeff.tx_size*blocks[i].coeff.tx_size);}
+        auto invalid=blocks;invalid[0].coeff.eob=17;reject([&]{batch.submit(op,invalid,results);});
         auto event=batch.submit(op,blocks,results);auto proof=wait(*event);ledger.complete(*t,proof);
         need(results==expected,"mixed reconstruction parity");for(auto& r:results)if(r.status){++err;need(r.recon.empty()&&r.sse==-1,"no failed recon payload");}else ++ok;
     }
