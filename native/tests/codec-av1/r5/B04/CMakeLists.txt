@@ -12,3 +12,7 @@ target_include_directories(r5_sparse_wire_host PRIVATE ../../../../modules/codec
 target_compile_features(r5_sparse_wire_host PRIVATE cxx_std_20)
 target_compile_options(r5_sparse_wire_host PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME r5_sparse_wire_host COMMAND r5_sparse_wire_host)
+add_library(r5_proposal_bridge SHARED proposal_bridge.cpp ../../../../src/data.cpp)
+target_include_directories(r5_proposal_bridge PRIVATE ../../../../modules/codec-av1/algorithms/cuda/transform ../../../../include ../../../../../research/g06e)
+target_link_libraries(r5_proposal_bridge PRIVATE hetero_cuda_backend OpenMP::OpenMP_CXX)
+target_compile_options(r5_proposal_bridge PRIVATE -Wall -Wextra -Wpedantic -Werror)
