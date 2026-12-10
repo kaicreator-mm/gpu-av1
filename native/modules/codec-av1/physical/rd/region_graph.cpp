@@ -90,7 +90,7 @@ extern "C" int r5_region_graph(const Byte* input,size_t bytes,Callback cb,unsign
     auto query=[&](Capability cap){
         CostEvidenceKey k{};k.subject=CostSubject::compute;k.hardware=851;k.toolchain=k.driver=k.provider=851;
         k.operation=cap.operation;k.implementation=cap.implementation;k.equivalence=cap.equivalence;k.device=1;
-        k.shape=bytes;k.precision=8;k.layout=k.residency=k.pressure=k.protocol=851;k.work_units=k.batch=k.workers=1;
+        k.shape=bytes;k.precision=8;k.layout=k.residency=k.pressure=k.protocol=851;k.work_units=k.batch=k.workers=1;k.slots=k.link=k.bytes=0;
         prices.push_back({k,851,Id(85100+prices.size()),CostWindowKind::route_service,1000000000});
         return CostQuery{k,851,851,851,CostWindowKind::route_service};
     };
