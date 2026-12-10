@@ -1,0 +1,168 @@
+"""Bounded full-stream GOP executor for explicit externally supplied placement.
+
+Independent closed GOPs, each with its own native reference owner. This is an
+execution adapter, not a placement optimizer. One GPU lane at most; CPU lanes
+are disjoint. Existing task/service admission is mandatory outside this file.
+"""
+import hashlib
+import json
+import os
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+from schedule_portfolio import digest, need
+from stream_output import StreamOutput, digest_file
+from wide_gop import FRAME, WIDTH, HEIGHT, FPS, packets
+from wide_pair import pin_files
+
+ROUTES = ('rolling-cpu', 'rolling-sm70', 'rolling-frontier')
+MAX_LANES = 4
+MAX_RECORD = 64*1024*1024
+MAX_IVF = 32+4*(12+16*1024*1024)
+
+
+def stream_groups(frames):
+    need(type(frames) is int and 8 <= frames <= 36000, 'full stream frame bound')
+    q,r=divmod(frames,4)
+    return [4]*(q-1)+[3,2] if r==1 else [4]*q+([r] if r else [])
+
+
+def validate_plan(plan, frames, affinity):
+    need(type(plan) is dict and set(plan)=={'lanes','placements'}, 'explicit placement plan')
+    sizes=stream_groups(frames);lanes=plan['lanes'];places=plan['placements']
+    need(type(lanes) is list and 1<=len(lanes)<=MAX_LANES,'lane bound')
+    need(type(places) is list and len(places)==len(sizes),'placement extent')
+    cpus=set();gpu=0
+    for lane in lanes:
+        need(type(lane) is dict and set(lane)=={'cpu','route'},'lane shape')
+        cpu,route=lane['cpu'],lane['route']
+        need(type(cpu) is int and cpu in affinity and cpu not in cpus and route in ROUTES,'lane resource identity')
+        cpus.add(cpu);gpu+=route!='rolling-cpu'
+    need(gpu<=1,'single GPU lane')
+    need(all(type(p) is int and 0<=p<len(lanes) for p in places) and set(places)==set(range(len(lanes))),'placement identity')
+    return sizes
+
+
+def exclusive_json(path,obj):
+    with path.open('x') as f:
+        json.dump(obj,f,sort_keys=True,allow_nan=False);f.flush();os.fsync(f.fileno())
+
+
+def worker(job_path):
+    """Child only; never acquires its own lease or publishes final output."""
+    root=job_path.parent;job=json.loads(job_path.read_text());lane=job['lane'];n=job['frames']
+    need(type(n) is int and 2<=n<=4 and lane['route'] in ROUTES,'worker scope')
+    os.sched_setaffinity(0,{lane['cpu']})
+    need(os.environ.get('OMP_NUM_THREADS')=='1' and not any(v!='0' for k,v in os.environ.items() if k.startswith('GPU_AV1_EXPERIMENTAL_')),'worker environment')
+    paths=pin_files(job['assets']);raw=(root/'source.yuv').read_bytes()
+    need(len(raw)==n*FRAME and hashlib.sha256(raw).hexdigest()==job['source_sha256'],'worker source identity')
+    from wide_rolling import native_rolling_encoder
+    gpu=lane['route']!='rolling-cpu';frontier=lane['route']=='rolling-frontier'
+    if not gpu:os.environ['CUDA_VISIBLE_DEVICES']=''
+    if frontier:os.environ['GPU_AV1_EXPERIMENTAL_FRONTIER']='1'
+    encoder,_=native_rolling_encoder(paths['native'],paths['cubin'].read_bytes() if gpu else None,frontier=frontier)
+    t=time.monotonic_ns();ivf,recon,ledger,metrics=encoder(raw,n);end=time.monotonic_ns()
+    need(len(ivf)<=MAX_IVF and len(recon)==n*FRAME,'worker result extent')
+    for name,data in (('result.ivf',ivf),('recon.yuv',recon)):
+        with (root/name).open('xb') as f:f.write(data)
+    pin_files(job['assets'])
+    exclusive_json(root/'result.json',dict(job_id=digest(job),ivf_sha256=digest_file(root/'result.ivf'),recon_sha256=digest_file(root/'recon.yuv'),ledger=ledger,metrics=metrics,start_ns=t,end_ns=end))
+
+
+def collect(root,job):
+    p=root/'result.json';need(0<p.stat().st_size<=MAX_RECORD,'worker receipt bound')
+    r=json.loads(p.read_text());need(r['job_id']==digest(job),'worker job identity')
+    n=job['frames'];i,y=root/'result.ivf',root/'recon.yuv'
+    need(32<i.stat().st_size<=MAX_IVF and y.stat().st_size==n*FRAME,'worker file extent')
+    ivf,recon=i.read_bytes(),y.read_bytes()
+    need(hashlib.sha256(ivf).hexdigest()==r['ivf_sha256'] and hashlib.sha256(recon).hexdigest()==r['recon_sha256'],'worker artifact identity')
+    need(type(r['start_ns']) is int and type(r['end_ns']) is int and r['end_ns']>r['start_ns'],'worker timing')
+    return ivf,recon,r
+
+
+def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeout=900,decode_timeout=3600,launch=None):
+    """Consume a fixed plan with bounded in-flight GOPs, strict in-order commit.
+
+    All child process groups belong to this invocation; failure kills only
+    those groups, preserves partial evidence, and never publishes selected.ivf.
+    The owner service supplies the resource envelope and exclusive leases.
+    launch is a test seam; production uses isolated Python subprocesses.
+    """
+    sizes=validate_plan(plan,frames,os.sched_getaffinity(0));lanes=plan['lanes'];places=plan['placements']
+    need(type(timeout) is int and 1<=timeout<=900,'GOP timeout')
+    need(type(expected_source_sha256) is str and len(expected_source_sha256)==64,'source pin')
+    pin_files(assets);out=Path(out)
+    sink=StreamOutput(out,width=WIDTH,height=HEIGHT,fps=FPS,frames=frames,packet_cap=16*1024**2,
+        context=dict(context,route='wide-rolling-pipeline',qindex=208,plan=plan,plan_id=digest(plan),gop_sizes=sizes,scope='independent closed GOP execution; no rolling graph or loop filters'))
+    work=out/'work';work.mkdir();active={};busy=set();next_gop=0;first=0;peak=0;source_hash=hashlib.sha256();commits=[];start=time.monotonic_ns()
+    def spawn(job_path,log):
+        env=dict(os.environ,PYTHONDONTWRITEBYTECODE='1',OMP_NUM_THREADS='1')
+        return subprocess.Popen([sys.executable,'-B',str(Path(__file__).resolve()),'--worker',str(job_path.resolve())],stdout=log,stderr=subprocess.STDOUT,start_new_session=True,env=env)
+    launch=launch or spawn
+    def fill():
+        nonlocal next_gop,peak,first
+        # Input is sequential. Do not skip a blocked lane and expand buffering.
+        while next_gop<len(sizes) and len(active)<len(lanes):
+            g=next_gop;lane_id=places[g]
+            if lane_id in busy:break
+            n=sizes[g];raw=source.read(n*FRAME);need(type(raw) is bytes and len(raw)==n*FRAME,'full stream source extent')
+            source_hash.update(raw);root=work/f'{g:05d}';root.mkdir()
+            with (root/'source.yuv').open('xb') as f:f.write(raw)
+            job=dict(gop=g,first=first,frames=n,lane_id=lane_id,lane=lanes[lane_id],source_sha256=hashlib.sha256(raw).hexdigest(),assets=assets)
+            exclusive_json(root/'job.json',job)
+            with (root/'worker.log').open('xb') as log:p=launch(root/'job.json',log)
+            active[g]=(p,root,job,time.monotonic());busy.add(lane_id);next_gop+=1;first+=n;peak=max(peak,len(active))
+    try:
+        fill();index=0
+        for g,n in enumerate(sizes):
+            need(g in active,'placement progress');p,root,job,began=active[g]
+            # Poll every in-flight child, not merely the oldest, so a later
+            # failure stops admission immediately. No retry or provider fallback.
+            while True:
+                for child,_,_,t0 in active.values():
+                    rc=child.poll();need(rc is None or rc==0,'GOP worker failed')
+                    need(rc is not None or time.monotonic()-t0<timeout,'GOP worker timeout')
+                if p.poll()==0:break
+                time.sleep(.02)
+            ivf,recon,r=collect(root,job);pk=packets(ivf,n);rows=r['ledger']['frames'];need(len(rows)==n,'GOP ledger extent')
+            device=r['metrics']['device'];gpu=job['lane']['route']!='rolling-cpu'
+            if gpu:
+                need(device is not None and device['context_destroyed'] is True and not device['cleanup_errors'] and device['ac']>0,'GOP GPU evidence')
+                if job['lane']['route']=='rolling-frontier':
+                    f=r['metrics']['frontier_binding'];need(f['groups']==device['frame_epoch']['admitted_frontier_groups'] and device['frontier_saved_launches']>0,'GOP frontier evidence')
+            else:need(device is None,'unexpected GOP device')
+            # Retain bounded per-GOP evidence; remove only successful private
+            # bulk scratch after output consumption. Journal binds the receipt.
+            receipt=out/f'gop-{g:05d}.json'
+            summary=[{k:row[k] for k in ('index','key','recon_sha256','rolling')} for row in rows]
+            exclusive_json(receipt,dict(job=job,worker_receipt_sha256=digest_file(root/'result.json'),
+                ledger_sha256=digest(r['ledger']),frames=summary,metrics=r['metrics'],ivf_sha256=r['ivf_sha256'],
+                recon_sha256=r['recon_sha256'],start_ns=r['start_ns'],end_ns=r['end_ns'],
+                scope='bounded frame proof; full block ledger digest only'))
+            h=digest_file(receipt)
+            for j,(packet,row) in enumerate(zip(pk,rows,strict=True)):
+                shown=recon[j*FRAME:(j+1)*FRAME]
+                need(row['index']==j and type(row['key']) is bool and (j!=0 or row['key']) and row['recon_sha256']==hashlib.sha256(pad(shown)).hexdigest(),'GOP frame proof')
+                sink.append_committed(index,packet,shown,row['key'],evidence=dict(gop=g,local_index=j,receipt_sha256=h,rolling=row['rolling']));index+=1
+            commits.append(dict(gop=g,lane=job['lane_id'],start_ns=r['start_ns'],end_ns=r['end_ns'],committed_ns=time.monotonic_ns(),receipt_sha256=h))
+            for name in ('source.yuv','result.ivf','recon.yuv','result.json','job.json','worker.log'):(root/name).unlink()
+            root.rmdir();del active[g];busy.remove(job['lane_id']);fill()
+        need(index==frames and not active and next_gop==len(sizes),'full stream completion')
+        need(source.read(1)==b'' and source_hash.hexdigest()==expected_source_sha256,'full stream source pin/EOF')
+        pin_files(assets);work.rmdir()
+        sink.context.update(source_sha256=source_hash.hexdigest(),peak_inflight_gops=peak,wall_ns=time.monotonic_ns()-start,execution=commits)
+        return sink.seal(timeout=decode_timeout)
+    except BaseException:
+        for p,_,_,_ in active.values():
+            if p.poll() is None:
+                try:os.killpg(p.pid,signal.SIGKILL)
+                except ProcessLookupError:pass
+        for p,_,_,_ in active.values():p.wait()
+        sink.abort();raise
+
+
+if __name__=='__main__':
+    need(len(sys.argv)==3 and sys.argv[1]=='--worker','worker entry only')
+    worker(Path(sys.argv[2]))
