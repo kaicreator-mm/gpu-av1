@@ -35,19 +35,25 @@ def pin_files(pins):
 
 
 def run_route(manifest,family,frames,pins,out,route,*,timeout=120):
-    need(route in ('cpu','sm70','rolling-cpu','rolling-sm70'),'explicit wide route')
+    need(route in ('cpu','sm70','rolling-cpu','rolling-sm70','rolling-frontier'),'explicit wide route')
     need(not any(v!='0' for k,v in os.environ.items() if k.startswith('GPU_AV1_EXPERIMENTAL_')),'wide baseline experimental flags')
     need(os.environ.get('OMP_NUM_THREADS')=='1' and os.sched_getaffinity(0)=={0},'wide baseline CPU scope')
     paths=pin_files(pins);source,lineage=calibration(manifest,family,frames)
     expected=prefix_digest(source,frames)
-    rolling=route.startswith('rolling-');gpu=route.endswith('sm70')
+    rolling=route.startswith('rolling-');frontier=route=='rolling-frontier';gpu=route.endswith('sm70') or frontier
     cubin=paths['cubin'].read_bytes() if gpu else None
     if rolling:
         from wide_rolling import native_rolling_encoder
-        encoder,pad=native_rolling_encoder(paths['native'],cubin)
+        encoder,pad=native_rolling_encoder(paths['native'],cubin,frontier=frontier)
     else:encoder,pad=native_encoder(paths['native'],paths['motion'],cubin)
-    with source.open('rb') as f:
-        r=stitch(f,out,frames=frames,context=dict(calibration=lineage,expected_prefix_sha256=expected,assets=pins),encode=encoder,pad=pad,gpu=gpu,rolling=rolling,timeout=timeout)
+    flag='GPU_AV1_EXPERIMENTAL_FRONTIER';old=os.environ.get(flag)
+    try:
+        if frontier:os.environ[flag]='1'
+        with source.open('rb') as f:
+            r=stitch(f,out,frames=frames,context=dict(calibration=lineage,expected_prefix_sha256=expected,assets=pins),encode=encoder,pad=pad,gpu=gpu,rolling=rolling,frontier=frontier,timeout=timeout)
+    finally:
+        if old is None:os.environ.pop(flag,None)
+        else:os.environ[flag]=old
     need(r['context']['source_prefix_sha256']==expected and prefix_digest(source,frames)==expected,'wide source prefix drift')
     pin_files(pins)
     return r
@@ -63,9 +69,11 @@ def read_attempt(root):
         p=root/f'gop-{g:03d}.json';h=digest_file(p);rec=json.loads(p.read_text());d=rec['metrics']['device']
         need((rec['gop'],rec['first'],rec['frames'])==(g,i,size),'wide GOP identity')
         need(len(rec['ledger']['frames'])==size,'wide GOP ledger')
-        if c['route'] in ('legacy-wide-gpu','wide-rolling-gpu'):
+        if c['route'] in ('legacy-wide-gpu','wide-rolling-gpu','wide-rolling-frontier'):
             need(d is not None and d['context_destroyed'] is True and not d['cleanup_errors'] and type(d['ac']) is int and d['ac']>0,'wide GPU proof');ac+=d['ac']
         else:need(c['route'] in ('legacy-wide-cpu','wide-rolling-cpu') and d is None,'wide CPU proof')
+        if c['route']=='wide-rolling-frontier':
+            f=rec['metrics']['frontier_binding'];need(f['groups']==d['frame_epoch']['admitted_frontier_groups'] and 0<=f['remapped_groups']<=f['groups'] and d['frontier_saved_launches']>0,'wide frontier proof')
         for j in range(size):
             row=rows[i];e=row['evidence'];expected=dict(gop=g,local_index=j,gop_receipt_sha256=h)
             if rolling:
@@ -90,6 +98,14 @@ def compare_pair(cpu,gpu):
     return dict(status='SCOPED_WIDE_ROLLING_PAIR_ONLY' if rolling else 'SCOPED_INHERITED_WIDE_PAIR_ONLY',frames=a['frames'],ivf_sha256=a['ivf_sha256'],recon_sha256=a['recon_sha256'],gpu_ac=bc,cpu_wall_ns=x['wall_ns'],gpu_wall_ns=y['wall_ns'],formal_authority=False,rolling_graph=False,rolling_reference=rolling)
 
 
+def compare_frontier(compact,frontier):
+    a,al,ac=read_attempt(compact);b,bl,bc=read_attempt(frontier);x,y=a['context'],b['context']
+    need((x['route'],y['route'])==('wide-rolling-gpu','wide-rolling-frontier') and ac==bc and ac>0,'frontier route/work evidence')
+    need(all(x[k]==y[k] for k in ('calibration','source_prefix_sha256','assets','qindex','gop_sizes','profile')),'frontier scope drift')
+    need(al==bl and all(a[k]==b[k] for k in ('frames','keys','ivf_sha256','recon_sha256')),'frontier output parity')
+    return dict(status='SCOPED_WIDE_FRONTIER_PAIR_ONLY',frames=a['frames'],gpu_ac=bc,compact_wall_ns=x['wall_ns'],frontier_wall_ns=y['wall_ns'],ivf_sha256=b['ivf_sha256'],recon_sha256=b['recon_sha256'],formal_authority=False)
+
+
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('--manifest',type=Path,required=True);p.add_argument('--family',required=True);p.add_argument('--frames',type=int,required=True);p.add_argument('--pins',type=Path,required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--route',choices=('cpu','sm70','rolling-cpu','rolling-sm70'),required=True)
+    p=argparse.ArgumentParser();p.add_argument('--manifest',type=Path,required=True);p.add_argument('--family',required=True);p.add_argument('--frames',type=int,required=True);p.add_argument('--pins',type=Path,required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--route',choices=('cpu','sm70','rolling-cpu','rolling-sm70','rolling-frontier'),required=True)
     a=p.parse_args();print(json.dumps(run_route(json.loads(a.manifest.read_text()),a.family,a.frames,json.loads(a.pins.read_text()),a.out,a.route)))
