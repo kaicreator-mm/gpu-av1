@@ -43,7 +43,10 @@ def main():
                 evaluated={}
                 def evaluate(v):
                     # Trial isolation: all alternatives observe identical already committed causal cells.
-                    trial=copy.deepcopy(t)
+                    trial=copy.copy(t)
+                    trial.local=dict(t.local);trial.rows=list(t.rows);trial.leaves=list(t.leaves)
+                    trial.planes=[bytearray(p) for p in t.planes]
+                    need(trial.out is out and trial.cells is cells,"committed context identity")
                     before=len(trial.rows);sse0=trial.sse
                     def search(raw_arg,ref_arg,rx,ry,sz,radius):
                         need(raw_arg==src and ref_arg==ref and (rx,ry,sz)==(xx,yy,size),"reference/region")
@@ -63,6 +66,7 @@ def main():
                 records.append(dict(x=xx,y=yy,size=size,pool=len(candidates),best=list(best),budgets=rows))
             bits=ap.rate(t.rows);trials.append(((t.sse+native.rd_lambda*bits,bits,t.sse,int(split)),t))
         min(trials,key=lambda r:r[0])[1].commit()
+        need(len(cells)==4*(bx+1),"ordered SB commit")
     # Intra is a separate legal key-frame profile; no mixed intra/inter P syntax claim.
     intra=NativeCPU(lib,g,qindex=q,max_frames=4)
     iout=[bytearray(len(s)) for s in planes];icells={}
