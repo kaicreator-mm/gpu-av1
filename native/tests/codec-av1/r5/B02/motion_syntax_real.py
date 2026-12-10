@@ -9,6 +9,7 @@ def sha(x):return hashlib.sha256(x).hexdigest()
 def main():
     p=argparse.ArgumentParser()
     for k in ("repo","input","shortlist","out"):p.add_argument("--"+k,type=Path,required=True)
+    p.add_argument("--proposal-route",choices=("gpu-open","cpu-oracle"),required=True)
     a=p.parse_args();a.out.mkdir()
     sys.path.insert(0,str(a.repo/"research/g06i"))
     from encode_cli import NativeCPU,build
@@ -43,7 +44,7 @@ def main():
             pred=native.predict_partition(ref,g,p,x,y,size,v) if any(z%16 for z in v) else ap.reference_prediction(ref,g,p,x*32//scale,y*32//scale,n,v)
             total+=native.byte_sse(n,s,bytes(pred))
         return total
-    for route in ("native-cpu","gpu-open"):
+    for route in ("native-cpu",a.proposal_route):
         native=NativeCPU(lib,g,qindex=q,max_frames=4)
         def pick(x,y,size,half):
             candidates=votes(x,y,size,half);counter["half" if half else "integer"]+=len(candidates)
@@ -55,14 +56,14 @@ def main():
         def refine(nat,raw_arg,ref_arg,geometry,x,y,size,seed,radius,*args):
             need(nat is native and raw_arg==source and ref_arg==ref and geometry==g,"closed loop refine")
             return pick(x,y,size,True)
-        if route=="gpu-open":
+        if route==a.proposal_route:
             with patch.object(native,"partition_search",search),patch.object(subpel,"refine_partition",refine):
                 tile,y,l=ap.encode_frame(source,1,native,g,reference=ref,rd_zero=True,partition_motion=True,half=True)
         else:tile,y,l=ap.encode_frame(source,1,native,g,reference=ref,rd_zero=True,partition_motion=True,half=True)
         need(l["reference_sha256"]==sha(ref),"actual reconstructed reference")
         leaves=[leaf for b in l["blocks"] for leaf in b["leaves"]]
         moved=[leaf for leaf in leaves if leaf["mv"]!=[0,0]]
-        if route=="gpu-open":
+        if route==a.proposal_route:
             for leaf in moved:need(tuple(leaf["mv"]) in offered[(leaf["x"]//32,leaf["y"]//32,leaf["size"])],"selected source-only proposal")
         hdr2,_=codec.inter.inter_header(q,levels,False,None,None);second=codec.prior.obu(2,b"")+hdr2+tile
         timing(g,[first,second],[len(hdr)+len(key),len(hdr2)+len(tile)],[True,False])

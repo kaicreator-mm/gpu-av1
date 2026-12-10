@@ -104,4 +104,4 @@ int main(int argc,char** argv){try{
     else need(argc==1,"usage");
     need(!ledger.live()&&ledger.used()==Credits{}&&gpu.close(),"terminal");
     std::cout<<"B02_HALF checks="<<checks<<" device="<<gpu.device_bytes()<<" pinned="<<gpu.pinned_bytes()<<" PASS\n";
-}catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}}
+}catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}return 0;}
