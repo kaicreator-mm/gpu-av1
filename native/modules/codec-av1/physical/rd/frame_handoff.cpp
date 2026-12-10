@@ -27,7 +27,7 @@ extern "C" int r5_reference_handoff(const uint8_t* source,const uint8_t* ref,siz
     p.admitted[Resource::device_bytes]=64*1024*1024;
     p.admitted[Resource::host_bytes]=32*1024*1024;p.admitted[Resource::pinned_bytes]=16*1024*1024;
     p.admitted[Resource::task_slots]=p.admitted[Resource::event_slots]=2;
-    FrameDmaPool pool(p,640,384,1,1,2);
+    FrameDmaPool pool(p,640,384,2,2,2);
     auto caps=pool.work_credits();CreditLedger ledger(caps);
     unsigned task=1;
     auto upload=[&](DataVersion id,FrameKind k,const uint8_t* b){
