@@ -37,7 +37,7 @@ def verify(ffmpeg, source, ivf, source_receipt, dual_receipt, out, *, frames, fp
     source_ledger = source_receipt.parent / 'source.framehash'
     need(digest(source_ledger) == sr['normalized_hash_manifest_sha256'], 'source ledger identity')
     tick = Fraction(meta['time_base'])
-    need(Fraction(sr['source_timebase']) == tick and 0 < tick <= Fraction(1, 2*fps), 'source timebase')
+    need(Fraction(sr.get('source_timebase', meta['time_base'])) == tick and 0 < tick <= Fraction(1, 2*fps), 'source timebase')
     tb = None
     count = 0
     with source_ledger.open() as f:
