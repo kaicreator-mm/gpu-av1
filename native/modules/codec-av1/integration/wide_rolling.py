@@ -11,12 +11,12 @@ from wide_gop import FRAME,WIDTH,HEIGHT,FPS
 
 def encode_group(raw,n,native,*,owner,edge_pad,visible_pixels,prior,selected_header,encode_frame,timing,device=None,filters=None):
     need(type(n) is int and 2<=n<=4 and type(raw) is bytes and len(raw)==n*FRAME,'wide rolling extent')
-    need(native.geometry==INTERNAL and native.qindex==208 and native.max_frames>=n,'wide native profile')
+    need(native.geometry==INTERNAL and type(native.qindex) is int and native.qindex in range(128,241,16) and native.max_frames>=n,'wide native profile')
     need(owner.next_index==0 and owner.max_gop==n,'fresh rolling owner')
     levels=(0,0,0,0,0) if filters is None else filters.levels
     cdef=None if filters is None else filters.cdef
     seq,_=prior.seq(VISIBLE,cdef is not None,False)
-    kh,_=prior.header(208,levels,cdef,None,False)
+    kh,_=prior.header(native.qindex,levels,cdef,None,False)
     packets=[];recon=[];rows=[];related=[];keys=[];previous=None
     try:
         start=perf_counter_ns()
@@ -30,7 +30,7 @@ def encode_group(raw,n,native,*,owner,edge_pad,visible_pixels,prior,selected_hea
             else:
                 ref=owner.get(i,plan.generation)
                 tile,padded,l=encode_frame(src,i,native,INTERNAL,reference=ref,rd_zero=True,partition_motion=True,radius=16,half=True,visible_height=1080)
-                header,_=selected_header(plan,208,levels,cdef,None)
+                header,_=selected_header(plan,native.qindex,levels,cdef,None)
             shown=visible_pixels(padded)
             if filters is not None:
                 shown,proof=filters.apply(shown,l)
@@ -64,7 +64,8 @@ def encode_group(raw,n,native,*,owner,edge_pad,visible_pixels,prior,selected_hea
         owner.abort();raise
 
 
-def native_rolling_encoder(native_lib,cubin=None,*,frontier=False,graph_pins=None,filter_pin=None,gpu_filters=False,lane_cpu=None,motion=False):
+def native_rolling_encoder(native_lib,cubin=None,*,frontier=False,graph_pins=None,filter_pin=None,gpu_filters=False,lane_cpu=None,motion=False,qindex=208):
+    need(type(qindex) is int and qindex in range(128,241,16),'wide qindex scope')
     need(type(motion) is bool and (not motion or cubin is not None and not frontier and graph_pins is None and filter_pin is None),'explicit wide motion route')
     need(type(gpu_filters) is bool and (not gpu_filters or cubin is not None and filter_pin is not None and not frontier),'explicit visible GPU filter route')
     need(type(frontier) is bool and (not frontier or cubin is not None) and not (frontier and graph_pins is not None),'wide frontier route')
@@ -74,7 +75,7 @@ def native_rolling_encoder(native_lib,cubin=None,*,frontier=False,graph_pins=Non
     from rolling_refs import selected_header
     from adaptive_partition import encode_frame
     def encode(raw,n):
-        native=NativeCPU(native_lib,INTERNAL,max_frames=4,qindex=208,**({} if lane_cpu is None else dict(lane_cpu=lane_cpu)));owner=wide_owner(n);gpu=None;binding=None;graph=None
+        native=NativeCPU(native_lib,INTERNAL,max_frames=4,qindex=qindex,**({} if lane_cpu is None else dict(lane_cpu=lane_cpu)));owner=wide_owner(n);gpu=None;binding=None;graph=None
         if cubin is not None:
             import os
             from adaptive_gpu import AdaptiveGPU

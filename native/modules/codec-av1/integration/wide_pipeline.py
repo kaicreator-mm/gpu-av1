@@ -121,7 +121,8 @@ def worker(job_path):
     if not gpu:os.environ['CUDA_VISIBLE_DEVICES']=''
     if frontier:os.environ['GPU_AV1_EXPERIMENTAL_FRONTIER']='1'
     strategy=job['strategy'];options=lane_strategy(strategy,lane['route'])
-    encoder,_=native_rolling_encoder(paths['native'],paths['cubin'].read_bytes() if gpu else None,frontier=frontier,**options,**({'lane_cpu':lane['cpu']} if lane['cpu']!=0 else {}),**({'motion':True} if lane['route']=='rolling-motion' else {}))
+    qindex=job.get('qindex',208);need(type(qindex) is int and qindex in range(128,241,16),'worker qindex scope')
+    encoder,_=native_rolling_encoder(paths['native'],paths['cubin'].read_bytes() if gpu else None,frontier=frontier,qindex=qindex,**options,**({'lane_cpu':lane['cpu']} if lane['cpu']!=0 else {}),**({'motion':True} if lane['route']=='rolling-motion' else {}))
     t=time.monotonic_ns();ivf,recon,ledger,metrics=encoder(raw,n);end=time.monotonic_ns()
     need(len(ivf)<=MAX_IVF and len(recon)==n*FRAME,'worker result extent')
     for name,data in (('result.ivf',ivf),('recon.yuv',recon)):
@@ -141,7 +142,7 @@ def collect(root,job):
     return ivf,recon,r
 
 
-def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeout=900,decode_timeout=3600,launch=None,graph_pins=None,filter_pin=None,gpu_filters=False):
+def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeout=900,decode_timeout=3600,launch=None,graph_pins=None,filter_pin=None,gpu_filters=False,qindex=208):
     """Consume a fixed plan with bounded in-flight GOPs, strict in-order commit.
 
     All child process groups belong to this invocation; failure kills only
@@ -149,13 +150,14 @@ def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeo
     The owner service supplies the resource envelope and exclusive leases.
     launch is a test seam; production uses isolated Python subprocesses.
     """
+    need(type(qindex) is int and qindex in range(128,241,16),'pipeline qindex scope')
     sizes=validate_plan(plan,frames,os.sched_getaffinity(0));lanes=plan['lanes'];places=plan['placements']
     need(type(timeout) is int and 1<=timeout<=900,'GOP timeout')
     need(type(expected_source_sha256) is str and len(expected_source_sha256)==64,'source pin')
     strategy=validate_strategy(plan,graph_pins,filter_pin,gpu_filters)
     pin_files(assets);out=Path(out)
     sink=StreamOutput(out,width=WIDTH,height=HEIGHT,fps=FPS,frames=frames,packet_cap=16*1024**2,
-        context=dict(context,route='wide-rolling-pipeline',qindex=208,plan=plan,plan_id=digest(plan),gop_sizes=sizes,strategy=strategy,strategy_id=digest(strategy),scope='independent closed GOP execution; explicit strategy; no restoration'))
+        context=dict(context,route='wide-rolling-pipeline',qindex=qindex,plan=plan,plan_id=digest(plan),gop_sizes=sizes,strategy=strategy,strategy_id=digest(strategy),scope='independent closed GOP execution; explicit strategy; no restoration'))
     work=out/'work';work.mkdir();active={};busy=set();next_gop=0;first=0;peak=0;source_hash=hashlib.sha256();commits=[];start=time.monotonic_ns()
     def spawn(job_path,log):
         env=dict(os.environ,PYTHONDONTWRITEBYTECODE='1',OMP_NUM_THREADS='1')
@@ -170,7 +172,7 @@ def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeo
             n=sizes[g];raw=source.read(n*FRAME);need(type(raw) is bytes and len(raw)==n*FRAME,'full stream source extent')
             source_hash.update(raw);root=work/f'{g:05d}';root.mkdir()
             with (root/'source.yuv').open('xb') as f:f.write(raw)
-            job=dict(gop=g,first=first,frames=n,lane_id=lane_id,lane=lanes[lane_id],source_sha256=hashlib.sha256(raw).hexdigest(),assets=assets,strategy=strategy)
+            job=dict(gop=g,first=first,frames=n,lane_id=lane_id,lane=lanes[lane_id],source_sha256=hashlib.sha256(raw).hexdigest(),assets=assets,strategy=strategy,qindex=qindex)
             exclusive_json(root/'job.json',job)
             with (root/'worker.log').open('xb') as log:p=launch(root/'job.json',log)
             active[g]=(p,root,job,time.monotonic());busy.add(lane_id);next_gop+=1;first+=n;peak=max(peak,len(active))

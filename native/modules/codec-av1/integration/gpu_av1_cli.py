@@ -80,8 +80,9 @@ def read_config(path,sha):
     if c['schema']==SCHEMA:
         need(set(c)==FIELDS and type(c['family']) is str and type(c['frames']) is int and 8<=c['frames']<=360,'calibration scope')
     else:
-        need(set(c)==(GENERATED_FIELDS if c['schema']==GENERATED_SCHEMA else FILE_FIELDS) and c['provenance'] in ('synthetic','owner_supplied_nonholdout'),'file manifest scope')
+        need(set(c)-{'qindex'}==(GENERATED_FIELDS if c['schema']==GENERATED_SCHEMA else FILE_FIELDS) and c['provenance'] in ('synthetic','owner_supplied_nonholdout'),'file manifest scope')
         stream_groups(c['frames'])
+        q=c.get('qindex',208);need(type(q) is int and q in range(128,241,16),'CLI qindex scope')
         need(c['source_mode'] in ('raw','demux') and identity(c['source_sha256'],64) and identity(c['normalized_sha256'],64),'file source identity')
         need(type(c['source']) is str and Path(c['source']).is_absolute(),'absolute source path')
         need(c['source_mode']!='raw' or c['source_sha256']==c['normalized_sha256'],'raw input identity')
@@ -133,7 +134,7 @@ def execute_scoped(c,output,*,authorize):
         return execute(source=source,out=output,frames=c['frames'],source_sha256=c['source_sha256'],
                        normalized_sha256=c['normalized_sha256'],source_mode=c['source_mode'],plan=plan,assets=c['assets'],
                        context=dict(cli_manifest_id=digest(c),input_lineage=lineage,formal_authority=False),
-                       authorize=lambda p,ctx:p==plan and ctx['cli_manifest_id']==digest(c),**strategy)
+                       authorize=lambda p,ctx:p==plan and ctx['cli_manifest_id']==digest(c),qindex=c.get('qindex',208),**strategy)
     expected=prefix_digest(source,c['frames'])
     from codec_aligned import edge_pad
     with source.open('rb') as f:
@@ -187,6 +188,7 @@ def scoped_service(manifest,sha,output,witness,*,input_path=None):
         need(digest_file(stage/'encode'/'selected.ivf')==result['ivf_sha256'] and
              digest_file(stage/'encode'/'frames.jsonl')==result['ledger_sha256'] and
              result['context']['cli_manifest_id']==digest(c) and result['frames']==c['frames'],'CLI output identity')
+        if 'qindex' in c:need(result['context']['qindex']==c['qindex'],'CLI qindex proof')
         if c['schema']==GENERATED_SCHEMA:
             need(result['context']['plan_id']==digest(plan) and result['context']['input_lineage']['gop_placement']==lineage['gop_placement'],'generated execution plan drift')
         if c['schema'] in FILE_SCHEMAS:
