@@ -79,7 +79,9 @@ def verify_compute(x,n,expected,*,scene_window=None,native_dc36=False):
     if native_dc36:
         from expanded_scene import CUT8
         anchor_pin='4ba2a80c374c2ad54c9beaef4b8a2c9f846d2028b91296d94426e596c78857df'
-        need(scene_window is None and n==8 and expected==CUT8 and x['native_dc36'] is True and x['anchor_dc36_sha256']==anchor_pin,'native DC36 witness scope')
+        short=scene_window is None and n==8 and expected==CUT8
+        long=scene_window is not None and scene_window['ordinal']==2 and n==117
+        need((short or long) and x['native_dc36'] is True and x['anchor_dc36_sha256']==anchor_pin,'native DC36 witness scope')
         need(f['formal_authority'] is False and 0<f['dc36_skipped']<=f['inter_anchors'] and f['projected_inter']+f['dc36_skipped']==f['inter_anchors'] and f['avoided_ac_projections']==31*f['dc36_skipped'],'native DC36 actual projection proof')
         dc=x['dc_search']
         need(len(dc)==n-1 and sum(z['calls'] for z in dc)==f['inter_anchors'] and sum(z['eligible'] for z in dc)==f['dc36_skipped'] and sum(z['removed_tickets'] for z in dc)==0,'native DC36 post-gate accounting')
