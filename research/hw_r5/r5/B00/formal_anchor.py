@@ -55,7 +55,7 @@ def seal(root, protocol, tuning):
                 original_protocol_sha256=PROTOCOL,matrix_sha256=MATRIX,summary_sha256=SUMMARY,tuning_sha256=TUNING,
                 anchor=dict(arm='svt-p10',requested_preset=10,effective_preset=10,svt_version='2.3.0',tune='PSNR',prediction='random access',tool_pins_sha256=legacy_tool_hash,canonical_tool_pins_sha256=digest(tools),profile=PROFILE,crfs=list(CRFS)),
                 reason='Reproducible effective preset without fallback; retain the P10 sustained witness configuration, not selected on speed or ease of beating.',
-                targets=targets,candidate_qindices=list(Q_GRID),max_candidate_quality_encodes=36,max_fresh_paired_encodes=18,additional_baseline_curve_encodes=0,
+                targets=targets,candidate_qindices=list(Q_GRID),candidate_grid_policy='all 12 unique fixed Q points per family; failed or missing point is HOLD; no favorable dropping or retries',max_candidate_quality_encodes=36,max_fresh_paired_encodes=18,additional_baseline_curve_encodes=0,
                 pairing=dict(anchor_crf=36,replicates=3,orders=['anchor,candidate','candidate,anchor','anchor,candidate'],quality_delta_db=[0,0.1],scope='normalized raw source through complete IVF publication; verification separately; same machine/resource cap; no concurrent benchmark workload'),
                 gates=dict(bd_rate_pct_max=5,overlap_points_min=4,median_speedup_min=1.10,every_speedup_strictly_gt=1.0,extrapolation=False),
                 resource_ref='#99/7597576566',custody_ref='#99/7581733290',holdout_locked=True,
@@ -63,9 +63,9 @@ def seal(root, protocol, tuning):
 
 def qualify_curve(target, measurements):
     """All measured rows retained; no fitting fake points or favorable dropping."""
-    need(4<=len(measurements)<=len(Q_GRID),'candidate measurement budget')
+    need(len(measurements)==len(Q_GRID),'complete fixed candidate measurement grid')
     qs=[p['qindex'] for p in measurements]
-    need(len(set(qs))==len(qs) and all(type(q) is int and q in Q_GRID for q in qs),'candidate Q scope')
+    need(set(qs)==set(Q_GRID) and all(type(q) is int for q in qs),'candidate Q scope')
     a=[(p['psnr_db'],p['payload_bps']) for p in target['points']]
     b=[(p['psnr_db'],p['payload_bps']) for p in measurements]
     result=bd_rate(a,b)

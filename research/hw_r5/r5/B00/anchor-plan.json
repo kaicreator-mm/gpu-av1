@@ -25,6 +25,7 @@
     "tool_pins_sha256": "e04a74f77526b4f6eaa64bc53e41b8ce68430601255fc35d45539aac86fc42c2",
     "tune": "PSNR"
   },
+  "candidate_grid_policy": "all 12 unique fixed Q points per family; failed or missing point is HOLD; no favorable dropping or retries",
   "candidate_qindices": [
     8,
     32,
