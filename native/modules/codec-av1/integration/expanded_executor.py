@@ -61,12 +61,15 @@ def preflight(c):
     strategy=dict(graph_pins=None,filter_pin=None,gpu_filters=False,expanded=c['expanded'],rd_scale=128)
     return src,lineage,plan,strategy
 
-def verify_compute(x,n,expected):
+def verify_compute(x,n,expected,*,scene_window=None):
     # Both the historical short witness and new CLI must satisfy the same
     # physical evidence contract; no synthesized CLI metadata for replay.
     g=x['gpu'];m=g['resident_motion'];motion=m['motion'];frac=motion['fractional'];epoch=m['epoch']
     p=x['projection'];f=p['fused_anchor'];cost=x['expanded_cost'];leaf=x['expanded_leaf'];e=x['native_entropy']
-    need(type(n) is int and n in (8,120) and x['frames']==n and x['source_sha256']==expected and x['qindex']==8 and x['rd_scale']==128 and x['inter_frames']==n-1 and x['formal_authority'] is False and x['context_destroyed'] is True,'expanded compute identity')
+    if scene_window is not None:
+        from scene_fast_windows import window
+        need(scene_window==window(scene_window['ordinal']) and n==scene_window['frames'] and expected==scene_window['segment_sha256'] and x['scene_window']==scene_window,'expanded scene compute binding')
+    need(type(n) is int and (n in (8,120) if scene_window is None else 3<=n<=120) and x['frames']==n and x['source_sha256']==expected and x['qindex']==8 and x['rd_scale']==128 and x['inter_frames']==n-1 and x['formal_authority'] is False and x['context_destroyed'] is True,'expanded compute identity')
     need(type(x['wall_ns']) is int and x['wall_ns']>0 and 0<=x['non_last']<=n-1 and 0<x['peak_cpb_bits']<=12000000 and 0<x['peak_decoder_pool']<=10,'expanded compute timing')
     need(g['frames']==n and g['source_upload_bytes']==n*PADDED_FRAME and 0<g['expanded_candidates']<=g['candidates']<=18*g['waves'] and g['groups']>g['waves'] and g['launches_saved']==g['groups']-g['waves'] and 3<g['peak_groups']<=9 and 0<g['peak_ac']<=18,'expanded CLI wave proof')
     need(motion['frames']==frac['frames']==n-1 and epoch['published']==n and epoch['last_epoch']==n-1 and epoch['active'] is None and epoch['rolling_inter']==n-1 and epoch['rolling_non_last']==x['non_last'] and motion['active'] is False,'expanded CLI motion proof')
