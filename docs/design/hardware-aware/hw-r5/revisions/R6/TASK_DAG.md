@@ -14,7 +14,7 @@ Owner direction confirmed, design candidate not activated. 16 nodes / 22 edges. 
 | R6-C01 | 异构就绪队列与批提交 | R6-B01, R6-B02, R6-B03 | Mandatory actual PASS or HOLD |
 | R6-C02 | 实测成本与容量寻优 | R6-C01, R6-B04 | Bounded positive/negative |
 | R6-C03 | 持续异构流水线与多窗口汇聚 | R6-C02 | Mandatory actual PASS or HOLD |
-| R6-D01 | 原生 CLI 与 FFmpeg 交付接缝 | R6-C03 | Mandatory actual PASS or HOLD |
+| R6-D01 | 原生独立 CLI 交付 | R6-C03 | Mandatory actual PASS or HOLD |
 | R6-D02 | 原始策略与故障回归 | R6-A02, R6-D01 | Mandatory actual PASS or HOLD |
 | R6-D03 | 完整素材诊断 Pareto 选择 | R6-C03, R6-D01 | Bounded positive/negative |
 | R6-D04 | 正式固定 GOP 候选冻结 | R6-D02, R6-D03 | Mandatory actual PASS or HOLD |
@@ -24,3 +24,5 @@ Owner direction confirmed, design candidate not activated. 16 nodes / 22 edges. 
 Exact deliverables, gates, ownership and finite budgets in TASK_DAG.json and task-packs.
 
 Focused P1 correction: A01 bootstrap is capped at 16 individual physical invocations across two sources, 8/source (2 calibration singles + up to 3 pairs). All started attempts count; no automatic retries or extension. Every subsequent diagnostic JIT seals total attempts within the node ceiling; formal54 remains separate. R00 reconciles historical labels, claims and receipt identity without rewriting history.
+
+Owner CLI-only scope #28/7638482750: no new FFmpeg integration. A02/D02 explicitly dispose integration-only rows as OWNER_DESCOPED; D01/E01/E02 deliver/qualify standalone CLI. All 16 nodes, 22 edges, numerical gates, budgets and holdout custody unchanged.

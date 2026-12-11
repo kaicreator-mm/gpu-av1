@@ -31,7 +31,7 @@
   "dependencies": [
     "R6-E01"
   ],
-  "deliverable": "Final integrated exact SHA/tree, implementation/validation/acceptance ledger, user-facing CLI/FFmpeg delivery and experience archive.",
+  "deliverable": "Final integrated exact SHA/tree, implementation/validation/acceptance ledger, standalone CLI delivery with build/use instructions and experience archive; no FFmpeg integration packaging.",
   "acceptance": "All required predecessor acceptances, no unresolved P0/P1, actual clean build/tests/currentness and independent final disposition; no automatic distribution/default promotion beyond owner authorization.",
   "allowed_write_set": [
     "research/hw_r5/r6/E02/",

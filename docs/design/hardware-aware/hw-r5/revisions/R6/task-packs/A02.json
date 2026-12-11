@@ -32,7 +32,7 @@
     "R6-R00"
   ],
   "deliverable": "Map all original D01/E01 and R4 obligations to current source/receipts; separate original strategy, changed strategy, service exit and product scope.",
-  "acceptance": "All inherited clauses assigned owner and exact evidence or OPEN/HOLD; replay only missing/currentness-sensitive proof; do not mark original same-strategy gates from changed-strategy FPS.",
+  "acceptance": "All inherited clauses assigned owner and exact evidence or OPEN/HOLD; explicit FFmpeg integration-only clauses mapped OWNER_DESCOPED with Owner #28/7638482750, never PASS. Replay only missing/currentness-sensitive proof; do not mark original same-strategy gates from changed-strategy FPS.",
   "allowed_write_set": [
     "research/hw_r5/r6/A02/",
     "native/tests/codec-av1/r6/A02/"

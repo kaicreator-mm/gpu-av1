@@ -206,7 +206,7 @@
         "R6-R00"
       ],
       "deliverable": "Map all original D01/E01 and R4 obligations to current source/receipts; separate original strategy, changed strategy, service exit and product scope.",
-      "acceptance": "All inherited clauses assigned owner and exact evidence or OPEN/HOLD; replay only missing/currentness-sensitive proof; do not mark original same-strategy gates from changed-strategy FPS.",
+      "acceptance": "All inherited clauses assigned owner and exact evidence or OPEN/HOLD; explicit FFmpeg integration-only clauses mapped OWNER_DESCOPED with Owner #28/7638482750, never PASS. Replay only missing/currentness-sensitive proof; do not mark original same-strategy gates from changed-strategy FPS.",
       "allowed_write_set": [
         "research/hw_r5/r6/A02/",
         "native/tests/codec-av1/r6/A02/"
@@ -674,12 +674,12 @@
       "role_conduct_ref": "L2_ARCHITECTURE.md#execution-and-ownership",
       "l3_requirement": "Exact frozen authority and JIT contract before dispatch",
       "id": "R6-D01",
-      "title": "原生 CLI 与 FFmpeg 交付接缝",
+      "title": "原生独立 CLI 交付",
       "dependencies": [
         "R6-C03"
       ],
-      "deliverable": "Integrate native C++20/CMake, standalone CLI and actual FFmpeg consumer with neutral generated runtime; no Python production hot path.",
-      "acceptance": "Actual native/FFmpeg encode/decode, C ABI/CLI compatibility, diagnosable errors, bounded long stream, no silent fallback; affected build and tests.",
+      "deliverable": "Deliver native C++20/CMake standalone CLI using the neutral generated runtime; no Python production hot path, FFmpeg adapter, or FFmpeg runtime/development dependency in the encoder.",
+      "acceptance": "Actual standalone CLI encode with fresh independent dual decode, native ABI/CLI compatibility, diagnosable errors, bounded long stream, no silent fallback; clean CLI build without FFmpeg dev libraries and affected tests. External decoding/measurement tools are validation only.",
       "allowed_write_set": [
         "native/modules/codec-av1/integration/",
         "research/hw_r5/r6/D01/",
@@ -738,7 +738,7 @@
         "R6-D01"
       ],
       "deliverable": "Complete original R4 V02–V04 and R5 D01 regression clauses, reuse exact accepted current proofs only.",
-      "acceptance": "Original Q208 640x384 and1080p, generated CPU then mixed I/P and two-slot RD, certificates/selected commit, exact ledger/IVF/recon and fresh dual decode, same-work serial/CPU/mixed, filters, faults, bounded resources, strict swap and >=1 FPS original milestone. Every inherited row exact or HOLD.",
+      "acceptance": "Original Q208 640x384 and1080p, generated CPU then mixed I/P and two-slot RD, certificates/selected commit, exact ledger/IVF/recon and fresh dual decode, same-work serial/CPU/mixed, filters, faults, bounded resources, strict swap and >=1 FPS original milestone. Every inherited row exact or HOLD, except explicit FFmpeg integration-only rows OWNER_DESCOPED under #28/7638482750; retain dual decode and all original codec, speed and resource gates.",
       "allowed_write_set": [
         "native/tests/codec-av1/r5/D01/",
         "research/hw_r5/r6/D02/",
@@ -912,7 +912,7 @@
         "R6-D04"
       ],
       "deliverable": "Independent E01 holdout exact frozen product, no tuning or default change.",
-      "acceptance": "Inherit entire R5 E01 pack: fresh dual decode, comparable quality/rate/throughput beyond noise, actual heldout multi-GOP native/FFmpeg, fault/teardown, strict no-active-swap, all inherited rows; independent exact-current ACCEPT or HOLD.",
+      "acceptance": "Inherit R5 E01 pack except explicit FFmpeg integration-only rows OWNER_DESCOPED: fresh dual decode, comparable quality/rate/throughput beyond noise, actual heldout multi-GOP standalone CLI, fault/teardown, strict no-active-swap, all remaining inherited rows; independent exact-current ACCEPT or HOLD.",
       "allowed_write_set": [
         "research/hw_r5/r6/E01/",
         "native/tests/codec-av1/r6/E01/"
@@ -967,7 +967,7 @@
       "dependencies": [
         "R6-E01"
       ],
-      "deliverable": "Final integrated exact SHA/tree, implementation/validation/acceptance ledger, user-facing CLI/FFmpeg delivery and experience archive.",
+      "deliverable": "Final integrated exact SHA/tree, implementation/validation/acceptance ledger, standalone CLI delivery with build/use instructions and experience archive; no FFmpeg integration packaging.",
       "acceptance": "All required predecessor acceptances, no unresolved P0/P1, actual clean build/tests/currentness and independent final disposition; no automatic distribution/default promotion beyond owner authorization.",
       "allowed_write_set": [
         "research/hw_r5/r6/E02/",

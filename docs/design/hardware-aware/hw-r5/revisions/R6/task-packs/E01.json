@@ -32,7 +32,7 @@
     "R6-D04"
   ],
   "deliverable": "Independent E01 holdout exact frozen product, no tuning or default change.",
-  "acceptance": "Inherit entire R5 E01 pack: fresh dual decode, comparable quality/rate/throughput beyond noise, actual heldout multi-GOP native/FFmpeg, fault/teardown, strict no-active-swap, all inherited rows; independent exact-current ACCEPT or HOLD.",
+  "acceptance": "Inherit R5 E01 pack except explicit FFmpeg integration-only rows OWNER_DESCOPED: fresh dual decode, comparable quality/rate/throughput beyond noise, actual heldout multi-GOP standalone CLI, fault/teardown, strict no-active-swap, all remaining inherited rows; independent exact-current ACCEPT or HOLD.",
   "allowed_write_set": [
     "research/hw_r5/r6/E01/",
     "native/tests/codec-av1/r6/E01/"

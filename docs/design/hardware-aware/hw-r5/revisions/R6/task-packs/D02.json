@@ -33,7 +33,7 @@
     "R6-D01"
   ],
   "deliverable": "Complete original R4 V02–V04 and R5 D01 regression clauses, reuse exact accepted current proofs only.",
-  "acceptance": "Original Q208 640x384 and1080p, generated CPU then mixed I/P and two-slot RD, certificates/selected commit, exact ledger/IVF/recon and fresh dual decode, same-work serial/CPU/mixed, filters, faults, bounded resources, strict swap and >=1 FPS original milestone. Every inherited row exact or HOLD.",
+  "acceptance": "Original Q208 640x384 and1080p, generated CPU then mixed I/P and two-slot RD, certificates/selected commit, exact ledger/IVF/recon and fresh dual decode, same-work serial/CPU/mixed, filters, faults, bounded resources, strict swap and >=1 FPS original milestone. Every inherited row exact or HOLD, except explicit FFmpeg integration-only rows OWNER_DESCOPED under #28/7638482750; retain dual decode and all original codec, speed and resource gates.",
   "allowed_write_set": [
     "native/tests/codec-av1/r5/D01/",
     "research/hw_r5/r6/D02/",

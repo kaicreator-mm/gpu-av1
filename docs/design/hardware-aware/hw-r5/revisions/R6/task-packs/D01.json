@@ -27,12 +27,12 @@
   "role_conduct_ref": "L2_ARCHITECTURE.md#execution-and-ownership",
   "l3_requirement": "Exact frozen authority and JIT contract before dispatch",
   "id": "R6-D01",
-  "title": "原生 CLI 与 FFmpeg 交付接缝",
+  "title": "原生独立 CLI 交付",
   "dependencies": [
     "R6-C03"
   ],
-  "deliverable": "Integrate native C++20/CMake, standalone CLI and actual FFmpeg consumer with neutral generated runtime; no Python production hot path.",
-  "acceptance": "Actual native/FFmpeg encode/decode, C ABI/CLI compatibility, diagnosable errors, bounded long stream, no silent fallback; affected build and tests.",
+  "deliverable": "Deliver native C++20/CMake standalone CLI using the neutral generated runtime; no Python production hot path, FFmpeg adapter, or FFmpeg runtime/development dependency in the encoder.",
+  "acceptance": "Actual standalone CLI encode with fresh independent dual decode, native ABI/CLI compatibility, diagnosable errors, bounded long stream, no silent fallback; clean CLI build without FFmpeg dev libraries and affected tests. External decoding/measurement tools are validation only.",
   "allowed_write_set": [
     "native/modules/codec-av1/integration/",
     "research/hw_r5/r6/D01/",
