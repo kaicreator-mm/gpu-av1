@@ -13,7 +13,7 @@ from expanded_score import Score32
 from expanded_intra_tx import intra_depth_scope
 from expanded_leaf import verify_leaf
 from wide_pair import pin_files
-from wide_reference import INTERNAL,wide_owner
+from wide_reference import INTERNAL,VISIBLE,wide_owner
 from wide_gop import FRAME,WIDTH,HEIGHT,FPS
 from wide_persistent import encode_stream,PACKET_CAP
 from wide_quantizer import adapter,private_module
