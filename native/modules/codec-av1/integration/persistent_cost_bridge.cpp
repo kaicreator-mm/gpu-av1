@@ -117,7 +117,36 @@ PyObject* rd_choose(PyObject*,PyObject* args){
     }
     return Py_BuildValue("(OOO)",best[0]->obj,best[1]->obj,best[2]->obj);
 }
-PyMethodDef methods[]={{"cost",cost,METH_VARARGS,nullptr},{"rows",rows,METH_VARARGS,nullptr},{"validate_coeff",validate,METH_VARARGS,nullptr},{"rd_choose",rd_choose,METH_VARARGS,nullptr},{nullptr,nullptr,0,nullptr}};
+
+// Build the original anchor/short/full portfolio without dense comparisons.
+PyObject* portfolio(PyObject*,PyObject* args){
+    PyObject* full;int n,q;
+    if(!PyArg_ParseTuple(args,"Oii",&full,&n,&q))return nullptr;
+    gav1_sparse_coeff sparse{};
+    if(!pack(full,n,sparse)||sparse.scan[0]!=q||!PyList_CheckExact(full))return fail("native portfolio domain");
+    const int stride=std::min(n,32),length=stride*stride;
+    constexpr int scan[16]={0,1,32,64,33,2,3,34,65,96,128,97,66,35,4,5};
+    auto* anchor=PyList_New(length);auto* vectors=PyList_New(0);
+    if(!anchor||!vectors){Py_XDECREF(anchor);Py_XDECREF(vectors);return nullptr;}
+    auto* zero=PyLong_FromLong(0);
+    if(!zero){Py_DECREF(anchor);Py_DECREF(vectors);return nullptr;}
+    for(int i=0;i<length;i++)PyList_SET_ITEM(anchor,i,Py_NewRef(zero));
+    PyList_SetItem(anchor,0,Py_NewRef(PyList_GET_ITEM(full,0)));
+    bool has_short=false,has_tail=false;
+    for(int i=1;i<16;i++)if(sparse.scan[i]){if(i<5)has_short=true;else has_tail=true;}
+    if(has_short){
+        auto* shortv=PyList_New(length);
+        if(!shortv){Py_DECREF(zero);Py_DECREF(anchor);Py_DECREF(vectors);return nullptr;}
+        for(int i=0;i<length;i++)PyList_SET_ITEM(shortv,i,Py_NewRef(zero));
+        for(int i=0;i<5;i++){int pos=scan[i]/32*stride+scan[i]%32;PyList_SetItem(shortv,pos,Py_NewRef(PyList_GET_ITEM(full,pos)));}
+        if(PyList_Append(vectors,shortv)<0){Py_DECREF(shortv);Py_DECREF(zero);Py_DECREF(anchor);Py_DECREF(vectors);return nullptr;}
+        Py_DECREF(shortv);
+    }
+    Py_DECREF(zero);
+    if(has_tail&&PyList_Append(vectors,full)<0){Py_DECREF(anchor);Py_DECREF(vectors);return nullptr;}
+    return Py_BuildValue("(NN)",anchor,vectors);
+}
+PyMethodDef methods[]={{"cost",cost,METH_VARARGS,nullptr},{"rows",rows,METH_VARARGS,nullptr},{"validate_coeff",validate,METH_VARARGS,nullptr},{"rd_choose",rd_choose,METH_VARARGS,nullptr},{"portfolio",portfolio,METH_VARARGS,nullptr},{nullptr,nullptr,0,nullptr}};
 PyModuleDef module={PyModuleDef_HEAD_INIT,"_d01_cost_bridge",nullptr,-1,methods,nullptr,nullptr,nullptr,nullptr};
 }
 PyMODINIT_FUNC PyInit__d01_cost_bridge(){return PyModule_Create(&module);}

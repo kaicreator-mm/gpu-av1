@@ -123,13 +123,15 @@ def prepare_candidates(native,src,pred,n,p,x,y,index,ordinal,prof,rd_zero=False)
         ac.need(base["status"]=="OK","DC reconstruction")
         err=pixel_sse(n,src,base["recon"])
         full=native.project_coeff(n,src,base["recon"],q)
-    anchor=[0]*count;anchor[0]=q
-    def desc(v):return dict(size=n,qindex=native.qindex,ordinal=ordinal,coeff=v,prediction=prediction)
-    short=[0]*count
-    for pos in scan[:5]:short[pos]=full[pos]
-    vectors=[]
-    for v in (short,full):
-        if v!=anchor and v not in vectors:vectors.append(v)
+    fused_portfolio=globals().get("d01_portfolio") if byte_pixels else None
+    if fused_portfolio is not None:anchor,vectors=fused_portfolio(full,n,q)
+    else:
+        anchor=[0]*count;anchor[0]=q
+        short=[0]*count
+        for pos in scan[:5]:short[pos]=full[pos]
+        vectors=[]
+        for v in (short,full):
+            if v!=anchor and v not in vectors:vectors.append(v)
     return dict(src=src,prediction=prediction,n=n,p=p,x=x,y=y,index=index,ordinal=ordinal,prof=prof,rd_zero=rd_zero,
                 anchor=anchor,base=base,vectors=vectors,err=err,q=q,scan=scan,count=count)
 

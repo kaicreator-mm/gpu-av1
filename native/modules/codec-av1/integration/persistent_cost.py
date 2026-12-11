@@ -162,5 +162,18 @@ def cost_scope(pin,encoder,device=None):
                     except BaseException:provider.failed=True;raise
                     finally:provider.stats['rd_wall_ns']+=monotonic_ns()-start
                 ap['d01_rd_choose']=rd_choose;stack.callback(ap.pop,'d01_rd_choose')
+            if provider.bridge is not None and hasattr(provider.bridge,'portfolio'):
+                provider.stats.update(portfolio_calls=0,portfolio_candidates=0,portfolio_wall_ns=0)
+                need('d01_portfolio' not in ap,'native portfolio already bound')
+                def portfolio(full,n,q):
+                    start=monotonic_ns()
+                    try:
+                        anchor,vectors=provider.bridge.portfolio(full,n,q)
+                        provider.stats['portfolio_calls']+=1
+                        provider.stats['portfolio_candidates']+=len(vectors)
+                        return anchor,vectors
+                    except BaseException:provider.failed=True;raise
+                    finally:provider.stats['portfolio_wall_ns']+=monotonic_ns()-start
+                ap['d01_portfolio']=portfolio;stack.callback(ap.pop,'d01_portfolio')
             yield provider
     finally:ap['tx_rows'],ap['rate']=old
