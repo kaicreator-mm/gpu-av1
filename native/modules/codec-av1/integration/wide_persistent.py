@@ -132,7 +132,7 @@ def run(source,out,*,frames,assets,context_info,expected_source_sha256,qindex=20
         from persistent_entropy import entropy_scope
         from persistent_coeff import coeff_scope
         from persistent_cost import cost_scope
-        with cost_scope(cost_pin,encoder) as cost, coeff_scope(coeff_pin,encoder) as coeff, entropy_scope(entropy_pin,encoder) as entropy:
+        with cost_scope(cost_pin,encoder,gpu) as cost, coeff_scope(coeff_pin,encoder) as coeff, entropy_scope(entropy_pin,encoder) as entropy:
             receipt=encode_stream(source,target,frames=frames,native=gpu or native,owner=owner,prior=prior,selected_header=header,
                 encode_frame=encoder,edge_pad=edge_pad,visible_pixels=visible_pixels,device=gpu,expected_source_sha256=expected_source_sha256)
             if entropy is not None:receipt['native_entropy']=entropy.finish(frames)
@@ -152,7 +152,7 @@ def run(source,out,*,frames,assets,context_info,expected_source_sha256,qindex=20
             else:need(d['resident_source'] is None,'unexpected resident source')
             receipt['device']=d
         pin_files(assets);sink.context.update(receipt)
-        return sink.seal(timeout=decode_timeout)
+        return sink.seal(ffmpeg=str(paths['ffmpeg']),ffprobe=str(paths['ffprobe']),timeout=decode_timeout)
     except BaseException as exc:
         owner.abort()
         if spool is not None:spool.close()

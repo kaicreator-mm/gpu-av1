@@ -3,7 +3,7 @@ Plain fixed-GOP codec only; native compensated sum must match host binary64.
 """
 import ctypes as C
 import struct,sys,importlib.util
-from contextlib import contextmanager
+from contextlib import contextmanager,ExitStack
 from time import monotonic_ns
 from persistent_coeff import NativeCoeff,Sparse,FIELDS
 from schedule_portfolio import need
@@ -117,9 +117,37 @@ class NativeCost:
         return dict(s,profiles=len(self.cache),expansion_wall_ns=p['wall_ns'],cpython_bridge=self.bridge is not None)
 
 @contextmanager
-def cost_scope(pin,encoder):
+def cost_scope(pin,encoder,device=None):
     if pin is None:yield None;return
     ap=encoder.__globals__;provider=NativeCost(pin,ap);old=ap['tx_rows'],ap['rate']
     ap['tx_rows'],ap['rate']=provider.rows,provider.rate
-    try:yield provider
+    try:
+        with ExitStack() as stack:
+            if provider.bridge is not None and hasattr(provider.bridge,'validate_coeff'):
+                # The exact pinned extension explicitly exposes this capability.
+                # Bind both the selected Q module and the inherited device
+                # validator; restore on every exit. No cache of mutable arrays.
+                import ac_wire
+                from unittest.mock import patch
+                modules={provider.ac,ac_wire}
+                originals={m:m.validate_coeff for m in modules}
+                for m in modules:
+                    need(m.DC_ABS_MAX==1023 and m.AC_ABS_MAX==63 and m.scan_for(32)==[0,1,32,64,33,2,3,34,65,96,128,97,66,35,4,5],'native validator profile')
+                provider.stats.update(native_validation_calls=0,legacy_validation_calls=0,validation_wall_ns=0)
+                def bind(original):
+                    def checked(v,n=32):
+                        start=monotonic_ns()
+                        try:
+                            if type(v) in (list,tuple) and type(n) is int:
+                                provider.bridge.validate_coeff(v,n);provider.stats['native_validation_calls']+=1
+                            else:
+                                original(v,n);provider.stats['legacy_validation_calls']+=1
+                        except BaseException:provider.failed=True;raise
+                        finally:provider.stats['validation_wall_ns']+=monotonic_ns()-start
+                    return checked
+                for m in modules:stack.enter_context(patch.object(m,'validate_coeff',bind(originals[m])))
+                if device is not None:
+                    need(device.wave.validate is originals[ac_wire],'native wave validation identity')
+                    stack.enter_context(patch.object(device.wave,'validate',ac_wire.validate_coeff))
+            yield provider
     finally:ap['tx_rows'],ap['rate']=old

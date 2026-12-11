@@ -52,7 +52,14 @@ PyObject* rows(PyObject*,PyObject* args){
     }
     return Py_BuildValue("(Nii)",list,int(cul),int(dc));
 }
-PyMethodDef methods[]={{"cost",cost,METH_VARARGS,nullptr},{"rows",rows,METH_VARARGS,nullptr},{nullptr,nullptr,0,nullptr}};
+PyObject* validate(PyObject*,PyObject* args){
+    PyObject* dense;int n;
+    if(!PyArg_ParseTuple(args,"Oi",&dense,&n))return nullptr;
+    gav1_sparse_coeff q{};
+    if(!pack(dense,n,q)){PyErr_SetString(PyExc_RuntimeError,"native coefficient validation");return nullptr;}
+    Py_RETURN_NONE;
+}
+PyMethodDef methods[]={{"cost",cost,METH_VARARGS,nullptr},{"rows",rows,METH_VARARGS,nullptr},{"validate_coeff",validate,METH_VARARGS,nullptr},{nullptr,nullptr,0,nullptr}};
 PyModuleDef module={PyModuleDef_HEAD_INIT,"_d01_cost_bridge",nullptr,-1,methods,nullptr,nullptr,nullptr,nullptr};
 }
 PyMODINIT_FUNC PyInit__d01_cost_bridge(){return PyModule_Create(&module);}
