@@ -7,11 +7,12 @@ from schedule_portfolio import need
 from stream_output import digest_file
 
 @contextmanager
-def expanded_scope(native,encoder,spec,lib,prefix,cap):
+def expanded_scope(native,encoder,spec,lib,prefix,cap,*,inter=False):
     from extract_cdf_tables import SPEC_BLOBS,git_blob_sha1,parse_c_array,cdf
     from inverse_scalar import inverse
     from backend import I,L,P
     need(native.qindex==8 and (prefix,cap) in ((16,63),(32,63),(32,255)),'expanded residual scope')
+    need(type(inter) is bool and (not inter or (prefix,cap)==(32,255)),'expanded inter scope')
     ap=encoder.__globals__;ac=ap['ac'];raw=(spec/'10.additional.tables.md').read_bytes()
     need(git_blob_sha1(raw)==SPEC_BLOBS['10.additional.tables.md'],'expanded spec pin')
     tables=raw.decode();scans={}
@@ -34,7 +35,7 @@ def expanded_scope(native,encoder,spec,lib,prefix,cap):
             need(r['status']=='OK','expanded basis inverse')
             b=[x-128 for x in r['recon']];need(any(b),'expanded basis zero');basis.append(b)
         data[n]=((I*((prefix-1)*n*n))(*(v for b in basis for v in b)),(L*(prefix-1))(*(sum(v*v for v in b) for b in basis)))
-    stats=dict(prefix=prefix,ac_cap=cap,projections=0,saturation=0,library_sha256=digest_file(lib))
+    stats=dict(prefix=prefix,ac_cap=cap,projections=0,saturation=0,key_anchors=0,inter_anchors=0,library_sha256=digest_file(lib))
     def validate(v,n=32):
         need(type(v) in (list,tuple) and len(v)==min(n,32)**2 and all(type(x) is int for x in v),'expanded coefficient domain')
         need(abs(v[0])<=1023 and all(abs(v[p])<=cap for p in scans[n][1:]) and v.count(0)+sum(v[p]!=0 for p in scans[n])==len(v),'expanded coefficient bound')
@@ -50,8 +51,14 @@ def expanded_scope(native,encoder,spec,lib,prefix,cap):
         need(set(b)=={'size','qindex','ordinal','coeff','prediction'} and n in scans and b['qindex']==8 and type(o) is int and 0<=o<native.max_frames*native.blocks_per_frame,'expanded descriptor identity')
         validate(b['coeff'],n);need(type(b['prediction']) is list and len(b['prediction'])==n*n and all(type(x) is int and 0<=x<=255 for x in b['prediction']),'expanded prediction domain')
     def anchor(n,src,pred,pairs,ordinal):
-        need(type(pred) is int and pairs is None,'expanded key-only anchor')
-        q=native.select_dc(n,src,pred);b=dict(size=n,qindex=8,ordinal=ordinal,coeff=[q]+[0]*(min(n,32)**2-1),prediction=[pred]*(n*n))
+        if pairs is None:
+            need(type(pred) is int,'expanded key anchor');q=native.select_dc(n,src,pred);prediction=[pred]*(n*n)
+            stats['key_anchors']+=1
+        else:
+            need(inter and type(pred) is list and len(pred)==n*n,'expanded inter anchor')
+            _,_,q,_=native.inter_score(n,src,pred,pairs);prediction=pred
+            stats['inter_anchors']+=1
+        b=dict(size=n,qindex=8,ordinal=ordinal,coeff=[q]+[0]*(min(n,32)**2-1),prediction=prediction)
         r=native.candidates([b])[0];need(r['status']=='OK','expanded DC inverse')
         return native.sse(n,src,r['recon']),q,r['recon'],project(n,src,r['recon'],q)
     # Load the existing entropy syntax writer into a private namespace and
