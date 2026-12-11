@@ -20,8 +20,8 @@ struct Owned {
 };
 }
 extern "C" unsigned r5_gop_placement_abi() noexcept{return 1;}
-extern "C" int r5_gop_placement(const U* caps,size_t nc,const U* lanes,size_t nl,
-    const U* sizes,size_t nj,U* output,size_t no) noexcept {
+static int placement(const U* caps,size_t nc,const U* lanes,size_t nl,
+    const U* sizes,size_t nj,U* output,size_t no,bool long_gop) noexcept {
  try{
     // caps: snapshot,cpu_lanes,host,pinned,device,scratch,tasks,events,gpu_admitted.
     // lanes: cpu,route,host,pinned,device,scratch,cost2,cost3,cost4.
@@ -61,16 +61,16 @@ extern "C" int r5_gop_placement(const U* caps,size_t nc,const U* lanes,size_t nl
     std::vector<PlanData> data;data.reserve(2*nj);
     std::array<Id,1> host{{1}};
     for(size_t i=0;i<nj;++i){
-        U n=sizes[i];need(n>=2&&n<=4,"GOP extent");
-        U src=n*frame, dst=n*(frame+packet+12)+32;
+        U n=sizes[i];need(long_gop?n==120:(n>=2&&n<=4),"GOP extent");
+        U src=n*frame, dst=n*(frame+(long_gop?50000:packet)+12)+32;
         worst[Resource::host_bytes]=add(worst[Resource::host_bytes],add(src,dst));
         DataVersion a{1,2*i+1,1},b{1,2*i+2,1};
         data.push_back({a,src,host,true});data.push_back({b,dst,{},true});
         auto& o=owned[i];o.accesses={{{a,0,src,false},{b,0,dst,true}}};
         for(size_t l=0;l<nl;++l){
             const U* p=lanes+lane_fields*l;
-            o.variants.push_back({{9401,9410+p[1],9401,l+1,DeviceKind::cpu,2,4,false,false,false,charges[l]},
-                                  {p[6+n-2],CostKind::conservative}});
+            o.variants.push_back({{9401,9410+p[1],9401,l+1,DeviceKind::cpu,long_gop?120ULL:2ULL,long_gop?120ULL:4ULL,false,false,false,charges[l]},
+                                  {p[long_gop?8:6+n-2],CostKind::conservative}});
         }
         tasks.push_back({{i+1,9401,0,0,{},o.accesses,n},9401,o.variants,{}});
     }
@@ -88,4 +88,13 @@ extern "C" int r5_gop_placement(const U* caps,size_t nc,const U* lanes,size_t nl
     need(std::find(tmp.begin(),tmp.end(),UINT64_MAX)==tmp.end(),"missing planned GOP");
     std::copy(tmp.begin(),tmp.end(),output);return 0;
  }catch(...){return 1;}
+}
+
+extern "C" int r5_gop_placement(const U* caps,size_t nc,const U* lanes,size_t nl,
+    const U* sizes,size_t nj,U* output,size_t no) noexcept {
+    return placement(caps,nc,lanes,nl,sizes,nj,output,no,false);
+}
+extern "C" int r5_gop_placement_long(const U* caps,size_t nc,const U* lanes,size_t nl,
+    const U* sizes,size_t nj,U* output,size_t no) noexcept {
+    return placement(caps,nc,lanes,nl,sizes,nj,output,no,true);
 }

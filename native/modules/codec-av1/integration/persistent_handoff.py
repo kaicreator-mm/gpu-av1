@@ -1,0 +1,40 @@
+"""Bounded on-disk GOP handoff; parent validates and commits in order."""
+import hashlib,json,struct,time
+from pathlib import Path
+from schedule_portfolio import need,digest
+from stream_output import digest_file
+from wide_gop import FRAME,WIDTH,HEIGHT,FPS
+from wide_persistent import PACKET_CAP
+
+def consume(root,job,sink,index):
+    root=Path(root);n=job['frames'];enc=root/'encoded'
+    rp=root/'result.json';report=enc/'report.json'
+    need(0<rp.stat().st_size<=65536 and 0<report.stat().st_size<=64*1024*1024,'persistent report bounds')
+    r=json.loads(rp.read_text())
+    need(r['job_id']==digest(job) and r['report_sha256']==digest_file(report),'persistent worker identity')
+    need(type(r['start_ns']) is int and type(r['end_ns']) is int and r['end_ns']>r['start_ns'],'persistent worker clock')
+    d=json.loads(report.read_text());c=d['context'];gpu=job['lane']['route']!='rolling-cpu'
+    need(d['frames']==n and d['keys']==[0] and d['dual_decoder_exact'] is True and d['product_qualified'] is False,'persistent worker proof')
+    need(c['job_id']==digest(job) and c['qindex']==job['qindex'] and c['gop']==120 and c['source_sha256']==job['source_sha256'] and c['inter_frames']==n-1,'persistent worker binding')
+    if gpu:
+        a=c['device'];e=a['frame_epoch'];need(a['context_destroyed'] is True and not a['cleanup_errors'] and a['ac']>0 and e['published']==n and e['last_epoch']==n-1 and e['active'] is None and e['rolling_inter']==n-1,'persistent device proof')
+        if job['lane']['route']=='rolling-motion':
+            from wide_rolling import verify_motion
+            need(c['motion']==verify_motion(a,n-1),'persistent motion proof')
+    else:need('device' not in c,'unexpected persistent GPU')
+    ivf=enc/'selected.ivf';recon=root/'recon.yuv';journal=enc/'frames.jsonl'
+    need(ivf.stat().st_size<=32+n*(12+PACKET_CAP) and recon.stat().st_size==n*FRAME and journal.stat().st_size<=n*65536,'persistent spool extent')
+    need(digest_file(ivf)==d['ivf_sha256'] and digest_file(recon)==d['recon_sha256'] and digest_file(journal)==d['ledger_sha256'],'persistent spool pins')
+    receipt=sink.out/f"gop-{job['gop']:05d}.json"
+    with receipt.open('x') as f:json.dump(dict(job=job,report=d,worker=r),f,sort_keys=True,allow_nan=False)
+    h=digest_file(receipt)
+    with ivf.open('rb') as f,recon.open('rb') as y,journal.open('r') as j:
+        need(f.read(32)==struct.pack('<4sHH4sHHIIII',b'DKIF',0,32,b'AV01',WIDTH,HEIGHT,FPS,1,n,0),'persistent IVF header')
+        for i in range(n):
+            size,pts=struct.unpack('<IQ',f.read(12));need(pts==i and 0<size<=PACKET_CAP,'persistent packet')
+            packet=f.read(size);shown=y.read(FRAME);row=json.loads(j.readline(65537))
+            need(len(packet)==size and len(shown)==FRAME and row['index']==i and row['key']==(i==0),'persistent ordered frame')
+            need(hashlib.sha256(packet).hexdigest()==row['packet_sha256'] and hashlib.sha256(shown).hexdigest()==row['recon_sha256'],'persistent per-frame proof')
+            sink.append_committed(index+i,packet,shown,row['key'],evidence=dict(gop=job['gop'],local_index=i,receipt_sha256=h,worker_frame=row['evidence']))
+        need(f.read(1)==y.read(1)==b'' and j.read(1)=='','persistent spool EOF')
+    return dict(gop=job['gop'],lane=job['lane_id'],start_ns=r['start_ns'],end_ns=r['end_ns'],committed_ns=time.monotonic_ns(),receipt_sha256=h)

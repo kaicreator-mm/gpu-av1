@@ -30,9 +30,14 @@ def stream_groups(frames):
     return [4]*(q-1)+[3,2] if r==1 else [4]*q+([r] if r else [])
 
 
-def validate_plan(plan, frames, affinity):
+def long_groups(frames):
+    need(type(frames) is int and (8<=frames<=120 or frames in (240,360)),'fixed GOP extent')
+    return [120]*(frames//120)+([frames%120] if frames%120 else [])
+
+def validate_plan(plan, frames, affinity, *, gop=None):
     need(type(plan) is dict and set(plan)=={'lanes','placements'}, 'explicit placement plan')
-    sizes=stream_groups(frames);lanes=plan['lanes'];places=plan['placements']
+    need(gop is None or type(gop) is int and gop==120,'explicit GOP mode')
+    sizes=stream_groups(frames) if gop is None else long_groups(frames);lanes=plan['lanes'];places=plan['placements']
     need(type(lanes) is list and 1<=len(lanes)<=MAX_LANES,'lane bound')
     need(type(places) is list and len(places)==len(sizes),'placement extent')
     cpus=set();gpu=0
@@ -42,6 +47,7 @@ def validate_plan(plan, frames, affinity):
         need(type(cpu) is int and cpu in affinity and cpu not in cpus and route in ROUTES,'lane resource identity')
         cpus.add(cpu);gpu+=route!='rolling-cpu'
     need(gpu<=1,'single GPU lane')
+    if gop is not None:need(all(l['route']!='rolling-frontier' for l in lanes),'persistent route')
     need(all(type(p) is int and 0<=p<len(lanes) for p in places) and set(places)==set(range(len(lanes))),'placement identity')
     return sizes
 
@@ -107,7 +113,8 @@ def exclusive_json(path,obj):
 def worker(job_path):
     """Child only; never acquires its own lease or publishes final output."""
     root=job_path.parent;job=json.loads(job_path.read_text());lane=job['lane'];n=job['frames']
-    need(type(n) is int and 2<=n<=4 and lane['route'] in ROUTES,'worker scope')
+    persistent=job.get('fixed_gop')==120
+    need(type(n) is int and (8<=n<=120 if persistent else 2<=n<=4) and lane['route'] in ROUTES,'worker scope')
     available=os.sched_getaffinity(0)
     need(lane['cpu'] in available,'GOP worker outside admitted affinity')
     diagnostic=os.environ.get('R5_D01_DIAGNOSTIC_CPUS')
@@ -115,7 +122,22 @@ def worker(job_path):
         need(diagnostic==','.join(map(str,sorted(available))) and 1<=len(available)<=4,'GOP diagnostic lane admission')
     os.sched_setaffinity(0,{lane['cpu']})
     need(os.environ.get('OMP_NUM_THREADS')=='1' and not any(v!='0' for k,v in os.environ.items() if k.startswith('GPU_AV1_EXPERIMENTAL_')),'worker environment')
-    paths=pin_files(job['assets']);raw=(root/'source.yuv').read_bytes()
+    paths=pin_files(job['assets'])
+    if persistent:
+        from ctypes import CDLL
+        # Bind the detached long worker to its actual owning process.
+        # The service cgroup remains the outer teardown boundary.
+        need(CDLL(None,use_errno=True).prctl(1,signal.SIGKILL,0,0,0)==0 and os.getppid()==job['parent_pid'],'persistent parent lifetime')
+        from wide_persistent import run as persistent_run
+        src=root/'source.yuv';need(src.stat().st_size==n*FRAME and digest_file(src)==job['source_sha256'],'persistent worker source pin')
+        t=time.monotonic_ns()
+        with src.open('rb') as f:
+            report=persistent_run(f,root/'encoded',frames=n,assets=job['assets'],context_info=dict(job_id=digest(job)),expected_source_sha256=job['source_sha256'],qindex=job['qindex'],route=lane['route'],recon_path=root/'recon.yuv',lane_cpu=lane['cpu'] if lane['cpu']!=0 else None)
+        end=time.monotonic_ns()
+        need(digest_file(root/'recon.yuv')==report['recon_sha256'],'persistent worker reconstruction pin')
+        exclusive_json(root/'result.json',dict(job_id=digest(job),report_sha256=digest_file(root/'encoded'/'report.json'),start_ns=t,end_ns=end))
+        return
+    raw=(root/'source.yuv').read_bytes()
     need(len(raw)==n*FRAME and hashlib.sha256(raw).hexdigest()==job['source_sha256'],'worker source identity')
     from wide_rolling import native_rolling_encoder
     gpu=lane['route']!='rolling-cpu';frontier=lane['route']=='rolling-frontier'
@@ -143,7 +165,7 @@ def collect(root,job):
     return ivf,recon,r
 
 
-def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeout=900,decode_timeout=3600,launch=None,graph_pins=None,filter_pin=None,gpu_filters=False,qindex=208):
+def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeout=900,decode_timeout=3600,launch=None,graph_pins=None,filter_pin=None,gpu_filters=False,qindex=208,gop=None):
     """Consume a fixed plan with bounded in-flight GOPs, strict in-order commit.
 
     All child process groups belong to this invocation; failure kills only
@@ -152,14 +174,15 @@ def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeo
     launch is a test seam; production uses isolated Python subprocesses.
     """
     need(supported(qindex),'pipeline qindex scope')
-    sizes=validate_plan(plan,frames,os.sched_getaffinity(0));lanes=plan['lanes'];places=plan['placements']
+    sizes=validate_plan(plan,frames,os.sched_getaffinity(0),gop=gop);lanes=plan['lanes'];places=plan['placements']
     need(type(timeout) is int and 1<=timeout<=900,'GOP timeout')
     need(type(expected_source_sha256) is str and len(expected_source_sha256)==64,'source pin')
     strategy=validate_strategy(plan,graph_pins,filter_pin,gpu_filters)
     check_scope(qindex,frontier=any(l['route']=='rolling-frontier' for l in lanes),**strategy)
+    if gop is not None:need(graph_pins is None and filter_pin is None and not gpu_filters,'persistent plain strategy')
     pin_files(assets);out=Path(out)
-    sink=StreamOutput(out,width=WIDTH,height=HEIGHT,fps=FPS,frames=frames,packet_cap=16*1024**2,
-        context=dict(context,route='wide-rolling-pipeline',qindex=qindex,plan=plan,plan_id=digest(plan),gop_sizes=sizes,strategy=strategy,strategy_id=digest(strategy),scope='independent closed GOP execution; explicit strategy; no restoration'))
+    sink=StreamOutput(out,width=WIDTH,height=HEIGHT,fps=FPS,frames=frames,packet_cap=50000 if gop else 16*1024**2,
+        context=dict(context,gop=gop,route='wide-rolling-pipeline',qindex=qindex,plan=plan,plan_id=digest(plan),gop_sizes=sizes,strategy=strategy,strategy_id=digest(strategy),scope='independent closed GOP execution; explicit strategy; no restoration'))
     work=out/'work';work.mkdir();active={};busy=set();next_gop=0;first=0;peak=0;source_hash=hashlib.sha256();commits=[];start=time.monotonic_ns()
     def spawn(job_path,log):
         env=dict(os.environ,PYTHONDONTWRITEBYTECODE='1',OMP_NUM_THREADS='1')
@@ -171,10 +194,14 @@ def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeo
         while next_gop<len(sizes) and len(active)<len(lanes):
             g=next_gop;lane_id=places[g]
             if lane_id in busy:break
-            n=sizes[g];raw=source.read(n*FRAME);need(type(raw) is bytes and len(raw)==n*FRAME,'full stream source extent')
-            source_hash.update(raw);root=work/f'{g:05d}';root.mkdir()
-            with (root/'source.yuv').open('xb') as f:f.write(raw)
-            job=dict(gop=g,first=first,frames=n,lane_id=lane_id,lane=lanes[lane_id],source_sha256=hashlib.sha256(raw).hexdigest(),assets=assets,strategy=strategy,qindex=qindex)
+            n=sizes[g];root=work/f'{g:05d}';root.mkdir();group_hash=hashlib.sha256()
+            with (root/'source.yuv').open('xb') as f:
+                for _ in range(n if gop else 1):
+                    extent=FRAME if gop else n*FRAME
+                    raw=source.read(extent);need(type(raw) is bytes and len(raw)==extent,'full stream source extent')
+                    source_hash.update(raw);group_hash.update(raw);f.write(raw)
+            job=dict(gop=g,first=first,frames=n,lane_id=lane_id,lane=lanes[lane_id],source_sha256=group_hash.hexdigest(),assets=assets,strategy=strategy,qindex=qindex)
+            if gop:job.update(fixed_gop=gop,parent_pid=os.getpid())
             exclusive_json(root/'job.json',job)
             with (root/'worker.log').open('xb') as log:p=launch(root/'job.json',log)
             active[g]=(p,root,job,time.monotonic());busy.add(lane_id);next_gop+=1;first+=n;peak=max(peak,len(active))
@@ -190,6 +217,13 @@ def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeo
                     need(rc is not None or time.monotonic()-t0<timeout,'GOP worker timeout')
                 if p.poll()==0:break
                 time.sleep(.02)
+            if gop:
+                from persistent_handoff import consume
+                record=consume(root,job,sink,index)
+                commits.append(record);index+=n
+                import shutil
+                shutil.rmtree(root)
+                del active[g];busy.remove(job['lane_id']);fill();continue
             ivf,recon,r=collect(root,job);pk=packets(ivf,n);rows=r['ledger']['frames'];need(len(rows)==n,'GOP ledger extent')
             if qindex!=208:
                 from wide_quantizer import context as qcontext

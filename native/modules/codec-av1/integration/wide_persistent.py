@@ -87,7 +87,7 @@ def encode_stream(source,sink,*,frames,native,owner,prior,selected_header,encode
     except BaseException:
         owner.abort();raise
 
-def run(source,out,*,frames,assets,context_info,expected_source_sha256,qindex=208,route='rolling-motion',decode_timeout=3600):
+def run(source,out,*,frames,assets,context_info,expected_source_sha256,qindex=208,route='rolling-motion',decode_timeout=3600,recon_path=None,lane_cpu=None):
     """One explicit GOP (possibly final short tail); service owns leases."""
     need(type(frames) is int and 2<=frames<=GOP and route in ('rolling-cpu','rolling-sm70','rolling-motion'),'persistent single GOP scope')
     check_scope(qindex)
@@ -98,11 +98,11 @@ def run(source,out,*,frames,assets,context_info,expected_source_sha256,qindex=20
     from rolling_refs import selected_header
     paths=pin_files(assets)
     Native,prior,header,encoder=adapter(qindex,NativeCPU,codec.prior,selected_header,encode_frame)
-    native=Native(paths['native'],INTERNAL,max_frames=4,qindex=qindex)
+    native=Native(paths['native'],INTERNAL,max_frames=4,qindex=qindex,**({} if lane_cpu is None else dict(lane_cpu=lane_cpu)))
     # The existing native allocation is fixed at two descriptors. This only
     # extends its logical ordinal guard, not any buffer or concurrent request.
     native.max_frames=frames
-    owner=wide_owner(GOP,fixed=True);gpu=None;sink=None
+    owner=wide_owner(GOP,fixed=True);gpu=None;sink=None;spool=None
     try:
         if route!='rolling-cpu':
             from adaptive_gpu import AdaptiveGPU
@@ -113,8 +113,14 @@ def run(source,out,*,frames,assets,context_info,expected_source_sha256,qindex=20
             gpu.epoch=rolling_epoch_type(FrameEpoch)(owner,frames)
         sink=StreamOutput(out,width=WIDTH,height=HEIGHT,fps=FPS,frames=frames,packet_cap=PACKET_CAP,
             context=dict(context_info,route='wide-persistent-fixed-gop',qindex=qindex,gop=GOP,formal_authority=False))
-        receipt=encode_stream(source,sink,frames=frames,native=gpu or native,owner=owner,prior=prior,selected_header=header,
+        target=sink
+        if recon_path is not None:
+            spool=__import__('pathlib').Path(recon_path).open('xb')
+            target=ReconSpool(sink,spool)
+        receipt=encode_stream(source,target,frames=frames,native=gpu or native,owner=owner,prior=prior,selected_header=header,
             encode_frame=encoder,edge_pad=edge_pad,visible_pixels=visible_pixels,device=gpu,expected_source_sha256=expected_source_sha256)
+        if spool is not None:
+            spool.flush();__import__('os').fsync(spool.fileno());spool.close();spool=None
         if gpu is not None:
             d=gpu.close();e=d['frame_epoch']
             need(d['context_destroyed'] and not d['cleanup_errors'] and e['published']==frames and e['last_epoch']==frames-1 and e['active'] is None and e['rolling_inter']==receipt['inter_frames'] and e['rolling_non_last']==receipt['non_last'],'persistent GPU epoch proof')
@@ -126,6 +132,15 @@ def run(source,out,*,frames,assets,context_info,expected_source_sha256,qindex=20
         return sink.seal(timeout=decode_timeout)
     except BaseException:
         owner.abort()
+        if spool is not None:spool.close()
         if sink is not None:sink.abort()
         if gpu is not None and not gpu.closed:gpu.close()
         raise
+
+class ReconSpool:
+    """Bounded disk handoff for ordered parent consumption, never a DPB."""
+    def __init__(self,sink,spool):self.sink=sink;self.spool=spool
+    def append_committed(self,index,packet,recon,key,*,evidence=None):
+        self.sink.append_committed(index,packet,recon,key,evidence=evidence)
+        need(self.spool.write(recon)==len(recon),'persistent spool write')
+        self.sink.ledger.flush();self.sink.stream.flush()

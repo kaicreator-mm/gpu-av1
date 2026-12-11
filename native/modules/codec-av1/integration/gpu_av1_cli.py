@@ -19,7 +19,7 @@ from schedule_portfolio import digest, identity, need
 from stream_output import digest_file
 from wide_gop import FRAME, calibration
 from wide_pair import prefix_digest, pin_files
-from wide_pipeline import ROUTES, run, stream_groups, validate_plan, validate_strategy
+from wide_pipeline import ROUTES, run, stream_groups, long_groups, validate_plan, validate_strategy
 from wide_quantizer import supported, check_scope
 
 FIELDS={'schema','tuning_manifest','family','frames','route','assets','graph_pins','filter_pin','gpu_filters'}
@@ -42,10 +42,10 @@ def generated_plan(c,affinity=None):
     raw=Path(spec['costs']['path']).read_bytes()
     need(hashlib.sha256(raw).hexdigest()==spec['costs']['sha256'],'cost source drift')
     costs=json.loads(raw)
-    need(type(costs) is dict and set(costs)=={'schema','lanes'} and costs['schema']=='gpu-av1.d01.conservative-lanes.v1','conservative cost source')
-    planner=NeutralPlacement(spec['planner']['path'],spec['planner']['sha256'])
+    need(type(costs) is dict and set(costs)=={'schema','lanes'} and costs['schema']==('gpu-av1.d01.conservative-long-lanes.v1' if 'gop' in c else 'gpu-av1.d01.conservative-lanes.v1'),'conservative cost source')
+    planner=NeutralPlacement(spec['planner']['path'],spec['planner']['sha256'],gop=c.get('gop'))
     return generate(c['frames'],costs['lanes'],spec['caps'],planner,
-                    cost_source_sha256=spec['costs']['sha256'],affinity=affinity)
+                    cost_source_sha256=spec['costs']['sha256'],affinity=affinity,gop=c.get('gop'))
 
 
 def diagnostic_cpus(c,receipt):
@@ -85,7 +85,7 @@ def read_config(path,sha):
         stream_groups(c['frames'])
         q=c.get('qindex',208);need(supported(q),'CLI qindex scope')
         if 'gop' in c:
-            need(c['schema']==FILE_SCHEMA and type(c['gop']) is int and c['gop']==120 and 8<=c['frames']<=120 and c['source_mode']=='raw' and c['route'] in ('rolling-cpu','rolling-sm70','rolling-motion') and c['graph_pins'] is None and c['filter_pin'] is None and c['gpu_filters'] is False,'persistent CLI scope')
+            need(c['schema'] in FILE_SCHEMAS and type(c['gop']) is int and c['gop']==120 and (8<=c['frames']<=120 or c['frames'] in (240,360)) and c['source_mode']=='raw' and (c['schema']==GENERATED_SCHEMA or c['route'] in ('rolling-cpu','rolling-sm70','rolling-motion')) and c['graph_pins'] is None and c['filter_pin'] is None and c['gpu_filters'] is False,'persistent CLI scope')
         need(c['source_mode'] in ('raw','demux') and identity(c['source_sha256'],64) and identity(c['normalized_sha256'],64),'file source identity')
         need(type(c['source']) is str and Path(c['source']).is_absolute(),'absolute source path')
         need(c['source_mode']!='raw' or c['source_sha256']==c['normalized_sha256'],'raw input identity')
@@ -108,8 +108,8 @@ def preflight(c):
         plan,receipt=generated_plan(c)
         lineage['gop_placement']=receipt
     else:
-        plan=dict(lanes=[dict(cpu=0,route=c['route'])],placements=[0]*len(stream_groups(c['frames'])))
-        validate_plan(plan,c['frames'],{0})
+        plan=dict(lanes=[dict(cpu=0,route=c['route'])],placements=[0]*len(long_groups(c['frames']) if 'gop' in c else stream_groups(c['frames'])))
+        validate_plan(plan,c['frames'],{0},gop=c.get('gop'))
     strategy=validate_strategy(plan,c['graph_pins'],c['filter_pin'],c['gpu_filters'])
     check_scope(c.get('qindex',208),frontier=any(l['route']=='rolling-frontier' for l in plan['lanes']),**strategy)
     pin_files(c['assets'])
@@ -193,7 +193,7 @@ def scoped_service(manifest,sha,output,witness,*,input_path=None):
              digest_file(stage/'encode'/'frames.jsonl')==result['ledger_sha256'] and
              result['context']['cli_manifest_id']==digest(c) and result['frames']==c['frames'],'CLI output identity')
         if 'qindex' in c:need(result['context']['qindex']==c['qindex'],'CLI qindex proof')
-        if 'gop' in c:need(result['context']['gop']==120 and result['keys']==[0],'persistent CLI GOP proof')
+        if 'gop' in c:need(result['context']['gop']==120 and result['keys']==list(range(0,c['frames'],120)) and result['context']['plan_id']==digest(plan),'persistent CLI GOP proof')
         if c['schema']==GENERATED_SCHEMA:
             need(result['context']['plan_id']==digest(plan) and result['context']['input_lineage']['gop_placement']==lineage['gop_placement'],'generated execution plan drift')
         if c['schema'] in FILE_SCHEMAS:

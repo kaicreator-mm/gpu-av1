@@ -1,0 +1,45 @@
+"""Small deterministic handoff fixtures. No claim of physical encode."""
+import hashlib,io,json,struct,tempfile,unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+from schedule_portfolio import digest
+from stream_output import digest_file
+from wide_pipeline import long_groups,validate_plan
+from persistent_handoff import consume
+
+def sha(x):return hashlib.sha256(x).hexdigest()
+class Handoff(unittest.TestCase):
+    def test_plan_extent(self):
+        p=dict(lanes=[dict(cpu=0,route='rolling-cpu'),dict(cpu=1,route='rolling-motion')],placements=[1,0,1])
+        self.assertEqual(validate_plan(p,360,{0,1},gop=120),[120,120,120])
+        with self.assertRaises(ValueError):validate_plan(p,360,{0},gop=120)
+        with self.assertRaises(ValueError):validate_plan(p,360,{0,1})
+        self.assertEqual(long_groups(8),[8])
+    def fixture(self,root,corrupt=False):
+        n=8;job=dict(frames=n,lane=dict(route='rolling-cpu',cpu=0),lane_id=0,gop=1,qindex=208,source_sha256='a'*64)
+        enc=root/'encoded';enc.mkdir()
+        frames=[bytes([i])*12 for i in range(n)]
+        pk=[b'p'+bytes([i]) for i in range(n)]
+        data=struct.pack('<4sHH4sHHIIII',b'DKIF',0,32,b'AV01',1920,1080,30,1,n,0)+b''.join(struct.pack('<IQ',len(p),i)+p for i,p in enumerate(pk))
+        (enc/'selected.ivf').write_bytes(data);(root/'recon.yuv').write_bytes(b''.join(frames))
+        rows=[dict(index=i,key=i==0,packet_sha256=sha(p),recon_sha256=sha(f),evidence=dict(i=i)) for i,(p,f) in enumerate(zip(pk,frames))]
+        if corrupt:rows[3]['recon_sha256']='b'*64
+        (enc/'frames.jsonl').write_text(''.join(json.dumps(r)+'\n' for r in rows))
+        report=dict(frames=n,keys=[0],dual_decoder_exact=True,product_qualified=False,ivf_sha256=digest_file(enc/'selected.ivf'),recon_sha256=digest_file(root/'recon.yuv'),ledger_sha256=digest_file(enc/'frames.jsonl'),context=dict(job_id=digest(job),qindex=208,gop=120,source_sha256='a'*64,inter_frames=7))
+        (enc/'report.json').write_text(json.dumps(report));(root/'result.json').write_text(json.dumps(dict(job_id=digest(job),report_sha256=digest_file(enc/'report.json'),start_ns=1,end_ns=2)))
+        out=root/'out';out.mkdir();seen=[]
+        sink=SimpleNamespace(out=out,append_committed=lambda i,p,y,k,**kw:seen.append((i,p,y,k)))
+        return job,sink,seen,frames,pk
+    def test_ordered_handoff(self):
+        with tempfile.TemporaryDirectory() as d,patch('persistent_handoff.FRAME',12):
+            root=Path(d);job,sink,seen,frames,pk=self.fixture(root)
+            r=consume(root,job,sink,120)
+            self.assertEqual(seen,[(120+i,p,f,i==0) for i,(p,f) in enumerate(zip(pk,frames))])
+            self.assertEqual(r['gop'],1)
+    def test_per_frame_corruption(self):
+        with tempfile.TemporaryDirectory() as d,patch('persistent_handoff.FRAME',12):
+            root=Path(d);job,sink,seen,_,_=self.fixture(root,True)
+            with self.assertRaisesRegex(ValueError,'per-frame proof'):consume(root,job,sink,120)
+            self.assertEqual(len(seen),3)
+if __name__=='__main__':unittest.main()
