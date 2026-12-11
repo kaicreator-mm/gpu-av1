@@ -1,0 +1,62 @@
+{
+  "status": "VERIFIED_TUNING_ONLY_NOT_FULL_CORPUS_ADMISSION",
+  "source_selection_commit": "3c6d1aeed617a918ef00b76bba5cc2bfc814e149",
+  "tool_pins_sha256": "e04a74f77526b4f6eaa64bc53e41b8ce68430601255fc35d45539aac86fc42c2",
+  "normalized": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "frames": 360,
+    "pixel_format": "yuv420p",
+    "bytes_per_clip": 1119744000
+  },
+  "families": [
+    {
+      "family": "blender-bbb-sunflower",
+      "source": "/home/cc/media/hw-r5-r5-b00-tuning/bbb-full.mp4",
+      "source_sha256": "ae51005850b0ff757fe60c3dd7a12d754d3cd2397d87d939b55235e457f97658",
+      "source_frames": 19036,
+      "license": "CC BY 3.0, Blender Foundation and Sunflower attribution retained in full source",
+      "provenance": "https://peach.blender.org/about/",
+      "source_first": 3000,
+      "source_last": 3359,
+      "source_fps": 30,
+      "normalized_sha256": "d2d274b352bdf4284d79f20dd478c58f880c21a42eb05d4b1479701e0c2192fa",
+      "path": "/home/cc/build/hw-r5-r5/b00-tuning.23BPBH/bbb-full/tuning.yuv",
+      "receipt_sha256": "cf6333358477628516b6cda60977f12cc1effa09a916cafd5b8d05b42501f3bd"
+    },
+    {
+      "family": "termininja-bigora-waterfall-20240518",
+      "source": "/home/cc/media/hw-r5-r5-b00-tuning/Bigora_waterfall.webm",
+      "source_sha256": "032d3f186ed758c09a62998cff39fd875bdcc98f594f25cb67156f20e86fee83",
+      "source_sha1": "482e7b2a98cf29615bf5c38286d9bc3e4dd648a0",
+      "source_frames": 436,
+      "license": "CC0 1.0",
+      "author": "Termininja",
+      "provenance": "https://commons.wikimedia.org/w/index.php?title=File:Bigora_waterfall.webm&oldid=1026030884",
+      "source_first": 0,
+      "source_last": 359,
+      "source_fps": 30,
+      "normalized_sha256": "558a6795ee384ce899980f5ca2aaa96a7fa07ff08aad6fc3ab0346a1c7579ec0",
+      "path": "/home/cc/build/hw-r5-r5/b00-tuning.23BPBH/Bigora_waterfall/tuning.yuv",
+      "receipt_sha256": "4acda889821cffd3c20df4f70ca1325f544edbd897bb081d2e042ae33f702943"
+    },
+    {
+      "family": "digitura-misty-river-20241113",
+      "source": "/home/cc/media/hw-r5-r5-b00-tuning/Misty_river_47_seconds.webm",
+      "source_sha256": "16f793ea8a098a433f753b7e3f4d52e110b8e6ee8c00751baa95eb974586ea9a",
+      "source_sha1": "a79dc0c67931fbd8589ec394f21ad65d14d83a20",
+      "source_frames": 2359,
+      "license": "CC0 1.0",
+      "author": "Digitura",
+      "provenance": "https://commons.wikimedia.org/w/index.php?title=File:Misty_river_47_seconds.webm&oldid=1136164659",
+      "source_first": 0,
+      "source_last": 598,
+      "source_fps": 50,
+      "normalized_sha256": "6b3bbb787c3ab35289b079e58700168b6203138d5a8d3dc40adf656b6aab342f",
+      "path": "/home/cc/build/hw-r5-r5/b00-tuning.23BPBH/Misty_river_47_seconds/tuning.yuv",
+      "receipt_sha256": "68a010ff87fc7e31768f3eff001a781876ab4bbc83073e6e3bc61d4f7975d680"
+    }
+  ],
+  "holdout_status": "PENDING_INDEPENDENT_CUSTODIAN_NO_PATH_OR_CONTENT_DISCLOSED"
+}

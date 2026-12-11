@@ -1,0 +1,61 @@
+{
+  "status": "DRAFT_NOT_OWNER_APPROVED_NOT_EXECUTABLE_PRODUCT_PROTOCOL",
+  "source_requirements": {
+    "original_video": "Big Buck Bunny full ~10 min plus natural content",
+    "minimum_distinct_tuning_families": 2,
+    "minimum_distinct_holdout_families": 2,
+    "source_provenance_and_license_required": true,
+    "strict_decode": true,
+    "holdout_commitments_only": true,
+    "source_hash_and_normalized_hash": true,
+    "no_repeated_pair_as_independent": true
+  },
+  "diagnostic_clips": {
+    "geometry": [
+      1920,
+      1080
+    ],
+    "pixel_format": "yuv420p",
+    "fps": 30,
+    "frames": 360,
+    "gop": 120,
+    "threads": 16,
+    "quality_points": [
+      28,
+      36,
+      44,
+      52
+    ],
+    "arms": [
+      "svt-p10",
+      "svt-p12",
+      "aom-good8",
+      "aom-rt8"
+    ],
+    "repeats": 3,
+    "rotation": "predeclared alternating/rotated order",
+    "note": "P10 and P12 and both libaom modes are exploratory comparator arms; pin exact eligible anchor before D01; CRF not equal quality"
+  },
+  "proposed_numeric_gates": {
+    "same_quality_rate": "candidate BD-Rate <= +5% against prospectively selected eligible SVT anchor, PSNR common quality interval; require >=4 monotonic overlapping quality points; no extrapolation; report SSIM separately and content-level values",
+    "throughput": "paired median >=1.10x same-quality comparator and every paired replicate >1.0x; report single-session separately from aggregate, no quality substitution",
+    "resources": "retain frozen R5/R4 limits, strict no-active-swap final, all declared threads + GPU usage",
+    "correctness": "all frames/PTS/selected normative reconstruction exact dual decoder; original strategy regression mandatory",
+    "research_targets_fps": [
+      75,
+      150,
+      300
+    ],
+    "no_threshold_approval_claim": true
+  },
+  "full_clip": "Separate sustained whole-video actual run at preselected comparable operating point; not implemented by bounded core.",
+  "prerequisites": [
+    "Owner explicit numeric protocol approval",
+    "admitted disjoint real source manifests",
+    "V100 both leases, GPU idle, resource/pressure gate",
+    "exact comparator binary and shared library hashes and version",
+    "actual multi-rate baseline curves",
+    "whole-video bounded streaming runner and measurement wrapper",
+    "D01 candidate seal before E01 holdout"
+  ]
+}

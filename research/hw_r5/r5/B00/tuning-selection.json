@@ -1,0 +1,29 @@
+{
+  "status": "TUNING_ONLY_PROSPECTIVE_SOURCE_SELECTION_NOT_PRODUCT_PROTOCOL",
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "frames": 360,
+  "selection": "fixed source ordinal before comparator results; nearest source index for 50->30, no interpolation",
+  "families": [
+    {
+      "family": "blender-bbb-sunflower",
+      "sha256": "ae51005850b0ff757fe60c3dd7a12d754d3cd2397d87d939b55235e457f97658",
+      "first": 3000,
+      "source_fps": 30
+    },
+    {
+      "family": "termininja-bigora-waterfall-20240518",
+      "sha256": "032d3f186ed758c09a62998cff39fd875bdcc98f594f25cb67156f20e86fee83",
+      "first": 0,
+      "source_fps": 30
+    },
+    {
+      "family": "digitura-misty-river-20241113",
+      "sha256": "16f793ea8a098a433f753b7e3f4d52e110b8e6ee8c00751baa95eb974586ea9a",
+      "first": 0,
+      "source_fps": 50
+    }
+  ],
+  "holdout": "not selected or accessed by tuning builder; independent commitments required"
+}
