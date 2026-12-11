@@ -23,13 +23,16 @@ def main():
     p.add_argument('--anchor-lib',type=Path)
     p.add_argument('--anchor-sha256')
     p.add_argument('--leaf-reuse',action='store_true')
+    p.add_argument('--resident-motion',action='store_true')
     a=p.parse_args();before=cgroup();check_limits(before,cpus=(0,))
     c=json.loads(a.manifest.read_text());paths=pin_files(c['assets']);src=Path(c['source'])
     need(c['frames']==8 and c['provenance']=='owner_supplied_nonholdout' and src.stat().st_size==8*FRAME and digest_file(src)==c['normalized_sha256'],'expanded inter source scope')
     need(digest_file(a.cubin)==a.cubin_sha256 and digest_file(a.lib)=='104891ebc87131838f603bcc8f4f217284f212f157e48a3d90c59af3194725bd','expanded provider pin')
     need((a.anchor_lib is None and a.anchor_sha256 is None) or (a.anchor_lib is not None and digest_file(a.anchor_lib)==a.anchor_sha256),'fused anchor pin')
     need(not a.leaf_reuse or a.anchor_lib is not None,'expanded leaf requires fused anchor')
+    need(not a.resident_motion or a.leaf_reuse,'expanded resident motion requires leaf reuse')
     from expanded_leaf import leaf_scope
+    from expanded_motion import Motion
     import encode_cli
     from contextlib import nullcontext
     from expanded_coeff import expanded_cost_scope
@@ -49,11 +52,13 @@ def main():
             with expanded_scope(native,encoder,a.spec,a.lib,32,255,inter=True,anchor_lib=a.anchor_lib) as proj,entropy_scope(c['entropy_pin'],encoder) as entropy:
                 need(digest_file(a.coeff)=='af3f8a1c64b6047166cc3fba5a245443f3eac55558ef6c8b6e3c21bb159ed04d','expanded coeff pin')
                 with wave_scope(a.cubin,a.spec,encoder.__globals__['ac'].validate_coeff) as wave,expanded_cost_scope(a.coeff,encoder,a.spec) as cost:
-                    with patch.multiple(native,create=True,frontier_enabled=True,motion_trials=True,submit_score_wave=wave.submit,consume_score_wave=wave.consume),leaf_scope(native,a.leaf_reuse) as leaf:
+                    motion=Motion(wave,native,owner,8) if a.resident_motion else None
+                    extra=dict(partition_motion_gpu=motion.motion,partition_search=motion.search,refine_partition_gpu=motion.refine) if motion else {}
+                    with patch.multiple(native,create=True,frontier_enabled=True,motion_trials=True,submit_score_wave=wave.submit,consume_score_wave=wave.consume,**extra),leaf_scope(native,a.leaf_reuse) as leaf:
                         def selected(raw,index,provider,*args,**kwargs):
                             return wave.encode(encoder,raw,index,provider,*args,**kwargs)
                         with src.open('rb') as f:
-                            receipt=encode_stream(f,sink,frames=8,native=native,owner=owner,prior=prior,selected_header=header,encode_frame=selected,edge_pad=edge_pad,visible_pixels=visible_pixels,expected_source_sha256=c['normalized_sha256'])
+                            receipt=encode_stream(f,sink,frames=8,native=native,owner=owner,prior=prior,selected_header=header,encode_frame=selected,edge_pad=edge_pad,visible_pixels=visible_pixels,device=motion,expected_source_sha256=c['normalized_sha256'])
                     if leaf is not None:receipt['expanded_leaf']=leaf
                     receipt['expanded_cost']=cost.finish();stats=wave.finish(8)
                 ce=entropy.finish(8)

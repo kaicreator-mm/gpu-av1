@@ -70,11 +70,14 @@ class Wave32:
     def __init__(self,d,spec,validate):
         self.d=d;self.scans=scan_tables(spec);self.validate=validate
         self.kernel=d.function('expanded_resident32');self.ps=d.reserve([MAX_IN,MAX_OUT,FRAME])
-        self.index=-1;self.frame=None;self.pending=None;self.failed=False
+        self.index=-1;self.frame=None;self.pending=None;self.failed=False;self.motion_owner=None
         self.stats=dict(frames=0,waves=0,groups=0,candidates=0,expanded_candidates=0,upload_bytes=0,download_bytes=0,source_upload_bytes=0,source_bytes_avoided=0,peak_groups=0,peak_ac=0)
     def encode(self,encoder,raw,index,native,*a,**kw):
         need(not self.failed and self.pending is None and self.frame is None and index==self.index+1 and type(raw) is bytes and len(raw)==FRAME,'expanded frame admission')
         try:
+            if self.motion_owner is not None:
+                f=self.motion_owner.source_frame
+                need(f.frame==index and f.pixels is raw and not f.retired and not self.motion_owner.failed,'expanded shared source identity')
             self.d.upload(self.ps[2],raw);self.d.sync();self.index=index;self.frame=raw
             self.stats['source_upload_bytes']+=len(raw)
             result=encoder(raw,index,native,*a,**kw)
@@ -117,8 +120,9 @@ class Wave32:
         except BaseException:self.failed=True;raise
     def finish(self,frames):
         s=self.stats
-        need(not self.failed and self.frame is None and self.pending is None and s['frames']==frames and self.d.launches==s['waves'] and s['source_upload_bytes']==frames*FRAME and s['groups']>s['waves'] and s['expanded_candidates']>0,'expanded wave completion')
-        return dict(s,launches_saved=s['groups']-s['waves'])
+        m=self.motion_owner.finish(frames) if self.motion_owner is not None else None
+        need(not self.failed and self.frame is None and self.pending is None and s['frames']==frames and self.d.launches==s['waves']+(m['launches'] if m is not None else 0) and s['source_upload_bytes']==frames*FRAME and s['groups']>s['waves'] and s['expanded_candidates']>0,'expanded wave completion')
+        return dict(s,launches_saved=s['groups']-s['waves'],**({'resident_motion':m} if m is not None else {}))
 
 @contextmanager
 def wave_scope(cubin,spec,validate):
