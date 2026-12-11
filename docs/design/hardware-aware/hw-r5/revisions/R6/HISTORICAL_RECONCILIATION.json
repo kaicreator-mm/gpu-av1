@@ -1,0 +1,370 @@
+{
+  "status": "LIVE_STATE_CAPTURED_LEGACY_MISMATCH_PRESERVED_CANONICAL_RECEIPT_VALIDATION_R00",
+  "rows": [
+    {
+      "number": 97,
+      "state": "CLOSED",
+      "labels": [
+        "type:task",
+        "state:done",
+        "review:required"
+      ],
+      "assignees": [],
+      "receipt_candidates": [],
+      "claim_candidates": [],
+      "terminal_disposition": "INHERITED_SCOPED_CLOSED",
+      "legacy_label_mismatch": false,
+      "canonical_receipt_candidates": [
+        {
+          "url": "https://github.com/kaicreator-mm/gpu-av1/issues/97#issuecomment-7556439159",
+          "excerpt": "Controller adopts independent #28/7556358684 ACCEPT_SCOPED P0/P1/P2=0, exact a9a1e77d6ebf2597e4650e492dc38af7f1906cdf / 94f2d357478efb75b5632e3d7ce99a46aaccf39b, PR110 merged 8f91e4c16a313341629ef9e84cfc5d1bd2b70e50. A01 reference-only complete; direct source import NOT_GRANTED. No physical qualification. A02 consumes accepted reference and integrated neutral assets."
+        }
+      ]
+    },
+    {
+      "number": 98,
+      "state": "CLOSED",
+      "labels": [
+        "type:task",
+        "state:done",
+        "review:required"
+      ],
+      "assignees": [],
+      "receipt_candidates": [],
+      "claim_candidates": [],
+      "terminal_disposition": "INHERITED_SCOPED_CLOSED",
+      "legacy_label_mismatch": false,
+      "canonical_receipt_candidates": [
+        {
+          "url": "https://github.com/kaicreator-mm/gpu-av1/issues/98#issuecomment-7557284467",
+          "excerpt": "Controller adopts independent #28/7557134885 ACCEPT_SCOPED P0/P1/P2=0, exact a227f2d947a1795e8fd772328c45ac272fa788e5 / 8484354bd666023e5337c7c319262f07fb44989d. PR111 merged d77f9de06c63abb1d4ff00a65a67a6bcdab88155. A02 bounded picture semantic declaration and actual closed-window CPU execution complete. No normative codec/GPU/persistent owner/product qualification; downstream original gates unchanged. Controller chatgpt-web:gpu-av1-r5-transition."
+        }
+      ]
+    },
+    {
+      "number": 99,
+      "state": "CLOSED",
+      "labels": [
+        "type:task",
+        "state:implementing",
+        "review:recommended"
+      ],
+      "assignees": [],
+      "receipt_candidates": [
+        "https://github.com/kaicreator-mm/gpu-av1/issues/99#issuecomment-7581733290",
+        "https://github.com/kaicreator-mm/gpu-av1/issues/99#issuecomment-7604239615",
+        "https://github.com/kaicreator-mm/gpu-av1/issues/99#issuecomment-7614420064",
+        "https://github.com/kaicreator-mm/gpu-av1/issues/99#issuecomment-7614451206"
+      ],
+      "claim_candidates": [],
+      "terminal_disposition": "INHERITED_SCOPED_CLOSED",
+      "legacy_label_mismatch": true,
+      "canonical_receipt_candidates": [
+        {
+          "url": "https://github.com/kaicreator-mm/gpu-av1/issues/99#issuecomment-7604138305",
+          "excerpt": "B00 cumulative actual execution ready for independent scoped review (not accepted/merged). Exact B00 successor HEAD16c7202ac501c249c483d367ca067772335aa2e8, inherited full pipeline branch46ec0e4022426071d10425c4c9e5bd82d426fb16. Matrix144/144 reverified all envelopes/receipts/artifact/resource and recomputed summary equality job_01M9H458JP002H7WFWATG8VQTG, matrix SHA256 f0d09e5c863855f1ad728de89f09923cd4a910a56b86b911c78cdc9b54e38761, /home/cc/build/hw-r5-r5/b00-recovery-stage.Mbg0Kl/successor. Curve audit SHA256 e956c2a6fa0a4919b2cd9043bf3985bc8a33804c4d70a8c65de14c297537d693; 12/12 strict monotonic,11/18 positive common intervals,0/18 both all four measured points in common range; P10/P12 common points3/3 per family. Requested P12 effective P11 all36 actual logs; P10 effective P10 all36. Do not silently interpret as anchor or candidate BD-rate/throughput eligibility. Full successor ser"
+        },
+        {
+          "url": "https://github.com/kaicreator-mm/gpu-av1/issues/99#issuecomment-7604239615",
+          "excerpt": "## GPU_AV1_HW_R5_R5_B00_CUMULATIVE_INDEPENDENT_ACCEPTANCE TASK_ISSUE=#99 TASK_COMMENT=7604138305 PARENT_ISSUE=#28 ROLE=INDEPENDENT_NON_IMPLEMENTER EXACT_HEAD=16c7202ac501c249c483d367ca067772335aa2e8 EXACT_TREE=3918f50b977f8a34af29d413a65eec7dc2ea2842 INHERITED_FULL_PIPELINE_REF=46ec0e4022426071d10425c4c9e5bd82d426fb16 VERDICT=HOLD P0=0 P1=2 P2=0 ACTUAL_MATRIX=ACCEPT_SCOPED_144_OF_144 FULL_CLIP=ACCEPT_SCOPED_SUSTAINED_WITNESS_ONLY HOLDOUT_CUSTODY=ACCEPT_SCOPED_INHERITED_COMMITMENT_ONLY D01_FORMAL_PRODUCT_TIMING_SELECTION=HOLD STATUS=ACTUAL_EVIDENCE_ACCEPTED_FORMAL_ADMISSION_AND_SOURCE_CLOSURE_PENDING ### Independent cumulative adjudication 1. Exact B00 task pack 3f4810375520cd611a28ebb4114c6ab9a2491e59; frozen numerical approval #99/7580895118, claim #99/7556052099, current target 03fc7600eb01e1181cd819450248e814779b223e. Read-only audit job_01M9H50VA2003339QYF2DHSJFN independently identi"
+        },
+        {
+          "url": "https://github.com/kaicreator-mm/gpu-av1/issues/99#issuecomment-7614420064",
+          "excerpt": "## GPU_AV1_HW_R5_R5_B00_TWO_P1_FOCUSED_DELTA_ACCEPTANCE TASK_ISSUE=#99 PARENT_ISSUE=#28 TASK_COMMENT=7614148557 PR=#120 ROLE=INDEPENDENT_NON_IMPLEMENTER PRIOR_REVIEW=#99/7604239615 BASE=03fc7600eb01e1181cd819450248e814779b223e EXACT_HEAD=5e446dfbf6d103f5654fd343fa38051dbee20b63 EXACT_TREE=dc164426682869900dd48b214e2f37388ae45de9 VERDICT=HOLD P0=0 P1=1 P2=0 P1_02_SOURCE_CLOSURE=CLOSED_ACCEPT_SCOPED P1_01_ANCHOR_AND_NUMERIC_PLAN=ACCEPT_SCOPED_TECHNICAL_DESIGN_ONLY P1_01_PROSPECTIVE_BUDGET_AUTHORITY=HOLD D01_FORMAL_PRODUCT_TIMING_SELECTION=HOLD STATUS=ONE_P1_OWNER_BOUNDED_BUDGET_DISPOSITION_PENDING ### Focused independent findings 1. Exact PR/base/head/tree and live version/hw-r5 currentness verified by independent read-only job job_01M9J2WPDV00YYSN091X6Y42G9 exit0. Current base is still 03fc7600eb01e1181cd819450248e814779b223e. Entire tree comparison: all54 original B00/JIT-owned blobs fro"
+        },
+        {
+          "url": "https://github.com/kaicreator-mm/gpu-av1/issues/99#issuecomment-7614451206",
+          "excerpt": "OUTPUT_LABEL=GPU_AV1_HW_R5_R5_B00_TWO_P1_FOCUSED_DELTA_ACCEPTANCE ROLE=INDEPENDENT_NON_IMPLEMENTER PR=#120 TASK_ISSUE=#99 PARENT_ISSUE=#28 TASK_COMMENT=7614148557 PRIOR_REVIEW=#99/7614420064 OWNER_APPROVAL=#99/7614443801 EXACT_HEAD=5e446dfbf6d103f5654fd343fa38051dbee20b63 EXACT_TREE=dc164426682869900dd48b214e2f37388ae45de9 ANCHOR_PLAN_SHA256=5b6cce47f03d91694af68f2a2be856b0171217285bd6cc86c7fc4a17c6d277f5 VERDICT=ACCEPT_SCOPED P0=0 P1=0 P2=0 P1_01=CLOSED P1_02=CLOSED B00_STATUS=INDEPENDENT_ACCEPTANCE_COMPLETE_INTEGRATION_PENDING D01_STATUS=FORMAL_PLAN_ADMITTED_EXECUTION_PREREQUISITES_PENDING E01_STATUS=LOCKED Receipt-only focused successor disposition to prior HOLD #99/7614420064. Explicit Owner approval in current conversation recorded and read back at #99/7614443801, exact plan SHA, one exact candidate, 36 quality +18 paired encodes maximum54, zero additional baseline curves, no automa"
+        },
+        {
+          "url": "https://github.com/kaicreator-mm/gpu-av1/issues/99#issuecomment-7614904865",
+          "excerpt": "Controller integration adopts canonical #99/7614451206 ACCEPT_SCOPED P0/P1/P2=0, owner bounded budget #99/7614443801. PR120 merged da7e68c2f8fea464c2760a3886949943125ed70e; live version/hw-r5 exact tree dc164426682869900dd48b214e2f37388ae45de9 and both parents 03fc7600 / 5e446df verified. B00 scoped node complete, all prior valid 144 matrix/full19036/custody/resource evidence and negatives preserved. D01 admitted plan SHA2565b6cce47f03d91694af68f2a2be856b0171217285bd6cc86c7fc4a17c6d277f5, one sealed candidate max54 new encodes, zero baseline curve additions, no automatic retries. Actual candidate Q/GOP120/source/build/config/receipt/resource execution prerequisites remain. E01 locked. No new encoding or GPU allocation in integration. R5 11/13 integrated."
+        }
+      ]
+    },
+    {
+      "number": 100,
+      "state": "CLOSED",
+      "labels": [
+        "type:task",
+        "review:recommended",
+        "state:review-ready"
+      ],
+      "assignees": [],
+      "receipt_candidates": [
+        "https://github.com/kaicreator-mm/gpu-av1/issues/100#issuecomment-7584573510"
+      ],
+      "claim_candidates": [],
+      "terminal_disposition": "INHERITED_SCOPED_CLOSED",
+      "legacy_label_mismatch": true,
+      "canonical_receipt_candidates": [
+        {
+          "url": "https://github.com/kaicreator-mm/gpu-av1/issues/100#issuecomment-7584573510",
+          "excerpt": "## GPU_AV1_HW_R5_R5_B01_CUMULATIVE_INDEPENDENT_ACCEPTANCE BATCH_OUTPUT_LABEL=GPU_AV1_HW_R5_R5_B01_B04_C01_CUMULATIVE_INDEPENDENT_ACCEPTANCE REPO=kaicreator-mm/gpu-av1 PARENT_ISSUE=#28 TASK_ISSUE=#100 TASK_COMMENT=7577667545 PR=#114 ROLE=INDEPENDENT_NON_IMPLEMENTER OPERATOR=chatgpt-web:gpu-av1-r5-b01-independent SESSION=r5-b01-independent-0da0879 TRANSPORT=github:kaicreator-mm (distinct logical reviewer, same transport account) ADS_VERSION=4.19.0 ADS_REVISION=933c4fd3e0e1b9f1a73ed6a9b552077baaf5376c ORIGINAL_BASE=d77f9de06c63abb1d4ff00a65a67a6bcdab88155 REVIEWED_LIVE_INTEGRATION_BASE=cb44ce04e69ac48c10586de5e01e78dcf2ef664e EXACT_HEAD=0da087928c3ea9e93ecc2d2ce1fbc6be68807c3b EXACT_TREE=68031b82de40cc369c354784b182a92855ea20d2 TESTED_SOURCE=7e54d0efa12e2cca5905b389b16d9c8ebe391c79 TESTED_NATIVE=27c3eec84d7ac22d408e9eeac0421d37f317d4cf VERDICT=ACCEPT_SCOPED P0=0 P1=0 P2=0 SCOPE=BOUNDED_PHYS"
+        },
+        {
+          "url": "https://github.com/kaicreator-mm/gpu-av1/issues/100#issuecomment-7584704492",
+          "excerpt": "Controller integration: ACCEPT_SCOPED #100/7584573510, parent #28/7584588463, P0/P1/P2=0. Exact PR114 head 0da087928c3ea9e93ecc2d2ce1fbc6be68807c3b merged 1ddd31bebbee80311405197352532e8506966eed, tree e7b4a4c1d27016dd87e14c7dc3147a29a0980a54 native a0d4d06e8dab5a5071e27d3942a225b1425b4662. Actual exact-union verification (20 additions,2939 entries, no modified accepted or prior paths), fresh cc archive native index exact, strict Release all targets and6/6 CTest job_01M9FVXDA800KGW1Q2JQRMS4MZ exit0, /home/cc/build/hw-r5-r5/b01-merged.Vv7pFr/regression.log SHA256 60db84ad6cc174c0ec5f592a01983aa1da3aa4d6729e4e97f057e623d13c8cd0. Inherit actual physical scoped proofs; no new GPU run, no combined normative graph claim. Experience: exact union plus actual merged-tree build is required; unchanged physical evidence inherited, preserve amplification/failure negatives. Scoped node complete."
+        }
+      ]
+    },
+    {
+      "number": 101,
+      "state": "CLOSED",
+      "labels": [
+        "type:task",
+        "state:implementing",
+        "review:recommended"
+      ],
+      "assignees": [],
+      "receipt_candidates": [
+        "https://github.com/kaicreator-mm/gpu-av1/issues/101#issuecomment-7581001893",
+        "https://github.com/kaicreator-mm/gpu-av1/issues/101#issuecomment-7581435280"
+      ],
+      "claim_candidates": [],
+      "terminal_disposition": "INHERITED_SCOPED_CLOSED",
+      "legacy_label_mismatch": true,
+      "canonical_receipt_candidates": [
+        {
+          "url": "https://github.com/kaicreator-mm/gpu-av1/issues/101#issuecomment-7581001893",
+          "excerpt": "OUTPUT_LABEL=GPU_AV1_HW_R5_R5_B02_CUMULATIVE_INDEPENDENT_ACCEPTANCE PR=#115 EXACT_HEAD=be536f2ad74608edd1a094a49d9ed1af87ecfefb EXACT_TREE=0a7a30f5ef70d2e338542bb9092bb72743dd351c ROLE=INDEPENDENT_NON_IMPLEMENTER Review cumulative B02 actual scoped implementation and legal witness closeout, actual job job_01M9FKD76Q00MW2K89TZ0ZVXFG exit0, 1920 GPU blocks/4031 candidate evals/173 nonzero/69 fractional/four dual-decoder streams, both shortlists and IVF parity vs CPU oracle, GPU release 0MiB/no apps. Inherit prior actual integer/half tests, exact scope, build/2/2 CTest. Preserve periodic recall HOLD and SSE negative; no product qualification or active concurrency amendment. Sign ACCEPT_SCOPED or HOLD with P0/P1/P2; write #101 and #28. B02 review-ready, no merge/closure yet."
+        },
+        {
+          "url": "https://github.com/kaicreator-mm/gpu-av1/issues/101#issuecomment-7581435280",
+          "excerpt": "## GPU_AV1_HW_R5_R5_B02_CUMULATIVE_INDEPENDENT_ACCEPTANCE REPO=kaicreator-mm/gpu-av1 PARENT_ISSUE=#28 TASK_ISSUE=#101 TASK_COMMENT=7581001893 PR=#115 ROLE=INDEPENDENT_NON_IMPLEMENTER OPERATOR=chatgpt-web:gpu-av1-r5-b02-independent SESSION=r5-b02-independent-be536f2 TRANSPORT=github:kaicreator-mm (same transport account, distinct logical reviewer) ADS_VERSION=4.19.0 ADS_REVISION=933c4fd3e0e1b9f1a73ed6a9b552077baaf5376c BASE=d77f9de06c63abb1d4ff00a65a67a6bcdab88155 EXACT_HEAD=be536f2ad74608edd1a094a49d9ed1af87ecfefb EXACT_TREE=0a7a30f5ef70d2e338542bb9092bb72743dd351c COMPILED_NATIVE=17925d84a6b1eae5f3034c8b4dc78e90315d0e82 FINAL_NATIVE=5e0711ce5b42086a6836e1345f09902e7f2ca876 VERDICT=ACCEPT_SCOPED P0=0 P1=0 P2=0 SCOPE=STANDALONE_SM70_BOUNDED_OPEN_LOOP_INTEGER_HALF_CANDIDATES_ACTUAL_GPU_TO_LEGAL_CPU_CLOSED_LOOP_WITNESS STATUS=INDEPENDENT_ACCEPTANCE_COMPLETE_INTEGRATION_PENDING ### 1. Exact "
+        },
+        {
+          "url": "https://github.com/kaicreator-mm/gpu-av1/issues/101#issuecomment-7581815451",
+          "excerpt": "Controller adopts canonical independent ACCEPT_SCOPED #101/7581435280 and parent mirror #28/7581442541, P0/P1/P2=0, exact be536f2ad74608edd1a094a49d9ed1af87ecfefb/0a7a30f5ef70d2e338542bb9092bb72743dd351c. PR #115 merged ca82f685088bc92f9f79cafd028b3ce7a325a62b; live target and exact accepted tree readback PASS. B02 bounded standalone SM70 integer/half open-loop search and actual GPU-proposal/CPU normative legal witness completed. Preserve periodic recall HOLD, SSE negative, inactive concurrency exception and all downstream resident/graph/product/legacy gates. Experience already sealed in physical-legal-witness-closeout.md; no new GPU workload. Controller closes B02 scoped only."
+        }
+      ]
+    },
+    {
+      "number": 102,
+      "state": "CLOSED",
+      "labels": [
+        "type:task",
+        "state:planned",
+        "review:recommended"
+      ],
+      "assignees": [],
+      "receipt_candidates": [
+        "https://github.com/kaicreator-mm/gpu-av1/issues/102#issuecomment-7582812600",
+        "https://github.com/kaicreator-mm/gpu-av1/issues/102#issuecomment-7583626243"
+      ],
+      "claim_candidates": [],
+      "terminal_disposition": "INHERITED_SCOPED_CLOSED",
+      "legacy_label_mismatch": true,
+      "canonical_receipt_candidates": [
+        {
+          "url": "https://github.com/kaicreator-mm/gpu-av1/issues/102#issuecomment-7582812600",
+          "excerpt": "OUTPUT_LABEL=GPU_AV1_HW_R5_R5_B03_CUMULATIVE_INDEPENDENT_ACCEPTANCE PR=#116 EXACT_HEAD=31e8adaedf1553ae689ddb598d2275d1c0dd7bb1 EXACT_TREE=692ed44e722baf49be7b5a4af21c0fa7a67be1f1 ROLE=INDEPENDENT_NON_IMPLEMENTER Review cumulative B03 frozen deliverable, actual regional RD and full-frame bitstream evidence, bounded native batch and actual A02 generated graph readiness, strict Release exact native tree, final job job_01M9FQETNH00QKFC7WY7ZQC29H exit0, 42 batch checks,117 graph checks,2/2 new CTest and6/6 affected inherited regression. Verify final 1200 actual region native/scalar parity and four legal streams/eight decoder calls, both pairs K4 exact replay. Preserve K2/K4 negatives and K8 2.56% savings; graph fixture nonnormative and full product composition not claimed. Sign ACCEPT_SCOPED or HOLD, P0/P1/P2, write #102/#28. Do not repeat historical experiments or merge as reviewer."
+        },
+        {
+          "url": "https://github.com/kaicreator-mm/gpu-av1/issues/102#issuecomment-7583626243",
+          "excerpt": "## GPU_AV1_HW_R5_R5_B03_CUMULATIVE_INDEPENDENT_ACCEPTANCE REPO=kaicreator-mm/gpu-av1 PARENT_ISSUE=#28 TASK_ISSUE=#102 TASK_COMMENT=7582812600 PR=#116 ROLE=INDEPENDENT_NON_IMPLEMENTER OPERATOR=chatgpt-web:gpu-av1-r5-b03-independent SESSION=r5-b03-independent-31e8ada TRANSPORT=github:kaicreator-mm (distinct logical reviewer, same transport account) ADS_VERSION=4.19.0 ADS_REVISION=933c4fd3e0e1b9f1a73ed6a9b552077baaf5376c BASE=ca82f685088bc92f9f79cafd028b3ce7a325a62b EXACT_HEAD=31e8adaedf1553ae689ddb598d2275d1c0dd7bb1 EXACT_TREE=692ed44e722baf49be7b5a4af21c0fa7a67be1f1 TESTED_SOURCE=e4f95d18eb4942479e2a0b6be46da62213ec297e TESTED_NATIVE=2da4ee41f521851ab03a199ff90f27296e969ec3 VERDICT=ACCEPT_SCOPED P0=0 P1=0 P2=0 SCOPE=BOUNDED_REGIONAL_MODE_RD_DIAGNOSTIC_NATIVE_CPU_BATCH_ACTUAL_A02_GRAPH_SEAM_AND_LEGAL_CPU_WITNESS STATUS=INDEPENDENT_ACCEPTANCE_COMPLETE_INTEGRATION_PENDING ### 1. Exact curren"
+        },
+        {
+          "url": "https://github.com/kaicreator-mm/gpu-av1/issues/102#issuecomment-7583970699",
+          "excerpt": "Controller adopts canonical independent ACCEPT_SCOPED #102/7583626243 and parent mirror #28/7583633595, P0/P1/P2=0, exact 31e8adaedf1553ae689ddb598d2275d1c0dd7bb1/692ed44e722baf49be7b5a4af21c0fa7a67be1f1. PR #116 merged cb44ce04e69ac48c10586de5e01e78dcf2ef664e; live target and exact accepted tree readback PASS. B03 bounded regional mode RD diagnostic, native CPU batch, generated A02 graph seam and legal CPU witness completed. Preserve K2/K4 RD negatives, K8 near-full work, B02 periodic recall HOLD; no default/product promotion, full normative/GPU graph obligations unchanged. Experience already sealed in native-batch-closeout.md. No new GPU workload. Controller closes scoped B03."
+        }
+      ]
+    },
+    {
+      "number": 103,
+      "state": "CLOSED",
+      "labels": [
+        "type:task",
+        "review:recommended",
+        "state:review-ready"
+      ],
+      "assignees": [],
+      "receipt_candidates": [
+        "https://github.com/kaicreator-mm/gpu-av1/issues/103#issuecomment-7584574932"
+      ],
+      "claim_candidates": [],
+      "terminal_disposition": "INHERITED_SCOPED_CLOSED",
+      "legacy_label_mismatch": true,
+      "canonical_receipt_candidates": [
+        {
+          "url": "https://github.com/kaicreator-mm/gpu-av1/issues/103#issuecomment-7584574932",
+          "excerpt": "## GPU_AV1_HW_R5_R5_B04_CUMULATIVE_INDEPENDENT_ACCEPTANCE BATCH_OUTPUT_LABEL=GPU_AV1_HW_R5_R5_B01_B04_C01_CUMULATIVE_INDEPENDENT_ACCEPTANCE REPO=kaicreator-mm/gpu-av1 PARENT_ISSUE=#28 TASK_ISSUE=#103 TASK_COMMENT=7576592323 PR=#112 ROLE=INDEPENDENT_NON_IMPLEMENTER OPERATOR=chatgpt-web:gpu-av1-r5-b04-independent SESSION=r5-b04-independent-5aa78a3 TRANSPORT=github:kaicreator-mm (distinct logical reviewer, same transport account) ADS_VERSION=4.19.0 ADS_REVISION=933c4fd3e0e1b9f1a73ed6a9b552077baaf5376c ORIGINAL_BASE=d77f9de06c63abb1d4ff00a65a67a6bcdab88155 REVIEWED_LIVE_INTEGRATION_BASE=cb44ce04e69ac48c10586de5e01e78dcf2ef664e EXACT_HEAD=5aa78a35c65ea72a224eb7c727928b798bb13fc1 EXACT_TREE=15525811db40675cdff679cc2c0d54c63364134b TESTED_SOURCE=b83c620b7d83556419aa3d3f0404e13e0e7bb384 TESTED_NATIVE=33cb841ee9dc2f3ca1c62cd9befbfbceb587eda2 VERDICT=ACCEPT_SCOPED P0=0 P1=0 P2=0 SCOPE=BOUNDED_SM70"
+        },
+        {
+          "url": "https://github.com/kaicreator-mm/gpu-av1/issues/103#issuecomment-7584730503",
+          "excerpt": "Controller integration: ACCEPT_SCOPED #103/7584574932, parent #28/7584588463, P0/P1/P2=0. Exact PR112 head 5aa78a35c65ea72a224eb7c727928b798bb13fc1 merged bb8d9804585b888494b110125785c4867c993955, tree 95976cfb9b50d46083712dec2633aa31839623c2 native 30785a7b507ed6855e4b98b8b3694cf853ed8e89. Actual exact-union verification (25 additions,2964 entries), fresh cc archive exact native and inverse.cu blob, strict Release all targets and6/6 host CTest job_01M9FVZG4G003FV42CJDBRS91Q exit0, /home/cc/build/hw-r5-r5/b04-merged.6hNilJ/regression.log SHA256 16f647deea0b2015db12b89bed8da262538a076f1814e3737ac9fea45de80bb2. Inherit accepted physical arithmetic, syntax/lifetime proofs; no rerun GPU or product composition. Experience: verify imported inverse source explicitly; preserve duplicates, arithmetic rejects and no TX64 selected. Scoped node complete."
+        }
+      ]
+    },
+    {
+      "number": 104,
+      "state": "CLOSED",
+      "labels": [
+        "type:task",
+        "state:planned",
+        "review:required"
+      ],
+      "assignees": [],
+      "receipt_candidates": [
+        "https://github.com/kaicreator-mm/gpu-av1/issues/104#issuecomment-7589237079",
+        "https://github.com/kaicreator-mm/gpu-av1/issues/104#issuecomment-7589473248"
+      ],
+      "claim_candidates": [],
+      "terminal_disposition": "INHERITED_SCOPED_CLOSED",
+      "legacy_label_mismatch": true,
+      "canonical_receipt_candidates": [
+        {
+          "url": "https://github.com/kaicreator-mm/gpu-av1/issues/104#issuecomment-7589237079",
+          "excerpt": "OUTPUT_LABEL=GPU_AV1_HW_R5_R5_B05_CUMULATIVE_INDEPENDENT_ACCEPTANCE PR=#118 EXACT_HEAD=1a5e18a623a185e48c2ab9a7859e3e789c306c4a EXACT_TREE=a8f92bbdf74befeaba1337d9544864c8125c0c72 ROLE=INDEPENDENT_NON_IMPLEMENTER Review exact B05 cumulative frozen obligations and authorized48-path reuse, 44 unchanged/4 targeted identity checks. Original generated CPU/mixed two-slot, actual270 no-change verification windows (0 removed edges), actual original resident/physical faults, all eight artifacts and fresh decoders, 68/68 regression, negative three-pair throughput. New strategy actual resident device numeric chain and selected normative RD,1200 generated certificates/3600 graph proofs,3600 real GPU launches/11766 planes incl replay, four GPU streams/eight decodes exact CPU,77 selected incl17 nonzero motion. Final isolated job_01M9G5CZ9P00V9SVGPR9M72YE2 exit0, strict global/cgroup swap0, peak2607022"
+        },
+        {
+          "url": "https://github.com/kaicreator-mm/gpu-av1/issues/104#issuecomment-7589473248",
+          "excerpt": "## GPU_AV1_HW_R5_R5_B05_CUMULATIVE_INDEPENDENT_ACCEPTANCE TASK_ISSUE=#104 TASK_COMMENT=7589237079 PARENT_ISSUE=#28 PR=#118 ROLE=INDEPENDENT_NON_IMPLEMENTER EXACT_HEAD=1a5e18a623a185e48c2ab9a7859e3e789c306c4a EXACT_TREE=a8f92bbdf74befeaba1337d9544864c8125c0c72 TESTED_HEAD=e640b16683e57be50cf7c6aa51aa5bc73d69f53e TESTED_NATIVE=e3029eea966e7081f8f1660bea2dfdcdf02fe349 BASE=beb9bd73ae77e86dd521182b025af28f300f9836 VERDICT=ACCEPT_SCOPED P0=0 P1=0 P2=0 STATUS=INDEPENDENT_ACCEPTANCE_COMPLETE_INTEGRATION_PENDING ### Independent cumulative review - Exact subject and authority PASS. Independently executed read-only GitHub tree/scope audit job_01M9G5Y97R0041RQDR01JTVY05 exit0: root/tree, PR head/base and target branch agree; final native equals tested native; only resident-finalist-closeout.md added after test. Frozen task pack blob 2128210658bb3d93bfe49c9b2533c63d835e06dc, owner #104/7586145304 an"
+        },
+        {
+          "url": "https://github.com/kaicreator-mm/gpu-av1/issues/104#issuecomment-7589528738",
+          "excerpt": "Controller integration adopts canonical #104/7589473248 and parent #28/7589482001 ACCEPT_SCOPED P0/P1/P2=0. PR118 exact accepted head 1a5e18a623a185e48c2ab9a7859e3e789c306c4a merged f4dce0000063789299a7c8a3c87602737cb996ae, exact tree a8f92bbdf74befeaba1337d9544864c8125c0c72/native e3029eea966e7081f8f1660bea2dfdcdf02fe349, both parents and live target readback job_01M9G64SN600JXTNHC0K201P9V exit0. Inherit actual strict 68/68 and original identity/paired/resident and new actual isolated RD evidence; no new GPU workload. Experience/negatives preserved. Scoped node complete."
+        }
+      ]
+    },
+    {
+      "number": 105,
+      "state": "CLOSED",
+      "labels": [
+        "type:task",
+        "state:planned",
+        "review:recommended"
+      ],
+      "assignees": [],
+      "receipt_candidates": [
+        "https://github.com/kaicreator-mm/gpu-av1/issues/105#issuecomment-7585232940",
+        "https://github.com/kaicreator-mm/gpu-av1/issues/105#issuecomment-7585522851"
+      ],
+      "claim_candidates": [],
+      "terminal_disposition": "INHERITED_SCOPED_CLOSED",
+      "legacy_label_mismatch": true,
+      "canonical_receipt_candidates": [
+        {
+          "url": "https://github.com/kaicreator-mm/gpu-av1/issues/105#issuecomment-7585232940",
+          "excerpt": "OUTPUT_LABEL=GPU_AV1_HW_R5_R5_B06_CUMULATIVE_INDEPENDENT_ACCEPTANCE PR=#117 EXACT_HEAD=b7d21e332ae4ea9b4013d3704d75acaeb85ad474 EXACT_TREE=5b858c9600e7ecf3fb78ec0a8374087d5eb305bc ROLE=INDEPENDENT_NON_IMPLEMENTER Review exact frozen B06 deliverable and JIT, fixed normative deblock/CDEF/Wiener order, complete-frame halo, actual CPU/SM70 paired legal I/P and explicit omission, immutable filtered LAST and failure publication guard. Actual final jobs job_01M9FX215J00B5GY661NRR7JSJ / job_01M9FX3FRF00BAPBQSXBPTJ43J exit0, 41/41 tests,3 fresh streams/6 decodes,26 GPU launches,6 stage waits,4 reused uploads, actual context release0MiB/no apps. Retain initial toolchain/CDF failures and three D2H/frame cost. Scope: reused math, host-mediated full-picture reference, no shared B01 physical composition, partial halo or product promotion. Verify tested native 6ef4dce7b21ea58789ed7cc4253e04543158ab3d a"
+        },
+        {
+          "url": "https://github.com/kaicreator-mm/gpu-av1/issues/105#issuecomment-7585522851",
+          "excerpt": "## GPU_AV1_HW_R5_R5_B06_CUMULATIVE_INDEPENDENT_ACCEPTANCE REPO=kaicreator-mm/gpu-av1 PARENT_ISSUE=#28 TASK_ISSUE=#105 TASK_COMMENT=7585232940 PR=#117 ROLE=INDEPENDENT_NON_IMPLEMENTER OPERATOR=chatgpt-web:gpu-av1-r5-b06-independent SESSION=r5-b06-independent-b7d21e3 TRANSPORT=github:kaicreator-mm (distinct logical reviewer, same transport account) ADS_VERSION=4.19.0 ADS_REVISION=933c4fd3e0e1b9f1a73ed6a9b552077baaf5376c BASE=5ba50235c50114e554f1b4da2b47ea92f1c82388 EXACT_HEAD=b7d21e332ae4ea9b4013d3704d75acaeb85ad474 EXACT_TREE=5b858c9600e7ecf3fb78ec0a8374087d5eb305bc TESTED_SOURCE=5f8a7798dec1cd9eca283c4ea6d6f2cb524fdf01 TESTED_NATIVE=6ef4dce7b21ea58789ed7cc4253e04543158ab3d VERDICT=ACCEPT_SCOPED P0=0 P1=0 P2=0 SCOPE=FIXED_FULL_PICTURE_CPU_SM70_NORMATIVE_LOOP_FILTER_ORDER_FILTERED_LAST_LEGAL_STREAM_AND_TERMINAL_ISOLATION STATUS=INDEPENDENT_ACCEPTANCE_COMPLETE_INTEGRATION_PENDING ### 1. Exa"
+        },
+        {
+          "url": "https://github.com/kaicreator-mm/gpu-av1/issues/105#issuecomment-7585620421",
+          "excerpt": "Controller adopts canonical #105/7585522851 and parent #28/7585532209 ACCEPT_SCOPED P0/P1/P2=0. PR117 exact head b7d21e332ae4ea9b4013d3704d75acaeb85ad474 merged beb9bd73ae77e86dd521182b025af28f300f9836; exact accepted tree 5b858c9600e7ecf3fb78ec0a8374087d5eb305bc and native readback PASS, target current, closed dependencies verified. Inherit actual 41/41 tests, CPU/SM70 legal filtered reference and terminal isolation, no repeated GPU experiment. Experience retained in filter-closeout.md; three D2H per frame and host-mediated reference/separate context remain limitations. No default or product promotion. Scoped B06 complete."
+        }
+      ]
+    },
+    {
+      "number": 106,
+      "state": "CLOSED",
+      "labels": [
+        "type:task",
+        "review:recommended",
+        "state:review-ready"
+      ],
+      "assignees": [],
+      "receipt_candidates": [
+        "https://github.com/kaicreator-mm/gpu-av1/issues/106#issuecomment-7584575995"
+      ],
+      "claim_candidates": [],
+      "terminal_disposition": "INHERITED_SCOPED_CLOSED",
+      "legacy_label_mismatch": true,
+      "canonical_receipt_candidates": [
+        {
+          "url": "https://github.com/kaicreator-mm/gpu-av1/issues/106#issuecomment-7584575995",
+          "excerpt": "## GPU_AV1_HW_R5_R5_C01_CUMULATIVE_INDEPENDENT_ACCEPTANCE BATCH_OUTPUT_LABEL=GPU_AV1_HW_R5_R5_B01_B04_C01_CUMULATIVE_INDEPENDENT_ACCEPTANCE REPO=kaicreator-mm/gpu-av1 PARENT_ISSUE=#28 TASK_ISSUE=#106 TASK_COMMENT=7577054365 PR=#113 ROLE=INDEPENDENT_NON_IMPLEMENTER OPERATOR=chatgpt-web:gpu-av1-r5-c01-independent SESSION=r5-c01-independent-6745b78 TRANSPORT=github:kaicreator-mm (distinct logical reviewer, same transport account) ADS_VERSION=4.19.0 ADS_REVISION=933c4fd3e0e1b9f1a73ed6a9b552077baaf5376c ORIGINAL_BASE=d77f9de06c63abb1d4ff00a65a67a6bcdab88155 REVIEWED_LIVE_INTEGRATION_BASE=cb44ce04e69ac48c10586de5e01e78dcf2ef664e EXACT_HEAD=6745b7831ae65fba1da4cff64585847e7be7f496 EXACT_TREE=464130399ea7bf77ad04f703b8f21462fcc315d9 TESTED_SOURCE=67938017e6dd622eb70947a6f8ff8eafdd02626e TESTED_NATIVE=9253cea0e861470bc2bafa93e84d75a4be6a021a VERDICT=ACCEPT_SCOPED P0=0 P1=0 P2=0 SCOPE=BOUNDED_NATI"
+        },
+        {
+          "url": "https://github.com/kaicreator-mm/gpu-av1/issues/106#issuecomment-7584754646",
+          "excerpt": "Controller integration: ACCEPT_SCOPED #106/7584575995, parent #28/7584588463, P0/P1/P2=0. Exact PR113 head 6745b7831ae65fba1da4cff64585847e7be7f496 merged 5ba50235c50114e554f1b4da2b47ea92f1c82388, tree 47b8b1d89e34fd2b78681c6ee3ef5faa06950604 native 9beee5d55eae7ee34f4f00229ccd96f6d1f997c6. Actual exact-union verification (18 additions,2982 entries), fresh cc archive native index exact, strict Release all targets and2/2 CTest job_01M9FW1H3Y00BAJA8WD9E7D8FN exit0, /home/cc/build/hw-r5-r5/c01-merged.Pg5UwD/regression.log SHA256 4d0aa6980c6e053fe33094c90d09c9fd3aa18a65500c2a892e175034609d38c0. Inherit actual selected-rate/entropy/decoder proof; no new GPU use, no long-window or transactional product claim. Experience: preserve observed-set HOLD, saturation, extra trial and actual rate error; exact merged-tree gate without redundant historical rerun. Scoped node complete."
+        }
+      ]
+    },
+    {
+      "number": 107,
+      "state": "CLOSED",
+      "labels": [
+        "type:task",
+        "state:planned",
+        "review:required"
+      ],
+      "assignees": [],
+      "receipt_candidates": [
+        "https://github.com/kaicreator-mm/gpu-av1/issues/107#issuecomment-7590215088",
+        "https://github.com/kaicreator-mm/gpu-av1/issues/107#issuecomment-7590419702"
+      ],
+      "claim_candidates": [],
+      "terminal_disposition": "INHERITED_SCOPED_CLOSED",
+      "legacy_label_mismatch": true,
+      "canonical_receipt_candidates": [
+        {
+          "url": "https://github.com/kaicreator-mm/gpu-av1/issues/107#issuecomment-7590215088",
+          "excerpt": "OUTPUT_LABEL=GPU_AV1_HW_R5_R5_C02_CUMULATIVE_INDEPENDENT_ACCEPTANCE PR=#119 EXACT_HEAD=d3441e88ce32fcd96339e343245ea7803e53b4dd EXACT_TREE=af6e4f96e742da5e20bfad30f324fd6634aa469d ROLE=INDEPENDENT_NON_IMPLEMENTER Review exact frozen C02 scoped obligations, accepted B05/B06/C01 dependencies and source-only 15-path scope. Actual variable/12-picture closed GOP, selected older filtered slot and bounded reference versions/reset, real long18 CPU/SM70 fixed Q208 entire candidate/entropy/IVF/recon and dual decoder/PTS exact, 4800 graph certificates/14400 proofs,39469 candidate planes,14400 projection and234 filter launches, actual RD precommit fault/teardown. Separate C01 CPU variable-Q native rate/entropy 41 trials/18 selected, actual abort; 5/5+2/2 tests. Check native 8068c8c69e00bce0ac1f422b4fc528f46487858f and raw hashes in rolling-integrated-closeout.md. Mandatory adjudication: physical job"
+        },
+        {
+          "url": "https://github.com/kaicreator-mm/gpu-av1/issues/107#issuecomment-7590419702",
+          "excerpt": "## GPU_AV1_HW_R5_R5_C02_CUMULATIVE_INDEPENDENT_ACCEPTANCE TASK_ISSUE=#107 TASK_COMMENT=7590215088 PARENT_ISSUE=#28 PR=#119 ROLE=INDEPENDENT_NON_IMPLEMENTER EXACT_HEAD=d3441e88ce32fcd96339e343245ea7803e53b4dd EXACT_TREE=af6e4f96e742da5e20bfad30f324fd6634aa469d TESTED_HEAD=1f1878753c6a8c2c62bd470aa834ec8c971009f5 TESTED_NATIVE=8068c8c69e00bce0ac1f422b4fc528f46487858f BASE=f4dce0000063789299a7c8a3c87602737cb996ae VERDICT=ACCEPT_SCOPED P0=0 P1=0 P2=0 STRICT_RESOURCE_RESULT=HOLD_RESOURCE (exit1, unchanged) DIAGNOSTIC_SWAP_IN_EXCEPTION=APPLICABLE_C02_CORRECTNESS_ONLY STATUS=INDEPENDENT_ACCEPTANCE_COMPLETE_INTEGRATION_PENDING ### Independent exact and cumulative evidence - Independent read-only job job_01M9G7QGDM00GTDA1DAM3T20QR exit0: exact root/tree, PR head/base/target branch, final native equals tested native, only closeout markdown after test; 15 added paths all within C02-owned/JIT set. F"
+        },
+        {
+          "url": "https://github.com/kaicreator-mm/gpu-av1/issues/107#issuecomment-7590800950",
+          "excerpt": "Controller integration adopts canonical #107/7590419702 and parent #28/7590427388 ACCEPT_SCOPED P0/P1/P2=0. PR119 exact accepted head d3441e88ce32fcd96339e343245ea7803e53b4dd merged 03fc7600eb01e1181cd819450248e814779b223e; exact accepted tree af6e4f96e742da5e20bfad30f324fd6634aa469d and native 8068c8c69e00bce0ac1f422b4fc528f46487858f, both parents and target readback job_01M9G8GZE300NQJMPTWSZ95T42 exit0. Strict physical resource result HOLD_RESOURCE unchanged, frozen diagnostic swap-in exception applies to C02 correctness only, no formal gate waiver. Inherit actual positive and negative evidence and experience, no new GPU workload. Scoped node complete."
+        },
+        {
+          "url": "https://github.com/kaicreator-mm/gpu-av1/issues/107#issuecomment-7590805128",
+          "excerpt": "Controller integration adopts canonical #107/7590419702 and #28/7590427388 ACCEPT_SCOPED P0/P1/P2=0. PR119 merged 03fc7600eb01e1181cd819450248e814779b223e; live exact accepted tree af6e4f96e742da5e20bfad30f324fd6634aa469d/native 8068c8c69e00bce0ac1f422b4fc528f46487858f and both parents verified, dependencies closed. Strict resource HOLD remains unchanged; frozen diagnostic-only exception independently applies to C02. No formal resource pass, no new GPU work. Experience/negatives retained. C02 scoped node complete."
+        }
+      ]
+    },
+    {
+      "number": 108,
+      "state": "OPEN",
+      "labels": [
+        "type:task",
+        "state:planned",
+        "review:required"
+      ],
+      "assignees": [],
+      "receipt_candidates": [],
+      "claim_candidates": [],
+      "terminal_disposition": "PENDING_AUTHORIZED_SUPERSESSION",
+      "structured_claim_events": [],
+      "successor_mapping": [
+        122,
+        124,
+        125,
+        126,
+        127,
+        128,
+        129,
+        130,
+        131,
+        132,
+        133,
+        134,
+        135
+      ]
+    },
+    {
+      "number": 109,
+      "state": "OPEN",
+      "labels": [
+        "type:task",
+        "state:planned",
+        "review:required"
+      ],
+      "assignees": [],
+      "receipt_candidates": [],
+      "claim_candidates": [],
+      "terminal_disposition": "PENDING_AUTHORIZED_SUPERSESSION",
+      "structured_claim_events": [],
+      "successor_mapping": [
+        136,
+        137
+      ]
+    }
+  ]
+}

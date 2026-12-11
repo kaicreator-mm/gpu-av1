@@ -1,0 +1,317 @@
+{
+  "status": "NATIVE_GRAPH_VERIFIED_PENDING_RETIREMENT_ACTIVATION",
+  "freeze_head": "e173a90d937635d4331134b046a25cb1b032dc35",
+  "freeze_tree": "d75980ca97056576a874ddd6673c388f0598cae6",
+  "freeze_comment": 7637771905,
+  "review_comment": 7637519271,
+  "design_merge": "5bd4d623bf4b302ec146fdee06a72fec664ee7dc",
+  "parent_issue": 28,
+  "new": {
+    "R6-R00": 122,
+    "R6-A01": 123,
+    "R6-A02": 124,
+    "R6-B01": 125,
+    "R6-B02": 126,
+    "R6-B03": 127,
+    "R6-B04": 128,
+    "R6-C01": 129,
+    "R6-C02": 130,
+    "R6-C03": 131,
+    "R6-D01": 132,
+    "R6-D02": 133,
+    "R6-D03": 134,
+    "R6-D04": 135,
+    "R6-E01": 136,
+    "R6-E02": 137
+  },
+  "readback": {
+    "R6-R00": {
+      "number": 122,
+      "github_id": 6955825070,
+      "blocked_by": [],
+      "blocking": [
+        123,
+        124
+      ],
+      "state": "open",
+      "labels": [
+        "type:task",
+        "state:planned",
+        "review:required"
+      ]
+    },
+    "R6-A01": {
+      "number": 123,
+      "github_id": 6955825656,
+      "blocked_by": [
+        122
+      ],
+      "blocking": [
+        125,
+        126,
+        127
+      ],
+      "state": "open",
+      "labels": [
+        "type:task",
+        "state:planned",
+        "review:required"
+      ]
+    },
+    "R6-A02": {
+      "number": 124,
+      "github_id": 6955826178,
+      "blocked_by": [
+        122
+      ],
+      "blocking": [
+        133
+      ],
+      "state": "open",
+      "labels": [
+        "type:task",
+        "state:planned",
+        "review:required"
+      ]
+    },
+    "R6-B01": {
+      "number": 125,
+      "github_id": 6955826716,
+      "blocked_by": [
+        123
+      ],
+      "blocking": [
+        128,
+        129
+      ],
+      "state": "open",
+      "labels": [
+        "type:task",
+        "state:planned",
+        "review:recommended"
+      ]
+    },
+    "R6-B02": {
+      "number": 126,
+      "github_id": 6955827186,
+      "blocked_by": [
+        123
+      ],
+      "blocking": [
+        128,
+        129
+      ],
+      "state": "open",
+      "labels": [
+        "type:task",
+        "state:planned",
+        "review:recommended"
+      ]
+    },
+    "R6-B03": {
+      "number": 127,
+      "github_id": 6955827821,
+      "blocked_by": [
+        123
+      ],
+      "blocking": [
+        129
+      ],
+      "state": "open",
+      "labels": [
+        "type:task",
+        "state:planned",
+        "review:required"
+      ]
+    },
+    "R6-B04": {
+      "number": 128,
+      "github_id": 6955828286,
+      "blocked_by": [
+        125,
+        126
+      ],
+      "blocking": [
+        130
+      ],
+      "state": "open",
+      "labels": [
+        "type:task",
+        "state:planned",
+        "review:recommended"
+      ]
+    },
+    "R6-C01": {
+      "number": 129,
+      "github_id": 6955828776,
+      "blocked_by": [
+        125,
+        126,
+        127
+      ],
+      "blocking": [
+        130
+      ],
+      "state": "open",
+      "labels": [
+        "type:task",
+        "state:planned",
+        "review:required"
+      ]
+    },
+    "R6-C02": {
+      "number": 130,
+      "github_id": 6955829260,
+      "blocked_by": [
+        128,
+        129
+      ],
+      "blocking": [
+        131
+      ],
+      "state": "open",
+      "labels": [
+        "type:task",
+        "state:planned",
+        "review:recommended"
+      ]
+    },
+    "R6-C03": {
+      "number": 131,
+      "github_id": 6955829736,
+      "blocked_by": [
+        130
+      ],
+      "blocking": [
+        132,
+        134
+      ],
+      "state": "open",
+      "labels": [
+        "type:task",
+        "state:planned",
+        "review:required"
+      ]
+    },
+    "R6-D01": {
+      "number": 132,
+      "github_id": 6955830317,
+      "blocked_by": [
+        131
+      ],
+      "blocking": [
+        133,
+        134
+      ],
+      "state": "open",
+      "labels": [
+        "type:task",
+        "state:planned",
+        "review:required"
+      ]
+    },
+    "R6-D02": {
+      "number": 133,
+      "github_id": 6955830799,
+      "blocked_by": [
+        124,
+        132
+      ],
+      "blocking": [
+        135
+      ],
+      "state": "open",
+      "labels": [
+        "type:task",
+        "state:planned",
+        "review:required"
+      ]
+    },
+    "R6-D03": {
+      "number": 134,
+      "github_id": 6955831357,
+      "blocked_by": [
+        131,
+        132
+      ],
+      "blocking": [
+        135
+      ],
+      "state": "open",
+      "labels": [
+        "type:task",
+        "state:planned",
+        "review:required"
+      ]
+    },
+    "R6-D04": {
+      "number": 135,
+      "github_id": 6955831996,
+      "blocked_by": [
+        133,
+        134
+      ],
+      "blocking": [
+        136
+      ],
+      "state": "open",
+      "labels": [
+        "type:task",
+        "state:planned",
+        "review:required"
+      ]
+    },
+    "R6-E01": {
+      "number": 136,
+      "github_id": 6955832530,
+      "blocked_by": [
+        135
+      ],
+      "blocking": [
+        137
+      ],
+      "state": "open",
+      "labels": [
+        "type:task",
+        "state:planned",
+        "review:required"
+      ]
+    },
+    "R6-E02": {
+      "number": 137,
+      "github_id": 6955833021,
+      "blocked_by": [
+        136
+      ],
+      "blocking": [],
+      "state": "open",
+      "labels": [
+        "type:task",
+        "state:planned",
+        "review:required"
+      ]
+    }
+  },
+  "counts": {
+    "nodes": 16,
+    "edges": 22
+  },
+  "old_accepted": [
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107
+  ],
+  "supersede_pending": [
+    108,
+    109
+  ],
+  "formal_authority": false
+}
