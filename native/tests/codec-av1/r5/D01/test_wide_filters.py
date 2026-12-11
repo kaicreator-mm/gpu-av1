@@ -33,15 +33,15 @@ class Tests(unittest.TestCase):
         prior=SimpleNamespace(seq=lambda *x:(calls.append(x) or b's',None),header=lambda *x:(calls.append(x) or b'h',None),obu=lambda *x:b'o')
         def header(*x):calls.append(x);return b'i',None
         kwargs=dict(owner=o,edge_pad=pad,visible_pixels=visible,prior=prior,selected_header=header,encode_frame=frame,timing=timing,filters=Filter())
-        _,r,l,m=encode_group(a*2,2,SimpleNamespace(geometry=INTERNAL,qindex=208,max_frames=4),**kwargs)
-        self.assertEqual(r,b*2);self.assertEqual(refs[1],pad(b,None));self.assertEqual(calls[0],((1920,1080),True,False));self.assertEqual(calls[1],(208,LEVELS,CDEF,None,False))
-        self.assertEqual(verify_filter_frames(l['frames'])['stages'],4)
+        _,r,l,m=encode_group(a*4,4,SimpleNamespace(geometry=INTERNAL,qindex=208,max_frames=4),**kwargs)
+        self.assertEqual(r,b*4);self.assertEqual(refs[1],pad(b,None));self.assertEqual(calls[0],((1920,1080),True,False));self.assertEqual(calls[1],(208,LEVELS,CDEF,None,False))
+        self.assertEqual(verify_filter_frames(l['frames'])['stages'],8)
         l['frames'][1]['rolling']['reference_sha256']='0'*64
         with self.assertRaisesRegex(ValueError,'lineage'):verify_filter_frames(l['frames'])
         o=WideReferenceTests().owner();kwargs['owner']=o
         def fail(*x):raise RuntimeError('filter fault')
         kwargs['filters'].apply=fail
-        with self.assertRaisesRegex(RuntimeError,'filter fault'):encode_group(a*2,2,SimpleNamespace(geometry=INTERNAL,qindex=208,max_frames=4),**kwargs)
+        with self.assertRaisesRegex(RuntimeError,'filter fault'):encode_group(a*4,4,SimpleNamespace(geometry=INTERNAL,qindex=208,max_frames=4),**kwargs)
         self.assertTrue(o.failed);self.assertEqual(o.next_index,0)
 
     @unittest.skipUnless(os.environ.get('WIDE_FILTER_LIB'),'actual native library required')
