@@ -61,7 +61,7 @@ def preflight(c):
     strategy=dict(graph_pins=None,filter_pin=None,gpu_filters=False,expanded=c['expanded'],rd_scale=128)
     return src,lineage,plan,strategy
 
-def verify_compute(x,n,expected,*,scene_window=None):
+def verify_compute(x,n,expected,*,scene_window=None,native_dc36=False):
     # Both the historical short witness and new CLI must satisfy the same
     # physical evidence contract; no synthesized CLI metadata for replay.
     g=x['gpu'];m=g['resident_motion'];motion=m['motion'];frac=motion['fractional'];epoch=m['epoch']
@@ -74,7 +74,16 @@ def verify_compute(x,n,expected,*,scene_window=None):
     need(g['frames']==n and g['source_upload_bytes']==n*PADDED_FRAME and 0<g['expanded_candidates']<=g['candidates']<=18*g['waves'] and g['groups']>g['waves'] and g['launches_saved']==g['groups']-g['waves'] and 3<g['peak_groups']<=9 and 0<g['peak_ac']<=18,'expanded CLI wave proof')
     need(motion['frames']==frac['frames']==n-1 and epoch['published']==n and epoch['last_epoch']==n-1 and epoch['active'] is None and epoch['rolling_inter']==n-1 and epoch['rolling_non_last']==x['non_last'] and motion['active'] is False,'expanded CLI motion proof')
     need(motion['shared_source'] is True and frac['compact_prediction'] is True and motion['shared_source_frames']==n-1 and motion['upload_bytes']==motion['shared_source_bytes_avoided']==(n-1)*PADDED_FRAME and motion['searches']==frac['searches']>0 and m['launches']==motion['launches']+frac['launches']>0,'expanded motion residency proof')
-    need(p['prefix']==32 and p['ac_cap']==255 and p['library_sha256']==PINS['projection'] and f['library_sha256']==PINS['anchor'] and p['projections']==p['key_anchors']+p['inter_anchors']==f['calls']>0 and p['key_anchors']==f['key_anchors']>0 and p['inter_anchors']==f['inter_anchors']>0 and p['saturation']==f['saturation'],'expanded CLI anchor proof')
+    need(type(native_dc36) is bool,'native DC36 explicit scope')
+    anchor_pin=PINS['anchor']
+    if native_dc36:
+        from expanded_scene import CUT8
+        anchor_pin='4ba2a80c374c2ad54c9beaef4b8a2c9f846d2028b91296d94426e596c78857df'
+        need(scene_window is None and n==8 and expected==CUT8 and x['native_dc36'] is True and x['anchor_dc36_sha256']==anchor_pin,'native DC36 witness scope')
+        need(f['formal_authority'] is False and 0<f['dc36_skipped']<=f['inter_anchors'] and f['projected_inter']+f['dc36_skipped']==f['inter_anchors'] and f['avoided_ac_projections']==31*f['dc36_skipped'],'native DC36 actual projection proof')
+        dc=x['dc_search']
+        need(len(dc)==n-1 and sum(z['calls'] for z in dc)==f['inter_anchors'] and sum(z['eligible'] for z in dc)==f['dc36_skipped'] and sum(z['removed_tickets'] for z in dc)==0,'native DC36 post-gate accounting')
+    need(p['prefix']==32 and p['ac_cap']==255 and p['library_sha256']==PINS['projection'] and f['library_sha256']==anchor_pin and p['projections']==p['key_anchors']+p['inter_anchors']==f['calls']>0 and p['key_anchors']==f['key_anchors']>0 and p['inter_anchors']==f['inter_anchors']>0 and p['saturation']==f['saturation'],'expanded CLI anchor proof')
     need(cost['library_sha256']==PINS['coeff'] and 0<cost['expanded_calls']<=cost['cost_calls']==cost['compact_rate_calls'] and 0<cost['expanded_symbols']<=cost['cost_symbols'],'expanded CLI cost proof')
     from expanded_leaf import verify_leaf
     need(leaf==verify_leaf(leaf['leaf_reuse'],leaf['metadata']) and leaf['leaf_reuse']['plane_consumers']==p['projections'],'expanded CLI leaf proof')
