@@ -4,7 +4,6 @@ from schedule_portfolio import need
 
 class OrderedIO:
     def __init__(self,gpu,io_factory=None,sync_stream=None):
-        from driver import bind,V
         if io_factory is None:
             from async_frontier import PinnedDriver
             io_factory=PinnedDriver
@@ -13,7 +12,10 @@ class OrderedIO:
         need(self.stream is not None and self.done is not None and not hasattr(d,'pinned_buffers'),'ordered IO ownership')
         self.capacity=1920*1088*3//2
         self.io=io_factory(d);self.host=self.io.pin(self.capacity)
-        self.sync_stream=sync_stream or bind(C.CDLL('libcuda.so.1'),'cuStreamSynchronize',[V])
+        if sync_stream is None:
+            from driver import bind,V
+            sync_stream=bind(C.CDLL('libcuda.so.1'),'cuStreamSynchronize',[V])
+        self.sync_stream=sync_stream
         self.original_wait=d.event_sync;self.pending=False;self.failed=False
         self.stats=dict(pinned_host_bytes=self.capacity,uploads=0,upload_bytes=0,memsets=0,memset_bytes=0,staging_waits=0,done_waits=0)
         d.upload=self.upload;d.memset=self.memset;d.event_sync=self.wait
