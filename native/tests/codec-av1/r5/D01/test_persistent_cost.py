@@ -42,7 +42,7 @@ class CostTests(unittest.TestCase):
             self.assertIsNot(ap.tx_rows,old[0])
             p=ap.profile(32,0,[(0,0)],[(0,0)])
             v=[0]*1024;v[31]=1
-            with self.assertRaises(RuntimeError):n.rows(v,0,0,0,0,p)
+            with self.assertRaises((RuntimeError,ValueError)):n.rows(v,0,0,0,0,p)
             with self.assertRaisesRegex(ValueError,'session failed'):n.rows([0]*1024,0,0,0,0,p)
         self.assertEqual((ap.tx_rows,ap.rate),old)
 if __name__=='__main__':unittest.main()

@@ -2,10 +2,10 @@
 Plain fixed-GOP codec only; native compensated sum must match host binary64.
 """
 import ctypes as C
-import struct,sys
+import struct,sys,importlib.util
 from contextlib import contextmanager
 from time import monotonic_ns
-from persistent_coeff import NativeCoeff,Sparse
+from persistent_coeff import NativeCoeff,Sparse,FIELDS
 from schedule_portfolio import need
 
 class Entry(C.Structure):
@@ -25,7 +25,7 @@ class LazyRows:
             p=self.provider
             need(not p.failed,'native cost session failed')
             try:
-                rows,ctx=p.expander.rows(*self.args)
+                rows,ctx=p.expand(*self.args)
                 need(ctx==(self.z.cul,self.z.dc) and len(rows)==self.z.symbols and bits(p.original_rate(rows))==bits(self.z.bits),'native cost expansion parity')
                 self.expanded=rows;p.stats['expanded_calls']+=1;p.stats['expanded_symbols']+=len(rows)
             except BaseException:
@@ -42,6 +42,10 @@ class NativeCost:
         z=C.c_double();w=(C.c_uint16*1)()
         for i in range(1,32769):
             w[0]=i;need(self.sum(w,1,C.byref(z))==0 and bits(z.value)==bits(sum([ap['RATE_BITS'][i]])),'native rate table drift')
+        self.bridge=None
+        if self.expander.path.name.startswith('_d01_cost_bridge.'):
+            spec=importlib.util.spec_from_file_location('_d01_cost_bridge',self.expander.path)
+            self.bridge=importlib.util.module_from_spec(spec);spec.loader.exec_module(self.bridge)
         self.cache={};self.failed=False
         self.stats=dict(library_sha256=pin['sha256'],cost_calls=0,cost_symbols=0,compact_rate_calls=0,expanded_calls=0,expanded_symbols=0,wall_ns=0)
     def profile(self,p,prof):
@@ -69,17 +73,39 @@ class NativeCost:
                 need(min(w)>0 and off+len(w)<=4096,'native cost CDF widths')
                 out.widths[off:off+len(w)]=w;out.width_count+=len(w);offsets[t]=Entry(off,len(w))
             out.entry[f][c]=offsets[t]
-        self.cache[key]=(out,tables);return out
+        value=bytes(out) if self.bridge is not None else out
+        self.cache[key]=(value,tables);return value
     def rows(self,v,p,x,y,index,prof):
         need(not self.failed,'native cost session failed')
         try:
-            start=monotonic_ns();n=prof['size'];self.ac.validate_coeff(v,n)
-            values=[v[i] for i in self.ac.scan_for(n)];eob=max((i+1 for i,a in enumerate(values) if a),default=0)
-            q=Sparse(n,eob,(C.c_int16*16)(*values));z=Cost();profile=self.profile(p,prof)
-            need(self.cost(C.byref(q),C.byref(profile),C.byref(z))==0 and 0<z.symbols<=512 and z.bits>=0,'native candidate cost')
+            start=monotonic_ns();n=prof['size'];profile=self.profile(p,prof)
+            if self.bridge is not None:
+                z=Cost(*self.bridge.cost(v,n,profile))
+            else:
+                self.ac.validate_coeff(v,n)
+                values=[v[i] for i in self.ac.scan_for(n)];eob=max((i+1 for i,a in enumerate(values) if a),default=0)
+                q=Sparse(n,eob,(C.c_int16*16)(*values));z=Cost()
+                need(self.cost(C.byref(q),C.byref(profile),C.byref(z))==0,'native candidate cost')
+            need(0<z.symbols<=512 and z.bits>=0,'native candidate cost result')
             self.stats['cost_calls']+=1;self.stats['cost_symbols']+=z.symbols;self.stats['wall_ns']+=monotonic_ns()-start
             return LazyRows(self,(v,p,x,y,index,prof),z),(z.cul,z.dc)
         except BaseException:self.failed=True;raise
+    def expand(self,v,p,x,y,index,prof):
+        if self.bridge is None:return self.expander.rows(v,p,x,y,index,prof)
+        start=monotonic_ns();ac=self.ac;n=prof['size']
+        raw,cul,dc=self.bridge.rows(v,n,prof['skip_ctx'],prof['sign_ctx'],int('tx_type_cdf' in prof))
+        out=[];ptype=str(int(p!=0))
+        for f,s,c,o,pos,level in raw:
+            name=FIELDS[f]
+            if f==0:cdf=prof['skip_cdf']
+            elif f==1:cdf=prof['tx_type_cdf']
+            elif f==2:cdf=prof['eob'];name='eob_pt_256' if n==16 else 'eob_pt_1024'
+            elif f in (3,5,6,7):cdf=prof[{3:'extra',5:'base_eob',6:'base',7:'br'}[f]][str(c)]
+            elif f==8:cdf=ac.CDF['dc_sign'][ptype][str(c)]
+            else:cdf=ac.UNIFORM
+            ac.append_symbol(out,name,s,cdf,index,x,y,p,c,o,pos,level)
+        stats=self.expander.stats;stats['calls']+=1;stats['symbols']+=len(out);stats['wall_ns']+=monotonic_ns()-start
+        return out,(cul,dc)
     def rate(self,rows):
         if isinstance(rows,LazyRows):
             need(rows.provider is self and not self.failed,'native cost identity')
@@ -88,7 +114,7 @@ class NativeCost:
     def finish(self):
         p=self.expander.finish();s=self.stats
         need(not self.failed and s['cost_calls']==s['compact_rate_calls'] and 0<s['expanded_calls']<=s['cost_calls'] and p['calls']==s['expanded_calls'] and p['symbols']==s['expanded_symbols'],'native cost accounting')
-        return dict(s,profiles=len(self.cache),expansion_wall_ns=p['wall_ns'])
+        return dict(s,profiles=len(self.cache),expansion_wall_ns=p['wall_ns'],cpython_bridge=self.bridge is not None)
 
 @contextmanager
 def cost_scope(pin,encoder):
