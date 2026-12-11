@@ -29,6 +29,10 @@ def consume(root,job,sink,index,*,timing=None):
     if cost is not None:
         v=c['native_cost'];need(v['library_sha256']==cost['sha256'] and 0<v['expanded_calls']<=v['cost_calls']==v['compact_rate_calls'] and 0<v['expanded_symbols']<=v['cost_symbols'],'persistent native cost proof')
     else:need('native_cost' not in c,'unexpected cost proof')
+    need(c.get('anchor_reuse',False)==job.get('anchor_reuse',False),'persistent anchor identity')
+    if job.get('anchor_reuse'):
+        a=c['native_anchor'];need(a['qindex']==job['qindex'] and a['projection']==c['cpu_hardware']['projection_variant'] and a['calls']==a['intra_calls']+a['inter_calls']>0,'persistent native anchor proof')
+    else:need('native_anchor' not in c,'unexpected native anchor proof')
     need(c.get('motion_trials',False)==job.get('motion_trials',False),'persistent motion trial identity')
     if 'cpu_projection' in job:
         projection=job['cpu_projection']
