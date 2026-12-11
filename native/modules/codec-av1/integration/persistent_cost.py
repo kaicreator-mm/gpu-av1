@@ -149,5 +149,18 @@ def cost_scope(pin,encoder,device=None):
                 if device is not None:
                     need(device.wave.validate is originals[ac_wire],'native wave validation identity')
                     stack.enter_context(patch.object(device.wave,'validate',ac_wire.validate_coeff))
+            if provider.bridge is not None and hasattr(provider.bridge,'rd_choose'):
+                provider.stats.update(rd_calls=0,rd_combinations=0,rd_wall_ns=0)
+                need('d01_rd_choose' not in ap,'native RD binding already active')
+                def rd_choose(groups,coded,skip,lam):
+                    start=monotonic_ns()
+                    try:
+                        chosen=provider.bridge.rd_choose(groups,coded,skip,lam)
+                        provider.stats['rd_calls']+=1
+                        provider.stats['rd_combinations']+=len(groups[0])*len(groups[1])*len(groups[2])
+                        return chosen
+                    except BaseException:provider.failed=True;raise
+                    finally:provider.stats['rd_wall_ns']+=monotonic_ns()-start
+                ap['d01_rd_choose']=rd_choose;stack.callback(ap.pop,'d01_rd_choose')
             yield provider
     finally:ap['tx_rows'],ap['rate']=old

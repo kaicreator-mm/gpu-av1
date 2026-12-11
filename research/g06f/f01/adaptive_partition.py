@@ -394,7 +394,8 @@ def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radi
             if not skip and "tree_rows" in g[0]:
                 bits+=tree_delta(g[0])
             return (sse+native.rd_lambda*bits,bits,sse,tuple(c["key"] for c in g))
-        group=min(itertools.product(*groups),key=score)
+        fused_rd=globals().get("d01_rd_choose") if byte_pixels and not (tx_select or intra_tx) else None
+        group=fused_rd(groups,hr[0,False],hr[1,False],native.rd_lambda) if fused_rd is not None else min(itertools.product(*groups),key=score)
         skip=int(not any(c["nonzero"] for c in group))
         if skip and ("subparts" in group[0] or "tree_parts" in group[0]):
             group=(next(c for c in groups[0] if not c["nonzero"] and "subparts" not in c and "tree_parts" not in c),)+group[1:]

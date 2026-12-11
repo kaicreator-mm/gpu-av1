@@ -6,6 +6,8 @@
 #include <algorithm>
 #include <array>
 #include <cstring>
+#include <cmath>
+#include <tuple>
 namespace {
 PyObject* fail(const char* s){PyErr_SetString(PyExc_ValueError,s);return nullptr;}
 bool pack(PyObject* dense,int n,gav1_sparse_coeff& q){
@@ -59,7 +61,63 @@ PyObject* validate(PyObject*,PyObject* args){
     if(!pack(dense,n,q)){PyErr_SetString(PyExc_RuntimeError,"native coefficient validation");return nullptr;}
     Py_RETURN_NONE;
 }
-PyMethodDef methods[]={{"cost",cost,METH_VARARGS,nullptr},{"rows",rows,METH_VARARGS,nullptr},{"validate_coeff",validate,METH_VARARGS,nullptr},{nullptr,nullptr,0,nullptr}};
+
+// Exactly the plain three-plane Cartesian RDO order. No pruning, no
+// reassociation, no FMA, no replacement of Python's stable first tie.
+struct RD {PyObject* obj{};PyObject* key{};double bits{};long long sse{};bool nz{};};
+bool read_rd(PyObject* obj,RD& a){
+    if(!PyDict_CheckExact(obj))return false;
+    auto* b=PyDict_GetItemString(obj,"bits");auto* e=PyDict_GetItemString(obj,"sse");
+    auto* n=PyDict_GetItemString(obj,"nonzero");auto* k=PyDict_GetItemString(obj,"key");
+    if(!b||!e||!n||!k||!PyFloat_CheckExact(b)||!PyLong_CheckExact(e)||!PyBool_Check(n)||!PyTuple_CheckExact(k)||PyTuple_GET_SIZE(k)!=16)return false;
+    for(int i=0;i<16;i++)if(!PyLong_CheckExact(PyTuple_GET_ITEM(k,i)))return false;
+    a={obj,k,PyFloat_AS_DOUBLE(b),PyLong_AsLongLong(e),n==Py_True};
+    return !PyErr_Occurred()&&std::isfinite(a.bits)&&a.bits>=0&&a.sse>=0&&a.sse<=4096LL*65025;
+}
+double sum3(double a,double b,double c){
+    double hi=0,lo=0;
+    for(double x:{a,b,c}){
+        double t=hi+x;
+        lo+=std::abs(hi)>=std::abs(x)?(hi-t)+x:(x-t)+hi;
+        hi=t;
+    }
+    return lo!=0.0&&std::isfinite(lo)?hi+lo:hi;
+}
+PyObject* rd_choose(PyObject*,PyObject* args){
+    PyObject* groups;double coded,skip,lambda;
+    if(!PyArg_ParseTuple(args,"Oddd",&groups,&coded,&skip,&lambda))return nullptr;
+    if(!PyList_CheckExact(groups)||PyList_GET_SIZE(groups)!=3||!std::isfinite(coded)||coded<0||!std::isfinite(skip)||skip<0||!std::isfinite(lambda)||lambda<0)return fail("native RD scope");
+    std::array<std::array<RD,4>,3> g{};std::array<int,3> counts{};
+    for(int p=0;p<3;p++){
+        auto* group=PyList_GET_ITEM(groups,p);
+        if(!PyList_CheckExact(group)||PyList_GET_SIZE(group)<1||PyList_GET_SIZE(group)>4)return fail("native RD group");
+        counts[p]=int(PyList_GET_SIZE(group));
+        for(int i=0;i<counts[p];i++)if(!read_rd(PyList_GET_ITEM(group,i),g[p][i]))return PyErr_Occurred()?nullptr:fail("native RD candidate");
+    }
+    std::array<const RD*,3> best{};std::tuple<double,double,long long> rank{};
+    for(int i=0;i<counts[0];i++)for(int j=0;j<counts[1];j++)for(int k=0;k<counts[2];k++){
+        std::array<const RD*,3> x{&g[0][i],&g[1][j],&g[2][k]};
+        const bool nz=x[0]->nz||x[1]->nz||x[2]->nz;
+        const double bits=nz?coded+sum3(x[0]->bits,x[1]->bits,x[2]->bits):skip;
+        const long long sse=x[0]->sse+x[1]->sse+x[2]->sse;
+        volatile double scaled=lambda*bits;
+        const auto r=std::make_tuple(double(sse)+scaled,bits,sse);
+        bool take=!best[0]||r<rank;
+        if(best[0]&&r==rank){
+            for(int p=0;p<3;p++){
+                int eq=PyObject_RichCompareBool(x[p]->key,best[p]->key,Py_EQ);
+                if(eq<0)return nullptr;
+                if(eq)continue;
+                int lt=PyObject_RichCompareBool(x[p]->key,best[p]->key,Py_LT);
+                if(lt<0)return nullptr;
+                take=lt!=0;break;
+            }
+        }
+        if(take){best=x;rank=r;}
+    }
+    return Py_BuildValue("(OOO)",best[0]->obj,best[1]->obj,best[2]->obj);
+}
+PyMethodDef methods[]={{"cost",cost,METH_VARARGS,nullptr},{"rows",rows,METH_VARARGS,nullptr},{"validate_coeff",validate,METH_VARARGS,nullptr},{"rd_choose",rd_choose,METH_VARARGS,nullptr},{nullptr,nullptr,0,nullptr}};
 PyModuleDef module={PyModuleDef_HEAD_INIT,"_d01_cost_bridge",nullptr,-1,methods,nullptr,nullptr,nullptr,nullptr};
 }
 PyMODINIT_FUNC PyInit__d01_cost_bridge(){return PyModule_Create(&module);}
