@@ -39,6 +39,17 @@ class Handoff(unittest.TestCase):
             r=consume(root,job,sink,120)
             self.assertEqual(seen,[(120+i,p,f,i==0) for i,(p,f) in enumerate(zip(pk,frames))])
             self.assertEqual(r['gop'],1)
+    def test_ordered_io_worker_report_not_shadowed(self):
+        with tempfile.TemporaryDirectory() as d,patch('persistent_handoff.FRAME',12):
+            root=Path(d);job,sink,seen,frames,pk=self.fixture(root)
+            job.update(stream_ordered_io=True,lane=dict(route='rolling-sm70',cpu=0))
+            p=root/'encoded'/'report.json';r=json.loads(p.read_text());c=r['context']
+            c.update(job_id=digest(job),stream_ordered_io=True,ordered_io=dict(context_destroyed=True,pinned_host_bytes=3133440,upload_bytes=100,uploads=2,memsets=1,done_waits=1),
+                     device=dict(context_destroyed=True,cleanup_errors=[],ac=1,upload_bytes=100,frame_epoch=dict(published=8,last_epoch=7,active=None,rolling_inter=7)))
+            p.write_text(json.dumps(r));(root/'result.json').write_text(json.dumps(dict(job_id=digest(job),report_sha256=digest_file(p),start_ns=1,end_ns=2)))
+            consume(root,job,sink,120)
+            self.assertEqual(len(seen),8)
+            self.assertEqual(json.loads((sink.out/'gop-00001.json').read_text())['report'],r)
     def test_whole_stream_timing(self):
         t=Timing()
         for i in range(360):
