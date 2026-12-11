@@ -121,11 +121,12 @@ class Wave32:
                 need(b==len(p[2]),'expanded wave consumption extent');self.pending=None
             return result
         except BaseException:self.failed=True;raise
-    def finish(self,frames):
+    def finish(self,frames,*,dependent_key_launches=0):
+        need(type(dependent_key_launches) is int and 0<=dependent_key_launches<=9330,'expanded dependent key launch scope')
         s=self.stats
         m=self.motion_owner.finish(frames) if self.motion_owner is not None else None
-        need(not self.failed and self.frame is None and self.pending is None and s['frames']==frames and self.d.launches==s['waves']+(m['launches'] if m is not None else 0) and s['source_upload_bytes']==frames*FRAME and s['groups']>s['waves'] and s['expanded_candidates']>0,'expanded wave completion')
-        return dict(s,launches_saved=s['groups']-s['waves'],**({'resident_motion':m} if m is not None else {}))
+        need(not self.failed and self.frame is None and self.pending is None and s['frames']==frames and self.d.launches==s['waves']+(m['launches'] if m is not None else 0)+dependent_key_launches and s['source_upload_bytes']==frames*FRAME and s['groups']>s['waves'] and s['expanded_candidates']>0,'expanded wave completion')
+        return dict(s,launches_saved=s['groups']-s['waves'],**({'dependent_key_launches':dependent_key_launches} if dependent_key_launches else {}),**({'resident_motion':m} if m is not None else {}))
 
 @contextmanager
 def wave_scope(cubin,spec,validate,prefix=32):
