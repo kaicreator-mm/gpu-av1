@@ -93,14 +93,21 @@ def verify_receipt(r,c,plan):
 
 def run(c,out,*,context,authorize):
     need(callable(authorize) and authorize(digest(c)) is True,'expanded external admission')
+    return run_lane(c,out,context=context,lane_cpu=0,parallel=False)
+
+def run_lane(c,out,*,context,lane_cpu,parallel):
+    import os
+    need(type(parallel) is bool and type(lane_cpu) is int and lane_cpu in (0,1) and (parallel or lane_cpu==0),'expanded lane scope')
     src,lineage,plan,strategy=preflight(c);n=c['frames'];expected=c['source_sha256']
+    if parallel:
+        need(n==120 and 'validator' in c['expanded'] and os.environ.get('R5_D01_EXPANDED_DUAL')==digest(c),'expanded parallel lane admission')
+        plan['lanes'][0]['cpu']=lane_cpu
     need(context['cli_manifest_id']==digest(c),'expanded manifest context')
     from panel_host import cgroup,check_limits,stable_limits,gpu_idle
-    before=cgroup();check_limits(before)
-    import os
+    before=cgroup();check_limits(before,cpus=(lane_cpu,))
     need(os.environ.get('OMP_NUM_THREADS')=='1' and not any(v!='0' for k,v in os.environ.items() if k.startswith('GPU_AV1_EXPERIMENTAL_')),'expanded environment')
     # Caller holds the existing service lease; no nested lease.
-    gpu_idle()
+    if not parallel:gpu_idle()
     import encode_cli
     from encode_cli import NativeCPU
     from codec_aligned import edge_pad,visible_pixels,codec
@@ -120,7 +127,7 @@ def run(c,out,*,context,authorize):
     ap=private_module(SimpleNamespace(__file__=str(loc)),'expanded_cli_partition')
     Native,prior,header,encoder=adapter(8,NativeCPU,codec.prior,selected_header,ap.encode_frame)
     with patch.dict(os.environ,{'GPU_AV1_CPU_PROJECTION':'avx2'}):
-        native=Native(paths['native'],INTERNAL,max_frames=4,qindex=8,lane_cpu=0)
+        native=Native(paths['native'],INTERNAL,max_frames=4,qindex=8,lane_cpu=lane_cpu)
     native.max_frames=n;native.rd_lambda*=128
     owner=wide_owner(120,fixed=True)
     ctx=dict(context,scope=SCHEMA,route='expanded32-resident-motion',qindex=8,gop=120,rd_scale=128,expanded=c['expanded'],entropy_pin=c['entropy_pin'],plan=plan,plan_id=digest(plan),input_lineage=lineage,cubin_sha256=PINS['cubin'],formal_authority=False)
@@ -135,8 +142,8 @@ def run(c,out,*,context,authorize):
                         receipt=encode_stream(f,sink,frames=n,native=native,owner=owner,prior=prior,selected_header=header,encode_frame=selected,edge_pad=edge_pad,visible_pixels=visible_pixels,device=motion,expected_source_sha256=expected)
                 receipt['expanded_leaf']=leaf;receipt['expanded_cost']=cost.finish();stats=wave.finish(n)
             ce=entropy.finish(n)
-        gpu_idle()
-        preflight(c);stable_limits(before,cgroup())
+        if not parallel:gpu_idle()
+        preflight(c);stable_limits(before,cgroup(),cpus=(lane_cpu,))
         sink.context.update(receipt,projection=proj,gpu=stats,native_entropy=ce,context_destroyed=True)
         verify_compute(sink.context,n,expected);verify_native(sink.context,c['expanded'])
         r=sink.seal(ffmpeg=str(paths['ffmpeg']),ffprobe=str(paths['ffprobe']),timeout=60)
