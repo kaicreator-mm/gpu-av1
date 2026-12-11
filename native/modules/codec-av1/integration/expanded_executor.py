@@ -91,17 +91,37 @@ def verify_receipt(r,c,plan):
     need(x['exact_prefix_frames']==8 and x['prefix_ledger_sha256']==PREFIX_LEDGER,'expanded CLI prefix proof')
     verify_compute(x,n,c['source_sha256']);verify_native(x,c['expanded'])
 
+def verify_segment_receipt(r,c,plan,segment):
+    from expanded_source import verify_segment
+    verify_segment(segment)
+    x=r['context'];n=120;expected=segment['segment_sha256']
+    need(r['frames']==n and r['keys']==[0] and r['dual_decoder_exact'] is True and r['product_qualified'] is False,'expanded distinct completed stream')
+    need(x['cli_manifest_id']==digest(c) and x['plan_id']==digest(plan) and x['expanded']==c['expanded'] and x['entropy_pin']==c['entropy_pin'] and x['gop']==120 and x['cubin_sha256']==PINS['cubin'] and x['segment']==segment and x['input_lineage']['segment']==segment,'expanded distinct receipt identity')
+    first=segment['gop']==0
+    need(x['exact_prefix_frames']==(8 if first else 0) and x['prefix_ledger_sha256']==(PREFIX_LEDGER if first else None),'expanded distinct prefix proof')
+    verify_compute(x,n,expected);verify_native(x,c['expanded'])
+
 def run(c,out,*,context,authorize):
     need(callable(authorize) and authorize(digest(c)) is True,'expanded external admission')
     return run_lane(c,out,context=context,lane_cpu=0,parallel=False)
 
-def run_lane(c,out,*,context,lane_cpu,parallel):
+def run_lane(c,out,*,context,lane_cpu,parallel,segment=None):
     import os
-    need(type(parallel) is bool and type(lane_cpu) is int and lane_cpu in (0,1) and (parallel or lane_cpu==0),'expanded lane scope')
+    need(type(parallel) is bool and type(lane_cpu) is int and lane_cpu in (0,1,2) and (parallel or lane_cpu==0) and (segment is not None or lane_cpu in (0,1)),'expanded lane scope')
     src,lineage,plan,strategy=preflight(c);n=c['frames'];expected=c['source_sha256']
     if parallel:
-        need(n==120 and 'validator' in c['expanded'] and os.environ.get('R5_D01_EXPANDED_DUAL')==digest(c),'expanded parallel lane admission')
+        need(n==120 and 'validator' in c['expanded'],'expanded parallel lane scope')
+        if segment is None:
+            need(os.environ.get('R5_D01_EXPANDED_DUAL')==digest(c),'expanded dual binding')
+        else:
+            from expanded_source import verify_segment,binding,open_slice
+            from expanded_multigop import PLAN
+            verify_segment(segment)
+            need(PLAN['placements'][segment['gop']]==lane_cpu and os.environ.get('R5_D01_EXPANDED_DISTINCT')==binding(c,PLAN),'expanded distinct lane binding')
+            src=Path(segment['source']);expected=segment['segment_sha256']
+            lineage=dict(source_sha256=expected,normalized_sha256=expected,provenance=c['provenance'],source_mode='raw',frames=n,segment=segment)
         plan['lanes'][0]['cpu']=lane_cpu
+    else:need(segment is None,'expanded single source scope')
     need(context['cli_manifest_id']==digest(c),'expanded manifest context')
     from panel_host import cgroup,check_limits,stable_limits,gpu_idle
     before=cgroup();check_limits(before,cpus=(lane_cpu,))
@@ -131,14 +151,16 @@ def run_lane(c,out,*,context,lane_cpu,parallel):
     native.max_frames=n;native.rd_lambda*=128
     owner=wide_owner(120,fixed=True)
     ctx=dict(context,scope=SCHEMA,route='expanded32-resident-motion',qindex=8,gop=120,rd_scale=128,expanded=c['expanded'],entropy_pin=c['entropy_pin'],plan=plan,plan_id=digest(plan),input_lineage=lineage,cubin_sha256=PINS['cubin'],formal_authority=False)
-    sink=WitnessOutput(out,prefix=load_prefix(p['prefix']),width=WIDTH,height=HEIGHT,fps=FPS,frames=n,packet_cap=PACKET_CAP,context=ctx)
+    prefix=load_prefix(p['prefix']) if segment is None or segment['gop']==0 else ()
+    if segment is not None:ctx['segment']=segment
+    sink=WitnessOutput(out,prefix=prefix,width=WIDTH,height=HEIGHT,fps=FPS,frames=n,packet_cap=PACKET_CAP,context=ctx,distinct=segment is not None)
     try:
         with expanded_scope(native,encoder,spec,p['projection'],32,255,inter=True,anchor_lib=p['anchor'],validate_lib=p.get('validator')) as proj,entropy_scope(c['entropy_pin'],encoder) as entropy:
             with wave_scope(p['cubin'],spec,encoder.__globals__['ac'].validate_coeff) as wave,expanded_cost_scope(p['coeff'],encoder,spec,bridge=p.get('cost_bridge')) as cost:
                 motion=Motion(wave,native,owner,n)
                 with patch.multiple(native,create=True,frontier_enabled=True,motion_trials=True,submit_score_wave=wave.submit,consume_score_wave=wave.consume,partition_motion_gpu=motion.motion,partition_search=motion.search,refine_partition_gpu=motion.refine),leaf_scope(native,True) as leaf:
                     def selected(raw,index,provider,*a,**kw):return wave.encode(encoder,raw,index,provider,*a,**kw)
-                    with src.open('rb') as f:
+                    with (open_slice(segment) if segment is not None else src.open('rb')) as f:
                         receipt=encode_stream(f,sink,frames=n,native=native,owner=owner,prior=prior,selected_header=header,encode_frame=selected,edge_pad=edge_pad,visible_pixels=visible_pixels,device=motion,expected_source_sha256=expected)
                 receipt['expanded_leaf']=leaf;receipt['expanded_cost']=cost.finish();stats=wave.finish(n)
             ce=entropy.finish(n)
@@ -147,6 +169,8 @@ def run_lane(c,out,*,context,lane_cpu,parallel):
         sink.context.update(receipt,projection=proj,gpu=stats,native_entropy=ce,context_destroyed=True)
         verify_compute(sink.context,n,expected);verify_native(sink.context,c['expanded'])
         r=sink.seal(ffmpeg=str(paths['ffmpeg']),ffprobe=str(paths['ffprobe']),timeout=60)
-        verify_receipt(r,c,plan);return r
+        if segment is None:verify_receipt(r,c,plan)
+        else:verify_segment_receipt(r,c,plan,segment)
+        return r
     except BaseException:
         sink.abort();owner.abort();raise

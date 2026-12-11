@@ -8,12 +8,16 @@ from schedule_portfolio import need
 from stream_output import digest_file
 from expanded_executor import verify_compute, FULL_SOURCE, PREFIX_SOURCE
 
-def read_completed(directory, report_pin):
+def read_completed(directory, report_pin, *, expected_source=None):
     d=Path(directory);rp=d/'report.json';lp=d/'frames.jsonl';ivf=d/'selected.ivf'
     need(digest_file(rp)==report_pin,'expanded comparison report pin')
     r=json.loads(rp.read_text());x=r['context'];n=r['frames']
     need(type(n) is int and n in (8,120) and r['keys']==[0] and r['dual_decoder_exact'] is True and r['product_qualified'] is False,'expanded comparison terminal scope')
     source=FULL_SOURCE if n==120 else PREFIX_SOURCE
+    if expected_source is not None:
+        from expanded_source import HASHES
+        need(n==120 and expected_source in HASHES,'expanded distinct comparison source scope')
+        source=expected_source
     verify_compute(x,n,source)
     need(digest_file(lp)==r['ledger_sha256'] and digest_file(ivf)==r['ivf_sha256'],'expanded comparison asset drift')
     rows=tuple(json.loads(l) for l in lp.read_text().splitlines())

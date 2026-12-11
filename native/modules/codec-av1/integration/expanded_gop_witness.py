@@ -21,8 +21,8 @@ def check_prefix(rows,index,packet,recon,key):
     need(r['index']==index and r['key'] is key and r['packet_sha256']==sha256(packet).hexdigest() and r['recon_sha256']==sha256(recon).hexdigest(),'expanded full GOP prefix drift')
 
 class WitnessOutput(StreamOutput):
-    def __init__(self,*args,prefix,**kwargs):
-        need(kwargs.get('frames') in (8,120) and len(prefix)==8,'expanded full GOP witness scope')
+    def __init__(self,*args,prefix,distinct=False,**kwargs):
+        need(type(distinct) is bool and kwargs.get('frames') in (8,120) and (len(prefix)==8 or distinct and kwargs.get('frames')==120 and len(prefix)==0),'expanded full GOP witness scope')
         self.prefix=prefix;self.checked=0
         super().__init__(*args,**kwargs)
     def append_committed(self,index,packet,recon,key,*,evidence=None):
@@ -34,7 +34,7 @@ class WitnessOutput(StreamOutput):
             self.ledger.flush()
         except BaseException:self.abort();raise
     def seal(self,*args,**kwargs):
-        need(self.checked==len(self.prefix)==8,'expanded prefix witness missing')
+        need(self.checked==len(self.prefix),'expanded prefix witness missing')
         self.context['exact_prefix_frames']=self.checked
-        self.context['prefix_ledger_sha256']=PREFIX_LEDGER
+        self.context['prefix_ledger_sha256']=PREFIX_LEDGER if self.prefix else None
         return super().seal(*args,**kwargs)
