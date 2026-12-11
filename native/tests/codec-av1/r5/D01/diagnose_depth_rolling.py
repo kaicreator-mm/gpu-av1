@@ -106,16 +106,18 @@ def main():
         need(applied==[768]+[0 if a.inter_feedback else 128]*7 and len(feedback_receipts)==(7 if a.inter_feedback else 0) and native.rd_lambda==base,'distinct rolling applied policy')
         stable_limits(before,cgroup());need(verify_source()==inventory,'distinct rolling source drift')
         sink.context.update(receipt,projection=proj,gpu=stats,native_entropy=en,context_destroyed=True,applied_rd=applied,feedback=feedback_receipts)
-        x=sink.context;g=x['gpu'];m=g['resident_motion'];f=proj['fused_anchor'];cc=x['expanded_cost'];leaf=x['expanded_leaf']
+        x=sink.context;x.update(key_depth=key_depth,key_score=key_score,key_entropy='reference_arithmetic')
+        from wide_pipeline import exclusive_json
+        exclusive_json(a.out/'preseal-compute.json',dict(status='UNSEALED_COMPUTE_ONLY',formal_authority=False,context=x))
+        g=x['gpu'];m=g['resident_motion'];f=proj['fused_anchor'];cc=x['expanded_cost'];leaf=x['expanded_leaf']
         need(x['frames']==n and x['source_sha256']==expected and x['inter_frames']==n-1 and x['context_destroyed'] is True and x['formal_authority'] is False,'mixed depth identity')
         need(0<x['wall_ns'] and 0<x['peak_cpb_bits']<=12000000 and 0<x['peak_decoder_pool']<=10,'mixed depth timing')
         need(g['frames']==n and g['source_upload_bytes']==n*len(edge_pad(raw[:FRAME],VISIBLE)) and 0<g['expanded_candidates']<=g['candidates']<=18*g['waves'] and g['groups']>g['waves'] and g['dependent_key_launches']==key_score['calls']==9330,'mixed depth physical score')
         need(key_depth['candidates']==key_depth['child_transforms']+7290==key_score['calls'] and key_depth['selected_splits']==169 and key_depth['child_trials']==510,'mixed depth causal child coverage')
-        need(m['motion']['frames']==m['fractional']['frames']==n-1 and m['epoch']['published']==n and m['epoch']['active'] is None and m['motion']['active'] is False,'mixed depth epoch')
+        need(m['motion']['frames']==m['motion']['fractional']['frames']==n-1 and m['epoch']['published']==n and m['epoch']['active'] is None and m['motion']['active'] is False,'mixed depth epoch')
         need(proj['prefix']==32 and proj['ac_cap']==255 and proj['library_sha256']==PINS['projection'] and f['library_sha256']==PINS['anchor'] and proj['projections']==f['calls']==proj['key_anchors']+proj['inter_anchors'] and proj['key_anchors']==key_depth['candidates'],'mixed depth anchor')
         need(leaf==verify_leaf(leaf['leaf_reuse'],leaf['metadata']) and leaf['leaf_reuse']['plane_consumers']==proj['inter_anchors'],'mixed depth inter leaf')
         need(cc['library_sha256']==PINS['coeff'] and 0<cc['expanded_calls']<=cc['cost_calls']==cc['compact_rate_calls'] and en['frames']==n-1 and en['library_sha256']==ENTROPY,'mixed depth cost entropy')
-        x.update(key_depth=key_depth,key_score=key_score,key_entropy='reference_arithmetic')
         verify_native(x,c['expanded'])
         r=sink.seal(ffmpeg=str(paths['ffmpeg']),ffprobe=str(paths['ffprobe']),timeout=60)
         print(json.dumps({k:r[k] for k in ('frames','keys','dual_decoder_exact','ivf_sha256','recon_sha256')},sort_keys=True),flush=True)
