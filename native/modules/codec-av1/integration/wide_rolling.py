@@ -64,7 +64,8 @@ def encode_group(raw,n,native,*,owner,edge_pad,visible_pixels,prior,selected_hea
         owner.abort();raise
 
 
-def native_rolling_encoder(native_lib,cubin=None,*,frontier=False,graph_pins=None,filter_pin=None):
+def native_rolling_encoder(native_lib,cubin=None,*,frontier=False,graph_pins=None,filter_pin=None,gpu_filters=False):
+    need(type(gpu_filters) is bool and (not gpu_filters or cubin is not None and filter_pin is not None),'explicit visible GPU filter route')
     need(type(frontier) is bool and (not frontier or cubin is not None) and not (frontier and graph_pins is not None),'wide frontier route')
     need(graph_pins is None or 'resident' not in graph_pins or cubin is not None,'wide resident GPU scope')
     from encode_cli import NativeCPU
@@ -79,14 +80,20 @@ def native_rolling_encoder(native_lib,cubin=None,*,frontier=False,graph_pins=Non
             from resource_contract import FrameEpoch
             from wide_epoch import rolling_epoch_type
             need(os.environ.get('GPU_AV1_EXPERIMENTAL_FRONTIER','0')==str(int(frontier)) and not any(v!='0' for k,v in os.environ.items() if k.startswith('GPU_AV1_EXPERIMENTAL_') and k!='GPU_AV1_EXPERIMENTAL_FRONTIER'),'wide rolling provider scope')
-            gpu=AdaptiveGPU(cubin,native)
+            if gpu_filters:
+                from wide_gpu_filters import construct
+                gpu=construct(cubin,native,AdaptiveGPU,edge_pad)
+            else:gpu=AdaptiveGPU(cubin,native)
         try:
             filters=None
             if filter_pin is not None:
                 from wide_filters import VisibleFilters,verify_filter_frames
                 filters=VisibleFilters(filter_pin)
+                if gpu_filters:
+                    from wide_gpu_filters import VisibleGPUFilters
+                    filters=VisibleGPUFilters(gpu)
             if gpu is not None:
-                need(gpu.source_frame is None and gpu.filters is None and gpu.partition_motion_gpu is None and gpu.frontier_enabled is frontier and not gpu.child_waves_enabled,'wide rolling device scope')
+                need(gpu.source_frame is None and (gpu.filters is not None)==gpu_filters and gpu.partition_motion_gpu is None and gpu.frontier_enabled is frontier and not gpu.child_waves_enabled,'wide rolling device scope')
                 gpu.epoch=rolling_epoch_type(FrameEpoch)(owner,n)
                 if frontier:
                     from wide_frontier_binding import RollingWaveBinding
@@ -110,6 +117,9 @@ def native_rolling_encoder(native_lib,cubin=None,*,frontier=False,graph_pins=Non
                 need(e['published']==n and e['last_epoch']==n-1 and e['active'] is None and (frontier or e['admitted_frontier_groups']==0) and
                      e['rolling_inter']==len(inter) and e['rolling_non_last']==sum(r['rolling']['selected_index']!=r['index']-1 for r in inter),'wide rolling GPU epoch receipt')
                 if binding is not None:metrics['frontier_binding']=binding.finish(receipt)
+                if gpu_filters:
+                    from wide_gpu_filters import verify_device
+                    metrics['wide_gpu_filter']=verify_device(receipt,n)
                 metrics['device']=receipt
             return ivf,recon,ledger,metrics
         except BaseException as exc:
