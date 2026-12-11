@@ -1,0 +1,24 @@
+{
+  "status": "AUTHOR_FOCUSED_DELTA_STATIC_CHECK_PASS_NOT_INDEPENDENT",
+  "nodes": 16,
+  "edges": 22,
+  "acyclic": true,
+  "all_task_packs_match": true,
+  "official_paths": 61,
+  "prep_paths": 236,
+  "overlap_paths": [],
+  "prep_modified_paths": [
+    "research/g06f/f01/adaptive_partition.py",
+    "research/g06g/native/backend.py",
+    "research/g06g/native/score_scheduler.py",
+    "research/g06i/adaptive_gpu.py",
+    "research/g06i/partition_motion_gpu.py"
+  ],
+  "formal_authority": false,
+  "physical_validation": "NOT_RUN_DESIGN_ONLY",
+  "review": "#121/7631986502",
+  "topology_unchanged": true,
+  "a01_bootstrap_max_invocations": 16,
+  "a01_per_source_max": 8,
+  "formal_task_packs_unchanged": true
+}

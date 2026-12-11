@@ -1,0 +1,77 @@
+{
+  "required_gates": [
+    "exact-current-source-and-scope",
+    "pre-PR-syntax-build-affected-tests",
+    "actual-affected-validation",
+    "task-learning-closeout"
+  ],
+  "forbidden_scope": [
+    "No new neutral scheduler or competing ownership ledger; codec semantics stay in codec adapter.",
+    "No writes outside explicit set; shared/legacy files require path-specific serialized handoff.",
+    "No frozen gate changes, fake proof, silent fallback, premature default promotion, unbounded buffers.",
+    "V100 actual work only with shared/project leases and idle check; aliyun-sg relay only."
+  ],
+  "integration_target": "version/hw-r5-r6",
+  "merge_target": "version/hw-r5-r6",
+  "agent_freedom": "F1_BOUNDED_IMPLEMENTATION",
+  "execution_pack": "JIT",
+  "jit_branch": true,
+  "implementation_profile_refs": [
+    "profiles/archetypes/library.md",
+    ".dev-standard/PROJECT_OVERRIDES.md"
+  ],
+  "validation_owner": "Builder affected actual tests; independent role for declared material gate",
+  "failure_escalation": "Fail closed; repair within scope; material contradictions routed to owner; retain negative evidence.",
+  "task_learning_closeout": "Actual scoped evidence, applicability, counterexamples and costs or NONE_MATERIAL",
+  "executor": "WEB_BUILDER + LOCAL_VALIDATION or LOCAL_BUILDER; real V100 for physical evidence",
+  "role_conduct_ref": "L2_ARCHITECTURE.md#execution-and-ownership",
+  "l3_requirement": "Exact frozen authority and JIT contract before dispatch",
+  "id": "R6-A01",
+  "title": "硬件测量与公平诊断协议",
+  "dependencies": [
+    "R6-R00"
+  ],
+  "deliverable": "Instrument actual frame/task/transfer timelines, useful throughput, CPU/GPU activity, stalls, queue depth, pressure and quality/rate; freeze prospective diagnostic experiment plans.",
+  "acceptance": "Actual matched BBB360 witness and one distinct admitted tuning source measurement within the fixed bootstrap cap; HOLD if source or required evidence unavailable, including budget exhaustion. Reconcile time/bytes/resource counters, document unsupported metrics; exact baseline and plan pins, no holdout. Record invocation ledger including failures and unused balance; do not infer a measurement pass from calibration alone.",
+  "allowed_write_set": [
+    "native/modules/codec-av1/integration/",
+    "research/hw_r5/measurement/",
+    "research/hw_r5/r6/A01/",
+    "native/tests/codec-av1/r6/A01/"
+  ],
+  "review_policy": "required",
+  "validation_scope": "source-and-provenance",
+  "task_pack": "task-packs/A01.json",
+  "budget": "Bootstrap maximum 2 distinct admitted tuning sources: exact BBB360 and one distinct tuning source. Per source at most 2 single calibration invocations and 3 fresh paired repetitions (6 individual invocations), including both comparator/candidate members. Hard ceiling 8 physical diagnostic invocations per source, 16 total, including every started failed, aborted, repaired or retried invocation. JIT pins exact source extents and arms before first invocation. No automatic retries, extension, additional source or transfer between source caps. Exhaustion with missing required evidence HOLD; no formal54 consumption.",
+  "negative_closure_allowed": false,
+  "planning_status": "CANDIDATE_NOT_DISPATCHABLE",
+  "claim_required": true,
+  "dependency_currentness": "Native exact issue map/readback after freeze",
+  "frozen_inputs": {
+    "ads": "933c4fd3e0e1b9f1a73ed6a9b552077baaf5376c",
+    "product": "../PRODUCT_DELTA.md",
+    "l2": "../L2_ARCHITECTURE.md",
+    "dag": "../TASK_DAG.json",
+    "activation": "../ACTIVATION.md",
+    "inheritance": "../INHERITANCE.md"
+  },
+  "bootstrap_budget": {
+    "max_distinct_sources": 2,
+    "required_sources": [
+      "exact BBB360 tuning witness",
+      "one other distinct admitted tuning source"
+    ],
+    "max_single_calibration_invocations_per_source": 2,
+    "max_paired_repetitions_per_source": 3,
+    "invocations_per_pair": 2,
+    "max_invocations_per_source": 8,
+    "max_total_invocations": 16,
+    "count_started_failures_aborts_repairs_retries": true,
+    "reserve_before_dispatch": true,
+    "automatic_retry_or_extension": false,
+    "transfer_unused_source_budget": false,
+    "exhaustion_missing_evidence": "HOLD",
+    "formal54_consumption": 0
+  },
+  "diagnostic_accounting": "Before any physical diagnostic invocation, accepted JIT fixes exact source identities/extents, comparator/configuration, strategy and maximum total invocations within this node's arm/repetition ceiling. Count each physical encode/invocation separately, both pair members, every started failure/abort/repair/retry and comparator/calibration run; reserve before dispatch, retain consumed attempts, stop at cap with HOLD for missing mandatory evidence or allowed bounded negative disposition. No automatic retry/extension/reset, unused cross-node transfer, or diagnostic use of formal54. Any material budget change requires prospective explicit owner approval and affected independent review before further dispatch. D04/E01 retain their separate frozen formal authorization and holdout rules."
+}

@@ -1,0 +1,1784 @@
+{
+  "official": {
+    "head": "da7e68c2f8fea464c2760a3886949943125ed70e",
+    "tree": "dc164426682869900dd48b214e2f37388ae45de9",
+    "ref": "version/hw-r5",
+    "commits": [
+      "e51f1cea21a9cdc6edf929d35cc7a412e9e7fb46",
+      "70030e2250948a95ebc1b2333b43d62bd2a781be",
+      "5e446dfbf6d103f5654fd343fa38051dbee20b63",
+      "da7e68c2f8fea464c2760a3886949943125ed70e"
+    ],
+    "delta": [
+      {
+        "path": ".agent/execution/R5-B00/EXECUTION_CONTRACT.md",
+        "status": "A",
+        "blob": "f203c177f27be12c1b3c10aef0fa29a11771cca7"
+      },
+      {
+        "path": ".agent/execution/R5-B00/FAILURE_MATRIX.yaml",
+        "status": "A",
+        "blob": "6d44eb5e13db142407910564dd83c89d7cbbf603"
+      },
+      {
+        "path": ".agent/execution/R5-B00/IMPLEMENTATION_MAP.md",
+        "status": "A",
+        "blob": "b76a0ddced9e8047a81f1f101f988891f61a999c"
+      },
+      {
+        "path": ".agent/execution/R5-B00/MANIFEST.yaml",
+        "status": "A",
+        "blob": "d1eb8e2b35ec81f0184fab2f8f3861afecdcb200"
+      },
+      {
+        "path": ".agent/execution/R5-B00/REVIEW_CHECKLIST.md",
+        "status": "A",
+        "blob": "1a1af3a24ebac84a4968ced0c8e6a8c40b39fb8e"
+      },
+      {
+        "path": ".agent/execution/R5-B00/TEST_MATRIX.yaml",
+        "status": "A",
+        "blob": "125caabbb8d1727a49fe8e3c6f0163b8c1847e9c"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/B00/test_curve_scope.py",
+        "status": "A",
+        "blob": "73a1727b03c754c88529542eb0b4b9289855ed2a"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/actual-gop-audit-increment.md",
+        "status": "A",
+        "blob": "ee52f99b1bb3edde6f6f9caaf3553f2b57142885"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/actual-readiness-increment.md",
+        "status": "A",
+        "blob": "cae832f9fba378c454fc38336414aaa1b6ef073a"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/actual-tuning-normalization-increment.md",
+        "status": "A",
+        "blob": "c4540ca71f1d02c39996cfb3bdf1e202e8313633"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/anchor-plan.json",
+        "status": "A",
+        "blob": "7875bef7935a5255448b5a2ba4d36df857152bf0"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/b00-first-offline-core.md",
+        "status": "A",
+        "blob": "55fc4760599e19d569968431708bbe510acf7b47"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/bd-rate-increment.md",
+        "status": "A",
+        "blob": "f6c89de6625ee7add598266125190dea9c7a3f31"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/bd_rate.py",
+        "status": "A",
+        "blob": "f1280a4e911571a0eb3d33128caa7005a76d2ea7"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/benchmark_core.py",
+        "status": "A",
+        "blob": "515993a9993849255fd8b19a76d8eab84a6d5e99"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/cgroup-fixture-increment.md",
+        "status": "A",
+        "blob": "bb64165157b4746e7466910dd3c6a78ef22c354c"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/cgroup_fixture.py",
+        "status": "A",
+        "blob": "277f4609670360cdc155a9bde2af059d51e9b219"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/comparator-matrix-increment.md",
+        "status": "A",
+        "blob": "33c27dbd7356f086dc83bd1b179768e0758c72a8"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/comparator_matrix.py",
+        "status": "A",
+        "blob": "3b08e34437ca260ac8d5ac5b046d9a7b1e0d4b29"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/curve_scope.py",
+        "status": "A",
+        "blob": "5d126bb598ff3cfa71a17e468eeaa29daaf49bbc"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/fixture-integration-increment.md",
+        "status": "A",
+        "blob": "99c0618639465bb05f4cf1a31a1ab309222bcc0e"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/fixture_runner.py",
+        "status": "A",
+        "blob": "a4bd8fad21e69cbcc545c5d11defefb54ddf8ce8"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/formal-first-group-increment.md",
+        "status": "A",
+        "blob": "31d3453a064dfa2b14300da0d2f6c254acc52467"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/formal-second-group-increment.md",
+        "status": "A",
+        "blob": "7f0a75d3d431a5aaa135b49988309ef15d41cbdc"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/formal_anchor.py",
+        "status": "A",
+        "blob": "37c28d02710c701b5352d516f2cd989440d1d77f"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/formal_matrix_runner.py",
+        "status": "A",
+        "blob": "a65ae34fccbd1fd177d0b7f26a58b3a58f75a46a"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/full-source-streaming-increment.md",
+        "status": "A",
+        "blob": "5d80a5a116005e994666b0dc95df42d8392a4886"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/full_clip_pipeline.py",
+        "status": "A",
+        "blob": "da597fe8ad142916091b2d19a3f190845ffbfda0"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/full_clip_successor.py",
+        "status": "A",
+        "blob": "cc41206478e537d0c730084bce23e51dc57cfd3e"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/full_comparator.py",
+        "status": "A",
+        "blob": "3045c6a667ecea30a860c224e63a47fec459b06c"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/gop_audit.py",
+        "status": "A",
+        "blob": "dabc19e3eba822299f1c6ed9167edcfb61570b2c"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/holdout-commitment-gate-increment.md",
+        "status": "A",
+        "blob": "3b1bbb5693a7595e483d70afcf7cca4b5b80c2bc"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/holdout_gate.py",
+        "status": "A",
+        "blob": "abdc964e40298dcdf3015f9570b63a18da2b21be"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/host-resource-gate-increment.md",
+        "status": "A",
+        "blob": "e7e1d71a5fc59b88696917a62b3f9533c38926c7"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/host_resource_gate.py",
+        "status": "A",
+        "blob": "47ce952db73c85349b50335b59175fb93c2b3144"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/ivf_audit.py",
+        "status": "A",
+        "blob": "9e8f5e59b6854fee1b94ce13a1c2b7f10bb975d2"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/lease_admission.py",
+        "status": "A",
+        "blob": "1b583fdff400bbc182dc1f6b98e46f2ab9ef5ead"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/normalize_tuning.py",
+        "status": "A",
+        "blob": "28684127e6ee948d1339e2e6d65b0c12320a5394"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/p1-source-closure.md",
+        "status": "A",
+        "blob": "9d6c8006e0a2691dd6fd0b8054607907a647d21e"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/protocol-draft.json",
+        "status": "A",
+        "blob": "37b94fb587d5d7d47fe5f1e1a1c4c8d0a3022c9c"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/readiness_packet.py",
+        "status": "A",
+        "blob": "fa4641334896be680edfe0709a375eb26dac5bd6"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/resource_policy.py",
+        "status": "A",
+        "blob": "b3139bbe1179f90a24a222cb3898d56ab47c5568"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/run_successor.sh",
+        "status": "A",
+        "blob": "123f3065465d6a59de4f6c022cc2e1c6dea343a6"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/source_admission.py",
+        "status": "A",
+        "blob": "a22232d4e7a0416ea34e5987d2e59e68744ec87d"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/streaming_dual_decode.py",
+        "status": "A",
+        "blob": "a76eac7eadd417a37d84dd95c4097a2b9bbeaf5f"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/streaming_quality.py",
+        "status": "A",
+        "blob": "4a65d61f07a2638107837010289e60ecf1b3a4e4"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/test_bd_rate.py",
+        "status": "A",
+        "blob": "0bf1a893821718cf879be30b473c7e3fb0b3f786"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/test_benchmark_core.py",
+        "status": "A",
+        "blob": "e51f3dc1c83731fc8035a75a8a86449e7096daa3"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/test_cgroup_fixture.py",
+        "status": "A",
+        "blob": "a87e0fe0d1bf6c05ebc397d841b924bca71d146d"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/test_comparator_matrix.py",
+        "status": "A",
+        "blob": "ce215e90194987bed678f01bd43fb98f7b59f37b"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/test_fixture_runner.py",
+        "status": "A",
+        "blob": "eaf0046bbeadaef8816793ee19074510d4314866"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/test_formal_anchor.py",
+        "status": "A",
+        "blob": "6a4b27db801016d6bed3d67f1c46ecdeda3bd926"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/test_full_comparator.py",
+        "status": "A",
+        "blob": "99104340f207d4bc6163dc686558e7bda34ae5d3"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/test_gop_audit.py",
+        "status": "A",
+        "blob": "c9e6a616b3ce475431051f943c9cae80b5fe8409"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/test_host_resource_gate.py",
+        "status": "A",
+        "blob": "9ec0b82a2c292076be6af0c325bc0b198aaef559"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/test_lease_admission.py",
+        "status": "A",
+        "blob": "68f9ca3fc0ad6bc224e46060e07d6a02b38594b7"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/test_normalize_tuning.py",
+        "status": "A",
+        "blob": "ef1c33bc3e04342dd2a768b67c25f3999417caf8"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/test_resource_policy.py",
+        "status": "A",
+        "blob": "290a77f33a015406177ff7e11df25eacc985b788"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/test_source_admission.py",
+        "status": "A",
+        "blob": "69783874f168b0d3249f22be03b7af52237c0576"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/tuning-manifest.json",
+        "status": "A",
+        "blob": "de38bfb1c1855fbdb2af82aad84d963f4aef9bae"
+      },
+      {
+        "path": "research/hw_r5/r5/B00/tuning-selection.json",
+        "status": "A",
+        "blob": "5892220bd58b8fc4e135ee3283c4808b79ff58cf"
+      }
+    ]
+  },
+  "preparation": {
+    "head": "ee5e69be621b1e098e1b7147aa916bdad75fc479",
+    "tree": "52e063bb4f8c269eacdf9cbdf6a6aa3c26f0f47e",
+    "ref": "prep/hw-r5-r5-d01-qindex",
+    "commits": [
+      "ec8c343dfbb6c9d06d9d444a6e1db5d14568eff3",
+      "fe7fd3132f5b8959f75d1b11b409e25b7aee1f0c",
+      "5a72530e5c9d163e1de778f4f39ac9de3b9b4069",
+      "0c730af0e43e14fe8847820a1183add11b9f20f9",
+      "c4851d5f7cf0aac809135e523648ccd5db8a37fa",
+      "91a168c75f1bbc5bb242196f9449f6511775b370",
+      "1d02487c7252c3f355b6b841fd94f19db2f63e73",
+      "e237b53a95309b3f10c6a70151e6ee838c08343c",
+      "2e61b509318eb6e98fdf3696c2370e079982ca35",
+      "9e2411e4cc97352e548586bdfa08fb8b43b17928",
+      "fb21eb74fb274f17b3558ec61d4d61e89a832770",
+      "16c275b1e467e6b08894ccf99b90a612d31e0483",
+      "076d85bb46ab2ef6e26f7dee6f628a02d4d7074e",
+      "f81f027bc2264a3ef85043459035aab90cdd8ee4",
+      "e665ea6abc9564ae3fbced654ff7306413000536",
+      "4d48d92d90049ade3dc17e0c325805243a241a29",
+      "5a0305bedbac35063dcb0e3ddcec41f3fb27825d",
+      "9f940defb96bc3d6c244a8d7fd640022716d338b",
+      "270a483bbfd133529cc11e4e989b6e2f8b7fc49b",
+      "4eb50978cc15eb818fde31ea11925423b036e94c",
+      "b0913698370963be3a6679b2f5617394f264163b",
+      "fe22db76b06ed82749be80411750b55d1561eba8",
+      "16f9b29baa8b1e25f9175121978dacb186d9bf51",
+      "edf6bffe4a1b72500da6d32177c6c01171356a5d",
+      "ebf18f01d7cc11f9f9f30508a9c77f7ad3105b70",
+      "c6138cce932e836d174b234bd5a9d90b380785fd",
+      "51c3eaaac2933960bfbf54c2266a7a3e3980aa39",
+      "4829c2bd1bd02ccce17f04c9da81836fc39b8879",
+      "bc60dc01bedf5d5811672103c1cc0d90c085a1e2",
+      "5ae77ee8d274c8982ca161b43ba018817fd63d20",
+      "9de4c44446d77d7026ba20d30cff6486537388d9",
+      "26c0a3f261c877995b82d350a94e20759c275b4b",
+      "640a725433e3619c001719c40a6dd821f742b1ef",
+      "09568473130a8cb529021ebcefa75cb2116671ba",
+      "b293066afa5501a033ee2b56b64301901c5ca22c",
+      "70cc6423ceae6e31f303bff59d57f37a04a91265",
+      "fa59de719946a13d6ec11c338aa2b827a7b3c8e2",
+      "d903fd06b361924fec6610b075d248141f378a16",
+      "08ae1facaea893dc63f9cc990dca14d070981573",
+      "479a27faa08b17c0da6ae6f32abd6cf565701bc2",
+      "1147ac96befae65d1fb3c235a5e0ea8a51dea76b",
+      "9b62ff21b44d6e1acb7074741723b26da18c28a8",
+      "4a3d3bb3c0569fc1c8aae419cd92a866cea5a3fd",
+      "14e24a9353a6759d0c388800a91b287d4c40e501",
+      "390978160841c79ed21439ed227ba2c623288a22",
+      "ef6df5f8f3daca7922f6b11ffae7ebfa5b1c6837",
+      "d61889336923240d77175b8393ea81cfb97cdbbe",
+      "807a52d662b8d81c5675407d16e4361583dee793",
+      "f1ca3049b1fcf8b0ca49f8834ef569109697a55b",
+      "ff0df4db8c94f92436b9133d4b37e4e523d2528f",
+      "1798c95d0cb9c091cb98e1983ad2cf0c30676b60",
+      "70f2a194b5d7fb164067324f053accd32fd6d8f1",
+      "14063b53b61e76cb9d84dc929fcee35b68a3c7f3",
+      "a1553b3a1167cc134755cac3dca56b047ad527e4",
+      "d18506764106f430ddaeb4a5056735e60dd4523f",
+      "b54073993a2d306bd2c71560a9eb3472dfa8ffdb",
+      "45c2b2ae4ae085939488e60f8957ea4eb25f72d2",
+      "22ee75204404c7ea2b3d5b1d01092f4539b51670",
+      "1f7fd3734e9e54f173bf664c81b7930737a448d2",
+      "a0a7edd5df0b05947e8c2ab2c138838f1aeb9983",
+      "f56b22ceb45b7caeb193f4256acc83c8bc1bf77e",
+      "3eb360f451e72f402989af07e84816406f0fa32d",
+      "516818b1ab514f9de33f7137d63c3715c7a741d8",
+      "cc505b374ab333493f1998a4801c67f640fedc6d",
+      "165dd1ac6fe57344266cfee2817f96ef9e178745",
+      "d2c585c2999a9146d110bf399817b9d9a42c4d16",
+      "42acec7c21c05cf3bad6065db923be40e40e2188",
+      "75d7788038fbc86cb7f021eda08a70cda7bd8508",
+      "202a595ef88afb27d71e7804f2f1f9bee39cab4e",
+      "f2ebbfaa8c8d28e27b82d69fa80b4c48e1a7b69b",
+      "025026512678a5018d8b1577a26cb387ca8d17fb",
+      "e942275e73caa49659f83aaead0f0e380fc9a7f2",
+      "07407264e121535b699197f807838862620bd83d",
+      "6cf95a1426484c31adf0502fb85a0661aa24af22",
+      "9dea6a53e0ddd8779c40d68ebf49b25ab7143b0b",
+      "2ef12b1322b772e70510072e1455dba1fe576e97",
+      "285fee7adf79867690e2387560ee80273206ba98",
+      "bd39ff14d103d8f383c57c73a8e88df6d30903ab",
+      "7b934815ce65f940dd0d7f7784bc378978d37ea0",
+      "3143ca47a5bc9f7afbdfb4ed7b1d4aee89aea1c7",
+      "f023cec728612169ebe6139532f88a59142cfa3f",
+      "55e565717e774971202b662cf6d0910df4af6b47",
+      "e8d24188f03dee827615ed7ad54a85b4c6bd7eeb",
+      "d25bc79f10d255973dcddb14a35d75b4e9f32ea4",
+      "f1909abe7582708590e5321d40947b910c0b993c",
+      "f9cf1c90968532217d6b46eb47b1c2142f0617b6",
+      "bf82969af02c9ce211718db18863760edf28bb16",
+      "a8ef97d96724a6524bb3a5302a9dcc5723704bac",
+      "08533ebc3d02216ea2748ce68fc612de86daf31a",
+      "d459949b7bd93082f6aefc0575dabdd1abd0ccb0",
+      "5fa571eb0562ee866ed5ee2b5d29b89fe594fe93",
+      "259a8ba2ac2610cb57aabbfcfb9241ac4641c002",
+      "8183575961eeae355f77074652a221edbcad5c91",
+      "6439b8429430f5442b1f92f9abe36a3a23eb29c0",
+      "c5f741fa955158d6926abbb7509848bb4ba705bb",
+      "a616dab9006cded9c71d69739cbc1d5aee09594d",
+      "9f4a759cf30f9602f3883649ea41a34f9251512c",
+      "abc63fad8fecd64bab2cd099cd447cbef0a0138a",
+      "a62c620869bbe3589f767ff51d280f2c33773ffc",
+      "bec9d235084433d1ade5c23aa16d1a4cf75440dd",
+      "650387446c3c360955110fdab0e6d0990a0a8cf1",
+      "5e70d99641642cb089a88771fdaf73b9ee65b9be",
+      "87e74a5c21879efa65d6222d395548d99b056c3d",
+      "da5e4aab7987076261551f6058cb1b38827b25ff",
+      "a26dceb59251793049746f716d82e09bbf728e03",
+      "6404efc243e8462ed7e87c80590affad80cd15b2",
+      "24f47cfcf271c8ba2ec9ff9e0c5451bd3a0227be",
+      "2db9a3227f54e0070f04d538c3571bff350161b2",
+      "b8f1b3ace0e0a5eacec1193056e4934630410731",
+      "2493ea9128bf693c9e09822b3e15fe5e31f56008",
+      "1f5133f35d95ca4dfc39871ebca5b83e15392f9e",
+      "a4532ef7ba7167ffc62b23efabff47e77b54698d",
+      "7e7f403816e4d8600f01e0dd709c5cf240c3151e",
+      "019b4bf0600f108c65ce5d1447b77fec9efbe945",
+      "7544b7d7f84f36a58f7779dc1d69908fcda4afa2",
+      "833181fc59b278b4badc4df386832beda501c144",
+      "255df187d6736f76ea9a6c3f9cf45115b4c1e289",
+      "bc74af35e55d458efb1407040cb109c8814d7459",
+      "8dc0622164b913e22a8dfd5d6b21e4aa5c9c21d6",
+      "06bfd00fbc94c402ccb9b402d0277d28908a8c4d",
+      "989aa18f6926492d7c3f15fd5607c395886a03e2",
+      "5c19fb64324af375ebac7f52ec7ea54e389c3fa0",
+      "aa94612c7e8d4f4d62481c0990b2621e63d0b0c2",
+      "43e5ec836f7d1ace7b10b93a664a084369b13eb9",
+      "bf289cf8fd15f563da058b8e38d514118e03ca3d",
+      "021e79f86cd08b0d3c90859fd9616f77ea9189ba",
+      "c226285efa12fe16369a19b75fb24b7f46f4c2ec",
+      "48e8f8b3043d1e03aa4102a21066ddd5d71553e9",
+      "1fd571bb7feda78b8f0db861b91612fe70cfc4bf",
+      "10204d1a5f51d5f5baf871eccb72f08b50bfa2f2",
+      "b107636d9fc16bef6ed9671ab4a4a8d215985470",
+      "e6853b2523f7c985727f28ea077ff451d83704d8",
+      "6e53e7d15b726e580044d6e107e51afc5b87608d",
+      "59cf680368c0f346ef6c98b4ddbaadb5eaa7a057",
+      "dd57700fb58d5d45672068e887c4db4e82897a0e",
+      "45440b4a0c4b8514f54e3b861f2e0649b733785a",
+      "425176b886faba3a65ac24fe0f010a222a5128f8",
+      "f07f61e2a3b5fda08ba3b0a3c4c0151752dde2d4",
+      "479075b543fdb5db9e3fc8909fd05ce7eb6cbf18",
+      "207fd7e119cf1b9c540b5cb9922117b8fef7e7e4",
+      "c2cf69e0e52af6e5c30c20ca4bad7977b9f0de7e",
+      "88e581bb98e5c095c8b3254d663604f8dc45f4f6",
+      "c29940dd20dc0ab84fcf620a208faf52088c83a7",
+      "f6fbf1ba46525fa0e0c2559760bb80e40fd39e27",
+      "62f75fc264e6a7f99a7e8b5e8804b1ba2a13f2a6",
+      "9cb10a41cd17d4c44c6008725bd061c42e8c69ca",
+      "2cc7d40d99c0a65d8a6759760390fd2304b9c440",
+      "d6f0b87531b3b76f256d4bec33a0cc74bf1d02a6",
+      "28b1e079809e679f59f8eb7a7c1ce645dc427fea",
+      "bd051746bbe63e6efbb7ff57f12d9819953deee3",
+      "a5730b4868fbab7dbe1b630d395af2d68cc5aba8",
+      "dea680ac14b7a8950e84ad0dc8aeff514989d372",
+      "31ef7b9c9a6aa6748630e8b10c93b58302680b2a",
+      "33676209e60f5143167838c8b62dc40db2bc9b40",
+      "f6fc55a9a88d65aeed19fadf3c1c191a21575cd0",
+      "380731841c5727e972675d3c5bbe166072ff8321",
+      "25fae5297678a0b38d9f308ea793df92890e877b",
+      "1ed8e3f862f9567b75c43dde94c2b4bd4975d70e",
+      "74e83cb6b6e2082ef757af5a2dfbc8735fdbeb28",
+      "d1dd25ef2e2a691285c640971ef10504e19ee051",
+      "50210b9dd7f9b671ddb007b318a65938485dcee6",
+      "4d2dfe907a3e1c204903e733cd585c99bfee49e4",
+      "6b6e950e41104b87c5cf2f22766cda6de8fb5e10",
+      "4a51749135cb59b97d4ff8e7d73f9b463e7afd27",
+      "cf089e784e0224c4d0122f6ede301ce1090029fc",
+      "8ede18a661aa8c6a702c58e7657982fd7ab440dd",
+      "f7bf2afdd21a47ebb329c05dad730cf1b19e0f2a",
+      "8675e299091b7249ce42925d33a4377d34cebe96",
+      "787233ef31f4f01fd77fcddf4abd74d83697f446",
+      "7c216f96d4d7c089f9d0aed17e4205cd36ca234c",
+      "59f5ed2e7a31222da6ed7d44a736f74468efdb23",
+      "590d90fde14f7c39c846f92a4824df6bc6d3cf31",
+      "078fc0e6bdf7fe828cb5c09be051e19e4e1ae893",
+      "6cdb0f7f60a0c9ba7ec01d01d03ffc23ed9c5692",
+      "c04614634eb9ef9d106ade45a201f08a97d29796",
+      "d012b62074cf1baa6d37c7c71ac099793e662404",
+      "7f0f582a49d61e5f91cd8282908ff885cabb2f2c",
+      "bcca5262d438be12cd2f222d8d709a6eeecbc9ae",
+      "7f9a76646fe15f1e3db8067686170418514812c3",
+      "b25ffd47d26c7a23acc504c97599745a305c7f14",
+      "19d30375f032892ca776b98b21884148db3d095a",
+      "788a8a50745a34ae49ce76fc6bc574fb12426410",
+      "4e65847814d353bff48b92f8e2d04afc70ce7002",
+      "5057938d24ab174d6f3ba717d480853903401590",
+      "01b99458cf2974673a3b155a16a16e922bf45cfb",
+      "11cdc7c49f72004ebbcc14b52226c3a0ab156a2d",
+      "ca98834fb0cef8ac0978ae001b054f215450abd2",
+      "cc9998649cc3a763bf175adb2ce3827dc1e70b5a",
+      "c3b148f26993f2eaf78ce5432b5f59383ff37d96",
+      "f858cc014ad466bca3c812a4bf97713356525e78",
+      "8145fe9d191453ca71cdb63d589537a22320e5e8",
+      "ef867fc45472d7e2a6abcb36fbaf750d3d64695a",
+      "6faa0b8cabdfd3af5a84f8f620c915e99bd4d4b6",
+      "29dc9feea447151f20a4b74d2d4bc238718f54d0",
+      "44682ff9d82f679cfe629186d8a5f653a2bfe35d",
+      "317a368fd9f7483791a705fec023c248cb7a3c6e",
+      "b3761eed816cae2013ff579e9a0e6d6f8d2549a0",
+      "b7816030bc0d184de6c441a667d91efe41e862b7",
+      "ddcdc86c1cba50a5e2a64dcdda2eb938c7b72a1d",
+      "884bd428b1d60673b0552e6e37e1664991c34dd5",
+      "4b3f7743f814c5c7b62e7171aa4a5257e6d34168",
+      "a3683bbf430e361eba52aed5e4a909175fbaeb07",
+      "f48365ac2e722cd5648f1d87897f5c411108dff4",
+      "fbce239b1f69f64ea1a076cd1a2b38615c492c2d",
+      "58cd92adefedfde2a15fd05b24bc0d7125eef931",
+      "9a55318d5bda7aca45adec7add6a0c039740de13",
+      "a77ed57ae595ae2f836c15ad4b1f2b73d83f0a71",
+      "fc428f71093931560728bf51ecfd4cc83d609632",
+      "f00ed3094349aabf3612f871e8887da7e6f6bf35",
+      "63a515bee12a9f82357711433f6c25adf8cea0c0",
+      "fe63abcec29e3620110f16abbfd758e1de94af90",
+      "4e2bc5c857bd406a956ed61c89b6439b15dd3c82",
+      "02f77b91befae03e54f8233acc7990ecbd82f436",
+      "3ea2ca109f4f801e42042008d0bbc50f8f606fa1",
+      "647907605625a56c9064cd655072e9c54e60290a",
+      "1adda3ab2e5b1c904f61f8b88c3c9e31a7d03d7f",
+      "763ee6b691e73b46698b8995245ab2c4a95f6fbb",
+      "4a5ea7aa6f7d76c69fd0a435b5975fa4c14797f4",
+      "d01276c7b57cb8dd94f965bfb811877070171ca3",
+      "79927f53c0b2ed76ceceb85f214e8afbdaa08469",
+      "f879ff9c023c23e5d81263893d5ed4172d950198",
+      "401e8c338f412eb875e486969982b4e8003abf55",
+      "6112d51c60c70424705e8ff2eca2fe650c64a184",
+      "01dd81d4662e08cce45eca89c98c62f3aab1ac15",
+      "9c99283b3363abb4922e58f901343d9cd975ef3d",
+      "cc39e392c72ef654d6ca4338e38d633935cc81d5",
+      "2156812f045a062f0d30d3a7f2e525d20e84ce9f",
+      "7470b93efa9ea3c165a197fc5b980a68f95e476f",
+      "d53cfa537401251bc6f272d47f08c63d870a1458",
+      "eb9fe521c9ef221e82cfe47a51e7a8fcb15b38e4",
+      "3a8e86a10a9cf04cb7042b2f93262d957b55b704",
+      "6503018d8b9cf2b8dc18c4119f9dadf0136a8b76",
+      "cb0ea08fcae71856c836c6dcc0d3065677b02717",
+      "6afcecdc969bdb0834a06d88dd6a90b3d6dd1ad2",
+      "f6a77ef02fc9d0e62ed4c787b8e16cba4b1900c3",
+      "f83457845d1acd4fc62b229052c2dbd650983b28",
+      "162a590dbb8b4011b7c1199b21e89946735843f4",
+      "f6c4a421809e4f84b6a72c159cf399c33965fc5f",
+      "68da529439c3e39294fce4cd98d8589ee4632dd9",
+      "a0d022337043fab9f41e011732b17601ccd9225f",
+      "e385bf37917133914cbc670acbca3c86e2481a8f",
+      "b80d5926e3207c7fa28fe4e9a309398bfccbb87c",
+      "904c799107334763decc4b0457c0eb161e054be9",
+      "1cff5019244aa227460ffbc19c83d17ebbc88efe",
+      "80e2535ffad519473a5ad91deb2651ea0d84cbc7",
+      "523eaeb41fa8816b4fadd76e9db2be801ce8ed46",
+      "2c740df53d7453deba15af1b2dcbb1ca10f67f35",
+      "4f62c5f14df3d5bb987834e1b01e90bedb413c30",
+      "ee5e69be621b1e098e1b7147aa916bdad75fc479"
+    ],
+    "delta": [
+      {
+        "path": "native/modules/codec-av1/integration/CMakeLists.txt",
+        "status": "A",
+        "blob": "3259b17ca71e899b3131bae80a9c47a3410299d2"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/build_compact_prediction.py",
+        "status": "A",
+        "blob": "35a39478a16105037dcce250e4d59907f51919be"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/direct_frame_binding.py",
+        "status": "A",
+        "blob": "c92ca1d7d4fb6eb912c5098b9f6ccf2821a04163"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/expanded_anchor.cpp",
+        "status": "A",
+        "blob": "fa3f5561c61bab96d6cf0f8d05cc4c30eb0083ae"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/expanded_anchor.py",
+        "status": "A",
+        "blob": "6018f371cfa7bedb2099c9c93a809bc6eb565a47"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/expanded_anchor_dc.py",
+        "status": "A",
+        "blob": "2f0e5230b93533209c0f01aecc8fb7c23932f015"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/expanded_coeff.cpp",
+        "status": "A",
+        "blob": "57ce60c6dff229ecbaf01ccc0753d0422ef01a3a"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/expanded_coeff.py",
+        "status": "A",
+        "blob": "f9f85fe368fd09dc013338f23da84d8937f74ff0"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/expanded_compare.py",
+        "status": "A",
+        "blob": "79ff0a123738477afb2d829093965c799e2d2cd2"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/expanded_cost_bridge.cpp",
+        "status": "A",
+        "blob": "84dbf683d4ec2c35d6240ea823c3c4732cb6c301"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/expanded_dual.py",
+        "status": "A",
+        "blob": "72451e045c1f376b0a4b0ca7eb7243f39084fa9f"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/expanded_executor.py",
+        "status": "A",
+        "blob": "c148914dd0684b326f9e31c7191e90b4f0bfde4e"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/expanded_fast.py",
+        "status": "A",
+        "blob": "4027cc57797b86e2a8cbefcb53ed57f15d1796e6"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/expanded_fast_dc.py",
+        "status": "A",
+        "blob": "b7f6c7406dacabf6ca7ff0a9aa50cb784cdced3c"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/expanded_fast_partition.py",
+        "status": "A",
+        "blob": "277022fdd136032612ff345937f6c629b0c5941e"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/expanded_gop_witness.py",
+        "status": "A",
+        "blob": "261ba52dd9ffe379ebdb2d628046b2b3675371e2"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/expanded_intra_tx.py",
+        "status": "A",
+        "blob": "e61f2c6cbd75883ba18a60a8fbf789f437593196"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/expanded_key_rate.py",
+        "status": "A",
+        "blob": "ff992ce47eea890baca7d9c1bb62e641566f2a77"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/expanded_leaf.py",
+        "status": "A",
+        "blob": "a796bb543518416581a2cdc0414128568116cc98"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/expanded_motion.py",
+        "status": "A",
+        "blob": "16749690673600467d1f3f805ceb5008cfa87b06"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/expanded_multigop.py",
+        "status": "A",
+        "blob": "2495362aaaf5b88788244617540b19c20595d9bf"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/expanded_portfolio.py",
+        "status": "A",
+        "blob": "32860c8ab591484c1ff10f4991b845393dcc8330"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/expanded_residual.cpp",
+        "status": "A",
+        "blob": "a8adbee0f601112b2cc6d8ded0d64018edd8a310"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/expanded_residual.py",
+        "status": "A",
+        "blob": "bf514027e50ea0366e469db2ffba378fdb79adfb"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/expanded_scene.py",
+        "status": "A",
+        "blob": "5e1751e095e2adc30dbefbcb88c805a716c82036"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/expanded_score.py",
+        "status": "A",
+        "blob": "bae654005bd9a8ba46712b6dfc99c670674f34a2"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/expanded_serial_wave.py",
+        "status": "A",
+        "blob": "77d5ee2448e74fa5b54a036dbfd0320b932e79e4"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/expanded_session_cost.py",
+        "status": "A",
+        "blob": "f896cb48e2b0b1a57b7b2730b19e5fc045350235"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/expanded_source.py",
+        "status": "A",
+        "blob": "163940f49072d905a4d4d5e0c04966578bef4601"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/expanded_validate_bridge.cpp",
+        "status": "A",
+        "blob": "91536f77aa34ea70824df7fd9815d474a72ac1c4"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/expanded_wave.py",
+        "status": "A",
+        "blob": "6a854342f972ae21b6c2acc7a9aa932d783384c8"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/filter_session.py",
+        "status": "A",
+        "blob": "d00651c2fd5fda6aed08aebcadbb58f4fd1c4488"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/frequency64_portfolio.py",
+        "status": "A",
+        "blob": "3f5fb269d750a38e002287176ed55c107c2c53d3"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/gop_placement.cpp",
+        "status": "A",
+        "blob": "553ee22d427262c7944fa191ec49358d2bb0886b"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/gop_placement.py",
+        "status": "A",
+        "blob": "a6304d1d20fb9483c42473d2979f12774a595d33"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/gpu-av1",
+        "status": "A",
+        "blob": "5f7a020bab15b572421d3528369dcf8d22f31fac"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/gpu_av1_cli.py",
+        "status": "A",
+        "blob": "a90ab69bb404c08ba83ec9597c65ecec1af05cb2"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/gpu_residual_score.py",
+        "status": "A",
+        "blob": "d53514884f0272cfb45d2ee12d31d05b66e18b01"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/graph_route.py",
+        "status": "A",
+        "blob": "22f3e135ada25aacae57d7dd30afef59fc3eed90"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/key_rd_policy.py",
+        "status": "A",
+        "blob": "b527b75a3dfa696bb08e2122d255586b6cd71ebb"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/matched_session_choice.py",
+        "status": "A",
+        "blob": "2422f23b3d8fa5c8ee5ecea8e5978de6fb63558b"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/motion_frontier.py",
+        "status": "A",
+        "blob": "d2da41679e0013c7bb7b24b6dceca1ee45e005f2"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/native_window.py",
+        "status": "A",
+        "blob": "3d14d2df61401cb7da6325a6e7d35b44b413d014"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/observed_session_cost.py",
+        "status": "A",
+        "blob": "1b86a7d61277fbde975f93c703dc89af3ac52f7b"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/panel_entry.py",
+        "status": "A",
+        "blob": "772d306ea2edbd49e06897354252dc84299a2e68"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/panel_host.py",
+        "status": "A",
+        "blob": "52349faf9e25c53c64dd3d986fe47bdeb5b1d8bd"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/persistent_anchor.py",
+        "status": "A",
+        "blob": "e4184a3aa0e89894e54e162c4e973b5794d82ac2"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/persistent_coeff.py",
+        "status": "A",
+        "blob": "d2cadff9d742b05f52e98c234fb949f3713c934d"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/persistent_cost.py",
+        "status": "A",
+        "blob": "e41afb4e8e6e1ffc78153b63127a54663b6a4fbd"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/persistent_cost_bridge.cpp",
+        "status": "A",
+        "blob": "0b8f6a712791e8c719c7b314a0cb829a87330ca8"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/persistent_entropy.py",
+        "status": "A",
+        "blob": "78411cd294c999477d320cffeb2d2a219f8fa5fa"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/persistent_fractional_compact.cu",
+        "status": "A",
+        "blob": "68b6bcdc9ef594ceeb9ca0f2c80b31b5cb8fb063"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/persistent_handoff.py",
+        "status": "A",
+        "blob": "f21405d7e3eab27c5018fed363a9c25c4535f422"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/persistent_host_profile.py",
+        "status": "A",
+        "blob": "573a114d05d88c2850a83a9f51ac103b46e1d7a9"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/persistent_stream_io.py",
+        "status": "A",
+        "blob": "3e23abf161faecd89ae0f38201a8f597ddbd1967"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/picture_io.py",
+        "status": "A",
+        "blob": "3c959fd621860ea4f67a7fa7f37a85b2048a162a"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/prediction_reuse.py",
+        "status": "A",
+        "blob": "fb29a19ed19c14af5eb7f69dd7b8ea86443c4d04"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/projection_prepare.py",
+        "status": "A",
+        "blob": "0ebb7465801e4412f8bdf796353ea49e4400d65f"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/qcontexts.json",
+        "status": "A",
+        "blob": "2569666678dd374360d815b2999f2a192cf8ceef"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/quant_cdf_assets.py",
+        "status": "A",
+        "blob": "252d3744f6527f616088a38b10cb97f12959ae7c"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/rd_candidate_reuse.py",
+        "status": "A",
+        "blob": "4101770dc71e513e3c33154459c7e7c61afe93e5"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/region_graph_session.cpp",
+        "status": "A",
+        "blob": "13551c3577e5646d7a53820f23b9962007024fed"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/region_plan_cache.hpp",
+        "status": "A",
+        "blob": "42be9bb5642c94b7661f9f51b2e33f9dac5c6a8c"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/region_session.py",
+        "status": "A",
+        "blob": "edb45808af1bd1d85c07c86be0a66dc7bc5f5a03"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/resident_frame_window.hpp",
+        "status": "A",
+        "blob": "b88d70fe7d6868161182869f5e7bb54565c85b25"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/resident_projection_session.cpp",
+        "status": "A",
+        "blob": "bf72162c78dde98f645aa1b3c1d2e90d61a48938"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/resident_window.py",
+        "status": "A",
+        "blob": "d78de16dc6c3e451fe36f10f0e459c5b79d8a423"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/scene_capacity4_pipeline.py",
+        "status": "A",
+        "blob": "2f8a38588de0099d57341c2ed957520a3ce74afa"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/scene_capacity4_windows.py",
+        "status": "A",
+        "blob": "70fbeed5801db92d1e80f314c9cdba1f247cd3ce"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/scene_dc36_lane.py",
+        "status": "A",
+        "blob": "daa4adf31e8cd3242195e9859b0d14a5454ed21c"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/scene_dc36_pipeline.py",
+        "status": "A",
+        "blob": "5c4828eeec75eed8f6ead349e673540323faa720"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/scene_dc36_windows.py",
+        "status": "A",
+        "blob": "9e4bc3b251234a35c1e3bfc466dae423b6465f78"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/scene_fast_cost.py",
+        "status": "A",
+        "blob": "87a403442e541573c1ec3f4fdea52ee1ccec28d8"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/scene_fast_lane.py",
+        "status": "A",
+        "blob": "2a90a8f8fb73e957c309707b11d9f897b2b472f4"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/scene_fast_merge.py",
+        "status": "A",
+        "blob": "29f7154bd1a14e7dec434744cec8042f00a50c54"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/scene_fast_pipeline.py",
+        "status": "A",
+        "blob": "35d05ed56b55256ef0f1de7cf655b08b2fd35904"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/scene_fast_windows.py",
+        "status": "A",
+        "blob": "5fad112884720bf044df593b8e0ebeb59088ac5a"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/scene_split_cost.py",
+        "status": "A",
+        "blob": "322ba2dcce993ccc2c4a569955a270d6bb2da031"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/scene_split_lane.py",
+        "status": "A",
+        "blob": "12b870edb219b2bcc1d00a6a7d8e23bc770e8db1"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/scene_split_pipeline.py",
+        "status": "A",
+        "blob": "8f7cd5d98acf54347f92d5ece01498d90b95b0ec"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/scene_split_windows.py",
+        "status": "A",
+        "blob": "d2d21f3db0e22f7cc916b3cc0d8b023ac6a82a7a"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/scene_utilization.py",
+        "status": "A",
+        "blob": "1349f381a3e97d90e8ff152c9b78049eea925b3c"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/schedule_evaluate.py",
+        "status": "A",
+        "blob": "440b39d0ef3ccd578bfc9643227eab7696a73632"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/schedule_evidence.py",
+        "status": "A",
+        "blob": "dfc1f51ef589780664eb3b6c742f77401cc1cb09"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/schedule_panel.py",
+        "status": "A",
+        "blob": "611ef8e87dec7db018111b3e92b8afcb9410f347"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/schedule_portfolio.py",
+        "status": "A",
+        "blob": "e81d346d1124327aa0aa60f4ec83b2996d005580"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/stream_output.py",
+        "status": "A",
+        "blob": "2e127632234171f8dbb0acb86d9c039233d934cf"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/wide_epoch.py",
+        "status": "A",
+        "blob": "882d60e26b2ded672547bf6212b565f04f99170e"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/wide_ffmpeg.c",
+        "status": "A",
+        "blob": "64ec8acb4613467bb3152530ab283dde5a6cc569"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/wide_ffmpeg.h",
+        "status": "A",
+        "blob": "86794bf4a6f2aa14256531177d785201a574f4d1"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/wide_filters.py",
+        "status": "A",
+        "blob": "3492a92b77ab3b1017548a266d970836bc78bcb0"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/wide_frontier_binding.py",
+        "status": "A",
+        "blob": "c9c134223b090f1ed20815b81fcb64ac6790a95d"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/wide_gop.py",
+        "status": "A",
+        "blob": "12b2a0a28b45236ca39cacdaeb2f46a11ff05dc3"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/wide_gpu_filters.py",
+        "status": "A",
+        "blob": "0abfdc1a7fa7d49689c5c183eecfe8f596d67398"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/wide_pair.py",
+        "status": "A",
+        "blob": "c09976e61868f3476e9b9be4072f60c42d68b3bf"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/wide_persistent.py",
+        "status": "A",
+        "blob": "80beaae58d6b42558583f31a77daebc1f04a7531"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/wide_pipeline.py",
+        "status": "A",
+        "blob": "60139d2710d9caba992bf9e5da03636919b2ef08"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/wide_pipeline_entry.py",
+        "status": "A",
+        "blob": "070b00e145a8bb20e63ba062a42d5a640ffb4690"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/wide_quantizer.py",
+        "status": "A",
+        "blob": "7b3ee2b98065e4f759440d8f596879fcd30f3fd4"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/wide_reference.py",
+        "status": "A",
+        "blob": "98d195a3d17638e9807f77e1e2ed1e5c8a533e37"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/wide_region_graph.py",
+        "status": "A",
+        "blob": "a4fca94dd710e468688ce51fd3a84663b3f4654b"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/wide_resident.py",
+        "status": "A",
+        "blob": "dd6ee814f055c30b83e8dcef375215ca85b4bc19"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/wide_resident_sources.py",
+        "status": "A",
+        "blob": "5139fca2d40e2ff0330ff7bd9952fe9143082dff"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/wide_rolling.py",
+        "status": "A",
+        "blob": "e02b2e4114e2a8d15de313c19f7a0c8e9da2db1c"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/wide_stream_abi.cpp",
+        "status": "A",
+        "blob": "f2a30eaf8e7528a48167169fc8b9c82f33681f66"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/wide_stream_abi.h",
+        "status": "A",
+        "blob": "1dd0839768cd4d21e87b57ae49a10f009cd3c2e9"
+      },
+      {
+        "path": "native/modules/codec-av1/integration/wide_stream_abi.py",
+        "status": "A",
+        "blob": "387b5912d684ff500cd035522dd799b14e4f7800"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/continuous_cpu.py",
+        "status": "A",
+        "blob": "3c51f3ca18e1dcce22f7ef9f0ee4764d389fe78f"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/diagnose_depth_rolling.py",
+        "status": "A",
+        "blob": "ce1ff9d46336607d981768e165ffac26309ff7ab"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/diagnose_distinct_key_rate.py",
+        "status": "A",
+        "blob": "7ffb60577a9d8e90243341f3ca3b9b74ea938cd8"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/diagnose_distinct_rolling_rate.py",
+        "status": "A",
+        "blob": "a0fa669380ca2c485e3511889def40ce2eb398b2"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/diagnose_expanded_gpu.py",
+        "status": "A",
+        "blob": "71e3ed1ae0773f76e5ffd6842bc8fb36a0d1b068"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/diagnose_expanded_inter.py",
+        "status": "A",
+        "blob": "0ca4aec801abefe8b3f7a81f9599c055e9ed36b5"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/diagnose_expanded_intra_tx.py",
+        "status": "A",
+        "blob": "e9f494bed535621efaa70bca93caef5ba2f0a30e"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/diagnose_expanded_wave.py",
+        "status": "A",
+        "blob": "91d04e52a219b63c6529e5249da452c549c1e53a"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/diagnose_fast_distinct_short.py",
+        "status": "A",
+        "blob": "4b00812ea85efedd6e200387effce08e7e313d68"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/diagnose_fast_full_gop.py",
+        "status": "A",
+        "blob": "3d763e9890c4fd8711257d4af1c927f2b0a416e2"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/diagnose_fast_partition.py",
+        "status": "A",
+        "blob": "a899cdb21b6453979f69141efe01dd409953f9a3"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/diagnose_fast_partition_full.py",
+        "status": "A",
+        "blob": "0ce5ee740f3ea7647e02e24b7552d3d468adc439"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/diagnose_fast_rolling.py",
+        "status": "A",
+        "blob": "ef372b1d298c99de8f6dd28de0a67186d7bbde23"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/diagnose_frequency64.py",
+        "status": "A",
+        "blob": "ba5f93c7d41581b3a90634481b3d288c9a8fc825"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/diagnose_key_feedback.py",
+        "status": "A",
+        "blob": "cae983ba96ef2c5fe1f5aca8ee97d13e9171ceb2"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/diagnose_key_portfolio.py",
+        "status": "A",
+        "blob": "38a95d45682242782233b3d619c5974a6ef1c5a5"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/diagnose_native_dc36.py",
+        "status": "A",
+        "blob": "12f5c6610c13a097a862654a2cad74a3c5ad47a0"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/diagnose_q8_key_rd.py",
+        "status": "A",
+        "blob": "b11128f6273f424b8abf625558998709bf987fdb"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/diagnose_q8_key_tx.py",
+        "status": "A",
+        "blob": "1c1bbde0d308854e4de8b61a05185053acacac17"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/diagnose_q8_residual.py",
+        "status": "A",
+        "blob": "5bb9ac7e45401ca8ec0bbd6d43f91a3385c986bd"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/diagnose_scene_fast_dc.py",
+        "status": "A",
+        "blob": "ea4506df4bc47b13111fa031c35b1f713b8dc854"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/diagnose_scene_fast_dc_full.py",
+        "status": "A",
+        "blob": "43504f3a4704ea44d53b86d0c2f8d5b53ed3f4d2"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/diagnose_scene_restart.py",
+        "status": "A",
+        "blob": "23c6b76fbcc7927c12c7831517c5b70066e5b372"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/diagnose_scene_restart248.py",
+        "status": "A",
+        "blob": "3eaf2ee01547bc33aa7b57841a3ed86a6e0e9b7d"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/diagnose_scene_split155.py",
+        "status": "A",
+        "blob": "fbf45c8b5799d56550be4ae1c4472533ab1c4300"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/diagnose_serial_wave.py",
+        "status": "A",
+        "blob": "d791633ae01aa50aa52528b53daf3261d1963f63"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/native_entropy_key_real.py",
+        "status": "A",
+        "blob": "7ce9adf870e4fb955c23830bc2bd0c9eda82c372"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/profile_persistent_inter_real.py",
+        "status": "A",
+        "blob": "766fd137fedc6fb197f76d66fa8158ab15717577"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/run_rd_panel.sh",
+        "status": "A",
+        "blob": "a6049a7ddb1b851fb4b67ee47ae01b565d7ecc71"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_anchor_reuse.py",
+        "status": "A",
+        "blob": "d109bab1d66b65162d59a5f5a4e2c19b01b3b5f6"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_byte_pixels.py",
+        "status": "A",
+        "blob": "a88c2894cc209e0c44264762f549006c820bb07e"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_cli_multilane_scope.py",
+        "status": "A",
+        "blob": "2ca8b36e463eb1375c41cc4ad4b2648d1c144801"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_compact_prediction.py",
+        "status": "A",
+        "blob": "4ad28e79514fa013eaa69c4eaaef5b06ff7cbdc1"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_cpu_projection_scope.py",
+        "status": "A",
+        "blob": "bb531cfda7aea471ffaed125b9f5edf91af13229"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_direct_frame_binding.py",
+        "status": "A",
+        "blob": "5fa79ade6e09993c23bc8ad049f3c9884e15f5c9"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_dual_gpu_plan.py",
+        "status": "A",
+        "blob": "38dded5fe87ffa52bc501396597f0fba0d67f992"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_expanded_anchor.py",
+        "status": "A",
+        "blob": "7fc126adc8a3a3fdde75204a4b89b31c53b8df01"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_expanded_anchor_dc.py",
+        "status": "A",
+        "blob": "b817c58280ae3e1f736b749f0608c6d1485f6fb7"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_expanded_coeff.py",
+        "status": "A",
+        "blob": "92bf3de60d62a1b469c5319b6bc289723eb2995f"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_expanded_compare.py",
+        "status": "A",
+        "blob": "c0c555889bb636b3e80b7b3a5a6cd362a34d7c5a"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_expanded_dual.py",
+        "status": "A",
+        "blob": "4eb98deb9e363f0df2aeb76b55f78682f87c6528"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_expanded_executor.py",
+        "status": "A",
+        "blob": "9ee5ba60be2ea1c93baac2746d406e33d29dacb0"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_expanded_fast.py",
+        "status": "A",
+        "blob": "a66b3e1e83c6e03f169d7f5742075c9920761ba3"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_expanded_fast_dc.py",
+        "status": "A",
+        "blob": "90fc510ca1d967dd65004ea14faf8835adef837e"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_expanded_fast_partition.py",
+        "status": "A",
+        "blob": "15feb71e8c09be0afaec8a859de88a6087aecc58"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_expanded_gop_witness.py",
+        "status": "A",
+        "blob": "efa962d0b2111b75d789d032198d1d1a19fb71cc"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_expanded_key_rate.py",
+        "status": "A",
+        "blob": "3518b3d399b142feafb18513b42de890a2310f1b"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_expanded_leaf.py",
+        "status": "A",
+        "blob": "c9683a0de7b12953e723fce88e0767d3e1733eaa"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_expanded_motion.py",
+        "status": "A",
+        "blob": "d5acd7a769cdf808a5d61bf60369831c60acbb1f"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_expanded_multigop.py",
+        "status": "A",
+        "blob": "e15050dba7823ba9a21a34fa72aaf36681e5c478"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_expanded_portfolio.py",
+        "status": "A",
+        "blob": "877a766ce8409999f23bbdf4b88edda45596e6a9"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_expanded_residual.py",
+        "status": "A",
+        "blob": "70156229f80c24dd24c47321d11ddb637896a5e5"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_expanded_scene.py",
+        "status": "A",
+        "blob": "674c43983dbd9a48426ecf31b90f560124c1bd87"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_expanded_serial_wave.py",
+        "status": "A",
+        "blob": "6ffbc8f671a91333714da3c4f63f888351c855b5"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_expanded_session_cost.py",
+        "status": "A",
+        "blob": "574bd1350be877ef1826b90f1a7cdc43b4b51364"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_expanded_validate_bridge.py",
+        "status": "A",
+        "blob": "14d51e38c8535ed2b6c2d16fb56c69b428fb2f33"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_expanded_wave.py",
+        "status": "A",
+        "blob": "4a4ffbd512dbecca2ba66f242f2a655bea6050b7"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_filter_session.py",
+        "status": "A",
+        "blob": "2de866e06143dbf58c72597dad163c37aabb5b27"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_frequency64.py",
+        "status": "A",
+        "blob": "798bce69a39766a0fd246af2c3f026b0c635f9ac"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_gop_placement.py",
+        "status": "A",
+        "blob": "ffe64af1e8c88d2f6a9a5760f5c9192aefee6f18"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_gpu_av1_cli.py",
+        "status": "A",
+        "blob": "785c43b40f4c0d8c5d6b8ee6bfcb5184c858e8e8"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_gpu_av1_file_cli.py",
+        "status": "A",
+        "blob": "121fc9388f8281ee21e80e968976cba32854bcf1"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_gpu_av1_generated_cli.py",
+        "status": "A",
+        "blob": "9af253f943a89bc2a1141ea33ac5dc70d662b506"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_gpu_residual_score.py",
+        "status": "A",
+        "blob": "d1716f5d068e69898864d9b657553938c76f19b6"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_graph_route.py",
+        "status": "A",
+        "blob": "5ab3700bf636c05bbe27ea2aa6bd7b2690cab331"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_key_rd_policy.py",
+        "status": "A",
+        "blob": "d4f524944b3ea6c1004602ecbee6d7b74366bae6"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_leaf_metadata.py",
+        "status": "A",
+        "blob": "8e4ade79c9d70acd48e0e38df0bce2d0fb4d8fbd"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_leaf_reuse.py",
+        "status": "A",
+        "blob": "f61c9318ad05f51e791b66f2cd1f2b2b507e3f26"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_matched_session_choice.py",
+        "status": "A",
+        "blob": "b2573a8d2d72ac7828d7a0d461caf739e38a2414"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_motion_batch_scope.py",
+        "status": "A",
+        "blob": "827bd59c413f4ed8eccc848176f9adff2714a784"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_motion_dedup.py",
+        "status": "A",
+        "blob": "a251d7b873393152351c2007014176932237cdea"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_motion_frontier.py",
+        "status": "A",
+        "blob": "f1cb2d3afbe1df8fe73747dc433c1a9bef091afc"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_native_lane_cpu.py",
+        "status": "A",
+        "blob": "77412d8560a4a5e4d7cbb879971c67a787bc8933"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_native_portfolio.py",
+        "status": "A",
+        "blob": "60d45374c7fd0429da59bbbb5b7a9145b26068fd"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_native_rd_choose.py",
+        "status": "A",
+        "blob": "e0c965f680fbce0a0350045ce91e3abad2b74a0a"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_native_validation.py",
+        "status": "A",
+        "blob": "265fdc90adeab11954beac7f46cafb6154f7e9b6"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_native_window.py",
+        "status": "A",
+        "blob": "6dc1ea1aaf2c2b01a36a3cd8778ca3d3cfecb9b1"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_observed_session_cost.py",
+        "status": "A",
+        "blob": "90f780183d1d91c2f4a390832766c7b4c9314b05"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_ordered_io.py",
+        "status": "A",
+        "blob": "05800674681b214961a124f04912168d268fa128"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_panel_entry.py",
+        "status": "A",
+        "blob": "ac51027c20ca964c9580f3eaec70c536aac3df0a"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_panel_host.py",
+        "status": "A",
+        "blob": "73c3f215eb5ff46a20b0f8955cef087f036515f4"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_persistent_coeff.py",
+        "status": "A",
+        "blob": "6df6c3d4a57fc26b3ed2c38f663934dcec85ab50"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_persistent_cost.py",
+        "status": "A",
+        "blob": "e953933e793c16fdd02cf9c5a66db348c833abdd"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_persistent_entropy.py",
+        "status": "A",
+        "blob": "bc38e76cc0452b54262e1fea3ee6e0f968633a41"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_persistent_handoff.py",
+        "status": "A",
+        "blob": "6066d7e12c5c8393954e9db8d699b25b5d0074c5"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_picture_io.py",
+        "status": "A",
+        "blob": "98ccc05e529a95f967f0bc241b7c0977bba0b1a7"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_prediction_reuse.py",
+        "status": "A",
+        "blob": "6b4b2be25207f6b0bbdf3169f32752775fe4eac3"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_projection_prepare.py",
+        "status": "A",
+        "blob": "856f843dc68005dcbbd99c6a739e3e8b9c0625fb"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_qindex_cli.py",
+        "status": "A",
+        "blob": "7b58331b118c667b35b54327ab94ff51805128b2"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_rd_candidate_reuse.py",
+        "status": "A",
+        "blob": "eb435c32aadbabd24c4d58e88e3b9f93a721b3e5"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_region_plan_cache.cpp",
+        "status": "A",
+        "blob": "1c8b90ec51a73f801e1aaa0d4b41ef51bfbb4d1a"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_region_session.py",
+        "status": "A",
+        "blob": "4f18e63fef5d259593be7cac87ba21794b5a02b7"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_resident_frame_window.cpp",
+        "status": "A",
+        "blob": "f1d10fadc90a6baefae7a38780293a1b2015260a"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_resident_window.py",
+        "status": "A",
+        "blob": "07591903b8503f260b1a77516c6037273ae392af"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_scene_capacity4.py",
+        "status": "A",
+        "blob": "b4ad8b00911fb350053611818762858374949a2c"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_scene_dc36.py",
+        "status": "A",
+        "blob": "1dde45601c5e47818b817c1f1f8a871e97fc5df0"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_scene_fast_cost.py",
+        "status": "A",
+        "blob": "f0f85bc801bb2208fdfae8663c3ac9de5ee50c96"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_scene_fast_windows.py",
+        "status": "A",
+        "blob": "06adbde2a50d315de753d393f5f91de79c720116"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_scene_split_cost.py",
+        "status": "A",
+        "blob": "1f64a84c28feeff7034a87dcf71efaae871237b7"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_schedule_evaluate.py",
+        "status": "A",
+        "blob": "961af4977a9deeb709b814059460ce88b455bcbc"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_schedule_evidence.py",
+        "status": "A",
+        "blob": "aad1fad6147b919aa9d7621c536a0e38af0cf4fe"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_schedule_panel.py",
+        "status": "A",
+        "blob": "efba93d973d1467d9bc624aab97e5e352b332491"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_schedule_portfolio.py",
+        "status": "A",
+        "blob": "907fbc40e63477ed0504ccbd73900b29f16cc287"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_shared_motion_source.py",
+        "status": "A",
+        "blob": "c31bb6722aed105b989bd2d7f72e1a3e415fe683"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_sm70_route.py",
+        "status": "A",
+        "blob": "b9fe4b805a7142c5ec591e957500e1b7f44073b5"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_stream_output.py",
+        "status": "A",
+        "blob": "7461955b70cdca22c40c9ed1288c7a2fa9994657"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_triple_gpu_plan.py",
+        "status": "A",
+        "blob": "8b5c9b9006773a0ce6227128be301859ddb894ef"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_wide_epoch.py",
+        "status": "A",
+        "blob": "123021519bcbac682d222c3461752d15d5353a41"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_wide_filters.py",
+        "status": "A",
+        "blob": "0de205f0db979747dcc24d74f72b80b49bd17559"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_wide_frontier_binding.py",
+        "status": "A",
+        "blob": "369928af3cf7e47cf8adee09683e72e610349171"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_wide_gop.py",
+        "status": "A",
+        "blob": "ad4ab929dad564d009b55c20bac917f2f7da97cf"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_wide_gpu_filters.py",
+        "status": "A",
+        "blob": "0d649810834f1a7438468fb2a024e4b20db516fe"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_wide_motion.py",
+        "status": "A",
+        "blob": "13b0b939c6e46247c06736914e0deb070211dfab"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_wide_pair.py",
+        "status": "A",
+        "blob": "35f1f3d520decc36ca4bfdbd67308558035e5253"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_wide_persistent.py",
+        "status": "A",
+        "blob": "66a435846a446a51061c7708edbe3db3237aebbe"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_wide_pipeline.py",
+        "status": "A",
+        "blob": "036271cef51f06e483e83eb8740d31f051830f96"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_wide_pipeline_entry.py",
+        "status": "A",
+        "blob": "fc54f504941f9d086db0242a2da02336211cdc2f"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_wide_pipeline_strategy.py",
+        "status": "A",
+        "blob": "b02f70a0511320aec5c363a3e631e0350dcbff99"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_wide_quantizer.py",
+        "status": "A",
+        "blob": "871ae3005f166916b70e0597bb7104d17abdaab8"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_wide_reference.py",
+        "status": "A",
+        "blob": "ccfe1cbcba3256a234768102b38df573547354c3"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_wide_region_graph.py",
+        "status": "A",
+        "blob": "adf1fc03fcfc225741b5b5819bfffaf71d1e0c16"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_wide_resident.py",
+        "status": "A",
+        "blob": "451966497770120147191ff6a3893d9edd9a0415"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/test_wide_stream_abi.py",
+        "status": "A",
+        "blob": "a0a60a6042bac434b5bd41539c18f47c787be795"
+      },
+      {
+        "path": "native/tests/codec-av1/r5/D01/wide_ffmpeg_consumer.c",
+        "status": "A",
+        "blob": "4b7319bd9739eedc11bf26ad87b80c14577f7349"
+      },
+      {
+        "path": "research/g06f/f01/adaptive_partition.py",
+        "status": "M",
+        "blob": "52cccf978fb1fcc49ebca04956929a18a4d85b35"
+      },
+      {
+        "path": "research/g06g/native/backend.py",
+        "status": "M",
+        "blob": "97acd637fe8591814546633e13cbe30342fba9f3"
+      },
+      {
+        "path": "research/g06g/native/score_scheduler.py",
+        "status": "M",
+        "blob": "a08dcbae43c7aaa4dc0fa22b0ae042995a75c522"
+      },
+      {
+        "path": "research/g06i/adaptive_gpu.py",
+        "status": "M",
+        "blob": "1537dca1604b5d161f752225cd132c29ae750ef6"
+      },
+      {
+        "path": "research/g06i/partition_motion_gpu.py",
+        "status": "M",
+        "blob": "c7489cd90a3107f9fb5dd3f60f0cd1c3ce6a122f"
+      }
+    ]
+  },
+  "common": "03fc7600eb01e1181cd819450248e814779b223e",
+  "overlapping_paths": [],
+  "modified_prep_paths": [
+    "research/g06f/f01/adaptive_partition.py",
+    "research/g06g/native/backend.py",
+    "research/g06g/native/score_scheduler.py",
+    "research/g06i/adaptive_gpu.py",
+    "research/g06i/partition_motion_gpu.py"
+  ],
+  "disposition": "R00_PATH_RECONCILIATION_REQUIRED",
+  "formal_authority": false,
+  "history_issues": [
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109
+  ]
+}

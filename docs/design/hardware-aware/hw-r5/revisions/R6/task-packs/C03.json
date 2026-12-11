@@ -1,0 +1,58 @@
+{
+  "required_gates": [
+    "exact-current-source-and-scope",
+    "pre-PR-syntax-build-affected-tests",
+    "actual-affected-validation",
+    "task-learning-closeout"
+  ],
+  "forbidden_scope": [
+    "No new neutral scheduler or competing ownership ledger; codec semantics stay in codec adapter.",
+    "No writes outside explicit set; shared/legacy files require path-specific serialized handoff.",
+    "No frozen gate changes, fake proof, silent fallback, premature default promotion, unbounded buffers.",
+    "V100 actual work only with shared/project leases and idle check; aliyun-sg relay only."
+  ],
+  "integration_target": "version/hw-r5-r6",
+  "merge_target": "version/hw-r5-r6",
+  "agent_freedom": "F1_BOUNDED_IMPLEMENTATION",
+  "execution_pack": "JIT",
+  "jit_branch": true,
+  "implementation_profile_refs": [
+    "profiles/archetypes/library.md",
+    ".dev-standard/PROJECT_OVERRIDES.md"
+  ],
+  "validation_owner": "Builder affected actual tests; independent role for declared material gate",
+  "failure_escalation": "Fail closed; repair within scope; material contradictions routed to owner; retain negative evidence.",
+  "task_learning_closeout": "Actual scoped evidence, applicability, counterexamples and costs or NONE_MATERIAL",
+  "executor": "WEB_BUILDER + LOCAL_VALIDATION or LOCAL_BUILDER; real V100 for physical evidence",
+  "role_conduct_ref": "L2_ARCHITECTURE.md#execution-and-ownership",
+  "l3_requirement": "Exact frozen authority and JIT contract before dispatch",
+  "id": "R6-C03",
+  "title": "持续异构流水线与多窗口汇聚",
+  "dependencies": [
+    "R6-C02"
+  ],
+  "deliverable": "Long bounded work queue, content-aware windows, ordered commit and continuous CPU/GPU pipeline; avoid tail starvation.",
+  "acceptance": "Actual >=360 frames and longer admitted tuning source when available, distinct segments, correct global lineage, dual decode, actual overlap/teardown/pressure; record single-session/aggregate and >=2 FPS milestone or measured plateau/HOLD (not product gate).",
+  "allowed_write_set": [
+    "native/modules/codec-av1/integration/",
+    "research/hw_r5/r6/C03/",
+    "native/tests/codec-av1/r6/C03/"
+  ],
+  "review_policy": "required",
+  "validation_scope": "source-and-provenance",
+  "task_pack": "task-packs/C03.json",
+  "budget": "One integrated candidate and one safe/no-change comparator, 3 paired repeats; no unbounded extensions.",
+  "negative_closure_allowed": false,
+  "planning_status": "CANDIDATE_NOT_DISPATCHABLE",
+  "claim_required": true,
+  "dependency_currentness": "Native exact issue map/readback after freeze",
+  "frozen_inputs": {
+    "ads": "933c4fd3e0e1b9f1a73ed6a9b552077baaf5376c",
+    "product": "../PRODUCT_DELTA.md",
+    "l2": "../L2_ARCHITECTURE.md",
+    "dag": "../TASK_DAG.json",
+    "activation": "../ACTIVATION.md",
+    "inheritance": "../INHERITANCE.md"
+  },
+  "diagnostic_accounting": "Before any physical diagnostic invocation, accepted JIT fixes exact source identities/extents, comparator/configuration, strategy and maximum total invocations within this node's arm/repetition ceiling. Count each physical encode/invocation separately, both pair members, every started failure/abort/repair/retry and comparator/calibration run; reserve before dispatch, retain consumed attempts, stop at cap with HOLD for missing mandatory evidence or allowed bounded negative disposition. No automatic retry/extension/reset, unused cross-node transfer, or diagnostic use of formal54. Any material budget change requires prospective explicit owner approval and affected independent review before further dispatch. D04/E01 retain their separate frozen formal authorization and holdout rules."
+}
