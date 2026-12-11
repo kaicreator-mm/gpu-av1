@@ -33,8 +33,15 @@ def native_adaptive_policy(geometry,env):
         need(allowed in (("0",)*len(flags), ("1","0","0")+("0",)*(len(flags)-3), ("1","0","1")+("0",)*(len(flags)-3), ("1","0","1","0","1")+("0",)*(len(flags)-5)),"native adaptive requires baseline CUDA compact/event or explicit root/child waves")
 
 class AdaptiveGPU:
-    def __init__(self,cubin,native,wide_fixed=False):
+    def __init__(self,cubin,native,wide_fixed=False,*,wide_motion=False,wide_motion_batch=False,wide_motion_resident=False,wide_motion_shared=False,wide_motion_compact=False,wide_motion_trials=False):
         native_adaptive_policy(native.geometry,os.environ)
+        need(type(wide_motion) is bool and type(wide_motion_batch) is bool and type(wide_motion_resident) is bool and type(wide_motion_shared) is bool and type(wide_motion_compact) is bool and type(wide_motion_trials) is bool,"explicit wide motion scope")
+        need(not wide_motion_trials or wide_motion_resident,"motion trials require resident score")
+        self.motion_trials=wide_motion_trials
+        need(not wide_motion_compact or wide_motion_shared,"compact prediction requires shared motion")
+        need(not wide_motion_shared or wide_motion_resident,"shared motion requires resident scope")
+        need(not wide_motion_resident or wide_motion_batch,"resident motion requires batch scope")
+        need(not wide_motion_batch or (wide_motion and not wide_fixed and native.geometry==(1920,1088) and not any(v!="0" for k,v in os.environ.items() if k.startswith("GPU_AV1_EXPERIMENTAL_"))),"explicit motion batch scope")
         self.wide_fixed=wide_fixed;self.native=native;self.d=None;self.failed=False;self.closed=False;self.transaction=None;self.wave=None;self.source_frame=None;self.filters=None;self.partition_motion_gpu=None;self.epoch=FrameEpoch(native.geometry[0]*native.geometry[1]*3//2,native.max_frames)
         self.metrics=dict(batches=0,ac=0,dc=0,upload_bytes=0,download_bytes=0,
                           wall_ms=0.0,compact_batches=0,compact_ac=0,serial_batches=0,by_size={16:0,32:0,64:0})
@@ -47,7 +54,7 @@ class AdaptiveGPU:
             d.guard_scratch(self.scratch,sum(SIZES))
             flag_frontier=os.environ.get("GPU_AV1_EXPERIMENTAL_FRONTIER","0")
             need(flag_frontier in ("0","1"),"frontier flag")
-            self.mixed_enabled=flag_frontier=="1"
+            self.mixed_enabled=flag_frontier=="1" or wide_motion_batch
             flag_compact=os.environ.get("GPU_AV1_EXPERIMENTAL_COMPACT_WAVES","0")
             need(flag_compact in ("0","1") and not (flag_compact=="1" and self.mixed_enabled),"exclusive compact/frontier wave policy")
             self.frontier_enabled=self.mixed_enabled or flag_compact=="1"
@@ -79,13 +86,17 @@ class AdaptiveGPU:
             resident=os.environ.get("GPU_AV1_EXPERIMENTAL_RESIDENT_SOURCE","0")
             need(resident in ("0","1") and (resident=="0" or self.mixed_enabled),"resident source requires frontier")
             resident_bytes=0
-            if resident=="1":
+            if resident=="1" or wide_motion_resident:
                 from resident_source import SourceFrame
                 self.source_frame=SourceFrame(native.geometry)
                 resident_bytes=self.source_frame.capacity
                 self.resident_kernel=d.function("adaptive_resident")
                 eligible(RESIDENT,self.device_profile,True)
-                self.scratch=max(self.scratch,d.scratch_bound(self.resident_kernel,6,64))
+                if wide_motion_trials:
+                    from motion_frontier import MOTION
+                    need(set(MOTION.requires)<=set(self.device_profile["capabilities"]) and self.device_profile["max_threads_per_block"]>=MOTION.block,"motion wave hardware")
+                    self.alloc_sizes=tuple(max(a,b) for a,b in zip(self.alloc_sizes,(MOTION.layout.max_input,MOTION.layout.max_output)))
+                self.scratch=max(self.scratch,d.scratch_bound(self.resident_kernel,18 if wide_motion_trials else 6,64))
                 d.guard_scratch(self.scratch,sum(self.alloc_sizes)+resident_bytes)
             small=os.environ.get("GPU_AV1_EXPERIMENTAL_SMALL_SCORE","0")
             need(small in ("0","1"),"small score flag")
@@ -113,13 +124,16 @@ class AdaptiveGPU:
             motion_flag=os.environ.get("GPU_AV1_EXPERIMENTAL_PARTITION_MOTION","0")
             need(motion_flag in ("0","1"),"partition motion flag")
             motion_bytes=0
-            if motion_flag=="1":
-                need(native.geometry==(1920,1088) and self.mixed_enabled and self.child_waves_enabled and resident_bytes==filter_bytes==0 and not self.small_kernels and os.environ.get("GPU_AV1_EXPERIMENTAL_RESOURCE_POLICY","0")=="0","native GPU partition motion requires root/child")
+            if motion_flag=="1" or wide_motion:
+                need(native.geometry==(1920,1088) and filter_bytes==0 and (resident_bytes==0 or wide_motion_resident) and not self.small_kernels and os.environ.get("GPU_AV1_EXPERIMENTAL_RESOURCE_POLICY","0")=="0","native GPU partition motion scope")
+                if wide_motion:
+                    need(motion_flag=="0" and self.frontier_enabled==wide_motion_batch and not wide_fixed and os.environ.get("GPU_AV1_EXPERIMENTAL_PARTITION_FRACTIONAL","0")=="0","explicit wide compact motion scope")
+                else:need(self.mixed_enabled and self.child_waves_enabled,"native GPU partition motion requires root/child")
                 from partition_motion_gpu import PartitionMotionGPU
-                self.partition_motion_gpu=PartitionMotionGPU(self)
+                self.partition_motion_gpu=PartitionMotionGPU(self,**({"fractional":True,"shared_source":wide_motion_shared,"compact_prediction":wide_motion_compact} if wide_motion else {}))
                 motion_bytes=sum(self.partition_motion_gpu.sizes)
                 self.scratch=max(self.scratch,self.partition_motion_gpu.scratch)
-                d.guard_scratch(self.scratch,sum(self.alloc_sizes)+motion_bytes)
+                d.guard_scratch(self.scratch,sum(self.alloc_sizes)+resident_bytes+motion_bytes)
             self.transaction=BufferTransaction(self.alloc_sizes,self.scratch,CAP-resident_bytes-filter_bytes-motion_bytes)
             resource=os.environ.get("GPU_AV1_EXPERIMENTAL_RESOURCE_POLICY","0")
             need(resource in ("0","1") and (resource=="0" or self.mixed_enabled),"resource policy requires frontier")
@@ -127,6 +141,9 @@ class AdaptiveGPU:
             identity=fingerprint(self.device_profile,sha256(cubin).hexdigest(),"physical_cuda_host" if self.device_profile["physical"] else "emulated_cuda_host") if resource=="1" else None
             self.wave=ScoreWave("cuda_resource" if resource=="1" else "cuda_frontier" if self.mixed_enabled else "cuda_compact",
                                 acwire.scan_for,acwire.validate_coeff,self.device_profile,limits,identity,resident=self.source_frame)
+            if wide_motion_trials:
+                from motion_frontier import scheduler_type,prepare
+                self.wave=scheduler_type()("cuda_frontier",acwire.scan_for,acwire.validate_coeff,self.device_profile,resident=self.source_frame,motion_prepare=prepare)
             self.ps=d.reserve(list(self.alloc_sizes))
             if self.source_frame is not None:self.source_ptr=d.reserve([resident_bytes])[0]
             if self.filters is not None:self.filters.allocate()
@@ -351,6 +368,9 @@ class AdaptiveGPU:
         return timed("d2h_api",d.download,self.ps[1],length)
 
     def _dispatch_wave(self,batch):
+        if self.motion_trials:
+            need(batch.implementation.id==GPU_RESIDENT.id,"motion resident dispatch")
+            return self._score_frontier(batch.requests,batch.packed,True)
         if batch.implementation==GPU_COMPACT:
             r=batch.requests[0]
             return (self.score_candidates(r.size,r.src,r.pred,list(r.vectors),r.ordinal),)
@@ -396,6 +416,9 @@ class AdaptiveGPU:
                 from wide_frontier import WIDE
                 need(self.wide_fixed and not resident and self.source_frame is None and not self.small_kernels,"wide fixed profile")
                 variant=WIDE
+            elif self.motion_trials:
+                from motion_frontier import MOTION
+                need(resident,"motion resident scope");variant=MOTION
             else:variant=RESIDENT if resident else FRONTIER
             kernel=self.resident_kernel if resident else self.frontier_kernel
             sizes=[ticket.request.size for ticket in tickets]

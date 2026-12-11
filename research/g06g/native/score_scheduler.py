@@ -107,8 +107,10 @@ def execution_plan(requests,policy,profile=None,limits=None):
 
 class ScoreWave:
     """Single bounded dependency-ready wave; no partial result publication."""
-    def __init__(self,policy,scan_for,validate,profile=None,limits=None,identity=None,cost_table=None,resident=None):
+    def __init__(self,policy,scan_for,validate,profile=None,limits=None,identity=None,cost_table=None,resident=None,motion_prepare=None):
         self.policy=policy;self.scan_for=scan_for;self.validate=validate;self.profile=profile
+        self.motion_prepare=motion_prepare
+        need(motion_prepare is None or (callable(motion_prepare) and resident is not None and policy=="cuda_frontier" and limits is None and identity is None and cost_table is None),"motion scheduler scope")
         self.resident=resident;self.limits=limits;self.cost_table=cost_table;self.cost_choices={}
         self.observations=Observations(identity) if identity is not None else None
         self.state="ready";self.generation=0;self.pending=();self.next_index=0
@@ -119,26 +121,30 @@ class ScoreWave:
         try:
             # Validate immutable inputs and exact resource contract before any work.
             start=perf_counter_ns()
-            validate_wave(requests,self.scan_for,self.validate)
-            policy=self.policy
-            if policy=="cpu_measured":
-                need(self.cost_table is not None,"missing cost selector")
-                policy,reason=self.cost_table.choose(requests,self.limits)
-                k=policy+":"+reason;self.cost_choices[k]=self.cost_choices.get(k,0)+1
-            batches=execution_plan(requests,policy,self.profile,self.limits)
-            prepared=[]
-            for batch in batches:
-                if self.resident is not None:
-                    need(batch.implementation in (GPU_FRONTIER,GPU_COMPACT),"resident policy backend")
-                    eligible(RESIDENT,self.profile,True)
-                    packed=self.resident.pack(batch.requests,self.scan_for,sum(len(r.vectors) for r in batch.requests))
-                    batch=Dispatch(GPU_RESIDENT,batch.requests,packed)
-                    self.pack_count+=1
-                elif batch.implementation==GPU_FRONTIER:
-                    packed=pack_validated(batch.requests,self.scan_for,sum(len(r.vectors) for r in batch.requests))
-                    batch=Dispatch(batch.implementation,batch.requests,packed)
-                    self.pack_count+=1
-                prepared.append(admit_dispatch(batch))
+            if self.motion_prepare is not None:
+                packed=self.motion_prepare(requests,self.scan_for,self.validate,self.resident)
+                prepared=[Dispatch(GPU_RESIDENT,requests,packed)];self.pack_count+=1
+            else:
+                validate_wave(requests,self.scan_for,self.validate)
+                policy=self.policy
+                if policy=="cpu_measured":
+                    need(self.cost_table is not None,"missing cost selector")
+                    policy,reason=self.cost_table.choose(requests,self.limits)
+                    k=policy+":"+reason;self.cost_choices[k]=self.cost_choices.get(k,0)+1
+                batches=execution_plan(requests,policy,self.profile,self.limits)
+                prepared=[]
+                for batch in batches:
+                    if self.resident is not None:
+                        need(batch.implementation in (GPU_FRONTIER,GPU_COMPACT),"resident policy backend")
+                        eligible(RESIDENT,self.profile,True)
+                        packed=self.resident.pack(batch.requests,self.scan_for,sum(len(r.vectors) for r in batch.requests))
+                        batch=Dispatch(GPU_RESIDENT,batch.requests,packed)
+                        self.pack_count+=1
+                    elif batch.implementation==GPU_FRONTIER:
+                        packed=pack_validated(batch.requests,self.scan_for,sum(len(r.vectors) for r in batch.requests))
+                        batch=Dispatch(batch.implementation,batch.requests,packed)
+                        self.pack_count+=1
+                    prepared.append(admit_dispatch(batch))
             self.plan_ns+=perf_counter_ns()-start
             batches=prepared
             self.generation+=1;self.state="running";results=[]
