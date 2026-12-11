@@ -17,7 +17,7 @@ from stream_output import StreamOutput, digest_file
 from wide_gop import FRAME, WIDTH, HEIGHT, FPS, packets
 from wide_pair import pin_files
 
-ROUTES = ('rolling-cpu', 'rolling-sm70', 'rolling-frontier')
+ROUTES = ('rolling-cpu', 'rolling-sm70', 'rolling-frontier', 'rolling-motion')
 MAX_LANES = 4
 MAX_RECORD = 64*1024*1024
 MAX_IVF = 32+4*(12+16*1024*1024)
@@ -50,7 +50,7 @@ def validate_strategy(plan, graph_pins=None, filter_pin=None, gpu_filters=False)
     need(type(gpu_filters) is bool, 'explicit GPU filter selection')
     routes={lane['route'] for lane in plan['lanes']}
     gpu=bool(routes-{'rolling-cpu'})
-    need(not (graph_pins is not None or filter_pin is not None) or 'rolling-frontier' not in routes,
+    need(not (graph_pins is not None or filter_pin is not None) or not routes.intersection({'rolling-frontier','rolling-motion'}),
          'frontier graph/filter combination not admitted')
     need(not gpu_filters or gpu and filter_pin is not None,'GPU filter strategy')
     if graph_pins is not None:
@@ -121,7 +121,7 @@ def worker(job_path):
     if not gpu:os.environ['CUDA_VISIBLE_DEVICES']=''
     if frontier:os.environ['GPU_AV1_EXPERIMENTAL_FRONTIER']='1'
     strategy=job['strategy'];options=lane_strategy(strategy,lane['route'])
-    encoder,_=native_rolling_encoder(paths['native'],paths['cubin'].read_bytes() if gpu else None,frontier=frontier,**options,**({'lane_cpu':lane['cpu']} if lane['cpu']!=0 else {}))
+    encoder,_=native_rolling_encoder(paths['native'],paths['cubin'].read_bytes() if gpu else None,frontier=frontier,**options,**({'lane_cpu':lane['cpu']} if lane['cpu']!=0 else {}),**({'motion':True} if lane['route']=='rolling-motion' else {}))
     t=time.monotonic_ns();ivf,recon,ledger,metrics=encoder(raw,n);end=time.monotonic_ns()
     need(len(ivf)<=MAX_IVF and len(recon)==n*FRAME,'worker result extent')
     for name,data in (('result.ivf',ivf),('recon.yuv',recon)):
@@ -192,6 +192,10 @@ def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeo
                 need(device is not None and device['context_destroyed'] is True and not device['cleanup_errors'] and device['ac']>0,'GOP GPU evidence')
                 if job['lane']['route']=='rolling-frontier':
                     f=r['metrics']['frontier_binding'];need(f['groups']==device['frame_epoch']['admitted_frontier_groups'] and device['frontier_saved_launches']>0,'GOP frontier evidence')
+                if job['lane']['route']=='rolling-motion':
+                    from wide_rolling import verify_motion
+                    need(r['metrics'].get('wide_motion')==verify_motion(device,sum(not row['key'] for row in rows)),'GOP motion proof')
+                else:need('wide_motion' not in r['metrics'],'unexpected GOP motion')
             else:need(device is None,'unexpected GOP device')
             options=lane_strategy(strategy,job['lane']['route']);verify_strategy(rows,r['metrics'],options)
             # Retain bounded per-GOP evidence; remove only successful private

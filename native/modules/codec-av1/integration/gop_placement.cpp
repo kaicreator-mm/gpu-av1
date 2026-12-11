@@ -38,7 +38,7 @@ extern "C" int r5_gop_placement(const U* caps,size_t nc,const U* lanes,size_t nl
     Credits worst{};size_t gpu=0;
     for(size_t l=0;l<nl;++l){
         const U* p=lanes+lane_fields*l;
-        need(p[0]<4096&&p[1]<=2&&p[2]>0&&p[3]<=p[2]&&p[5]<=p[4],"lane descriptor");
+        need(p[0]<4096&&p[1]<=3&&p[2]>0&&p[3]<=p[2]&&p[5]<=p[4],"lane descriptor");
         need(p[6]&&p[7]&&p[8]&&p[6]<=900000000000ULL&&p[7]<=900000000000ULL&&p[8]<=900000000000ULL,"conservative cost domain");
         for(size_t k=0;k<l;++k)need(lanes[k*lane_fields]!=p[0],"duplicate CPU lane");
         if(p[1]==0)need(!p[4]&&!p[5],"CPU device credit");

@@ -64,7 +64,8 @@ def encode_group(raw,n,native,*,owner,edge_pad,visible_pixels,prior,selected_hea
         owner.abort();raise
 
 
-def native_rolling_encoder(native_lib,cubin=None,*,frontier=False,graph_pins=None,filter_pin=None,gpu_filters=False,lane_cpu=None):
+def native_rolling_encoder(native_lib,cubin=None,*,frontier=False,graph_pins=None,filter_pin=None,gpu_filters=False,lane_cpu=None,motion=False):
+    need(type(motion) is bool and (not motion or cubin is not None and not frontier and graph_pins is None and filter_pin is None),'explicit wide motion route')
     need(type(gpu_filters) is bool and (not gpu_filters or cubin is not None and filter_pin is not None and not frontier),'explicit visible GPU filter route')
     need(type(frontier) is bool and (not frontier or cubin is not None) and not (frontier and graph_pins is not None),'wide frontier route')
     need(graph_pins is None or 'resident' not in graph_pins or cubin is not None,'wide resident GPU scope')
@@ -83,7 +84,7 @@ def native_rolling_encoder(native_lib,cubin=None,*,frontier=False,graph_pins=Non
             if gpu_filters:
                 from wide_gpu_filters import construct
                 gpu=construct(cubin,native,AdaptiveGPU,edge_pad)
-            else:gpu=AdaptiveGPU(cubin,native)
+            else:gpu=AdaptiveGPU(cubin,native,**({"wide_motion":True} if motion else {}))
         try:
             filters=None
             if filter_pin is not None:
@@ -93,7 +94,7 @@ def native_rolling_encoder(native_lib,cubin=None,*,frontier=False,graph_pins=Non
                     from wide_gpu_filters import VisibleGPUFilters
                     filters=VisibleGPUFilters(gpu)
             if gpu is not None:
-                need(gpu.source_frame is None and (gpu.filters is not None)==gpu_filters and gpu.partition_motion_gpu is None and gpu.frontier_enabled is frontier and not gpu.child_waves_enabled,'wide rolling device scope')
+                need(gpu.source_frame is None and (gpu.filters is not None)==gpu_filters and (gpu.partition_motion_gpu is not None)==motion and gpu.frontier_enabled is frontier and not gpu.child_waves_enabled,'wide rolling device scope')
                 gpu.epoch=rolling_epoch_type(FrameEpoch)(owner,n)
                 if frontier:
                     from wide_frontier_binding import RollingWaveBinding
@@ -120,6 +121,7 @@ def native_rolling_encoder(native_lib,cubin=None,*,frontier=False,graph_pins=Non
                 if gpu_filters:
                     from wide_gpu_filters import verify_device
                     metrics['wide_gpu_filter']=verify_device(receipt,n)
+                if motion:metrics['wide_motion']=verify_motion(receipt,len(inter))
                 metrics['device']=receipt
             return ivf,recon,ledger,metrics
         except BaseException as exc:
@@ -130,3 +132,19 @@ def native_rolling_encoder(native_lib,cubin=None,*,frontier=False,graph_pins=Non
                 if gpu is not None and not gpu.closed:gpu.close(exc)
             raise
     return encode,lambda shown:edge_pad(shown,VISIBLE)
+
+
+def verify_motion(receipt,inter):
+    m=receipt['partition_motion_gpu'];f=m['fractional']
+    # 30x17 roots, four 32x32 children per root; padded bottom row
+    # is excluded from syntax consumption, and fractional output.
+    computed=2550*inter;used=2400*inter
+    need(m['frames']==f['frames']==inter and m['computed_blocks']==computed and
+         m['searches']==f['searches']==f['computed_blocks']==used and
+         m['launches']==10*inter and f['launches']==5*inter and m['active'] is False,
+         'wide batched motion coverage')
+    need(m['upload_bytes']==2*INTERNAL[0]*INTERNAL[1]*3//2*inter and m['download_bytes']==computed*12 and
+         f['download_bytes']==computed*(24+6144),'wide motion transfer proof')
+    return dict(inter_frames=inter,computed_regions=computed,consumed_regions=used,
+                integer_launches=m['launches'],fractional_launches=f['launches'],
+                motion_upload_bytes=m['upload_bytes'],motion_download_bytes=m['download_bytes']+f['download_bytes'])

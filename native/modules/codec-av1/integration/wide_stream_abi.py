@@ -100,7 +100,7 @@ def execute_native(*,library,sha256,source,source_sha256,frames,assets,route,aut
     need(os.environ.get('GPU_AV1_EXPERIMENTAL_FRONTIER','0')==str(int(frontier)) and
          not any(v!='0' for k,v in os.environ.items() if k.startswith('GPU_AV1_EXPERIMENTAL_') and k!='GPU_AV1_EXPERIMENTAL_FRONTIER'),'ABI provider flags')
     from wide_rolling import native_rolling_encoder
-    encode,pad=native_rolling_encoder(paths['native'],paths['cubin'].read_bytes() if gpu else None,frontier=frontier,**options)
+    encode,pad=native_rolling_encoder(paths['native'],paths['cubin'].read_bytes() if gpu else None,frontier=frontier,**options,**({'motion':True} if route=='rolling-motion' else {}))
     def checked(raw,n):
         ivf,recon,ledger,metrics=encode(raw,n);device=metrics['device']
         if gpu:
@@ -108,6 +108,9 @@ def execute_native(*,library,sha256,source,source_sha256,frames,assets,route,aut
             if frontier:
                 f=metrics['frontier_binding']
                 need(f['groups']==device['frame_epoch']['admitted_frontier_groups'] and device['frontier_saved_launches']>0,'ABI frontier evidence')
+            if route=='rolling-motion':
+                from wide_rolling import verify_motion
+                need(metrics.get('wide_motion')==verify_motion(device,sum(not row['key'] for row in ledger['frames'])),'ABI motion proof')
         else:need(device is None,'unexpected ABI device')
         pin_files(assets);validate_strategy(dict(lanes=[dict(route=route)]),graph_pins,filter_pin,gpu_filters)
         return ivf,recon,ledger,metrics

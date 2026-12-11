@@ -18,7 +18,7 @@ def locations(g):
                 for i in range(2):yield x+i,y+j,32
 
 class PartitionMotionGPU:
-    def __init__(self,owner):
+    def __init__(self,owner,*,fractional=None):
         self.owner=owner;self.g=owner.native.geometry;w,h=self.g
         need(self.g==(1920,1088),"native partition motion geometry")
         self.blocks=tuple(locations(self.g));n=len(self.blocks);frame=w*h*3//2
@@ -27,7 +27,8 @@ class PartitionMotionGPU:
         self.scratch=max(d.scratch_bound(self.score,min(n,CHUNK)*289,128),d.scratch_bound(self.reduce,min(n,CHUNK),1))
         flag=os.environ.get("GPU_AV1_EXPERIMENTAL_PARTITION_FRACTIONAL","0")
         need(flag in ("0","1"),"fractional flag")
-        self.fractional=flag=="1";self.refined=None
+        need(fractional is None or type(fractional) is bool,"explicit fractional scope")
+        self.fractional=flag=="1" if fractional is None else fractional;self.refined=None
         if self.fractional:
             self.frac=d.function("partition_refine16")
             self.sizes+= (n*24,n*6144)

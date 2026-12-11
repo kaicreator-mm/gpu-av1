@@ -1,5 +1,5 @@
 """Bind the inherited GPU frame epoch to the actual codec-owned rolling plan.
-No extra picture storage, no second DPB, no GPU motion/frontier/filter scope.
+No extra picture storage or second DPB.
 """
 from schedule_portfolio import need
 
@@ -23,6 +23,10 @@ def rolling_epoch_type(base):
                      reference is o.get(index,p.generation) and reference is p.reference and
                      o.slots[p.selected_slot]==(p.selected_index,p.generation,reference) and
                      0<=p.selected_index<=self.published,'rolling GPU reference identity')
+                # The selected reference can be older than the last picture.
+                # Bind the existing motion provider to this exact epoch.
+                from hashlib import sha256
+                self.reference_digest=sha256(reference).digest()
                 selected=p.selected_index;self.inter+=1;self.non_last+=int(selected!=self.published)
             self.active=(index,selected)
 
