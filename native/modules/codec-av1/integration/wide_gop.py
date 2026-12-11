@@ -61,11 +61,11 @@ def native_encoder(native_lib,motion_lib,cubin=None):
     return encode,lambda shown:edge_pad(shown,(WIDTH,HEIGHT))
 
 
-def stitch(source,out,*,frames,context,encode,pad,gpu=False,rolling=False,frontier=False,timeout=900):
+def stitch(source,out,*,frames,context,encode,pad,gpu=False,rolling=False,frontier=False,graph=False,timeout=900):
     """Bounded GOP consumer; validate actual ledger and final fresh dual decode."""
-    sizes=groups(frames);need(type(gpu) is bool and type(rolling) is bool and type(frontier) is bool and (not frontier or gpu and rolling), 'explicit wide route')
-    ctx=dict(context,route=('wide-rolling-frontier' if frontier else 'wide-rolling-gpu' if gpu else 'wide-rolling-cpu') if rolling else 'legacy-wide-gpu' if gpu else 'legacy-wide-cpu',qindex=208,
-             profile=('1920x1080 rolling reference; no loop filters or graph' if rolling else '1920x1080 inherited closed GOP; no loop filters; not rolling graph'),gop_sizes=sizes)
+    sizes=groups(frames);need(type(gpu) is bool and type(rolling) is bool and type(frontier) is bool and type(graph) is bool and (not frontier or gpu and rolling) and (not graph or rolling and not frontier), 'explicit wide route')
+    ctx=dict(context,route=(('wide-rolling-graph-gpu' if gpu else 'wide-rolling-graph-cpu') if graph else 'wide-rolling-frontier' if frontier else 'wide-rolling-gpu' if gpu else 'wide-rolling-cpu') if rolling else 'legacy-wide-gpu' if gpu else 'legacy-wide-cpu',qindex=208,
+             profile=('1920x1080 rolling B05 graph; host projection; no loop filters' if graph else '1920x1080 rolling reference; no loop filters or graph' if rolling else '1920x1080 inherited closed GOP; no loop filters; not rolling graph'),gop_sizes=sizes)
     sink=StreamOutput(out,width=WIDTH,height=HEIGHT,fps=FPS,frames=frames,packet_cap=16*1024**2,context=ctx)
     source_sha=hashlib.sha256();i=0;timings=[]
     try:
@@ -75,6 +75,10 @@ def stitch(source,out,*,frames,context,encode,pad,gpu=False,rolling=False,fronti
             t=perf_counter_ns();ivf,recon,ledger,metrics=encode(raw,n);elapsed=perf_counter_ns()-t
             pk=packets(ivf,n);need(type(recon) is bytes and len(recon)==n*FRAME,'wide recon extent')
             rows=ledger['frames'];need(len(rows)==n,'wide ledger extent')
+            if graph:
+                from wide_region_graph import verify_graph_frames
+                need(metrics['wide_graph']==verify_graph_frames(rows),'wide graph GOP receipt')
+            else:need('wide_graph' not in metrics,'unexpected graph route')
             device=metrics['device']
             if gpu:need(device is not None and device['context_destroyed'] is True and not device['cleanup_errors'] and device['ac']>0,'wide GPU evidence')
             else:need(device is None,'unexpected wide device')
