@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.20)
+project(gav1_r5_wide_stream LANGUAGES C CXX)
+add_library(gav1_r5_wide_stream SHARED wide_stream_abi.cpp)
+target_compile_features(gav1_r5_wide_stream PRIVATE cxx_std_20)
+target_compile_options(gav1_r5_wide_stream PRIVATE -Wall -Wextra -Wpedantic -Werror)
+target_include_directories(gav1_r5_wide_stream PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
