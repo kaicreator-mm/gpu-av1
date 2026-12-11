@@ -5,12 +5,12 @@
 - Repository profile: monorepo
 - Main modules: native, research, docs, tools; proposed modularization in HW-R5
 - Integration mode: version-branch
-- Version integration branch pattern: version/hw-r5 (proposed, no source dispatch before freeze)
-- Issue-based execution DAG: enabled after authorized R5 DAG freeze and native write/readback
+- Version integration branch pattern: version/hw-r5-r6 (active after exact R6 activation; preserve historical version/hw-r5)
+- Issue-based execution DAG: enabled after authorized R6 DAG freeze and native write/readback
 - Task Issue template/profile: pinned standard, project-specific exact Task Packs
 - Stacked PR policy: only real unmerged code dependency
 - v4.adoption_level: A1_MANUAL_PROTOCOL
-- v4.compatibility_mode: native-v4 for newly admitted R5 work; legacy R4 receipts/claims remain historical and unchanged
+- v4.compatibility_mode: native-v4 for newly admitted R6 work; legacy R4/R5 receipts/claims remain historical and unchanged
 - v4.assurance.default: manual-minimum with risk-based independent review and mandatory actual validation
 - v4.model_diversity.default_basis: none unless higher authority requires
 - v4.interchange: disabled

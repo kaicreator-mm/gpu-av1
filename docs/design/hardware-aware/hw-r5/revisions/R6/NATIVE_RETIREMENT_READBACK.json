@@ -1,0 +1,36 @@
+{
+  "status": "VERIFIED_SUPERSESSION_NOT_ACCEPTANCE",
+  "old": [
+    {
+      "number": 108,
+      "state": "closed",
+      "state_reason": "not_planned",
+      "labels": [
+        "type:task",
+        "review:required",
+        "state:superseded"
+      ],
+      "blocking": [
+        109
+      ]
+    },
+    {
+      "number": 109,
+      "state": "closed",
+      "state_reason": "not_planned",
+      "labels": [
+        "type:task",
+        "review:required",
+        "state:superseded"
+      ],
+      "blocking": []
+    }
+  ],
+  "native_graph": {
+    "nodes": 16,
+    "edges": 22
+  },
+  "owner_freeze": 7637771905,
+  "readback_commit": "ba9846a65d29f461183c85130706699608b57375",
+  "formal_authority": false
+}
