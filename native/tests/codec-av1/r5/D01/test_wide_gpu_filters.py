@@ -1,6 +1,6 @@
 import unittest
 from types import SimpleNamespace
-from wide_gpu_filters import provider_type,verify_device
+from wide_gpu_filters import provider_type,verify_device,specialized_source
 from wide_filters import FRAME
 from test_wide_reference import pad
 
@@ -19,6 +19,8 @@ class Tests(unittest.TestCase):
         p.publication=(1,x);p.admit_publication(1,pad(x,None))
         with self.assertRaisesRegex(ValueError,'publication binding'):p.admit_publication(1,pad(bytes([1])*FRAME,None))
         self.assertTrue(o.failed and o.transaction.failed and o.wave.failed)
+    def test_policy_source_drift(self):
+        with self.assertRaisesRegex(ValueError,'upstream drift'):specialized_source(b'not the pinned source')
     def test_terminal_metrics(self):
         n=4;f=dict(chain_enabled=True,chain_frames=n,calls=dict(deblock=n,cdef=n),chain_active=False,publication_pending=False,
             reused_uploads=n,saved_upload_bytes=n*FRAME,upload_bytes=n*(FRAME+2550),download_bytes=2*n*FRAME,launches=100,stage_waits=2*n)
