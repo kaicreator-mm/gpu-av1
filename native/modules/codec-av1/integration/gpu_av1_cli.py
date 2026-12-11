@@ -20,6 +20,7 @@ from stream_output import digest_file
 from wide_gop import FRAME, calibration
 from wide_pair import prefix_digest, pin_files
 from wide_pipeline import ROUTES, run, stream_groups, validate_plan, validate_strategy
+from wide_quantizer import supported, check_scope
 
 FIELDS={'schema','tuning_manifest','family','frames','route','assets','graph_pins','filter_pin','gpu_filters'}
 SCHEMA='gpu-av1.d01.cli.correctness.v1'
@@ -82,7 +83,7 @@ def read_config(path,sha):
     else:
         need(set(c)-{'qindex'}==(GENERATED_FIELDS if c['schema']==GENERATED_SCHEMA else FILE_FIELDS) and c['provenance'] in ('synthetic','owner_supplied_nonholdout'),'file manifest scope')
         stream_groups(c['frames'])
-        q=c.get('qindex',208);need(type(q) is int and q in range(128,241,16),'CLI qindex scope')
+        q=c.get('qindex',208);need(supported(q),'CLI qindex scope')
         need(c['source_mode'] in ('raw','demux') and identity(c['source_sha256'],64) and identity(c['normalized_sha256'],64),'file source identity')
         need(type(c['source']) is str and Path(c['source']).is_absolute(),'absolute source path')
         need(c['source_mode']!='raw' or c['source_sha256']==c['normalized_sha256'],'raw input identity')
@@ -108,6 +109,7 @@ def preflight(c):
         plan=dict(lanes=[dict(cpu=0,route=c['route'])],placements=[0]*len(stream_groups(c['frames'])))
         validate_plan(plan,c['frames'],{0})
     strategy=validate_strategy(plan,c['graph_pins'],c['filter_pin'],c['gpu_filters'])
+    check_scope(c.get('qindex',208),frontier=any(l['route']=='rolling-frontier' for l in plan['lanes']),**strategy)
     pin_files(c['assets'])
     return source,lineage,plan,strategy
 

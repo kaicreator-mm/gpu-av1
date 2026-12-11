@@ -7,11 +7,12 @@ from time import perf_counter_ns
 from schedule_portfolio import need
 from wide_reference import wide_owner,INTERNAL,VISIBLE
 from wide_gop import FRAME,WIDTH,HEIGHT,FPS
+from wide_quantizer import supported, check_scope
 
 
 def encode_group(raw,n,native,*,owner,edge_pad,visible_pixels,prior,selected_header,encode_frame,timing,device=None,filters=None):
     need(type(n) is int and 2<=n<=4 and type(raw) is bytes and len(raw)==n*FRAME,'wide rolling extent')
-    need(native.geometry==INTERNAL and type(native.qindex) is int and native.qindex in range(128,241,16) and native.max_frames>=n,'wide native profile')
+    need(native.geometry==INTERNAL and supported(native.qindex) and native.max_frames>=n,'wide native profile')
     need(owner.next_index==0 and owner.max_gop==n,'fresh rolling owner')
     levels=(0,0,0,0,0) if filters is None else filters.levels
     cdef=None if filters is None else filters.cdef
@@ -65,7 +66,7 @@ def encode_group(raw,n,native,*,owner,edge_pad,visible_pixels,prior,selected_hea
 
 
 def native_rolling_encoder(native_lib,cubin=None,*,frontier=False,graph_pins=None,filter_pin=None,gpu_filters=False,lane_cpu=None,motion=False,qindex=208):
-    need(type(qindex) is int and qindex in range(128,241,16),'wide qindex scope')
+    check_scope(qindex,frontier=frontier,graph_pins=graph_pins,filter_pin=filter_pin,gpu_filters=gpu_filters)
     need(type(motion) is bool and (not motion or cubin is not None and not frontier and graph_pins is None and filter_pin is None),'explicit wide motion route')
     need(type(gpu_filters) is bool and (not gpu_filters or cubin is not None and filter_pin is not None and not frontier),'explicit visible GPU filter route')
     need(type(frontier) is bool and (not frontier or cubin is not None) and not (frontier and graph_pins is not None),'wide frontier route')
@@ -74,6 +75,8 @@ def native_rolling_encoder(native_lib,cubin=None,*,frontier=False,graph_pins=Non
     from codec_aligned import edge_pad,visible_pixels,codec,timing
     from rolling_refs import selected_header
     from adaptive_partition import encode_frame
+    from wide_quantizer import adapter
+    NativeCPU,prior,selected_header,encode_frame=adapter(qindex,NativeCPU,codec.prior,selected_header,encode_frame)
     def encode(raw,n):
         native=NativeCPU(native_lib,INTERNAL,max_frames=4,qindex=qindex,**({} if lane_cpu is None else dict(lane_cpu=lane_cpu)));owner=wide_owner(n);gpu=None;binding=None;graph=None
         if cubin is not None:
@@ -106,7 +109,7 @@ def native_rolling_encoder(native_lib,cubin=None,*,frontier=False,graph_pins=Non
                 from wide_region_graph import WideGraph,verify_graph_frames
                 graph=WideGraph(graph_pins);frame_encoder=graph.encode
             ivf,recon,ledger,metrics=encode_group(raw,n,gpu if gpu is not None else native,owner=owner,edge_pad=edge_pad,
-                visible_pixels=visible_pixels,prior=codec.prior,selected_header=selected_header,encode_frame=frame_encoder,timing=timing,device=gpu,filters=filters)
+                visible_pixels=visible_pixels,prior=prior,selected_header=selected_header,encode_frame=frame_encoder,timing=timing,device=gpu,filters=filters)
             if filters is not None:
                 filters.check_identity();metrics['wide_filter']=verify_filter_frames(ledger['frames'])
             if graph is not None:
@@ -124,6 +127,7 @@ def native_rolling_encoder(native_lib,cubin=None,*,frontier=False,graph_pins=Non
                     metrics['wide_gpu_filter']=verify_device(receipt,n)
                 if motion:metrics['wide_motion']=verify_motion(receipt,len(inter))
                 metrics['device']=receipt
+            metrics['quantizer']=dict(qindex=qindex,coeff_context=__import__('wide_quantizer').context(qindex))
             return ivf,recon,ledger,metrics
         except BaseException as exc:
             owner.abort()

@@ -12,6 +12,7 @@ from stream_output import digest_file
 from wide_pipeline import run, stream_groups, validate_strategy, validate_plan
 from wide_pair import pin_files
 from wide_gop import FRAME
+from wide_quantizer import supported, check_scope
 
 
 class ExactInput:
@@ -59,7 +60,7 @@ def execute(*,source,out,frames,source_sha256,normalized_sha256,source_mode,plan
     For demux, an independently established normalized YUV SHA is mandatory.
     Source format conversion is restricted to YUV420p; no geometry conversion.
     """
-    need(type(qindex) is int and qindex in range(128,241,16),'entry qindex scope')
+    need(supported(qindex),'entry qindex scope')
     stream_groups(frames);need(source_mode in ('raw','demux') and identity(source_sha256,64) and identity(normalized_sha256,64),'source identity')
     need(callable(authorize),'external task admission required')
     # Do not touch assets or dispatch a provider before external authorization.

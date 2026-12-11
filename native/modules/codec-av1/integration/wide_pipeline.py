@@ -16,6 +16,7 @@ from schedule_portfolio import digest, identity, need
 from stream_output import StreamOutput, digest_file
 from wide_gop import FRAME, WIDTH, HEIGHT, FPS, packets
 from wide_pair import pin_files
+from wide_quantizer import supported, check_scope
 
 ROUTES = ('rolling-cpu', 'rolling-sm70', 'rolling-frontier', 'rolling-motion')
 MAX_LANES = 4
@@ -121,7 +122,7 @@ def worker(job_path):
     if not gpu:os.environ['CUDA_VISIBLE_DEVICES']=''
     if frontier:os.environ['GPU_AV1_EXPERIMENTAL_FRONTIER']='1'
     strategy=job['strategy'];options=lane_strategy(strategy,lane['route'])
-    qindex=job.get('qindex',208);need(type(qindex) is int and qindex in range(128,241,16),'worker qindex scope')
+    qindex=job.get('qindex',208);need(supported(qindex),'worker qindex scope')
     encoder,_=native_rolling_encoder(paths['native'],paths['cubin'].read_bytes() if gpu else None,frontier=frontier,qindex=qindex,**options,**({'lane_cpu':lane['cpu']} if lane['cpu']!=0 else {}),**({'motion':True} if lane['route']=='rolling-motion' else {}))
     t=time.monotonic_ns();ivf,recon,ledger,metrics=encoder(raw,n);end=time.monotonic_ns()
     need(len(ivf)<=MAX_IVF and len(recon)==n*FRAME,'worker result extent')
@@ -150,11 +151,12 @@ def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeo
     The owner service supplies the resource envelope and exclusive leases.
     launch is a test seam; production uses isolated Python subprocesses.
     """
-    need(type(qindex) is int and qindex in range(128,241,16),'pipeline qindex scope')
+    need(supported(qindex),'pipeline qindex scope')
     sizes=validate_plan(plan,frames,os.sched_getaffinity(0));lanes=plan['lanes'];places=plan['placements']
     need(type(timeout) is int and 1<=timeout<=900,'GOP timeout')
     need(type(expected_source_sha256) is str and len(expected_source_sha256)==64,'source pin')
     strategy=validate_strategy(plan,graph_pins,filter_pin,gpu_filters)
+    check_scope(qindex,frontier=any(l['route']=='rolling-frontier' for l in lanes),**strategy)
     pin_files(assets);out=Path(out)
     sink=StreamOutput(out,width=WIDTH,height=HEIGHT,fps=FPS,frames=frames,packet_cap=16*1024**2,
         context=dict(context,route='wide-rolling-pipeline',qindex=qindex,plan=plan,plan_id=digest(plan),gop_sizes=sizes,strategy=strategy,strategy_id=digest(strategy),scope='independent closed GOP execution; explicit strategy; no restoration'))
@@ -189,6 +191,9 @@ def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeo
                 if p.poll()==0:break
                 time.sleep(.02)
             ivf,recon,r=collect(root,job);pk=packets(ivf,n);rows=r['ledger']['frames'];need(len(rows)==n,'GOP ledger extent')
+            if qindex!=208:
+                from wide_quantizer import context as qcontext
+                need(r['metrics'].get('quantizer')==dict(qindex=qindex,coeff_context=qcontext(qindex)),'GOP quantizer receipt')
             device=r['metrics']['device'];gpu=job['lane']['route']!='rolling-cpu'
             if gpu:
                 need(device is not None and device['context_destroyed'] is True and not device['cleanup_errors'] and device['ac']>0,'GOP GPU evidence')
