@@ -310,7 +310,9 @@ def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radi
         motion_stats["peak_vectors"]=max(motion_stats["peak_vectors"],len(motion_predictions))
     byte_pixels=getattr(native,"d01_byte_pixels",False)
     ac.need(not byte_pixels or not (tx_select or intra_tx),"byte pixel plain partition scope")
-    def evaluate(vector):
+    motion_trials=getattr(native,"motion_trials",False)
+    ac.need(not motion_trials or (getattr(native,"frontier_enabled",False) and not (tx_select or intra_tx)),"multi-motion plain frontier scope")
+    def evaluate(vector,trial_no=0):
         groups=[];preds=[];prepared=[]
         frontier=getattr(native,"frontier_enabled",False)
         for p in range(3):
@@ -342,12 +344,14 @@ def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radi
             from candidate_frontier import Request
             ready=tuple(Request(a["index"],a["x"],a["y"],a["p"],a["ordinal"],a["n"],native.qindex,
                                 bytes(a["src"]),bytes(a["prediction"]),tuple(tuple(v) for v in a["vectors"]),
-                                trial=(size,tuple(vector)),reference_epoch=i-1 if reference is not None else -1)
+                                trial=(size,tuple(vector),trial_no) if motion_trials else (size,tuple(vector)),reference_epoch=i-1 if reference is not None else -1)
                         for a in prepared if a["vectors"])
             # A complete numeric wave must be consumed in original plane
             # order. Dependent luma children still use the original path.
             submit=getattr(native,"submit_score_wave",None)
-            if submit and ready:
+            if motion_trials:
+                numeric=yield ready
+            elif submit and ready:
                 token=submit(ready)
                 pending=iter(ready)
                 def consume(a):
@@ -357,7 +361,7 @@ def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radi
                 it=iter(results)
                 def consume(a):
                     return next(it) if a["vectors"] else []
-            numeric=[consume(a) for a in prepared]
+            if not motion_trials:numeric=[consume(a) for a in prepared]
             for a,values in zip(prepared,numeric):
                 groups.append(finish_candidates(native,a,values))
                 if a["p"]==0:
@@ -369,7 +373,7 @@ def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radi
                         groups[0].append(itx.candidate(t,native,samples,x,y,ordinal))
                     elif tx_select and size==64:
                         groups[0].append(split_luma(t,native,samples,pred,x,y,ordinal))
-            ac.need(next(pending if submit and ready else it,None) is None,"extra frontier result")
+            if not motion_trials:ac.need(next(pending if submit and ready else it,None) is None,"extra frontier result")
         def headers(skip,split=False):
             rows=[]
             add(rows,"skip",skip,prior.SKIP[sc],i,x,y,sc)
@@ -402,7 +406,23 @@ def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radi
         header=h[skip,"subparts" in group[0] and not skip]
         if not skip and "tree_rows" in group[0]:header=header[:-1]+group[0]["tree_rows"]
         return score(group),group,skip,header,preds
-    best=min((evaluate(v)+(v,) for v in vectors),key=lambda r:(r[0],r[-1]))
+    def result(g,values=None):
+        try:g.send(values)
+        except StopIteration as done:return done.value
+        raise RuntimeError("unexpected extra motion suspension")
+    if motion_trials:
+        pending=[evaluate(v,j) for j,v in enumerate(vectors)]
+        ready=[next(g) for g in pending]
+        combined=tuple(r for wave in ready for r in wave)
+        token=native.submit_score_wave(combined) if combined else None
+        evaluated=[]
+        # Consume every result in original vector/plane order before any
+        # selected leaf state is committed.
+        for v,g,wave in zip(vectors,pending,ready):
+            values={r.plane:native.consume_score_wave(token,r) for r in wave}
+            evaluated.append(result(g,[values.get(p,[]) for p in range(3)])+(v,))
+        best=min(evaluated,key=lambda r:(r[0],r[-1]))
+    else:best=min((result(evaluate(v))+(v,) for v in vectors),key=lambda r:(r[0],r[-1]))
     _,group,skip,header,preds,vector=best
     t.rows.extend(header)
     contexts=[]

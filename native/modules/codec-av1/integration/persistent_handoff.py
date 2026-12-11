@@ -29,6 +29,7 @@ def consume(root,job,sink,index,*,timing=None):
     if cost is not None:
         v=c['native_cost'];need(v['library_sha256']==cost['sha256'] and 0<v['expanded_calls']<=v['cost_calls']==v['compact_rate_calls'] and 0<v['expanded_symbols']<=v['cost_symbols'],'persistent native cost proof')
     else:need('native_cost' not in c,'unexpected cost proof')
+    need(c.get('motion_trials',False)==job.get('motion_trials',False),'persistent motion trial identity')
     if 'cpu_projection' in job:
         projection=job['cpu_projection']
         need(projection in ('reference','avx2') and c['cpu_projection']==projection and c['cpu_hardware']['projection_variant']=='cpu.'+('avx2' if projection=='avx2' else 'scalar')+'.project_ac','persistent CPU projection proof')
@@ -44,6 +45,8 @@ def consume(root,job,sink,index,*,timing=None):
         if job.get('resident_score'):
             v=a['resident_source'];need(v['uploads']==n and v['retired'] is True and v['active'] is None and not v['failed'] and v['groups']>0 and v['source_bytes_avoided']>v['upload_bytes'],'persistent resident proof')
         else:need(a.get('resident_source') is None,'unexpected resident proof')
+        if job.get('motion_trials'):
+            v=a['score_scheduler'];need(3<v['peak_groups']<=9 and v['candidates']<=18*v['waves'],'persistent multi-motion work proof')
         if job.get('batch_score'):
             b=c['batch_binding'];need(b['groups']==e['admitted_frontier_groups'] and a['frontier_saved_launches']>0 and a['frontier_batches']>0,'persistent batch proof')
         else:need('batch_binding' not in c,'unexpected batch proof')

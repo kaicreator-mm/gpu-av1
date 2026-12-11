@@ -90,10 +90,11 @@ def encode_stream(source,sink,*,frames,native,owner,prior,selected_header,encode
     except BaseException:
         owner.abort();raise
 
-def run(source,out,*,frames,assets,context_info,expected_source_sha256,qindex=208,route='rolling-motion',decode_timeout=3600,recon_path=None,lane_cpu=None,batch_score=False,entropy_pin=None,coeff_pin=None,cost_pin=None,resident_score=False,shared_source=False,compact_prediction=False,byte_pixels=False,cpu_projection="reference"):
+def run(source,out,*,frames,assets,context_info,expected_source_sha256,qindex=208,route='rolling-motion',decode_timeout=3600,recon_path=None,lane_cpu=None,batch_score=False,entropy_pin=None,coeff_pin=None,cost_pin=None,resident_score=False,shared_source=False,compact_prediction=False,byte_pixels=False,cpu_projection="reference",motion_trials=False):
     """One explicit GOP (possibly final short tail); service owns leases."""
     need(type(frames) is int and 2<=frames<=GOP and route in ('rolling-cpu','rolling-sm70','rolling-motion'),'persistent single GOP scope')
     need(type(batch_score) is bool and (not batch_score or route=='rolling-motion'),'persistent batch route')
+    need(type(motion_trials) is bool and (not motion_trials or resident_score and byte_pixels),'motion trials scope')
     need(cpu_projection in ('reference','avx2'),'persistent CPU projection scope')
     need(type(byte_pixels) is bool,'byte pixels scope')
     need(type(compact_prediction) is bool and (not compact_prediction or shared_source),'compact prediction requires shared source')
@@ -136,7 +137,7 @@ def run(source,out,*,frames,assets,context_info,expected_source_sha256,qindex=20
             from adaptive_gpu import AdaptiveGPU
             from resource_contract import FrameEpoch
             from wide_epoch import rolling_epoch_type
-            gpu=AdaptiveGPU(paths['cubin'].read_bytes(),native,wide_motion=route=='rolling-motion',**(dict(wide_motion_batch=True,wide_motion_resident=True,wide_motion_shared=shared_source,wide_motion_compact=compact_prediction) if resident_score else dict(wide_motion_batch=True) if batch_score else {}))
+            gpu=AdaptiveGPU(paths['cubin'].read_bytes(),native,wide_motion=route=='rolling-motion',**(dict(wide_motion_batch=True,wide_motion_resident=True,wide_motion_shared=shared_source,wide_motion_compact=compact_prediction,wide_motion_trials=motion_trials) if resident_score else dict(wide_motion_batch=True) if batch_score else {}))
             need(gpu.frontier_enabled==batch_score and not gpu.child_waves_enabled and (gpu.source_frame is not None)==resident_score and gpu.filters is None,'persistent provider scope')
             gpu.epoch=rolling_epoch_type(FrameEpoch)(owner,frames)
             if batch_score:
@@ -144,7 +145,7 @@ def run(source,out,*,frames,assets,context_info,expected_source_sha256,qindex=20
                 binding=RollingWaveBinding(gpu,owner)
                 gpu.submit_score_wave=binding.submit;gpu.consume_score_wave=binding.consume
         sink=StreamOutput(out,width=WIDTH,height=HEIGHT,fps=FPS,frames=frames,packet_cap=PACKET_CAP,
-            context=dict(context_info,route='wide-persistent-fixed-gop',qindex=qindex,gop=GOP,batch_score=batch_score,resident_score=resident_score,shared_source=shared_source,compact_prediction=compact_prediction,byte_pixels=byte_pixels,cpu_projection=cpu_projection,formal_authority=False))
+            context=dict(context_info,route='wide-persistent-fixed-gop',qindex=qindex,gop=GOP,batch_score=batch_score,resident_score=resident_score,shared_source=shared_source,compact_prediction=compact_prediction,byte_pixels=byte_pixels,cpu_projection=cpu_projection,motion_trials=motion_trials,formal_authority=False))
         target=sink
         if recon_path is not None:
             spool=__import__('pathlib').Path(recon_path).open('xb')

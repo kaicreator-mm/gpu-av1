@@ -16,7 +16,7 @@ class RollingWaveBinding:
         try:
             p=self.owner.active
             need(not self.failed and self.pending is None and p is not None and not self.owner.failed,'rolling wave owner')
-            need(type(requests) is tuple and 1<=len(requests)<=3,'rolling wave extent')
+            need(type(requests) is tuple and 1<=len(requests)<=(9 if getattr(self.device,"motion_trials",False) else 3),'rolling wave extent')
             # The inherited leaf constructs a LAST-index request. Rebind only
             # that placeholder, never a caller-supplied arbitrary epoch.
             old=-1 if p.key else p.index-1;new=-1 if p.key else p.selected_index
