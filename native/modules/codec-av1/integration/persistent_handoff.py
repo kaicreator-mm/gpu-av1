@@ -25,6 +25,10 @@ def consume(root,job,sink,index,*,timing=None):
     if coeff is not None:
         v=c['native_coeff'];need(v['library_sha256']==coeff['sha256'] and v['calls']>0 and v['symbols']>0,'persistent native coefficient proof')
     else:need('native_coeff' not in c,'unexpected coefficient proof')
+    cost=job.get('cost_pin')
+    if cost is not None:
+        v=c['native_cost'];need(v['library_sha256']==cost['sha256'] and 0<v['expanded_calls']<=v['cost_calls']==v['compact_rate_calls'] and 0<v['expanded_symbols']<=v['cost_symbols'],'persistent native cost proof')
+    else:need('native_cost' not in c,'unexpected cost proof')
     if gpu:
         a=c['device'];e=a['frame_epoch'];need(a['context_destroyed'] is True and not a['cleanup_errors'] and a['ac']>0 and e['published']==n and e['last_epoch']==n-1 and e['active'] is None and e['rolling_inter']==n-1,'persistent device proof')
         if job['lane']['route']=='rolling-motion':

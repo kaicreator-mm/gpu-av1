@@ -81,7 +81,7 @@ def read_config(path,sha):
     if c['schema']==SCHEMA:
         need(set(c)==FIELDS and type(c['family']) is str and type(c['frames']) is int and 8<=c['frames']<=360,'calibration scope')
     else:
-        need(set(c)-{'qindex','gop','batch_score','entropy_pin','coeff_pin'}==(GENERATED_FIELDS if c['schema']==GENERATED_SCHEMA else FILE_FIELDS) and c['provenance'] in ('synthetic','owner_supplied_nonholdout'),'file manifest scope')
+        need(set(c)-{'qindex','gop','batch_score','entropy_pin','coeff_pin','cost_pin'}==(GENERATED_FIELDS if c['schema']==GENERATED_SCHEMA else FILE_FIELDS) and c['provenance'] in ('synthetic','owner_supplied_nonholdout'),'file manifest scope')
         stream_groups(c['frames'])
         q=c.get('qindex',208);need(supported(q),'CLI qindex scope')
         if 'gop' in c:
@@ -122,6 +122,10 @@ def preflight(c):
         need(c.get('gop')==120,'native coefficient fixed GOP scope')
         from wide_pipeline import check_pin
         check_pin(c['coeff_pin'])
+    if c.get('cost_pin') is not None:
+        need(c.get('gop')==120 and c.get('coeff_pin') is None,'native cost fixed GOP scope')
+        from wide_pipeline import check_pin
+        check_pin(c['cost_pin'])
     pin_files(c['assets'])
     return source,lineage,plan,strategy
 
@@ -148,7 +152,7 @@ def execute_scoped(c,output,*,authorize):
         return execute(source=source,out=output,frames=c['frames'],source_sha256=c['source_sha256'],
                        normalized_sha256=c['normalized_sha256'],source_mode=c['source_mode'],plan=plan,assets=c['assets'],
                        context=dict(cli_manifest_id=digest(c),input_lineage=lineage,formal_authority=False),
-                       authorize=lambda p,ctx:p==plan and ctx['cli_manifest_id']==digest(c),qindex=c.get('qindex',208),batch_score=c.get('batch_score',False),entropy_pin=c.get('entropy_pin'),coeff_pin=c.get('coeff_pin'),**({'gop':c['gop']} if 'gop' in c else {}),**strategy)
+                       authorize=lambda p,ctx:p==plan and ctx['cli_manifest_id']==digest(c),qindex=c.get('qindex',208),batch_score=c.get('batch_score',False),entropy_pin=c.get('entropy_pin'),coeff_pin=c.get('coeff_pin'),cost_pin=c.get('cost_pin'),**({'gop':c['gop']} if 'gop' in c else {}),**strategy)
     expected=prefix_digest(source,c['frames'])
     from codec_aligned import edge_pad
     with source.open('rb') as f:
@@ -205,6 +209,7 @@ def scoped_service(manifest,sha,output,witness,*,input_path=None):
              digest_file(stage/'encode'/'frames.jsonl')==result['ledger_sha256'] and
              result['context']['cli_manifest_id']==digest(c) and result['frames']==c['frames'],'CLI output identity')
         if 'qindex' in c:need(result['context']['qindex']==c['qindex'],'CLI qindex proof')
+        if c.get('cost_pin') is not None:need(result['context']['cost_pin']==c['cost_pin'],'CLI cost proof')
         if c.get('coeff_pin') is not None:need(result['context']['coeff_pin']==c['coeff_pin'],'CLI coefficient proof')
         if c.get('entropy_pin') is not None:need(result['context']['entropy_pin']==c['entropy_pin'],'CLI entropy proof')
         if c.get('batch_score'):need(result['context']['batch_score'] is True,'CLI batch proof')
