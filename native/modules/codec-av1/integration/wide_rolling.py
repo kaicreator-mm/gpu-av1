@@ -58,12 +58,13 @@ def encode_group(raw,n,native,*,owner,edge_pad,visible_pixels,prior,selected_hea
 
 def native_rolling_encoder(native_lib,cubin=None,*,frontier=False,graph_pins=None):
     need(type(frontier) is bool and (not frontier or cubin is not None) and not (frontier and graph_pins is not None),'wide frontier route')
+    need(graph_pins is None or 'resident' not in graph_pins or cubin is not None,'wide resident GPU scope')
     from encode_cli import NativeCPU
     from codec_aligned import edge_pad,visible_pixels,codec,timing
     from rolling_refs import selected_header
     from adaptive_partition import encode_frame
     def encode(raw,n):
-        native=NativeCPU(native_lib,INTERNAL,max_frames=4,qindex=208);owner=wide_owner(n);gpu=None;binding=None
+        native=NativeCPU(native_lib,INTERNAL,max_frames=4,qindex=208);owner=wide_owner(n);gpu=None;binding=None;graph=None
         if cubin is not None:
             import os
             from adaptive_gpu import AdaptiveGPU
@@ -85,9 +86,11 @@ def native_rolling_encoder(native_lib,cubin=None,*,frontier=False,graph_pins=Non
                 graph=WideGraph(graph_pins);frame_encoder=graph.encode
             ivf,recon,ledger,metrics=encode_group(raw,n,gpu if gpu is not None else native,owner=owner,edge_pad=edge_pad,
                 visible_pixels=visible_pixels,prior=codec.prior,selected_header=selected_header,encode_frame=frame_encoder,timing=timing,device=gpu)
-            if graph_pins is not None:
-                graph.check_identity();metrics['scope']='wide rolling B05 regional graph with host projection'
+            if graph is not None:
+                metrics['wide_resident']=graph.finish();metrics['scope']='wide rolling B05 regional graph'
                 metrics['wide_graph']=verify_graph_frames(ledger['frames'])
+                if metrics['wide_resident'] is not None:
+                    need(metrics['wide_resident']['frames']==metrics['wide_graph']['inter_frames'],'wide resident GOP coverage')
             if gpu is not None:
                 receipt=gpu.close();e=receipt['frame_epoch'];inter=[r for r in ledger['frames'] if not r['key']]
                 need(e['published']==n and e['last_epoch']==n-1 and e['active'] is None and (frontier or e['admitted_frontier_groups']==0) and
@@ -97,6 +100,9 @@ def native_rolling_encoder(native_lib,cubin=None,*,frontier=False,graph_pins=Non
             return ivf,recon,ledger,metrics
         except BaseException as exc:
             owner.abort()
-            if gpu is not None and not gpu.closed:gpu.close(exc)
+            try:
+                if graph is not None:graph.abort()
+            finally:
+                if gpu is not None and not gpu.closed:gpu.close(exc)
             raise
     return encode,lambda shown:edge_pad(shown,VISIBLE)
