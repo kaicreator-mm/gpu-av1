@@ -13,6 +13,7 @@ from wide_pipeline import ROUTES, stream_groups, long_groups, validate_plan
 CAPS = ('snapshot','cpu_lanes','host_bytes','pinned_bytes','device_bytes','scratch_bytes','task_slots','event_slots','gpu_admitted')
 LANE = ('cpu','route','host_bytes','pinned_bytes','device_bytes','scratch_bytes','cost_ns')
 WINDOW = 8
+GOP_DEADLINE_NS=900_000_000_000
 
 
 def uint(x):
@@ -46,19 +47,30 @@ def generate(frames,lanes,caps,planner,*,cost_source_sha256,affinity=None,gop=No
     need(type(caps) is dict and set(caps)==set(CAPS) and type(caps['gpu_admitted']) is bool,'planner resource fields')
     cap_values=[uint(caps[k]) if k!='gpu_admitted' else int(caps[k]) for k in CAPS]
     need(type(lanes) is list and 1<=len(lanes)<=4,'planner lane count')
-    flat=[];cpus=set();gpu=0
-    for lane in lanes:
+    flat=[];cpus=set();gpu=0;eligible_indices=[];excluded=[]
+    for lane_index,lane in enumerate(lanes):
         need(type(lane) is dict and set(lane)==set(LANE),'planner lane fields')
         cpu=uint(lane['cpu']);route=lane['route'];cost=lane['cost_ns']
         need(cpu in affinity and cpu not in cpus and route in ROUTES,'planner lane identity');cpus.add(cpu);gpu+=route!='rolling-cpu'
-        need(type(cost) is list and len(cost)==(1 if gop else 3) and all(0<uint(v)<=900000000000 for v in cost),'conservative GOP costs')
-        flat.extend([cpu,ROUTES.index(route),*(uint(lane[k]) for k in LANE[2:6]),*(cost*3 if gop else cost)])
+        need(type(cost) is list and len(cost)==(1 if gop else 3) and all(0<uint(v) and (gop is not None or v<=GOP_DEADLINE_NS) for v in cost),'conservative GOP costs')
+        credits=[uint(lane[k]) for k in LANE[2:6]]
+        need(credits[0]>0 and credits[1]<=credits[0] and credits[3]<=credits[2] and (credits[2]>0 if route!='rolling-cpu' else credits[2]==credits[3]==0),'planner lane credits')
+        # Over-deadline long-GOP variants remain in the physical inventory and
+        # evidence, but must not enter the feasible set of the neutral planner.
+        if gop and cost[0]>=GOP_DEADLINE_NS:
+            excluded.append(dict(lane=lane_index,route=route,cost_ns=cost[0],reason='conservative_cost_not_below_worker_deadline'))
+            continue
+        eligible_indices.append(lane_index)
+        flat.extend([cpu,ROUTES.index(route),*credits,*(cost*3 if gop else cost)])
     need(gpu<=1 and (not gpu or caps['gpu_admitted']),'GPU admission')
+    need(eligible_indices,'no lane within GOP worker deadline')
     cache={};placements=[];windows=[]
     for first in range(0,len(sizes),WINDOW):
         shape=tuple(sizes[first:first+WINDOW])
         if shape not in cache:
-            rows=planner.window(cap_values,flat,list(shape))
+            raw_rows=planner.window(cap_values,flat,list(shape))
+            need(all(type(r) is tuple and len(r)==3 and type(r[0]) is int and 0<=r[0]<len(eligible_indices) for r in raw_rows),'planner output binding')
+            rows=[(eligible_indices[l],start,end) for l,start,end in raw_rows]
             need(len(rows)==len(shape),'planner output count')
             last={}
             for n,(lane,start,end) in zip(shape,rows,strict=True):
@@ -75,6 +87,7 @@ def generate(frames,lanes,caps,planner,*,cost_source_sha256,affinity=None,gop=No
     receipt=dict(status='NEUTRAL_GOP_PLACEMENT_ESTIMATE',planner_sha256=planner.sha,cost_source_sha256=cost_source_sha256,
         cost_kind='conservative',gop=gop,caps=caps,lane_inventory=lanes,window_size=WINDOW,windows=windows,used_lane_indices=used,
         plan_id=digest(plan),physical_execution=False,formal_authority=False)
+    if gop:receipt.update(worker_deadline_ns=GOP_DEADLINE_NS,eligible_lane_indices=eligible_indices,excluded_lanes=excluded)
     return plan,receipt
 
 
