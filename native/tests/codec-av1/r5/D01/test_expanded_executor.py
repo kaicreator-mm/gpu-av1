@@ -13,3 +13,30 @@ class ExpandedCLI(unittest.TestCase):
         x=copy.deepcopy(c);x['expanded']['cubin']['sha256']='0'*64
         with self.assertRaises(ValueError):validate(x)
         with self.assertRaises(ValueError):run(c,Path('/nonexistent'),context={},authorize=lambda _:False)
+    def test_real_compute_and_mutations(self):
+        from expanded_executor import verify_compute,PREFIX_SOURCE,PINS
+        from wide_reference import FRAME as PADDED
+        p=Path(os.environ['D01_EXPANDED_SHORT_REPORT'])
+        self.assertEqual(digest_file(p),'df0e0a12a843b9db0bd7d4e8c91fa8916a733c00b4a5899924bdaa0bd5b2a3ab')
+        r=json.loads(p.read_text());x=r['context']
+        self.assertTrue(r['dual_decoder_exact'])
+        self.assertEqual(x['gpu']['source_upload_bytes'],8*PADDED)
+        self.assertEqual(x['cubin_sha256'],PINS['cubin'])
+        verify_compute(x,8,PREFIX_SOURCE)
+        for path,value in (
+            (('gpu','source_upload_bytes'),8*3110400),
+            (('gpu','launches_saved'),0),
+            (('gpu','resident_motion','motion','shared_source_frames'),0),
+            (('gpu','resident_motion','epoch','active'),[8]),
+            (('projection','fused_anchor','calls'),0),
+            (('expanded_cost','library_sha256'),'0'*64),
+            (('native_entropy','frames'),7),
+            (('context_destroyed',),False),
+            (('formal_authority',),True)):
+            y=copy.deepcopy(x);z=y
+            for k in path[:-1]:z=z[k]
+            z[path[-1]]=value
+            with self.assertRaises(ValueError):verify_compute(y,8,PREFIX_SOURCE)
+    def test_short_manifest(self):
+        p=Path(os.environ['D01_EXPANDED_SHORT_MANIFEST']);c=read_config(p,digest_file(p))
+        self.assertEqual(c['frames'],8);self.assertEqual(preflight(c)[2]['placements'],[0])

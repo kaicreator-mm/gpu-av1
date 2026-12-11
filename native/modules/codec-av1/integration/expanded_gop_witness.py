@@ -22,7 +22,7 @@ def check_prefix(rows,index,packet,recon,key):
 
 class WitnessOutput(StreamOutput):
     def __init__(self,*args,prefix,**kwargs):
-        need(kwargs.get('frames')==120 and len(prefix)==8,'expanded full GOP witness scope')
+        need(kwargs.get('frames') in (8,120) and len(prefix)==8,'expanded full GOP witness scope')
         self.prefix=prefix;self.checked=0
         super().__init__(*args,**kwargs)
     def append_committed(self,index,packet,recon,key,*,evidence=None):

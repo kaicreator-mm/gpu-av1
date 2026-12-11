@@ -10,7 +10,7 @@ from unittest.mock import patch
 from schedule_portfolio import need,digest
 from stream_output import digest_file
 from wide_pair import pin_files
-from wide_reference import INTERNAL,VISIBLE,wide_owner
+from wide_reference import INTERNAL,VISIBLE,wide_owner,FRAME as PADDED_FRAME
 from wide_gop import FRAME,WIDTH,HEIGHT,FPS
 from expanded_gop_witness import FULL_SOURCE,PREFIX_SOURCE,PREFIX_LEDGER,load_prefix,WitnessOutput
 
@@ -28,8 +28,8 @@ ENTROPY='3526580b6957f1dbef18125b354c420576eb2e03b2c4d9d7b993c31b129792cf'
 
 def validate(c):
     need(type(c) is dict and set(c)==FIELDS and c['schema']==SCHEMA,'expanded CLI schema')
-    need(c['frames']==120 and type(c['frames']) is int and type(c['gop']) is int and c['gop']==120 and type(c['qindex']) is int and c['qindex']==8,'expanded CLI fixed GOP/Q')
-    need(c['source_mode']=='raw' and c['provenance']=='owner_supplied_nonholdout' and c['source_sha256']==c['normalized_sha256']==FULL_SOURCE,'expanded CLI source scope')
+    need(c['frames'] in (8,120) and type(c['frames']) is int and type(c['gop']) is int and c['gop']==120 and type(c['qindex']) is int and c['qindex']==8,'expanded CLI fixed GOP/Q')
+    need(c['source_mode']=='raw' and c['provenance']=='owner_supplied_nonholdout' and c['source_sha256']==c['normalized_sha256']==(FULL_SOURCE if c['frames']==120 else PREFIX_SOURCE),'expanded CLI source scope')
     need(type(c['source']) is str and Path(c['source']).is_absolute(),'expanded CLI source path')
     e=c['expanded'];need(type(e) is dict and set(e)==set(PINS),'expanded CLI exact provider roles')
     for k,expected in (*PINS.items(),('entropy_pin',ENTROPY)):
@@ -39,8 +39,8 @@ def validate(c):
 
 def preflight(c):
     from wide_pipeline import check_pin,validate_plan
-    validate(c);paths=pin_files(c['assets'])
-    src=Path(c['source']);need(src.resolve()==src and src.is_file() and src.stat().st_size==120*FRAME and digest_file(src)==FULL_SOURCE,'expanded CLI source pin')
+    validate(c);paths=pin_files(c['assets']);n=c['frames'];expected=c['source_sha256']
+    src=Path(c['source']);need(src.resolve()==src and src.is_file() and src.stat().st_size==n*FRAME and digest_file(src)==expected,'expanded CLI source pin')
     with src.open('rb') as f:need(sha256(f.read(8*FRAME)).hexdigest()==PREFIX_SOURCE,'expanded CLI source prefix')
     check_pin(c['entropy_pin'])
     for p in c['expanded'].values():check_pin(p)
@@ -48,27 +48,37 @@ def preflight(c):
     from expanded_score import scan_tables
     scan_tables(spec.parent);load_prefix(c['expanded']['prefix']['path'])
     plan=dict(lanes=[dict(cpu=0,route='rolling-motion')],placements=[0])
-    validate_plan(plan,120,{0},gop=120)
-    lineage=dict(source_sha256=FULL_SOURCE,normalized_sha256=FULL_SOURCE,provenance=c['provenance'],source_mode='raw',frames=120)
+    validate_plan(plan,n,{0},gop=120)
+    lineage=dict(source_sha256=expected,normalized_sha256=expected,provenance=c['provenance'],source_mode='raw',frames=n)
     strategy=dict(graph_pins=None,filter_pin=None,gpu_filters=False,expanded=c['expanded'],rd_scale=128)
     return src,lineage,plan,strategy
 
-def verify_receipt(r,c,plan):
-    x=r['context'];g=x['gpu'];m=g['resident_motion'];p=x['projection'];f=p['fused_anchor'];cost=x['expanded_cost'];leaf=x['expanded_leaf'];e=x['native_entropy']
-    need(r['frames']==120 and r['keys']==[0] and r['dual_decoder_exact'] is True and r['product_qualified'] is False,'expanded CLI completed stream')
-    need(x['cli_manifest_id']==digest(c) and x['plan_id']==digest(plan) and x['expanded']==c['expanded'] and x['entropy_pin']==c['entropy_pin'] and x['source_sha256']==FULL_SOURCE and x['qindex']==8 and x['rd_scale']==128 and x['gop']==120 and x['inter_frames']==119 and x['formal_authority'] is False,'expanded CLI identity')
-    need(x['exact_prefix_frames']==8 and x['prefix_ledger_sha256']==PREFIX_LEDGER and x['context_destroyed'] is True,'expanded CLI prefix/cleanup proof')
-    need(g['frames']==120 and g['source_upload_bytes']==120*FRAME and 0<g['expanded_candidates']<=g['candidates']<=18*g['waves'] and g['groups']>g['waves'] and g['peak_groups']<=9 and g['peak_ac']<=18,'expanded CLI wave proof')
-    need(m['motion']['frames']==m['motion']['fractional']['frames']==119 and m['epoch']['published']==120 and m['epoch']['last_epoch']==119 and m['epoch']['active'] is None and m['epoch']['rolling_non_last']==x['non_last'] and m['motion']['active'] is False,'expanded CLI motion proof')
-    need(p['prefix']==32 and p['ac_cap']==255 and p['library_sha256']==PINS['projection'] and f['library_sha256']==PINS['anchor'] and p['projections']==p['key_anchors']+p['inter_anchors']==f['calls']>0,'expanded CLI anchor proof')
+def verify_compute(x,n,expected):
+    # Both the historical short witness and new CLI must satisfy the same
+    # physical evidence contract; no synthesized CLI metadata for replay.
+    g=x['gpu'];m=g['resident_motion'];motion=m['motion'];frac=motion['fractional'];epoch=m['epoch']
+    p=x['projection'];f=p['fused_anchor'];cost=x['expanded_cost'];leaf=x['expanded_leaf'];e=x['native_entropy']
+    need(type(n) is int and n in (8,120) and x['frames']==n and x['source_sha256']==expected and x['qindex']==8 and x['rd_scale']==128 and x['inter_frames']==n-1 and x['formal_authority'] is False and x['context_destroyed'] is True,'expanded compute identity')
+    need(type(x['wall_ns']) is int and x['wall_ns']>0 and 0<=x['non_last']<=n-1 and 0<x['peak_cpb_bits']<=12000000 and 0<x['peak_decoder_pool']<=10,'expanded compute timing')
+    need(g['frames']==n and g['source_upload_bytes']==n*PADDED_FRAME and 0<g['expanded_candidates']<=g['candidates']<=18*g['waves'] and g['groups']>g['waves'] and g['launches_saved']==g['groups']-g['waves'] and 3<g['peak_groups']<=9 and 0<g['peak_ac']<=18,'expanded CLI wave proof')
+    need(motion['frames']==frac['frames']==n-1 and epoch['published']==n and epoch['last_epoch']==n-1 and epoch['active'] is None and epoch['rolling_inter']==n-1 and epoch['rolling_non_last']==x['non_last'] and motion['active'] is False,'expanded CLI motion proof')
+    need(motion['shared_source'] is True and frac['compact_prediction'] is True and motion['shared_source_frames']==n-1 and motion['upload_bytes']==motion['shared_source_bytes_avoided']==(n-1)*PADDED_FRAME and motion['searches']==frac['searches']>0 and m['launches']==motion['launches']+frac['launches']>0,'expanded motion residency proof')
+    need(p['prefix']==32 and p['ac_cap']==255 and p['library_sha256']==PINS['projection'] and f['library_sha256']==PINS['anchor'] and p['projections']==p['key_anchors']+p['inter_anchors']==f['calls']>0 and p['key_anchors']==f['key_anchors']>0 and p['inter_anchors']==f['inter_anchors']>0 and p['saturation']==f['saturation'],'expanded CLI anchor proof')
     need(cost['library_sha256']==PINS['coeff'] and 0<cost['expanded_calls']<=cost['cost_calls']==cost['compact_rate_calls'] and 0<cost['expanded_symbols']<=cost['cost_symbols'],'expanded CLI cost proof')
     from expanded_leaf import verify_leaf
-    need(leaf==verify_leaf(leaf['leaf_reuse'],leaf['metadata']),'expanded CLI leaf proof')
-    need(e['library_sha256']==ENTROPY and e['frames']==120 and e['symbols']>0 and e['payload_bytes']>0,'expanded CLI entropy proof')
+    need(leaf==verify_leaf(leaf['leaf_reuse'],leaf['metadata']) and leaf['leaf_reuse']['plane_consumers']==p['projections'],'expanded CLI leaf proof')
+    need(e['library_sha256']==ENTROPY and e['frames']==n and e['symbols']>0 and e['payload_bytes']>0,'expanded CLI entropy proof')
+
+def verify_receipt(r,c,plan):
+    x=r['context'];n=c['frames']
+    need(r['frames']==n and r['keys']==[0] and r['dual_decoder_exact'] is True and r['product_qualified'] is False,'expanded CLI completed stream')
+    need(x['cli_manifest_id']==digest(c) and x['plan_id']==digest(plan) and x['expanded']==c['expanded'] and x['entropy_pin']==c['entropy_pin'] and x['gop']==120 and x['cubin_sha256']==PINS['cubin'],'expanded CLI identity')
+    need(x['exact_prefix_frames']==8 and x['prefix_ledger_sha256']==PREFIX_LEDGER,'expanded CLI prefix proof')
+    verify_compute(x,n,c['source_sha256'])
 
 def run(c,out,*,context,authorize):
     need(callable(authorize) and authorize(digest(c)) is True,'expanded external admission')
-    src,lineage,plan,strategy=preflight(c)
+    src,lineage,plan,strategy=preflight(c);n=c['frames'];expected=c['source_sha256']
     need(context['cli_manifest_id']==digest(c),'expanded manifest context')
     from panel_host import cgroup,check_limits,stable_limits,gpu_idle
     before=cgroup();check_limits(before)
@@ -96,23 +106,24 @@ def run(c,out,*,context,authorize):
     Native,prior,header,encoder=adapter(8,NativeCPU,codec.prior,selected_header,ap.encode_frame)
     with patch.dict(os.environ,{'GPU_AV1_CPU_PROJECTION':'avx2'}):
         native=Native(paths['native'],INTERNAL,max_frames=4,qindex=8,lane_cpu=0)
-    native.max_frames=120;native.rd_lambda*=128
+    native.max_frames=n;native.rd_lambda*=128
     owner=wide_owner(120,fixed=True)
-    ctx=dict(context,scope=SCHEMA,route='expanded32-resident-motion',qindex=8,gop=120,rd_scale=128,expanded=c['expanded'],entropy_pin=c['entropy_pin'],plan=plan,plan_id=digest(plan),input_lineage=lineage,formal_authority=False)
-    sink=WitnessOutput(out,prefix=load_prefix(p['prefix']),width=WIDTH,height=HEIGHT,fps=FPS,frames=120,packet_cap=PACKET_CAP,context=ctx)
+    ctx=dict(context,scope=SCHEMA,route='expanded32-resident-motion',qindex=8,gop=120,rd_scale=128,expanded=c['expanded'],entropy_pin=c['entropy_pin'],plan=plan,plan_id=digest(plan),input_lineage=lineage,cubin_sha256=PINS['cubin'],formal_authority=False)
+    sink=WitnessOutput(out,prefix=load_prefix(p['prefix']),width=WIDTH,height=HEIGHT,fps=FPS,frames=n,packet_cap=PACKET_CAP,context=ctx)
     try:
         with expanded_scope(native,encoder,spec,p['projection'],32,255,inter=True,anchor_lib=p['anchor']) as proj,entropy_scope(c['entropy_pin'],encoder) as entropy:
             with wave_scope(p['cubin'],spec,encoder.__globals__['ac'].validate_coeff) as wave,expanded_cost_scope(p['coeff'],encoder,spec) as cost:
-                motion=Motion(wave,native,owner,120)
+                motion=Motion(wave,native,owner,n)
                 with patch.multiple(native,create=True,frontier_enabled=True,motion_trials=True,submit_score_wave=wave.submit,consume_score_wave=wave.consume,partition_motion_gpu=motion.motion,partition_search=motion.search,refine_partition_gpu=motion.refine),leaf_scope(native,True) as leaf:
                     def selected(raw,index,provider,*a,**kw):return wave.encode(encoder,raw,index,provider,*a,**kw)
                     with src.open('rb') as f:
-                        receipt=encode_stream(f,sink,frames=120,native=native,owner=owner,prior=prior,selected_header=header,encode_frame=selected,edge_pad=edge_pad,visible_pixels=visible_pixels,device=motion,expected_source_sha256=FULL_SOURCE)
-                receipt['expanded_leaf']=leaf;receipt['expanded_cost']=cost.finish();stats=wave.finish(120)
-            ce=entropy.finish(120)
+                        receipt=encode_stream(f,sink,frames=n,native=native,owner=owner,prior=prior,selected_header=header,encode_frame=selected,edge_pad=edge_pad,visible_pixels=visible_pixels,device=motion,expected_source_sha256=expected)
+                receipt['expanded_leaf']=leaf;receipt['expanded_cost']=cost.finish();stats=wave.finish(n)
+            ce=entropy.finish(n)
         gpu_idle()
         preflight(c);stable_limits(before,cgroup())
         sink.context.update(receipt,projection=proj,gpu=stats,native_entropy=ce,context_destroyed=True)
+        verify_compute(sink.context,n,expected)
         r=sink.seal(ffmpeg=str(paths['ffmpeg']),ffprobe=str(paths['ffprobe']),timeout=60)
         verify_receipt(r,c,plan);return r
     except BaseException:
