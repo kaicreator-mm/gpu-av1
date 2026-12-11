@@ -42,10 +42,12 @@ def cgroup(proc=Path('/proc'),root=Path('/sys/fs/cgroup')):
                 pids_max=val('pids.max'),events=events,affinity=sorted(os.sched_getaffinity(0)))
 
 
-def check_limits(s):
+def check_limits(s,*,cpus=(0,)):
     need(8*GIB<s['memory_max']<=12*GIB and 0<=s['memory_peak']<=s['memory_max'] and
          s['swap_max']==s['swap_current']==0,'panel memory/swap gate')
-    need(s['affinity']==[0] and 0<s['pids_max']<=128,'panel CPU/task gate')
+    need(type(cpus) is tuple and 1<=len(cpus)<=4 and tuple(sorted(set(cpus)))==cpus and
+         all(type(cpu) is int and cpu>=0 for cpu in cpus),'explicit diagnostic CPU envelope')
+    need(s['affinity']==list(cpus) and 0<s['pids_max']<=128,'panel CPU/task gate')
     need(all(s['events'][k]==0 for k in ('max','oom','oom_kill')),'panel memory event')
 
 
@@ -66,8 +68,8 @@ def gpu_idle():
     need(not s.strip(),'GPU compute active')
 
 
-def stable_limits(a,b):
-    check_limits(b)
+def stable_limits(a,b,*,cpus=(0,)):
+    check_limits(b,cpus=cpus)
     need(all(a[k]==b[k] for k in ('path','memory_max','swap_max','pids_max','affinity')),'cgroup envelope drift')
 
 
@@ -82,9 +84,12 @@ def child(cmd,log,timeout):
 
 
 class PanelHost:
-    def __init__(self,witness,*,timeout=900):
+    def __init__(self,witness,*,timeout=900,diagnostic_cpus=None):
         need(type(timeout) is int and 1<=timeout<=900,'panel child timeout')
         self.w=witness;self.timeout=timeout;self.active=False;self.failed=False;self.pending=None
+        self.cpus=(0,) if diagnostic_cpus is None else diagnostic_cpus
+        self.diagnostic=diagnostic_cpus is not None
+        need(not self.diagnostic or type(self.cpus) is tuple and 1<=len(self.cpus)<=4,'diagnostic lane bound')
 
     @contextmanager
     def lease(self):
@@ -98,8 +103,8 @@ class PanelHost:
     def admit(self,step):
         need(self.active and not self.failed and self.pending is None,'panel admission ownership')
         try:
-            gpu_idle();before=cgroup();check_limits(before)
-            sample=self.w.snapshot();self.w.admit_host(sample,host_bytes=before['memory_max'],pinned_bytes=GIB,threads=1)
+            gpu_idle();before=cgroup();check_limits(before,cpus=self.cpus)
+            sample=self.w.snapshot();self.w.admit_host(sample,host_bytes=before['memory_max'],pinned_bytes=GIB,threads=len(self.cpus))
             self.pending=(step.copy(),before,sample)
         except BaseException:self.failed=True;raise
 
@@ -116,9 +121,10 @@ class PanelHost:
         except BaseException as exc:failure=exc
         finally:stop.set();worker.join()
         record=dict(step=step,exit_code=rc,before=before,status='HOLD',formal_authority=False)
+        if self.diagnostic:record['diagnostic_cpus']=list(self.cpus)
         try:
             samples.append(self.w.snapshot());after=cgroup();record['after']=after
-            stable_limits(before,after);gpu_idle();need(not errors,'resource monitor failure')
+            stable_limits(before,after,cpus=self.cpus);gpu_idle();need(not errors,'resource monitor failure')
             record['window']=self.w.verify_window(samples,diagnostic_swapin=True)
             need(failure is None and rc==0,'child failed')
             record['status']='SCOPED_RESOURCE_PASS'

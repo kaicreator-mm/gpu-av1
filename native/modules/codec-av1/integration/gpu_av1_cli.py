@@ -2,8 +2,8 @@
 
 No FFmpeg encoder registration or external codec fallback. Supports frozen
 tuning prefixes and explicitly owner-admitted raw/container files. Current
-resource envelope is one lane; generated multi-lane estimates are available
-for inspection, but execution still requires a matching physical envelope.
+resource envelope defaults to CPU0; generated multi-lane diagnostic execution
+requires an explicit matching physical envelope.
 No holdout or formal comparison authority.
 """
 import argparse
@@ -47,16 +47,29 @@ def generated_plan(c,affinity=None):
                     cost_source_sha256=spec['costs']['sha256'],affinity=affinity)
 
 
+def diagnostic_cpus(c,receipt):
+    # An opt-in diagnostic envelope only; never changes the original
+    # qualification gate. All inventory lanes must be accounted for, even
+    # if the neutral planner elects not to use one of them.
+    if c['schema']!=GENERATED_SCHEMA:return (0,)
+    cpus=tuple(sorted(l['cpu'] for l in receipt['lane_inventory']))
+    need(1<=len(cpus)<=4 and len(set(cpus))==len(cpus),'generated CPU inventory')
+    if cpus!=(0,):
+        requested=os.environ.get('R5_D01_DIAGNOSTIC_CPUS')
+        need(requested==','.join(map(str,cpus)),'generated plan requires matching physical CPU admission')
+    return cpus
+
+
 def check_execution_scope(c,plan,receipt,host=None):
-    # Existing qualification envelope is CPU0 only. Do not promote a
-    # multi-lane estimate to physical admission or silently collapse it.
-    need(os.sched_getaffinity(0)=={0} and all(l['cpu']==0 for l in plan['lanes']),'generated plan requires matching physical CPU admission')
+    cpus=diagnostic_cpus(c,receipt)
+    need(os.sched_getaffinity(0)==set(cpus) and all(l['cpu'] in cpus for l in plan['lanes']),'generated plan requires matching physical CPU admission')
     if c['schema']==GENERATED_SCHEMA:
         caps=receipt['caps']
-        need(caps['cpu_lanes']==1 and len(receipt['lane_inventory'])==1,'generated plan exceeds admitted CPU scope')
+        need(caps['cpu_lanes']==len(cpus),'generated plan exceeds admitted CPU scope')
         if host is not None:
-            need(caps['host_bytes']<=host['memory_max'] and caps['pinned_bytes']<=1<<30 and caps['task_slots']<=host['pids_max'],'generated plan exceeds admitted resource scope')
-
+            need(caps['host_bytes']<=host['memory_max'] and caps['pinned_bytes']<=1<<30 and caps['task_slots']<=host['pids_max'] and caps['event_slots']<=host['pids_max'],'generated plan exceeds admitted resource scope')
+            need(host['affinity']==list(cpus),'generated physical affinity drift')
+    return cpus
 
 
 def read_config(path,sha):
@@ -149,7 +162,10 @@ def scoped_service(manifest,sha,output,witness,*,input_path=None):
         need(output.suffix.lower()=='.ivf','only IVF output admitted')
         need(output!=source,'input/output alias')
     else:need(input_path is None,'tuning source is fixed by manifest')
-    host=PanelHost(load_witness(witness),timeout=900)
+    if c['schema']==GENERATED_SCHEMA:
+        cpus=check_execution_scope(c,plan,lineage['gop_placement'])
+        host=PanelHost(load_witness(witness),timeout=900,diagnostic_cpus=cpus if cpus!=(0,) else None)
+    else:host=PanelHost(load_witness(witness),timeout=900)
     # Child may write selected.ivf inside private staging only. Publish
     # complete output directory only after the resource monitor succeeds.
     stage=Path(tempfile.mkdtemp(prefix='.gpu-av1-stage-',dir=output.parent))
@@ -187,7 +203,11 @@ def scoped_service(manifest,sha,output,witness,*,input_path=None):
 def owner_worker(c,sha,parent,out):
     from panel_host import cgroup, check_limits, SHARED, PROJECT
     need(os.getppid()==parent and os.environ.get('R5_D01_SCOPED_MANIFEST_SHA256')==sha,'owner worker binding')
-    check_limits(cgroup())
+    if c['schema']==GENERATED_SCHEMA:
+        _,receipt=generated_plan(c)
+        cpus=diagnostic_cpus(c,receipt)
+        check_limits(cgroup(),cpus=cpus)
+    else:check_limits(cgroup())
     # Verify that another process already holds both existing lease inodes.
     # No claim of authentication against privileged users; no lease creation.
     for path in (SHARED,PROJECT):
