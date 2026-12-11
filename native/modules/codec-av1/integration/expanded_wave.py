@@ -88,15 +88,17 @@ class Wave32:
             self.stats['frames']+=1;return result
         except BaseException:self.failed=True;raise
         finally:self.frame=None
-    def submit(self,requests):
+    def transfer(self,raw,length,count):
         from driver import U
+        d=self.d;d.guard_scratch(d.scratch_bound(self.kernel,count,64),self.in_cap+MAX_OUT+FRAME)
+        d.upload(self.ps[0],raw);d.memset(self.ps[1],255,length)
+        d.invoke(self.kernel,count,64,[self.ps[0],self.ps[1],U(count),self.ps[2]],None);d.sync()
+        return d.download(self.ps[1],length)
+    def submit(self,requests):
         need(not self.failed and self.frame is not None and self.pending is None,'expanded wave transaction')
         try:
             raw,length,tickets,expanded=pack(requests,self.scans,self.validate,self.frame,self.index)
-            d=self.d;count=len(tickets);d.guard_scratch(d.scratch_bound(self.kernel,count,64),self.in_cap+MAX_OUT+FRAME)
-            d.upload(self.ps[0],raw);d.memset(self.ps[1],255,length)
-            d.invoke(self.kernel,count,64,[self.ps[0],self.ps[1],U(count),self.ps[2]],None);d.sync()
-            data=d.download(self.ps[1],length);results=[]
+            count=len(tickets);data=self.transfer(raw,length,count);results=[]
             for i,t in enumerate(tickets):
                 r=t.request;n=r.size;o=t.offset;ticket,e,sse=struct.unpack_from('<iii',data,o)
                 need(ticket==i and e>=0,'expanded wave ticket/status')
