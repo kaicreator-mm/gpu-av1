@@ -36,3 +36,12 @@ class Rate(unittest.TestCase):
         f.commit(0,3000)
         self.assertGreater(f.choose(1),512)
         with self.assertRaises(ValueError):weights(y,b'bad')
+
+    def test_lower_floor(self):
+        f=Feedback((16,)*BLOCKS,initial_scale=512,min_scale=32)
+        for i in range(BLOCKS):
+            self.assertTrue(32<=f.choose(i)<=4096)
+            f.commit(i,10)
+        self.assertEqual(f.finish()['min_scale'],32)
+        self.assertLess(min(f.scales),128)
+        with self.assertRaises(ValueError):Feedback((16,)*BLOCKS,min_scale=0)

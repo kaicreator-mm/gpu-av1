@@ -42,7 +42,7 @@ class KeyWitness(StreamOutput):
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--manifest',type=Path,required=True);p.add_argument('--out',type=Path,required=True)
-    p.add_argument('--inter-feedback',action='store_true');p.add_argument('--strong12',action='store_true');a=p.parse_args();need(not a.strong12 or a.inter_feedback,'strong portfolio requires feedback');before=cgroup();check_limits(before)
+    p.add_argument('--inter-feedback',action='store_true');p.add_argument('--strong12',action='store_true');p.add_argument('--inter-min-scale',type=int,choices=(32,128),default=128);a=p.parse_args();need(a.inter_min_scale==128 or a.strong12 and a.inter_feedback,'lower floor scope');need(not a.strong12 or a.inter_feedback,'strong portfolio requires feedback');before=cgroup();check_limits(before)
     c=config(a.manifest);inventory=verify_source();s=segment(2);n=8
     with SOURCE.open('rb') as f:
         f.seek(s['first']*FRAME);raw=f.read(n*FRAME)
@@ -57,7 +57,7 @@ def main():
     with patch.dict(os.environ,{'GPU_AV1_CPU_PROJECTION':'avx2'}):native=Native(paths['native'],INTERNAL,max_frames=4,qindex=8,lane_cpu=0)
     native.max_frames=n;native.rd_lambda*=128;base=native.rd_lambda
     owner=wide_owner(120,fixed=True);a.out.mkdir(mode=0o700)
-    sink=KeyWitness(a.out/'encoded',strong=a.strong12,width=WIDTH,height=HEIGHT,fps=FPS,frames=n,packet_cap=PACKET_CAP,context=dict(scope='distinct GOP2 first8 fixed key768 inter128',qindex=8,rd_scale=128,key_rd_scale=768,inter_feedback=a.inter_feedback,portfolio_mode='strong12' if a.strong12 else 'legacy',source_segment=s,formal_authority=False,cubin_sha256=digest_file(p['cubin'])))
+    sink=KeyWitness(a.out/'encoded',strong=a.strong12,width=WIDTH,height=HEIGHT,fps=FPS,frames=n,packet_cap=PACKET_CAP,context=dict(scope='distinct GOP2 first8 fixed key768 inter128',qindex=8,rd_scale=128,key_rd_scale=768,inter_feedback=a.inter_feedback,inter_min_scale=a.inter_min_scale,portfolio_mode='strong12' if a.strong12 else 'legacy',source_segment=s,formal_authority=False,cubin_sha256=digest_file(p['cubin'])))
     applied=[];feedback_receipts=[]
     from expanded_key_rate import feedback_scope
     try:
@@ -74,7 +74,7 @@ def main():
                             try:
                                 if a.inter_feedback and index>0:
                                     native.rd_lambda=base/128
-                                    with feedback_scope(native,encoder,raw,frame_index=index,reference=kw['reference'],initial_scale=512,target=352000) as feedback:
+                                    with feedback_scope(native,encoder,raw,frame_index=index,reference=kw['reference'],initial_scale=512,target=352000,min_scale=a.inter_min_scale) as feedback:
                                         result=wave.encode(encoder,raw,index,provider,*args,**kw)
                                     feedback_receipts.append(dict(index=index,**feedback.finish()))
                                     applied.append(0)

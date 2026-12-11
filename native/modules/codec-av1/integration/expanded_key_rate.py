@@ -35,11 +35,12 @@ def weights(y,reference=None):
     return tuple(w)
 
 class Feedback:
-    def __init__(self,weight,*,target=TARGET_BITS,initial_scale=INITIAL_SCALE):
+    def __init__(self,weight,*,target=TARGET_BITS,initial_scale=INITIAL_SCALE,min_scale=MIN_SCALE):
         need(type(weight) is tuple and len(weight)==BLOCKS and all(type(v) is int and 16<=v<=107 for v in weight),'key rate weight domain')
         need(type(target) is int and 320000<=target<=TARGET_BITS,'key rate target')
         need(type(initial_scale) is int and MIN_SCALE<=initial_scale<=MAX_SCALE and initial_scale%16==0,'rate initial scale')
-        self.initial_scale=initial_scale;self.weights=weight;self.total=sum(weight);self.target=target
+        need(type(min_scale) is int and min_scale in (16,32,64,128) and min_scale<=initial_scale,'rate minimum scope')
+        self.min_scale=min_scale;self.initial_scale=initial_scale;self.weights=weight;self.total=sum(weight);self.target=target
         self.i=0;self.used=0.;self.done_weight=0;self.pending=None;self.scales=[]
         self.min_bits=float('inf');self.max_bits=0.;self.failed=False
     def choose(self,i):
@@ -52,7 +53,7 @@ class Feedback:
         remaining=(self.target-self.used)/max(1.,self.target-nominal)
         pressure=max(ratio,1/max(.18,remaining))
         raw=self.initial_scale*pressure**2
-        scale=max(MIN_SCALE,min(MAX_SCALE,int(raw/16+.5)*16))
+        scale=max(self.min_scale,min(MAX_SCALE,int(raw/16+.5)*16))
         self.pending=scale;return scale
     def commit(self,i,bits):
         need(not self.failed and self.pending is not None and i==self.i and type(bits) in (float,int) and isfinite(bits) and 0<bits<=100000,'key rate commit')
@@ -61,15 +62,15 @@ class Feedback:
         self.pending=None;self.i+=1
     def finish(self):
         need(not self.failed and self.i==BLOCKS and self.pending is None and self.done_weight==self.total,'key rate completion')
-        return dict(policy='causal_texture_budget_v1',target_bits=self.target,initial_scale=self.initial_scale,estimated_bits=self.used,weights_sha256=__import__('schedule_portfolio').digest(list(self.weights)),superblocks=self.i,scale_min=min(self.scales),scale_max=max(self.scales),scale_sum=sum(self.scales),scales=self.scales,min_block_bits=self.min_bits,max_block_bits=self.max_bits,formal_authority=False)
+        return dict(policy='causal_texture_budget_v1',target_bits=self.target,initial_scale=self.initial_scale,min_scale=self.min_scale,estimated_bits=self.used,weights_sha256=__import__('schedule_portfolio').digest(list(self.weights)),superblocks=self.i,scale_min=min(self.scales),scale_max=max(self.scales),scale_sum=sum(self.scales),scales=self.scales,min_block_bits=self.min_bits,max_block_bits=self.max_bits,formal_authority=False)
 
 @contextmanager
-def feedback_scope(native,encoder,raw,*,frame_index=0,reference=None,initial_scale=INITIAL_SCALE,target=TARGET_BITS):
+def feedback_scope(native,encoder,raw,*,frame_index=0,reference=None,initial_scale=INITIAL_SCALE,target=TARGET_BITS,min_scale=MIN_SCALE):
     need(native.qindex==8 and isfinite(native.rd_lambda) and native.rd_lambda>0 and type(raw) is bytes and len(raw)==WIDTH*HEIGHT*3//2,'key rate scope')
     need(type(frame_index) is int and frame_index>=0 and ((frame_index==0 and reference is None) or (frame_index>0 and type(reference) is bytes and len(reference)==len(raw))),'rate frame binding')
     ap=encoder.__globals__;choose=ap['choose_sb'];base=native.rd_lambda
     ref=reference
-    controller=Feedback(weights(raw[:WIDTH*HEIGHT],None if ref is None else ref[:WIDTH*HEIGHT]),target=target,initial_scale=initial_scale)
+    controller=Feedback(weights(raw[:WIDTH*HEIGHT],None if ref is None else ref[:WIDTH*HEIGHT]),target=target,initial_scale=initial_scale,min_scale=min_scale)
     def selected(src,out,cells,g,bx,by,index,provider,reference=None,*args,**kwargs):
         i=by*30+bx
         need(provider is native and reference is ref and index==frame_index and g==(WIDTH,HEIGHT) and native.rd_lambda==base,'key rate superblock binding')
