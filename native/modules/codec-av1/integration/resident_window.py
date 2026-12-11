@@ -14,6 +14,7 @@ FRAME=368640
 COUNTERS=('waves','items','h2d','d2h','launches','proofs','device_bytes','pinned_bytes','scratch_bytes')
 
 class NativeResidentAPI:
+    frame_bytes=FRAME
     def __init__(self,path):
         self.lib=C.CDLL(str(path));self.handle=C.c_void_p();P=C.c_void_p;Z=C.c_size_t;U=C.c_uint64
         for name,args in (('open',[C.c_char_p,P,P,Z,C.c_uint,C.POINTER(P)]),('begin',[P,P,P,Z]),
@@ -22,11 +23,11 @@ class NativeResidentAPI:
     def open(self,cubin,src,ref,limit):
         # Bytes remain alive for the whole synchronous native call; the
         # provider uploads before returning and retains no host pointers.
-        need(type(src) is bytes and type(ref) is bytes and len(src)==len(ref)==FRAME,'resident ABI frames')
+        need(type(src) is bytes and type(ref) is bytes and len(src)==len(ref)==self.frame_bytes,'resident ABI frames')
         a=C.c_char_p(src);b=C.c_char_p(ref)
         return self._open(os.fsencode(cubin),a,b,len(src),limit,C.byref(self.handle))
     def begin(self,src,ref):
-        need(type(src) is bytes and type(ref) is bytes and len(src)==len(ref)==FRAME,'resident ABI frames')
+        need(type(src) is bytes and type(ref) is bytes and len(src)==len(ref)==self.frame_bytes,'resident ABI frames')
         a=C.c_char_p(src);b=C.c_char_p(ref)
         return self._begin(self.handle,a,b,len(src))
     def run(self,req,desc,out,count):return self._run(self.handle,req,desc,out,count)
@@ -36,6 +37,8 @@ class NativeResidentAPI:
         z=(C.c_uint64*12)();rc=self._close(self.handle,z,12);self.handle=C.c_void_p();return rc,list(z)
 
 class ResidentWindow:
+    frame_bytes=FRAME
+    waves_per_frame=300
     def __init__(self,path,cubin,limit,*,api_factory=NativeResidentAPI):
         need(limit in (2,4),'resident window bound')
         self.api=api_factory(path);self.cubin=cubin;self.limit=limit;self.owner=get_ident()
@@ -50,7 +53,7 @@ class ResidentWindow:
     def begin(self,src,ref):
         self._check()
         try:
-            need(not self.active and type(src) is bytes and type(ref) is bytes and len(src)==len(ref)==FRAME,'resident frame binding')
+            need(not self.active and type(src) is bytes and type(ref) is bytes and len(src)==len(ref)==self.frame_bytes,'resident frame binding')
             if self.opened:
                 need(self.last_reference is not None,'resident prior reference missing')
                 rc=self._call('begin',src,ref)
@@ -66,7 +69,7 @@ class ResidentWindow:
     def run(self,handle,req,desc,out,count):
         self._check()
         try:
-            need(handle is self and self.opened and self.active and type(count) is int and 1<=count<=48 and self.wave_count<300,'resident wave binding')
+            need(handle is self and self.opened and self.active and type(count) is int and 1<=count<=48 and self.wave_count<self.waves_per_frame,'resident wave binding')
             rc=self._call('run',req,desc,out,count);need(rc==0,'resident wave execution')
             self.wave_count+=1;self.item_count+=count;return rc
         except BaseException:self.failed=True;raise
@@ -78,8 +81,8 @@ class ResidentWindow:
             need(all(type(v) is int and v>=0 for v in z),'resident counter domain')
             r=dict(zip(COUNTERS+('frame_complete','reference_reused','window_frames'),z))
             need(r['frame_complete']==1 and r['reference_reused'] in (0,1) and r['window_frames']==len(self.current)+1 and
-                 (self.current or r['reference_reused']==0) and r['waves']==300 and r['launches']==900 and r['proofs']==300 and
-                 300<=r['items']<=14400 and r['h2d']==(2-r['reference_reused'])*FRAME+40*r['items'],'resident frame evidence')
+                 (self.current or r['reference_reused']==0) and r['waves']==self.waves_per_frame and r['launches']==3*self.waves_per_frame and r['proofs']==self.waves_per_frame and
+                 self.waves_per_frame<=r['items']<=48*self.waves_per_frame and r['h2d']==(2-r['reference_reused'])*self.frame_bytes+40*r['items'],'resident frame evidence')
             need(r['waves']==self.wave_count and r['items']==self.item_count and r['reference_reused']==self.expected_reuse,'resident observed work drift')
             need(0<r['device_bytes']<=64*1024**2 and 0<r['pinned_bytes']<=8*1024**2 and r['scratch_bytes']<=32*1024**2 and r['scratch_bytes']<=r['device_bytes'] and r['d2h']>0,'resident resource extent')
             self.last_reference=self.active_reference;self.active_reference=None
