@@ -1,0 +1,16 @@
+{
+  "tests": [
+    {
+      "name": "manifest",
+      "expect": "reject duplicate source family/hash, overlapping splits, unsealed source or bad toolchain identity"
+    },
+    {
+      "name": "curve",
+      "expect": "strict common source and multiple quality points, actual outputs/frame count and quality; reject failed decode/mismatched source"
+    },
+    {
+      "name": "protocol",
+      "expect": "prospective numeric gates, no candidate measurement until owner approval; actual V100 comparison receipts"
+    }
+  ]
+}

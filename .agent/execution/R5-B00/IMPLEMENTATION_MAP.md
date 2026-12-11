@@ -1,0 +1,2 @@
+# B00 implementation map
+Use Python standard library benchmark utilities in research/hw_r5/r5/B00/, no dependency installation. Existing observed toolchain hashes from A01/previous read-only preflight. Actual video source in /home/cc/media; Big Buck Bunny not yet present. Separate tuning and holdout by source family; no same-source split leakage. Generate baseline curve plan, owner-proposed criteria and local synthetic fixture checks; actual benchmark after data admission and hardware availability. No raw media in Git.

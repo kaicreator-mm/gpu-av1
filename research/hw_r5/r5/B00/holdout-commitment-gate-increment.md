@@ -1,0 +1,7 @@
+# B00 commitment-only structural preflight
+
+Inherited B00 claim #99/7556052099 and tuning receipt #99/7578346971. Previous HEAD 41790a460cd4c87cff4dd5535d74a8a12209d31c; implementation b286fe5c0fee4f3dfd52ab308826ce0c98a46a09, source blob abdc964e40298dcdf3015f9570b63a18da2b21be. V100 host cc CPU-only job job_01M9FCZKSY00FBVNGME4BJ2363 exit 0, py_compile and 15 positive/negative checks PASS against the actual three-family tuning manifest and synthetic holdout commitments. Evidence /home/cc/build/hw-r5-r5/b00-holdout-gate.NWN2vr. Source SHA256 3065a68bd9b62fd1785262ad2fe8ec6da3341e911490bda21ae80f89b475e69f; tuning manifest SHA256 b32120949ead328c39bbb42724fee294008105e4c4f0f28c06e3731fb0ad0f03.
+
+Experience: prohibiting only a path key is insufficient; use exact holdout field allowlist, opaque family tokens, cross-field digest collision and duplicate-family rejection, and order-independent commitment digest. This is a standalone structural preflight, not yet integrated with formal runner; independent custody, semantic family disjointness, provenance and authority cannot be established by hashes or synthetic checks. No actual holdout accessed; owner numeric protocol approval and formal real curves/resource gate remain pending. No product timing or promotion.
+
+B02 GPU retry job job_01M9FCXJFA00QH0XSA55Q0HGPG exited 77 at shared lease admission, before kernel submission; no GPU use. Both jobs terminal. Retain B02 prior evidence without claiming new GPU qualification.

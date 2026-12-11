@@ -1,0 +1,299 @@
+{
+  "additional_baseline_curve_encodes": 0,
+  "anchor": {
+    "arm": "svt-p10",
+    "canonical_tool_pins_sha256": "6aa88a71639fb3196e5b91f9239260ea7e37b5d449a96f414218d5d670be15fb",
+    "crfs": [
+      28,
+      36,
+      44,
+      52
+    ],
+    "effective_preset": 10,
+    "prediction": "random access",
+    "profile": {
+      "fps": 30,
+      "frames": 360,
+      "gop": 120,
+      "height": 1080,
+      "pixel_format": "yuv420p",
+      "threads": 16,
+      "width": 1920
+    },
+    "requested_preset": 10,
+    "svt_version": "2.3.0",
+    "tool_pins_sha256": "e04a74f77526b4f6eaa64bc53e41b8ce68430601255fc35d45539aac86fc42c2",
+    "tune": "PSNR"
+  },
+  "candidate_grid_policy": "all 12 unique fixed Q points per family; failed or missing point is HOLD; no favorable dropping or retries",
+  "candidate_qindices": [
+    8,
+    32,
+    56,
+    80,
+    104,
+    128,
+    152,
+    176,
+    192,
+    208,
+    232,
+    252
+  ],
+  "custody_ref": "#99/7581733290",
+  "formal_authority": false,
+  "gates": {
+    "bd_rate_pct_max": 5,
+    "every_speedup_strictly_gt": 1.0,
+    "extrapolation": false,
+    "median_speedup_min": 1.1,
+    "overlap_points_min": 4
+  },
+  "holdout_locked": true,
+  "matrix_sha256": "9eedaba908c5c3afc13dcc0b5fc1f8304fae045286e9416e6106ce216e4f7e03",
+  "max_candidate_quality_encodes": 36,
+  "max_fresh_paired_encodes": 18,
+  "original_protocol_sha256": "a53273c5b090057da6745ef73e11045738c1fa02e0efecf4c1e7b417c9e03857",
+  "pairing": {
+    "anchor_crf": 36,
+    "orders": [
+      "anchor,candidate",
+      "candidate,anchor",
+      "anchor,candidate"
+    ],
+    "quality_delta_db": [
+      0,
+      0.1
+    ],
+    "replicates": 3,
+    "scope": "normalized raw source through complete IVF publication; verification separately; same machine/resource cap; no concurrent benchmark workload"
+  },
+  "prerequisites": [
+    "independent focused admission and B00 integration",
+    "exact candidate source/build/config seal",
+    "actual configurable Q and GOP120 support; no short-GOP or fixed-Q proxy",
+    "owner bounded budget disposition",
+    "same resource and measurement scope; leases and idle gate"
+  ],
+  "reason": "Reproducible effective preset without fallback; retain the P10 sustained witness configuration, not selected on speed or ease of beating.",
+  "resource_ref": "#99/7597576566",
+  "schema": "gpu-av1.r5.formal-anchor.v1",
+  "status": "PROSPECTIVE_REVIEW_REQUIRED",
+  "summary_sha256": "f0d09e5c863855f1ad728de89f09923cd4a910a56b86b911c78cdc9b54e38761",
+  "targets": [
+    {
+      "family": "blender-bbb-sunflower",
+      "normalized_sha256": "d2d274b352bdf4284d79f20dd478c58f880c21a42eb05d4b1479701e0c2192fa",
+      "points": [
+        {
+          "crf": 28,
+          "log_sha256": [
+            "fe8b0d57e2087fc1e2fd643e6688743d01d0c2a5e6f9a1f3600cf122d9ff3489",
+            "fe8b0d57e2087fc1e2fd643e6688743d01d0c2a5e6f9a1f3600cf122d9ff3489",
+            "fe8b0d57e2087fc1e2fd643e6688743d01d0c2a5e6f9a1f3600cf122d9ff3489"
+          ],
+          "payload_bps": 2059550.0,
+          "psnr_db": 48.141071,
+          "receipt_sha256": [
+            "69d8325bbda77a63381f40825112422eb951e61f1c88062640a12606e7d2b9b8",
+            "c523ac35b6102c3e3a30cf957d2e45a21c7ee13e851363fa3fa8257e5363c509",
+            "5091f9628f7dbb7ac617b9a7d258bceb20e03b693d74ed7eeb84d0905b2a294a"
+          ]
+        },
+        {
+          "crf": 36,
+          "log_sha256": [
+            "351c0bdcf800f7efda0031669e4457ca9603daf13789b169d4c50861a4a8bb9a",
+            "351c0bdcf800f7efda0031669e4457ca9603daf13789b169d4c50861a4a8bb9a",
+            "351c0bdcf800f7efda0031669e4457ca9603daf13789b169d4c50861a4a8bb9a"
+          ],
+          "payload_bps": 1324042.6666666667,
+          "psnr_db": 45.659329,
+          "receipt_sha256": [
+            "dad816d68934c60edcacaa3c79b22422044b65d721ab11e7fd3099064130fc64",
+            "14d0da8895d2e43ffda38660c7b375218ceaa90ffbd85dc1df3ee722229cfb52",
+            "1f85cadb347e1c2c41ac0e3dd9ef22cfd4ffcd3bc331d5317586041ad2dee3fd"
+          ]
+        },
+        {
+          "crf": 44,
+          "log_sha256": [
+            "f98737c39b83fb0340ae8015dd40d43d0603bb31482f3438f411599d407f1e15",
+            "f98737c39b83fb0340ae8015dd40d43d0603bb31482f3438f411599d407f1e15",
+            "f98737c39b83fb0340ae8015dd40d43d0603bb31482f3438f411599d407f1e15"
+          ],
+          "payload_bps": 847880.0,
+          "psnr_db": 43.119615,
+          "receipt_sha256": [
+            "9bebaef3c523576525e1ae26332bf3fbf1521922be773d5240da2083fb66d5a2",
+            "16ef4775b7abb9b28e985cd1968656d2292d1e1d35b81975c62ac654bcb06c20",
+            "913a68aeb799419623bec7b7688a512958a1c968468c98c1662ac65d3150fcee"
+          ]
+        },
+        {
+          "crf": 52,
+          "log_sha256": [
+            "2f368b71328fa46d6dd42d2e09dd4f75034b2fa762917c614c7d663a642bf3c5",
+            "2f368b71328fa46d6dd42d2e09dd4f75034b2fa762917c614c7d663a642bf3c5",
+            "2f368b71328fa46d6dd42d2e09dd4f75034b2fa762917c614c7d663a642bf3c5"
+          ],
+          "payload_bps": 530274.6666666666,
+          "psnr_db": 40.409602,
+          "receipt_sha256": [
+            "c0053b09434ea7879c8c207776bbdc872689f5ddcaf7889e06c7c7d8f705fc82",
+            "92c8554136ea2f763633924ebb1347cb25fb66afe7e9136211c12868676f0ee1",
+            "100dff507cc2a6f91d335024af12d935d088b36214278c8f6d4d93764af25454"
+          ]
+        }
+      ],
+      "required_psnr_db": [
+        40.409602,
+        48.141071
+      ],
+      "timing_target_db": 45.659329
+    },
+    {
+      "family": "digitura-misty-river-20241113",
+      "normalized_sha256": "6b3bbb787c3ab35289b079e58700168b6203138d5a8d3dc40adf656b6aab342f",
+      "points": [
+        {
+          "crf": 28,
+          "log_sha256": [
+            "fe8b0d57e2087fc1e2fd643e6688743d01d0c2a5e6f9a1f3600cf122d9ff3489",
+            "fe8b0d57e2087fc1e2fd643e6688743d01d0c2a5e6f9a1f3600cf122d9ff3489",
+            "fe8b0d57e2087fc1e2fd643e6688743d01d0c2a5e6f9a1f3600cf122d9ff3489"
+          ],
+          "payload_bps": 2504861.3333333335,
+          "psnr_db": 44.196524,
+          "receipt_sha256": [
+            "2e3e2b094ecbd269ebd465d8ef60deca2dd5bc44cd1f4fcb356233cbcfd3b826",
+            "8704b254cf99e9cb1176880290a7c1f046436d4617845853ed41abe6b48ec13b",
+            "01662932a4ed7596323989232897a7dc637ac055b3335942de4ecb8ed8c09a44"
+          ]
+        },
+        {
+          "crf": 36,
+          "log_sha256": [
+            "351c0bdcf800f7efda0031669e4457ca9603daf13789b169d4c50861a4a8bb9a",
+            "351c0bdcf800f7efda0031669e4457ca9603daf13789b169d4c50861a4a8bb9a",
+            "351c0bdcf800f7efda0031669e4457ca9603daf13789b169d4c50861a4a8bb9a"
+          ],
+          "payload_bps": 1275065.3333333333,
+          "psnr_db": 42.995253,
+          "receipt_sha256": [
+            "5a9ee1d3b6ec467440666dde8dd73eff56300ddd20efced1fc4dfea386a789bc",
+            "438576d87d5169e5c2440b924e8e5f6c3d00677ac138b4829f75c8f7ce645f01",
+            "6c60f2888a3429ee48a934eacb6ecbf5e4e275147c307b1eb49abe594b5c0b33"
+          ]
+        },
+        {
+          "crf": 44,
+          "log_sha256": [
+            "f98737c39b83fb0340ae8015dd40d43d0603bb31482f3438f411599d407f1e15",
+            "f98737c39b83fb0340ae8015dd40d43d0603bb31482f3438f411599d407f1e15",
+            "f98737c39b83fb0340ae8015dd40d43d0603bb31482f3438f411599d407f1e15"
+          ],
+          "payload_bps": 669853.3333333334,
+          "psnr_db": 41.851592,
+          "receipt_sha256": [
+            "5bef3c4099253aef9a797e98ff5bcc621ec6e907f0a2671e050bc997b25926f9",
+            "385f2482f62e15ba0c56d06308ac17da115c187f45aa5e83f0d43cb4c3ba86bb",
+            "d1277c8387ffbd1290c4b08a875d6cdfbc81781b40d5c8cc7ea13122a72eba7f"
+          ]
+        },
+        {
+          "crf": 52,
+          "log_sha256": [
+            "2f368b71328fa46d6dd42d2e09dd4f75034b2fa762917c614c7d663a642bf3c5",
+            "2f368b71328fa46d6dd42d2e09dd4f75034b2fa762917c614c7d663a642bf3c5",
+            "2f368b71328fa46d6dd42d2e09dd4f75034b2fa762917c614c7d663a642bf3c5"
+          ],
+          "payload_bps": 344547.3333333333,
+          "psnr_db": 40.373536,
+          "receipt_sha256": [
+            "86dc3b9a0be7072be39e7ab0ca29d1cc986cba2f1057616d2b60c1c9e1cf5283",
+            "4ee99eff9fd12257a37625948db7f16b9b19002e8b01197de072c0bc55a3e032",
+            "edad5b63df99d3af84e7e2f2215ce5da11ef16a958d81dcf20d378b5e6f97498"
+          ]
+        }
+      ],
+      "required_psnr_db": [
+        40.373536,
+        44.196524
+      ],
+      "timing_target_db": 42.995253
+    },
+    {
+      "family": "termininja-bigora-waterfall-20240518",
+      "normalized_sha256": "558a6795ee384ce899980f5ca2aaa96a7fa07ff08aad6fc3ab0346a1c7579ec0",
+      "points": [
+        {
+          "crf": 28,
+          "log_sha256": [
+            "fe8b0d57e2087fc1e2fd643e6688743d01d0c2a5e6f9a1f3600cf122d9ff3489",
+            "fe8b0d57e2087fc1e2fd643e6688743d01d0c2a5e6f9a1f3600cf122d9ff3489",
+            "fe8b0d57e2087fc1e2fd643e6688743d01d0c2a5e6f9a1f3600cf122d9ff3489"
+          ],
+          "payload_bps": 28871433.333333332,
+          "psnr_db": 37.184429,
+          "receipt_sha256": [
+            "a9b397382e198ad82d4ca1de0a066437c1cd956ec8582f6bc4289bf2cd1dcb04",
+            "d0464816de9b0e4f47a1dca0a2ebd73e32771c9817ed14b198cfced72fe49ead",
+            "1a8a51ff8c5e0a7fa33d9b8141cf2d1ed6c68f31fea5f805828e91f076b578f3"
+          ]
+        },
+        {
+          "crf": 36,
+          "log_sha256": [
+            "351c0bdcf800f7efda0031669e4457ca9603daf13789b169d4c50861a4a8bb9a",
+            "351c0bdcf800f7efda0031669e4457ca9603daf13789b169d4c50861a4a8bb9a",
+            "351c0bdcf800f7efda0031669e4457ca9603daf13789b169d4c50861a4a8bb9a"
+          ],
+          "payload_bps": 16261842.0,
+          "psnr_db": 34.968292,
+          "receipt_sha256": [
+            "4ba9d34ec0168c8daed568f5f715fb065179300689a9cadf4c6321e9c273e76e",
+            "2302337b7f879ca3f42a752c1a99c9368d51e97508298046710dcf3baa2ab656",
+            "24a07d8e57ba5ce3af5d51535b85d16f4e769e9cfe2932aa3ff902b9519719a9"
+          ]
+        },
+        {
+          "crf": 44,
+          "log_sha256": [
+            "f98737c39b83fb0340ae8015dd40d43d0603bb31482f3438f411599d407f1e15",
+            "f98737c39b83fb0340ae8015dd40d43d0603bb31482f3438f411599d407f1e15",
+            "f98737c39b83fb0340ae8015dd40d43d0603bb31482f3438f411599d407f1e15"
+          ],
+          "payload_bps": 8612150.0,
+          "psnr_db": 32.835425,
+          "receipt_sha256": [
+            "1121b47344cfee0c39324cd4c00eac6047ac70084692fdcce278c7b539a49077",
+            "b2d1761ad72fc282a223ef807b07acf1a65b99d87f1aed8a41d08ae9d39abb01",
+            "ecf3907587b095eca55dc8a445482e845368e0af5b27b9df3a042f89c89cd031"
+          ]
+        },
+        {
+          "crf": 52,
+          "log_sha256": [
+            "2f368b71328fa46d6dd42d2e09dd4f75034b2fa762917c614c7d663a642bf3c5",
+            "2f368b71328fa46d6dd42d2e09dd4f75034b2fa762917c614c7d663a642bf3c5",
+            "2f368b71328fa46d6dd42d2e09dd4f75034b2fa762917c614c7d663a642bf3c5"
+          ],
+          "payload_bps": 4054842.6666666665,
+          "psnr_db": 30.936777,
+          "receipt_sha256": [
+            "c08ffc0388a8e57c2ae1bd7c7c52695bd9949868565b33fa6af3f0c1099e5863",
+            "ef7bad37d58b5aa3489e58e9089d4b3ec674f3864eb078e6a261669373897d8c",
+            "0922bc6f9e7f839dfed175e0660d428b404ad04c028b5fd306b204bb2b141078"
+          ]
+        }
+      ],
+      "required_psnr_db": [
+        30.936777,
+        37.184429
+      ],
+      "timing_target_db": 34.968292
+    }
+  ],
+  "tuning_sha256": "970f342bb7160da6d1223029f7b0491d2aea18cfb09bb174ab8d790a8b402115"
+}
