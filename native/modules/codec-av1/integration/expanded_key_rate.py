@@ -16,8 +16,9 @@ MIN_SCALE=128
 MAX_SCALE=4096
 INITIAL_SCALE=768
 
-def weights(y):
+def weights(y,reference=None):
     need(type(y) is bytes and len(y)==WIDTH*HEIGHT,'key rate luma extent')
+    need(reference is None or type(reference) is bytes and len(reference)==len(y),'rate reference luma extent')
     w=[]
     for by in range(17):
         for bx in range(30):
@@ -25,15 +26,20 @@ def weights(y):
             samples=[y[(z+j)*WIDTH+x+i] for j in range(0,64,8) for i in range(0,64,8)]
             # Deterministic bounded texture proxy; never changes source pixels.
             activity=sum(abs(samples[j]-samples[j-1]) for j in range(64) if j%8)+sum(abs(samples[j]-samples[j-8]) for j in range(8,64))
-            w.append(16+isqrt(activity*16//112))
+            texture=activity*16//112
+            if reference is not None:
+                temporal=sum(abs(y[(z+j)*WIDTH+x+i]-reference[(z+j)*WIDTH+x+i]) for j in range(0,64,8) for i in range(0,64,8))
+                texture+=temporal*16//64
+            w.append(16+isqrt(texture))
     need(len(w)==BLOCKS and min(w)>=16,'key rate weights')
     return tuple(w)
 
 class Feedback:
-    def __init__(self,weight,*,target=TARGET_BITS):
-        need(type(weight) is tuple and len(weight)==BLOCKS and all(type(v) is int and 16<=v<=80 for v in weight),'key rate weight domain')
+    def __init__(self,weight,*,target=TARGET_BITS,initial_scale=INITIAL_SCALE):
+        need(type(weight) is tuple and len(weight)==BLOCKS and all(type(v) is int and 16<=v<=107 for v in weight),'key rate weight domain')
         need(type(target) is int and 320000<=target<=TARGET_BITS,'key rate target')
-        self.weights=weight;self.total=sum(weight);self.target=target
+        need(type(initial_scale) is int and MIN_SCALE<=initial_scale<=MAX_SCALE and initial_scale%16==0,'rate initial scale')
+        self.initial_scale=initial_scale;self.weights=weight;self.total=sum(weight);self.target=target
         self.i=0;self.used=0.;self.done_weight=0;self.pending=None;self.scales=[]
         self.min_bits=float('inf');self.max_bits=0.;self.failed=False
     def choose(self,i):
@@ -45,7 +51,7 @@ class Feedback:
         ratio=(self.used+prior)/(nominal+prior)
         remaining=(self.target-self.used)/max(1.,self.target-nominal)
         pressure=max(ratio,1/max(.18,remaining))
-        raw=INITIAL_SCALE*pressure**2
+        raw=self.initial_scale*pressure**2
         scale=max(MIN_SCALE,min(MAX_SCALE,int(raw/16+.5)*16))
         self.pending=scale;return scale
     def commit(self,i,bits):
@@ -55,16 +61,18 @@ class Feedback:
         self.pending=None;self.i+=1
     def finish(self):
         need(not self.failed and self.i==BLOCKS and self.pending is None and self.done_weight==self.total,'key rate completion')
-        return dict(policy='causal_texture_budget_v1',target_bits=self.target,estimated_bits=self.used,weights_sha256=__import__('schedule_portfolio').digest(list(self.weights)),superblocks=self.i,scale_min=min(self.scales),scale_max=max(self.scales),scale_sum=sum(self.scales),scales=self.scales,min_block_bits=self.min_bits,max_block_bits=self.max_bits,formal_authority=False)
+        return dict(policy='causal_texture_budget_v1',target_bits=self.target,initial_scale=self.initial_scale,estimated_bits=self.used,weights_sha256=__import__('schedule_portfolio').digest(list(self.weights)),superblocks=self.i,scale_min=min(self.scales),scale_max=max(self.scales),scale_sum=sum(self.scales),scales=self.scales,min_block_bits=self.min_bits,max_block_bits=self.max_bits,formal_authority=False)
 
 @contextmanager
-def feedback_scope(native,encoder,raw):
+def feedback_scope(native,encoder,raw,*,frame_index=0,reference=None,initial_scale=INITIAL_SCALE,target=TARGET_BITS):
     need(native.qindex==8 and isfinite(native.rd_lambda) and native.rd_lambda>0 and type(raw) is bytes and len(raw)==WIDTH*HEIGHT*3//2,'key rate scope')
+    need(type(frame_index) is int and frame_index>=0 and ((frame_index==0 and reference is None) or (frame_index>0 and type(reference) is bytes and len(reference)==len(raw))),'rate frame binding')
     ap=encoder.__globals__;choose=ap['choose_sb'];base=native.rd_lambda
-    controller=Feedback(weights(raw[:WIDTH*HEIGHT]))
+    ref=reference
+    controller=Feedback(weights(raw[:WIDTH*HEIGHT],None if ref is None else ref[:WIDTH*HEIGHT]),target=target,initial_scale=initial_scale)
     def selected(src,out,cells,g,bx,by,index,provider,reference=None,*args,**kwargs):
         i=by*30+bx
-        need(provider is native and reference is None and index==0 and g==(WIDTH,HEIGHT) and native.rd_lambda==base,'key rate superblock binding')
+        need(provider is native and reference is ref and index==frame_index and g==(WIDTH,HEIGHT) and native.rd_lambda==base,'key rate superblock binding')
         scale=controller.choose(i);native.rd_lambda=base*scale
         try:
             t,costs=choose(src,out,cells,g,bx,by,index,provider,reference,*args,**kwargs)

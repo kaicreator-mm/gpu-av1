@@ -26,3 +26,13 @@ class Rate(unittest.TestCase):
         f.choose(0)
         with self.assertRaises(ValueError):f.commit(0,math.nan)
         with self.assertRaises(ValueError):f.finish()
+
+    def test_inter_temporal(self):
+        y=bytes(WIDTH*HEIGHT)
+        ref=bytes([255])*len(y)
+        self.assertTrue(all(a>b for a,b in zip(weights(y,ref),weights(y))))
+        f=Feedback(weights(y,ref),target=352000,initial_scale=512)
+        self.assertEqual(f.choose(0),512)
+        f.commit(0,3000)
+        self.assertGreater(f.choose(1),512)
+        with self.assertRaises(ValueError):weights(y,b'bad')
