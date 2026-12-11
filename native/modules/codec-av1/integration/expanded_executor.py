@@ -61,14 +61,17 @@ def preflight(c):
     strategy=dict(graph_pins=None,filter_pin=None,gpu_filters=False,expanded=c['expanded'],rd_scale=128)
     return src,lineage,plan,strategy
 
-def verify_compute(x,n,expected,*,scene_window=None,native_dc36=False,split_key155=False):
+def verify_compute(x,n,expected,*,scene_window=None,native_dc36=False,split_key155=False,split_capacity4=False):
     # Both the historical short witness and new CLI must satisfy the same
     # physical evidence contract; no synthesized CLI metadata for replay.
     g=x['gpu'];m=g['resident_motion'];motion=m['motion'];frac=motion['fractional'];epoch=m['epoch']
     p=x['projection'];f=p['fused_anchor'];cost=x['expanded_cost'];leaf=x['expanded_leaf'];e=x['native_entropy']
     if scene_window is not None:
         need(type(split_key155) is bool,'explicit split scope')
-        if split_key155:
+        need(type(split_capacity4) is bool and (not split_capacity4 or split_key155),'explicit capacity scope')
+        if split_capacity4:
+            from scene_capacity4_windows import window
+        elif split_key155:
             from scene_split_windows import window
         else:
             from scene_fast_windows import window

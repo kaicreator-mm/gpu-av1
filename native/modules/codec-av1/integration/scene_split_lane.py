@@ -48,7 +48,12 @@ class KeyWitness(StreamOutput):
         super().append_committed(index,packet,recon,key,evidence=evidence)
         self.ledger.flush()
 
-def run_window(c,out,i,cpu):
+def run_window(c,out,i,cpu,*,capacity4=False):
+    need(type(capacity4) is bool,'explicit capacity lane')
+    if capacity4:
+        from scene_capacity4_windows import window,prefix,open_window,binding
+    else:
+        from scene_split_windows import window,prefix,open_window,binding
     inherited_lease();s=window(i);n=s['frames'];expected=s['segment_sha256'];key_scale=s['key_scale']
     need(cpu==s['cpu'] and os.sched_getaffinity(0)=={cpu} and os.environ.get('R5_D01_SCENE_FAST')==binding(c),'scene worker admission')
     before=cgroup();check_limits(before,cpus=(cpu,));rows=prefix(i);dc36=i in (2,3)
@@ -99,7 +104,7 @@ def run_window(c,out,i,cpu):
         from wide_pipeline import exclusive_json
         exclusive_json(out/'preseal-compute.json',dict(status='UNSEALED_COMPUTE_ONLY',formal_authority=False,context=sink.context))
         need(len(partition_receipts)==n-1 and sum(r['pruned'] for r in partition_receipts)>0,'actual partition pruning')
-        verify_compute(sink.context,n,expected,scene_window=s,native_dc36=dc36,split_key155=True);verify_native(sink.context,c['expanded'])
+        verify_compute(sink.context,n,expected,scene_window=s,native_dc36=dc36,split_key155=True,split_capacity4=capacity4);verify_native(sink.context,c['expanded'])
         r=sink.seal(ffmpeg=str(paths['ffmpeg']),ffprobe=str(paths['ffprobe']),timeout=60)
         return r
     except BaseException:sink.abort();owner.abort();raise

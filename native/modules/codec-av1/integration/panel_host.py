@@ -107,11 +107,15 @@ def child(cmd,log,timeout,cancel=None):
 
 
 class PanelHost:
-    def __init__(self,witness,*,timeout=900,diagnostic_cpus=None,scoped_long_frames=None,gpu_budget=None):
+    def __init__(self,witness,*,timeout=900,diagnostic_cpus=None,scoped_long_frames=None,gpu_budget=None,scene_capacity4=False):
         need(scoped_long_frames is None or type(scoped_long_frames) is int and scoped_long_frames in (240,360),'long diagnostic scope')
         limit=900 if scoped_long_frames is None else 900*(scoped_long_frames//120)+300
         need(type(timeout) is int and 1<=timeout<=limit,'panel child timeout')
-        need(gpu_budget is None or gpu_budget in ((2,2*GIB),(3,3*GIB)) and scoped_long_frames in (240,360) and scoped_long_frames>=120*gpu_budget[0] and diagnostic_cpus is not None and len(diagnostic_cpus)==gpu_budget[0],"dual GPU budget scope")
+        need(type(scene_capacity4) is bool,'explicit four-lane scope')
+        if scene_capacity4:
+            need(gpu_budget==(4,4*GIB) and scoped_long_frames==360 and diagnostic_cpus==(0,1,2,3),'four-lane GPU budget scope')
+        else:
+            need(gpu_budget is None or gpu_budget in ((2,2*GIB),(3,3*GIB)) and scoped_long_frames in (240,360) and scoped_long_frames>=120*gpu_budget[0] and diagnostic_cpus is not None and len(diagnostic_cpus)==gpu_budget[0],"dual GPU budget scope")
         self.gpu_budget=gpu_budget
         self.w=witness;self.timeout=timeout;self.active=False;self.failed=False;self.pending=None
         self.cpus=(0,) if diagnostic_cpus is None else diagnostic_cpus
