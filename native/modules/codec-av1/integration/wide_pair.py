@@ -34,7 +34,7 @@ def pin_files(pins):
     return paths
 
 
-def run_route(manifest,family,frames,pins,out,route,*,timeout=120,graph_pins=None,filter_pin=None):
+def run_route(manifest,family,frames,pins,out,route,*,timeout=120,graph_pins=None,filter_pin=None,gpu_filters=False):
     need(route in ('cpu','sm70','rolling-cpu','rolling-sm70','rolling-frontier','rolling-graph-cpu','rolling-graph-sm70'),'explicit wide route')
     need(not any(v!='0' for k,v in os.environ.items() if k.startswith('GPU_AV1_EXPERIMENTAL_')),'wide baseline experimental flags')
     need(os.environ.get('OMP_NUM_THREADS')=='1' and os.sched_getaffinity(0)=={0},'wide baseline CPU scope')
@@ -43,17 +43,18 @@ def run_route(manifest,family,frames,pins,out,route,*,timeout=120,graph_pins=Non
     rolling=route.startswith('rolling-');frontier=route=='rolling-frontier';gpu=route.endswith('sm70') or frontier
     graph=route.startswith('rolling-graph-');need(graph==(graph_pins is not None),'explicit graph asset roles')
     need(not graph or 'resident' not in graph_pins or gpu,'resident GPU route required')
+    need(type(gpu_filters) is bool and (not gpu_filters or gpu and filter_pin is not None),'explicit GPU filter route')
     need(filter_pin is None or rolling,'filter requires rolling route')
     cubin=paths['cubin'].read_bytes() if gpu else None
     if rolling:
         from wide_rolling import native_rolling_encoder
-        encoder,pad=native_rolling_encoder(paths['native'],cubin,frontier=frontier,graph_pins=graph_pins,filter_pin=filter_pin)
+        encoder,pad=native_rolling_encoder(paths['native'],cubin,frontier=frontier,graph_pins=graph_pins,filter_pin=filter_pin,gpu_filters=gpu_filters)
     else:encoder,pad=native_encoder(paths['native'],paths['motion'],cubin)
     flag='GPU_AV1_EXPERIMENTAL_FRONTIER';old=os.environ.get(flag)
     try:
         if frontier:os.environ[flag]='1'
         with source.open('rb') as f:
-            r=stitch(f,out,frames=frames,context=dict(calibration=lineage,expected_prefix_sha256=expected,assets=pins,**({'graph_assets':graph_pins} if graph else {}),**({'filter_asset':filter_pin} if filter_pin is not None else {})),encode=encoder,pad=pad,gpu=gpu,rolling=rolling,frontier=frontier,graph=graph,filtered=filter_pin is not None,timeout=timeout)
+            r=stitch(f,out,frames=frames,context=dict(calibration=lineage,expected_prefix_sha256=expected,assets=pins,**({'graph_assets':graph_pins} if graph else {}),**({'filter_asset':filter_pin,'filter_provider':'native-sm70-visible' if gpu_filters else 'native-cpu-visible'} if filter_pin is not None else {})),encode=encoder,pad=pad,gpu=gpu,rolling=rolling,frontier=frontier,graph=graph,filtered=filter_pin is not None,timeout=timeout)
     finally:
         if old is None:os.environ.pop(flag,None)
         else:os.environ[flag]=old
@@ -80,7 +81,12 @@ def read_attempt(root):
             need(rec['metrics']['wide_graph']==verify_graph_frames(rec['ledger']['frames']),'wide graph proof')
         if filtered:
             from wide_filters import verify_filter_frames
-            need(rec['metrics']['wide_filter']==verify_filter_frames(rec['ledger']['frames']),'wide filter proof')
+            summary=verify_filter_frames(rec['ledger']['frames'])
+            need(rec['metrics']['wide_filter']==summary and summary['provider']==c.get('filter_provider','native-cpu-visible'),'wide filter proof')
+            if summary['provider']=='native-sm70-visible':
+                from wide_gpu_filters import verify_device
+                need(rec['metrics']['wide_gpu_filter']==verify_device(d,size),'wide GPU filter proof')
+            else:need('wide_gpu_filter' not in rec['metrics'],'unexpected GPU filter proof')
         else:need('wide_filter' not in rec['metrics'],'unexpected filter proof')
         if c['route']=='wide-rolling-frontier':
             f=rec['metrics']['frontier_binding'];need(f['groups']==d['frame_epoch']['admitted_frontier_groups'] and 0<=f['remapped_groups']<=f['groups'] and d['frontier_saved_launches']>0,'wide frontier proof')
@@ -94,7 +100,7 @@ def read_attempt(root):
             if row['key']:keys.append(i)
             item={k:row[k] for k in ('index','key','packet_sha256','recon_sha256','bits')}
             if rolling:item['rolling']=e['rolling']
-            if filtered:item['wide_filter']=e['wide_filter']
+            if filtered:item['wide_filter']={k:v for k,v in e['wide_filter'].items() if k!='provider'}
             if graph:
                 q=local['wide_graph'];p=q['projection'];item['graph_identity']=dict(entropy=q['entropy'],projection=None if p is None else {k:p[k] for k in ('regions','partial_regions','pool','evaluated','waves','ready','projection_sha256','selected','selected_nonzero_motion')})
             logical.append(item);i+=1
@@ -125,5 +131,5 @@ def compare_frontier(compact,frontier):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--manifest',type=Path,required=True);p.add_argument('--family',required=True);p.add_argument('--frames',type=int,required=True);p.add_argument('--pins',type=Path,required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--route',choices=('cpu','sm70','rolling-cpu','rolling-sm70','rolling-frontier','rolling-graph-cpu','rolling-graph-sm70'),required=True)
-    p.add_argument('--graph-pins',type=Path);p.add_argument('--filter-pin',type=Path)
-    a=p.parse_args();print(json.dumps(run_route(json.loads(a.manifest.read_text()),a.family,a.frames,json.loads(a.pins.read_text()),a.out,a.route,graph_pins=json.loads(a.graph_pins.read_text()) if a.graph_pins else None,filter_pin=json.loads(a.filter_pin.read_text()) if a.filter_pin else None)))
+    p.add_argument('--graph-pins',type=Path);p.add_argument('--filter-pin',type=Path);p.add_argument('--gpu-filters',action='store_true')
+    a=p.parse_args();print(json.dumps(run_route(json.loads(a.manifest.read_text()),a.family,a.frames,json.loads(a.pins.read_text()),a.out,a.route,graph_pins=json.loads(a.graph_pins.read_text()) if a.graph_pins else None,filter_pin=json.loads(a.filter_pin.read_text()) if a.filter_pin else None,gpu_filters=a.gpu_filters)))
