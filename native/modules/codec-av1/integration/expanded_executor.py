@@ -24,6 +24,14 @@ PINS={
     'spec':'9d9a54994541adbd61e83f9af95aad818ea8e5608d090a9553d2178bbef52998',
     'prefix':PREFIX_LEDGER,
 }
+NATIVE_PINS={
+    'validator':'f146600081d78692d3e7b827889a463dc57aad1bd39547ece0a2afa2396b6eec',
+    'cost_bridge':'46a169b19df247bdb2f074fc35d5e508a2d735b579691b87fcb5fd97ce2f152e',
+}
+def selected_pins(expanded):
+    need(type(expanded) is dict and set(expanded) in (set(PINS),set(PINS)|set(NATIVE_PINS)),'expanded CLI exact provider roles')
+    return dict(PINS,**NATIVE_PINS) if 'validator' in expanded else PINS
+
 ENTROPY='3526580b6957f1dbef18125b354c420576eb2e03b2c4d9d7b993c31b129792cf'
 
 def validate(c):
@@ -31,8 +39,8 @@ def validate(c):
     need(c['frames'] in (8,120) and type(c['frames']) is int and type(c['gop']) is int and c['gop']==120 and type(c['qindex']) is int and c['qindex']==8,'expanded CLI fixed GOP/Q')
     need(c['source_mode']=='raw' and c['provenance']=='owner_supplied_nonholdout' and c['source_sha256']==c['normalized_sha256']==(FULL_SOURCE if c['frames']==120 else PREFIX_SOURCE),'expanded CLI source scope')
     need(type(c['source']) is str and Path(c['source']).is_absolute(),'expanded CLI source path')
-    e=c['expanded'];need(type(e) is dict and set(e)==set(PINS),'expanded CLI exact provider roles')
-    for k,expected in (*PINS.items(),('entropy_pin',ENTROPY)):
+    e=c['expanded'];pins=selected_pins(e)
+    for k,expected in (*pins.items(),('entropy_pin',ENTROPY)):
         p=c[k] if k=='entropy_pin' else e[k]
         need(type(p) is dict and set(p)=={'path','sha256'} and p['sha256']==expected and type(p['path']) is str and Path(p['path']).is_absolute(),'expanded CLI provider identity '+k)
     return c
@@ -69,12 +77,19 @@ def verify_compute(x,n,expected):
     need(leaf==verify_leaf(leaf['leaf_reuse'],leaf['metadata']) and leaf['leaf_reuse']['plane_consumers']==p['projections'],'expanded CLI leaf proof')
     need(e['library_sha256']==ENTROPY and e['frames']==n and e['symbols']>0 and e['payload_bytes']>0,'expanded CLI entropy proof')
 
+def verify_native(x,expanded):
+    pins=selected_pins(expanded);p=x['projection'];cost=x['expanded_cost']
+    if 'validator' in pins:
+        need(p.get('validator_sha256')==pins['validator'] and cost.get('bridge_sha256')==pins['cost_bridge'] and cost.get('bridge_profiles')==cost['profiles']>0,'expanded native provider proof')
+    else:
+        need('validator_sha256' not in p and 'bridge_sha256' not in cost and 'bridge_profiles' not in cost,'unexpected expanded native provider proof')
+
 def verify_receipt(r,c,plan):
     x=r['context'];n=c['frames']
     need(r['frames']==n and r['keys']==[0] and r['dual_decoder_exact'] is True and r['product_qualified'] is False,'expanded CLI completed stream')
     need(x['cli_manifest_id']==digest(c) and x['plan_id']==digest(plan) and x['expanded']==c['expanded'] and x['entropy_pin']==c['entropy_pin'] and x['gop']==120 and x['cubin_sha256']==PINS['cubin'],'expanded CLI identity')
     need(x['exact_prefix_frames']==8 and x['prefix_ledger_sha256']==PREFIX_LEDGER,'expanded CLI prefix proof')
-    verify_compute(x,n,c['source_sha256'])
+    verify_compute(x,n,c['source_sha256']);verify_native(x,c['expanded'])
 
 def run(c,out,*,context,authorize):
     need(callable(authorize) and authorize(digest(c)) is True,'expanded external admission')
@@ -111,8 +126,8 @@ def run(c,out,*,context,authorize):
     ctx=dict(context,scope=SCHEMA,route='expanded32-resident-motion',qindex=8,gop=120,rd_scale=128,expanded=c['expanded'],entropy_pin=c['entropy_pin'],plan=plan,plan_id=digest(plan),input_lineage=lineage,cubin_sha256=PINS['cubin'],formal_authority=False)
     sink=WitnessOutput(out,prefix=load_prefix(p['prefix']),width=WIDTH,height=HEIGHT,fps=FPS,frames=n,packet_cap=PACKET_CAP,context=ctx)
     try:
-        with expanded_scope(native,encoder,spec,p['projection'],32,255,inter=True,anchor_lib=p['anchor']) as proj,entropy_scope(c['entropy_pin'],encoder) as entropy:
-            with wave_scope(p['cubin'],spec,encoder.__globals__['ac'].validate_coeff) as wave,expanded_cost_scope(p['coeff'],encoder,spec) as cost:
+        with expanded_scope(native,encoder,spec,p['projection'],32,255,inter=True,anchor_lib=p['anchor'],validate_lib=p.get('validator')) as proj,entropy_scope(c['entropy_pin'],encoder) as entropy:
+            with wave_scope(p['cubin'],spec,encoder.__globals__['ac'].validate_coeff) as wave,expanded_cost_scope(p['coeff'],encoder,spec,bridge=p.get('cost_bridge')) as cost:
                 motion=Motion(wave,native,owner,n)
                 with patch.multiple(native,create=True,frontier_enabled=True,motion_trials=True,submit_score_wave=wave.submit,consume_score_wave=wave.consume,partition_motion_gpu=motion.motion,partition_search=motion.search,refine_partition_gpu=motion.refine),leaf_scope(native,True) as leaf:
                     def selected(raw,index,provider,*a,**kw):return wave.encode(encoder,raw,index,provider,*a,**kw)
@@ -123,7 +138,7 @@ def run(c,out,*,context,authorize):
         gpu_idle()
         preflight(c);stable_limits(before,cgroup())
         sink.context.update(receipt,projection=proj,gpu=stats,native_entropy=ce,context_destroyed=True)
-        verify_compute(sink.context,n,expected)
+        verify_compute(sink.context,n,expected);verify_native(sink.context,c['expanded'])
         r=sink.seal(ffmpeg=str(paths['ffmpeg']),ffprobe=str(paths['ffprobe']),timeout=60)
         verify_receipt(r,c,plan);return r
     except BaseException:

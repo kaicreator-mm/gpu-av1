@@ -40,3 +40,20 @@ class ExpandedCLI(unittest.TestCase):
     def test_short_manifest(self):
         p=Path(os.environ['D01_EXPANDED_SHORT_MANIFEST']);c=read_config(p,digest_file(p))
         self.assertEqual(c['frames'],8);self.assertEqual(preflight(c)[2]['placements'],[0])
+    def test_native_manifest_and_real_receipt(self):
+        from expanded_executor import verify_compute,verify_native,PREFIX_SOURCE
+        p=Path(os.environ['D01_EXPANDED_NATIVE_MANIFEST']);c=read_config(p,digest_file(p))
+        self.assertEqual(c['frames'],120);self.assertEqual(preflight(c)[2]['placements'],[0])
+        for k in ('validator','cost_bridge'):
+            x=copy.deepcopy(c);del x['expanded'][k]
+            with self.assertRaises(ValueError):validate(x)
+            x=copy.deepcopy(c);x['expanded'][k]['sha256']='0'*64
+            with self.assertRaises(ValueError):validate(x)
+        p=Path(os.environ['D01_EXPANDED_NATIVE_REPORT'])
+        self.assertEqual(digest_file(p),'48ed12817019aa704287ee2a664e5860e2787b0fc05e67171625e6e617a437bf')
+        r=json.loads(p.read_text());x=r['context'];verify_compute(x,8,PREFIX_SOURCE);verify_native(x,c['expanded'])
+        for group,k,v in (('projection','validator_sha256','0'*64),('expanded_cost','bridge_sha256','0'*64),('expanded_cost','bridge_profiles',0)):
+            y=copy.deepcopy(x);y[group][k]=v
+            with self.assertRaises(ValueError):verify_native(y,c['expanded'])
+        y=copy.deepcopy(c);del y['expanded']['validator'];del y['expanded']['cost_bridge']
+        with self.assertRaises(ValueError):verify_native(x,y['expanded'])
