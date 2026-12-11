@@ -284,6 +284,11 @@ def motion_sse_portfolio(vectors,scores):
     ac.need(all(v in scores for v in nonzero),"motion portfolio missing SSE")
     return [mv.ZERO]+([min(nonzero,key=lambda v:(scores[v],abs(v[0])+abs(v[1]),v))] if nonzero else [])
 
+def distinct_motion_trials(vectors):
+    """Retain first occurrence; identical vector in one leaf has identical inputs."""
+    ac.need(1<=len(vectors)<=3 and all(type(v) is tuple and len(v)==2 and all(type(x) is int for x in v) for v in vectors),"motion dedup domain")
+    return list(dict.fromkeys(vectors))
+
 def leaf_plane_snapshot(t,src,x,y,size,inter_frame):
     """Read once before the first independent motion trial; no context commit."""
     result=[];w=t.g[0]
@@ -321,6 +326,11 @@ def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radi
         motion_stats["leaves"]+=1
         motion_stats["retained_vectors"]+=len(motion_predictions)
         motion_stats["peak_vectors"]=max(motion_stats["peak_vectors"],len(motion_predictions))
+    dedup=getattr(native,"d01_motion_dedup",None)
+    if dedup is not None:
+        ac.need(getattr(native,"motion_trials",False) and getattr(native,"d01_leaf_reuse",None) is not None and motion_prune is None and not (tx_select or intra_tx),"motion dedup scope")
+        before=len(vectors);vectors=distinct_motion_trials(vectors)
+        dedup["leaves"]+=1;dedup["requested"]+=before;dedup["unique"]+=len(vectors);dedup["avoided"]+=before-len(vectors)
     byte_pixels=getattr(native,"d01_byte_pixels",False)
     ac.need(not byte_pixels or not (tx_select or intra_tx),"byte pixel plain partition scope")
     motion_trials=getattr(native,"motion_trials",False)

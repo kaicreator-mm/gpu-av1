@@ -29,6 +29,10 @@ def consume(root,job,sink,index,*,timing=None):
     if cost is not None:
         v=c['native_cost'];need(v['library_sha256']==cost['sha256'] and 0<v['expanded_calls']<=v['cost_calls']==v['compact_rate_calls'] and 0<v['expanded_symbols']<=v['cost_symbols'],'persistent native cost proof')
     else:need('native_cost' not in c,'unexpected cost proof')
+    need(c.get('motion_dedup',False)==job.get('motion_dedup',False),'persistent motion dedup identity')
+    if job.get('motion_dedup'):
+        v=c['motion_dedup_stats'];l=c['leaf_reuse_stats'];need(v['leaves']==l['leaves'] and v['leaves']<=v['unique']<=v['requested']<=3*v['leaves'] and v['requested']==v['unique']+v['avoided'] and v['unique']==l['header_reuses'],'persistent motion dedup proof')
+    else:need('motion_dedup_stats' not in c,'unexpected motion dedup proof')
     need(c.get('leaf_reuse',False)==job.get('leaf_reuse',False),'persistent leaf reuse identity')
     if job.get('leaf_reuse'):
         v=c['leaf_reuse_stats'];need(v['snapshots']==3*v['leaves']>0 and v['plane_consumers']==3*v['header_reuses']==v['snapshots']+v['avoided_extractions'] and 0<=v['avoided_extractions']<=2*v['snapshots'],'persistent leaf reuse proof')

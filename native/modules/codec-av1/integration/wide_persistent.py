@@ -90,10 +90,11 @@ def encode_stream(source,sink,*,frames,native,owner,prior,selected_header,encode
     except BaseException:
         owner.abort();raise
 
-def run(source,out,*,frames,assets,context_info,expected_source_sha256,qindex=208,route='rolling-motion',decode_timeout=3600,recon_path=None,lane_cpu=None,batch_score=False,entropy_pin=None,coeff_pin=None,cost_pin=None,resident_score=False,shared_source=False,compact_prediction=False,byte_pixels=False,cpu_projection="reference",motion_trials=False,anchor_reuse=False,leaf_reuse=False):
+def run(source,out,*,frames,assets,context_info,expected_source_sha256,qindex=208,route='rolling-motion',decode_timeout=3600,recon_path=None,lane_cpu=None,batch_score=False,entropy_pin=None,coeff_pin=None,cost_pin=None,resident_score=False,shared_source=False,compact_prediction=False,byte_pixels=False,cpu_projection="reference",motion_trials=False,anchor_reuse=False,leaf_reuse=False,motion_dedup=False):
     """One explicit GOP (possibly final short tail); service owns leases."""
     need(type(frames) is int and 2<=frames<=GOP and route in ('rolling-cpu','rolling-sm70','rolling-motion'),'persistent single GOP scope')
     need(type(batch_score) is bool and (not batch_score or route=='rolling-motion'),'persistent batch route')
+    need(type(motion_dedup) is bool and (not motion_dedup or leaf_reuse),'motion dedup scope')
     need(type(leaf_reuse) is bool and (not leaf_reuse or motion_trials),'leaf reuse scope')
     need(type(anchor_reuse) is bool and (not anchor_reuse or byte_pixels),'anchor reuse scope')
     need(type(motion_trials) is bool and (not motion_trials or resident_score and byte_pixels),'motion trials scope')
@@ -133,6 +134,7 @@ def run(source,out,*,frames,assets,context_info,expected_source_sha256,qindex=20
     # extends its logical ordinal guard, not any buffer or concurrent request.
     native.max_frames=frames
     native.d01_byte_pixels=byte_pixels
+    native.d01_motion_dedup=dict(leaves=0,requested=0,unique=0,avoided=0) if motion_dedup else None
     native.d01_leaf_reuse=dict(leaves=0,snapshots=0,plane_consumers=0,avoided_extractions=0,header_reuses=0) if leaf_reuse else None
     owner=wide_owner(GOP,fixed=True);gpu=None;sink=None;spool=None;binding=None
     try:
@@ -148,7 +150,7 @@ def run(source,out,*,frames,assets,context_info,expected_source_sha256,qindex=20
                 binding=RollingWaveBinding(gpu,owner)
                 gpu.submit_score_wave=binding.submit;gpu.consume_score_wave=binding.consume
         sink=StreamOutput(out,width=WIDTH,height=HEIGHT,fps=FPS,frames=frames,packet_cap=PACKET_CAP,
-            context=dict(context_info,route='wide-persistent-fixed-gop',qindex=qindex,gop=GOP,batch_score=batch_score,resident_score=resident_score,shared_source=shared_source,compact_prediction=compact_prediction,byte_pixels=byte_pixels,cpu_projection=cpu_projection,motion_trials=motion_trials,anchor_reuse=anchor_reuse,leaf_reuse=leaf_reuse,formal_authority=False))
+            context=dict(context_info,route='wide-persistent-fixed-gop',qindex=qindex,gop=GOP,batch_score=batch_score,resident_score=resident_score,shared_source=shared_source,compact_prediction=compact_prediction,byte_pixels=byte_pixels,cpu_projection=cpu_projection,motion_trials=motion_trials,anchor_reuse=anchor_reuse,leaf_reuse=leaf_reuse,motion_dedup=motion_dedup,formal_authority=False))
         target=sink
         if recon_path is not None:
             spool=__import__('pathlib').Path(recon_path).open('xb')
@@ -175,6 +177,10 @@ def run(source,out,*,frames,assets,context_info,expected_source_sha256,qindex=20
                 v=native.d01_leaf_reuse
                 need(v['snapshots']==3*v['leaves']>0 and v['plane_consumers']==3*v['header_reuses'] and v['plane_consumers']==v['snapshots']+v['avoided_extractions'],'leaf reuse accounting')
                 receipt['leaf_reuse_stats']=dict(v)
+            if motion_dedup:
+                v=native.d01_motion_dedup
+                need(v['leaves']==native.d01_leaf_reuse['leaves'] and v['leaves']<=v['unique']<=v['requested']<=3*v['leaves'] and v['requested']==v['unique']+v['avoided'] and v['unique']==native.d01_leaf_reuse['header_reuses'],'motion dedup accounting')
+                receipt['motion_dedup_stats']=dict(v)
         if spool is not None:
             spool.flush();__import__('os').fsync(spool.fileno());spool.close();spool=None
         if gpu is not None:

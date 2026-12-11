@@ -54,7 +54,7 @@ def demux_input(path,source_sha,ffmpeg,log):
                 p.kill();p.wait()
 
 
-def execute(*,source,out,frames,source_sha256,normalized_sha256,source_mode,plan,assets,context,authorize,timeout=900,decode_timeout=3600,graph_pins=None,filter_pin=None,gpu_filters=False,qindex=208,gop=None,batch_score=False,entropy_pin=None,coeff_pin=None,cost_pin=None,resident_score=False,shared_source=False,compact_prediction=False,byte_pixels=False,cpu_projection="reference",motion_trials=False,anchor_reuse=False,leaf_reuse=False):
+def execute(*,source,out,frames,source_sha256,normalized_sha256,source_mode,plan,assets,context,authorize,timeout=900,decode_timeout=3600,graph_pins=None,filter_pin=None,gpu_filters=False,qindex=208,gop=None,batch_score=False,entropy_pin=None,coeff_pin=None,cost_pin=None,resident_score=False,shared_source=False,compact_prediction=False,byte_pixels=False,cpu_projection="reference",motion_trials=False,anchor_reuse=False,leaf_reuse=False,motion_dedup=False):
     """Run in the existing admitted service; source geometry/FPS pinned first.
 
     For demux, an independently established normalized YUV SHA is mandatory.
@@ -82,4 +82,4 @@ def execute(*,source,out,frames,source_sha256,normalized_sha256,source_mode,plan
     out=Path(out);ctx=dict(context,source_mode=source_mode,container_sha256=source_sha256,normalized_sha256=normalized_sha256)
     manager=raw_input(source,frames,source_sha256) if source_mode=='raw' else demux_input(source,source_sha256,paths['ffmpeg'],out.with_name(out.name+'.source.log'))
     with manager as f:
-        return run(f,out,frames=frames,plan=plan,assets=assets,context=ctx,pad=lambda shown:edge_pad(shown,(1920,1080)),expected_source_sha256=normalized_sha256,timeout=timeout,decode_timeout=decode_timeout,qindex=qindex,gop=gop,batch_score=batch_score,entropy_pin=entropy_pin,coeff_pin=coeff_pin,cost_pin=cost_pin,resident_score=resident_score,shared_source=shared_source,compact_prediction=compact_prediction,byte_pixels=byte_pixels,cpu_projection=cpu_projection,motion_trials=motion_trials,anchor_reuse=anchor_reuse,leaf_reuse=leaf_reuse,**requested)
+        return run(f,out,frames=frames,plan=plan,assets=assets,context=ctx,pad=lambda shown:edge_pad(shown,(1920,1080)),expected_source_sha256=normalized_sha256,timeout=timeout,decode_timeout=decode_timeout,qindex=qindex,gop=gop,batch_score=batch_score,entropy_pin=entropy_pin,coeff_pin=coeff_pin,cost_pin=cost_pin,resident_score=resident_score,shared_source=shared_source,compact_prediction=compact_prediction,byte_pixels=byte_pixels,cpu_projection=cpu_projection,motion_trials=motion_trials,anchor_reuse=anchor_reuse,leaf_reuse=leaf_reuse,motion_dedup=motion_dedup,**requested)
