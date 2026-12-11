@@ -29,13 +29,14 @@ def consume(root,job,sink,index,*,timing=None):
     if cost is not None:
         v=c['native_cost'];need(v['library_sha256']==cost['sha256'] and 0<v['expanded_calls']<=v['cost_calls']==v['compact_rate_calls'] and 0<v['expanded_symbols']<=v['cost_symbols'],'persistent native cost proof')
     else:need('native_cost' not in c,'unexpected cost proof')
+    need(c.get('compact_prediction',False)==job.get('compact_prediction',False),'persistent compact prediction identity')
     need(c.get('shared_source',False)==job.get('shared_source',False),'persistent shared source identity')
     need(c.get('resident_score',False)==job.get('resident_score',False),'persistent resident identity')
     if gpu:
         a=c['device'];e=a['frame_epoch'];need(a['context_destroyed'] is True and not a['cleanup_errors'] and a['ac']>0 and e['published']==n and e['last_epoch']==n-1 and e['active'] is None and e['rolling_inter']==n-1,'persistent device proof')
         if job['lane']['route']=='rolling-motion':
             from wide_rolling import verify_motion
-            need(c['motion']==verify_motion(a,n-1,job.get('shared_source',False)),'persistent motion proof')
+            need(c['motion']==verify_motion(a,n-1,job.get('shared_source',False),job.get('compact_prediction',False)),'persistent motion proof')
         if job.get('resident_score'):
             v=a['resident_source'];need(v['uploads']==n and v['retired'] is True and v['active'] is None and not v['failed'] and v['groups']>0 and v['source_bytes_avoided']>v['upload_bytes'],'persistent resident proof')
         else:need(a.get('resident_source') is None,'unexpected resident proof')

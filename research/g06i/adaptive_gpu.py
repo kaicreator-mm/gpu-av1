@@ -33,9 +33,10 @@ def native_adaptive_policy(geometry,env):
         need(allowed in (("0",)*len(flags), ("1","0","0")+("0",)*(len(flags)-3), ("1","0","1")+("0",)*(len(flags)-3), ("1","0","1","0","1")+("0",)*(len(flags)-5)),"native adaptive requires baseline CUDA compact/event or explicit root/child waves")
 
 class AdaptiveGPU:
-    def __init__(self,cubin,native,wide_fixed=False,*,wide_motion=False,wide_motion_batch=False,wide_motion_resident=False,wide_motion_shared=False):
+    def __init__(self,cubin,native,wide_fixed=False,*,wide_motion=False,wide_motion_batch=False,wide_motion_resident=False,wide_motion_shared=False,wide_motion_compact=False):
         native_adaptive_policy(native.geometry,os.environ)
-        need(type(wide_motion) is bool and type(wide_motion_batch) is bool and type(wide_motion_resident) is bool and type(wide_motion_shared) is bool,"explicit wide motion scope")
+        need(type(wide_motion) is bool and type(wide_motion_batch) is bool and type(wide_motion_resident) is bool and type(wide_motion_shared) is bool and type(wide_motion_compact) is bool,"explicit wide motion scope")
+        need(not wide_motion_compact or wide_motion_shared,"compact prediction requires shared motion")
         need(not wide_motion_shared or wide_motion_resident,"shared motion requires resident scope")
         need(not wide_motion_resident or wide_motion_batch,"resident motion requires batch scope")
         need(not wide_motion_batch or (wide_motion and not wide_fixed and native.geometry==(1920,1088) and not any(v!="0" for k,v in os.environ.items() if k.startswith("GPU_AV1_EXPERIMENTAL_"))),"explicit motion batch scope")
@@ -123,7 +124,7 @@ class AdaptiveGPU:
                     need(motion_flag=="0" and self.frontier_enabled==wide_motion_batch and not wide_fixed and os.environ.get("GPU_AV1_EXPERIMENTAL_PARTITION_FRACTIONAL","0")=="0","explicit wide compact motion scope")
                 else:need(self.mixed_enabled and self.child_waves_enabled,"native GPU partition motion requires root/child")
                 from partition_motion_gpu import PartitionMotionGPU
-                self.partition_motion_gpu=PartitionMotionGPU(self,**({"fractional":True,"shared_source":wide_motion_shared} if wide_motion else {}))
+                self.partition_motion_gpu=PartitionMotionGPU(self,**({"fractional":True,"shared_source":wide_motion_shared,"compact_prediction":wide_motion_compact} if wide_motion else {}))
                 motion_bytes=sum(self.partition_motion_gpu.sizes)
                 self.scratch=max(self.scratch,self.partition_motion_gpu.scratch)
                 d.guard_scratch(self.scratch,sum(self.alloc_sizes)+resident_bytes+motion_bytes)
