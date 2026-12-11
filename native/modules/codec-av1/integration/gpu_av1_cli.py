@@ -83,13 +83,16 @@ def read_config(path,sha):
     if c['schema']==SCHEMA:
         need(set(c)==FIELDS and type(c['family']) is str and type(c['frames']) is int and 8<=c['frames']<=360,'calibration scope')
     else:
-        need(set(c)-{'qindex','gop','batch_score','entropy_pin','coeff_pin','cost_pin','resident_score','shared_source','compact_prediction','byte_pixels','cpu_projection','motion_trials','anchor_reuse','leaf_reuse','motion_dedup','leaf_metadata','gpu_sessions','stream_ordered_io'}==(GENERATED_FIELDS if c['schema']==GENERATED_SCHEMA else FILE_FIELDS) and c['provenance'] in ('synthetic','owner_supplied_nonholdout'),'file manifest scope')
+        need(set(c)-{'qindex','gop','batch_score','entropy_pin','coeff_pin','cost_pin','resident_score','shared_source','compact_prediction','byte_pixels','cpu_projection','motion_trials','anchor_reuse','leaf_reuse','motion_dedup','leaf_metadata','gpu_sessions','stream_ordered_io','key_rd_scale'}==(GENERATED_FIELDS if c['schema']==GENERATED_SCHEMA else FILE_FIELDS) and c['provenance'] in ('synthetic','owner_supplied_nonholdout'),'file manifest scope')
         stream_groups(c['frames'])
         q=c.get('qindex',208);need(supported(q),'CLI qindex scope')
         if 'gop' in c:
             need(c['schema'] in FILE_SCHEMAS and type(c['gop']) is int and c['gop']==120 and (8<=c['frames']<=120 or c['frames'] in (240,360)) and c['source_mode']=='raw' and (c['schema']==GENERATED_SCHEMA or c['route'] in ('rolling-cpu','rolling-sm70','rolling-motion')) and c['graph_pins'] is None and c['filter_pin'] is None and c['gpu_filters'] is False,'persistent CLI scope')
         need(type(c.get('batch_score',False)) is bool and (not c.get('batch_score') or c.get('gop')==120 and (c['schema']==GENERATED_SCHEMA or c['route']=='rolling-motion')),'CLI batch scope')
         need(type(c.get('gpu_sessions',1)) is int and (c.get('gpu_sessions',1)==1 or c.get('gpu_sessions') in (2,3) and c['schema']==GENERATED_SCHEMA and c.get('gop')==120 and c['frames'] in (240,360) and c['frames']>=120*c['gpu_sessions'] and c.get('batch_score') is True and c.get('resident_score') is True and c.get('motion_trials') is True and c.get('stream_ordered_io') is True),'CLI dual GPU scope')
+        from key_rd_policy import check_key_rd
+        check_key_rd(c.get('key_rd_scale',1),c.get('qindex',208),c.get('gop'))
+        need(c.get('key_rd_scale',1)==1 or c.get('anchor_reuse') is True and c.get('stream_ordered_io') is True,'CLI Q8 key RD provider scope')
         need(type(c.get('stream_ordered_io',False)) is bool and (not c.get('stream_ordered_io') or c.get('resident_score') is True),'CLI ordered IO scope')
         need(type(c.get('leaf_metadata',False)) is bool and (not c.get('leaf_metadata') or c.get('leaf_reuse') is True and c.get('anchor_reuse') is True),'CLI leaf metadata scope')
         need(type(c.get('motion_dedup',False)) is bool and (not c.get('motion_dedup') or c.get('leaf_reuse') is True),'CLI motion dedup scope')
@@ -166,7 +169,7 @@ def execute_scoped(c,output,*,authorize):
         return execute(source=source,out=output,frames=c['frames'],source_sha256=c['source_sha256'],
                        normalized_sha256=c['normalized_sha256'],source_mode=c['source_mode'],plan=plan,assets=c['assets'],
                        context=dict(cli_manifest_id=digest(c),input_lineage=lineage,formal_authority=False),
-                       authorize=lambda p,ctx:p==plan and ctx['cli_manifest_id']==digest(c),qindex=c.get('qindex',208),batch_score=c.get('batch_score',False),entropy_pin=c.get('entropy_pin'),coeff_pin=c.get('coeff_pin'),cost_pin=c.get('cost_pin'),resident_score=c.get('resident_score',False),shared_source=c.get('shared_source',False),compact_prediction=c.get('compact_prediction',False),byte_pixels=c.get('byte_pixels',False),cpu_projection=c.get('cpu_projection','reference'),motion_trials=c.get('motion_trials',False),anchor_reuse=c.get('anchor_reuse',False),leaf_reuse=c.get('leaf_reuse',False),motion_dedup=c.get('motion_dedup',False),leaf_metadata=c.get('leaf_metadata',False),gpu_sessions=c.get('gpu_sessions',1),stream_ordered_io=c.get('stream_ordered_io',False),**({'gop':c['gop']} if 'gop' in c else {}),**strategy)
+                       authorize=lambda p,ctx:p==plan and ctx['cli_manifest_id']==digest(c),qindex=c.get('qindex',208),batch_score=c.get('batch_score',False),entropy_pin=c.get('entropy_pin'),coeff_pin=c.get('coeff_pin'),cost_pin=c.get('cost_pin'),resident_score=c.get('resident_score',False),shared_source=c.get('shared_source',False),compact_prediction=c.get('compact_prediction',False),byte_pixels=c.get('byte_pixels',False),cpu_projection=c.get('cpu_projection','reference'),motion_trials=c.get('motion_trials',False),anchor_reuse=c.get('anchor_reuse',False),leaf_reuse=c.get('leaf_reuse',False),motion_dedup=c.get('motion_dedup',False),leaf_metadata=c.get('leaf_metadata',False),gpu_sessions=c.get('gpu_sessions',1),stream_ordered_io=c.get('stream_ordered_io',False),key_rd_scale=c.get('key_rd_scale',1),**({'gop':c['gop']} if 'gop' in c else {}),**strategy)
     expected=prefix_digest(source,c['frames'])
     from codec_aligned import edge_pad
     with source.open('rb') as f:
@@ -226,6 +229,7 @@ def scoped_service(manifest,sha,output,witness,*,input_path=None):
         if c.get('cost_pin') is not None:need(result['context']['cost_pin']==c['cost_pin'],'CLI cost proof')
         if c.get('coeff_pin') is not None:need(result['context']['coeff_pin']==c['coeff_pin'],'CLI coefficient proof')
         if c.get('entropy_pin') is not None:need(result['context']['entropy_pin']==c['entropy_pin'],'CLI entropy proof')
+        need(result['context'].get('key_rd_scale',1)==c.get('key_rd_scale',1),'CLI Q8 key RD identity')
         if c.get('stream_ordered_io'):need(result['context']['stream_ordered_io'] is True,'CLI ordered IO proof')
         if c.get('gpu_sessions',1)>1:
             n=c['gpu_sessions'];need(result['context']['gpu_sessions']==n and result['context']['peak_inflight_gops']==n and resource['gpu_window']['peak_processes']==n,'multi GPU observed concurrency proof')

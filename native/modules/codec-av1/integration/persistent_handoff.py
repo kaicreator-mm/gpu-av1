@@ -35,6 +35,11 @@ def consume(root,job,sink,index,*,timing=None):
     if cost is not None:
         v=c['native_cost'];need(v['library_sha256']==cost['sha256'] and 0<v['expanded_calls']<=v['cost_calls']==v['compact_rate_calls'] and 0<v['expanded_symbols']<=v['cost_symbols'],'persistent native cost proof')
     else:need('native_cost' not in c,'unexpected cost proof')
+    scale=job.get('key_rd_scale',1)
+    need(c.get('key_rd_scale',1)==scale,'persistent key RD identity')
+    if scale!=1:
+        v=c['key_rd'];need(scale==64 and job['qindex']==v['qindex']==8 and v['scale']==scale and v['frames']==n and v['key_frames']==1 and v['inter_frames']==n-1 and v['base_lambda']>0 and v['key_lambda']==scale*v['base_lambda'],'persistent key RD proof')
+    else:need('key_rd' not in c,'unexpected key RD proof')
     need(c.get('stream_ordered_io',False)==job.get('stream_ordered_io',False),'persistent ordered IO identity')
     if job.get('stream_ordered_io'):
         o=c['ordered_io'];device=c['device'];need(o['context_destroyed'] is True and o['pinned_host_bytes']==3133440 and o['upload_bytes']==device['upload_bytes'] and o['uploads']>0 and o['memsets']>0 and o['done_waits']>0,'persistent ordered IO proof')

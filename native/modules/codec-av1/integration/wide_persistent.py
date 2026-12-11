@@ -90,8 +90,11 @@ def encode_stream(source,sink,*,frames,native,owner,prior,selected_header,encode
     except BaseException:
         owner.abort();raise
 
-def run(source,out,*,frames,assets,context_info,expected_source_sha256,qindex=208,route='rolling-motion',decode_timeout=3600,recon_path=None,lane_cpu=None,batch_score=False,entropy_pin=None,coeff_pin=None,cost_pin=None,resident_score=False,shared_source=False,compact_prediction=False,byte_pixels=False,cpu_projection="reference",motion_trials=False,anchor_reuse=False,leaf_reuse=False,motion_dedup=False,leaf_metadata=False,stream_ordered_io=False):
+def run(source,out,*,frames,assets,context_info,expected_source_sha256,qindex=208,route='rolling-motion',decode_timeout=3600,recon_path=None,lane_cpu=None,batch_score=False,entropy_pin=None,coeff_pin=None,cost_pin=None,resident_score=False,shared_source=False,compact_prediction=False,byte_pixels=False,cpu_projection="reference",motion_trials=False,anchor_reuse=False,leaf_reuse=False,motion_dedup=False,leaf_metadata=False,stream_ordered_io=False,key_rd_scale=1):
     """One explicit GOP (possibly final short tail); service owns leases."""
+    from key_rd_policy import check_key_rd,KeyRD
+    check_key_rd(key_rd_scale,qindex,GOP)
+    need(key_rd_scale==1 or route=='rolling-motion' and anchor_reuse and stream_ordered_io,'Q8 key RD provider scope')
     need(type(frames) is int and 2<=frames<=GOP and route in ('rolling-cpu','rolling-sm70','rolling-motion'),'persistent single GOP scope')
     need(type(batch_score) is bool and (not batch_score or route=='rolling-motion'),'persistent batch route')
     need(type(stream_ordered_io) is bool and (not stream_ordered_io or resident_score and route=='rolling-motion'),'ordered IO scope')
@@ -156,7 +159,7 @@ def run(source,out,*,frames,assets,context_info,expected_source_sha256,qindex=20
                 binding=RollingWaveBinding(gpu,owner)
                 gpu.submit_score_wave=binding.submit;gpu.consume_score_wave=binding.consume
         sink=StreamOutput(out,width=WIDTH,height=HEIGHT,fps=FPS,frames=frames,packet_cap=PACKET_CAP,
-            context=dict(context_info,route='wide-persistent-fixed-gop',qindex=qindex,gop=GOP,batch_score=batch_score,resident_score=resident_score,shared_source=shared_source,compact_prediction=compact_prediction,byte_pixels=byte_pixels,cpu_projection=cpu_projection,motion_trials=motion_trials,anchor_reuse=anchor_reuse,leaf_reuse=leaf_reuse,motion_dedup=motion_dedup,leaf_metadata=leaf_metadata,stream_ordered_io=stream_ordered_io,formal_authority=False))
+            context=dict(context_info,route='wide-persistent-fixed-gop',qindex=qindex,gop=GOP,batch_score=batch_score,resident_score=resident_score,shared_source=shared_source,compact_prediction=compact_prediction,byte_pixels=byte_pixels,cpu_projection=cpu_projection,motion_trials=motion_trials,anchor_reuse=anchor_reuse,leaf_reuse=leaf_reuse,motion_dedup=motion_dedup,leaf_metadata=leaf_metadata,stream_ordered_io=stream_ordered_io,key_rd_scale=key_rd_scale,formal_authority=False))
         target=sink
         if recon_path is not None:
             spool=__import__('pathlib').Path(recon_path).open('xb')
@@ -170,8 +173,10 @@ def run(source,out,*,frames,assets,context_info,expected_source_sha256,qindex=20
             flag=__import__('os').environ.get('R5_D01_HOST_PROFILE','0')
             need(flag in ('0','1'),'host profile flag')
             with host_profile(flag=='1',encoder,gpu,native) as (selected,profile):
+                key_rd=KeyRD(native,key_rd_scale,selected) if key_rd_scale!=1 else None
                 receipt=encode_stream(source,target,frames=frames,native=gpu or native,owner=owner,prior=prior,selected_header=header,
-                    encode_frame=selected,edge_pad=edge_pad,visible_pixels=visible_pixels,device=gpu,expected_source_sha256=expected_source_sha256)
+                    encode_frame=key_rd or selected,edge_pad=edge_pad,visible_pixels=visible_pixels,device=gpu,expected_source_sha256=expected_source_sha256)
+            if key_rd is not None:receipt['key_rd']=key_rd.finish(frames)
             if profile is not None:
                 need(profile['stages']['frame_other']['calls']==frames,'host profile frame count')
                 receipt['host_profile']=profile

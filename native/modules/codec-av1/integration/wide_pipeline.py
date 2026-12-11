@@ -135,7 +135,7 @@ def worker(job_path):
         src=root/'source.yuv';need(src.stat().st_size==n*FRAME and digest_file(src)==job['source_sha256'],'persistent worker source pin')
         t=time.monotonic_ns()
         with src.open('rb') as f:
-            report=persistent_run(f,root/'encoded',frames=n,assets=job['assets'],context_info=dict(job_id=digest(job)),expected_source_sha256=job['source_sha256'],qindex=job['qindex'],route=lane['route'],batch_score=job.get('batch_score',False),entropy_pin=job.get('entropy_pin'),coeff_pin=job.get('coeff_pin'),cost_pin=job.get('cost_pin'),resident_score=job.get('resident_score',False),shared_source=job.get('shared_source',False),compact_prediction=job.get('compact_prediction',False),byte_pixels=job.get('byte_pixels',False),cpu_projection=job.get('cpu_projection','reference'),motion_trials=job.get('motion_trials',False),anchor_reuse=job.get('anchor_reuse',False),leaf_reuse=job.get('leaf_reuse',False),motion_dedup=job.get('motion_dedup',False),leaf_metadata=job.get('leaf_metadata',False),stream_ordered_io=job.get('stream_ordered_io',False),recon_path=root/'recon.yuv',lane_cpu=lane['cpu'] if lane['cpu']!=0 else None)
+            report=persistent_run(f,root/'encoded',frames=n,assets=job['assets'],context_info=dict(job_id=digest(job)),expected_source_sha256=job['source_sha256'],qindex=job['qindex'],route=lane['route'],batch_score=job.get('batch_score',False),entropy_pin=job.get('entropy_pin'),coeff_pin=job.get('coeff_pin'),cost_pin=job.get('cost_pin'),resident_score=job.get('resident_score',False),shared_source=job.get('shared_source',False),compact_prediction=job.get('compact_prediction',False),byte_pixels=job.get('byte_pixels',False),cpu_projection=job.get('cpu_projection','reference'),motion_trials=job.get('motion_trials',False),anchor_reuse=job.get('anchor_reuse',False),leaf_reuse=job.get('leaf_reuse',False),motion_dedup=job.get('motion_dedup',False),leaf_metadata=job.get('leaf_metadata',False),stream_ordered_io=job.get('stream_ordered_io',False),key_rd_scale=job.get('key_rd_scale',1),recon_path=root/'recon.yuv',lane_cpu=lane['cpu'] if lane['cpu']!=0 else None)
         end=time.monotonic_ns()
         need(digest_file(root/'recon.yuv')==report['recon_sha256'],'persistent worker reconstruction pin')
         exclusive_json(root/'result.json',dict(job_id=digest(job),report_sha256=digest_file(root/'encoded'/'report.json'),start_ns=t,end_ns=end))
@@ -168,7 +168,7 @@ def collect(root,job):
     return ivf,recon,r
 
 
-def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeout=900,decode_timeout=3600,launch=None,graph_pins=None,filter_pin=None,gpu_filters=False,qindex=208,gop=None,batch_score=False,entropy_pin=None,coeff_pin=None,cost_pin=None,resident_score=False,shared_source=False,compact_prediction=False,byte_pixels=False,cpu_projection="reference",motion_trials=False,anchor_reuse=False,leaf_reuse=False,motion_dedup=False,leaf_metadata=False,gpu_sessions=1,stream_ordered_io=False):
+def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeout=900,decode_timeout=3600,launch=None,graph_pins=None,filter_pin=None,gpu_filters=False,qindex=208,gop=None,batch_score=False,entropy_pin=None,coeff_pin=None,cost_pin=None,resident_score=False,shared_source=False,compact_prediction=False,byte_pixels=False,cpu_projection="reference",motion_trials=False,anchor_reuse=False,leaf_reuse=False,motion_dedup=False,leaf_metadata=False,gpu_sessions=1,stream_ordered_io=False,key_rd_scale=1):
     """Consume a fixed plan with bounded in-flight GOPs, strict in-order commit.
 
     All child process groups belong to this invocation; failure kills only
@@ -184,6 +184,9 @@ def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeo
     strategy=validate_strategy(plan,graph_pins,filter_pin,gpu_filters)
     check_scope(qindex,frontier=any(l['route']=='rolling-frontier' for l in lanes),**strategy)
     if gop is not None:need(graph_pins is None and filter_pin is None and not gpu_filters,'persistent plain strategy')
+    from key_rd_policy import check_key_rd
+    check_key_rd(key_rd_scale,qindex,gop)
+    need(key_rd_scale==1 or anchor_reuse and stream_ordered_io and all(l['route']=='rolling-motion' for l in lanes),'pipeline Q8 key RD provider scope')
     need(type(stream_ordered_io) is bool and (not stream_ordered_io or resident_score),'pipeline ordered IO scope')
     need(type(leaf_metadata) is bool and (not leaf_metadata or leaf_reuse and anchor_reuse),'pipeline leaf metadata scope')
     need(type(motion_dedup) is bool and (not motion_dedup or leaf_reuse),'pipeline motion dedup scope')
@@ -204,7 +207,7 @@ def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeo
         need(gop==120 and coeff_pin is None,'native cost fixed GOP scope');check_pin(cost_pin)
     pin_files(assets);out=Path(out)
     sink=StreamOutput(out,width=WIDTH,height=HEIGHT,fps=FPS,frames=frames,packet_cap=50000 if gop else 16*1024**2,
-        context=dict(context,gpu_sessions=gpu_sessions,gop=gop,batch_score=batch_score,entropy_pin=entropy_pin,coeff_pin=coeff_pin,cost_pin=cost_pin,resident_score=resident_score,shared_source=shared_source,compact_prediction=compact_prediction,byte_pixels=byte_pixels,cpu_projection=cpu_projection,motion_trials=motion_trials,anchor_reuse=anchor_reuse,leaf_reuse=leaf_reuse,motion_dedup=motion_dedup,leaf_metadata=leaf_metadata,stream_ordered_io=stream_ordered_io,route='wide-rolling-pipeline',qindex=qindex,plan=plan,plan_id=digest(plan),gop_sizes=sizes,strategy=strategy,strategy_id=digest(strategy),scope='independent closed GOP execution; explicit strategy; no restoration'))
+        context=dict(context,gpu_sessions=gpu_sessions,gop=gop,batch_score=batch_score,entropy_pin=entropy_pin,coeff_pin=coeff_pin,cost_pin=cost_pin,resident_score=resident_score,shared_source=shared_source,compact_prediction=compact_prediction,byte_pixels=byte_pixels,cpu_projection=cpu_projection,motion_trials=motion_trials,anchor_reuse=anchor_reuse,leaf_reuse=leaf_reuse,motion_dedup=motion_dedup,leaf_metadata=leaf_metadata,stream_ordered_io=stream_ordered_io,key_rd_scale=key_rd_scale,route='wide-rolling-pipeline',qindex=qindex,plan=plan,plan_id=digest(plan),gop_sizes=sizes,strategy=strategy,strategy_id=digest(strategy),scope='independent closed GOP execution; explicit strategy; no restoration'))
     global_timing=None
     if gop:
         from wide_persistent import Timing
@@ -227,7 +230,7 @@ def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeo
                     raw=source.read(extent);need(type(raw) is bytes and len(raw)==extent,'full stream source extent')
                     source_hash.update(raw);group_hash.update(raw);f.write(raw)
             job=dict(gop=g,first=first,frames=n,lane_id=lane_id,lane=lanes[lane_id],source_sha256=group_hash.hexdigest(),assets=assets,strategy=strategy,qindex=qindex)
-            if gop:job.update(fixed_gop=gop,parent_pid=os.getpid(),batch_score=batch_score and job['lane']['route']=='rolling-motion',entropy_pin=entropy_pin,coeff_pin=coeff_pin,cost_pin=cost_pin,resident_score=resident_score and job['lane']['route']=='rolling-motion',shared_source=shared_source and job['lane']['route']=='rolling-motion',compact_prediction=compact_prediction and job['lane']['route']=='rolling-motion',byte_pixels=byte_pixels,cpu_projection=cpu_projection,motion_trials=motion_trials and job['lane']['route']=='rolling-motion',anchor_reuse=anchor_reuse,leaf_reuse=leaf_reuse and job['lane']['route']=='rolling-motion',motion_dedup=motion_dedup and job['lane']['route']=='rolling-motion',leaf_metadata=leaf_metadata and job['lane']['route']=='rolling-motion',stream_ordered_io=stream_ordered_io and job['lane']['route']=='rolling-motion')
+            if gop:job.update(fixed_gop=gop,parent_pid=os.getpid(),batch_score=batch_score and job['lane']['route']=='rolling-motion',entropy_pin=entropy_pin,coeff_pin=coeff_pin,cost_pin=cost_pin,resident_score=resident_score and job['lane']['route']=='rolling-motion',shared_source=shared_source and job['lane']['route']=='rolling-motion',compact_prediction=compact_prediction and job['lane']['route']=='rolling-motion',byte_pixels=byte_pixels,cpu_projection=cpu_projection,motion_trials=motion_trials and job['lane']['route']=='rolling-motion',anchor_reuse=anchor_reuse,leaf_reuse=leaf_reuse and job['lane']['route']=='rolling-motion',motion_dedup=motion_dedup and job['lane']['route']=='rolling-motion',leaf_metadata=leaf_metadata and job['lane']['route']=='rolling-motion',stream_ordered_io=stream_ordered_io and job['lane']['route']=='rolling-motion',key_rd_scale=key_rd_scale)
             exclusive_json(root/'job.json',job)
             with (root/'worker.log').open('xb') as log:p=launch(root/'job.json',log)
             active[g]=(p,root,job,time.monotonic());busy.add(lane_id);next_gop+=1;first+=n;peak=max(peak,len(active))
