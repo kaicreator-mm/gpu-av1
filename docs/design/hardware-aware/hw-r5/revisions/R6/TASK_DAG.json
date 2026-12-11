@@ -64,7 +64,7 @@
       "title": "继承资产与源代码集成",
       "dependencies": [],
       "deliverable": "Reconcile both exact branch histories and all positive/negative evidence, import admitted source with per-path provenance, preserve official B00 and accepted assets.",
-      "acceptance": "Every inventory path disposed ADMIT/KEEP_OFFICIAL/ARCHIVE/HOLD with exact provenance, no lost accepted source, resolve five legacy shared edits with owner handoff; actual clean build/affected tests and verify historical evidence availability; block if required source absent.",
+      "acceptance": "Every inventory path disposed ADMIT/KEEP_OFFICIAL/ARCHIVE/HOLD with exact provenance, no lost accepted source, resolve five legacy shared edits with owner handoff; actual clean build/affected tests and verify historical evidence availability; block if required source absent. Record exact live historical issue state/labels/claim/terminal reconciliation and canonical independent receipt references; stale historical labels are not active claims or R6 DONE. Preserve scoped acceptance; correct labels only with authorized migration or record explicit legacy mismatch.",
       "allowed_write_set": [
         "native/modules/codec-av1/integration/",
         "native/tests/codec-av1/r5/D01/",
@@ -92,7 +92,8 @@
         "dag": "../TASK_DAG.json",
         "activation": "../ACTIVATION.md",
         "inheritance": "../INHERITANCE.md"
-      }
+      },
+      "diagnostic_accounting": "Before any physical diagnostic invocation, accepted JIT fixes exact source identities/extents, comparator/configuration, strategy and maximum total invocations within this node's arm/repetition ceiling. Count each physical encode/invocation separately, both pair members, every started failure/abort/repair/retry and comparator/calibration run; reserve before dispatch, retain consumed attempts, stop at cap with HOLD for missing mandatory evidence or allowed bounded negative disposition. No automatic retry/extension/reset, unused cross-node transfer, or diagnostic use of formal54. Any material budget change requires prospective explicit owner approval and affected independent review before further dispatch. D04/E01 retain their separate frozen formal authorization and holdout rules."
     },
     {
       "required_gates": [
@@ -128,7 +129,7 @@
         "R6-R00"
       ],
       "deliverable": "Instrument actual frame/task/transfer timelines, useful throughput, CPU/GPU activity, stalls, queue depth, pressure and quality/rate; freeze prospective diagnostic experiment plans.",
-      "acceptance": "Actual matched 360 witness and at least one distinct tuning source measurement or explicit HOLD if unavailable; reconcile time/bytes/resource counters, document unsupported metrics; exact baseline and plan pins, no holdout.",
+      "acceptance": "Actual matched BBB360 witness and one distinct admitted tuning source measurement within the fixed bootstrap cap; HOLD if source or required evidence unavailable, including budget exhaustion. Reconcile time/bytes/resource counters, document unsupported metrics; exact baseline and plan pins, no holdout. Record invocation ledger including failures and unused balance; do not infer a measurement pass from calibration alone.",
       "allowed_write_set": [
         "native/modules/codec-av1/integration/",
         "research/hw_r5/measurement/",
@@ -138,7 +139,7 @@
       "review_policy": "required",
       "validation_scope": "source-and-provenance",
       "task_pack": "task-packs/A01.json",
-      "budget": "Two baseline calibration arms per source, finite fresh paired measurements; no formal54 consumption.",
+      "budget": "Bootstrap maximum 2 distinct admitted tuning sources: exact BBB360 and one distinct tuning source. Per source at most 2 single calibration invocations and 3 fresh paired repetitions (6 individual invocations), including both comparator/candidate members. Hard ceiling 8 physical diagnostic invocations per source, 16 total, including every started failed, aborted, repaired or retried invocation. JIT pins exact source extents and arms before first invocation. No automatic retries, extension, additional source or transfer between source caps. Exhaustion with missing required evidence HOLD; no formal54 consumption.",
       "negative_closure_allowed": false,
       "planning_status": "CANDIDATE_NOT_DISPATCHABLE",
       "claim_required": true,
@@ -150,7 +151,26 @@
         "dag": "../TASK_DAG.json",
         "activation": "../ACTIVATION.md",
         "inheritance": "../INHERITANCE.md"
-      }
+      },
+      "bootstrap_budget": {
+        "max_distinct_sources": 2,
+        "required_sources": [
+          "exact BBB360 tuning witness",
+          "one other distinct admitted tuning source"
+        ],
+        "max_single_calibration_invocations_per_source": 2,
+        "max_paired_repetitions_per_source": 3,
+        "invocations_per_pair": 2,
+        "max_invocations_per_source": 8,
+        "max_total_invocations": 16,
+        "count_started_failures_aborts_repairs_retries": true,
+        "reserve_before_dispatch": true,
+        "automatic_retry_or_extension": false,
+        "transfer_unused_source_budget": false,
+        "exhaustion_missing_evidence": "HOLD",
+        "formal54_consumption": 0
+      },
+      "diagnostic_accounting": "Before any physical diagnostic invocation, accepted JIT fixes exact source identities/extents, comparator/configuration, strategy and maximum total invocations within this node's arm/repetition ceiling. Count each physical encode/invocation separately, both pair members, every started failure/abort/repair/retry and comparator/calibration run; reserve before dispatch, retain consumed attempts, stop at cap with HOLD for missing mandatory evidence or allowed bounded negative disposition. No automatic retry/extension/reset, unused cross-node transfer, or diagnostic use of formal54. Any material budget change requires prospective explicit owner approval and affected independent review before further dispatch. D04/E01 retain their separate frozen formal authorization and holdout rules."
     },
     {
       "required_gates": [
@@ -206,7 +226,8 @@
         "dag": "../TASK_DAG.json",
         "activation": "../ACTIVATION.md",
         "inheritance": "../INHERITANCE.md"
-      }
+      },
+      "diagnostic_accounting": "Before any physical diagnostic invocation, accepted JIT fixes exact source identities/extents, comparator/configuration, strategy and maximum total invocations within this node's arm/repetition ceiling. Count each physical encode/invocation separately, both pair members, every started failure/abort/repair/retry and comparator/calibration run; reserve before dispatch, retain consumed attempts, stop at cap with HOLD for missing mandatory evidence or allowed bounded negative disposition. No automatic retry/extension/reset, unused cross-node transfer, or diagnostic use of formal54. Any material budget change requires prospective explicit owner approval and affected independent review before further dispatch. D04/E01 retain their separate frozen formal authorization and holdout rules."
     },
     {
       "required_gates": [
@@ -264,7 +285,8 @@
         "dag": "../TASK_DAG.json",
         "activation": "../ACTIVATION.md",
         "inheritance": "../INHERITANCE.md"
-      }
+      },
+      "diagnostic_accounting": "Before any physical diagnostic invocation, accepted JIT fixes exact source identities/extents, comparator/configuration, strategy and maximum total invocations within this node's arm/repetition ceiling. Count each physical encode/invocation separately, both pair members, every started failure/abort/repair/retry and comparator/calibration run; reserve before dispatch, retain consumed attempts, stop at cap with HOLD for missing mandatory evidence or allowed bounded negative disposition. No automatic retry/extension/reset, unused cross-node transfer, or diagnostic use of formal54. Any material budget change requires prospective explicit owner approval and affected independent review before further dispatch. D04/E01 retain their separate frozen formal authorization and holdout rules."
     },
     {
       "required_gates": [
@@ -323,7 +345,8 @@
         "dag": "../TASK_DAG.json",
         "activation": "../ACTIVATION.md",
         "inheritance": "../INHERITANCE.md"
-      }
+      },
+      "diagnostic_accounting": "Before any physical diagnostic invocation, accepted JIT fixes exact source identities/extents, comparator/configuration, strategy and maximum total invocations within this node's arm/repetition ceiling. Count each physical encode/invocation separately, both pair members, every started failure/abort/repair/retry and comparator/calibration run; reserve before dispatch, retain consumed attempts, stop at cap with HOLD for missing mandatory evidence or allowed bounded negative disposition. No automatic retry/extension/reset, unused cross-node transfer, or diagnostic use of formal54. Any material budget change requires prospective explicit owner approval and affected independent review before further dispatch. D04/E01 retain their separate frozen formal authorization and holdout rules."
     },
     {
       "required_gates": [
@@ -381,7 +404,8 @@
         "dag": "../TASK_DAG.json",
         "activation": "../ACTIVATION.md",
         "inheritance": "../INHERITANCE.md"
-      }
+      },
+      "diagnostic_accounting": "Before any physical diagnostic invocation, accepted JIT fixes exact source identities/extents, comparator/configuration, strategy and maximum total invocations within this node's arm/repetition ceiling. Count each physical encode/invocation separately, both pair members, every started failure/abort/repair/retry and comparator/calibration run; reserve before dispatch, retain consumed attempts, stop at cap with HOLD for missing mandatory evidence or allowed bounded negative disposition. No automatic retry/extension/reset, unused cross-node transfer, or diagnostic use of formal54. Any material budget change requires prospective explicit owner approval and affected independent review before further dispatch. D04/E01 retain their separate frozen formal authorization and holdout rules."
     },
     {
       "required_gates": [
@@ -440,7 +464,8 @@
         "dag": "../TASK_DAG.json",
         "activation": "../ACTIVATION.md",
         "inheritance": "../INHERITANCE.md"
-      }
+      },
+      "diagnostic_accounting": "Before any physical diagnostic invocation, accepted JIT fixes exact source identities/extents, comparator/configuration, strategy and maximum total invocations within this node's arm/repetition ceiling. Count each physical encode/invocation separately, both pair members, every started failure/abort/repair/retry and comparator/calibration run; reserve before dispatch, retain consumed attempts, stop at cap with HOLD for missing mandatory evidence or allowed bounded negative disposition. No automatic retry/extension/reset, unused cross-node transfer, or diagnostic use of formal54. Any material budget change requires prospective explicit owner approval and affected independent review before further dispatch. D04/E01 retain their separate frozen formal authorization and holdout rules."
     },
     {
       "required_gates": [
@@ -500,7 +525,8 @@
         "dag": "../TASK_DAG.json",
         "activation": "../ACTIVATION.md",
         "inheritance": "../INHERITANCE.md"
-      }
+      },
+      "diagnostic_accounting": "Before any physical diagnostic invocation, accepted JIT fixes exact source identities/extents, comparator/configuration, strategy and maximum total invocations within this node's arm/repetition ceiling. Count each physical encode/invocation separately, both pair members, every started failure/abort/repair/retry and comparator/calibration run; reserve before dispatch, retain consumed attempts, stop at cap with HOLD for missing mandatory evidence or allowed bounded negative disposition. No automatic retry/extension/reset, unused cross-node transfer, or diagnostic use of formal54. Any material budget change requires prospective explicit owner approval and affected independent review before further dispatch. D04/E01 retain their separate frozen formal authorization and holdout rules."
     },
     {
       "required_gates": [
@@ -558,7 +584,8 @@
         "dag": "../TASK_DAG.json",
         "activation": "../ACTIVATION.md",
         "inheritance": "../INHERITANCE.md"
-      }
+      },
+      "diagnostic_accounting": "Before any physical diagnostic invocation, accepted JIT fixes exact source identities/extents, comparator/configuration, strategy and maximum total invocations within this node's arm/repetition ceiling. Count each physical encode/invocation separately, both pair members, every started failure/abort/repair/retry and comparator/calibration run; reserve before dispatch, retain consumed attempts, stop at cap with HOLD for missing mandatory evidence or allowed bounded negative disposition. No automatic retry/extension/reset, unused cross-node transfer, or diagnostic use of formal54. Any material budget change requires prospective explicit owner approval and affected independent review before further dispatch. D04/E01 retain their separate frozen formal authorization and holdout rules."
     },
     {
       "required_gates": [
@@ -615,7 +642,8 @@
         "dag": "../TASK_DAG.json",
         "activation": "../ACTIVATION.md",
         "inheritance": "../INHERITANCE.md"
-      }
+      },
+      "diagnostic_accounting": "Before any physical diagnostic invocation, accepted JIT fixes exact source identities/extents, comparator/configuration, strategy and maximum total invocations within this node's arm/repetition ceiling. Count each physical encode/invocation separately, both pair members, every started failure/abort/repair/retry and comparator/calibration run; reserve before dispatch, retain consumed attempts, stop at cap with HOLD for missing mandatory evidence or allowed bounded negative disposition. No automatic retry/extension/reset, unused cross-node transfer, or diagnostic use of formal54. Any material budget change requires prospective explicit owner approval and affected independent review before further dispatch. D04/E01 retain their separate frozen formal authorization and holdout rules."
     },
     {
       "required_gates": [
@@ -672,7 +700,8 @@
         "dag": "../TASK_DAG.json",
         "activation": "../ACTIVATION.md",
         "inheritance": "../INHERITANCE.md"
-      }
+      },
+      "diagnostic_accounting": "Before any physical diagnostic invocation, accepted JIT fixes exact source identities/extents, comparator/configuration, strategy and maximum total invocations within this node's arm/repetition ceiling. Count each physical encode/invocation separately, both pair members, every started failure/abort/repair/retry and comparator/calibration run; reserve before dispatch, retain consumed attempts, stop at cap with HOLD for missing mandatory evidence or allowed bounded negative disposition. No automatic retry/extension/reset, unused cross-node transfer, or diagnostic use of formal54. Any material budget change requires prospective explicit owner approval and affected independent review before further dispatch. D04/E01 retain their separate frozen formal authorization and holdout rules."
     },
     {
       "required_gates": [
@@ -730,7 +759,8 @@
         "dag": "../TASK_DAG.json",
         "activation": "../ACTIVATION.md",
         "inheritance": "../INHERITANCE.md"
-      }
+      },
+      "diagnostic_accounting": "Before any physical diagnostic invocation, accepted JIT fixes exact source identities/extents, comparator/configuration, strategy and maximum total invocations within this node's arm/repetition ceiling. Count each physical encode/invocation separately, both pair members, every started failure/abort/repair/retry and comparator/calibration run; reserve before dispatch, retain consumed attempts, stop at cap with HOLD for missing mandatory evidence or allowed bounded negative disposition. No automatic retry/extension/reset, unused cross-node transfer, or diagnostic use of formal54. Any material budget change requires prospective explicit owner approval and affected independent review before further dispatch. D04/E01 retain their separate frozen formal authorization and holdout rules."
     },
     {
       "required_gates": [
@@ -788,7 +818,8 @@
         "dag": "../TASK_DAG.json",
         "activation": "../ACTIVATION.md",
         "inheritance": "../INHERITANCE.md"
-      }
+      },
+      "diagnostic_accounting": "Before any physical diagnostic invocation, accepted JIT fixes exact source identities/extents, comparator/configuration, strategy and maximum total invocations within this node's arm/repetition ceiling. Count each physical encode/invocation separately, both pair members, every started failure/abort/repair/retry and comparator/calibration run; reserve before dispatch, retain consumed attempts, stop at cap with HOLD for missing mandatory evidence or allowed bounded negative disposition. No automatic retry/extension/reset, unused cross-node transfer, or diagnostic use of formal54. Any material budget change requires prospective explicit owner approval and affected independent review before further dispatch. D04/E01 retain their separate frozen formal authorization and holdout rules."
     },
     {
       "required_gates": [
@@ -959,5 +990,6 @@
         "inheritance": "../INHERITANCE.md"
       }
     }
-  ]
+  ],
+  "diagnostic_accounting": "Before any physical diagnostic invocation, accepted JIT fixes exact source identities/extents, comparator/configuration, strategy and maximum total invocations within this node's arm/repetition ceiling. Count each physical encode/invocation separately, both pair members, every started failure/abort/repair/retry and comparator/calibration run; reserve before dispatch, retain consumed attempts, stop at cap with HOLD for missing mandatory evidence or allowed bounded negative disposition. No automatic retry/extension/reset, unused cross-node transfer, or diagnostic use of formal54. Any material budget change requires prospective explicit owner approval and affected independent review before further dispatch. D04/E01 retain their separate frozen formal authorization and holdout rules."
 }

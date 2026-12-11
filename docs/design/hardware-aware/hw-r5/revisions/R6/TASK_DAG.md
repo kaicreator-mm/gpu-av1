@@ -22,3 +22,5 @@ Owner direction confirmed, design candidate not activated. 16 nodes / 22 edges. 
 | R6-E02 | 最终集成验收与发布边界 | R6-E01 | Mandatory actual PASS or HOLD |
 
 Exact deliverables, gates, ownership and finite budgets in TASK_DAG.json and task-packs.
+
+Focused P1 correction: A01 bootstrap is capped at 16 individual physical invocations across two sources, 8/source (2 calibration singles + up to 3 pairs). All started attempts count; no automatic retries or extension. Every subsequent diagnostic JIT seals total attempts within the node ceiling; formal54 remains separate. R00 reconciles historical labels, claims and receipt identity without rewriting history.

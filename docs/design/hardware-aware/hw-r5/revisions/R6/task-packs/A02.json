@@ -52,5 +52,6 @@
     "dag": "../TASK_DAG.json",
     "activation": "../ACTIVATION.md",
     "inheritance": "../INHERITANCE.md"
-  }
+  },
+  "diagnostic_accounting": "Before any physical diagnostic invocation, accepted JIT fixes exact source identities/extents, comparator/configuration, strategy and maximum total invocations within this node's arm/repetition ceiling. Count each physical encode/invocation separately, both pair members, every started failure/abort/repair/retry and comparator/calibration run; reserve before dispatch, retain consumed attempts, stop at cap with HOLD for missing mandatory evidence or allowed bounded negative disposition. No automatic retry/extension/reset, unused cross-node transfer, or diagnostic use of formal54. Any material budget change requires prospective explicit owner approval and affected independent review before further dispatch. D04/E01 retain their separate frozen formal authorization and holdout rules."
 }

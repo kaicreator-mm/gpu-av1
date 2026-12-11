@@ -30,7 +30,7 @@
   "title": "继承资产与源代码集成",
   "dependencies": [],
   "deliverable": "Reconcile both exact branch histories and all positive/negative evidence, import admitted source with per-path provenance, preserve official B00 and accepted assets.",
-  "acceptance": "Every inventory path disposed ADMIT/KEEP_OFFICIAL/ARCHIVE/HOLD with exact provenance, no lost accepted source, resolve five legacy shared edits with owner handoff; actual clean build/affected tests and verify historical evidence availability; block if required source absent.",
+  "acceptance": "Every inventory path disposed ADMIT/KEEP_OFFICIAL/ARCHIVE/HOLD with exact provenance, no lost accepted source, resolve five legacy shared edits with owner handoff; actual clean build/affected tests and verify historical evidence availability; block if required source absent. Record exact live historical issue state/labels/claim/terminal reconciliation and canonical independent receipt references; stale historical labels are not active claims or R6 DONE. Preserve scoped acceptance; correct labels only with authorized migration or record explicit legacy mismatch.",
   "allowed_write_set": [
     "native/modules/codec-av1/integration/",
     "native/tests/codec-av1/r5/D01/",
@@ -58,5 +58,6 @@
     "dag": "../TASK_DAG.json",
     "activation": "../ACTIVATION.md",
     "inheritance": "../INHERITANCE.md"
-  }
+  },
+  "diagnostic_accounting": "Before any physical diagnostic invocation, accepted JIT fixes exact source identities/extents, comparator/configuration, strategy and maximum total invocations within this node's arm/repetition ceiling. Count each physical encode/invocation separately, both pair members, every started failure/abort/repair/retry and comparator/calibration run; reserve before dispatch, retain consumed attempts, stop at cap with HOLD for missing mandatory evidence or allowed bounded negative disposition. No automatic retry/extension/reset, unused cross-node transfer, or diagnostic use of formal54. Any material budget change requires prospective explicit owner approval and affected independent review before further dispatch. D04/E01 retain their separate frozen formal authorization and holdout rules."
 }
