@@ -1,0 +1,80 @@
+"""Bounded eight-frame successor for the rejected GOP2 rate policy."""
+import argparse,io,json,os
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+from hashlib import sha256
+from schedule_portfolio import need
+from stream_output import StreamOutput,digest_file
+from expanded_dual import config
+from expanded_source import SOURCE,segment,verify_source,PREFIXES
+from expanded_executor import verify_compute,verify_native
+from wide_pair import pin_files
+from wide_reference import INTERNAL,wide_owner
+from wide_gop import FRAME,WIDTH,HEIGHT,FPS
+from wide_persistent import encode_stream,PACKET_CAP
+from wide_quantizer import adapter,private_module
+from expanded_residual import expanded_scope
+from expanded_wave import wave_scope
+from expanded_coeff import expanded_cost_scope
+from expanded_motion import Motion
+from expanded_leaf import leaf_scope
+from persistent_entropy import entropy_scope
+from panel_host import exclusive,gpu_idle,cgroup,check_limits,stable_limits
+
+KEY_PACKET='6c30ec0684147ef57f03ae3ba229dd384f986ab97fe190c6865739b603cf49fe'
+KEY_RECON='6e7942bb2e45ea0acb4ac81ef6a1a941f9860129cdff4b5a596374c2fd16227d'
+
+class KeyWitness(StreamOutput):
+    def append_committed(self,index,packet,recon,key,*,evidence=None):
+        if index==0:
+            need(key is True and sha256(packet).hexdigest()==KEY_PACKET and sha256(recon).hexdigest()==KEY_RECON,'distinct rolling key witness drift')
+        super().append_committed(index,packet,recon,key,evidence=evidence)
+        self.ledger.flush()
+
+def main():
+    p=argparse.ArgumentParser();p.add_argument('--manifest',type=Path,required=True);p.add_argument('--out',type=Path,required=True)
+    a=p.parse_args();before=cgroup();check_limits(before)
+    c=config(a.manifest);inventory=verify_source();s=segment(2);n=8
+    with SOURCE.open('rb') as f:
+        f.seek(s['first']*FRAME);raw=f.read(n*FRAME)
+    expected=PREFIXES[2];need(len(raw)==n*FRAME and sha256(raw).hexdigest()==expected,'distinct rolling prefix pin')
+    paths=pin_files(c['assets']);p={k:Path(v['path']) for k,v in c['expanded'].items()};spec=p['spec'].parent
+    import encode_cli
+    from encode_cli import NativeCPU
+    from codec_aligned import edge_pad,visible_pixels,codec
+    from rolling_refs import selected_header
+    ap=private_module(SimpleNamespace(__file__=str(Path(__file__).parent/'research/g06f/f01/adaptive_partition.py')),'distinct_rolling_rate')
+    Native,prior,header,encoder=adapter(8,NativeCPU,codec.prior,selected_header,ap.encode_frame)
+    with patch.dict(os.environ,{'GPU_AV1_CPU_PROJECTION':'avx2'}):native=Native(paths['native'],INTERNAL,max_frames=4,qindex=8,lane_cpu=0)
+    native.max_frames=n;native.rd_lambda*=128;base=native.rd_lambda
+    owner=wide_owner(120,fixed=True);a.out.mkdir(mode=0o700)
+    sink=KeyWitness(a.out/'encoded',width=WIDTH,height=HEIGHT,fps=FPS,frames=n,packet_cap=PACKET_CAP,context=dict(scope='distinct GOP2 first8 fixed key768 inter128',qindex=8,rd_scale=128,key_rd_scale=768,source_segment=s,formal_authority=False,cubin_sha256=digest_file(p['cubin'])))
+    applied=[]
+    try:
+        with exclusive():
+            gpu_idle()
+            with expanded_scope(native,encoder,spec,p['projection'],32,255,inter=True,anchor_lib=p['anchor'],validate_lib=p['validator']) as proj,entropy_scope(c['entropy_pin'],encoder) as entropy:
+                with wave_scope(p['cubin'],spec,encoder.__globals__['ac'].validate_coeff) as wave,expanded_cost_scope(p['coeff'],encoder,spec,bridge=p['cost_bridge']) as cost:
+                    motion=Motion(wave,native,owner,n)
+                    with patch.multiple(native,create=True,frontier_enabled=True,motion_trials=True,submit_score_wave=wave.submit,consume_score_wave=wave.consume,partition_motion_gpu=motion.motion,partition_search=motion.search,refine_partition_gpu=motion.refine),leaf_scope(native,True) as leaf:
+                        def selected(raw,index,provider,*args,**kw):
+                            need(index==len(applied) and provider is native and native.rd_lambda==base,'distinct rolling RD sequence')
+                            scale=768 if index==0 else 128
+                            native.rd_lambda=base*scale/128
+                            try:
+                                result=wave.encode(encoder,raw,index,provider,*args,**kw)
+                                applied.append(scale);return result
+                            finally:native.rd_lambda=base
+                        with io.BytesIO(raw) as f:receipt=encode_stream(f,sink,frames=n,native=native,owner=owner,prior=prior,selected_header=header,encode_frame=selected,edge_pad=edge_pad,visible_pixels=visible_pixels,device=motion,expected_source_sha256=expected)
+                    receipt['expanded_leaf']=leaf;receipt['expanded_cost']=cost.finish();stats=wave.finish(n)
+                en=entropy.finish(n)
+            gpu_idle()
+        need(applied==[768]+[128]*7 and native.rd_lambda==base,'distinct rolling applied policy')
+        stable_limits(before,cgroup());need(verify_source()==inventory,'distinct rolling source drift')
+        sink.context.update(receipt,projection=proj,gpu=stats,native_entropy=en,context_destroyed=True,applied_rd=applied)
+        verify_compute(sink.context,n,expected);verify_native(sink.context,c['expanded'])
+        r=sink.seal(ffmpeg=str(paths['ffmpeg']),ffprobe=str(paths['ffprobe']),timeout=60)
+        print(json.dumps({k:r[k] for k in ('frames','keys','dual_decoder_exact','ivf_sha256','recon_sha256')},sort_keys=True),flush=True)
+    except BaseException:sink.abort();owner.abort();raise
+if __name__=='__main__':main()
