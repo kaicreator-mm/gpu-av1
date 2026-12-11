@@ -35,6 +35,10 @@ def consume(root,job,sink,index,*,timing=None):
     if cost is not None:
         v=c['native_cost'];need(v['library_sha256']==cost['sha256'] and 0<v['expanded_calls']<=v['cost_calls']==v['compact_rate_calls'] and 0<v['expanded_symbols']<=v['cost_symbols'],'persistent native cost proof')
     else:need('native_cost' not in c,'unexpected cost proof')
+    need(c.get('stream_ordered_io',False)==job.get('stream_ordered_io',False),'persistent ordered IO identity')
+    if job.get('stream_ordered_io'):
+        o=c['ordered_io'];d=c['device'];need(o['context_destroyed'] is True and o['pinned_host_bytes']==3133440 and o['upload_bytes']==d['upload_bytes'] and o['uploads']>0 and o['memsets']>0 and o['done_waits']>0,'persistent ordered IO proof')
+    else:need('ordered_io' not in c,'unexpected ordered IO proof')
     need(c.get('leaf_metadata',False)==job.get('leaf_metadata',False),'persistent leaf metadata identity')
     if job.get('leaf_metadata'):verify_leaf_metadata(c['leaf_metadata_stats'],c['leaf_reuse_stats'])
     else:need('leaf_metadata_stats' not in c,'unexpected leaf metadata proof')

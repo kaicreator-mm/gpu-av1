@@ -90,10 +90,11 @@ def encode_stream(source,sink,*,frames,native,owner,prior,selected_header,encode
     except BaseException:
         owner.abort();raise
 
-def run(source,out,*,frames,assets,context_info,expected_source_sha256,qindex=208,route='rolling-motion',decode_timeout=3600,recon_path=None,lane_cpu=None,batch_score=False,entropy_pin=None,coeff_pin=None,cost_pin=None,resident_score=False,shared_source=False,compact_prediction=False,byte_pixels=False,cpu_projection="reference",motion_trials=False,anchor_reuse=False,leaf_reuse=False,motion_dedup=False,leaf_metadata=False):
+def run(source,out,*,frames,assets,context_info,expected_source_sha256,qindex=208,route='rolling-motion',decode_timeout=3600,recon_path=None,lane_cpu=None,batch_score=False,entropy_pin=None,coeff_pin=None,cost_pin=None,resident_score=False,shared_source=False,compact_prediction=False,byte_pixels=False,cpu_projection="reference",motion_trials=False,anchor_reuse=False,leaf_reuse=False,motion_dedup=False,leaf_metadata=False,stream_ordered_io=False):
     """One explicit GOP (possibly final short tail); service owns leases."""
     need(type(frames) is int and 2<=frames<=GOP and route in ('rolling-cpu','rolling-sm70','rolling-motion'),'persistent single GOP scope')
     need(type(batch_score) is bool and (not batch_score or route=='rolling-motion'),'persistent batch route')
+    need(type(stream_ordered_io) is bool and (not stream_ordered_io or resident_score and route=='rolling-motion'),'ordered IO scope')
     need(type(leaf_metadata) is bool and (not leaf_metadata or leaf_reuse and anchor_reuse),'leaf metadata scope')
     need(type(motion_dedup) is bool and (not motion_dedup or leaf_reuse),'motion dedup scope')
     need(type(leaf_reuse) is bool and (not leaf_reuse or motion_trials),'leaf reuse scope')
@@ -138,7 +139,7 @@ def run(source,out,*,frames,assets,context_info,expected_source_sha256,qindex=20
     native.d01_leaf_metadata=dict(predictions=0,pixel_predictions=0,selected_predictions=0,selected_hashes=0,prefix_checks=0,dense_positions_avoided=0) if leaf_metadata else None
     native.d01_motion_dedup=dict(leaves=0,requested=0,unique=0,avoided=0) if motion_dedup else None
     native.d01_leaf_reuse=dict(leaves=0,snapshots=0,plane_consumers=0,avoided_extractions=0,header_reuses=0) if leaf_reuse else None
-    owner=wide_owner(GOP,fixed=True);gpu=None;sink=None;spool=None;binding=None
+    owner=wide_owner(GOP,fixed=True);gpu=None;sink=None;spool=None;binding=None;ordered=None
     try:
         if route!='rolling-cpu':
             from adaptive_gpu import AdaptiveGPU
@@ -147,12 +148,15 @@ def run(source,out,*,frames,assets,context_info,expected_source_sha256,qindex=20
             gpu=AdaptiveGPU(paths['cubin'].read_bytes(),native,wide_motion=route=='rolling-motion',**(dict(wide_motion_batch=True,wide_motion_resident=True,wide_motion_shared=shared_source,wide_motion_compact=compact_prediction,wide_motion_trials=motion_trials) if resident_score else dict(wide_motion_batch=True) if batch_score else {}))
             need(gpu.frontier_enabled==batch_score and not gpu.child_waves_enabled and (gpu.source_frame is not None)==resident_score and gpu.filters is None,'persistent provider scope')
             gpu.epoch=rolling_epoch_type(FrameEpoch)(owner,frames)
+            if stream_ordered_io:
+                from persistent_stream_io import OrderedIO
+                ordered=OrderedIO(gpu)
             if batch_score:
                 from wide_frontier_binding import RollingWaveBinding
                 binding=RollingWaveBinding(gpu,owner)
                 gpu.submit_score_wave=binding.submit;gpu.consume_score_wave=binding.consume
         sink=StreamOutput(out,width=WIDTH,height=HEIGHT,fps=FPS,frames=frames,packet_cap=PACKET_CAP,
-            context=dict(context_info,route='wide-persistent-fixed-gop',qindex=qindex,gop=GOP,batch_score=batch_score,resident_score=resident_score,shared_source=shared_source,compact_prediction=compact_prediction,byte_pixels=byte_pixels,cpu_projection=cpu_projection,motion_trials=motion_trials,anchor_reuse=anchor_reuse,leaf_reuse=leaf_reuse,motion_dedup=motion_dedup,leaf_metadata=leaf_metadata,formal_authority=False))
+            context=dict(context_info,route='wide-persistent-fixed-gop',qindex=qindex,gop=GOP,batch_score=batch_score,resident_score=resident_score,shared_source=shared_source,compact_prediction=compact_prediction,byte_pixels=byte_pixels,cpu_projection=cpu_projection,motion_trials=motion_trials,anchor_reuse=anchor_reuse,leaf_reuse=leaf_reuse,motion_dedup=motion_dedup,leaf_metadata=leaf_metadata,stream_ordered_io=stream_ordered_io,formal_authority=False))
         target=sink
         if recon_path is not None:
             spool=__import__('pathlib').Path(recon_path).open('xb')
@@ -196,6 +200,7 @@ def run(source,out,*,frames,assets,context_info,expected_source_sha256,qindex=20
                 from wide_rolling import verify_motion
                 receipt['motion']=verify_motion(d,receipt['inter_frames'],shared_source,compact_prediction)
             if binding is not None:receipt['batch_binding']=binding.finish(d)
+            if ordered is not None:receipt['ordered_io']=ordered.finish()
             if resident_score:
                 r=d['resident_source'];need(r['uploads']==frames and r['active'] is None and r['retired'] is True and not r['failed'] and r['groups']>0 and r['source_bytes_avoided']>r['upload_bytes'],'persistent resident source proof')
             else:need(d['resident_source'] is None,'unexpected resident source')

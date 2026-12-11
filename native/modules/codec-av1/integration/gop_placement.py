@@ -66,7 +66,7 @@ def generate(frames,lanes,caps,planner,*,cost_source_sha256,affinity=None,gop=No
         flat.extend([cpu,ROUTES.index(route),*credits,*(cost*3 if gop else cost)])
     need(type(gpu_sessions) is int and gpu_sessions in (1,2) and gpu<=gpu_sessions and (not gpu or caps['gpu_admitted']),'GPU admission')
     if gpu_sessions==2:
-        need(gop==120 and frames in (240,360) and len(lanes)==gpu==2 and len(eligible_indices)==2 and all(l['route']=='rolling-motion' and l['device_bytes']==1<<30 and l['scratch_bytes']<=1<<27 for l in lanes) and caps['device_bytes']==2<<30 and caps['scratch_bytes']<=1<<28 and getattr(planner,'gpu_sessions',None)==2,'dual GPU diagnostic admission')
+        need(gop==120 and frames in (240,360) and len(lanes)==gpu==2 and len(eligible_indices)==2 and all(l['route']=='rolling-motion' and l['device_bytes']==1<<30 and l['pinned_bytes']==3133440 and l['scratch_bytes']<=1<<27 for l in lanes) and caps['device_bytes']==2<<30 and caps['pinned_bytes']==6266880 and caps['scratch_bytes']<=1<<28 and getattr(planner,'gpu_sessions',None)==2,'dual GPU diagnostic admission')
     need(eligible_indices,'no lane within GOP worker deadline')
     cache={};placements=[];windows=[]
     for first in range(0,len(sizes),WINDOW):

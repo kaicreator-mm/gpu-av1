@@ -13,8 +13,8 @@ class Dual(unittest.TestCase):
     def test_real_neutral_planner(self):
         lib=Path(os.environ['D01_DUAL_PLANNER']).resolve()
         p=NeutralPlacement(lib,digest_file(lib),gop=120,gpu_sessions=2)
-        lanes=[dict(cpu=i,route='rolling-motion',host_bytes=2<<30,pinned_bytes=0,device_bytes=1<<30,scratch_bytes=1<<27,cost_ns=[700_000_000_000]) for i in (0,1)]
-        caps=dict(snapshot=1,cpu_lanes=2,host_bytes=12<<30,pinned_bytes=0,device_bytes=2<<30,scratch_bytes=1<<28,task_slots=2,event_slots=2,gpu_admitted=True)
+        lanes=[dict(cpu=i,route='rolling-motion',host_bytes=2<<30,pinned_bytes=3133440,device_bytes=1<<30,scratch_bytes=1<<27,cost_ns=[700_000_000_000]) for i in (0,1)]
+        caps=dict(snapshot=1,cpu_lanes=2,host_bytes=12<<30,pinned_bytes=6266880,device_bytes=2<<30,scratch_bytes=1<<28,task_slots=2,event_slots=2,gpu_admitted=True)
         kw=dict(cost_source_sha256='a'*64,affinity={0,1},gop=120)
         plan,receipt=generate(240,lanes,caps,p,gpu_sessions=2,**kw)
         self.assertEqual(set(plan['placements']),{0,1})
