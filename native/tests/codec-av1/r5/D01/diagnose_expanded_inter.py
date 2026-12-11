@@ -18,11 +18,14 @@ from panel_host import exclusive,gpu_idle,cgroup,check_limits,stable_limits
 def main():
     p=argparse.ArgumentParser()
     for k in ('manifest','spec','lib','cubin','out'):p.add_argument('--'+k,type=Path,required=True)
+    p.add_argument('--coeff',type=Path)
     a=p.parse_args();before=cgroup();check_limits(before,cpus=(0,))
     c=json.loads(a.manifest.read_text());paths=pin_files(c['assets']);src=Path(c['source'])
     need(c['frames']==8 and c['provenance']=='owner_supplied_nonholdout' and src.stat().st_size==8*FRAME and digest_file(src)==c['normalized_sha256'],'expanded inter source scope')
     need(digest_file(a.cubin)=='5e1d2ecf27fefd9e619527025ce3ea7bf14a1429281c80988874b908d9996cfb' and digest_file(a.lib)=='104891ebc87131838f603bcc8f4f217284f212f157e48a3d90c59af3194725bd','expanded provider pin')
     import encode_cli
+    from contextlib import nullcontext
+    from expanded_coeff import expanded_cost_scope
     from encode_cli import NativeCPU
     from codec_aligned import edge_pad,visible_pixels,codec
     from rolling_refs import selected_header
@@ -38,8 +41,10 @@ def main():
             gpu_idle()
             with score_scope(a.cubin,a.spec) as score:
                 with expanded_scope(native,encoder,a.spec,a.lib,32,255,inter=True) as proj,entropy_scope(c['entropy_pin'],encoder) as entropy,patch.object(native,'score_candidates',score,create=True):
-                    with src.open('rb') as f:
+                    if a.coeff is not None:need(digest_file(a.coeff)=='af3f8a1c64b6047166cc3fba5a245443f3eac55558ef6c8b6e3c21bb159ed04d','expanded coeff pin')
+                    with (expanded_cost_scope(a.coeff,encoder,a.spec) if a.coeff is not None else nullcontext()) as cost,src.open('rb') as f:
                         receipt=encode_stream(f,sink,frames=8,native=native,owner=owner,prior=prior,selected_header=header,encode_frame=encoder,edge_pad=edge_pad,visible_pixels=visible_pixels,expected_source_sha256=c['normalized_sha256'])
+                        if cost is not None:receipt['expanded_cost']=cost.finish()
                     ce=entropy.finish(8)
                 stats=score.finish()
             gpu_idle()
