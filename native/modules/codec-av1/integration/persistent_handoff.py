@@ -6,6 +6,12 @@ from stream_output import digest_file
 from wide_gop import FRAME,WIDTH,HEIGHT,FPS
 from wide_persistent import PACKET_CAP
 
+def verify_leaf_metadata(v,l):
+    need(v['predictions']==l['plane_consumers'] and v['selected_predictions']==l['snapshots'] and
+         0<=v['selected_hashes']<=v['pixel_predictions']<=v['predictions'] and
+         v['pixel_predictions']-v['selected_hashes']<=v['predictions']-v['selected_predictions'] and
+         v['prefix_checks']>0 and 240*v['prefix_checks']<=v['dense_positions_avoided']<=1008*v['prefix_checks'],'persistent leaf metadata proof')
+
 def consume(root,job,sink,index,*,timing=None):
     root=Path(root);n=job['frames'];enc=root/'encoded'
     rp=root/'result.json';report=enc/'report.json'
@@ -29,6 +35,9 @@ def consume(root,job,sink,index,*,timing=None):
     if cost is not None:
         v=c['native_cost'];need(v['library_sha256']==cost['sha256'] and 0<v['expanded_calls']<=v['cost_calls']==v['compact_rate_calls'] and 0<v['expanded_symbols']<=v['cost_symbols'],'persistent native cost proof')
     else:need('native_cost' not in c,'unexpected cost proof')
+    need(c.get('leaf_metadata',False)==job.get('leaf_metadata',False),'persistent leaf metadata identity')
+    if job.get('leaf_metadata'):verify_leaf_metadata(c['leaf_metadata_stats'],c['leaf_reuse_stats'])
+    else:need('leaf_metadata_stats' not in c,'unexpected leaf metadata proof')
     need(c.get('motion_dedup',False)==job.get('motion_dedup',False),'persistent motion dedup identity')
     if job.get('motion_dedup'):
         v=c['motion_dedup_stats'];l=c['leaf_reuse_stats'];need(v['leaves']==l['leaves'] and v['leaves']<=v['unique']<=v['requested']<=3*v['leaves'] and v['requested']==v['unique']+v['avoided'] and v['unique']==l['header_reuses'],'persistent motion dedup proof')

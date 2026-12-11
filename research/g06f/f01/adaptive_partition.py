@@ -141,14 +141,23 @@ def finish_candidates(native,prepared,results):
     pixel_sse=getattr(native,"byte_sse",native.sse)
     ac.need(len(results)==len(vectors),"candidate count")
     choices=[]
+    metadata=getattr(native,"d01_leaf_metadata",None)
+    order=sorted(scan) if metadata is not None else None
     for v,o in zip([anchor]+vectors,[base]+results):
         ac.need(o["ordinal"]==ordinal and o["status"] in ("OK","NONCONFORMING_ARITHMETIC"),"candidate status")
         if o["status"]!="OK":continue
         s=o["sse"] if "sse" in o else err if o is base else pixel_sse(n,src,o["recon"])
         if s>err:continue
         rows,ctx=tx_rows(v,p,x,y,index,prof)
+        key=tuple(v[pos] for pos in (order if order is not None else sorted(scan)))
+        # In this route the full anchor is validated before portfolio
+        # construction; anchor and short are derived from that exact prefix.
+        nonzero=any(key) if metadata is not None else any(v)
+        if metadata is not None:
+            metadata["prefix_checks"]+=1
+            metadata["dense_positions_avoided"]+=len(v)-len(key)
         choices.append(dict(coeff=v,recon=o["recon"],sse=s,bits=rate(rows),rows=rows,context=ctx,
-            nonzero=any(v),key=tuple(v[pos] for pos in sorted(scan)),dc_q=q,sse_dc=err))
+            nonzero=nonzero,key=key,dc_q=q,sse_dc=err))
     if rd_zero and not any(not c["nonzero"] for c in choices):
         v=[0]*count;rows,ctx=tx_rows(v,p,x,y,index,prof)
         choices.append(dict(coeff=v,recon=prediction,sse=pixel_sse(n,src,prediction),bits=rate(rows),
@@ -342,6 +351,8 @@ def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radi
         shared["leaves"]+=1;shared["snapshots"]+=3
         shared["plane_consumers"]+=3*len(vectors)
         shared["avoided_extractions"]+=3*(len(vectors)-1)
+    metadata=getattr(native,"d01_leaf_metadata",None)
+    ac.need(metadata is None or snapshot is not None,"leaf metadata scope")
     def evaluate(vector,trial_no=0):
         groups=[];preds=[];prepared=[]
         frontier=getattr(native,"frontier_enabled",False)
@@ -352,7 +363,11 @@ def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radi
                 motion_stats["plane_requests"]+=1
                 motion_stats["plane_hits" if vector in motion_predictions else "plane_misses"]+=1
             pred=motion_predictions[vector][p] if vector in motion_predictions else t.prediction(p,px,py,n) if reference is None else (native.predict_partition(reference,t.g,p,x,y,size,vector) if t.visible_height is None else native.predict_partition(reference,t.g,p,x,y,size,vector,t.visible_height)) if half and any(v%16 for v in vector) else reference_prediction(reference,t.g,p,px,py,n,vector,byte_pixels=byte_pixels)
-            preds.append(pred if type(pred) is int else hashlib.sha256(bytes(pred)).hexdigest())
+            if metadata is not None:
+                preds.append(pred if type(pred) is int else bytes(pred))
+                metadata["predictions"]+=1
+                metadata["pixel_predictions"]+=int(type(pred) is not int)
+            else:preds.append(pred if type(pred) is int else hashlib.sha256(bytes(pred)).hexdigest())
             if snapshot is not None:samples,prof=snapshot[p]
             else:
                 samples=(b"".join(src[p][(py+j)*pw+px:(py+j)*pw+px+n] for j in range(n)) if byte_pixels else [v for j in range(n) for v in src[p][(py+j)*pw+px:(py+j)*pw+px+n]])
@@ -464,6 +479,10 @@ def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radi
         best=min(evaluated,key=lambda r:(r[0],r[-1]))
     else:best=min((result(evaluate(v))+(v,) for v in vectors),key=lambda r:(r[0],r[-1]))
     _,group,skip,header,preds,vector=best
+    if metadata is not None:
+        metadata["selected_predictions"]+=3
+        metadata["selected_hashes"]+=sum(type(p) is bytes for p in preds)
+        preds=[p if type(p) is int else hashlib.sha256(p).hexdigest() for p in preds]
     t.rows.extend(header)
     contexts=[]
     for c in group:
