@@ -12,6 +12,7 @@ import signal
 import socket
 import subprocess
 import threading
+import time
 from contextlib import contextmanager
 from schedule_portfolio import need
 
@@ -68,15 +69,37 @@ def gpu_idle():
     need(not s.strip(),'GPU compute active')
 
 
+def gpu_sample(path,budget):
+    # One parent lease; every compute PID must be inside this exact service.
+    raw=subprocess.check_output(['nvidia-smi','--query-compute-apps=pid,used_gpu_memory','--format=csv,noheader,nounits'],text=True,timeout=10)
+    rows=[]
+    for line in raw.splitlines():
+        pid,mib=(int(v.strip()) for v in line.split(','))
+        try:cgroup_path=Path(f'/proc/{pid}/cgroup').read_text().strip()
+        except FileNotFoundError:continue # exited during snapshot
+        need(cgroup_path=='0::'+path and pid>0 and mib>=0,'foreign GPU process')
+        rows.append((pid,mib*1048576))
+    total=sum(m for _,m in rows)
+    need(len({p for p,_ in rows})==len(rows)<=budget[0] and total<=budget[1] and all(m<=budget[1]//budget[0] for _,m in rows),'GPU session memory budget')
+    return dict(monotonic_ns=time.monotonic_ns(),processes=len(rows),bytes=total)
+
 def stable_limits(a,b,*,cpus=(0,)):
     check_limits(b,cpus=cpus)
     need(all(a[k]==b[k] for k in ('path','memory_max','swap_max','pids_max','affinity')),'cgroup envelope drift')
 
 
-def child(cmd,log,timeout):
+def child(cmd,log,timeout,cancel=None):
     # Own only this child process group. Terminate its descendants on timeout.
     with subprocess.Popen(cmd,stdout=log,stderr=subprocess.STDOUT,start_new_session=True) as p:
-        try:return p.wait(timeout=timeout)
+        try:
+            if cancel is None:return p.wait(timeout=timeout)
+            end=time.monotonic()+timeout
+            while True:
+                need(not cancel.is_set(),'GPU monitor abort')
+                remaining=end-time.monotonic()
+                if remaining<=0:raise subprocess.TimeoutExpired(cmd,timeout)
+                try:return p.wait(timeout=min(remaining,.25))
+                except subprocess.TimeoutExpired:pass
         except BaseException:
             try:os.killpg(p.pid,signal.SIGKILL)
             except ProcessLookupError:pass
@@ -84,10 +107,12 @@ def child(cmd,log,timeout):
 
 
 class PanelHost:
-    def __init__(self,witness,*,timeout=900,diagnostic_cpus=None,scoped_long_frames=None):
+    def __init__(self,witness,*,timeout=900,diagnostic_cpus=None,scoped_long_frames=None,gpu_budget=None):
         need(scoped_long_frames is None or type(scoped_long_frames) is int and scoped_long_frames in (240,360),'long diagnostic scope')
         limit=900 if scoped_long_frames is None else 900*(scoped_long_frames//120)+300
         need(type(timeout) is int and 1<=timeout<=limit,'panel child timeout')
+        need(gpu_budget is None or gpu_budget==(2,2*GIB) and scoped_long_frames in (240,360) and diagnostic_cpus is not None and len(diagnostic_cpus)==2,"dual GPU budget scope")
+        self.gpu_budget=gpu_budget
         self.w=witness;self.timeout=timeout;self.active=False;self.failed=False;self.pending=None
         self.cpus=(0,) if diagnostic_cpus is None else diagnostic_cpus
         self.diagnostic=diagnostic_cpus is not None
@@ -113,21 +138,26 @@ class PanelHost:
     def invoke(self,cmd,log):
         need(self.active and not self.failed and self.pending is not None,'panel invocation admission')
         step,before,first=self.pending;self.pending=None
-        samples=[first];errors=[];stop=threading.Event();rc=None;failure=None
+        samples=[first];errors=[];stop=threading.Event();abort=threading.Event();gpu_samples=[];rc=None;failure=None
         def monitor():
             while not stop.wait(1):
-                try:samples.append(self.w.snapshot())
-                except BaseException as exc:errors.append(str(exc));return
+                try:
+                    samples.append(self.w.snapshot())
+                    if self.gpu_budget is not None:gpu_samples.append(gpu_sample(before['path'],self.gpu_budget))
+                except BaseException as exc:errors.append(str(exc));abort.set();return
         worker=threading.Thread(target=monitor,daemon=True);worker.start()
-        try:rc=child(cmd,log,self.timeout)
+        try:rc=child(cmd,log,self.timeout,abort if self.gpu_budget is not None else None)
         except BaseException as exc:failure=exc
         finally:stop.set();worker.join()
         record=dict(step=step,exit_code=rc,before=before,status='HOLD',formal_authority=False)
         if self.diagnostic:record['diagnostic_cpus']=list(self.cpus)
+        if self.gpu_budget is not None:
+            record['gpu_window']=dict(budget=list(self.gpu_budget),samples=gpu_samples,peak_processes=max((s['processes'] for s in gpu_samples),default=0),peak_bytes=max((s['bytes'] for s in gpu_samples),default=0))
         try:
             samples.append(self.w.snapshot());after=cgroup();record['after']=after
             stable_limits(before,after,cpus=self.cpus);gpu_idle();need(not errors,'resource monitor failure')
             record['window']=self.w.verify_window(samples,diagnostic_swapin=True)
+            if self.gpu_budget is not None:need(record['gpu_window']['peak_processes']==2,'dual GPU concurrency not witnessed')
             need(failure is None and rc==0,'child failed')
             record['status']='SCOPED_RESOURCE_PASS'
         except BaseException as exc:

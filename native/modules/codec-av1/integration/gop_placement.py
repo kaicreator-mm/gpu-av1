@@ -22,14 +22,16 @@ def uint(x):
 
 
 class NeutralPlacement:
-    def __init__(self,path,sha,*,gop=None):
+    def __init__(self,path,sha,*,gop=None,gpu_sessions=1):
         path=Path(path)
         need(path.is_absolute() and path.resolve()==path and identity(sha,64) and digest_file(path)==sha,'planner library pin')
         self.path=path;self.sha=sha;self.lib=C.CDLL(str(path))
         abi=self.lib.r5_gop_placement_abi;abi.argtypes=[];abi.restype=C.c_uint
         need(abi()==1,'planner ABI')
         need(gop is None or gop==120,"planner GOP mode")
-        self.fn=self.lib.r5_gop_placement if gop is None else self.lib.r5_gop_placement_long
+        need(type(gpu_sessions) is int and (gpu_sessions==1 or gpu_sessions==2 and gop==120),'planner GPU session scope')
+        self.gpu_sessions=gpu_sessions
+        self.fn=self.lib.r5_gop_placement_dual_long if gpu_sessions==2 else self.lib.r5_gop_placement if gop is None else self.lib.r5_gop_placement_long
         self.fn.argtypes=[C.POINTER(C.c_uint64),C.c_size_t]*4;self.fn.restype=C.c_int
     def window(self,caps,lanes,sizes):
         need(digest_file(self.path)==self.sha,'planner asset drift')
@@ -39,7 +41,7 @@ class NeutralPlacement:
         return [tuple(out[i:i+3]) for i in range(0,len(out),3)]
 
 
-def generate(frames,lanes,caps,planner,*,cost_source_sha256,affinity=None,gop=None):
+def generate(frames,lanes,caps,planner,*,cost_source_sha256,affinity=None,gop=None,gpu_sessions=1):
     sizes=stream_groups(frames) if gop is None else long_groups(frames)
     need(gop is None or gop==120 and all(n==120 for n in sizes),"generated full fixed GOP scope")
     affinity=os.sched_getaffinity(0) if affinity is None else affinity
@@ -62,7 +64,9 @@ def generate(frames,lanes,caps,planner,*,cost_source_sha256,affinity=None,gop=No
             continue
         eligible_indices.append(lane_index)
         flat.extend([cpu,ROUTES.index(route),*credits,*(cost*3 if gop else cost)])
-    need(gpu<=1 and (not gpu or caps['gpu_admitted']),'GPU admission')
+    need(type(gpu_sessions) is int and gpu_sessions in (1,2) and gpu<=gpu_sessions and (not gpu or caps['gpu_admitted']),'GPU admission')
+    if gpu_sessions==2:
+        need(gop==120 and frames in (240,360) and len(lanes)==gpu==2 and len(eligible_indices)==2 and all(l['route']=='rolling-motion' and l['device_bytes']==1<<30 and l['scratch_bytes']<=1<<27 for l in lanes) and caps['device_bytes']==2<<30 and caps['scratch_bytes']<=1<<28 and getattr(planner,'gpu_sessions',None)==2,'dual GPU diagnostic admission')
     need(eligible_indices,'no lane within GOP worker deadline')
     cache={};placements=[];windows=[]
     for first in range(0,len(sizes),WINDOW):
@@ -83,10 +87,11 @@ def generate(frames,lanes,caps,planner,*,cost_source_sha256,affinity=None,gop=No
         windows.append(dict(first_gop=first,sizes=list(shape),steps=[dict(lane=l,start_ns=s,end_ns=e) for l,s,e in rows]))
     used=sorted(set(placements));mapping={l:i for i,l in enumerate(used)}
     plan=dict(lanes=[{k:lanes[l][k] for k in ('cpu','route')} for l in used],placements=[mapping[l] for l in placements])
-    validate_plan(plan,frames,affinity,gop=gop)
+    validate_plan(plan,frames,affinity,gop=gop,gpu_sessions=gpu_sessions)
     receipt=dict(status='NEUTRAL_GOP_PLACEMENT_ESTIMATE',planner_sha256=planner.sha,cost_source_sha256=cost_source_sha256,
         cost_kind='conservative',gop=gop,caps=caps,lane_inventory=lanes,window_size=WINDOW,windows=windows,used_lane_indices=used,
         plan_id=digest(plan),physical_execution=False,formal_authority=False)
+    if gpu_sessions==2:receipt['gpu_sessions']=gpu_sessions
     if gop:receipt.update(worker_deadline_ns=GOP_DEADLINE_NS,eligible_lane_indices=eligible_indices,excluded_lanes=excluded)
     return plan,receipt
 

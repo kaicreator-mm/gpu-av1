@@ -1,7 +1,7 @@
 """Bounded full-stream GOP executor for explicit externally supplied placement.
 
 Independent closed GOPs, each with its own native reference owner. This is an
-execution adapter, not a placement optimizer. One GPU lane at most; CPU lanes
+execution adapter, not a placement optimizer. One GPU lane by default; explicit bounded dual diagnostic only. CPU lanes
 are disjoint. Existing task/service admission is mandatory outside this file.
 """
 import hashlib
@@ -34,7 +34,7 @@ def long_groups(frames):
     need(type(frames) is int and (8<=frames<=120 or frames in (240,360)),'fixed GOP extent')
     return [120]*(frames//120)+([frames%120] if frames%120 else [])
 
-def validate_plan(plan, frames, affinity, *, gop=None):
+def validate_plan(plan, frames, affinity, *, gop=None,gpu_sessions=1):
     need(type(plan) is dict and set(plan)=={'lanes','placements'}, 'explicit placement plan')
     need(gop is None or type(gop) is int and gop==120,'explicit GOP mode')
     sizes=stream_groups(frames) if gop is None else long_groups(frames);lanes=plan['lanes'];places=plan['placements']
@@ -46,7 +46,9 @@ def validate_plan(plan, frames, affinity, *, gop=None):
         cpu,route=lane['cpu'],lane['route']
         need(type(cpu) is int and cpu in affinity and cpu not in cpus and route in ROUTES,'lane resource identity')
         cpus.add(cpu);gpu+=route!='rolling-cpu'
-    need(gpu<=1,'single GPU lane')
+    need(type(gpu_sessions) is int and gpu_sessions in (1,2) and gpu<=gpu_sessions,'single GPU lane')
+    if gpu_sessions==2:
+        need(gop==120 and frames in (240,360) and len(lanes)==gpu==2 and all(l['route']=='rolling-motion' for l in lanes),'dual GPU plan scope')
     if gop is not None:need(all(l['route']!='rolling-frontier' for l in lanes),'persistent route')
     need(all(type(p) is int and 0<=p<len(lanes) for p in places) and set(places)==set(range(len(lanes))),'placement identity')
     return sizes
@@ -165,7 +167,7 @@ def collect(root,job):
     return ivf,recon,r
 
 
-def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeout=900,decode_timeout=3600,launch=None,graph_pins=None,filter_pin=None,gpu_filters=False,qindex=208,gop=None,batch_score=False,entropy_pin=None,coeff_pin=None,cost_pin=None,resident_score=False,shared_source=False,compact_prediction=False,byte_pixels=False,cpu_projection="reference",motion_trials=False,anchor_reuse=False,leaf_reuse=False,motion_dedup=False,leaf_metadata=False):
+def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeout=900,decode_timeout=3600,launch=None,graph_pins=None,filter_pin=None,gpu_filters=False,qindex=208,gop=None,batch_score=False,entropy_pin=None,coeff_pin=None,cost_pin=None,resident_score=False,shared_source=False,compact_prediction=False,byte_pixels=False,cpu_projection="reference",motion_trials=False,anchor_reuse=False,leaf_reuse=False,motion_dedup=False,leaf_metadata=False,gpu_sessions=1):
     """Consume a fixed plan with bounded in-flight GOPs, strict in-order commit.
 
     All child process groups belong to this invocation; failure kills only
@@ -174,7 +176,8 @@ def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeo
     launch is a test seam; production uses isolated Python subprocesses.
     """
     need(supported(qindex),'pipeline qindex scope')
-    sizes=validate_plan(plan,frames,os.sched_getaffinity(0),gop=gop);lanes=plan['lanes'];places=plan['placements']
+    sizes=validate_plan(plan,frames,os.sched_getaffinity(0),gop=gop,gpu_sessions=gpu_sessions);lanes=plan['lanes'];places=plan['placements']
+    if gpu_sessions==2:need(context.get('input_lineage',{}).get('gop_placement',{}).get('gpu_sessions')==2 and batch_score and resident_score and motion_trials,'dual GPU generated candidate scope')
     need(type(timeout) is int and 1<=timeout<=900,'GOP timeout')
     need(type(expected_source_sha256) is str and len(expected_source_sha256)==64,'source pin')
     strategy=validate_strategy(plan,graph_pins,filter_pin,gpu_filters)
@@ -199,7 +202,7 @@ def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeo
         need(gop==120 and coeff_pin is None,'native cost fixed GOP scope');check_pin(cost_pin)
     pin_files(assets);out=Path(out)
     sink=StreamOutput(out,width=WIDTH,height=HEIGHT,fps=FPS,frames=frames,packet_cap=50000 if gop else 16*1024**2,
-        context=dict(context,gop=gop,batch_score=batch_score,entropy_pin=entropy_pin,coeff_pin=coeff_pin,cost_pin=cost_pin,resident_score=resident_score,shared_source=shared_source,compact_prediction=compact_prediction,byte_pixels=byte_pixels,cpu_projection=cpu_projection,motion_trials=motion_trials,anchor_reuse=anchor_reuse,leaf_reuse=leaf_reuse,motion_dedup=motion_dedup,leaf_metadata=leaf_metadata,route='wide-rolling-pipeline',qindex=qindex,plan=plan,plan_id=digest(plan),gop_sizes=sizes,strategy=strategy,strategy_id=digest(strategy),scope='independent closed GOP execution; explicit strategy; no restoration'))
+        context=dict(context,gpu_sessions=gpu_sessions,gop=gop,batch_score=batch_score,entropy_pin=entropy_pin,coeff_pin=coeff_pin,cost_pin=cost_pin,resident_score=resident_score,shared_source=shared_source,compact_prediction=compact_prediction,byte_pixels=byte_pixels,cpu_projection=cpu_projection,motion_trials=motion_trials,anchor_reuse=anchor_reuse,leaf_reuse=leaf_reuse,motion_dedup=motion_dedup,leaf_metadata=leaf_metadata,route='wide-rolling-pipeline',qindex=qindex,plan=plan,plan_id=digest(plan),gop_sizes=sizes,strategy=strategy,strategy_id=digest(strategy),scope='independent closed GOP execution; explicit strategy; no restoration'))
     global_timing=None
     if gop:
         from wide_persistent import Timing

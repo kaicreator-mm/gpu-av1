@@ -21,7 +21,7 @@ struct Owned {
 }
 extern "C" unsigned r5_gop_placement_abi() noexcept{return 1;}
 static int placement(const U* caps,size_t nc,const U* lanes,size_t nl,
-    const U* sizes,size_t nj,U* output,size_t no,bool long_gop) noexcept {
+    const U* sizes,size_t nj,U* output,size_t no,bool long_gop,size_t gpu_sessions=1) noexcept {
  try{
     // caps: snapshot,cpu_lanes,host,pinned,device,scratch,tasks,events,gpu_admitted.
     // lanes: cpu,route,host,pinned,device,scratch,cost2,cost3,cost4.
@@ -52,7 +52,7 @@ static int placement(const U* caps,size_t nc,const U* lanes,size_t nl,
         need(c.valid(),"invalid lane credits");charges.push_back(c);
         for(size_t k=0;k<c.v.size();++k)worst.v[k]=add(worst.v[k],c.v[k]);
     }
-    need(gpu<=1,"single GPU lane");
+    need(gpu<=gpu_sessions && (gpu_sessions==1 || (long_gop&&gpu_sessions==2&&gpu==2&&nl==2&&nj>=2&&lanes[1]==3&&lanes[lane_fields+1]==3)),"GPU session bound");
     // Existing pipeline uses bounded source and result materialization. Plan a
     // conservative complete window and reserve all lanes simultaneously, not
     // rely on predicted times to prevent a real admission overflow.
@@ -97,4 +97,9 @@ extern "C" int r5_gop_placement(const U* caps,size_t nc,const U* lanes,size_t nl
 extern "C" int r5_gop_placement_long(const U* caps,size_t nc,const U* lanes,size_t nl,
     const U* sizes,size_t nj,U* output,size_t no) noexcept {
     return placement(caps,nc,lanes,nl,sizes,nj,output,no,true);
+}
+
+extern "C" int r5_gop_placement_dual_long(const U* caps,size_t nc,const U* lanes,size_t nl,
+    const U* sizes,size_t nj,U* output,size_t no) noexcept {
+    return placement(caps,nc,lanes,nl,sizes,nj,output,no,true,2);
 }
