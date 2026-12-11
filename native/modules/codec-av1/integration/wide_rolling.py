@@ -1,5 +1,5 @@
 """Native wide rolling-reference candidate. Existing edge and entropy code.
-Bounded 2..4-picture closed groups; no loop filters or graph; explicit compact GPU score route.
+Bounded 2..4-picture groups; explicit compact/frontier and regional graph routes. No loop filters.
 """
 import hashlib
 import struct
@@ -56,8 +56,8 @@ def encode_group(raw,n,native,*,owner,edge_pad,visible_pixels,prior,selected_hea
         owner.abort();raise
 
 
-def native_rolling_encoder(native_lib,cubin=None,*,frontier=False):
-    need(type(frontier) is bool and (not frontier or cubin is not None),'wide frontier route')
+def native_rolling_encoder(native_lib,cubin=None,*,frontier=False,graph_pins=None):
+    need(type(frontier) is bool and (not frontier or cubin is not None) and not (frontier and graph_pins is not None),'wide frontier route')
     from encode_cli import NativeCPU
     from codec_aligned import edge_pad,visible_pixels,codec,timing
     from rolling_refs import selected_header
@@ -79,8 +79,15 @@ def native_rolling_encoder(native_lib,cubin=None,*,frontier=False):
                     from wide_frontier_binding import RollingWaveBinding
                     binding=RollingWaveBinding(gpu,owner)
                     gpu.submit_score_wave=binding.submit;gpu.consume_score_wave=binding.consume
+            frame_encoder=encode_frame
+            if graph_pins is not None:
+                from wide_region_graph import WideGraph,verify_graph_frames
+                graph=WideGraph(graph_pins);frame_encoder=graph.encode
             ivf,recon,ledger,metrics=encode_group(raw,n,gpu if gpu is not None else native,owner=owner,edge_pad=edge_pad,
-                visible_pixels=visible_pixels,prior=codec.prior,selected_header=selected_header,encode_frame=encode_frame,timing=timing,device=gpu)
+                visible_pixels=visible_pixels,prior=codec.prior,selected_header=selected_header,encode_frame=frame_encoder,timing=timing,device=gpu)
+            if graph_pins is not None:
+                graph.check_identity();metrics['scope']='wide rolling B05 regional graph with host projection'
+                metrics['wide_graph']=verify_graph_frames(ledger['frames'])
             if gpu is not None:
                 receipt=gpu.close();e=receipt['frame_epoch'];inter=[r for r in ledger['frames'] if not r['key']]
                 need(e['published']==n and e['last_epoch']==n-1 and e['active'] is None and (frontier or e['admitted_frontier_groups']==0) and
