@@ -24,7 +24,7 @@ def expanded_scope(native,encoder,spec,lib,prefix,cap,*,inter=False,anchor_lib=N
     # Same normative tables; only add the extra EOB rows omitted by the old prefix.
     cdf_new={**ac.CDF,'eob_extra':{str(t):{str(p):rows(t,p) for p in (0,1)} for t in (3,4)}}
     part={**ap['T'],'uv16_extra':rows(2,1),'y16_extra':rows(2,0)}
-    fn=getattr(C.CDLL(str(lib)),'d01_project_prefix64' if prefix==64 else 'd01_project_prefix')
+    fn=getattr(C.CDLL(str(Path(lib).resolve(strict=True))),'d01_project_prefix64' if prefix==64 else 'd01_project_prefix')
     fn.argtypes=[I,C.c_void_p,C.c_void_p,P,C.POINTER(L),I,I,P];fn.restype=C.c_int
     data={}
     for n,s in scans.items():
