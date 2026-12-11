@@ -1,0 +1,102 @@
+{
+  "status": "PENDING_INDEPENDENT_FREEZE_AND_NATIVE_MATERIALIZATION",
+  "parent_issue": 28,
+  "old_accepted": [
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107
+  ],
+  "old_open": [
+    108,
+    109
+  ],
+  "new": {
+    "R6-R00": null,
+    "R6-A01": null,
+    "R6-A02": null,
+    "R6-B01": null,
+    "R6-B02": null,
+    "R6-B03": null,
+    "R6-B04": null,
+    "R6-C01": null,
+    "R6-C02": null,
+    "R6-C03": null,
+    "R6-D01": null,
+    "R6-D02": null,
+    "R6-D03": null,
+    "R6-D04": null,
+    "R6-E01": null,
+    "R6-E02": null
+  },
+  "dependencies": {
+    "R6-R00": [],
+    "R6-A01": [
+      "R6-R00"
+    ],
+    "R6-A02": [
+      "R6-R00"
+    ],
+    "R6-B01": [
+      "R6-A01"
+    ],
+    "R6-B02": [
+      "R6-A01"
+    ],
+    "R6-B03": [
+      "R6-A01"
+    ],
+    "R6-B04": [
+      "R6-B01",
+      "R6-B02"
+    ],
+    "R6-C01": [
+      "R6-B01",
+      "R6-B02",
+      "R6-B03"
+    ],
+    "R6-C02": [
+      "R6-C01",
+      "R6-B04"
+    ],
+    "R6-C03": [
+      "R6-C02"
+    ],
+    "R6-D01": [
+      "R6-C03"
+    ],
+    "R6-D02": [
+      "R6-A02",
+      "R6-D01"
+    ],
+    "R6-D03": [
+      "R6-C03",
+      "R6-D01"
+    ],
+    "R6-D04": [
+      "R6-D02",
+      "R6-D03"
+    ],
+    "R6-E01": [
+      "R6-D04"
+    ],
+    "R6-E02": [
+      "R6-E01"
+    ]
+  },
+  "counts": {
+    "nodes": 16,
+    "edges": 22
+  },
+  "supersede_pending": [
+    108,
+    109
+  ]
+}

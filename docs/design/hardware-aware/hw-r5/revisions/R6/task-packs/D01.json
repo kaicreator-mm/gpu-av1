@@ -1,0 +1,57 @@
+{
+  "required_gates": [
+    "exact-current-source-and-scope",
+    "pre-PR-syntax-build-affected-tests",
+    "actual-affected-validation",
+    "task-learning-closeout"
+  ],
+  "forbidden_scope": [
+    "No new neutral scheduler or competing ownership ledger; codec semantics stay in codec adapter.",
+    "No writes outside explicit set; shared/legacy files require path-specific serialized handoff.",
+    "No frozen gate changes, fake proof, silent fallback, premature default promotion, unbounded buffers.",
+    "V100 actual work only with shared/project leases and idle check; aliyun-sg relay only."
+  ],
+  "integration_target": "version/hw-r5-r6",
+  "merge_target": "version/hw-r5-r6",
+  "agent_freedom": "F1_BOUNDED_IMPLEMENTATION",
+  "execution_pack": "JIT",
+  "jit_branch": true,
+  "implementation_profile_refs": [
+    "profiles/archetypes/library.md",
+    ".dev-standard/PROJECT_OVERRIDES.md"
+  ],
+  "validation_owner": "Builder affected actual tests; independent role for declared material gate",
+  "failure_escalation": "Fail closed; repair within scope; material contradictions routed to owner; retain negative evidence.",
+  "task_learning_closeout": "Actual scoped evidence, applicability, counterexamples and costs or NONE_MATERIAL",
+  "executor": "WEB_BUILDER + LOCAL_VALIDATION or LOCAL_BUILDER; real V100 for physical evidence",
+  "role_conduct_ref": "L2_ARCHITECTURE.md#execution-and-ownership",
+  "l3_requirement": "Exact frozen authority and JIT contract before dispatch",
+  "id": "R6-D01",
+  "title": "原生 CLI 与 FFmpeg 交付接缝",
+  "dependencies": [
+    "R6-C03"
+  ],
+  "deliverable": "Integrate native C++20/CMake, standalone CLI and actual FFmpeg consumer with neutral generated runtime; no Python production hot path.",
+  "acceptance": "Actual native/FFmpeg encode/decode, C ABI/CLI compatibility, diagnosable errors, bounded long stream, no silent fallback; affected build and tests.",
+  "allowed_write_set": [
+    "native/modules/codec-av1/integration/",
+    "research/hw_r5/r6/D01/",
+    "native/tests/codec-av1/r6/D01/"
+  ],
+  "review_policy": "required",
+  "validation_scope": "source-and-provenance",
+  "task_pack": "task-packs/D01.json",
+  "budget": "One working deliverable, affected repair within node.",
+  "negative_closure_allowed": false,
+  "planning_status": "CANDIDATE_NOT_DISPATCHABLE",
+  "claim_required": true,
+  "dependency_currentness": "Native exact issue map/readback after freeze",
+  "frozen_inputs": {
+    "ads": "933c4fd3e0e1b9f1a73ed6a9b552077baaf5376c",
+    "product": "../PRODUCT_DELTA.md",
+    "l2": "../L2_ARCHITECTURE.md",
+    "dag": "../TASK_DAG.json",
+    "activation": "../ACTIVATION.md",
+    "inheritance": "../INHERITANCE.md"
+  }
+}
