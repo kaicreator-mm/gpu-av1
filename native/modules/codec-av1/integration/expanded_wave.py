@@ -19,8 +19,9 @@ extern "C" __global__ void expanded_resident32(const unsigned char* in,unsigned 
 }
 """
 
-def source(inverse,score,spec):
-    return kernel_source(inverse,score,spec)+ENTRY
+def source(inverse,score,spec,prefix=32):
+    entry=ENTRY if prefix==32 else ENTRY.replace('expanded_group','frequency64_group').replace('expanded_resident32','frequency64_resident')
+    return kernel_source(inverse,score,spec,prefix)+entry
 
 def region(r):
     w,h=INTERNAL
@@ -34,6 +35,7 @@ def region(r):
 def pack(requests,scans,validate,frame,index):
     from candidate_frontier import validate_wave,Ticket
     need(type(frame) is bytes and len(frame)==FRAME and type(requests) is tuple and 1<=len(requests)<=MAX_GROUPS,'expanded wave scope')
+    prefix=len(scans[16]);need(prefix in (32,64) and all(len(s)==prefix for s in scans.values()),'expanded wave prefix')
     first=requests[0];root=(first.frame,first.x,first.y,first.qindex,first.reference_epoch)
     need(first.frame==index and first.qindex==8 and first.reference_epoch==index-1,'expanded wave epoch')
     groups=[];last=-1;seen=set();regions={}
@@ -58,18 +60,19 @@ def pack(requests,scans,validate,frame,index):
     for r in requests:
         scan=scans[r.size];off,stride=regions[r.plane][:2]
         pos=24*count+len(payload);vs=[tuple(v[i] for i in scan) for v in r.vectors]
-        payload.extend(struct.pack('<'+'i'*(2+32*len(vs)),r.size,8,*(x for v in vs for x in v)));payload.extend(r.pred)
+        payload.extend(struct.pack('<'+'i'*(2+prefix*len(vs)),r.size,8,*(x for v in vs for x in v)));payload.extend(r.pred)
         for j,v in enumerate(vs):
             expanded+=int(any(v[16:]) or any(abs(x)>63 for x in v[1:]))
             head.extend(struct.pack('<6I',pos,j,len(vs),out,off,stride));tickets.append(Ticket(r,j,out));out+=12+r.size*r.size
     raw=bytes(head+payload)
-    need(len(tickets)==count and len(raw)<=MAX_IN and out<=MAX_OUT,'expanded wave extent')
+    need(len(tickets)==count and len(raw)<=MAX_IN+MAX_GROUPS*8*(prefix-32) and out<=MAX_OUT,'expanded wave extent')
     return raw,out,tuple(tickets),expanded
 
 class Wave32:
-    def __init__(self,d,spec,validate):
-        self.d=d;self.scans=scan_tables(spec);self.validate=validate
-        self.kernel=d.function('expanded_resident32');self.ps=d.reserve([MAX_IN,MAX_OUT,FRAME])
+    def __init__(self,d,spec,validate,prefix=32):
+        self.d=d;self.scans=scan_tables(spec,prefix);self.validate=validate
+        self.in_cap=MAX_IN+MAX_GROUPS*8*(prefix-32)
+        self.kernel=d.function('expanded_resident32' if prefix==32 else 'frequency64_resident');self.ps=d.reserve([self.in_cap,MAX_OUT,FRAME])
         self.index=-1;self.frame=None;self.pending=None;self.failed=False;self.motion_owner=None
         self.stats=dict(frames=0,waves=0,groups=0,candidates=0,expanded_candidates=0,upload_bytes=0,download_bytes=0,source_upload_bytes=0,source_bytes_avoided=0,peak_groups=0,peak_ac=0)
     def encode(self,encoder,raw,index,native,*a,**kw):
@@ -90,7 +93,7 @@ class Wave32:
         need(not self.failed and self.frame is not None and self.pending is None,'expanded wave transaction')
         try:
             raw,length,tickets,expanded=pack(requests,self.scans,self.validate,self.frame,self.index)
-            d=self.d;count=len(tickets);d.guard_scratch(d.scratch_bound(self.kernel,count,64),MAX_IN+MAX_OUT+FRAME)
+            d=self.d;count=len(tickets);d.guard_scratch(d.scratch_bound(self.kernel,count,64),self.in_cap+MAX_OUT+FRAME)
             d.upload(self.ps[0],raw);d.memset(self.ps[1],255,length)
             d.invoke(self.kernel,count,64,[self.ps[0],self.ps[1],U(count),self.ps[2]],None);d.sync()
             data=d.download(self.ps[1],length);results=[]
@@ -125,9 +128,9 @@ class Wave32:
         return dict(s,launches_saved=s['groups']-s['waves'],**({'resident_motion':m} if m is not None else {}))
 
 @contextmanager
-def wave_scope(cubin,spec,validate):
+def wave_scope(cubin,spec,validate,prefix=32):
     from driver import Device
     d=Device(Path(cubin).read_bytes())
-    try:yield Wave32(d,spec,validate)
+    try:yield Wave32(d,spec,validate,prefix)
     finally:
         cleanup=d.close();need(d.context_destroyed and not cleanup,'expanded wave cleanup')

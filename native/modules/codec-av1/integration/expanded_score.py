@@ -5,21 +5,23 @@ from schedule_portfolio import need
 from stream_output import digest_file
 from contextlib import contextmanager
 
-def scan_tables(spec):
+def scan_tables(spec,prefix=32):
+    need(prefix in (32,64),'expanded score prefix')
     from extract_cdf_tables import SPEC_BLOBS,git_blob_sha1,parse_c_array
     raw=(Path(spec)/'10.additional.tables.md').read_bytes()
     need(git_blob_sha1(raw)==SPEC_BLOBS['10.additional.tables.md'],'expanded score spec pin')
-    return {n:tuple(parse_c_array(raw.decode(),f'Default_Scan_{min(n,32)}x{min(n,32)}')[:32]) for n in (16,32,64)}
+    return {n:tuple(parse_c_array(raw.decode(),f'Default_Scan_{min(n,32)}x{min(n,32)}')[:prefix]) for n in (16,32,64)}
 
-def kernel_source(inverse,score,spec):
+def kernel_source(inverse,score,spec,prefix=32):
+    need(prefix in (32,64),'expanded kernel prefix')
     # Reuse the inherited exact transform and score group arithmetic; distinct
     # symbol and layout. Source composition is explicit and reproducible.
     raw=Path(score).read_text().split('// Preserve original compact ABI.')[0]
-    for a,b in (('void score_group(', 'void expanded_group('),('h+2+16*ticket','h+2+32*ticket'),('in+8+64*count','in+8+128*count'),('k<16','k<32'),('sparse_scan[k]','expanded_scan[k]')):
+    for a,b in (('void score_group(', 'void expanded_group('),('h+2+16*ticket',f'h+2+{prefix}*ticket'),('in+8+64*count',f'in+8+{4*prefix}*count'),('k<16',f'k<{prefix}'),('sparse_scan[k]','expanded_scan[k]')):
         need(raw.count(a)==1,'expanded kernel source contract '+a);raw=raw.replace(a,b)
-    s=scan_tables(spec)
-    need(all(s[16][i]//16==s[32][i]//32 and s[16][i]%16==s[32][i]%32 for i in range(32)),'expanded coordinate parity')
-    scan='__device__ __constant__ int expanded_scan[32]={'+','.join(map(str,s[32]))+'};\n'
+    s=scan_tables(spec,prefix)
+    need(all(s[16][i]//16==s[32][i]//32 and s[16][i]%16==s[32][i]%32 for i in range(prefix)),'expanded coordinate parity')
+    scan='__device__ __constant__ int expanded_scan['+str(prefix)+']={'+','.join(map(str,s[32]))+'};\n'
     entry="""extern "C" __global__ void expanded_score32(const unsigned char* in,unsigned char* out,unsigned count){
     unsigned t=blockIdx.x;if(t>=count)return;
     __shared__ int matrix[4096],errors[64],failure;
@@ -27,7 +29,8 @@ def kernel_source(inverse,score,spec):
     expanded_group(in,out+t*(12+n*n),count,t,t,matrix,errors,&failure);
 }
 """
-    return Path(inverse).read_text()+'\n'+scan+raw+entry
+    result=Path(inverse).read_text()+'\n'+scan+raw+entry
+    return result if prefix==32 else result.replace('expanded_group','frequency64_group').replace('expanded_score32','frequency64_score')
 
 class Score32:
     def __init__(self,d,scans):

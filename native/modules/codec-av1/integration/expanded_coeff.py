@@ -9,16 +9,17 @@ from stream_output import digest_file
 from expanded_score import scan_tables
 
 class ExpandedCoeff:
-    def __init__(self,lib,ap,spec,bridge=None):
+    def __init__(self,lib,ap,spec,bridge=None,prefix=32):
+        need(prefix in (32,64) and (prefix==32 or bridge is None),'expanded cost prefix');self.prefix=prefix;self.cap=prefix*32
         self.path=Path(lib).resolve(strict=True);self.ap=ap;self.ac=ap['ac'];self.original=ap['tx_rows'];self.original_rate=ap['rate']
-        self.lib=C.CDLL(str(self.path));self.plan=self.lib.d01_coeff_plan32;self.cost=self.lib.d01_coeff_cost32
+        self.lib=C.CDLL(str(self.path));self.plan=getattr(self.lib,f'd01_coeff_plan{prefix}');self.cost=getattr(self.lib,f'd01_coeff_cost{prefix}')
         self.plan.argtypes=[C.c_int,C.POINTER(C.c_int32),C.POINTER(C.c_int16),C.c_int,C.c_int,C.c_int,C.POINTER(Row),C.c_size_t,C.POINTER(C.c_size_t),C.POINTER(C.c_uint8),C.POINTER(C.c_uint8)]
         self.cost.argtypes=[C.c_int,C.POINTER(C.c_int32),C.POINTER(C.c_int16),C.POINTER(Profile),C.POINTER(Cost)]
         self.plan.restype=self.cost.restype=C.c_int
-        self.scans=scan_tables(spec);self.scan={n:(C.c_int32*32)(*s) for n,s in self.scans.items()}
+        self.scans=scan_tables(spec,prefix);self.scan={n:(C.c_int32*prefix)(*s) for n,s in self.scans.items()}
         need(all(tuple(self.ac.scan_for(n))==s for n,s in self.scans.items()),'expanded cost scan scope')
         need(self.ap['T']['offset16']==OFFSET and self.ac.CDF['dct_dct_context']['coeff_base_ctx_offset_tx32']==self.ac.CDF['dct_dct_context']['coeff_base_ctx_offset_tx64']==OFFSET,'expanded cost contexts')
-        self.cache={};self.buffer=(Row*1024)();self.stats=dict(library_sha256=digest_file(self.path),cost_calls=0,row_calls=0,rows=0)
+        self.cache={};self.buffer=(Row*self.cap)();self.stats=dict(library_sha256=digest_file(self.path),cost_calls=0,row_calls=0,rows=0)
         self.bridge=None;self.bridge_profiles={}
         if bridge is not None:
             import importlib.util
@@ -29,14 +30,14 @@ class ExpandedCoeff:
             self.stats['bridge_sha256']=digest_file(self.bridge_path)
     def packed(self,v,n):
         self.ac.validate_coeff(v,n)
-        return (C.c_int16*32)(*(v[i] for i in self.scans[n]))
+        return (C.c_int16*self.prefix)(*(v[i] for i in self.scans[n]))
     def profile(self,p,prof):
         tables=(prof['skip_cdf'],prof.get('tx_type_cdf'),prof['eob'],prof['extra'],prof['base_eob'],prof['base'],prof['br'],self.ac.CDF['dc_sign'][str(int(p!=0))][str(prof['sign_ctx'])],self.ac.UNIFORM)
         key=(prof['size'],prof['skip_ctx'],prof['sign_ctx'],*(id(x) for x in tables))
         if key in self.cache:return self.cache[key][0]
         need(len(self.cache)<256 and prof.get('offset',OFFSET)==OFFSET,'expanded cost profile bound')
         out=Profile();out.skip=prof['skip_ctx'];out.sign=prof['sign_ctx'];out.inter=int('tx_type_cdf' in prof)
-        entries=[(0,out.skip,tables[0]),*( (2,c,tables[2]) for c in range(6))]
+        entries=[(0,out.skip,tables[0]),*( (2,c,tables[2]) for c in range(6 if self.prefix==32 else 7))]
         if out.inter:entries.append((1,3,tables[1]))
         for f,t in zip((3,5,6,7),tables[3:7]):entries.extend((f,int(c),cdf) for c,cdf in t.items())
         entries.append((8,out.sign,tables[7]))
@@ -59,11 +60,11 @@ class ExpandedCoeff:
             k=id(profile)
             if k not in self.bridge_profiles:self.bridge_profiles[k]=(profile,self.bridge.profile(bytes(profile)))
             z=Cost(*self.bridge.cost(v,self.domains[n],self.bridge_profiles[k][1]))
-        need(0<z.symbols<=1024 and z.bits>=0,'expanded numeric cost result')
+        need(0<z.symbols<=self.cap and z.bits>=0,'expanded numeric cost result')
         self.stats['cost_calls']+=1;return z
     def rows(self,v,p,x,y,index,prof):
         n=prof['size'];w=C.c_size_t();cul=C.c_uint8();dc=C.c_uint8()
-        need(self.plan(n,self.scan[n],self.packed(v,n),prof['skip_ctx'],prof['sign_ctx'],int('tx_type_cdf' in prof),self.buffer,1024,C.byref(w),C.byref(cul),C.byref(dc))==0 and 0<w.value<=1024,'expanded native rows')
+        need(self.plan(n,self.scan[n],self.packed(v,n),prof['skip_ctx'],prof['sign_ctx'],int('tx_type_cdf' in prof),self.buffer,self.cap,C.byref(w),C.byref(cul),C.byref(dc))==0 and 0<w.value<=self.cap,'expanded native rows')
         out=[];ac=self.ac
         for i in range(w.value):
             r=self.buffer[i];f,s,c=r.field,r.symbol,r.context;need(0<=f<len(FIELDS),'expanded row field')
@@ -108,8 +109,8 @@ class ExpandedLazy:
         return dict(s,library_sha256=p.stats['library_sha256'],profiles=len(p.cache),**extra)
 
 @contextmanager
-def expanded_cost_scope(lib,encoder,spec,bridge=None):
+def expanded_cost_scope(lib,encoder,spec,bridge=None,prefix=32):
     from unittest.mock import patch
-    ap=encoder.__globals__;provider=ExpandedLazy(ExpandedCoeff(lib,ap,spec,bridge=bridge))
+    ap=encoder.__globals__;provider=ExpandedLazy(ExpandedCoeff(lib,ap,spec,bridge=bridge,prefix=prefix))
     with patch.dict(ap,{'tx_rows':provider.rows,'rate':provider.rate}):
         yield provider

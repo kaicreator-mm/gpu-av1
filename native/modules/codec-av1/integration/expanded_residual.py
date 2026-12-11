@@ -11,7 +11,7 @@ def expanded_scope(native,encoder,spec,lib,prefix,cap,*,inter=False,anchor_lib=N
     from extract_cdf_tables import SPEC_BLOBS,git_blob_sha1,parse_c_array,cdf
     from inverse_scalar import inverse
     from backend import I,L,P
-    need(native.qindex==8 and (prefix,cap) in ((16,63),(32,63),(32,255)),'expanded residual scope')
+    need(native.qindex==8 and (prefix,cap) in ((16,63),(32,63),(32,255),(64,255)),'expanded residual scope')
     need(type(inter) is bool and (not inter or (prefix,cap)==(32,255)),'expanded inter scope')
     ap=encoder.__globals__;ac=ap['ac'];raw=(spec/'10.additional.tables.md').read_bytes()
     need(git_blob_sha1(raw)==SPEC_BLOBS['10.additional.tables.md'],'expanded spec pin')
@@ -24,7 +24,7 @@ def expanded_scope(native,encoder,spec,lib,prefix,cap,*,inter=False,anchor_lib=N
     # Same normative tables; only add the extra EOB rows omitted by the old prefix.
     cdf_new={**ac.CDF,'eob_extra':{str(t):{str(p):rows(t,p) for p in (0,1)} for t in (3,4)}}
     part={**ap['T'],'uv16_extra':rows(2,1),'y16_extra':rows(2,0)}
-    fn=C.CDLL(str(lib)).d01_project_prefix
+    fn=getattr(C.CDLL(str(lib)),'d01_project_prefix64' if prefix==64 else 'd01_project_prefix')
     fn.argtypes=[I,C.c_void_p,C.c_void_p,P,C.POINTER(L),I,I,P];fn.restype=C.c_int
     data={}
     for n,s in scans.items():

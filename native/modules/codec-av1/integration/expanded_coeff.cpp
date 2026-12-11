@@ -3,12 +3,21 @@
 #include <algorithm>
 #include <array>
 #include <cstdlib>
+#ifdef D01_FREQUENCY64
+#define D01_PLAN d01_coeff_plan64
+#define D01_COST d01_coeff_cost64
+constexpr int prefix=64;
+#else
+#define D01_PLAN d01_coeff_plan32
+#define D01_COST d01_coeff_cost32
+constexpr int prefix=32;
+#endif
 namespace {
 enum Field {Zero,Type,Eob,Extra,ExtraBit,BaseEob,Base,Br,DcSign,Sign,GolombLength,GolombData};
-constexpr size_t expanded_rows_max=1024;
+constexpr size_t expanded_rows_max=32*prefix;
 constexpr int offset[5][5]={{0,1,6,6,21},{1,6,6,21,21},{6,6,21,21,21},{6,21,21,21,21},{21,21,21,21,21}};
 }
-extern "C" gav1_status d01_coeff_plan32(int size,const int32_t* scan,const int16_t* values,int skip,int signctx,int inter,
+extern "C" gav1_status D01_PLAN(int size,const int32_t* scan,const int16_t* values,int skip,int signctx,int inter,
     gav1_coeff_row* out,size_t cap,size_t* written,uint8_t* out_cul,uint8_t* out_dc){
     if(!scan||!values||!out||!written||!out_cul||!out_dc||skip<0||skip>9||signctx<0||signctx>2||(inter!=0&&inter!=1))return GAV1_INVALID;
     if(size!=16&&size!=32&&size!=64)return GAV1_UNSUPPORTED;
@@ -16,7 +25,7 @@ extern "C" gav1_status d01_coeff_plan32(int size,const int32_t* scan,const int16
     std::array<int32_t,1024> q{},quant{};
     std::array<bool,1024> seen{};
     int eob=0;
-    for(int i=0;i<32;i++){
+    for(int i=0;i<prefix;i++){
         int p=scan[i],v=values[i];
         if(p<0||p>=length||seen[p]||(i==0&&p!=0)||std::abs(v)>(i==0?1023:255))return GAV1_INVALID;
         seen[p]=true;q[p]=v;if(v)eob=i+1;
@@ -73,12 +82,12 @@ extern "C" gav1_status d01_coeff_plan32(int size,const int32_t* scan,const int16
     std::copy_n(rows.data(),count,out);*written=count;*out_cul=std::min(cul,63);*out_dc=dc;return GAV1_OK;
 }
 
-extern "C" gav1_status d01_coeff_cost32(int size,const int32_t* scan,const int16_t* values,const gav1_rate_profile* p,gav1_coeff_cost_result* out){
+extern "C" gav1_status D01_COST(int size,const int32_t* scan,const int16_t* values,const gav1_rate_profile* p,gav1_coeff_cost_result* out){
     if(!p||!out||!p->width_count||p->width_count>GAV1_RATE_TABLE_MAX)return GAV1_INVALID;
     std::array<gav1_coeff_row,expanded_rows_max> rows{};
     std::array<uint16_t,expanded_rows_max> widths{};
     size_t n=0;uint8_t cul=0,dc=0;
-    auto status=d01_coeff_plan32(size,scan,values,p->skip,p->sign,p->inter,rows.data(),rows.size(),&n,&cul,&dc);
+    auto status=D01_PLAN(size,scan,values,p->skip,p->sign,p->inter,rows.data(),rows.size(),&n,&cul,&dc);
     if(status!=GAV1_OK)return status;
     for(size_t i=0;i<n;i++){
         auto& r=rows[i];
