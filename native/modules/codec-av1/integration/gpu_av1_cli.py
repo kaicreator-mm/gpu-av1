@@ -1,10 +1,8 @@
 """Standalone gpu-av1 command, D01 correctness-only preparation.
 
-No FFmpeg encoder registration or external codec fallback. The production
-entry will eventually use arbitrary source files and admitted multi-lane
-plans. This entry is deliberately limited to owner-frozen tuning prefixes,
-the existing V100 resource envelope and one lane; it cannot release holdout
-or formal comparison authority.
+No FFmpeg encoder registration or external codec fallback. Supports frozen
+tuning prefixes and explicitly owner-admitted raw/container files. Current
+resource envelope is one lane; no holdout or formal comparison authority.
 """
 import argparse
 import hashlib
@@ -23,21 +21,38 @@ from wide_pipeline import ROUTES, run, stream_groups, validate_plan, validate_st
 
 FIELDS={'schema','tuning_manifest','family','frames','route','assets','graph_pins','filter_pin','gpu_filters'}
 SCHEMA='gpu-av1.d01.cli.correctness.v1'
+FILE_SCHEMA='gpu-av1.d01.cli.file.v1'
+FILE_FIELDS=(FIELDS-{'tuning_manifest','family'})|{'source','source_mode','source_sha256','normalized_sha256','provenance'}
 
 
 def read_config(path,sha):
     p=Path(path);need(identity(sha,64),'manifest SHA256')
     data=p.read_bytes();need(hashlib.sha256(data).hexdigest()==sha,'manifest drift')
     c=json.loads(data)
-    need(type(c) is dict and set(c)==FIELDS and c['schema']==SCHEMA,'CLI manifest scope')
-    need(type(c['family']) is str and type(c['frames']) is int and 8<=c['frames']<=360,'calibration scope')
+    need(type(c) is dict and c.get('schema') in (SCHEMA,FILE_SCHEMA),'CLI manifest scope')
+    if c['schema']==SCHEMA:
+        need(set(c)==FIELDS and type(c['family']) is str and type(c['frames']) is int and 8<=c['frames']<=360,'calibration scope')
+    else:
+        need(set(c)==FILE_FIELDS and c['provenance'] in ('synthetic','owner_supplied_nonholdout'),'file manifest scope')
+        stream_groups(c['frames'])
+        need(c['source_mode'] in ('raw','demux') and identity(c['source_sha256'],64) and identity(c['normalized_sha256'],64),'file source identity')
+        need(type(c['source']) is str and Path(c['source']).is_absolute(),'absolute source path')
+        need(c['source_mode']!='raw' or c['source_sha256']==c['normalized_sha256'],'raw input identity')
     need(c['route'] in ROUTES,'explicit route')
     need(type(c['gpu_filters']) is bool,'explicit GPU filter selection')
     return c
 
 
 def preflight(c):
-    source,lineage=calibration(c['tuning_manifest'],c['family'],c['frames'])
+    if c['schema']==SCHEMA:
+        source,lineage=calibration(c['tuning_manifest'],c['family'],c['frames'])
+    else:
+        source=Path(c['source'])
+        need(source.resolve()==source and source.is_file(),'exact source file')
+        need(digest_file(source)==c['source_sha256'],'file source drift')
+        if c['source_mode']=='raw':need(source.stat().st_size==c['frames']*FRAME,'raw file extent')
+        lineage=dict(source_sha256=c['source_sha256'],normalized_sha256=c['normalized_sha256'],
+                     provenance=c['provenance'],source_mode=c['source_mode'],frames=c['frames'])
     plan=dict(lanes=[dict(cpu=0,route=c['route'])],placements=[0]*len(stream_groups(c['frames'])))
     validate_plan(plan,c['frames'],{0})
     strategy=validate_strategy(plan,c['graph_pins'],c['filter_pin'],c['gpu_filters'])
@@ -61,6 +76,12 @@ def execute_scoped(c,output,*,authorize):
     source,lineage,plan,strategy=preflight(c)
     need(os.sched_getaffinity(0)=={0} and os.environ.get('OMP_NUM_THREADS')=='1','scoped CLI environment')
     need(not any(v!='0' for k,v in os.environ.items() if k.startswith('GPU_AV1_EXPERIMENTAL_')),'unexpected provider flags')
+    if c['schema']==FILE_SCHEMA:
+        from wide_pipeline_entry import execute
+        return execute(source=source,out=output,frames=c['frames'],source_sha256=c['source_sha256'],
+                       normalized_sha256=c['normalized_sha256'],source_mode=c['source_mode'],plan=plan,assets=c['assets'],
+                       context=dict(cli_manifest_id=digest(c),input_lineage=lineage,formal_authority=False),
+                       authorize=lambda p,ctx:p==plan and ctx['cli_manifest_id']==digest(c),**strategy)
     expected=prefix_digest(source,c['frames'])
     from codec_aligned import edge_pad
     with source.open('rb') as f:
@@ -71,7 +92,7 @@ def execute_scoped(c,output,*,authorize):
     return result
 
 
-def scoped_service(manifest,sha,output,witness):
+def scoped_service(manifest,sha,output,witness,*,input_path=None):
     """Owner service entry; no formal benchmark or holdout authority.
 
     The exact manifest hash must have been bound by the calling service.
@@ -83,24 +104,40 @@ def scoped_service(manifest,sha,output,witness):
     output=Path(output).absolute()
     need(output.parent.is_dir() and not output.exists(),'fresh CLI output path')
     c=read_config(manifest,sha)
-    preflight(c)
+    source,_,_,_=preflight(c)
+    if c['schema']==FILE_SCHEMA:
+        need(input_path is not None and Path(input_path).resolve()==source,'input path must match admitted manifest')
+        need(output.suffix.lower()=='.ivf','only IVF output admitted')
+        need(output!=source,'input/output alias')
+    else:need(input_path is None,'tuning source is fixed by manifest')
     host=PanelHost(load_witness(witness),timeout=900)
     # Child may write selected.ivf inside private staging only. Publish
     # complete output directory only after the resource monitor succeeds.
     stage=Path(tempfile.mkdtemp(prefix='.gpu-av1-stage-',dir=output.parent))
     with host.lease():
-        host.admit(dict(cli_manifest_id=digest(c),scope=SCHEMA))
+        host.admit(dict(cli_manifest_id=digest(c),scope=c['schema']))
         cmd=[sys.executable,'-B',str(Path(__file__).resolve()),'_worker',
              '--manifest',str(Path(manifest).absolute()),'--manifest-sha256',sha,
              '--out',str(stage/'encode'),'--parent',str(os.getpid())]
         with (stage/'encode.log').open('xb') as log:host.invoke(cmd,log)
+        resource=json.loads((stage/'encode.resource.json').read_text())
+        need(resource['status']=='SCOPED_RESOURCE_PASS' and resource['exit_code']==0 and
+             resource['step']['cli_manifest_id']==digest(c),'CLI resource receipt')
         need(digest_file(Path(manifest))==sha and not output.exists(),'manifest or output drift')
         result=json.loads((stage/'encode'/'report.json').read_text())
         need(result['dual_decoder_exact'] is True and result['product_qualified'] is False,'CLI output proof')
-        need(digest_file(stage/'encode'/'selected.ivf')==result['ivf_sha256'],'CLI output identity')
-        stage.rename(output)
-    return dict(status='SCOPED_CLI_COMPLETE',output=str(output/'encode'/'selected.ivf'),
-                receipt=str(output/'encode'/'report.json'),formal_authority=False)
+        need(digest_file(stage/'encode'/'selected.ivf')==result['ivf_sha256'] and
+             digest_file(stage/'encode'/'frames.jsonl')==result['ledger_sha256'] and
+             result['context']['cli_manifest_id']==digest(c) and result['frames']==c['frames'],'CLI output identity')
+        if c['schema']==FILE_SCHEMA:
+            # Same filesystem, exclusive link. Keep the unique evidence
+            # directory (including resource receipt) next to the output.
+            os.link(stage/'encode'/'selected.ivf',output)
+            receipt=stage/'encode'/'report.json';published=output
+        else:
+            stage.rename(output)
+            receipt=output/'encode'/'report.json';published=output/'encode'/'selected.ivf'
+    return dict(status='SCOPED_CLI_COMPLETE',output=str(published),receipt=str(receipt),formal_authority=False)
 
 
 def owner_worker(c,sha,parent,out):
@@ -122,8 +159,10 @@ def main(argv=None,*,authorize=None):
     sub=p.add_subparsers(dest='command',required=True)
     for name in ('inspect','encode','_worker'):
         a=sub.add_parser(name);a.add_argument('--manifest',type=Path,required=True);a.add_argument('--manifest-sha256',required=True)
-        if name!='inspect':a.add_argument('--out',type=Path,required=True)
-        if name=='encode':a.add_argument('--witness',type=Path)
+        if name!='inspect':a.add_argument('-o','--out',type=Path,required=True)
+        if name=='encode':
+            a.add_argument('--witness',type=Path)
+            a.add_argument('-i','--input',type=Path)
         if name=='_worker':a.add_argument('--parent',type=int,required=True)
     a=p.parse_args(argv)
     try:
@@ -134,10 +173,11 @@ def main(argv=None,*,authorize=None):
         elif a.command=='_worker':
             result=owner_worker(c,a.manifest_sha256,a.parent,a.out)
         elif callable(authorize):
+            need(c['schema']==SCHEMA,'file publication requires owner service')
             result=execute_scoped(c,a.out,authorize=authorize)
         else:
             need(a.witness is not None,'encode requires an admitted owner service and witness')
-            result=scoped_service(a.manifest,a.manifest_sha256,a.out,a.witness)
+            result=scoped_service(a.manifest,a.manifest_sha256,a.out,a.witness,input_path=a.input)
         print(json.dumps(result,sort_keys=True));return 0
     except (ValueError,OSError,KeyError,TypeError) as exc:
         print('gpu-av1: '+str(exc),file=sys.stderr);return 1
