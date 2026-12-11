@@ -29,6 +29,7 @@ def consume(root,job,sink,index,*,timing=None):
     if cost is not None:
         v=c['native_cost'];need(v['library_sha256']==cost['sha256'] and 0<v['expanded_calls']<=v['cost_calls']==v['compact_rate_calls'] and 0<v['expanded_symbols']<=v['cost_symbols'],'persistent native cost proof')
     else:need('native_cost' not in c,'unexpected cost proof')
+    need(c.get('byte_pixels',False)==job.get('byte_pixels',False),'persistent byte pixels identity')
     need(c.get('compact_prediction',False)==job.get('compact_prediction',False),'persistent compact prediction identity')
     need(c.get('shared_source',False)==job.get('shared_source',False),'persistent shared source identity')
     need(c.get('resident_score',False)==job.get('resident_score',False),'persistent resident identity')

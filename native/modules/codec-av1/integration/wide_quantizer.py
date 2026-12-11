@@ -59,11 +59,10 @@ def adapter(q,base,prior,selected,encoder):
     need(supported(q),'wide qindex scope')
     if q in LEGACY:return base,prior,selected,encoder
     import ac_wire as legacy_ac
-    import adaptive_partition as legacy_ap
     from inverse_scalar import AC
     data=assets()['contexts'][str(context(q))]
     ac=private_module(legacy_ac,'d01_quant_ac')
-    ap=private_module(legacy_ap,'d01_quant_partition')
+    ap=private_module(SimpleNamespace(__file__=encoder.__code__.co_filename),'d01_quant_partition')
     ac.CDF={**ac.CDF,**data['ac']}
     ap.ac=ac;ap.C=ac.CDF;ap.T={**ap.T,**data['partition']}
     class NativeQ(base):

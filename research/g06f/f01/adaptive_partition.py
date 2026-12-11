@@ -104,10 +104,11 @@ def prepare_candidates(native,src,pred,n,p,x,y,index,ordinal,prof,rd_zero=False)
     scan=ac.scan_for(n);count=min(n,32)**2
     pixel_sse=getattr(native,"byte_sse",native.sse)
     pairs=None
+    byte_pixels=getattr(native,"d01_byte_pixels",False)
     if type(pred) is int:
-        prediction=[pred]*(n*n)
+        prediction=bytes([pred])*(n*n) if byte_pixels else [pred]*(n*n)
     else:
-        prediction=list(pred);levels=native.inter_table(n)
+        prediction=bytes(pred) if byte_pixels else list(pred);levels=native.inter_table(n)
         j=bisect_left(levels,((sum(src)-sum(prediction))/len(src),-10000))
         pairs=set(levels[max(0,j-2):j+3]+[(0,0)])
     fused=getattr(native,"adaptive_anchor",None)
@@ -178,10 +179,11 @@ def inter_mode_rows(x,y,index,info=None,vector=mv.ZERO,radius=16,half=False):
             add(rows,r["field"],r["value"],r["cdf"],index,x,y,r["context"] if type(r["context"]) is int else r["context"][1])
     return rows
 
-def reference_prediction(ref,g,p,x,y,n,vector=mv.ZERO):
+def reference_prediction(ref,g,p,x,y,n,vector=mv.ZERO,*,byte_pixels=False):
     w,h=g;pw=w if not p else w//2;off=(0,w*h,w*h*5//4)[p]
     scale=1 if not p else 2
     x+=vector[1]//(8*scale);y+=vector[0]//(8*scale)
+    if byte_pixels:return b"".join(ref[off+(y+j)*pw+x:off+(y+j)*pw+x+n] for j in range(n))
     return [v for j in range(n) for v in ref[off+(y+j)*pw+x:off+(y+j)*pw+x+n]]
 
 def tx_split_rows(t,x,y,size,split):
@@ -306,6 +308,8 @@ def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radi
         motion_stats["leaves"]+=1
         motion_stats["retained_vectors"]+=len(motion_predictions)
         motion_stats["peak_vectors"]=max(motion_stats["peak_vectors"],len(motion_predictions))
+    byte_pixels=getattr(native,"d01_byte_pixels",False)
+    ac.need(not byte_pixels or not (tx_select or intra_tx),"byte pixel plain partition scope")
     def evaluate(vector):
         groups=[];preds=[];prepared=[]
         frontier=getattr(native,"frontier_enabled",False)
@@ -315,10 +319,10 @@ def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radi
             if motion_stats is not None and reference is not None and half and any(v%16 for v in vector):
                 motion_stats["plane_requests"]+=1
                 motion_stats["plane_hits" if vector in motion_predictions else "plane_misses"]+=1
-            pred=motion_predictions[vector][p] if vector in motion_predictions else t.prediction(p,px,py,n) if reference is None else (native.predict_partition(reference,t.g,p,x,y,size,vector) if t.visible_height is None else native.predict_partition(reference,t.g,p,x,y,size,vector,t.visible_height)) if half and any(v%16 for v in vector) else reference_prediction(reference,t.g,p,px,py,n,vector)
+            pred=motion_predictions[vector][p] if vector in motion_predictions else t.prediction(p,px,py,n) if reference is None else (native.predict_partition(reference,t.g,p,x,y,size,vector) if t.visible_height is None else native.predict_partition(reference,t.g,p,x,y,size,vector,t.visible_height)) if half and any(v%16 for v in vector) else reference_prediction(reference,t.g,p,px,py,n,vector,byte_pixels=byte_pixels)
             preds.append(pred if type(pred) is int else hashlib.sha256(bytes(pred)).hexdigest())
             a,l=t.contexts(p,x,y,k)
-            samples=[v for j in range(n) for v in src[p][(py+j)*pw+px:(py+j)*pw+px+n]]
+            samples=(b"".join(src[p][(py+j)*pw+px:(py+j)*pw+px+n] for j in range(n)) if byte_pixels else [v for j in range(n) for v in src[p][(py+j)*pw+px:(py+j)*pw+px+n]])
             prof=t.coeff_profile(p,x,y,size,reference is not None)
             if tx_select==2 and p==0:
                 import tx_tree as tree
