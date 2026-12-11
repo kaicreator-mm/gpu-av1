@@ -28,7 +28,8 @@ FILE_SCHEMA='gpu-av1.d01.cli.file.v1'
 FILE_FIELDS=(FIELDS-{'tuning_manifest','family'})|{'source','source_mode','source_sha256','normalized_sha256','provenance'}
 GENERATED_SCHEMA='gpu-av1.d01.cli.generated.v1'
 GENERATED_FIELDS=(FILE_FIELDS-{'route'})|{'placement'}
-FILE_SCHEMAS=(FILE_SCHEMA,GENERATED_SCHEMA)
+from expanded_executor import SCHEMA as EXPANDED_SCHEMA
+FILE_SCHEMAS=(FILE_SCHEMA,GENERATED_SCHEMA,EXPANDED_SCHEMA)
 
 
 def generated_plan(c,affinity=None):
@@ -80,6 +81,9 @@ def read_config(path,sha):
     data=p.read_bytes();need(hashlib.sha256(data).hexdigest()==sha,'manifest drift')
     c=json.loads(data)
     need(type(c) is dict and c.get('schema') in (SCHEMA,*FILE_SCHEMAS),'CLI manifest scope')
+    if c['schema']==EXPANDED_SCHEMA:
+        from expanded_executor import validate
+        return validate(c)
     if c['schema']==SCHEMA:
         need(set(c)==FIELDS and type(c['family']) is str and type(c['frames']) is int and 8<=c['frames']<=360,'calibration scope')
     else:
@@ -113,6 +117,9 @@ def read_config(path,sha):
 
 
 def preflight(c):
+    if c['schema']==EXPANDED_SCHEMA:
+        from expanded_executor import preflight as expanded_preflight
+        return expanded_preflight(c)
     if c['schema']==SCHEMA:
         source,lineage=calibration(c['tuning_manifest'],c['family'],c['frames'])
     else:
@@ -164,6 +171,9 @@ def execute_scoped(c,output,*,authorize):
     check_execution_scope(c,plan,lineage.get('gop_placement'))
     need(os.environ.get('OMP_NUM_THREADS')=='1','scoped CLI environment')
     need(not any(v!='0' for k,v in os.environ.items() if k.startswith('GPU_AV1_EXPERIMENTAL_')),'unexpected provider flags')
+    if c['schema']==EXPANDED_SCHEMA:
+        from expanded_executor import run as expanded_run
+        return expanded_run(c,output,context=dict(cli_manifest_id=digest(c)),authorize=authorize)
     if c['schema'] in FILE_SCHEMAS:
         from wide_pipeline_entry import execute
         return execute(source=source,out=output,frames=c['frames'],source_sha256=c['source_sha256'],
@@ -225,6 +235,9 @@ def scoped_service(manifest,sha,output,witness,*,input_path=None):
         need(digest_file(stage/'encode'/'selected.ivf')==result['ivf_sha256'] and
              digest_file(stage/'encode'/'frames.jsonl')==result['ledger_sha256'] and
              result['context']['cli_manifest_id']==digest(c) and result['frames']==c['frames'],'CLI output identity')
+        if c['schema']==EXPANDED_SCHEMA:
+            from expanded_executor import verify_receipt
+            verify_receipt(result,c,plan)
         if 'qindex' in c:need(result['context']['qindex']==c['qindex'],'CLI qindex proof')
         if c.get('cost_pin') is not None:need(result['context']['cost_pin']==c['cost_pin'],'CLI cost proof')
         if c.get('coeff_pin') is not None:need(result['context']['coeff_pin']==c['coeff_pin'],'CLI coefficient proof')
