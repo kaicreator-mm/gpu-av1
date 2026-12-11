@@ -3,12 +3,13 @@
 External owner supplies admitted placement and resource lifetime. Neither input
 adapter grants task authority, selects candidates, or starts a new scheduler.
 """
+import os
 import subprocess
 from contextlib import contextmanager
 from pathlib import Path
-from schedule_portfolio import need, identity
+from schedule_portfolio import need, identity, digest
 from stream_output import digest_file
-from wide_pipeline import run, stream_groups
+from wide_pipeline import run, stream_groups, validate_strategy, validate_plan
 from wide_pair import pin_files
 from wide_gop import FRAME
 
@@ -52,14 +53,19 @@ def demux_input(path,source_sha,ffmpeg,log):
                 p.kill();p.wait()
 
 
-def execute(*,source,out,frames,source_sha256,normalized_sha256,source_mode,plan,assets,context,authorize,timeout=900,decode_timeout=3600):
+def execute(*,source,out,frames,source_sha256,normalized_sha256,source_mode,plan,assets,context,authorize,timeout=900,decode_timeout=3600,graph_pins=None,filter_pin=None,gpu_filters=False):
     """Run in the existing admitted service; source geometry/FPS pinned first.
 
     For demux, an independently established normalized YUV SHA is mandatory.
     Source format conversion is restricted to YUV420p; no geometry conversion.
     """
     stream_groups(frames);need(source_mode in ('raw','demux') and identity(source_sha256,64) and identity(normalized_sha256,64),'source identity')
-    need(callable(authorize) and authorize(plan,context) is True,'external task admission required')
+    need(callable(authorize),'external task admission required')
+    # Do not touch assets or dispatch a provider before external authorization.
+    requested=dict(graph_pins=graph_pins,filter_pin=filter_pin,gpu_filters=gpu_filters)
+    context=dict(context,strategy=requested,strategy_id=digest(requested))
+    need(authorize(plan,context) is True,'external task admission required')
+    validate_plan(plan,frames,os.sched_getaffinity(0));validate_strategy(plan,**requested)
     paths=pin_files(assets)
     if source_mode=='raw':need(source_sha256==normalized_sha256,'raw input identity')
     else:
@@ -74,4 +80,4 @@ def execute(*,source,out,frames,source_sha256,normalized_sha256,source_mode,plan
     out=Path(out);ctx=dict(context,source_mode=source_mode,container_sha256=source_sha256,normalized_sha256=normalized_sha256)
     manager=raw_input(source,frames,source_sha256) if source_mode=='raw' else demux_input(source,source_sha256,paths['ffmpeg'],out.with_name(out.name+'.source.log'))
     with manager as f:
-        return run(f,out,frames=frames,plan=plan,assets=assets,context=ctx,pad=lambda shown:edge_pad(shown,(1920,1080)),expected_source_sha256=normalized_sha256,timeout=timeout,decode_timeout=decode_timeout)
+        return run(f,out,frames=frames,plan=plan,assets=assets,context=ctx,pad=lambda shown:edge_pad(shown,(1920,1080)),expected_source_sha256=normalized_sha256,timeout=timeout,decode_timeout=decode_timeout,**requested)

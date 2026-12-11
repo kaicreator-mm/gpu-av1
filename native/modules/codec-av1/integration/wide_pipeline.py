@@ -12,7 +12,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from schedule_portfolio import digest, need
+from schedule_portfolio import digest, identity, need
 from stream_output import StreamOutput, digest_file
 from wide_gop import FRAME, WIDTH, HEIGHT, FPS, packets
 from wide_pair import pin_files
@@ -45,6 +45,59 @@ def validate_plan(plan, frames, affinity):
     return sizes
 
 
+def validate_strategy(plan, graph_pins=None, filter_pin=None, gpu_filters=False):
+    """One coding strategy across lanes; residency is physical placement only."""
+    need(type(gpu_filters) is bool, 'explicit GPU filter selection')
+    routes={lane['route'] for lane in plan['lanes']}
+    gpu=bool(routes-{'rolling-cpu'})
+    need(not (graph_pins is not None or filter_pin is not None) or 'rolling-frontier' not in routes,
+         'frontier graph/filter combination not admitted')
+    need(not gpu_filters or gpu and filter_pin is not None,'GPU filter strategy')
+    if graph_pins is not None:
+        base={'rank','graph','bridge','entropy'}
+        need(type(graph_pins) is dict and set(graph_pins) in (base,base|{'resident','resident_cubin'}),'wide graph pins')
+        need('resident' not in graph_pins or gpu,'resident strategy requires GPU lane')
+        for pin in graph_pins.values():check_pin(pin)
+    if filter_pin is not None:check_pin(filter_pin)
+    return dict(graph_pins=graph_pins,filter_pin=filter_pin,gpu_filters=gpu_filters)
+
+
+def check_pin(pin):
+    need(type(pin) is dict and set(pin)=={'path','sha256'} and identity(pin['sha256'],64),'strategy asset pin')
+    path=Path(pin['path'])
+    need(path.is_absolute() and path.resolve()==path and path.is_file() and digest_file(path)==pin['sha256'],'strategy asset drift')
+
+
+def lane_strategy(strategy,route):
+    gpu=route!='rolling-cpu';graph=strategy['graph_pins']
+    if graph is not None and not gpu:
+        graph={k:v for k,v in graph.items() if k not in ('resident','resident_cubin')}
+    return dict(graph_pins=graph,filter_pin=strategy['filter_pin'],gpu_filters=gpu and strategy['gpu_filters'])
+
+
+def verify_strategy(rows,metrics,options):
+    graph=options['graph_pins'];filtered=options['filter_pin'] is not None
+    if graph is not None:
+        from wide_region_graph import verify_graph_frames
+        summary=verify_graph_frames(rows)
+        need(metrics.get('wide_graph')==summary,'GOP graph receipt')
+        resident=metrics.get('wide_resident')
+        if 'resident' in graph:
+            need(type(resident) is dict and resident['frames']==summary['inter_frames'],'GOP resident coverage')
+            need(all(row['wide_graph']['projection']['projection_device'] is not None for row in rows if not row['key']),'GOP resident proof')
+        else:need(resident is None and all(row['wide_graph']['projection']['projection_device'] is None for row in rows if not row['key']),'unexpected GOP residency')
+    else:need('wide_graph' not in metrics and 'wide_resident' not in metrics,'unexpected GOP graph')
+    if filtered:
+        from wide_filters import verify_filter_frames
+        summary=verify_filter_frames(rows)
+        provider='native-sm70-visible' if options['gpu_filters'] else 'native-cpu-visible'
+        need(metrics.get('wide_filter')==summary and summary['provider']==provider,'GOP filter receipt')
+        if options['gpu_filters']:
+            from wide_gpu_filters import verify_device
+            need(metrics.get('wide_gpu_filter')==verify_device(metrics['device'],len(rows)),'GOP GPU filter receipt')
+        else:need('wide_gpu_filter' not in metrics,'unexpected GPU filter')
+    else:need('wide_filter' not in metrics and 'wide_gpu_filter' not in metrics,'unexpected GOP filter')
+
 def exclusive_json(path,obj):
     with path.open('x') as f:
         json.dump(obj,f,sort_keys=True,allow_nan=False);f.flush();os.fsync(f.fileno())
@@ -62,7 +115,8 @@ def worker(job_path):
     gpu=lane['route']!='rolling-cpu';frontier=lane['route']=='rolling-frontier'
     if not gpu:os.environ['CUDA_VISIBLE_DEVICES']=''
     if frontier:os.environ['GPU_AV1_EXPERIMENTAL_FRONTIER']='1'
-    encoder,_=native_rolling_encoder(paths['native'],paths['cubin'].read_bytes() if gpu else None,frontier=frontier)
+    strategy=job['strategy'];options=lane_strategy(strategy,lane['route'])
+    encoder,_=native_rolling_encoder(paths['native'],paths['cubin'].read_bytes() if gpu else None,frontier=frontier,**options)
     t=time.monotonic_ns();ivf,recon,ledger,metrics=encoder(raw,n);end=time.monotonic_ns()
     need(len(ivf)<=MAX_IVF and len(recon)==n*FRAME,'worker result extent')
     for name,data in (('result.ivf',ivf),('recon.yuv',recon)):
@@ -82,7 +136,7 @@ def collect(root,job):
     return ivf,recon,r
 
 
-def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeout=900,decode_timeout=3600,launch=None):
+def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeout=900,decode_timeout=3600,launch=None,graph_pins=None,filter_pin=None,gpu_filters=False):
     """Consume a fixed plan with bounded in-flight GOPs, strict in-order commit.
 
     All child process groups belong to this invocation; failure kills only
@@ -93,9 +147,10 @@ def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeo
     sizes=validate_plan(plan,frames,os.sched_getaffinity(0));lanes=plan['lanes'];places=plan['placements']
     need(type(timeout) is int and 1<=timeout<=900,'GOP timeout')
     need(type(expected_source_sha256) is str and len(expected_source_sha256)==64,'source pin')
+    strategy=validate_strategy(plan,graph_pins,filter_pin,gpu_filters)
     pin_files(assets);out=Path(out)
     sink=StreamOutput(out,width=WIDTH,height=HEIGHT,fps=FPS,frames=frames,packet_cap=16*1024**2,
-        context=dict(context,route='wide-rolling-pipeline',qindex=208,plan=plan,plan_id=digest(plan),gop_sizes=sizes,scope='independent closed GOP execution; no rolling graph or loop filters'))
+        context=dict(context,route='wide-rolling-pipeline',qindex=208,plan=plan,plan_id=digest(plan),gop_sizes=sizes,strategy=strategy,strategy_id=digest(strategy),scope='independent closed GOP execution; explicit strategy; no restoration'))
     work=out/'work';work.mkdir();active={};busy=set();next_gop=0;first=0;peak=0;source_hash=hashlib.sha256();commits=[];start=time.monotonic_ns()
     def spawn(job_path,log):
         env=dict(os.environ,PYTHONDONTWRITEBYTECODE='1',OMP_NUM_THREADS='1')
@@ -110,7 +165,7 @@ def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeo
             n=sizes[g];raw=source.read(n*FRAME);need(type(raw) is bytes and len(raw)==n*FRAME,'full stream source extent')
             source_hash.update(raw);root=work/f'{g:05d}';root.mkdir()
             with (root/'source.yuv').open('xb') as f:f.write(raw)
-            job=dict(gop=g,first=first,frames=n,lane_id=lane_id,lane=lanes[lane_id],source_sha256=hashlib.sha256(raw).hexdigest(),assets=assets)
+            job=dict(gop=g,first=first,frames=n,lane_id=lane_id,lane=lanes[lane_id],source_sha256=hashlib.sha256(raw).hexdigest(),assets=assets,strategy=strategy)
             exclusive_json(root/'job.json',job)
             with (root/'worker.log').open('xb') as log:p=launch(root/'job.json',log)
             active[g]=(p,root,job,time.monotonic());busy.add(lane_id);next_gop+=1;first+=n;peak=max(peak,len(active))
@@ -133,10 +188,14 @@ def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeo
                 if job['lane']['route']=='rolling-frontier':
                     f=r['metrics']['frontier_binding'];need(f['groups']==device['frame_epoch']['admitted_frontier_groups'] and device['frontier_saved_launches']>0,'GOP frontier evidence')
             else:need(device is None,'unexpected GOP device')
+            options=lane_strategy(strategy,job['lane']['route']);verify_strategy(rows,r['metrics'],options)
             # Retain bounded per-GOP evidence; remove only successful private
             # bulk scratch after output consumption. Journal binds the receipt.
             receipt=out/f'gop-{g:05d}.json'
             summary=[{k:row[k] for k in ('index','key','recon_sha256','rolling')} for row in rows]
+            for entry,row in zip(summary,rows,strict=True):
+                for k in ('wide_graph','wide_filter'):
+                    if k in row:entry[k]=row[k]
             exclusive_json(receipt,dict(job=job,worker_receipt_sha256=digest_file(root/'result.json'),
                 ledger_sha256=digest(r['ledger']),frames=summary,metrics=r['metrics'],ivf_sha256=r['ivf_sha256'],
                 recon_sha256=r['recon_sha256'],start_ns=r['start_ns'],end_ns=r['end_ns'],
@@ -145,13 +204,17 @@ def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeo
             for j,(packet,row) in enumerate(zip(pk,rows,strict=True)):
                 shown=recon[j*FRAME:(j+1)*FRAME]
                 need(row['index']==j and type(row['key']) is bool and (j!=0 or row['key']) and row['recon_sha256']==hashlib.sha256(pad(shown)).hexdigest(),'GOP frame proof')
-                sink.append_committed(index,packet,shown,row['key'],evidence=dict(gop=g,local_index=j,receipt_sha256=h,rolling=row['rolling']));index+=1
+                evidence=dict(gop=g,local_index=j,receipt_sha256=h,rolling=row['rolling'])
+                if options['filter_pin'] is not None:
+                    need(row['wide_filter']['visible_sha256']==hashlib.sha256(shown).hexdigest(),'GOP filtered publication')
+                    evidence['wide_filter']=row['wide_filter']
+                sink.append_committed(index,packet,shown,row['key'],evidence=evidence);index+=1
             commits.append(dict(gop=g,lane=job['lane_id'],start_ns=r['start_ns'],end_ns=r['end_ns'],committed_ns=time.monotonic_ns(),receipt_sha256=h))
             for name in ('source.yuv','result.ivf','recon.yuv','result.json','job.json','worker.log'):(root/name).unlink()
             root.rmdir();del active[g];busy.remove(job['lane_id']);fill()
         need(index==frames and not active and next_gop==len(sizes),'full stream completion')
         need(source.read(1)==b'' and source_hash.hexdigest()==expected_source_sha256,'full stream source pin/EOF')
-        pin_files(assets);work.rmdir()
+        pin_files(assets);need(validate_strategy(plan,graph_pins,filter_pin,gpu_filters)==strategy,'strategy drift');work.rmdir()
         sink.context.update(source_sha256=source_hash.hexdigest(),peak_inflight_gops=peak,wall_ns=time.monotonic_ns()-start,execution=commits)
         return sink.seal(timeout=decode_timeout)
     except BaseException:
