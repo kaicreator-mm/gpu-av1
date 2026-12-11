@@ -90,10 +90,11 @@ def encode_stream(source,sink,*,frames,native,owner,prior,selected_header,encode
     except BaseException:
         owner.abort();raise
 
-def run(source,out,*,frames,assets,context_info,expected_source_sha256,qindex=208,route='rolling-motion',decode_timeout=3600,recon_path=None,lane_cpu=None,batch_score=False,entropy_pin=None,coeff_pin=None,cost_pin=None,resident_score=False,shared_source=False,compact_prediction=False,byte_pixels=False):
+def run(source,out,*,frames,assets,context_info,expected_source_sha256,qindex=208,route='rolling-motion',decode_timeout=3600,recon_path=None,lane_cpu=None,batch_score=False,entropy_pin=None,coeff_pin=None,cost_pin=None,resident_score=False,shared_source=False,compact_prediction=False,byte_pixels=False,cpu_projection="reference"):
     """One explicit GOP (possibly final short tail); service owns leases."""
     need(type(frames) is int and 2<=frames<=GOP and route in ('rolling-cpu','rolling-sm70','rolling-motion'),'persistent single GOP scope')
     need(type(batch_score) is bool and (not batch_score or route=='rolling-motion'),'persistent batch route')
+    need(cpu_projection in ('reference','avx2'),'persistent CPU projection scope')
     need(type(byte_pixels) is bool,'byte pixels scope')
     need(type(compact_prediction) is bool and (not compact_prediction or shared_source),'compact prediction requires shared source')
     need(type(shared_source) is bool and (not shared_source or resident_score),'shared source requires resident score')
@@ -119,7 +120,12 @@ def run(source,out,*,frames,assets,context_info,expected_source_sha256,qindex=20
         need('d01_byte_pixels' in selected.prepare_candidates.__code__.co_consts,'byte pixel source capability')
     paths=pin_files(assets)
     Native,prior,header,encoder=adapter(qindex,NativeCPU,codec.prior,selected_header,encode_frame)
-    native=Native(paths['native'],INTERNAL,max_frames=4,qindex=qindex,**({} if lane_cpu is None else dict(lane_cpu=lane_cpu)))
+    # Select the qualified CPU operation by manifest, not ambient process flags.
+    from unittest.mock import patch
+    import os
+    with patch.dict(os.environ,{'GPU_AV1_CPU_PROJECTION':cpu_projection}):
+        native=Native(paths['native'],INTERNAL,max_frames=4,qindex=qindex,**({} if lane_cpu is None else dict(lane_cpu=lane_cpu)))
+    need(native.hw_projection_variant.id=='cpu.'+('avx2' if cpu_projection=='avx2' else 'scalar')+'.project_ac','actual CPU projection identity')
     # The existing native allocation is fixed at two descriptors. This only
     # extends its logical ordinal guard, not any buffer or concurrent request.
     native.max_frames=frames
@@ -138,7 +144,7 @@ def run(source,out,*,frames,assets,context_info,expected_source_sha256,qindex=20
                 binding=RollingWaveBinding(gpu,owner)
                 gpu.submit_score_wave=binding.submit;gpu.consume_score_wave=binding.consume
         sink=StreamOutput(out,width=WIDTH,height=HEIGHT,fps=FPS,frames=frames,packet_cap=PACKET_CAP,
-            context=dict(context_info,route='wide-persistent-fixed-gop',qindex=qindex,gop=GOP,batch_score=batch_score,resident_score=resident_score,shared_source=shared_source,compact_prediction=compact_prediction,byte_pixels=byte_pixels,formal_authority=False))
+            context=dict(context_info,route='wide-persistent-fixed-gop',qindex=qindex,gop=GOP,batch_score=batch_score,resident_score=resident_score,shared_source=shared_source,compact_prediction=compact_prediction,byte_pixels=byte_pixels,cpu_projection=cpu_projection,formal_authority=False))
         target=sink
         if recon_path is not None:
             spool=__import__('pathlib').Path(recon_path).open('xb')
@@ -172,6 +178,7 @@ def run(source,out,*,frames,assets,context_info,expected_source_sha256,qindex=20
                 r=d['resident_source'];need(r['uploads']==frames and r['active'] is None and r['retired'] is True and not r['failed'] and r['groups']>0 and r['source_bytes_avoided']>r['upload_bytes'],'persistent resident source proof')
             else:need(d['resident_source'] is None,'unexpected resident source')
             receipt['device']=d
+        receipt['cpu_hardware']=native.hardware_report()
         pin_files(assets);sink.context.update(receipt)
         return sink.seal(ffmpeg=str(paths['ffmpeg']),ffprobe=str(paths['ffprobe']),timeout=decode_timeout)
     except BaseException as exc:
