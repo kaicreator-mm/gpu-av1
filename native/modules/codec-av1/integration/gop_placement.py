@@ -29,9 +29,9 @@ class NeutralPlacement:
         abi=self.lib.r5_gop_placement_abi;abi.argtypes=[];abi.restype=C.c_uint
         need(abi()==1,'planner ABI')
         need(gop is None or gop==120,"planner GOP mode")
-        need(type(gpu_sessions) is int and (gpu_sessions==1 or gpu_sessions==2 and gop==120),'planner GPU session scope')
+        need(type(gpu_sessions) is int and (gpu_sessions==1 or gpu_sessions in (2,3) and gop==120),'planner GPU session scope')
         self.gpu_sessions=gpu_sessions
-        self.fn=self.lib.r5_gop_placement_dual_long if gpu_sessions==2 else self.lib.r5_gop_placement if gop is None else self.lib.r5_gop_placement_long
+        self.fn=self.lib.r5_gop_placement_triple_long if gpu_sessions==3 else self.lib.r5_gop_placement_dual_long if gpu_sessions==2 else self.lib.r5_gop_placement if gop is None else self.lib.r5_gop_placement_long
         self.fn.argtypes=[C.POINTER(C.c_uint64),C.c_size_t]*4;self.fn.restype=C.c_int
     def window(self,caps,lanes,sizes):
         need(digest_file(self.path)==self.sha,'planner asset drift')
@@ -64,9 +64,11 @@ def generate(frames,lanes,caps,planner,*,cost_source_sha256,affinity=None,gop=No
             continue
         eligible_indices.append(lane_index)
         flat.extend([cpu,ROUTES.index(route),*credits,*(cost*3 if gop else cost)])
-    need(type(gpu_sessions) is int and gpu_sessions in (1,2) and gpu<=gpu_sessions and (not gpu or caps['gpu_admitted']),'GPU admission')
+    need(type(gpu_sessions) is int and gpu_sessions in (1,2,3) and gpu<=gpu_sessions and (not gpu or caps['gpu_admitted']),'GPU admission')
     if gpu_sessions==2:
         need(gop==120 and frames in (240,360) and len(lanes)==gpu==2 and len(eligible_indices)==2 and all(l['route']=='rolling-motion' and l['device_bytes']==1<<30 and l['pinned_bytes']==3133440 and l['scratch_bytes']<=1<<27 for l in lanes) and caps['device_bytes']==2<<30 and caps['pinned_bytes']==6266880 and caps['scratch_bytes']<=1<<28 and getattr(planner,'gpu_sessions',None)==2,'dual GPU diagnostic admission')
+    if gpu_sessions==3:
+        need(gop==120 and frames==360 and len(lanes)==gpu==3 and len(eligible_indices)==3 and all(l['route']=='rolling-motion' and l['device_bytes']==1<<30 and l['pinned_bytes']==3133440 and l['scratch_bytes']<=1<<27 for l in lanes) and caps['device_bytes']==3<<30 and caps['pinned_bytes']==9400320 and caps['scratch_bytes']<=3<<27 and getattr(planner,'gpu_sessions',None)==3,'triple GPU diagnostic admission')
     need(eligible_indices,'no lane within GOP worker deadline')
     cache={};placements=[];windows=[]
     for first in range(0,len(sizes),WINDOW):
@@ -91,7 +93,7 @@ def generate(frames,lanes,caps,planner,*,cost_source_sha256,affinity=None,gop=No
     receipt=dict(status='NEUTRAL_GOP_PLACEMENT_ESTIMATE',planner_sha256=planner.sha,cost_source_sha256=cost_source_sha256,
         cost_kind='conservative',gop=gop,caps=caps,lane_inventory=lanes,window_size=WINDOW,windows=windows,used_lane_indices=used,
         plan_id=digest(plan),physical_execution=False,formal_authority=False)
-    if gpu_sessions==2:receipt['gpu_sessions']=gpu_sessions
+    if gpu_sessions>1:receipt['gpu_sessions']=gpu_sessions
     if gop:receipt.update(worker_deadline_ns=GOP_DEADLINE_NS,eligible_lane_indices=eligible_indices,excluded_lanes=excluded)
     return plan,receipt
 

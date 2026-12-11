@@ -66,7 +66,8 @@ def check_execution_scope(c,plan,receipt,host=None):
     need(os.sched_getaffinity(0)==set(cpus) and all(l['cpu'] in cpus for l in plan['lanes']),'generated plan requires matching physical CPU admission')
     if c['schema']==GENERATED_SCHEMA:
         caps=receipt['caps']
-        if c.get('gpu_sessions',1)==2:need(receipt.get('gpu_sessions')==2 and caps['device_bytes']==2<<30 and len(plan['lanes'])==2,'dual GPU execution admission')
+        if c.get('gpu_sessions',1)>1:
+            n=c['gpu_sessions'];need(receipt.get('gpu_sessions')==n and caps['device_bytes']==n<<30 and len(plan['lanes'])==n,'multi GPU execution admission')
         need(caps['cpu_lanes']==len(cpus),'generated plan exceeds admitted CPU scope')
         if host is not None:
             need(caps['host_bytes']<=host['memory_max'] and caps['pinned_bytes']<=1<<30 and caps['task_slots']<=host['pids_max'] and caps['event_slots']<=host['pids_max'],'generated plan exceeds admitted resource scope')
@@ -88,7 +89,7 @@ def read_config(path,sha):
         if 'gop' in c:
             need(c['schema'] in FILE_SCHEMAS and type(c['gop']) is int and c['gop']==120 and (8<=c['frames']<=120 or c['frames'] in (240,360)) and c['source_mode']=='raw' and (c['schema']==GENERATED_SCHEMA or c['route'] in ('rolling-cpu','rolling-sm70','rolling-motion')) and c['graph_pins'] is None and c['filter_pin'] is None and c['gpu_filters'] is False,'persistent CLI scope')
         need(type(c.get('batch_score',False)) is bool and (not c.get('batch_score') or c.get('gop')==120 and (c['schema']==GENERATED_SCHEMA or c['route']=='rolling-motion')),'CLI batch scope')
-        need(type(c.get('gpu_sessions',1)) is int and (c.get('gpu_sessions',1)==1 or c.get('gpu_sessions')==2 and c['schema']==GENERATED_SCHEMA and c.get('gop')==120 and c['frames'] in (240,360) and c.get('batch_score') is True and c.get('resident_score') is True and c.get('motion_trials') is True and c.get('stream_ordered_io') is True),'CLI dual GPU scope')
+        need(type(c.get('gpu_sessions',1)) is int and (c.get('gpu_sessions',1)==1 or c.get('gpu_sessions') in (2,3) and c['schema']==GENERATED_SCHEMA and c.get('gop')==120 and c['frames'] in (240,360) and c['frames']>=120*c['gpu_sessions'] and c.get('batch_score') is True and c.get('resident_score') is True and c.get('motion_trials') is True and c.get('stream_ordered_io') is True),'CLI dual GPU scope')
         need(type(c.get('stream_ordered_io',False)) is bool and (not c.get('stream_ordered_io') or c.get('resident_score') is True),'CLI ordered IO scope')
         need(type(c.get('leaf_metadata',False)) is bool and (not c.get('leaf_metadata') or c.get('leaf_reuse') is True and c.get('anchor_reuse') is True),'CLI leaf metadata scope')
         need(type(c.get('motion_dedup',False)) is bool and (not c.get('motion_dedup') or c.get('leaf_reuse') is True),'CLI motion dedup scope')
@@ -198,7 +199,7 @@ def scoped_service(manifest,sha,output,witness,*,input_path=None):
     service_timeout=900 if long_frames is None else 900*(long_frames//120)+300
     if c['schema']==GENERATED_SCHEMA:
         cpus=check_execution_scope(c,plan,lineage['gop_placement'])
-        host=PanelHost(load_witness(witness),timeout=service_timeout,diagnostic_cpus=cpus if cpus!=(0,) else None,scoped_long_frames=long_frames,gpu_budget=(2,2<<30) if c.get('gpu_sessions',1)==2 else None)
+        host=PanelHost(load_witness(witness),timeout=service_timeout,diagnostic_cpus=cpus if cpus!=(0,) else None,scoped_long_frames=long_frames,gpu_budget=(c['gpu_sessions'],c['gpu_sessions']<<30) if c.get('gpu_sessions',1)>1 else None)
     else:host=PanelHost(load_witness(witness),timeout=service_timeout,scoped_long_frames=long_frames)
     # Child may write selected.ivf inside private staging only. Publish
     # complete output directory only after the resource monitor succeeds.
@@ -226,8 +227,8 @@ def scoped_service(manifest,sha,output,witness,*,input_path=None):
         if c.get('coeff_pin') is not None:need(result['context']['coeff_pin']==c['coeff_pin'],'CLI coefficient proof')
         if c.get('entropy_pin') is not None:need(result['context']['entropy_pin']==c['entropy_pin'],'CLI entropy proof')
         if c.get('stream_ordered_io'):need(result['context']['stream_ordered_io'] is True,'CLI ordered IO proof')
-        if c.get('gpu_sessions',1)==2:
-            need(result['context']['gpu_sessions']==2 and result['context']['peak_inflight_gops']==2 and resource['gpu_window']['peak_processes']==2,'dual GPU observed concurrency proof')
+        if c.get('gpu_sessions',1)>1:
+            n=c['gpu_sessions'];need(result['context']['gpu_sessions']==n and result['context']['peak_inflight_gops']==n and resource['gpu_window']['peak_processes']==n,'multi GPU observed concurrency proof')
         if c.get('leaf_metadata'):need(result['context']['leaf_metadata'] is True,'CLI leaf metadata proof')
         if c.get('motion_dedup'):need(result['context']['motion_dedup'] is True,'CLI motion dedup proof')
         if c.get('leaf_reuse'):need(result['context']['leaf_reuse'] is True,'CLI leaf reuse proof')

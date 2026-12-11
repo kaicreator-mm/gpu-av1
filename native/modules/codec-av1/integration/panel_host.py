@@ -111,7 +111,7 @@ class PanelHost:
         need(scoped_long_frames is None or type(scoped_long_frames) is int and scoped_long_frames in (240,360),'long diagnostic scope')
         limit=900 if scoped_long_frames is None else 900*(scoped_long_frames//120)+300
         need(type(timeout) is int and 1<=timeout<=limit,'panel child timeout')
-        need(gpu_budget is None or gpu_budget==(2,2*GIB) and scoped_long_frames in (240,360) and diagnostic_cpus is not None and len(diagnostic_cpus)==2,"dual GPU budget scope")
+        need(gpu_budget is None or gpu_budget in ((2,2*GIB),(3,3*GIB)) and scoped_long_frames in (240,360) and scoped_long_frames>=120*gpu_budget[0] and diagnostic_cpus is not None and len(diagnostic_cpus)==gpu_budget[0],"dual GPU budget scope")
         self.gpu_budget=gpu_budget
         self.w=witness;self.timeout=timeout;self.active=False;self.failed=False;self.pending=None
         self.cpus=(0,) if diagnostic_cpus is None else diagnostic_cpus
@@ -157,7 +157,7 @@ class PanelHost:
             samples.append(self.w.snapshot());after=cgroup();record['after']=after
             stable_limits(before,after,cpus=self.cpus);gpu_idle();need(not errors,'resource monitor failure')
             record['window']=self.w.verify_window(samples,diagnostic_swapin=True)
-            if self.gpu_budget is not None:need(record['gpu_window']['peak_processes']==2,'dual GPU concurrency not witnessed')
+            if self.gpu_budget is not None:need(record['gpu_window']['peak_processes']==self.gpu_budget[0],'multi GPU concurrency not witnessed')
             need(failure is None and rc==0,'child failed')
             record['status']='SCOPED_RESOURCE_PASS'
         except BaseException as exc:

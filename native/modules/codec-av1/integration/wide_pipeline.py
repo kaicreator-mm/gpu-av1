@@ -46,9 +46,10 @@ def validate_plan(plan, frames, affinity, *, gop=None,gpu_sessions=1):
         cpu,route=lane['cpu'],lane['route']
         need(type(cpu) is int and cpu in affinity and cpu not in cpus and route in ROUTES,'lane resource identity')
         cpus.add(cpu);gpu+=route!='rolling-cpu'
-    need(type(gpu_sessions) is int and gpu_sessions in (1,2) and gpu<=gpu_sessions,'single GPU lane')
+    need(type(gpu_sessions) is int and gpu_sessions in (1,2,3) and gpu<=gpu_sessions,'single GPU lane')
     if gpu_sessions==2:
         need(gop==120 and frames in (240,360) and len(lanes)==gpu==2 and all(l['route']=='rolling-motion' for l in lanes),'dual GPU plan scope')
+    if gpu_sessions==3:need(gop==120 and frames==360 and len(lanes)==gpu==3 and all(l['route']=='rolling-motion' for l in lanes),'triple GPU plan scope')
     if gop is not None:need(all(l['route']!='rolling-frontier' for l in lanes),'persistent route')
     need(all(type(p) is int and 0<=p<len(lanes) for p in places) and set(places)==set(range(len(lanes))),'placement identity')
     return sizes
@@ -177,7 +178,7 @@ def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeo
     """
     need(supported(qindex),'pipeline qindex scope')
     sizes=validate_plan(plan,frames,os.sched_getaffinity(0),gop=gop,gpu_sessions=gpu_sessions);lanes=plan['lanes'];places=plan['placements']
-    if gpu_sessions==2:need(context.get('input_lineage',{}).get('gop_placement',{}).get('gpu_sessions')==2 and batch_score and resident_score and motion_trials and stream_ordered_io,'dual GPU generated candidate scope')
+    if gpu_sessions>1:need(context.get('input_lineage',{}).get('gop_placement',{}).get('gpu_sessions')==gpu_sessions and batch_score and resident_score and motion_trials and stream_ordered_io,'dual GPU generated candidate scope')
     need(type(timeout) is int and 1<=timeout<=900,'GOP timeout')
     need(type(expected_source_sha256) is str and len(expected_source_sha256)==64,'source pin')
     strategy=validate_strategy(plan,graph_pins,filter_pin,gpu_filters)

@@ -52,7 +52,8 @@ static int placement(const U* caps,size_t nc,const U* lanes,size_t nl,
         need(c.valid(),"invalid lane credits");charges.push_back(c);
         for(size_t k=0;k<c.v.size();++k)worst.v[k]=add(worst.v[k],c.v[k]);
     }
-    need(gpu<=gpu_sessions && (gpu_sessions==1 || (long_gop&&gpu_sessions==2&&gpu==2&&nl==2&&nj>=2&&lanes[1]==3&&lanes[lane_fields+1]==3)),"GPU session bound");
+    need(gpu<=gpu_sessions && (gpu_sessions==1 || (long_gop&&(gpu_sessions==2||gpu_sessions==3)&&gpu==gpu_sessions&&nl==gpu_sessions&&nj>=gpu_sessions)),"GPU session bound");
+    if(gpu_sessions>1)for(size_t l=0;l<nl;++l)need(lanes[l*lane_fields+1]==3,"multi-session route");
     // Existing pipeline uses bounded source and result materialization. Plan a
     // conservative complete window and reserve all lanes simultaneously, not
     // rely on predicted times to prevent a real admission overflow.
@@ -102,4 +103,9 @@ extern "C" int r5_gop_placement_long(const U* caps,size_t nc,const U* lanes,size
 extern "C" int r5_gop_placement_dual_long(const U* caps,size_t nc,const U* lanes,size_t nl,
     const U* sizes,size_t nj,U* output,size_t no) noexcept {
     return placement(caps,nc,lanes,nl,sizes,nj,output,no,true,2);
+}
+
+extern "C" int r5_gop_placement_triple_long(const U* caps,size_t nc,const U* lanes,size_t nl,
+    const U* sizes,size_t nj,U* output,size_t no) noexcept {
+    return placement(caps,nc,lanes,nl,sizes,nj,output,no,true,3);
 }
