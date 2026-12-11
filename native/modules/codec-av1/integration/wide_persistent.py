@@ -88,9 +88,10 @@ def encode_stream(source,sink,*,frames,native,owner,prior,selected_header,encode
     except BaseException:
         owner.abort();raise
 
-def run(source,out,*,frames,assets,context_info,expected_source_sha256,qindex=208,route='rolling-motion',decode_timeout=3600,recon_path=None,lane_cpu=None):
+def run(source,out,*,frames,assets,context_info,expected_source_sha256,qindex=208,route='rolling-motion',decode_timeout=3600,recon_path=None,lane_cpu=None,batch_score=False):
     """One explicit GOP (possibly final short tail); service owns leases."""
     need(type(frames) is int and 2<=frames<=GOP and route in ('rolling-cpu','rolling-sm70','rolling-motion'),'persistent single GOP scope')
+    need(type(batch_score) is bool and (not batch_score or route=='rolling-motion'),'persistent batch route')
     check_scope(qindex)
     from wide_pair import pin_files
     from encode_cli import NativeCPU
@@ -103,17 +104,21 @@ def run(source,out,*,frames,assets,context_info,expected_source_sha256,qindex=20
     # The existing native allocation is fixed at two descriptors. This only
     # extends its logical ordinal guard, not any buffer or concurrent request.
     native.max_frames=frames
-    owner=wide_owner(GOP,fixed=True);gpu=None;sink=None;spool=None
+    owner=wide_owner(GOP,fixed=True);gpu=None;sink=None;spool=None;binding=None
     try:
         if route!='rolling-cpu':
             from adaptive_gpu import AdaptiveGPU
             from resource_contract import FrameEpoch
             from wide_epoch import rolling_epoch_type
-            gpu=AdaptiveGPU(paths['cubin'].read_bytes(),native,wide_motion=route=='rolling-motion')
-            need(not gpu.frontier_enabled and not gpu.child_waves_enabled and gpu.source_frame is None and gpu.filters is None,'persistent provider scope')
+            gpu=AdaptiveGPU(paths['cubin'].read_bytes(),native,wide_motion=route=='rolling-motion',**(dict(wide_motion_batch=True) if batch_score else {}))
+            need(gpu.frontier_enabled==batch_score and not gpu.child_waves_enabled and gpu.source_frame is None and gpu.filters is None,'persistent provider scope')
             gpu.epoch=rolling_epoch_type(FrameEpoch)(owner,frames)
+            if batch_score:
+                from wide_frontier_binding import RollingWaveBinding
+                binding=RollingWaveBinding(gpu,owner)
+                gpu.submit_score_wave=binding.submit;gpu.consume_score_wave=binding.consume
         sink=StreamOutput(out,width=WIDTH,height=HEIGHT,fps=FPS,frames=frames,packet_cap=PACKET_CAP,
-            context=dict(context_info,route='wide-persistent-fixed-gop',qindex=qindex,gop=GOP,formal_authority=False))
+            context=dict(context_info,route='wide-persistent-fixed-gop',qindex=qindex,gop=GOP,batch_score=batch_score,formal_authority=False))
         target=sink
         if recon_path is not None:
             spool=__import__('pathlib').Path(recon_path).open('xb')
@@ -128,6 +133,7 @@ def run(source,out,*,frames,assets,context_info,expected_source_sha256,qindex=20
             if route=='rolling-motion':
                 from wide_rolling import verify_motion
                 receipt['motion']=verify_motion(d,receipt['inter_frames'])
+            if binding is not None:receipt['batch_binding']=binding.finish(d)
             receipt['device']=d
         pin_files(assets);sink.context.update(receipt)
         return sink.seal(timeout=decode_timeout)

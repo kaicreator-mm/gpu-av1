@@ -16,11 +16,15 @@ def consume(root,job,sink,index,*,timing=None):
     d=json.loads(report.read_text());c=d['context'];gpu=job['lane']['route']!='rolling-cpu'
     need(d['frames']==n and d['keys']==[0] and d['dual_decoder_exact'] is True and d['product_qualified'] is False,'persistent worker proof')
     need(c['job_id']==digest(job) and c['qindex']==job['qindex'] and c['gop']==120 and c['source_sha256']==job['source_sha256'] and c['inter_frames']==n-1,'persistent worker binding')
+    need(c.get('batch_score',False)==job.get('batch_score',False),'persistent batch identity')
     if gpu:
         a=c['device'];e=a['frame_epoch'];need(a['context_destroyed'] is True and not a['cleanup_errors'] and a['ac']>0 and e['published']==n and e['last_epoch']==n-1 and e['active'] is None and e['rolling_inter']==n-1,'persistent device proof')
         if job['lane']['route']=='rolling-motion':
             from wide_rolling import verify_motion
             need(c['motion']==verify_motion(a,n-1),'persistent motion proof')
+        if job.get('batch_score'):
+            b=c['batch_binding'];need(b['groups']==e['admitted_frontier_groups'] and a['frontier_saved_launches']>0 and a['frontier_batches']>0,'persistent batch proof')
+        else:need('batch_binding' not in c,'unexpected batch proof')
     else:need('device' not in c,'unexpected persistent GPU')
     ivf=enc/'selected.ivf';recon=root/'recon.yuv';journal=enc/'frames.jsonl'
     need(ivf.stat().st_size<=32+n*(12+PACKET_CAP) and recon.stat().st_size==n*FRAME and journal.stat().st_size<=n*65536,'persistent spool extent')
