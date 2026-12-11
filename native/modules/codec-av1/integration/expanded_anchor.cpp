@@ -56,7 +56,7 @@ extern "C" int d01_intra_anchor32(int n,const unsigned char* src,int pred,const 
     std::fill(rec,rec+n*n,static_cast<unsigned char>(std::clamp(pred+levels[*q+1023],0,255)));
     return project(n,src,rec,basis,norms,out);
 }
-extern "C" int d01_inter_anchor32(int n,const unsigned char* src,const unsigned char* pred,const int* pairs,int count,const int* basis,const I* norms,int* chosen,I* error,unsigned char* rec,int* out){
+static int inter_anchor(int n,const unsigned char* src,const unsigned char* pred,const int* pairs,int count,const int* basis,const I* norms,int* chosen,I* error,unsigned char* rec,int* out,bool dc_gate){
     if(!size_ok(n)||!src||!pred||!pairs||!basis||!norms||!chosen||!error||!rec||!out||count<1||count>6||!d01_anchor32_features())return 1;
     std::tuple<I,int,int,int> best{INT64_MAX,0,0,0};int pick=-1;
     for(int k=0;k<count;++k){int r=pairs[2*k],q=pairs[2*k+1];if(r<-16384||r>16383||q<-1023||q>1023)return 2;
@@ -65,5 +65,13 @@ extern "C" int d01_inter_anchor32(int n,const unsigned char* src,const unsigned 
     if(pick<0)return 3;
     *chosen=pick;*error=std::get<0>(best);int r=pairs[2*pick];
     for(int i=0;i<n*n;++i)rec[i]=static_cast<unsigned char>(std::clamp(int(pred[i])+r,0,255));
+    if(dc_gate&&*error<=I(n)*n*36){std::fill(out,out+31,0);return 0;}
     return project(n,src,rec,basis,norms,out);
+}
+extern "C" int d01_inter_anchor32(int n,const unsigned char* src,const unsigned char* pred,const int* pairs,int count,const int* basis,const I* norms,int* chosen,I* error,unsigned char* rec,int* out){
+    return inter_anchor(n,src,pred,pairs,count,basis,norms,chosen,error,rec,out,false);
+}
+// Separate explicit research entry, never selected by the legacy anchor.
+extern "C" int d01_inter_anchor32_dc36(int n,const unsigned char* src,const unsigned char* pred,const int* pairs,int count,const int* basis,const I* norms,int* chosen,I* error,unsigned char* rec,int* out){
+    return inter_anchor(n,src,pred,pairs,count,basis,norms,chosen,error,rec,out,true);
 }
