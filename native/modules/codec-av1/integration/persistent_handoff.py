@@ -35,10 +35,10 @@ def consume(root,job,sink,index,*,timing=None):
     if cost is not None:
         v=c['native_cost'];need(v['library_sha256']==cost['sha256'] and 0<v['expanded_calls']<=v['cost_calls']==v['compact_rate_calls'] and 0<v['expanded_symbols']<=v['cost_symbols'],'persistent native cost proof')
     else:need('native_cost' not in c,'unexpected cost proof')
-    scale=job.get('key_rd_scale',1)
-    need(c.get('key_rd_scale',1)==scale,'persistent key RD identity')
+    scale=job.get('key_rd_scale',1);inter_scale=job.get('inter_rd_scale',1)
+    need(c.get('key_rd_scale',1)==scale and c.get('inter_rd_scale',1)==inter_scale,'persistent key RD identity')
     if scale!=1:
-        v=c['key_rd'];need(scale==64 and job['qindex']==v['qindex']==8 and v['scale']==scale and v['frames']==n and v['key_frames']==1 and v['inter_frames']==n-1 and v['base_lambda']>0 and v['key_lambda']==scale*v['base_lambda'],'persistent key RD proof')
+        v=c['key_rd'];need(scale==64 and job['qindex']==v['qindex']==8 and v['scale']==scale and v['frames']==n and v['key_frames']==1 and v['inter_frames']==n-1 and v['base_lambda']>0 and v['key_lambda']==scale*v['base_lambda'] and v['inter_scale']==inter_scale and inter_scale in (1,64) and v['inter_lambda']==inter_scale*v['base_lambda'],'persistent key RD proof')
     else:need('key_rd' not in c,'unexpected key RD proof')
     need(c.get('stream_ordered_io',False)==job.get('stream_ordered_io',False),'persistent ordered IO identity')
     if job.get('stream_ordered_io'):

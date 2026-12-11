@@ -16,6 +16,14 @@ class Policy(unittest.TestCase):
         self.assertEqual(k(b'',1,p,reference=b'a'),1)
         self.assertEqual(calls,[(0,8,32.),(1,8,.5)])
         self.assertEqual(k.finish(2)['inter_frames'],1)
+    def test_full_fixed_q8_weight(self):
+        n=SimpleNamespace(qindex=8,rd_lambda=.5)
+        k=KeyRD(n,64,lambda raw,i,p,**kw:p.rd_lambda,64)
+        self.assertEqual(k(b'',0,n),32.)
+        self.assertEqual(k(b'',1,n,reference=b'a'),32.)
+        self.assertEqual(n.rd_lambda,.5)
+        self.assertEqual(k.finish(2)['inter_lambda'],32.)
+        with self.assertRaises(ValueError):check_key_rd(1,8,120,64)
     def test_fail_closed(self):
         n=SimpleNamespace(qindex=8,rd_lambda=.5)
         def fail(*a,**kw):raise RuntimeError('encode failed')
