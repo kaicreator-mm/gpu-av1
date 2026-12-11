@@ -107,6 +107,11 @@ def worker(job_path):
     """Child only; never acquires its own lease or publishes final output."""
     root=job_path.parent;job=json.loads(job_path.read_text());lane=job['lane'];n=job['frames']
     need(type(n) is int and 2<=n<=4 and lane['route'] in ROUTES,'worker scope')
+    available=os.sched_getaffinity(0)
+    need(lane['cpu'] in available,'GOP worker outside admitted affinity')
+    diagnostic=os.environ.get('R5_D01_DIAGNOSTIC_CPUS')
+    if lane['cpu']!=0:
+        need(diagnostic==','.join(map(str,sorted(available))) and 1<=len(available)<=4,'GOP diagnostic lane admission')
     os.sched_setaffinity(0,{lane['cpu']})
     need(os.environ.get('OMP_NUM_THREADS')=='1' and not any(v!='0' for k,v in os.environ.items() if k.startswith('GPU_AV1_EXPERIMENTAL_')),'worker environment')
     paths=pin_files(job['assets']);raw=(root/'source.yuv').read_bytes()
@@ -116,7 +121,7 @@ def worker(job_path):
     if not gpu:os.environ['CUDA_VISIBLE_DEVICES']=''
     if frontier:os.environ['GPU_AV1_EXPERIMENTAL_FRONTIER']='1'
     strategy=job['strategy'];options=lane_strategy(strategy,lane['route'])
-    encoder,_=native_rolling_encoder(paths['native'],paths['cubin'].read_bytes() if gpu else None,frontier=frontier,**options)
+    encoder,_=native_rolling_encoder(paths['native'],paths['cubin'].read_bytes() if gpu else None,frontier=frontier,**options,**({'lane_cpu':lane['cpu']} if lane['cpu']!=0 else {}))
     t=time.monotonic_ns();ivf,recon,ledger,metrics=encoder(raw,n);end=time.monotonic_ns()
     need(len(ivf)<=MAX_IVF and len(recon)==n*FRAME,'worker result extent')
     for name,data in (('result.ivf',ivf),('recon.yuv',recon)):

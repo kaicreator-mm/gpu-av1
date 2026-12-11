@@ -64,7 +64,7 @@ def encode_group(raw,n,native,*,owner,edge_pad,visible_pixels,prior,selected_hea
         owner.abort();raise
 
 
-def native_rolling_encoder(native_lib,cubin=None,*,frontier=False,graph_pins=None,filter_pin=None,gpu_filters=False):
+def native_rolling_encoder(native_lib,cubin=None,*,frontier=False,graph_pins=None,filter_pin=None,gpu_filters=False,lane_cpu=None):
     need(type(gpu_filters) is bool and (not gpu_filters or cubin is not None and filter_pin is not None and not frontier),'explicit visible GPU filter route')
     need(type(frontier) is bool and (not frontier or cubin is not None) and not (frontier and graph_pins is not None),'wide frontier route')
     need(graph_pins is None or 'resident' not in graph_pins or cubin is not None,'wide resident GPU scope')
@@ -73,7 +73,7 @@ def native_rolling_encoder(native_lib,cubin=None,*,frontier=False,graph_pins=Non
     from rolling_refs import selected_header
     from adaptive_partition import encode_frame
     def encode(raw,n):
-        native=NativeCPU(native_lib,INTERNAL,max_frames=4,qindex=208);owner=wide_owner(n);gpu=None;binding=None;graph=None
+        native=NativeCPU(native_lib,INTERNAL,max_frames=4,qindex=208,**({} if lane_cpu is None else dict(lane_cpu=lane_cpu)));owner=wide_owner(n);gpu=None;binding=None;graph=None
         if cubin is not None:
             import os
             from adaptive_gpu import AdaptiveGPU
