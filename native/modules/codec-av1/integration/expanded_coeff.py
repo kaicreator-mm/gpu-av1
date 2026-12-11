@@ -10,8 +10,8 @@ from expanded_score import scan_tables
 
 class ExpandedCoeff:
     def __init__(self,lib,ap,spec):
-        self.path=Path(lib);self.ap=ap;self.ac=ap['ac'];self.original=ap['tx_rows'];self.original_rate=ap['rate']
-        self.lib=C.CDLL(str(lib));self.plan=self.lib.d01_coeff_plan32;self.cost=self.lib.d01_coeff_cost32
+        self.path=Path(lib).resolve(strict=True);self.ap=ap;self.ac=ap['ac'];self.original=ap['tx_rows'];self.original_rate=ap['rate']
+        self.lib=C.CDLL(str(self.path));self.plan=self.lib.d01_coeff_plan32;self.cost=self.lib.d01_coeff_cost32
         self.plan.argtypes=[C.c_int,C.POINTER(C.c_int32),C.POINTER(C.c_int16),C.c_int,C.c_int,C.c_int,C.POINTER(Row),C.c_size_t,C.POINTER(C.c_size_t),C.POINTER(C.c_uint8),C.POINTER(C.c_uint8)]
         self.cost.argtypes=[C.c_int,C.POINTER(C.c_int32),C.POINTER(C.c_int16),C.POINTER(Profile),C.POINTER(Cost)]
         self.plan.restype=self.cost.restype=C.c_int
