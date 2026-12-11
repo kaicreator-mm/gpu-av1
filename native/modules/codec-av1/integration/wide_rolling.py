@@ -1,5 +1,5 @@
 """Native wide rolling-reference candidate. Existing edge and entropy code.
-Bounded 2..4-picture groups; explicit compact/frontier and regional graph routes. No loop filters.
+Bounded 2..4-picture groups; explicit compact/frontier and regional graph routes. Optional explicit native visible deblock/CDEF. No restoration.
 """
 import hashlib
 import struct
@@ -9,12 +9,14 @@ from wide_reference import wide_owner,INTERNAL,VISIBLE
 from wide_gop import FRAME,WIDTH,HEIGHT,FPS
 
 
-def encode_group(raw,n,native,*,owner,edge_pad,visible_pixels,prior,selected_header,encode_frame,timing,device=None):
+def encode_group(raw,n,native,*,owner,edge_pad,visible_pixels,prior,selected_header,encode_frame,timing,device=None,filters=None):
     need(type(n) is int and 2<=n<=4 and type(raw) is bytes and len(raw)==n*FRAME,'wide rolling extent')
     need(native.geometry==INTERNAL and native.qindex==208 and native.max_frames>=n,'wide native profile')
     need(owner.next_index==0 and owner.max_gop==n,'fresh rolling owner')
-    seq,_=prior.seq(VISIBLE,False,False);levels=(0,0,0,0,0)
-    kh,_=prior.header(208,levels,None,None,False)
+    levels=(0,0,0,0,0) if filters is None else filters.levels
+    cdef=None if filters is None else filters.cdef
+    seq,_=prior.seq(VISIBLE,cdef is not None,False)
+    kh,_=prior.header(208,levels,cdef,None,False)
     packets=[];recon=[];rows=[];related=[];keys=[];previous=None
     try:
         start=perf_counter_ns()
@@ -28,8 +30,14 @@ def encode_group(raw,n,native,*,owner,edge_pad,visible_pixels,prior,selected_hea
             else:
                 ref=owner.get(i,plan.generation)
                 tile,padded,l=encode_frame(src,i,native,INTERNAL,reference=ref,rd_zero=True,partition_motion=True,radius=16,half=True,visible_height=1080)
-                header,_=selected_header(plan,208,levels,None,None)
-            shown=visible_pixels(padded);published=edge_pad(shown,VISIBLE)
+                header,_=selected_header(plan,208,levels,cdef,None)
+            shown=visible_pixels(padded)
+            if filters is not None:
+                shown,proof=filters.apply(shown,l)
+                l['wide_filter']=proof
+            published=edge_pad(shown,VISIBLE)
+            if filters is not None:
+                proof.update(visible_sha256=hashlib.sha256(shown).hexdigest(),published_sha256=hashlib.sha256(published).hexdigest())
             packet=prior.obu(2,b'')+(seq if i==0 else b'')+header+tile
             packets.append(packet);related.append(len(header)+len(tile));keys.append(plan.key)
             level=timing(VISIBLE,packets,related,keys)
@@ -56,7 +64,7 @@ def encode_group(raw,n,native,*,owner,edge_pad,visible_pixels,prior,selected_hea
         owner.abort();raise
 
 
-def native_rolling_encoder(native_lib,cubin=None,*,frontier=False,graph_pins=None):
+def native_rolling_encoder(native_lib,cubin=None,*,frontier=False,graph_pins=None,filter_pin=None):
     need(type(frontier) is bool and (not frontier or cubin is not None) and not (frontier and graph_pins is not None),'wide frontier route')
     need(graph_pins is None or 'resident' not in graph_pins or cubin is not None,'wide resident GPU scope')
     from encode_cli import NativeCPU
@@ -73,6 +81,10 @@ def native_rolling_encoder(native_lib,cubin=None,*,frontier=False,graph_pins=Non
             need(os.environ.get('GPU_AV1_EXPERIMENTAL_FRONTIER','0')==str(int(frontier)) and not any(v!='0' for k,v in os.environ.items() if k.startswith('GPU_AV1_EXPERIMENTAL_') and k!='GPU_AV1_EXPERIMENTAL_FRONTIER'),'wide rolling provider scope')
             gpu=AdaptiveGPU(cubin,native)
         try:
+            filters=None
+            if filter_pin is not None:
+                from wide_filters import VisibleFilters,verify_filter_frames
+                filters=VisibleFilters(filter_pin)
             if gpu is not None:
                 need(gpu.source_frame is None and gpu.filters is None and gpu.partition_motion_gpu is None and gpu.frontier_enabled is frontier and not gpu.child_waves_enabled,'wide rolling device scope')
                 gpu.epoch=rolling_epoch_type(FrameEpoch)(owner,n)
@@ -85,7 +97,9 @@ def native_rolling_encoder(native_lib,cubin=None,*,frontier=False,graph_pins=Non
                 from wide_region_graph import WideGraph,verify_graph_frames
                 graph=WideGraph(graph_pins);frame_encoder=graph.encode
             ivf,recon,ledger,metrics=encode_group(raw,n,gpu if gpu is not None else native,owner=owner,edge_pad=edge_pad,
-                visible_pixels=visible_pixels,prior=codec.prior,selected_header=selected_header,encode_frame=frame_encoder,timing=timing,device=gpu)
+                visible_pixels=visible_pixels,prior=codec.prior,selected_header=selected_header,encode_frame=frame_encoder,timing=timing,device=gpu,filters=filters)
+            if filters is not None:
+                filters.check_identity();metrics['wide_filter']=verify_filter_frames(ledger['frames'])
             if graph is not None:
                 metrics['wide_resident']=graph.finish();metrics['scope']='wide rolling B05 regional graph'
                 metrics['wide_graph']=verify_graph_frames(ledger['frames'])
