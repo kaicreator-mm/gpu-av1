@@ -1,7 +1,6 @@
 """D01 fixed visible-1080p deblock/CDEF candidate.
 
-Reuse the accepted integer arithmetic. No restoration syntax, GPU filter
-execution, default promotion or decoder-conformance claim.
+Reuse the accepted integer arithmetic. No restoration syntax, default promotion or decoder-conformance claim.
 """
 import ctypes as C
 import hashlib
@@ -98,10 +97,12 @@ class VisibleFilters:
 def verify_filter_frames(rows):
     """Bind completed filter chain to the single codec-owned reference store."""
     need(type(rows) is list and 2<=len(rows)<=4,'wide filter receipt extent')
+    provider=rows[0]['wide_filter']['provider']
+    need(provider in ('native-cpu-visible','native-sm70-visible'),'wide filter provider')
     for i,row in enumerate(rows):
         need(row['index']==i,'wide filter frame index')
         f=row['wide_filter'];s=f['stages']
-        need(f['provider']=='native-cpu-visible' and tuple(f['levels'])==LEVELS and tuple(f['cdef'])==CDEF and
+        need(f['provider']==provider and tuple(f['levels'])==LEVELS and tuple(f['cdef'])==CDEF and
              f['omitted']==['restoration'] and [v['stage'] for v in s]==['deblock','cdef'],'wide filter scope/order')
         need(all(identity(v[k],64) for v in s for k in ('input_sha256','output_sha256')) and
              s[0]['output_sha256']==s[1]['input_sha256'] and
@@ -112,7 +113,7 @@ def verify_filter_frames(rows):
         if row['key']:need(ref is None,'wide key filter reference')
         else:
             need(type(ref) is int and 0<=ref<i and row['rolling']['reference_sha256']==rows[ref]['recon_sha256'],'wide filtered reference lineage')
-    return dict(frames=len(rows),stages=2*len(rows),provider='native-cpu-visible',restoration=False)
+    return dict(frames=len(rows),stages=2*len(rows),provider=provider,restoration=False)
 
 
 if __name__=='__main__':
