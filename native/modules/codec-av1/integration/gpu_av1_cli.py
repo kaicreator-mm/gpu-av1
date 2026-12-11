@@ -2,7 +2,9 @@
 
 No FFmpeg encoder registration or external codec fallback. Supports frozen
 tuning prefixes and explicitly owner-admitted raw/container files. Current
-resource envelope is one lane; no holdout or formal comparison authority.
+resource envelope is one lane; generated multi-lane estimates are available
+for inspection, but execution still requires a matching physical envelope.
+No holdout or formal comparison authority.
 """
 import argparse
 import hashlib
@@ -23,22 +25,54 @@ FIELDS={'schema','tuning_manifest','family','frames','route','assets','graph_pin
 SCHEMA='gpu-av1.d01.cli.correctness.v1'
 FILE_SCHEMA='gpu-av1.d01.cli.file.v1'
 FILE_FIELDS=(FIELDS-{'tuning_manifest','family'})|{'source','source_mode','source_sha256','normalized_sha256','provenance'}
+GENERATED_SCHEMA='gpu-av1.d01.cli.generated.v1'
+GENERATED_FIELDS=(FILE_FIELDS-{'route'})|{'placement'}
+FILE_SCHEMAS=(FILE_SCHEMA,GENERATED_SCHEMA)
+
+
+def generated_plan(c,affinity=None):
+    from gop_placement import NeutralPlacement, generate
+    spec=c['placement']
+    need(type(spec) is dict and set(spec)=={'planner','costs','caps'},'generated placement fields')
+    for key in ('planner','costs'):
+        pin=spec[key]
+        from wide_pipeline import check_pin
+        check_pin(pin)
+    raw=Path(spec['costs']['path']).read_bytes()
+    need(hashlib.sha256(raw).hexdigest()==spec['costs']['sha256'],'cost source drift')
+    costs=json.loads(raw)
+    need(type(costs) is dict and set(costs)=={'schema','lanes'} and costs['schema']=='gpu-av1.d01.conservative-lanes.v1','conservative cost source')
+    planner=NeutralPlacement(spec['planner']['path'],spec['planner']['sha256'])
+    return generate(c['frames'],costs['lanes'],spec['caps'],planner,
+                    cost_source_sha256=spec['costs']['sha256'],affinity=affinity)
+
+
+def check_execution_scope(c,plan,receipt,host=None):
+    # Existing qualification envelope is CPU0 only. Do not promote a
+    # multi-lane estimate to physical admission or silently collapse it.
+    need(os.sched_getaffinity(0)=={0} and all(l['cpu']==0 for l in plan['lanes']),'generated plan requires matching physical CPU admission')
+    if c['schema']==GENERATED_SCHEMA:
+        caps=receipt['caps']
+        need(caps['cpu_lanes']==1 and len(receipt['lane_inventory'])==1,'generated plan exceeds admitted CPU scope')
+        if host is not None:
+            need(caps['host_bytes']<=host['memory_max'] and caps['pinned_bytes']<=1<<30 and caps['task_slots']<=host['pids_max'],'generated plan exceeds admitted resource scope')
+
 
 
 def read_config(path,sha):
     p=Path(path);need(identity(sha,64),'manifest SHA256')
     data=p.read_bytes();need(hashlib.sha256(data).hexdigest()==sha,'manifest drift')
     c=json.loads(data)
-    need(type(c) is dict and c.get('schema') in (SCHEMA,FILE_SCHEMA),'CLI manifest scope')
+    need(type(c) is dict and c.get('schema') in (SCHEMA,*FILE_SCHEMAS),'CLI manifest scope')
     if c['schema']==SCHEMA:
         need(set(c)==FIELDS and type(c['family']) is str and type(c['frames']) is int and 8<=c['frames']<=360,'calibration scope')
     else:
-        need(set(c)==FILE_FIELDS and c['provenance'] in ('synthetic','owner_supplied_nonholdout'),'file manifest scope')
+        need(set(c)==(GENERATED_FIELDS if c['schema']==GENERATED_SCHEMA else FILE_FIELDS) and c['provenance'] in ('synthetic','owner_supplied_nonholdout'),'file manifest scope')
         stream_groups(c['frames'])
         need(c['source_mode'] in ('raw','demux') and identity(c['source_sha256'],64) and identity(c['normalized_sha256'],64),'file source identity')
         need(type(c['source']) is str and Path(c['source']).is_absolute(),'absolute source path')
         need(c['source_mode']!='raw' or c['source_sha256']==c['normalized_sha256'],'raw input identity')
-    need(c['route'] in ROUTES,'explicit route')
+    if c['schema']!=GENERATED_SCHEMA:need(c['route'] in ROUTES,'explicit route')
     need(type(c['gpu_filters']) is bool,'explicit GPU filter selection')
     return c
 
@@ -53,8 +87,12 @@ def preflight(c):
         if c['source_mode']=='raw':need(source.stat().st_size==c['frames']*FRAME,'raw file extent')
         lineage=dict(source_sha256=c['source_sha256'],normalized_sha256=c['normalized_sha256'],
                      provenance=c['provenance'],source_mode=c['source_mode'],frames=c['frames'])
-    plan=dict(lanes=[dict(cpu=0,route=c['route'])],placements=[0]*len(stream_groups(c['frames'])))
-    validate_plan(plan,c['frames'],{0})
+    if c['schema']==GENERATED_SCHEMA:
+        plan,receipt=generated_plan(c)
+        lineage['gop_placement']=receipt
+    else:
+        plan=dict(lanes=[dict(cpu=0,route=c['route'])],placements=[0]*len(stream_groups(c['frames'])))
+        validate_plan(plan,c['frames'],{0})
     strategy=validate_strategy(plan,c['graph_pins'],c['filter_pin'],c['gpu_filters'])
     pin_files(c['assets'])
     return source,lineage,plan,strategy
@@ -74,9 +112,10 @@ def execute_scoped(c,output,*,authorize):
     # External owner is still responsible for selecting the approved task.
     need(callable(authorize) and authorize(digest(c)) is True,'external task admission required')
     source,lineage,plan,strategy=preflight(c)
-    need(os.sched_getaffinity(0)=={0} and os.environ.get('OMP_NUM_THREADS')=='1','scoped CLI environment')
+    check_execution_scope(c,plan,lineage.get('gop_placement'))
+    need(os.environ.get('OMP_NUM_THREADS')=='1','scoped CLI environment')
     need(not any(v!='0' for k,v in os.environ.items() if k.startswith('GPU_AV1_EXPERIMENTAL_')),'unexpected provider flags')
-    if c['schema']==FILE_SCHEMA:
+    if c['schema'] in FILE_SCHEMAS:
         from wide_pipeline_entry import execute
         return execute(source=source,out=output,frames=c['frames'],source_sha256=c['source_sha256'],
                        normalized_sha256=c['normalized_sha256'],source_mode=c['source_mode'],plan=plan,assets=c['assets'],
@@ -104,8 +143,8 @@ def scoped_service(manifest,sha,output,witness,*,input_path=None):
     output=Path(output).absolute()
     need(output.parent.is_dir() and not output.exists(),'fresh CLI output path')
     c=read_config(manifest,sha)
-    source,_,_,_=preflight(c)
-    if c['schema']==FILE_SCHEMA:
+    source,lineage,plan,_=preflight(c)
+    if c['schema'] in FILE_SCHEMAS:
         need(input_path is not None and Path(input_path).resolve()==source,'input path must match admitted manifest')
         need(output.suffix.lower()=='.ivf','only IVF output admitted')
         need(output!=source,'input/output alias')
@@ -116,6 +155,9 @@ def scoped_service(manifest,sha,output,witness,*,input_path=None):
     stage=Path(tempfile.mkdtemp(prefix='.gpu-av1-stage-',dir=output.parent))
     with host.lease():
         host.admit(dict(cli_manifest_id=digest(c),scope=c['schema']))
+        if c['schema']==GENERATED_SCHEMA:
+            from panel_host import cgroup
+            check_execution_scope(c,plan,lineage['gop_placement'],cgroup())
         cmd=[sys.executable,'-B',str(Path(__file__).resolve()),'_worker',
              '--manifest',str(Path(manifest).absolute()),'--manifest-sha256',sha,
              '--out',str(stage/'encode'),'--parent',str(os.getpid())]
@@ -129,7 +171,9 @@ def scoped_service(manifest,sha,output,witness,*,input_path=None):
         need(digest_file(stage/'encode'/'selected.ivf')==result['ivf_sha256'] and
              digest_file(stage/'encode'/'frames.jsonl')==result['ledger_sha256'] and
              result['context']['cli_manifest_id']==digest(c) and result['frames']==c['frames'],'CLI output identity')
-        if c['schema']==FILE_SCHEMA:
+        if c['schema']==GENERATED_SCHEMA:
+            need(result['context']['plan_id']==digest(plan) and result['context']['input_lineage']['gop_placement']==lineage['gop_placement'],'generated execution plan drift')
+        if c['schema'] in FILE_SCHEMAS:
             # Same filesystem, exclusive link. Keep the unique evidence
             # directory (including resource receipt) next to the output.
             os.link(stage/'encode'/'selected.ivf',output)
