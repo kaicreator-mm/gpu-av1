@@ -19,6 +19,7 @@ class Expanded(unittest.TestCase):
         spec=Path(os.environ['D01_SPEC']);rng=random.Random(181)
         with expanded_scope(native,encoder,spec,Path(os.environ['D01_PROJECTION']),32,255,inter=True):
             a=encoder.__globals__;e=ExpandedCoeff(os.environ['D01_EXPANDED_COEFF'],a,spec);cases=0
+            bridge=os.environ.get('D01_COST_BRIDGE');f=ExpandedCoeff(os.environ['D01_EXPANDED_COEFF'],a,spec,bridge=bridge) if bridge else None
             for n,p in ((16,1),(32,0),(32,1),(64,0)):
                 for inter in (False,True):
                     for end in (0,1,5,16,17,31,32):
@@ -29,8 +30,12 @@ class Expanded(unittest.TestCase):
                             prof=a['profile'](n,p,[(rep,rep%3)],[(rep,rep%3)],inter)
                             ref,ctx=e.original(v,p,0,0,0,prof);rows,c=e.rows(v,p,0,0,0,prof);z=e.numeric(v,p,prof)
                             self.assertEqual(rows,ref);self.assertEqual(ctx,c);self.assertEqual((z.cul,z.dc,z.symbols),(*ctx,len(ref)));self.assertEqual(bits(z.bits),bits(e.original_rate(ref)));cases+=1
+                            if f:
+                                w=f.numeric(v,p,prof);self.assertEqual((bits(w.bits),w.symbols,w.cul,w.dc),(bits(z.bits),z.symbols,z.cul,z.dc))
+                                bad=v.copy();bad[scan[-1]]=256
+                                with self.assertRaises(ValueError):f.numeric(bad,p,prof)
             self.assertEqual(cases,224);print('exact expanded rows and binary64 cost',cases,e.stats,flush=True)
-            with expanded_cost_scope(os.environ['D01_EXPANDED_COEFF'],encoder,spec) as lazy:
+            with expanded_cost_scope(os.environ['D01_EXPANDED_COEFF'],encoder,spec,bridge=bridge) as lazy:
                 prof=a['profile'](32,0,[(0,0)],[(0,0)],True)
                 vs=[]
                 for j in range(4):

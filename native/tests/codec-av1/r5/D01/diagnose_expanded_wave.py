@@ -28,6 +28,8 @@ def main():
     p.add_argument('--prefix-ledger',type=Path)
     p.add_argument('--validate-lib',type=Path)
     p.add_argument('--validate-sha256')
+    p.add_argument('--cost-bridge',type=Path)
+    p.add_argument('--cost-bridge-sha256')
     a=p.parse_args();before=cgroup();check_limits(before,cpus=(0,))
     c=json.loads(a.manifest.read_text());paths=pin_files(c['assets']);src=Path(c['source'])
     frames=120 if a.full_gop else 8
@@ -47,6 +49,7 @@ def main():
     from expanded_leaf import leaf_scope
     from expanded_motion import Motion
     need((a.validate_lib is None and a.validate_sha256 is None) or (a.resident_motion and a.validate_lib is not None and digest_file(a.validate_lib)==a.validate_sha256),'expanded native validator pin/scope')
+    need((a.cost_bridge is None and a.cost_bridge_sha256 is None) or (a.validate_lib is not None and a.cost_bridge is not None and digest_file(a.cost_bridge)==a.cost_bridge_sha256),'expanded cost bridge pin/scope')
     import encode_cli
     from contextlib import nullcontext
     from expanded_coeff import expanded_cost_scope
@@ -65,7 +68,7 @@ def main():
             gpu_idle()
             with expanded_scope(native,encoder,a.spec,a.lib,32,255,inter=True,anchor_lib=a.anchor_lib,validate_lib=a.validate_lib) as proj,entropy_scope(c['entropy_pin'],encoder) as entropy:
                 need(digest_file(a.coeff)=='af3f8a1c64b6047166cc3fba5a245443f3eac55558ef6c8b6e3c21bb159ed04d','expanded coeff pin')
-                with wave_scope(a.cubin,a.spec,encoder.__globals__['ac'].validate_coeff) as wave,expanded_cost_scope(a.coeff,encoder,a.spec) as cost:
+                with wave_scope(a.cubin,a.spec,encoder.__globals__['ac'].validate_coeff) as wave,expanded_cost_scope(a.coeff,encoder,a.spec,bridge=a.cost_bridge) as cost:
                     motion=Motion(wave,native,owner,frames) if a.resident_motion else None
                     extra=dict(partition_motion_gpu=motion.motion,partition_search=motion.search,refine_partition_gpu=motion.refine) if motion else {}
                     with patch.multiple(native,create=True,frontier_enabled=True,motion_trials=True,submit_score_wave=wave.submit,consume_score_wave=wave.consume,**extra),leaf_scope(native,a.leaf_reuse) as leaf:

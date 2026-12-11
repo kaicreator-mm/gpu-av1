@@ -9,7 +9,7 @@ from stream_output import digest_file
 from expanded_score import scan_tables
 
 class ExpandedCoeff:
-    def __init__(self,lib,ap,spec):
+    def __init__(self,lib,ap,spec,bridge=None):
         self.path=Path(lib).resolve(strict=True);self.ap=ap;self.ac=ap['ac'];self.original=ap['tx_rows'];self.original_rate=ap['rate']
         self.lib=C.CDLL(str(self.path));self.plan=self.lib.d01_coeff_plan32;self.cost=self.lib.d01_coeff_cost32
         self.plan.argtypes=[C.c_int,C.POINTER(C.c_int32),C.POINTER(C.c_int16),C.c_int,C.c_int,C.c_int,C.POINTER(Row),C.c_size_t,C.POINTER(C.c_size_t),C.POINTER(C.c_uint8),C.POINTER(C.c_uint8)]
@@ -19,6 +19,14 @@ class ExpandedCoeff:
         need(all(tuple(self.ac.scan_for(n))==s for n,s in self.scans.items()),'expanded cost scan scope')
         need(self.ap['T']['offset16']==OFFSET and self.ac.CDF['dct_dct_context']['coeff_base_ctx_offset_tx32']==self.ac.CDF['dct_dct_context']['coeff_base_ctx_offset_tx64']==OFFSET,'expanded cost contexts')
         self.cache={};self.buffer=(Row*1024)();self.stats=dict(library_sha256=digest_file(self.path),cost_calls=0,row_calls=0,rows=0)
+        self.bridge=None;self.bridge_profiles={}
+        if bridge is not None:
+            import importlib.util
+            self.bridge_path=Path(bridge).resolve(strict=True)
+            ms=importlib.util.spec_from_file_location('_d01_expanded_cost',self.bridge_path)
+            self.bridge=importlib.util.module_from_spec(ms);ms.loader.exec_module(self.bridge)
+            self.domains={n:self.bridge.domain(n,s) for n,s in self.scans.items()}
+            self.stats['bridge_sha256']=digest_file(self.bridge_path)
     def packed(self,v,n):
         self.ac.validate_coeff(v,n)
         return (C.c_int16*32)(*(v[i] for i in self.scans[n]))
@@ -44,7 +52,14 @@ class ExpandedCoeff:
         self.cache[key]=(out,tables);return out
     def numeric(self,v,p,prof):
         n=prof['size'];z=Cost()
-        need(self.cost(n,self.scan[n],self.packed(v,n),C.byref(self.profile(p,prof)),C.byref(z))==0 and 0<z.symbols<=1024,'expanded numeric cost')
+        profile=self.profile(p,prof)
+        if self.bridge is None:
+            need(self.cost(n,self.scan[n],self.packed(v,n),C.byref(profile),C.byref(z))==0,'expanded numeric cost')
+        else:
+            k=id(profile)
+            if k not in self.bridge_profiles:self.bridge_profiles[k]=(profile,self.bridge.profile(bytes(profile)))
+            z=Cost(*self.bridge.cost(v,self.domains[n],self.bridge_profiles[k][1]))
+        need(0<z.symbols<=1024 and z.bits>=0,'expanded numeric cost result')
         self.stats['cost_calls']+=1;return z
     def rows(self,v,p,x,y,index,prof):
         n=prof['size'];w=C.c_size_t();cul=C.c_uint8();dc=C.c_uint8()
@@ -86,11 +101,15 @@ class ExpandedLazy:
     def finish(self):
         p=self.provider;s=self.stats
         need(not self.failed and s['cost_calls']==s['compact_rate_calls']==p.stats['cost_calls'] and 0<s['expanded_calls']<=s['cost_calls'] and p.stats['row_calls']==s['expanded_calls'] and p.stats['rows']==s['expanded_symbols'] and digest_file(p.path)==p.stats['library_sha256'],'expanded lazy accounting')
-        return dict(s,library_sha256=p.stats['library_sha256'],profiles=len(p.cache))
+        extra={}
+        if p.bridge is not None:
+            need(digest_file(p.bridge_path)==p.stats['bridge_sha256'] and len(p.bridge_profiles)==len(p.cache),'expanded cost bridge identity')
+            extra=dict(bridge_sha256=p.stats['bridge_sha256'],bridge_profiles=len(p.bridge_profiles))
+        return dict(s,library_sha256=p.stats['library_sha256'],profiles=len(p.cache),**extra)
 
 @contextmanager
-def expanded_cost_scope(lib,encoder,spec):
+def expanded_cost_scope(lib,encoder,spec,bridge=None):
     from unittest.mock import patch
-    ap=encoder.__globals__;provider=ExpandedLazy(ExpandedCoeff(lib,ap,spec))
+    ap=encoder.__globals__;provider=ExpandedLazy(ExpandedCoeff(lib,ap,spec,bridge=bridge))
     with patch.dict(ap,{'tx_rows':provider.rows,'rate':provider.rate}):
         yield provider
