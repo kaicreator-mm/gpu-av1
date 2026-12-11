@@ -61,11 +61,12 @@ def native_encoder(native_lib,motion_lib,cubin=None):
     return encode,lambda shown:edge_pad(shown,(WIDTH,HEIGHT))
 
 
-def stitch(source,out,*,frames,context,encode,pad,gpu=False,rolling=False,frontier=False,graph=False,timeout=900):
+def stitch(source,out,*,frames,context,encode,pad,gpu=False,rolling=False,frontier=False,graph=False,filtered=False,timeout=900):
     """Bounded GOP consumer; validate actual ledger and final fresh dual decode."""
-    sizes=groups(frames);need(type(gpu) is bool and type(rolling) is bool and type(frontier) is bool and type(graph) is bool and (not frontier or gpu and rolling) and (not graph or rolling and not frontier), 'explicit wide route')
+    sizes=groups(frames);need(type(gpu) is bool and type(rolling) is bool and type(frontier) is bool and type(graph) is bool and type(filtered) is bool and (not filtered or rolling) and (not frontier or gpu and rolling) and (not graph or rolling and not frontier), 'explicit wide route')
     ctx=dict(context,route=(('wide-rolling-graph-gpu' if gpu else 'wide-rolling-graph-cpu') if graph else 'wide-rolling-frontier' if frontier else 'wide-rolling-gpu' if gpu else 'wide-rolling-cpu') if rolling else 'legacy-wide-gpu' if gpu else 'legacy-wide-cpu',qindex=208,
              profile=('1920x1080 rolling B05 graph; no loop filters' if graph else '1920x1080 rolling reference; no loop filters or graph' if rolling else '1920x1080 inherited closed GOP; no loop filters; not rolling graph'),gop_sizes=sizes)
+    if filtered:ctx['profile']=ctx['profile'].replace('no loop filters','native visible CPU deblock/CDEF; no restoration')
     sink=StreamOutput(out,width=WIDTH,height=HEIGHT,fps=FPS,frames=frames,packet_cap=16*1024**2,context=ctx)
     source_sha=hashlib.sha256();i=0;timings=[]
     try:
@@ -79,6 +80,10 @@ def stitch(source,out,*,frames,context,encode,pad,gpu=False,rolling=False,fronti
                 from wide_region_graph import verify_graph_frames
                 need(metrics['wide_graph']==verify_graph_frames(rows),'wide graph GOP receipt')
             else:need('wide_graph' not in metrics,'unexpected graph route')
+            if filtered:
+                from wide_filters import verify_filter_frames
+                need(metrics['wide_filter']==verify_filter_frames(rows),'wide filter GOP receipt')
+            else:need('wide_filter' not in metrics,'unexpected wide filter')
             device=metrics['device']
             if gpu:need(device is not None and device['context_destroyed'] is True and not device['cleanup_errors'] and device['ac']>0,'wide GPU evidence')
             else:need(device is None,'unexpected wide device')
@@ -91,6 +96,9 @@ def stitch(source,out,*,frames,context,encode,pad,gpu=False,rolling=False,fronti
                 need(row['index']==j and type(row['key']) is bool and (row['key'] if j==0 else rolling or not row['key']) and row['recon_sha256']==hashlib.sha256(pad(shown)).hexdigest(),'wide native ledger identity')
                 evidence=dict(gop=gi,local_index=j,gop_receipt_sha256=h)
                 if rolling:evidence['rolling']=row['rolling']
+                if filtered:
+                    need(row['wide_filter']['visible_sha256']==hashlib.sha256(shown).hexdigest(),'wide filter visible publication')
+                    evidence['wide_filter']=row['wide_filter']
                 sink.append_committed(i,packet,shown,row['key'],evidence=evidence)
                 i+=1
             timings.append(elapsed)
