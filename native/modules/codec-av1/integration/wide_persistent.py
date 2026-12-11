@@ -90,10 +90,11 @@ def encode_stream(source,sink,*,frames,native,owner,prior,selected_header,encode
     except BaseException:
         owner.abort();raise
 
-def run(source,out,*,frames,assets,context_info,expected_source_sha256,qindex=208,route='rolling-motion',decode_timeout=3600,recon_path=None,lane_cpu=None,batch_score=False,entropy_pin=None,coeff_pin=None,cost_pin=None,resident_score=False):
+def run(source,out,*,frames,assets,context_info,expected_source_sha256,qindex=208,route='rolling-motion',decode_timeout=3600,recon_path=None,lane_cpu=None,batch_score=False,entropy_pin=None,coeff_pin=None,cost_pin=None,resident_score=False,shared_source=False):
     """One explicit GOP (possibly final short tail); service owns leases."""
     need(type(frames) is int and 2<=frames<=GOP and route in ('rolling-cpu','rolling-sm70','rolling-motion'),'persistent single GOP scope')
     need(type(batch_score) is bool and (not batch_score or route=='rolling-motion'),'persistent batch route')
+    need(type(shared_source) is bool and (not shared_source or resident_score),'shared source requires resident score')
     need(type(resident_score) is bool and (not resident_score or batch_score),'resident score requires batch')
     need(coeff_pin is None or cost_pin is None,'exclusive coefficient route')
     check_scope(qindex)
@@ -114,7 +115,7 @@ def run(source,out,*,frames,assets,context_info,expected_source_sha256,qindex=20
             from adaptive_gpu import AdaptiveGPU
             from resource_contract import FrameEpoch
             from wide_epoch import rolling_epoch_type
-            gpu=AdaptiveGPU(paths['cubin'].read_bytes(),native,wide_motion=route=='rolling-motion',**(dict(wide_motion_batch=True,wide_motion_resident=True) if resident_score else dict(wide_motion_batch=True) if batch_score else {}))
+            gpu=AdaptiveGPU(paths['cubin'].read_bytes(),native,wide_motion=route=='rolling-motion',**(dict(wide_motion_batch=True,wide_motion_resident=True,wide_motion_shared=shared_source) if resident_score else dict(wide_motion_batch=True) if batch_score else {}))
             need(gpu.frontier_enabled==batch_score and not gpu.child_waves_enabled and (gpu.source_frame is not None)==resident_score and gpu.filters is None,'persistent provider scope')
             gpu.epoch=rolling_epoch_type(FrameEpoch)(owner,frames)
             if batch_score:
@@ -122,7 +123,7 @@ def run(source,out,*,frames,assets,context_info,expected_source_sha256,qindex=20
                 binding=RollingWaveBinding(gpu,owner)
                 gpu.submit_score_wave=binding.submit;gpu.consume_score_wave=binding.consume
         sink=StreamOutput(out,width=WIDTH,height=HEIGHT,fps=FPS,frames=frames,packet_cap=PACKET_CAP,
-            context=dict(context_info,route='wide-persistent-fixed-gop',qindex=qindex,gop=GOP,batch_score=batch_score,resident_score=resident_score,formal_authority=False))
+            context=dict(context_info,route='wide-persistent-fixed-gop',qindex=qindex,gop=GOP,batch_score=batch_score,resident_score=resident_score,shared_source=shared_source,formal_authority=False))
         target=sink
         if recon_path is not None:
             spool=__import__('pathlib').Path(recon_path).open('xb')
@@ -143,7 +144,7 @@ def run(source,out,*,frames,assets,context_info,expected_source_sha256,qindex=20
             need(d['context_destroyed'] and not d['cleanup_errors'] and e['published']==frames and e['last_epoch']==frames-1 and e['active'] is None and e['rolling_inter']==receipt['inter_frames'] and e['rolling_non_last']==receipt['non_last'],'persistent GPU epoch proof')
             if route=='rolling-motion':
                 from wide_rolling import verify_motion
-                receipt['motion']=verify_motion(d,receipt['inter_frames'])
+                receipt['motion']=verify_motion(d,receipt['inter_frames'],shared_source)
             if binding is not None:receipt['batch_binding']=binding.finish(d)
             if resident_score:
                 r=d['resident_source'];need(r['uploads']==frames and r['active'] is None and r['retired'] is True and not r['failed'] and r['groups']>0 and r['source_bytes_avoided']>r['upload_bytes'],'persistent resident source proof')

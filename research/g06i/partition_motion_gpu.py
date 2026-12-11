@@ -18,11 +18,14 @@ def locations(g):
                 for i in range(2):yield x+i,y+j,32
 
 class PartitionMotionGPU:
-    def __init__(self,owner,*,fractional=None):
+    def __init__(self,owner,*,fractional=None,shared_source=False):
         self.owner=owner;self.g=owner.native.geometry;w,h=self.g
         need(self.g==(1920,1088),"native partition motion geometry")
         self.blocks=tuple(locations(self.g));n=len(self.blocks);frame=w*h*3//2
-        self.sizes=(frame,frame,min(n,CHUNK)*289*4,n*12)
+        need(type(shared_source) is bool and (not shared_source or owner.source_frame is not None and owner.source_frame.capacity==frame),"shared motion source scope")
+        self.shared_source=shared_source;self.source_bytes=frame
+        # Keep kernel argument indices stable; slot zero aliases the owner.
+        self.sizes=(0 if shared_source else frame,frame,min(n,CHUNK)*289*4,n*12)
         d=owner.d;self.score=d.function("partition_score16");self.reduce=d.function("partition_reduce16")
         self.scratch=max(d.scratch_bound(self.score,min(n,CHUNK)*289,128),d.scratch_bound(self.reduce,min(n,CHUNK),1))
         flag=os.environ.get("GPU_AV1_EXPERIMENTAL_PARTITION_FRACTIONAL","0")
@@ -36,15 +39,24 @@ class PartitionMotionGPU:
             self.frac_stats=dict(frames=0,computed_blocks=0,searches=0,launches=0,download_bytes=0,wall_ms=0.0)
         self.pair=None;self.table=None
         self.stats=dict(frames=0,searches=0,computed_blocks=0,launches=0,upload_bytes=0,download_bytes=0)
-    def allocate(self):self.ps=self.owner.d.reserve(list(self.sizes))
+    def allocate(self):
+        o=self.owner
+        if self.shared_source:
+            need(o.source_ptr is not None,"shared motion allocation")
+            self.ps=[o.source_ptr,*o.d.reserve(list(self.sizes[1:]))]
+        else:self.ps=o.d.reserve(list(self.sizes))
     def search(self,raw,ref,x,y,size,radius):
         o=self.owner;epoch=o.epoch.active
         need(epoch is not None and epoch[1]>=0 and radius==16,"motion search epoch/radius")
-        need(type(raw) is bytes and type(ref) is bytes and len(raw)==len(ref)==self.sizes[0],"motion frame bytes")
+        need(type(raw) is bytes and type(ref) is bytes and len(raw)==len(ref)==self.source_bytes,"motion frame bytes")
         if self.pair is None:
             need(sha256(ref).digest()==o.epoch.reference_digest,"motion reference digest")
             d=o.d;p=self.ps;w,h=self.g;n=len(self.blocks)
-            d.upload(p[0],raw);d.upload(p[1],ref)
+            if self.shared_source:
+                f=o.source_frame
+                need(f.frame==epoch[0] and f.pixels is raw and not f.failed and not f.retired and p[0] is o.source_ptr,"shared motion source epoch/identity")
+            else:d.upload(p[0],raw)
+            d.upload(p[1],ref)
             launches=0
             for first in range(0,n,CHUNK):
                 count=min(CHUNK,n-first)
@@ -62,7 +74,7 @@ class PartitionMotionGPU:
             if self.fractional:self.refine_frame()
 
             self.stats["frames"]+=1;self.stats["computed_blocks"]+=n;self.stats["launches"]+=launches
-            self.stats["upload_bytes"]+=2*self.sizes[0];self.stats["download_bytes"]+=self.sizes[3]
+            self.stats["upload_bytes"]+=(1 if self.shared_source else 2)*self.source_bytes;self.stats["download_bytes"]+=self.sizes[3]
         need(self.pair[0]==epoch and self.pair[1] is raw and self.pair[2] is ref,"stale motion pair")
         need((x,y,size) in self.table,"motion block geometry")
         self.stats["searches"]+=1
@@ -112,4 +124,4 @@ class PartitionMotionGPU:
         need((epoch[1]<0 and self.pair is None) or (self.pair is not None and self.pair[0]==epoch),"motion frame missing or stale")
         self.table=None;self.pair=None;self.refined=None
     def report(self):
-        return dict(**self.stats,bytes=sum(self.sizes),active=self.pair is not None,scope="integer nonzero even-pixel search radius16; padded geometry",**({"fractional":dict(self.frac_stats)} if self.fractional else {}))
+        return dict(**self.stats,**({"shared_source":True,"shared_source_frames":self.stats["frames"],"shared_source_bytes_avoided":self.stats["frames"]*self.source_bytes} if self.shared_source else {}),bytes=sum(self.sizes),active=self.pair is not None,scope="integer nonzero even-pixel search radius16; padded geometry",**({"fractional":dict(self.frac_stats)} if self.fractional else {}))

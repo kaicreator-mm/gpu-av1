@@ -139,7 +139,7 @@ def native_rolling_encoder(native_lib,cubin=None,*,frontier=False,graph_pins=Non
     return encode,lambda shown:edge_pad(shown,VISIBLE)
 
 
-def verify_motion(receipt,inter):
+def verify_motion(receipt,inter,shared=False):
     m=receipt['partition_motion_gpu'];f=m['fractional']
     # 30x17 roots, four 32x32 children per root; padded bottom row
     # is excluded from syntax consumption, and fractional output.
@@ -148,7 +148,11 @@ def verify_motion(receipt,inter):
          m['searches']==f['searches']==f['computed_blocks']==used and
          m['launches']==10*inter and f['launches']==5*inter and m['active'] is False,
          'wide batched motion coverage')
-    need(m['upload_bytes']==2*INTERNAL[0]*INTERNAL[1]*3//2*inter and m['download_bytes']==computed*12 and
+    frame=INTERNAL[0]*INTERNAL[1]*3//2
+    need(type(shared) is bool and m.get('shared_source',False)==shared,'motion source identity')
+    if shared:
+        r=receipt['resident_source'];need(r['uploads']==inter+1 and r['capacity']==frame and m['shared_source_frames']==inter and m['shared_source_bytes_avoided']==frame*inter,'shared motion source proof')
+    need(m['upload_bytes']==(1 if shared else 2)*frame*inter and m['download_bytes']==computed*12 and
          f['download_bytes']==computed*(24+6144),'wide motion transfer proof')
     return dict(inter_frames=inter,computed_regions=computed,consumed_regions=used,
                 integer_launches=m['launches'],fractional_launches=f['launches'],
