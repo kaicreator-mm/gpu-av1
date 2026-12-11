@@ -7,6 +7,8 @@ from schedule_portfolio import digest
 from stream_output import digest_file
 from wide_pipeline import long_groups,validate_plan
 from persistent_handoff import consume
+from wide_persistent import Timing
+from panel_host import PanelHost
 
 def sha(x):return hashlib.sha256(x).hexdigest()
 class Handoff(unittest.TestCase):
@@ -37,6 +39,21 @@ class Handoff(unittest.TestCase):
             r=consume(root,job,sink,120)
             self.assertEqual(seen,[(120+i,p,f,i==0) for i,(p,f) in enumerate(zip(pk,frames))])
             self.assertEqual(r['gop'],1)
+    def test_whole_stream_timing(self):
+        t=Timing()
+        for i in range(360):
+            t.admit(i,b'x'*1000,900)
+            start=(i//120)*120
+            slots=[start]*8
+            for j in range(3):slots[j]=max(start,i-j)
+            t.commit(i,slots)
+        self.assertEqual(t.n,360)
+        self.assertLessEqual(t.peak_pool,10)
+        self.assertLessEqual(t.peak_bits,12000000)
+    def test_long_timeout_scope(self):
+        self.assertEqual(PanelHost(None,timeout=3000,scoped_long_frames=360).timeout,3000)
+        for n,t in ((None,901),(240,2101),(120,900)):
+            with self.assertRaises(ValueError):PanelHost(None,timeout=t,scoped_long_frames=n)
     def test_per_frame_corruption(self):
         with tempfile.TemporaryDirectory() as d,patch('persistent_handoff.FRAME',12):
             root=Path(d);job,sink,seen,_,_=self.fixture(root,True)

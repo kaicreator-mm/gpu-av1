@@ -84,8 +84,10 @@ def child(cmd,log,timeout):
 
 
 class PanelHost:
-    def __init__(self,witness,*,timeout=900,diagnostic_cpus=None):
-        need(type(timeout) is int and 1<=timeout<=900,'panel child timeout')
+    def __init__(self,witness,*,timeout=900,diagnostic_cpus=None,scoped_long_frames=None):
+        need(scoped_long_frames is None or type(scoped_long_frames) is int and scoped_long_frames in (240,360),'long diagnostic scope')
+        limit=900 if scoped_long_frames is None else 900*(scoped_long_frames//120)+300
+        need(type(timeout) is int and 1<=timeout<=limit,'panel child timeout')
         self.w=witness;self.timeout=timeout;self.active=False;self.failed=False;self.pending=None
         self.cpus=(0,) if diagnostic_cpus is None else diagnostic_cpus
         self.diagnostic=diagnostic_cpus is not None

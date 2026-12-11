@@ -6,7 +6,7 @@ from stream_output import digest_file
 from wide_gop import FRAME,WIDTH,HEIGHT,FPS
 from wide_persistent import PACKET_CAP
 
-def consume(root,job,sink,index):
+def consume(root,job,sink,index,*,timing=None):
     root=Path(root);n=job['frames'];enc=root/'encoded'
     rp=root/'result.json';report=enc/'report.json'
     need(0<rp.stat().st_size<=65536 and 0<report.stat().st_size<=64*1024*1024,'persistent report bounds')
@@ -35,6 +35,15 @@ def consume(root,job,sink,index):
             packet=f.read(size);shown=y.read(FRAME);row=json.loads(j.readline(65537))
             need(len(packet)==size and len(shown)==FRAME and row['index']==i and row['key']==(i==0),'persistent ordered frame')
             need(hashlib.sha256(packet).hexdigest()==row['packet_sha256'] and hashlib.sha256(shown).hexdigest()==row['recon_sha256'],'persistent per-frame proof')
-            sink.append_committed(index+i,packet,shown,row['key'],evidence=dict(gop=job['gop'],local_index=i,receipt_sha256=h,worker_frame=row['evidence']))
+            evidence=dict(gop=job['gop'],local_index=i,receipt_sha256=h,worker_frame=row['evidence'])
+            if timing is not None:
+                w=row['evidence'];local=w['timing'];slots=w['slots']
+                need(type(local['related_bytes']) is int and 128<local['related_bytes']<=len(packet) and local['packet_bytes']==len(packet),'persistent local timing binding')
+                need(len(slots)==8 and all(type(v) is int and 0<=v<=i for v in slots),'persistent local slot lineage')
+                need(row['key'] is False or slots==[0]*8,'persistent key refresh')
+                global_proof=timing.admit(index+i,packet,local['related_bytes'])
+                timing.commit(index+i,[index+v for v in slots])
+                evidence['global_timing']=global_proof
+            sink.append_committed(index+i,packet,shown,row['key'],evidence=evidence)
         need(f.read(1)==y.read(1)==b'' and j.read(1)=='','persistent spool EOF')
     return dict(gop=job['gop'],lane=job['lane_id'],start_ns=r['start_ns'],end_ns=r['end_ns'],committed_ns=time.monotonic_ns(),receipt_sha256=h)

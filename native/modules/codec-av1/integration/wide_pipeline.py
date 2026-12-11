@@ -183,6 +183,10 @@ def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeo
     pin_files(assets);out=Path(out)
     sink=StreamOutput(out,width=WIDTH,height=HEIGHT,fps=FPS,frames=frames,packet_cap=50000 if gop else 16*1024**2,
         context=dict(context,gop=gop,route='wide-rolling-pipeline',qindex=qindex,plan=plan,plan_id=digest(plan),gop_sizes=sizes,strategy=strategy,strategy_id=digest(strategy),scope='independent closed GOP execution; explicit strategy; no restoration'))
+    global_timing=None
+    if gop:
+        from wide_persistent import Timing
+        global_timing=Timing()
     work=out/'work';work.mkdir();active={};busy=set();next_gop=0;first=0;peak=0;source_hash=hashlib.sha256();commits=[];start=time.monotonic_ns()
     def spawn(job_path,log):
         env=dict(os.environ,PYTHONDONTWRITEBYTECODE='1',OMP_NUM_THREADS='1')
@@ -219,7 +223,7 @@ def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeo
                 time.sleep(.02)
             if gop:
                 from persistent_handoff import consume
-                record=consume(root,job,sink,index)
+                record=consume(root,job,sink,index,timing=global_timing)
                 commits.append(record);index+=n
                 import shutil
                 shutil.rmtree(root)
@@ -266,6 +270,9 @@ def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeo
         need(source.read(1)==b'' and source_hash.hexdigest()==expected_source_sha256,'full stream source pin/EOF')
         pin_files(assets);need(validate_strategy(plan,graph_pins,filter_pin,gpu_filters)==strategy,'strategy drift');work.rmdir()
         sink.context.update(source_sha256=source_hash.hexdigest(),peak_inflight_gops=peak,wall_ns=time.monotonic_ns()-start,execution=commits)
+        if global_timing is not None:
+            need(global_timing.n==frames,'persistent whole-stream timing extent')
+            sink.context.update(global_peak_cpb_bits=global_timing.peak_bits,global_peak_decoder_pool=global_timing.peak_pool)
         return sink.seal(timeout=decode_timeout)
     except BaseException:
         for p,_,_,_ in active.values():

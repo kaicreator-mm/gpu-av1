@@ -28,7 +28,8 @@ class Timing:
         self.buffer=deque();self.display=deque();self.window=deque(maxlen=4)
         self.peak_bits=0;self.peak_pool=0
     def admit(self,index,packet,related):
-        need(index==self.n and 0<len(packet)<=PACKET_CAP,'persistent packet cap/order')
+        need(index==self.n,'persistent packet order')
+        need(0<len(packet)<=PACKET_CAP,f'persistent packet cap: frame={index} actual_bytes={len(packet)} cap={PACKET_CAP}')
         need(related>128 and F(WIDTH*HEIGHT*15//8,related-128)>=RATIO,'persistent compression ratio')
         bits=8*len(packet);self.window.append(bits)
         need(sum(self.window)<=4*PACKET_CAP*8,'persistent four-picture bit cap')
@@ -44,7 +45,7 @@ class Timing:
         self.peak_pool=max(self.peak_pool,len(live)+1)
         need(self.peak_pool<=10,'persistent decoder pool')
         self.display.append((index,presentation));self.arrival=arrival
-        return dict(arrival=str(arrival),removal=str(removal),presentation=str(presentation),packet_bytes=len(packet))
+        return dict(arrival=str(arrival),removal=str(removal),presentation=str(presentation),packet_bytes=len(packet),related_bytes=related)
     def commit(self,index,slots):
         need(index==self.n and len(slots)==8 and all(type(v) is int and 0<=v<=index for v in slots),'persistent slot publication')
         self.slots=list(slots);self.n+=1
@@ -130,11 +131,11 @@ def run(source,out,*,frames,assets,context_info,expected_source_sha256,qindex=20
             receipt['device']=d
         pin_files(assets);sink.context.update(receipt)
         return sink.seal(timeout=decode_timeout)
-    except BaseException:
+    except BaseException as exc:
         owner.abort()
         if spool is not None:spool.close()
         if sink is not None:sink.abort()
-        if gpu is not None and not gpu.closed:gpu.close()
+        if gpu is not None and not gpu.closed:gpu.close(exc)
         raise
 
 class ReconSpool:

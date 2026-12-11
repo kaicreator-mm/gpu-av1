@@ -167,15 +167,17 @@ def scoped_service(manifest,sha,output,witness,*,input_path=None):
         need(output.suffix.lower()=='.ivf','only IVF output admitted')
         need(output!=source,'input/output alias')
     else:need(input_path is None,'tuning source is fixed by manifest')
+    long_frames=c['frames'] if c.get('gop')==120 and c['frames'] in (240,360) else None
+    service_timeout=900 if long_frames is None else 900*(long_frames//120)+300
     if c['schema']==GENERATED_SCHEMA:
         cpus=check_execution_scope(c,plan,lineage['gop_placement'])
-        host=PanelHost(load_witness(witness),timeout=900,diagnostic_cpus=cpus if cpus!=(0,) else None)
-    else:host=PanelHost(load_witness(witness),timeout=900)
+        host=PanelHost(load_witness(witness),timeout=service_timeout,diagnostic_cpus=cpus if cpus!=(0,) else None,scoped_long_frames=long_frames)
+    else:host=PanelHost(load_witness(witness),timeout=service_timeout,scoped_long_frames=long_frames)
     # Child may write selected.ivf inside private staging only. Publish
     # complete output directory only after the resource monitor succeeds.
     stage=Path(tempfile.mkdtemp(prefix='.gpu-av1-stage-',dir=output.parent))
     with host.lease():
-        host.admit(dict(cli_manifest_id=digest(c),scope=c['schema']))
+        host.admit(dict(cli_manifest_id=digest(c),scope=c['schema'],service_timeout=service_timeout))
         if c['schema']==GENERATED_SCHEMA:
             from panel_host import cgroup
             check_execution_scope(c,plan,lineage['gop_placement'],cgroup())
