@@ -20,10 +20,13 @@ def main():
     for k in ('manifest','spec','lib','cubin','out'):p.add_argument('--'+k,type=Path,required=True)
     p.add_argument('--coeff',type=Path,required=True)
     p.add_argument('--cubin-sha256',required=True)
+    p.add_argument('--anchor-lib',type=Path)
+    p.add_argument('--anchor-sha256')
     a=p.parse_args();before=cgroup();check_limits(before,cpus=(0,))
     c=json.loads(a.manifest.read_text());paths=pin_files(c['assets']);src=Path(c['source'])
     need(c['frames']==8 and c['provenance']=='owner_supplied_nonholdout' and src.stat().st_size==8*FRAME and digest_file(src)==c['normalized_sha256'],'expanded inter source scope')
     need(digest_file(a.cubin)==a.cubin_sha256 and digest_file(a.lib)=='104891ebc87131838f603bcc8f4f217284f212f157e48a3d90c59af3194725bd','expanded provider pin')
+    need((a.anchor_lib is None and a.anchor_sha256 is None) or (a.anchor_lib is not None and digest_file(a.anchor_lib)==a.anchor_sha256),'fused anchor pin')
     import encode_cli
     from contextlib import nullcontext
     from expanded_coeff import expanded_cost_scope
@@ -40,7 +43,7 @@ def main():
     try:
         with exclusive():
             gpu_idle()
-            with expanded_scope(native,encoder,a.spec,a.lib,32,255,inter=True) as proj,entropy_scope(c['entropy_pin'],encoder) as entropy:
+            with expanded_scope(native,encoder,a.spec,a.lib,32,255,inter=True,anchor_lib=a.anchor_lib) as proj,entropy_scope(c['entropy_pin'],encoder) as entropy:
                 need(digest_file(a.coeff)=='af3f8a1c64b6047166cc3fba5a245443f3eac55558ef6c8b6e3c21bb159ed04d','expanded coeff pin')
                 with wave_scope(a.cubin,a.spec,encoder.__globals__['ac'].validate_coeff) as wave,expanded_cost_scope(a.coeff,encoder,a.spec) as cost:
                     with patch.multiple(native,create=True,frontier_enabled=True,motion_trials=True,submit_score_wave=wave.submit,consume_score_wave=wave.consume):

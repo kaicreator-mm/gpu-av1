@@ -7,7 +7,7 @@ from schedule_portfolio import need
 from stream_output import digest_file
 
 @contextmanager
-def expanded_scope(native,encoder,spec,lib,prefix,cap,*,inter=False):
+def expanded_scope(native,encoder,spec,lib,prefix,cap,*,inter=False,anchor_lib=None):
     from extract_cdf_tables import SPEC_BLOBS,git_blob_sha1,parse_c_array,cdf
     from inverse_scalar import inverse
     from backend import I,L,P
@@ -46,11 +46,17 @@ def expanded_scope(native,encoder,spec,lib,prefix,cap,*,inter=False):
         for p,z in zip(scans[n][1:],out):v[p]=z
         validate(v,n);stats['projections']+=1;stats['saturation']+=sum(abs(z)==cap for z in out)
         return v
+    fused=None
+    if anchor_lib is not None:
+        from expanded_anchor import Anchor32
+        need(inter and (prefix,cap)==(32,255),'fused anchor research scope')
+        fused=Anchor32(native,scans,data,validate,anchor_lib)
     def descriptor(b):
         n=b['size'];o=b['ordinal']
         need(set(b)=={'size','qindex','ordinal','coeff','prediction'} and n in scans and b['qindex']==8 and type(o) is int and 0<=o<native.max_frames*native.blocks_per_frame,'expanded descriptor identity')
         validate(b['coeff'],n);need(type(b['prediction']) is list and len(b['prediction'])==n*n and all(type(x) is int and 0<=x<=255 for x in b['prediction']),'expanded prediction domain')
     def anchor(n,src,pred,pairs,ordinal):
+        if fused is not None:return fused(n,src,pred,pairs,ordinal)
         if pairs is None:
             need(type(pred) is int,'expanded key anchor');q=native.select_dc(n,src,pred);prediction=[pred]*(n*n)
             stats['key_anchors']+=1
@@ -71,3 +77,5 @@ def expanded_scope(native,encoder,spec,lib,prefix,cap,*,inter=False):
     exec(compile(source.replace(old,'need(1 <= eob <= '+str(prefix)+', "EOB outside bounded prefix")'),'<expanded-coeff-writer>','exec'),ns)
     with patch.object(ac,'scan_for',lambda n:scans[n]),patch.object(ac,'validate_coeff',validate),patch.object(ac,'CDF',cdf_new),patch.object(ac,'encode_txb',ns['encode_txb']),patch.dict(ap,{'C':cdf_new,'T':part}),patch.object(native,'_descriptor',descriptor),patch.object(native,'adaptive_anchor',anchor):
         yield stats
+        if fused is not None:
+            z=fused.finish();stats.update(projections=z['calls'],key_anchors=z['key_anchors'],inter_anchors=z['inter_anchors'],saturation=z['saturation'],fused_anchor=z)
