@@ -8,10 +8,12 @@ from wide_pair import pin_files
 from wide_gop import FRAME
 from wide_reference import INTERNAL,VISIBLE
 from persistent_entropy import entropy_scope
+from persistent_coeff import coeff_scope
 
 def main():
     p=argparse.ArgumentParser()
     for key in ('manifest','reference','library','out'):p.add_argument('--'+key,type=Path,required=True)
+    p.add_argument("--coeff",type=Path)
     a=p.parse_args()
     import encode_cli
     from encode_cli import NativeCPU
@@ -29,11 +31,14 @@ def main():
         f.read(32);n,pts=struct.unpack('<IQ',f.read(12));packet=f.read(n)
     need(pts==0 and sha256(packet).hexdigest()==row['packet_sha256'],'historical first packet')
     native=NativeCPU(paths['native'],INTERNAL,max_frames=4,qindex=208,lane_cpu=2)
-    with entropy_scope(pin,encode_frame) as e:
+    coeff_pin=None if a.coeff is None else dict(path=str(a.coeff.resolve()),sha256=digest_file(a.coeff))
+    with coeff_scope(coeff_pin,encode_frame) as coeff, entropy_scope(pin,encode_frame) as e:
         tile,recon,ledger=encode_frame(edge_pad(raw,VISIBLE),0,native,INTERNAL,visible_height=1080)
-        proof=e.finish(1)
+        proof=e.finish(1);coeff_proof=coeff.finish() if coeff is not None else None
     shown=visible_pixels(recon)
     need(packet.endswith(tile) and sha256(shown).hexdigest()==row['recon_sha256'],'actual key pixel/packet parity')
-    with a.out.open('x') as f:json.dump(dict(native_entropy=proof,first_tile_sha256=sha256(tile).hexdigest(),recon_sha256=sha256(shown).hexdigest(),reference_packet_sha256=row['packet_sha256'],block_ledger_sha256=digest(ledger['blocks']),scope='CPU-only actual first key; historic GPU output parity'),f,sort_keys=True)
+    worker=row['evidence'].get('worker_frame',row['evidence'])
+    need(digest(ledger['blocks'])==worker['block_ledger_sha256'],'actual block ledger parity')
+    with a.out.open('x') as f:json.dump(dict(native_entropy=proof,native_coeff=coeff_proof,first_tile_sha256=sha256(tile).hexdigest(),recon_sha256=sha256(shown).hexdigest(),reference_packet_sha256=row['packet_sha256'],block_ledger_sha256=digest(ledger['blocks']),scope='CPU-only actual first key; historic GPU output parity'),f,sort_keys=True)
     print(a.out.read_text(),flush=True)
 if __name__=='__main__':main()

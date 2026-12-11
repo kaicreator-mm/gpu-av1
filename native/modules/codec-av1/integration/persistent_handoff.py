@@ -21,6 +21,10 @@ def consume(root,job,sink,index,*,timing=None):
     if pin is not None:
         e=c['native_entropy'];need(e['library_sha256']==pin['sha256'] and e['frames']==n and e['symbols']>0 and e['payload_bytes']>0,'persistent native entropy proof')
     else:need('native_entropy' not in c,'unexpected entropy proof')
+    coeff=job.get('coeff_pin')
+    if coeff is not None:
+        v=c['native_coeff'];need(v['library_sha256']==coeff['sha256'] and v['calls']>0 and v['symbols']>0,'persistent native coefficient proof')
+    else:need('native_coeff' not in c,'unexpected coefficient proof')
     if gpu:
         a=c['device'];e=a['frame_epoch'];need(a['context_destroyed'] is True and not a['cleanup_errors'] and a['ac']>0 and e['published']==n and e['last_epoch']==n-1 and e['active'] is None and e['rolling_inter']==n-1,'persistent device proof')
         if job['lane']['route']=='rolling-motion':

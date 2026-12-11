@@ -88,7 +88,7 @@ def encode_stream(source,sink,*,frames,native,owner,prior,selected_header,encode
     except BaseException:
         owner.abort();raise
 
-def run(source,out,*,frames,assets,context_info,expected_source_sha256,qindex=208,route='rolling-motion',decode_timeout=3600,recon_path=None,lane_cpu=None,batch_score=False,entropy_pin=None):
+def run(source,out,*,frames,assets,context_info,expected_source_sha256,qindex=208,route='rolling-motion',decode_timeout=3600,recon_path=None,lane_cpu=None,batch_score=False,entropy_pin=None,coeff_pin=None):
     """One explicit GOP (possibly final short tail); service owns leases."""
     need(type(frames) is int and 2<=frames<=GOP and route in ('rolling-cpu','rolling-sm70','rolling-motion'),'persistent single GOP scope')
     need(type(batch_score) is bool and (not batch_score or route=='rolling-motion'),'persistent batch route')
@@ -124,10 +124,12 @@ def run(source,out,*,frames,assets,context_info,expected_source_sha256,qindex=20
             spool=__import__('pathlib').Path(recon_path).open('xb')
             target=ReconSpool(sink,spool)
         from persistent_entropy import entropy_scope
-        with entropy_scope(entropy_pin,encoder) as entropy:
+        from persistent_coeff import coeff_scope
+        with coeff_scope(coeff_pin,encoder) as coeff, entropy_scope(entropy_pin,encoder) as entropy:
             receipt=encode_stream(source,target,frames=frames,native=gpu or native,owner=owner,prior=prior,selected_header=header,
                 encode_frame=encoder,edge_pad=edge_pad,visible_pixels=visible_pixels,device=gpu,expected_source_sha256=expected_source_sha256)
             if entropy is not None:receipt['native_entropy']=entropy.finish(frames)
+            if coeff is not None:receipt['native_coeff']=coeff.finish()
         if spool is not None:
             spool.flush();__import__('os').fsync(spool.fileno());spool.close();spool=None
         if gpu is not None:

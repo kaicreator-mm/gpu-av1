@@ -132,7 +132,7 @@ def worker(job_path):
         src=root/'source.yuv';need(src.stat().st_size==n*FRAME and digest_file(src)==job['source_sha256'],'persistent worker source pin')
         t=time.monotonic_ns()
         with src.open('rb') as f:
-            report=persistent_run(f,root/'encoded',frames=n,assets=job['assets'],context_info=dict(job_id=digest(job)),expected_source_sha256=job['source_sha256'],qindex=job['qindex'],route=lane['route'],batch_score=job.get('batch_score',False),entropy_pin=job.get('entropy_pin'),recon_path=root/'recon.yuv',lane_cpu=lane['cpu'] if lane['cpu']!=0 else None)
+            report=persistent_run(f,root/'encoded',frames=n,assets=job['assets'],context_info=dict(job_id=digest(job)),expected_source_sha256=job['source_sha256'],qindex=job['qindex'],route=lane['route'],batch_score=job.get('batch_score',False),entropy_pin=job.get('entropy_pin'),coeff_pin=job.get('coeff_pin'),recon_path=root/'recon.yuv',lane_cpu=lane['cpu'] if lane['cpu']!=0 else None)
         end=time.monotonic_ns()
         need(digest_file(root/'recon.yuv')==report['recon_sha256'],'persistent worker reconstruction pin')
         exclusive_json(root/'result.json',dict(job_id=digest(job),report_sha256=digest_file(root/'encoded'/'report.json'),start_ns=t,end_ns=end))
@@ -165,7 +165,7 @@ def collect(root,job):
     return ivf,recon,r
 
 
-def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeout=900,decode_timeout=3600,launch=None,graph_pins=None,filter_pin=None,gpu_filters=False,qindex=208,gop=None,batch_score=False,entropy_pin=None):
+def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeout=900,decode_timeout=3600,launch=None,graph_pins=None,filter_pin=None,gpu_filters=False,qindex=208,gop=None,batch_score=False,entropy_pin=None,coeff_pin=None):
     """Consume a fixed plan with bounded in-flight GOPs, strict in-order commit.
 
     All child process groups belong to this invocation; failure kills only
@@ -183,9 +183,11 @@ def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeo
     need(type(batch_score) is bool and (not batch_score or gop==120 and any(l['route']=='rolling-motion' for l in lanes) and all(l['route'] in ('rolling-motion','rolling-cpu') for l in lanes)),'pipeline batch route')
     if entropy_pin is not None:
         need(gop==120,'native entropy fixed GOP scope');check_pin(entropy_pin)
+    if coeff_pin is not None:
+        need(gop==120,'native coefficient fixed GOP scope');check_pin(coeff_pin)
     pin_files(assets);out=Path(out)
     sink=StreamOutput(out,width=WIDTH,height=HEIGHT,fps=FPS,frames=frames,packet_cap=50000 if gop else 16*1024**2,
-        context=dict(context,gop=gop,batch_score=batch_score,entropy_pin=entropy_pin,route='wide-rolling-pipeline',qindex=qindex,plan=plan,plan_id=digest(plan),gop_sizes=sizes,strategy=strategy,strategy_id=digest(strategy),scope='independent closed GOP execution; explicit strategy; no restoration'))
+        context=dict(context,gop=gop,batch_score=batch_score,entropy_pin=entropy_pin,coeff_pin=coeff_pin,route='wide-rolling-pipeline',qindex=qindex,plan=plan,plan_id=digest(plan),gop_sizes=sizes,strategy=strategy,strategy_id=digest(strategy),scope='independent closed GOP execution; explicit strategy; no restoration'))
     global_timing=None
     if gop:
         from wide_persistent import Timing
@@ -208,7 +210,7 @@ def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeo
                     raw=source.read(extent);need(type(raw) is bytes and len(raw)==extent,'full stream source extent')
                     source_hash.update(raw);group_hash.update(raw);f.write(raw)
             job=dict(gop=g,first=first,frames=n,lane_id=lane_id,lane=lanes[lane_id],source_sha256=group_hash.hexdigest(),assets=assets,strategy=strategy,qindex=qindex)
-            if gop:job.update(fixed_gop=gop,parent_pid=os.getpid(),batch_score=batch_score and job['lane']['route']=='rolling-motion',entropy_pin=entropy_pin)
+            if gop:job.update(fixed_gop=gop,parent_pid=os.getpid(),batch_score=batch_score and job['lane']['route']=='rolling-motion',entropy_pin=entropy_pin,coeff_pin=coeff_pin)
             exclusive_json(root/'job.json',job)
             with (root/'worker.log').open('xb') as log:p=launch(root/'job.json',log)
             active[g]=(p,root,job,time.monotonic());busy.add(lane_id);next_gop+=1;first+=n;peak=max(peak,len(active))
