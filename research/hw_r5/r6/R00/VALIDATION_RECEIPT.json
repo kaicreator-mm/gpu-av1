@@ -1,0 +1,56 @@
+{
+  "status": "BUILDER_VALIDATION_COMPLETE_INDEPENDENT_PENDING",
+  "tested_head": "ec80a88716ab069f3d9712ca208a14818191a6b8",
+  "tested_tree": "45ab1c3148ed2c3b3f8630a4537a678758510806",
+  "tested_native": "af963b60a2e8c5259291022b3460e59715affddd",
+  "source_blob_count": 297,
+  "python_syntax": 213,
+  "clean_native_release": "PASS",
+  "ctest": {
+    "passed": 54,
+    "total": 54
+  },
+  "affected_python": {
+    "passed": 20,
+    "total": 20
+  },
+  "historical_selected_host_receipts": 12,
+  "canonical_history": 11,
+  "legacy_labels_preserved": true,
+  "stage": "/home/cc/build/hw-r5-r6/r00-ec80a88",
+  "jobs": {
+    "initial_build": "job_01M9KNQTYF00DGR8V2JZGFRCYY",
+    "native_and_python_readback": "job_01M9KP6BKF007Y8RC4W71EB5KV",
+    "ffmpeg_repair": "job_01M9KP98HZ00JQMW6EABR4AG4Z",
+    "history": "job_01M9KP4WCJ009TWTZC57FZDQGC",
+    "physical_receipts": "job_01M9KPAMN400FS35BB9VBXENEQ"
+  },
+  "log_sha256": {
+    "configure.log": "b2d65fad38e4c0d4fb234bfa04deffebaeccc4930c1c6515ba4d10e43e255379",
+    "build.log": "a2ae3a892f8f4b7260ef2ef2615010bd563e540353e034ea20f57a8a4c1689b2",
+    "ctest.log": "295c822487410c6bbc6f55ae5af5829c0ab10c54773dd49502c4807e40ce6086",
+    "integration-configure.log": "4c874eb4c287e6558c73b21c13c5d2e30b0fbdc9ba726a950a61d8217018bc40",
+    "affected-tests.log": "7620268b751dc83fac61c74a319dd1233c792f632e0421afa9559a1d61d9a109",
+    "integration-repaired-configure.log": "d04327969084ab77545fab614b8b218c2d3eef61bca454a59c8105c631aef9af",
+    "integration-repaired-build.log": "53654463dcee49e912cda6c7d2f00dd2ed67b32fa0e746864faeb3d70bb83e06"
+  },
+  "ffmpeg": {
+    "initial": "FAIL_PKG_CONFIG_DEFAULT_PATH",
+    "repair": "existing R5 8.0.1 sysroot PKG_CONFIG_LIBDIR and PKG_CONFIG_SYSROOT_DIR, no source edits or system install",
+    "result": "PASS_COMPILE_AND_LINK_ONLY",
+    "versions": [
+      "62.11.100",
+      "60.8.100",
+      "62.3.100"
+    ],
+    "artifacts": {
+      "libgav1_r5_wide_stream.so": "1db107a4e8a081423210e9a7322d392d0d366b72a41221373036dd31e613f9a9",
+      "libgav1_r5_wide_ffmpeg.so": "3771254614182faa98b911bca2ecc9df6dba9ad86e3d036a57b368108986123d",
+      "r5_wide_ffmpeg_consumer": "20aede93f29f44e20d91a2a43342b60173ddabc9f51f7fce885f7feb44680ee2"
+    }
+  },
+  "physical_encode_invocations": 0,
+  "formal54_consumed": 0,
+  "holdout_access": false,
+  "formal_authority": false
+}
