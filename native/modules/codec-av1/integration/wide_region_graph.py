@@ -95,7 +95,7 @@ def portfolio_type(base,key):
     return WidePortfolio
 
 
-def encode_inter(source,reference,index,native,*,ap,pm,subpel,ac,batch,graph,bridge,portfolio_factory,rank,rewritten=False):
+def encode_inter(source,reference,index,native,*,ap,pm,subpel,ac,batch,graph,bridge,portfolio_factory,rank,rewritten=False,resident=None,resident_cubin=None):
     need(type(source) is type(reference) is bytes and len(source)==len(reference)==FRAME and
          native.geometry==INTERNAL and native.qindex==208 and 1<=index<=3,'wide inter profile')
     need(not getattr(native,'frontier_enabled',False),'wide graph uses compact residual provider')
@@ -139,20 +139,23 @@ def encode_inter(source,reference,index,native,*,ap,pm,subpel,ac,batch,graph,bri
             if name=='resident_bytes':counts['graph_peak_resident_bytes']=max(counts.get('graph_peak_resident_bytes',0),value)
             else:counts['graph_'+name]=counts.get('graph_'+name,0)+value
     ref=reference
-    with portfolio_factory(bridge,None,208,ap,ac,index=index) as portfolio:
+    options={} if resident is None else dict(resident=resident,source=source,reference=ref)
+    with portfolio_factory(bridge,resident_cubin,208,ap,ac,index=index,**options) as portfolio:
         with patch.object(ap,'leaf',staged),patch.object(ap,'candidates',portfolio.augment):
             tile,y,ledger=ap.encode_frame(source,index,native,INTERNAL,reference=ref,rd_zero=True,partition_motion=True,half=True,visible_height=VISIBLE_HEIGHT)
         counts.update(portfolio.stats);counts.update(portfolio.selected(ledger,y,ref,native,INTERNAL))
     need(counts['regions']==REGIONS and counts['partial_regions']==WIDTH//64 and counts['regions']<=counts['evaluated']<=3*counts['regions'],'wide region accounting')
     need(all(counts['graph_'+k]==v*REGIONS for k,v in (('computes',2),('commits',1),('proofs',3),('retired',3),('certificates',1))),'wide graph terminal proof')
-    need(portfolio.device_stats is None,'wide host projection only')
-    return tile,y,ledger,dict(counts,projection_sha256=portfolio.digest.hexdigest(),projection_device=None)
+    need((portfolio.device_stats is not None)==(resident is not None),'wide projection route proof')
+    if resident is not None:verify_resident_frame(portfolio.device_stats,counts)
+    return tile,y,ledger,dict(counts,projection_sha256=portfolio.digest.hexdigest(),projection_device=portfolio.device_stats)
 
 
 class WideGraph:
     """Frame callback used by the existing rolling GOP owner. Explicit pins."""
     def __init__(self,pins,*,rewritten=False):
-        need(type(pins) is dict and set(pins)=={'rank','graph','bridge','entropy'} and type(rewritten) is bool,'wide graph pins')
+        base={'rank','graph','bridge','entropy'}
+        need(type(pins) is dict and set(pins) in (base,base|{'resident','resident_cubin'}) and type(rewritten) is bool,'wide graph pins')
         self.paths={};self.pins=copy.deepcopy(pins);self.rewritten=rewritten;self.owner=get_ident();self.failed=False
         for k,v in pins.items():
             need(type(v) is dict and set(v)=={'path','sha256'} and identity(v['sha256'],64),'wide graph asset pin')
@@ -165,22 +168,37 @@ class WideGraph:
         from selected_rate import Entropy
         from regional_mode import rank
         self.ap=ap;self.pm=pm;self.subpel=subpel;self.ac=ac;self.rank=rank
-        self.batch=NativeRank(self.paths['rank']);self.graph=RegionGraph(self.paths['graph']);self.portfolio=portfolio_type(Portfolio,key);self.entropy=Entropy(self.paths['entropy'],ac)
+        self.batch=NativeRank(self.paths['rank']);self.graph=RegionGraph(self.paths['graph']);self.portfolio=portfolio_type(Portfolio,key);self.entropy=Entropy(self.paths['entropy'],ac);self.window=None
+        if 'resident' in self.paths:
+            from wide_resident import WideResidentWindow
+            self.window=WideResidentWindow(self.paths['resident'],self.paths['resident_cubin'])
+            self.portfolio=self.window.portfolio_factory(self.portfolio)
     def check_identity(self):
         need(all(digest_file(p)==self.pins[k]['sha256'] for k,p in self.paths.items()),'wide graph asset drift')
     def encode(self,raw,index,native,g,**kw):
         need(get_ident()==self.owner and not self.failed and g==INTERNAL and kw.get('visible_height')==VISIBLE_HEIGHT,'wide graph owner/profile')
         try:
             if kw.get('reference') is None:
+                if self.window:self.window.flush()
                 (tile,y,ledger),entropy=self.entropy.encode(lambda:self.ap.encode_frame(raw,index,native,g,**kw));proof=None
             else:
                 need(set(kw)=={'reference','rd_zero','partition_motion','radius','half','visible_height'} and kw['rd_zero'] and kw['partition_motion'] and kw['half'] and kw['radius']==16,'wide graph inter scope')
-                (tile,y,ledger,proof),entropy=self.entropy.encode(lambda:encode_inter(raw,kw['reference'],index,native,ap=self.ap,pm=self.pm,subpel=self.subpel,ac=self.ac,batch=self.batch,graph=self.graph,bridge=self.paths['bridge'],portfolio_factory=self.portfolio,rank=self.rank,rewritten=self.rewritten))
-            ledger['wide_graph']=dict(projection=proof,entropy=entropy,scope='host-mediated B05 regional graph; no resident/filter claim')
+                (tile,y,ledger,proof),entropy=self.entropy.encode(lambda:encode_inter(raw,kw['reference'],index,native,ap=self.ap,pm=self.pm,subpel=self.subpel,ac=self.ac,batch=self.batch,graph=self.graph,bridge=self.paths['bridge'],portfolio_factory=self.portfolio,rank=self.rank,rewritten=self.rewritten,resident=self.paths.get('resident'),resident_cubin=self.paths.get('resident_cubin')))
+            ledger['wide_graph']=dict(projection=proof,entropy=entropy,scope='B05 regional graph; resident projection' if self.window else 'host-mediated B05 regional graph; no resident/filter claim')
             self.check_identity();return tile,y,ledger
         except BaseException:
-            self.failed=True;raise
+            self.failed=True;self.abort();raise
 
+    def finish(self):
+        self.check_identity()
+        return self.window.finish() if self.window else None
+
+    def abort(self):
+        if self.window:self.window.abort()
+
+
+def verify_resident_frame(d,p):
+    need(d['frame_complete']==1 and d['reference_reused'] in (0,1) and d['waves']==d['proofs']==REGIONS and d['items']==p['ready'] and d['launches']==3*REGIONS and d['h2d']==(2-d['reference_reused'])*FRAME+40*d['items'] and d['d2h']>0,'wide resident frame proof')
 
 def verify_graph_frames(rows):
     """Recheck graph/entropy scope before publication and on receipt readback."""
@@ -195,5 +213,6 @@ def verify_graph_frames(rows):
         inter+=1;regions+=REGIONS
         need(p['regions']==p['waves']==REGIONS and p['partial_regions']==WIDTH//64 and REGIONS<=p['evaluated']<=p['pool']<=3*REGIONS,'wide graph work receipt')
         need(all(p['graph_'+k]==v*REGIONS for k,v in (('computes',2),('commits',1),('proofs',3),('retired',3),('certificates',1))),'wide graph completion receipt')
-        need(p['projection_device'] is None and identity(p['projection_sha256'],64),'wide host projection receipt')
-    return dict(inter_frames=inter,regions=regions,scope='native entropy plus inter regional graph; no resident/filter claim')
+        need(identity(p['projection_sha256'],64),'wide projection receipt')
+        if p['projection_device'] is not None:verify_resident_frame(p['projection_device'],p)
+    return dict(inter_frames=inter,regions=regions,scope='native entropy plus inter regional graph; no filter claim')
