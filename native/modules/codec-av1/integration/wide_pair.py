@@ -42,6 +42,7 @@ def run_route(manifest,family,frames,pins,out,route,*,timeout=120,graph_pins=Non
     expected=prefix_digest(source,frames)
     rolling=route.startswith('rolling-');frontier=route=='rolling-frontier';gpu=route.endswith('sm70') or frontier
     graph=route.startswith('rolling-graph-');need(graph==(graph_pins is not None),'explicit graph asset roles')
+    need(not graph or 'resident' not in graph_pins or gpu,'resident GPU route required')
     cubin=paths['cubin'].read_bytes() if gpu else None
     if rolling:
         from wide_rolling import native_rolling_encoder
