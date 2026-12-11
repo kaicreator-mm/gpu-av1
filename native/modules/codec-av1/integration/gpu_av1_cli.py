@@ -81,7 +81,7 @@ def read_config(path,sha):
     if c['schema']==SCHEMA:
         need(set(c)==FIELDS and type(c['family']) is str and type(c['frames']) is int and 8<=c['frames']<=360,'calibration scope')
     else:
-        need(set(c)-{'qindex','gop','batch_score'}==(GENERATED_FIELDS if c['schema']==GENERATED_SCHEMA else FILE_FIELDS) and c['provenance'] in ('synthetic','owner_supplied_nonholdout'),'file manifest scope')
+        need(set(c)-{'qindex','gop','batch_score','entropy_pin'}==(GENERATED_FIELDS if c['schema']==GENERATED_SCHEMA else FILE_FIELDS) and c['provenance'] in ('synthetic','owner_supplied_nonholdout'),'file manifest scope')
         stream_groups(c['frames'])
         q=c.get('qindex',208);need(supported(q),'CLI qindex scope')
         if 'gop' in c:
@@ -114,6 +114,10 @@ def preflight(c):
     strategy=validate_strategy(plan,c['graph_pins'],c['filter_pin'],c['gpu_filters'])
     check_scope(c.get('qindex',208),frontier=any(l['route']=='rolling-frontier' for l in plan['lanes']),**strategy)
     need(not c.get('batch_score') or any(l['route']=='rolling-motion' for l in plan['lanes']) and all(l['route'] in ('rolling-cpu','rolling-motion') for l in plan['lanes']),'CLI batch plan')
+    if c.get('entropy_pin') is not None:
+        need(c.get('gop')==120,'native entropy fixed GOP scope')
+        from wide_pipeline import check_pin
+        check_pin(c['entropy_pin'])
     pin_files(c['assets'])
     return source,lineage,plan,strategy
 
@@ -140,7 +144,7 @@ def execute_scoped(c,output,*,authorize):
         return execute(source=source,out=output,frames=c['frames'],source_sha256=c['source_sha256'],
                        normalized_sha256=c['normalized_sha256'],source_mode=c['source_mode'],plan=plan,assets=c['assets'],
                        context=dict(cli_manifest_id=digest(c),input_lineage=lineage,formal_authority=False),
-                       authorize=lambda p,ctx:p==plan and ctx['cli_manifest_id']==digest(c),qindex=c.get('qindex',208),batch_score=c.get('batch_score',False),**({'gop':c['gop']} if 'gop' in c else {}),**strategy)
+                       authorize=lambda p,ctx:p==plan and ctx['cli_manifest_id']==digest(c),qindex=c.get('qindex',208),batch_score=c.get('batch_score',False),entropy_pin=c.get('entropy_pin'),**({'gop':c['gop']} if 'gop' in c else {}),**strategy)
     expected=prefix_digest(source,c['frames'])
     from codec_aligned import edge_pad
     with source.open('rb') as f:
@@ -197,6 +201,7 @@ def scoped_service(manifest,sha,output,witness,*,input_path=None):
              digest_file(stage/'encode'/'frames.jsonl')==result['ledger_sha256'] and
              result['context']['cli_manifest_id']==digest(c) and result['frames']==c['frames'],'CLI output identity')
         if 'qindex' in c:need(result['context']['qindex']==c['qindex'],'CLI qindex proof')
+        if c.get('entropy_pin') is not None:need(result['context']['entropy_pin']==c['entropy_pin'],'CLI entropy proof')
         if c.get('batch_score'):need(result['context']['batch_score'] is True,'CLI batch proof')
         if 'gop' in c:need(result['context']['gop']==120 and result['keys']==list(range(0,c['frames'],120)) and result['context']['plan_id']==digest(plan),'persistent CLI GOP proof')
         if c['schema']==GENERATED_SCHEMA:

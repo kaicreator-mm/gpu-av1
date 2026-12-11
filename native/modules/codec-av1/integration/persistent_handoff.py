@@ -17,6 +17,10 @@ def consume(root,job,sink,index,*,timing=None):
     need(d['frames']==n and d['keys']==[0] and d['dual_decoder_exact'] is True and d['product_qualified'] is False,'persistent worker proof')
     need(c['job_id']==digest(job) and c['qindex']==job['qindex'] and c['gop']==120 and c['source_sha256']==job['source_sha256'] and c['inter_frames']==n-1,'persistent worker binding')
     need(c.get('batch_score',False)==job.get('batch_score',False),'persistent batch identity')
+    pin=job.get('entropy_pin')
+    if pin is not None:
+        e=c['native_entropy'];need(e['library_sha256']==pin['sha256'] and e['frames']==n and e['symbols']>0 and e['payload_bytes']>0,'persistent native entropy proof')
+    else:need('native_entropy' not in c,'unexpected entropy proof')
     if gpu:
         a=c['device'];e=a['frame_epoch'];need(a['context_destroyed'] is True and not a['cleanup_errors'] and a['ac']>0 and e['published']==n and e['last_epoch']==n-1 and e['active'] is None and e['rolling_inter']==n-1,'persistent device proof')
         if job['lane']['route']=='rolling-motion':
