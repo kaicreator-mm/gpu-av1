@@ -282,6 +282,17 @@ def motion_sse_portfolio(vectors,scores):
     ac.need(all(v in scores for v in nonzero),"motion portfolio missing SSE")
     return [mv.ZERO]+([min(nonzero,key=lambda v:(scores[v],abs(v[0])+abs(v[1]),v))] if nonzero else [])
 
+def leaf_plane_snapshot(t,src,x,y,size,inter_frame):
+    """Read once before the first independent motion trial; no context commit."""
+    result=[];w=t.g[0]
+    for p in range(3):
+        n=size if not p else size//2;pw=w if not p else w//2
+        px=x*(32 if not p else 16);py=y*(32 if not p else 16)
+        samples=b"".join(src[p][(py+j)*pw+px:(py+j)*pw+px+n] for j in range(n))
+        ac.need(len(samples)==n*n,"leaf source snapshot")
+        result.append((samples,t.coeff_profile(p,x,y,size,inter_frame)))
+    return tuple(result)
+
 def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radius=16,half=False,tx_select=False,intra_tx=False):
     k=size//32;a=t.cell(x,y-1);l=t.cell(x-1,y)
     sc=int(a is not None and a[1])+int(l is not None and l[1])
@@ -312,6 +323,13 @@ def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radi
     ac.need(not byte_pixels or not (tx_select or intra_tx),"byte pixel plain partition scope")
     motion_trials=getattr(native,"motion_trials",False)
     ac.need(not motion_trials or (getattr(native,"frontier_enabled",False) and not (tx_select or intra_tx)),"multi-motion plain frontier scope")
+    shared=getattr(native,"d01_leaf_reuse",None)
+    ac.need(shared is None or (motion_trials and byte_pixels and not (tx_select or intra_tx)),"leaf reuse scope")
+    snapshot=leaf_plane_snapshot(t,src,x,y,size,reference is not None) if shared is not None else None
+    if shared is not None:
+        shared["leaves"]+=1;shared["snapshots"]+=3
+        shared["plane_consumers"]+=3*len(vectors)
+        shared["avoided_extractions"]+=3*(len(vectors)-1)
     def evaluate(vector,trial_no=0):
         groups=[];preds=[];prepared=[]
         frontier=getattr(native,"frontier_enabled",False)
@@ -323,9 +341,10 @@ def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radi
                 motion_stats["plane_hits" if vector in motion_predictions else "plane_misses"]+=1
             pred=motion_predictions[vector][p] if vector in motion_predictions else t.prediction(p,px,py,n) if reference is None else (native.predict_partition(reference,t.g,p,x,y,size,vector) if t.visible_height is None else native.predict_partition(reference,t.g,p,x,y,size,vector,t.visible_height)) if half and any(v%16 for v in vector) else reference_prediction(reference,t.g,p,px,py,n,vector,byte_pixels=byte_pixels)
             preds.append(pred if type(pred) is int else hashlib.sha256(bytes(pred)).hexdigest())
-            a,l=t.contexts(p,x,y,k)
-            samples=(b"".join(src[p][(py+j)*pw+px:(py+j)*pw+px+n] for j in range(n)) if byte_pixels else [v for j in range(n) for v in src[p][(py+j)*pw+px:(py+j)*pw+px+n]])
-            prof=t.coeff_profile(p,x,y,size,reference is not None)
+            if snapshot is not None:samples,prof=snapshot[p]
+            else:
+                samples=(b"".join(src[p][(py+j)*pw+px:(py+j)*pw+px+n] for j in range(n)) if byte_pixels else [v for j in range(n) for v in src[p][(py+j)*pw+px:(py+j)*pw+px+n]])
+                prof=t.coeff_profile(p,x,y,size,reference is not None)
             if tx_select==2 and p==0:
                 import tx_tree as tree
                 prof=tree.profile(t,{},2*x,2*y,n,n)
@@ -374,10 +393,19 @@ def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radi
                     elif tx_select and size==64:
                         groups[0].append(split_luma(t,native,samples,pred,x,y,ordinal))
             if not motion_trials:ac.need(next(pending if submit and ready else it,None) is None,"extra frontier result")
+        common=None
+        if shared is not None:
+            common=[]
+            if reference is None:
+                add(common,"y_mode",0,prior.Y,i,x,y)
+                add(common,"uv_mode",0,prior.UV if size==64 else T["uv32"],i,x,y)
+            else:common=inter_mode_rows(x,y,i,info,vector,radius,half)
+            shared["header_reuses"]+=1
         def headers(skip,split=False):
             rows=[]
             add(rows,"skip",skip,prior.SKIP[sc],i,x,y,sc)
-            if reference is None:
+            if common is not None:rows.extend(common)
+            elif reference is None:
                 add(rows,"y_mode",0,prior.Y,i,x,y)
                 add(rows,"uv_mode",0,prior.UV if size==64 else T["uv32"],i,x,y)
             else:rows.extend(inter_mode_rows(x,y,i,info,vector,radius,half))
