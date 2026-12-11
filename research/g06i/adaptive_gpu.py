@@ -33,9 +33,10 @@ def native_adaptive_policy(geometry,env):
         need(allowed in (("0",)*len(flags), ("1","0","0")+("0",)*(len(flags)-3), ("1","0","1")+("0",)*(len(flags)-3), ("1","0","1","0","1")+("0",)*(len(flags)-5)),"native adaptive requires baseline CUDA compact/event or explicit root/child waves")
 
 class AdaptiveGPU:
-    def __init__(self,cubin,native,wide_fixed=False,*,wide_motion=False,wide_motion_batch=False):
+    def __init__(self,cubin,native,wide_fixed=False,*,wide_motion=False,wide_motion_batch=False,wide_motion_resident=False):
         native_adaptive_policy(native.geometry,os.environ)
-        need(type(wide_motion) is bool and type(wide_motion_batch) is bool,"explicit wide motion scope")
+        need(type(wide_motion) is bool and type(wide_motion_batch) is bool and type(wide_motion_resident) is bool,"explicit wide motion scope")
+        need(not wide_motion_resident or wide_motion_batch,"resident motion requires batch scope")
         need(not wide_motion_batch or (wide_motion and not wide_fixed and native.geometry==(1920,1088) and not any(v!="0" for k,v in os.environ.items() if k.startswith("GPU_AV1_EXPERIMENTAL_"))),"explicit motion batch scope")
         self.wide_fixed=wide_fixed;self.native=native;self.d=None;self.failed=False;self.closed=False;self.transaction=None;self.wave=None;self.source_frame=None;self.filters=None;self.partition_motion_gpu=None;self.epoch=FrameEpoch(native.geometry[0]*native.geometry[1]*3//2,native.max_frames)
         self.metrics=dict(batches=0,ac=0,dc=0,upload_bytes=0,download_bytes=0,
@@ -81,7 +82,7 @@ class AdaptiveGPU:
             resident=os.environ.get("GPU_AV1_EXPERIMENTAL_RESIDENT_SOURCE","0")
             need(resident in ("0","1") and (resident=="0" or self.mixed_enabled),"resident source requires frontier")
             resident_bytes=0
-            if resident=="1":
+            if resident=="1" or wide_motion_resident:
                 from resident_source import SourceFrame
                 self.source_frame=SourceFrame(native.geometry)
                 resident_bytes=self.source_frame.capacity
@@ -116,7 +117,7 @@ class AdaptiveGPU:
             need(motion_flag in ("0","1"),"partition motion flag")
             motion_bytes=0
             if motion_flag=="1" or wide_motion:
-                need(native.geometry==(1920,1088) and resident_bytes==filter_bytes==0 and not self.small_kernels and os.environ.get("GPU_AV1_EXPERIMENTAL_RESOURCE_POLICY","0")=="0","native GPU partition motion scope")
+                need(native.geometry==(1920,1088) and filter_bytes==0 and (resident_bytes==0 or wide_motion_resident) and not self.small_kernels and os.environ.get("GPU_AV1_EXPERIMENTAL_RESOURCE_POLICY","0")=="0","native GPU partition motion scope")
                 if wide_motion:
                     need(motion_flag=="0" and self.frontier_enabled==wide_motion_batch and not wide_fixed and os.environ.get("GPU_AV1_EXPERIMENTAL_PARTITION_FRACTIONAL","0")=="0","explicit wide compact motion scope")
                 else:need(self.mixed_enabled and self.child_waves_enabled,"native GPU partition motion requires root/child")
@@ -124,7 +125,7 @@ class AdaptiveGPU:
                 self.partition_motion_gpu=PartitionMotionGPU(self,**({"fractional":True} if wide_motion else {}))
                 motion_bytes=sum(self.partition_motion_gpu.sizes)
                 self.scratch=max(self.scratch,self.partition_motion_gpu.scratch)
-                d.guard_scratch(self.scratch,sum(self.alloc_sizes)+motion_bytes)
+                d.guard_scratch(self.scratch,sum(self.alloc_sizes)+resident_bytes+motion_bytes)
             self.transaction=BufferTransaction(self.alloc_sizes,self.scratch,CAP-resident_bytes-filter_bytes-motion_bytes)
             resource=os.environ.get("GPU_AV1_EXPERIMENTAL_RESOURCE_POLICY","0")
             need(resource in ("0","1") and (resource=="0" or self.mixed_enabled),"resource policy requires frontier")

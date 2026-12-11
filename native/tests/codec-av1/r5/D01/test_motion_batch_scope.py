@@ -15,6 +15,20 @@ class MotionBatchTests(FileTests):
         with self.assertRaisesRegex(ValueError,'batch scope'):read_config(self.manifest,self.write())
         self.c.update(gop=120,route='rolling-sm70')
         with self.assertRaisesRegex(ValueError,'batch scope'):read_config(self.manifest,self.write())
+    def test_resident_requires_batch(self):
+        self.c.update(gop=120,route='rolling-motion',resident_score=True)
+        with self.assertRaisesRegex(ValueError,'resident score scope'):read_config(self.manifest,self.write())
+        self.c['batch_score']=True
+        c=read_config(self.manifest,self.write())
+        with patch('gpu_av1_cli.pin_files',return_value={}),patch('os.sched_getaffinity',return_value={0}),patch.dict('os.environ',{'OMP_NUM_THREADS':'1'}),patch('wide_pipeline_entry.execute',return_value={'ok':True}) as fn:
+            execute_scoped(c,self.root/'result',authorize=lambda _:True)
+            self.assertIs(fn.call_args.kwargs['resident_score'],True)
+        import encode_cli
+        from adaptive_gpu import AdaptiveGPU
+        with patch('adaptive_gpu.Device') as device:
+            with self.assertRaisesRegex(RuntimeError,'resident motion requires batch'):
+                AdaptiveGPU(b'',SimpleNamespace(geometry=(1920,1088)),wide_motion=True,wide_motion_resident=True)
+            device.assert_not_called()
     def test_provider_fail_closed_before_device(self):
         import encode_cli
         from adaptive_gpu import AdaptiveGPU
