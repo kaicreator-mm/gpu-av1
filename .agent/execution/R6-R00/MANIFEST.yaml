@@ -1,0 +1,49 @@
+{
+  "pack_id": "R6-R00@876ce12d0c4f2a926e47254a70d27cf1a6f479e2",
+  "task_id": "R6-R00",
+  "repository": "kaicreator-mm/gpu-av1",
+  "version": "HW-R5 R6",
+  "base_sha": "876ce12d0c4f2a926e47254a70d27cf1a6f479e2",
+  "task_pack_ref": "e173a90d937635d4331134b046a25cb1b032dc35:docs/design/hardware-aware/hw-r5/revisions/R6/task-packs/R00.json@e3962944e07633e040c9f51cf4ddba1c6470a9bb",
+  "branch": "task/hw-r5-r6-r00",
+  "parent_issue": "#28",
+  "issue": "#122",
+  "agent_freedom": "F1_BOUNDED_IMPLEMENTATION",
+  "pinned_standard_revision": "933c4fd3e0e1b9f1a73ed6a9b552077baaf5376c",
+  "generated_by": "chatgpt-web:gpu-av1-r6-controller",
+  "generated_at": "2026-12-12",
+  "dependency_completion": [],
+  "material_paths": [
+    "docs/design/hardware-aware/hw-r5/revisions/R6/",
+    "native/modules/codec-av1/integration/",
+    "native/tests/codec-av1/r5/D01/",
+    "research/hw_r5/r5/D01/",
+    "research/g06i/partition_motion_gpu.py",
+    "research/g06i/adaptive_gpu.py",
+    "research/g06g/native/score_scheduler.py",
+    "research/g06g/native/backend.py",
+    "research/g06f/f01/adaptive_partition.py",
+    "research/hw_r5/r6/R00/",
+    "native/tests/codec-av1/r6/R00/"
+  ],
+  "core_artifacts": [
+    "MANIFEST.yaml",
+    "EXECUTION_CONTRACT.md",
+    "TEST_MATRIX.yaml",
+    "FAILURE_MATRIX.yaml",
+    "IMPLEMENTATION_MAP.md",
+    "REVIEW_CHECKLIST.md"
+  ],
+  "retention": "durable",
+  "pack_state_at_generation": "PACK_CURRENT",
+  "official": "da7e68c2f8fea464c2760a3886949943125ed70e",
+  "prep": "ee5e69be621b1e098e1b7147aa916bdad75fc479",
+  "shared_paths": [
+    "research/g06f/f01/adaptive_partition.py",
+    "research/g06g/native/backend.py",
+    "research/g06g/native/score_scheduler.py",
+    "research/g06i/adaptive_gpu.py",
+    "research/g06i/partition_motion_gpu.py"
+  ],
+  "physical_encode_invocations": 0
+}
