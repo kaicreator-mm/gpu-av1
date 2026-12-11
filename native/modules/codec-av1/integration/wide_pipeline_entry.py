@@ -54,7 +54,7 @@ def demux_input(path,source_sha,ffmpeg,log):
                 p.kill();p.wait()
 
 
-def execute(*,source,out,frames,source_sha256,normalized_sha256,source_mode,plan,assets,context,authorize,timeout=900,decode_timeout=3600,graph_pins=None,filter_pin=None,gpu_filters=False,qindex=208):
+def execute(*,source,out,frames,source_sha256,normalized_sha256,source_mode,plan,assets,context,authorize,timeout=900,decode_timeout=3600,graph_pins=None,filter_pin=None,gpu_filters=False,qindex=208,gop=None):
     """Run in the existing admitted service; source geometry/FPS pinned first.
 
     For demux, an independently established normalized YUV SHA is mandatory.
@@ -82,4 +82,8 @@ def execute(*,source,out,frames,source_sha256,normalized_sha256,source_mode,plan
     out=Path(out);ctx=dict(context,source_mode=source_mode,container_sha256=source_sha256,normalized_sha256=normalized_sha256)
     manager=raw_input(source,frames,source_sha256) if source_mode=='raw' else demux_input(source,source_sha256,paths['ffmpeg'],out.with_name(out.name+'.source.log'))
     with manager as f:
+        if gop is not None:
+            need(type(gop) is int and gop==120 and frames<=120 and source_mode=='raw' and len(plan['lanes'])==1 and not graph_pins and filter_pin is None and not gpu_filters,'persistent entry scope')
+            from wide_persistent import run as persistent
+            return persistent(f,out,frames=frames,assets=assets,context_info=ctx,expected_source_sha256=normalized_sha256,qindex=qindex,route=plan['lanes'][0]['route'],decode_timeout=decode_timeout)
         return run(f,out,frames=frames,plan=plan,assets=assets,context=ctx,pad=lambda shown:edge_pad(shown,(1920,1080)),expected_source_sha256=normalized_sha256,timeout=timeout,decode_timeout=decode_timeout,qindex=qindex,**requested)

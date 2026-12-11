@@ -18,8 +18,9 @@ def sample_luma(raw):
 def owner_type(rolling,base,plan_type):
     need(issubclass(rolling,base),'inherited reference owner required')
     class WideReferences(rolling):
-        def __init__(self,max_gop=4):
-            need(type(max_gop) is int and 2<=max_gop<=12,'wide GOP bound')
+        def __init__(self,max_gop=4,*,fixed=False):
+            need(type(fixed) is bool and type(max_gop) is int and (max_gop==120 if fixed else 2<=max_gop<=12),'wide GOP bound')
+            self.fixed=fixed
             base.__init__(self,INTERNAL)
             self.max_gop=max_gop;self.live_slots=3
             self.last_key=-1;self.active=None;self.failed=False
@@ -34,6 +35,8 @@ def owner_type(rolling,base,plan_type):
                 def sad(a,b):return sum(abs(x-y) for x,y in zip(a,b,strict=True))
                 changed=sad(cur,old) if old is not None else 0
                 auto=old is not None and changed>32*len(cur) and (ahead is None or sad(cur,ahead)<changed)
+                need(not self.fixed or not cut,'fixed GOP explicit cut')
+                auto=auto and not self.fixed
                 key=index==0 or cut or auto or index-self.last_key>=self.max_gop
                 reason='initial' if index==0 else 'explicit-cut' if cut else 'lookahead-cut' if auto else 'gop-bound' if key else 'sampled-sad'
                 if key:plan=plan_type(index,self.generation,True,None,None,None,None,reason,())
@@ -50,6 +53,6 @@ def owner_type(rolling,base,plan_type):
     return WideReferences
 
 
-def wide_owner(max_gop=4):
+def wide_owner(max_gop=4,*,fixed=False):
     from rolling_refs import RollingReferences,ReferenceChain,Plan
-    return owner_type(RollingReferences,ReferenceChain,Plan)(max_gop)
+    return owner_type(RollingReferences,ReferenceChain,Plan)(max_gop,fixed=fixed)

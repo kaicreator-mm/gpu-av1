@@ -1,0 +1,131 @@
+"""D01 bounded streaming fixed-GOP120 core; no formal timing authority.
+A single codec reference owner and GPU epoch span the group. Only one picture
+and the inherited reference slots are retained; packet publication is ordered.
+"""
+from collections import deque
+from fractions import Fraction as F
+from hashlib import sha256
+from time import monotonic_ns
+from schedule_portfolio import need
+from wide_reference import INTERNAL,VISIBLE,wide_owner
+from wide_gop import FRAME,WIDTH,HEIGHT,FPS
+from wide_quantizer import adapter,context,check_scope
+from stream_output import StreamOutput
+
+GOP=120
+BITRATE=12000000
+PACKET_CAP=BITRATE//240
+DECODE=77856768
+RATIO=F(22,5)
+T=F(WIDTH*HEIGHT,DECODE)
+
+class Timing:
+    """Conservative continuous decode/arrival witness, actual slot lineage.
+    Keep the previous four packets' stricter legacy window bound as well.
+    """
+    def __init__(self):
+        self.n=0;self.arrival=F(0);self.slots=[None]*8
+        self.buffer=deque();self.display=deque();self.window=deque(maxlen=4)
+        self.peak_bits=0;self.peak_pool=0
+    def admit(self,index,packet,related):
+        need(index==self.n and 0<len(packet)<=PACKET_CAP,'persistent packet cap/order')
+        need(related>128 and F(WIDTH*HEIGHT*15//8,related-128)>=RATIO,'persistent compression ratio')
+        bits=8*len(packet);self.window.append(bits)
+        need(sum(self.window)<=4*PACKET_CAP*8,'persistent four-picture bit cap')
+        removal=F(7,9)+F(index,FPS);presentation=F(7,9)+T+F(index,FPS)
+        start=max(self.arrival,removal-1);arrival=start+F(bits,BITRATE)
+        need(arrival<=removal and removal+T<=presentation,'persistent decode timing')
+        while self.buffer and self.buffer[0][0]<start:self.buffer.popleft()
+        self.buffer.append((removal,bits))
+        self.peak_bits=max(self.peak_bits,sum(v for _,v in self.buffer))
+        need(self.peak_bits<=BITRATE and len(self.buffer)<=40,'persistent CPB bound')
+        while self.display and self.display[0][1]<removal:self.display.popleft()
+        live={v for v in self.slots if v is not None}|{v for v,_ in self.display}
+        self.peak_pool=max(self.peak_pool,len(live)+1)
+        need(self.peak_pool<=10,'persistent decoder pool')
+        self.display.append((index,presentation));self.arrival=arrival
+        return dict(arrival=str(arrival),removal=str(removal),presentation=str(presentation),packet_bytes=len(packet))
+    def commit(self,index,slots):
+        need(index==self.n and len(slots)==8 and all(type(v) is int and 0<=v<=index for v in slots),'persistent slot publication')
+        self.slots=list(slots);self.n+=1
+
+def encode_stream(source,sink,*,frames,native,owner,prior,selected_header,encode_frame,edge_pad,visible_pixels,device=None,expected_source_sha256):
+    need(1<=frames<=GOP and owner.next_index==0 and owner.max_gop==GOP,'persistent group scope')
+    need(native.max_frames>=frames and native.geometry==INTERNAL,'persistent native extent')
+    q=native.qindex;seq,_=prior.seq(VISIBLE,False,False);levels=(0,0,0,0,0)
+    key_header,_=prior.header(q,levels,None,None,False)
+    timing=Timing();source_hash=sha256();previous=None;inter=0;non_last=0;start=monotonic_ns()
+    try:
+        for i in range(frames):
+            raw=source.read(FRAME);need(type(raw) is bytes and len(raw)==FRAME,'persistent source extent')
+            source_hash.update(raw);src=edge_pad(raw,VISIBLE)
+            plan=owner.begin(i,src,previous)
+            need(plan.key==(i==0),'fixed closed GOP key schedule')
+            if device is not None:device.begin_frame(i,plan.key,plan.reference)
+            if plan.key:
+                tile,padded,ledger=encode_frame(src,i,native,INTERNAL,visible_height=1080);header=key_header
+            else:
+                ref=owner.get(i,plan.generation)
+                tile,padded,ledger=encode_frame(src,i,native,INTERNAL,reference=ref,rd_zero=True,partition_motion=True,radius=16,half=True,visible_height=1080)
+                header,_=selected_header(plan,q,levels,None,None)
+                inter+=1;non_last+=int(plan.selected_index!=i-1)
+            shown=visible_pixels(padded);published=edge_pad(shown,VISIBLE)
+            packet=prior.obu(2,b'')+(seq if i==0 else b'')+header+tile
+            proof=timing.admit(i,packet,len(header)+len(tile))
+            if device is not None:device.publish_frame(i,published)
+            slots=owner.publish_selected(plan,published);timing.commit(i,slots)
+            sink.append_committed(i,packet,shown,plan.key,evidence=dict(qindex=q,coeff_context=context(q),generation=owner.generation,slots=slots,
+                selected_slot=plan.selected_slot,selected_index=plan.selected_index,refresh_slot=plan.refresh_slot,
+                reference_sha256=sha256(plan.reference).hexdigest() if plan.reference is not None else None,timing=proof,
+                block_ledger_sha256=__import__('schedule_portfolio').digest(ledger['blocks'])))
+            previous=src
+            del ledger,tile,padded,shown,published,packet,raw
+        need(source.read(1)==b'' and source_hash.hexdigest()==expected_source_sha256,'persistent source EOF/hash')
+        need(owner.next_index==timing.n==frames and owner.active is None,'persistent completion')
+        return dict(source_sha256=source_hash.hexdigest(),frames=frames,inter_frames=inter,non_last=non_last,
+                    peak_cpb_bits=timing.peak_bits,peak_decoder_pool=timing.peak_pool,wall_ns=monotonic_ns()-start)
+    except BaseException:
+        owner.abort();raise
+
+def run(source,out,*,frames,assets,context_info,expected_source_sha256,qindex=208,route='rolling-motion',decode_timeout=3600):
+    """One explicit GOP (possibly final short tail); service owns leases."""
+    need(type(frames) is int and 2<=frames<=GOP and route in ('rolling-cpu','rolling-sm70','rolling-motion'),'persistent single GOP scope')
+    check_scope(qindex)
+    from wide_pair import pin_files
+    from encode_cli import NativeCPU
+    from codec_aligned import edge_pad,visible_pixels,codec
+    from adaptive_partition import encode_frame
+    from rolling_refs import selected_header
+    paths=pin_files(assets)
+    Native,prior,header,encoder=adapter(qindex,NativeCPU,codec.prior,selected_header,encode_frame)
+    native=Native(paths['native'],INTERNAL,max_frames=4,qindex=qindex)
+    # The existing native allocation is fixed at two descriptors. This only
+    # extends its logical ordinal guard, not any buffer or concurrent request.
+    native.max_frames=frames
+    owner=wide_owner(GOP,fixed=True);gpu=None;sink=None
+    try:
+        if route!='rolling-cpu':
+            from adaptive_gpu import AdaptiveGPU
+            from resource_contract import FrameEpoch
+            from wide_epoch import rolling_epoch_type
+            gpu=AdaptiveGPU(paths['cubin'].read_bytes(),native,wide_motion=route=='rolling-motion')
+            need(not gpu.frontier_enabled and not gpu.child_waves_enabled and gpu.source_frame is None and gpu.filters is None,'persistent provider scope')
+            gpu.epoch=rolling_epoch_type(FrameEpoch)(owner,frames)
+        sink=StreamOutput(out,width=WIDTH,height=HEIGHT,fps=FPS,frames=frames,packet_cap=PACKET_CAP,
+            context=dict(context_info,route='wide-persistent-fixed-gop',qindex=qindex,gop=GOP,formal_authority=False))
+        receipt=encode_stream(source,sink,frames=frames,native=gpu or native,owner=owner,prior=prior,selected_header=header,
+            encode_frame=encoder,edge_pad=edge_pad,visible_pixels=visible_pixels,device=gpu,expected_source_sha256=expected_source_sha256)
+        if gpu is not None:
+            d=gpu.close();e=d['frame_epoch']
+            need(d['context_destroyed'] and not d['cleanup_errors'] and e['published']==frames and e['last_epoch']==frames-1 and e['active'] is None and e['rolling_inter']==receipt['inter_frames'] and e['rolling_non_last']==receipt['non_last'],'persistent GPU epoch proof')
+            if route=='rolling-motion':
+                from wide_rolling import verify_motion
+                receipt['motion']=verify_motion(d,receipt['inter_frames'])
+            receipt['device']=d
+        pin_files(assets);sink.context.update(receipt)
+        return sink.seal(timeout=decode_timeout)
+    except BaseException:
+        owner.abort()
+        if sink is not None:sink.abort()
+        if gpu is not None and not gpu.closed:gpu.close()
+        raise
