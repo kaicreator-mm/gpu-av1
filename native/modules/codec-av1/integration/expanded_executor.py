@@ -61,13 +61,17 @@ def preflight(c):
     strategy=dict(graph_pins=None,filter_pin=None,gpu_filters=False,expanded=c['expanded'],rd_scale=128)
     return src,lineage,plan,strategy
 
-def verify_compute(x,n,expected,*,scene_window=None,native_dc36=False):
+def verify_compute(x,n,expected,*,scene_window=None,native_dc36=False,split_key155=False):
     # Both the historical short witness and new CLI must satisfy the same
     # physical evidence contract; no synthesized CLI metadata for replay.
     g=x['gpu'];m=g['resident_motion'];motion=m['motion'];frac=motion['fractional'];epoch=m['epoch']
     p=x['projection'];f=p['fused_anchor'];cost=x['expanded_cost'];leaf=x['expanded_leaf'];e=x['native_entropy']
     if scene_window is not None:
-        from scene_fast_windows import window
+        need(type(split_key155) is bool,'explicit split scope')
+        if split_key155:
+            from scene_split_windows import window
+        else:
+            from scene_fast_windows import window
         need(scene_window==window(scene_window['ordinal']) and n==scene_window['frames'] and expected==scene_window['segment_sha256'] and x['scene_window']==scene_window,'expanded scene compute binding')
     need(type(n) is int and (n in (8,120) if scene_window is None else 3<=n<=120) and x['frames']==n and x['source_sha256']==expected and x['qindex']==8 and x['rd_scale']==128 and x['inter_frames']==n-1 and x['formal_authority'] is False and x['context_destroyed'] is True,'expanded compute identity')
     need(type(x['wall_ns']) is int and x['wall_ns']>0 and 0<=x['non_last']<=n-1 and 0<x['peak_cpb_bits']<=12000000 and 0<x['peak_decoder_pool']<=10,'expanded compute timing')
@@ -80,7 +84,7 @@ def verify_compute(x,n,expected,*,scene_window=None,native_dc36=False):
         from expanded_scene import CUT8
         anchor_pin='4ba2a80c374c2ad54c9beaef4b8a2c9f846d2028b91296d94426e596c78857df'
         short=scene_window is None and n==8 and expected==CUT8
-        long=scene_window is not None and scene_window['ordinal']==2 and n==117
+        long=scene_window is not None and ((not split_key155 and scene_window['ordinal']==2 and n==117) or (split_key155 and (scene_window['ordinal'],n) in ((2,32),(3,85))))
         need((short or long) and x['native_dc36'] is True and x['anchor_dc36_sha256']==anchor_pin,'native DC36 witness scope')
         need(f['formal_authority'] is False and 0<f['dc36_skipped']<=f['inter_anchors'] and f['projected_inter']+f['dc36_skipped']==f['inter_anchors'] and f['avoided_ac_projections']==31*f['dc36_skipped'],'native DC36 actual projection proof')
         dc=x['dc_search']
