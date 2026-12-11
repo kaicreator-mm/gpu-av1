@@ -26,6 +26,8 @@ def main():
     p.add_argument('--resident-motion',action='store_true')
     p.add_argument('--full-gop',action='store_true')
     p.add_argument('--prefix-ledger',type=Path)
+    p.add_argument('--validate-lib',type=Path)
+    p.add_argument('--validate-sha256')
     a=p.parse_args();before=cgroup();check_limits(before,cpus=(0,))
     c=json.loads(a.manifest.read_text());paths=pin_files(c['assets']);src=Path(c['source'])
     frames=120 if a.full_gop else 8
@@ -44,6 +46,7 @@ def main():
     need(not a.resident_motion or a.leaf_reuse,'expanded resident motion requires leaf reuse')
     from expanded_leaf import leaf_scope
     from expanded_motion import Motion
+    need((a.validate_lib is None and a.validate_sha256 is None) or (a.resident_motion and a.validate_lib is not None and digest_file(a.validate_lib)==a.validate_sha256),'expanded native validator pin/scope')
     import encode_cli
     from contextlib import nullcontext
     from expanded_coeff import expanded_cost_scope
@@ -60,7 +63,7 @@ def main():
     try:
         with exclusive():
             gpu_idle()
-            with expanded_scope(native,encoder,a.spec,a.lib,32,255,inter=True,anchor_lib=a.anchor_lib) as proj,entropy_scope(c['entropy_pin'],encoder) as entropy:
+            with expanded_scope(native,encoder,a.spec,a.lib,32,255,inter=True,anchor_lib=a.anchor_lib,validate_lib=a.validate_lib) as proj,entropy_scope(c['entropy_pin'],encoder) as entropy:
                 need(digest_file(a.coeff)=='af3f8a1c64b6047166cc3fba5a245443f3eac55558ef6c8b6e3c21bb159ed04d','expanded coeff pin')
                 with wave_scope(a.cubin,a.spec,encoder.__globals__['ac'].validate_coeff) as wave,expanded_cost_scope(a.coeff,encoder,a.spec) as cost:
                     motion=Motion(wave,native,owner,frames) if a.resident_motion else None

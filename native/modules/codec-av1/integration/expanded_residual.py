@@ -7,7 +7,7 @@ from schedule_portfolio import need
 from stream_output import digest_file
 
 @contextmanager
-def expanded_scope(native,encoder,spec,lib,prefix,cap,*,inter=False,anchor_lib=None):
+def expanded_scope(native,encoder,spec,lib,prefix,cap,*,inter=False,anchor_lib=None,validate_lib=None):
     from extract_cdf_tables import SPEC_BLOBS,git_blob_sha1,parse_c_array,cdf
     from inverse_scalar import inverse
     from backend import I,L,P
@@ -39,6 +39,17 @@ def expanded_scope(native,encoder,spec,lib,prefix,cap,*,inter=False,anchor_lib=N
     def validate(v,n=32):
         need(type(v) in (list,tuple) and len(v)==min(n,32)**2 and all(type(x) is int for x in v),'expanded coefficient domain')
         need(abs(v[0])<=1023 and all(abs(v[p])<=cap for p in scans[n][1:]) and v.count(0)+sum(v[p]!=0 for p in scans[n])==len(v),'expanded coefficient bound')
+    if validate_lib is not None:
+        import importlib.util
+        path=Path(validate_lib).resolve(strict=True)
+        need(inter and (prefix,cap)==(32,255),'native expanded validation scope')
+        ms=importlib.util.spec_from_file_location('_d01_expanded_validate',path)
+        mod=importlib.util.module_from_spec(ms);ms.loader.exec_module(mod)
+        domains={n:mod.domain(n,tuple(scan),cap) for n,scan in scans.items()}
+        stats['validator_sha256']=digest_file(path)
+        def validate(v,n=32):
+            need(n in domains,'expanded native validation size')
+            mod.validate(v,domains[n])
     def project(n,src,rec,q):
         b,norm=data[n];out=(I*(prefix-1))()
         need(fn(n,bytes(src),bytes(rec),b,norm,prefix-1,cap,out)==0,'expanded projection')
