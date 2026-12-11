@@ -56,18 +56,35 @@ def provider_type(base,integer,pad):
     return WideFilterGPU
 
 
+def specialized_source(data):
+    """Only extend the exact inherited policy for the D01 compact filter route.
+    Leave resource admission, CUDA execution and all other flags unchanged.
+    """
+    import hashlib
+    need(hashlib.sha1(('blob %d'%len(data)).encode()+bytes([0])+data).hexdigest()=='046ae8be5533f7edfc9622d42e75885afce3341b','wide adaptive upstream drift')
+    old='("1","0","1","0","1")+("0",)*(len(flags)-5))'
+    new='("1","0","1","0","1")+("0",)*(len(flags)-5), ("0","0","0","0","0","1","1","0","0","0"))'
+    s=data.decode();need(s.count(old)==1,'wide adaptive policy anchor')
+    return s.replace(old,new)
+
+
 def construct(cubin,native,adaptive,pad):
     # AdaptiveGPU resolves FilterGPU during its existing resource admission.
     # Scope the override to this constructor; independent GOP workers use
     # separate processes, and the resident provider owns a different thread.
-    import os
+    import os,inspect,types
+    from pathlib import Path
     from unittest.mock import patch
     import filter_gpu
     from driver import I
+    need(native.geometry==(1920,1088) and not any(v!='0' for k,v in os.environ.items() if k.startswith('GPU_AV1_EXPERIMENTAL_')),'wide compact filter policy')
+    path=Path(inspect.getfile(adaptive));module=types.ModuleType('_d01_visible_adaptive')
+    module.__file__=str(path)
+    exec(compile(specialized_source(path.read_bytes()),str(path),'exec'),module.__dict__)
     cls=provider_type(filter_gpu.FilterGPU,I,pad)
     with patch.object(filter_gpu,'FilterGPU',cls),patch.dict(os.environ,{
             'GPU_AV1_EXPERIMENTAL_LOOP_FILTERS':'1','GPU_AV1_EXPERIMENTAL_FILTER_CHAIN':'1'}):
-        return adaptive(cubin,native)
+        return module.AdaptiveGPU(cubin,native)
 
 
 class VisibleGPUFilters:
