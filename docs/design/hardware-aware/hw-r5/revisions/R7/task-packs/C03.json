@@ -1,0 +1,62 @@
+{
+  "required_gates": [
+    "exact-current-source-and-scope",
+    "pre-PR-syntax-build-affected-tests",
+    "actual-affected-validation",
+    "task-learning-closeout"
+  ],
+  "forbidden_scope": [
+    "No new neutral scheduler or competing ownership ledger; codec semantics stay in codec adapter.",
+    "No writes outside explicit set; shared/legacy files require path-specific serialized handoff.",
+    "No frozen gate changes, fake proof, silent fallback, premature default promotion, unbounded buffers.",
+    "Use simple live CPU/RAM/VRAM/activity checks, honor incumbent exclusive locks; no new lease machinery. Formal performance runs isolated. aliyun-sg relay only; release resources on completion."
+  ],
+  "integration_target": "version/hw-r5-r7",
+  "merge_target": "version/hw-r5-r7",
+  "agent_freedom": "F1_BOUNDED_IMPLEMENTATION",
+  "execution_pack": "JIT",
+  "jit_branch": true,
+  "implementation_profile_refs": [
+    "profiles/archetypes/library.md",
+    ".dev-standard/PROJECT_OVERRIDES.md"
+  ],
+  "validation_owner": "Builder affected actual tests; independent role for declared material gate",
+  "failure_escalation": "Fail closed; repair within scope; material contradictions routed to owner; retain negative evidence.",
+  "task_learning_closeout": "Actual scoped evidence, applicability, counterexamples and costs or NONE_MATERIAL",
+  "executor": "WEB_BUILDER + LOCAL_VALIDATION or LOCAL_BUILDER; real V100 for physical evidence",
+  "role_conduct_ref": "L2_ARCHITECTURE.md#execution-and-ownership",
+  "l3_requirement": "Exact frozen authority and JIT contract before dispatch",
+  "id": "R7-C03",
+  "title": "持续异构流水线与多窗口汇聚",
+  "deliverable": "Long bounded work queue, content-aware windows, ordered commit and continuous CPU/GPU pipeline; avoid tail starvation.",
+  "acceptance": "Actual >=360 frames and longer admitted tuning source when available, distinct segments, correct global lineage, dual decode, actual overlap/teardown/pressure; record single-session/aggregate and >=2 FPS milestone or measured plateau/HOLD (not product gate).",
+  "allowed_write_set": [
+    "native/modules/codec-av1/integration/",
+    "research/hw_r5/r7/C03/",
+    "native/tests/codec-av1/r7/C03/"
+  ],
+  "review_policy": "builder scoped tests and evidence; independent only material cross-boundary risk or final qualification, no repeated historical review",
+  "validation_scope": "source-and-provenance",
+  "task_pack": "task-packs/C03.json",
+  "budget": "One integrated candidate and one safe/no-change comparator, 3 paired repeats; no unbounded extensions.",
+  "negative_closure_allowed": false,
+  "planning_status": "CANDIDATE_NOT_DISPATCHABLE",
+  "claim_required": true,
+  "dependency_currentness": "Native exact issue map/readback after freeze",
+  "frozen_inputs": {
+    "ads": "933c4fd3e0e1b9f1a73ed6a9b552077baaf5376c",
+    "product": "../PRODUCT_DELTA.md",
+    "l2": "../L2_ARCHITECTURE.md",
+    "dag": "../TASK_DAG.json",
+    "activation": "../ACTIVATION.md",
+    "inheritance": "../INHERITANCE.md"
+  },
+  "diagnostic_accounting": "Only bounded hypothesis-driven experiments; predeclare comparator, input, candidate and max invocations; count every started attempt, retain failures. Prefer short correctness probes, then one paired real-source run for a viable hypothesis; expand to existing cap only when outcome is uncertain or needed for acceptance. No retry/reset/transfer or formal54 use. Each node retains its R6 maximum except A01 retired baseline; no new physical budget granted by migration.",
+  "qualification_dependencies": [
+    "R7-C02"
+  ],
+  "implementation_dependencies": [
+    "R7-R00"
+  ],
+  "implementation_start_rule": "R00 source admission; scoped interfaces and disjoint writes; no prerequisite full experimental closure"
+}

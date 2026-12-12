@@ -1,0 +1,61 @@
+{
+  "required_gates": [
+    "exact-current-source-and-scope",
+    "pre-PR-syntax-build-affected-tests",
+    "actual-affected-validation",
+    "task-learning-closeout"
+  ],
+  "forbidden_scope": [
+    "No new neutral scheduler or competing ownership ledger; codec semantics stay in codec adapter.",
+    "No writes outside explicit set; shared/legacy files require path-specific serialized handoff.",
+    "No frozen gate changes, fake proof, silent fallback, premature default promotion, unbounded buffers.",
+    "Use simple live CPU/RAM/VRAM/activity checks, honor incumbent exclusive locks; no new lease machinery. Formal performance runs isolated. aliyun-sg relay only; release resources on completion."
+  ],
+  "integration_target": "version/hw-r5-r7",
+  "merge_target": "version/hw-r5-r7",
+  "agent_freedom": "F1_BOUNDED_IMPLEMENTATION",
+  "execution_pack": "JIT",
+  "jit_branch": true,
+  "implementation_profile_refs": [
+    "profiles/archetypes/library.md",
+    ".dev-standard/PROJECT_OVERRIDES.md"
+  ],
+  "validation_owner": "Builder affected actual tests; independent role for declared material gate",
+  "failure_escalation": "Fail closed; repair within scope; material contradictions routed to owner; retain negative evidence.",
+  "task_learning_closeout": "Actual scoped evidence, applicability, counterexamples and costs or NONE_MATERIAL",
+  "executor": "WEB_BUILDER + LOCAL_VALIDATION or LOCAL_BUILDER; real V100 for physical evidence",
+  "role_conduct_ref": "L2_ARCHITECTURE.md#execution-and-ownership",
+  "l3_requirement": "Exact frozen authority and JIT contract before dispatch",
+  "id": "R7-A02",
+  "title": "历史回归与验收证据索引",
+  "deliverable": "Map all original D01/E01 and R4 obligations to current source/receipts; separate original strategy, changed strategy, service exit and product scope.",
+  "acceptance": "All inherited clauses assigned owner and exact evidence or OPEN/HOLD; explicit FFmpeg integration-only clauses mapped OWNER_DESCOPED with Owner #28/7638482750, never PASS. Replay only missing/currentness-sensitive proof; do not mark original same-strategy gates from changed-strategy FPS.",
+  "allowed_write_set": [
+    "research/hw_r5/r7/A02/",
+    "native/tests/codec-av1/r7/A02/"
+  ],
+  "review_policy": "builder scoped tests and evidence; independent only material cross-boundary risk or final qualification, no repeated historical review",
+  "validation_scope": "source-and-provenance",
+  "task_pack": "task-packs/A02.json",
+  "budget": "One cumulative evidence index and targeted missing checks.",
+  "negative_closure_allowed": false,
+  "planning_status": "CANDIDATE_NOT_DISPATCHABLE",
+  "claim_required": true,
+  "dependency_currentness": "Native exact issue map/readback after freeze",
+  "frozen_inputs": {
+    "ads": "933c4fd3e0e1b9f1a73ed6a9b552077baaf5376c",
+    "product": "../PRODUCT_DELTA.md",
+    "l2": "../L2_ARCHITECTURE.md",
+    "dag": "../TASK_DAG.json",
+    "activation": "../ACTIVATION.md",
+    "inheritance": "../INHERITANCE.md"
+  },
+  "diagnostic_accounting": "Only bounded hypothesis-driven experiments; predeclare comparator, input, candidate and max invocations; count every started attempt, retain failures. Prefer short correctness probes, then one paired real-source run for a viable hypothesis; expand to existing cap only when outcome is uncertain or needed for acceptance. No retry/reset/transfer or formal54 use. Each node retains its R6 maximum except A01 retired baseline; no new physical budget granted by migration.",
+  "qualification_dependencies": [
+    "R7-R00"
+  ],
+  "implementation_dependencies": [
+    "R7-R00"
+  ],
+  "implementation_start_rule": "R00 source admission; scoped interfaces and disjoint writes; no prerequisite full experimental closure"
+}
