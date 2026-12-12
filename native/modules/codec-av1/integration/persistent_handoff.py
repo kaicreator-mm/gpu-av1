@@ -12,7 +12,29 @@ def verify_leaf_metadata(v,l):
          v['pixel_predictions']-v['selected_hashes']<=v['predictions']-v['selected_predictions'] and
          v['prefix_checks']>0 and 240*v['prefix_checks']<=v['dense_positions_avoided']<=1008*v['prefix_checks'],'persistent leaf metadata proof')
 
-def consume(root,job,sink,index,*,timing=None):
+def verify_resident_anchor(c,job,policy):
+    """Explicit C01 composition proof, admitted by caller before publication."""
+    need(type(policy) is dict and set(policy)=={"id","packed_sha256"} and identity_policy(policy),"resident anchor handoff policy")
+    need(c.get("r7_capacity_policy")==policy and job["lane"]["route"]=="rolling-motion" and
+         all(c.get(k) is True for k in ("r7_child_motion","r7_deferred","r7_prepared_launch","r7_anchor_cost","r7_anchor_correlation","r7_queued_result")) and
+         not c.get("r7_hybrid_small_cpu") and c.get("r7_packed_anchor_sha256")==policy["packed_sha256"],"resident anchor policy binding")
+    d=c["device"];w=d["score_scheduler"];o=c["ordered_io"];cost=c["r7_anchor_cost_overlap"];a=c["native_anchor"]
+    need(w["dispatches"]=={"cuda.sm70.resident_source":w["waves"]} and w["enqueued"]==w["collected"]==w["waves"] and
+         not w["outstanding"] and not w["failed"] and w["state"]=="ready" and
+         d["buffer_transaction"]["state"]=="retired" and d["buffer_transaction"]["completed"]==w["waves"],"resident anchor retirement")
+    need(o["queued_downloads"]==w["waves"]==d["frontier_batches"] and o["queued_download_bytes"]>0 and
+         o["pinned_host_bytes"]==3207384 and o["context_destroyed"] is True,"resident queued IO proof")
+    need(a["packed_inter_calls"]==a["inter_calls"]>0 and cost["prepared"]==cost["reused"]>0 and
+         cost["samples"]>0 and cost["samples"]==sum(cost[k] for k in ("bracketed_first_costs","already_done","marker_not_ready","ambiguous")) and
+         0<=cost["peak_cache"]<=9,"resident independent cost proof")
+    need(d["partition_motion_gpu"]["integer_strategy"]=="r7_child_reuse","resident child motion proof")
+    return 3207384
+
+def identity_policy(policy):
+    from schedule_portfolio import identity
+    return identity(policy["id"],64) and identity(policy["packed_sha256"],64)
+
+def consume(root,job,sink,index,*,timing=None,resident_anchor_policy=None):
     root=Path(root);n=job['frames'];enc=root/'encoded'
     rp=root/'result.json';report=enc/'report.json'
     need(0<rp.stat().st_size<=65536 and 0<report.stat().st_size<=64*1024*1024,'persistent report bounds')
@@ -41,8 +63,14 @@ def consume(root,job,sink,index,*,timing=None):
         v=c['key_rd'];need(scale==64 and job['qindex']==v['qindex']==8 and v['scale']==scale and v['frames']==n and v['key_frames']==1 and v['inter_frames']==n-1 and v['base_lambda']>0 and v['key_lambda']==scale*v['base_lambda'] and v['inter_scale']==inter_scale and inter_scale in (1,64) and v['inter_lambda']==inter_scale*v['base_lambda'],'persistent key RD proof')
     else:need('key_rd' not in c,'unexpected key RD proof')
     need(c.get('stream_ordered_io',False)==job.get('stream_ordered_io',False),'persistent ordered IO identity')
+    if resident_anchor_policy is not None:
+        need(job.get('stream_ordered_io') is True,'resident anchor ordered route')
+        pinned_bytes=verify_resident_anchor(c,job,resident_anchor_policy)
+    else:
+        need('r7_capacity_policy' not in c,'unexpected resident anchor policy')
+        pinned_bytes=3133440
     if job.get('stream_ordered_io'):
-        o=c['ordered_io'];device=c['device'];need(o['context_destroyed'] is True and o['pinned_host_bytes']==3133440 and o['upload_bytes']==device['upload_bytes'] and o['uploads']>0 and o['memsets']>0 and o['done_waits']>0,'persistent ordered IO proof')
+        o=c['ordered_io'];device=c['device'];need(o['context_destroyed'] is True and o['pinned_host_bytes']==pinned_bytes and o['upload_bytes']==device['upload_bytes'] and o['uploads']>0 and o['memsets']>0 and o['done_waits']>0,'persistent ordered IO proof')
     else:need('ordered_io' not in c,'unexpected ordered IO proof')
     need(c.get('leaf_metadata',False)==job.get('leaf_metadata',False),'persistent leaf metadata identity')
     if job.get('leaf_metadata'):verify_leaf_metadata(c['leaf_metadata_stats'],c['leaf_reuse_stats'])
