@@ -1,0 +1,2 @@
+# D01 first native CLI slice
+Explicit CPU diagnostic only: use existing native I/P encoder ABI, Q208 GOP2, 640x384, exact raw input, bounded 4 frames, IVF output and recon witness. No Python or FFmpeg runtime in encoder, external dual decode validation only. No GPU dispatch or D01 terminal acceptance; long GOP native generated-runtime integration remains future work after C03. CPU affected encoding test only.

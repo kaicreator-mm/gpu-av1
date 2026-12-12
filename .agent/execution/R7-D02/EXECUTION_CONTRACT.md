@@ -1,0 +1,2 @@
+# D02 implementation slice
+Reuse native CMake and explicit CPU-only tests for ordered commit, dependency readiness, credit retirement, fault handling and device-plan host execution. Compare the existing V100 native tree to active GitHub blob identities before building. No new scheduler or GPU dispatch, no replacement of inherited original encoding regressions. One cumulative actual gate remains after D01.

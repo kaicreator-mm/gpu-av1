@@ -30,14 +30,15 @@ def stream_groups(frames):
     return [4]*(q-1)+[3,2] if r==1 else [4]*q+([r] if r else [])
 
 
-def long_groups(frames):
-    need(type(frames) is int and (8<=frames<=120 or frames in (240,360)),'fixed GOP extent')
+def long_groups(frames,*,long_window=False):
+    need(type(long_window) is bool and type(frames) is int and (frames in (720,1080) if long_window else 8<=frames<=120 or frames in (240,360)),'fixed GOP extent')
     return [120]*(frames//120)+([frames%120] if frames%120 else [])
 
-def validate_plan(plan, frames, affinity, *, gop=None,gpu_sessions=1):
+def validate_plan(plan, frames, affinity, *, gop=None,gpu_sessions=1,long_window=False):
     need(type(plan) is dict and set(plan)=={'lanes','placements'}, 'explicit placement plan')
     need(gop is None or type(gop) is int and gop==120,'explicit GOP mode')
-    sizes=stream_groups(frames) if gop is None else long_groups(frames);lanes=plan['lanes'];places=plan['placements']
+    need(type(long_window) is bool and (not long_window or gop==120 and gpu_sessions in (2,3)),'long window scope')
+    sizes=stream_groups(frames) if gop is None else long_groups(frames,long_window=long_window);lanes=plan['lanes'];places=plan['placements']
     need(type(lanes) is list and 1<=len(lanes)<=MAX_LANES,'lane bound')
     need(type(places) is list and len(places)==len(sizes),'placement extent')
     cpus=set();gpu=0
@@ -48,11 +49,23 @@ def validate_plan(plan, frames, affinity, *, gop=None,gpu_sessions=1):
         cpus.add(cpu);gpu+=route!='rolling-cpu'
     need(type(gpu_sessions) is int and gpu_sessions in (1,2,3) and gpu<=gpu_sessions,'single GPU lane')
     if gpu_sessions==2:
-        need(gop==120 and frames in (240,360) and len(lanes)==gpu==2 and all(l['route']=='rolling-motion' for l in lanes),'dual GPU plan scope')
-    if gpu_sessions==3:need(gop==120 and frames==360 and len(lanes)==gpu==3 and all(l['route']=='rolling-motion' for l in lanes),'triple GPU plan scope')
+        need(gop==120 and (long_window or frames in (240,360)) and len(lanes)==gpu==2 and all(l['route']=='rolling-motion' for l in lanes),'dual GPU plan scope')
+    if gpu_sessions==3:need(gop==120 and (long_window or frames==360) and len(lanes)==gpu==3 and all(l['route']=='rolling-motion' for l in lanes),'triple GPU plan scope')
     if gop is not None:need(all(l['route']!='rolling-frontier' for l in lanes),'persistent route')
     need(all(type(p) is int and 0<=p<len(lanes) for p in places) and set(places)==set(range(len(lanes))),'placement identity')
+    if long_window:
+        need(all(set(places[i:i+3])==set(range(len(lanes))) for i in range(0,len(places),3)),'long window lane coverage')
     return sizes
+
+
+def validate_long_binding(plan,frames,source_sha256,context,gpu_sessions):
+    receipt=context.get('r7_long_window')
+    need(type(receipt) is dict and set(receipt)=={'frames','source_sha256','plan_id','gpu_sessions','windows','formal_authority'} and receipt['frames']==frames and receipt['source_sha256']==source_sha256 and receipt['plan_id']==digest(plan) and receipt['gpu_sessions']==gpu_sessions and receipt['formal_authority'] is False,'long window binding')
+    windows=receipt['windows'];need(type(windows) is list and len(windows)==frames//360,'long window extent')
+    for i,w in enumerate(windows):
+        part=dict(lanes=plan['lanes'],placements=plan['placements'][3*i:3*i+3])
+        need(type(w) is dict and set(w)=={'first_frame','first_gop','frames','plan_id'} and w==dict(first_frame=i*360,first_gop=i*3,frames=360,plan_id=digest(part)),'long window lineage')
+    return receipt
 
 
 def validate_strategy(plan, graph_pins=None, filter_pin=None, gpu_filters=False):
@@ -168,7 +181,25 @@ def collect(root,job):
     return ivf,recon,r
 
 
-def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeout=900,decode_timeout=3600,launch=None,graph_pins=None,filter_pin=None,gpu_filters=False,qindex=208,gop=None,batch_score=False,entropy_pin=None,coeff_pin=None,cost_pin=None,resident_score=False,shared_source=False,compact_prediction=False,byte_pixels=False,cpu_projection="reference",motion_trials=False,anchor_reuse=False,leaf_reuse=False,motion_dedup=False,leaf_metadata=False,gpu_sessions=1,stream_ordered_io=False,key_rd_scale=1,inter_rd_scale=1):
+def completed_worker(root,job):
+    """Before early lane reuse, bind successful child receipt and release proof.
+    Full spool identity and publication checks remain in ordered consume.
+    """
+    path=root/'result.json';need(0<path.stat().st_size<=(65536 if job.get('fixed_gop') else MAX_RECORD),'early result extent')
+    r=json.loads(path.read_text())
+    need(r['job_id']==digest(job) and type(r['start_ns']) is int and type(r['end_ns']) is int and r['end_ns']>r['start_ns'],'early worker identity')
+    gpu=job['lane']['route']!='rolling-cpu'
+    if job.get('fixed_gop'):
+        report=root/'encoded'/'report.json'
+        need(0<report.stat().st_size<=MAX_RECORD and digest_file(report)==r['report_sha256'],'early report identity')
+        d=json.loads(report.read_text());c=d['context']
+        need(d['dual_decoder_exact'] is True and d['product_qualified'] is False and d['frames']==job['frames'] and c['job_id']==digest(job) and c['source_sha256']==job['source_sha256'],'early report binding')
+        device=c.get('device')
+    else:device=r['metrics']['device']
+    need((device is not None and device['context_destroyed'] is True and not device['cleanup_errors']) if gpu else device is None,'early device release')
+
+
+def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeout=900,decode_timeout=3600,launch=None,graph_pins=None,filter_pin=None,gpu_filters=False,qindex=208,gop=None,batch_score=False,entropy_pin=None,coeff_pin=None,cost_pin=None,resident_score=False,shared_source=False,compact_prediction=False,byte_pixels=False,cpu_projection="reference",motion_trials=False,anchor_reuse=False,leaf_reuse=False,motion_dedup=False,leaf_metadata=False,gpu_sessions=1,stream_ordered_io=False,key_rd_scale=1,inter_rd_scale=1,completed_window=0,long_window=False,ready_refill=False):
     """Consume a fixed plan with bounded in-flight GOPs, strict in-order commit.
 
     All child process groups belong to this invocation; failure kills only
@@ -177,7 +208,11 @@ def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeo
     launch is a test seam; production uses isolated Python subprocesses.
     """
     need(supported(qindex),'pipeline qindex scope')
-    sizes=validate_plan(plan,frames,os.sched_getaffinity(0),gop=gop,gpu_sessions=gpu_sessions);lanes=plan['lanes'];places=plan['placements']
+    sizes=validate_plan(plan,frames,os.sched_getaffinity(0),gop=gop,gpu_sessions=gpu_sessions,long_window=long_window);lanes=plan['lanes'];places=plan['placements']
+    need(type(ready_refill) is bool and (not ready_refill or completed_window==1 and len(lanes)>=2 and len({l['route'] for l in lanes})==1),'ready refill homogeneous lanes')
+    if long_window:
+        need(completed_window==1,'long window spool credit')
+        validate_long_binding(plan,frames,expected_source_sha256,context,gpu_sessions)
     if gpu_sessions>1:need(context.get('input_lineage',{}).get('gop_placement',{}).get('gpu_sessions')==gpu_sessions and batch_score and resident_score and motion_trials and stream_ordered_io,'dual GPU generated candidate scope')
     need(type(timeout) is int and 1<=timeout<=900,'GOP timeout')
     need(type(expected_source_sha256) is str and len(expected_source_sha256)==64,'source pin')
@@ -206,24 +241,37 @@ def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeo
     if cost_pin is not None:
         need(gop==120 and coeff_pin is None,'native cost fixed GOP scope');check_pin(cost_pin)
     pin_files(assets);out=Path(out)
+    need(type(completed_window) is int and completed_window in (0,1) and (not completed_window or len(lanes)>=2),'completed spool window')
+    if completed_window:
+        import shutil
+        # Private raw/recon spools + bounded receipts/IVF, including the
+        # additional completed slot. Keep a separate 1 GiB disk reserve.
+        spool_cap=(len(lanes)+1)*(2*max(sizes)*FRAME+MAX_RECORD+32+max(sizes)*(12+16*1024**2 if not gop else 12+50000))
+        need(shutil.disk_usage(out.parent).free>=spool_cap+(1<<30),'completed spool disk reserve')
     sink=StreamOutput(out,width=WIDTH,height=HEIGHT,fps=FPS,frames=frames,packet_cap=50000 if gop else 16*1024**2,
         context=dict(context,gpu_sessions=gpu_sessions,gop=gop,batch_score=batch_score,entropy_pin=entropy_pin,coeff_pin=coeff_pin,cost_pin=cost_pin,resident_score=resident_score,shared_source=shared_source,compact_prediction=compact_prediction,byte_pixels=byte_pixels,cpu_projection=cpu_projection,motion_trials=motion_trials,anchor_reuse=anchor_reuse,leaf_reuse=leaf_reuse,motion_dedup=motion_dedup,leaf_metadata=leaf_metadata,stream_ordered_io=stream_ordered_io,key_rd_scale=key_rd_scale,inter_rd_scale=inter_rd_scale,route='wide-rolling-pipeline',qindex=qindex,plan=plan,plan_id=digest(plan),gop_sizes=sizes,strategy=strategy,strategy_id=digest(strategy),scope='independent closed GOP execution; explicit strategy; no restoration'))
     global_timing=None
     if gop:
         from wide_persistent import Timing
         global_timing=Timing()
-    work=out/'work';work.mkdir();active={};busy=set();next_gop=0;first=0;peak=0;source_hash=hashlib.sha256();commits=[];start=time.monotonic_ns()
+    work=out/'work';work.mkdir();active={};busy=set();released=set();next_gop=0;first=0;peak=0;peak_spooled=0;early_releases=0;early_refills=0;actual_placements=[];source_hash=hashlib.sha256();commits=[];start=time.monotonic_ns()
     trace=bool(gop) and os.environ.get('R6_A01_TRACE','0')=='1'; clocks={}
     def spawn(job_path,log):
         env=dict(os.environ,PYTHONDONTWRITEBYTECODE='1',OMP_NUM_THREADS='1')
         return subprocess.Popen([sys.executable,'-B',str(Path(__file__).resolve()),'--worker',str(job_path.resolve())],stdout=log,stderr=subprocess.STDOUT,start_new_session=True,env=env)
     launch=launch or spawn
     def fill():
-        nonlocal next_gop,peak,first
-        # Input is sequential. Do not skip a blocked lane and expand buffering.
-        while next_gop<len(sizes) and len(active)<len(lanes):
+        nonlocal next_gop,peak,first,peak_spooled
+        # Input and fixed placement stay sequential. One opt-in completed
+        # spool credit does not create an additional running worker credit.
+        while next_gop<len(sizes) and len(active)<len(lanes)+completed_window and len(busy)<len(lanes):
             g=next_gop;lane_id=places[g]
-            if lane_id in busy:break
+            if lane_id in busy:
+                if not ready_refill:break
+                # Closed GOPs can use any free already-admitted identical route.
+                free=[i for i,l in enumerate(lanes) if i not in busy and l['route']==lanes[lane_id]['route']]
+                if not free:break
+                lane_id=min(free,key=lambda i:(actual_placements.count(i),i))
             if trace: clocks[g]={'input_begin_ns':time.monotonic_ns()}
             n=sizes[g];root=work/f'{g:05d}';root.mkdir();group_hash=hashlib.sha256()
             with (root/'source.yuv').open('xb') as f:
@@ -237,7 +285,7 @@ def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeo
             if trace: clocks[g]['launch_begin_ns']=time.monotonic_ns()
             with (root/'worker.log').open('xb') as log:p=launch(root/'job.json',log)
             if trace: clocks[g]['launch_return_ns']=time.monotonic_ns()
-            active[g]=(p,root,job,time.monotonic());busy.add(lane_id);next_gop+=1;first+=n;peak=max(peak,len(active))
+            active[g]=(p,root,job,time.monotonic());busy.add(lane_id);actual_placements.append(lane_id);next_gop+=1;first+=n;peak=max(peak,len(busy));peak_spooled=max(peak_spooled,len(active))
     try:
         fill();index=0
         for g,n in enumerate(sizes):
@@ -249,6 +297,14 @@ def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeo
                     rc=child.poll();need(rc is None or rc==0,'GOP worker failed')
                     need(rc is not None or time.monotonic()-t0<timeout,'GOP worker timeout')
                 if p.poll()==0:break
+                if completed_window:
+                    # Successful later children relinquish only execution
+                    # credits. Their spools remain owned until ordered commit.
+                    for other,(child,child_root,child_job,_) in tuple(active.items()):
+                        if other!=g and other not in released and child.poll()==0:
+                            completed_worker(child_root,child_job)
+                            busy.remove(child_job['lane_id']);released.add(other);early_releases+=1
+                    before=next_gop;fill();early_refills+=next_gop-before
                 time.sleep(.02)
             if gop:
                 from persistent_handoff import consume
@@ -258,7 +314,10 @@ def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeo
                 commits.append(record);index+=n
                 import shutil
                 shutil.rmtree(root)
-                del active[g];busy.remove(job['lane_id']);fill();continue
+                del active[g]
+                if g in released:released.remove(g)
+                else:busy.remove(job['lane_id'])
+                fill();continue
             ivf,recon,r=collect(root,job);pk=packets(ivf,n);rows=r['ledger']['frames'];need(len(rows)==n,'GOP ledger extent')
             if qindex!=208:
                 from wide_quantizer import context as qcontext
@@ -296,11 +355,22 @@ def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeo
                 sink.append_committed(index,packet,shown,row['key'],evidence=evidence);index+=1
             commits.append(dict(gop=g,lane=job['lane_id'],start_ns=r['start_ns'],end_ns=r['end_ns'],committed_ns=time.monotonic_ns(),receipt_sha256=h))
             for name in ('source.yuv','result.ivf','recon.yuv','result.json','job.json','worker.log'):(root/name).unlink()
-            root.rmdir();del active[g];busy.remove(job['lane_id']);fill()
-        need(index==frames and not active and next_gop==len(sizes),'full stream completion')
+            root.rmdir();del active[g]
+            if g in released:released.remove(g)
+            else:busy.remove(job['lane_id'])
+            fill()
+        need(index==frames and not active and not busy and not released and next_gop==len(sizes),'full stream completion')
         need(source.read(1)==b'' and source_hash.hexdigest()==expected_source_sha256,'full stream source pin/EOF')
         pin_files(assets);need(validate_strategy(plan,graph_pins,filter_pin,gpu_filters)==strategy,'strategy drift');work.rmdir()
         sink.context.update(source_sha256=source_hash.hexdigest(),peak_inflight_gops=peak,wall_ns=time.monotonic_ns()-start,execution=commits)
+        if ready_refill:
+            need(len(actual_placements)==len(places) and all(lanes[a]['route']==lanes[b]['route'] for a,b in zip(actual_placements,places,strict=True)),'actual lane lineage')
+            sink.context.update(ready_refill=dict(policy='same-route free admitted lane',planned=list(places),actual=actual_placements,
+                reassigned=sum(a!=b for a,b in zip(actual_placements,places,strict=True)),actual_placement_id=digest(dict(lanes=lanes,placements=actual_placements))))
+        if completed_window:
+            sink.context.update(completed_window=dict(extra_spools=completed_window,peak_spooled_gops=peak_spooled,
+                early_lane_releases=early_releases,early_refills=early_refills,spool_cap_bytes=spool_cap,
+                scope='host execution overlap; fixed plan, ordered commit, no physical overlap claim'))
         if global_timing is not None:
             need(global_timing.n==frames,'persistent whole-stream timing extent')
             sink.context.update(global_peak_cpb_bits=global_timing.peak_bits,global_peak_decoder_pool=global_timing.peak_pool)

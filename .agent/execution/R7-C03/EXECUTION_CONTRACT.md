@@ -1,0 +1,2 @@
+# C03
+Reuse existing wide_pipeline executor and fixed plan. Opt-in completed_window=1 permits one additional completed/uncommitted spool while keeping active worker count <= lane count. Release lane only after process exit0, bounded result identity and provider release evidence. Commit strictly original order through existing handoff. CPU real subprocess fixture only, no GPU dispatch, default unchanged. C02 qualification dependency remains.
