@@ -1,0 +1,445 @@
+{
+  "schema": "hw-r5-r8.task-dag.v1",
+  "revision": "HW-R5 R8",
+  "status": "OWNER_FROZEN_PENDING_MATERIAL_REVIEW",
+  "parent_issue": 28,
+  "base": "621baa5713e54e54d9716d33ef77dc53cd21b3b6",
+  "design": "DESIGN_AND_RETROSPECTIVE.md",
+  "inheritance": "INHERITANCE.json",
+  "execution_rules": {
+    "native_blocked_by": "implementation_dependencies only",
+    "qualification": "typed qualification_dependencies plus exact current producer, own JIT, guard and bounded budget",
+    "ordinary_work": "direct implementation and affected tests; no routine independent review",
+    "shared_write": "shared paths one writer and explicit handoff; isolate new modules",
+    "no_version_churn": "routine variants, chain shapes, capacity and costs evolve in R8; version change only actual stable interface/invariant/objective change",
+    "formal": "F03/F04/F05 separate authority, no reset formal54",
+    "reuse_first": "Query inherited capability/experience assets before implementation; reuse/compose first, add only for measured bottleneck or demonstrably missing capability. No separate inventory node, arbitrary quota or routine review. Preserve task-neutral mechanisms; normal strategy evolution within R8.",
+    "implementation_dispatch": "After accepted integrated R00 and implementation predecessors, own exact JIT and disjoint writes, CPU implementation/claim may proceed while qualification predecessors remain OPEN.",
+    "qualification_dispatch": "Qualification/physical dispatch and terminal acceptance require accepted typed qualification predecessors and current exact producer evidence, own exact JIT and prospective budget; physical work requires live guard. Formal F03/F04/F05 require both relations and separate formal authority."
+  },
+  "counts": {
+    "nodes": 12,
+    "implementation_edges": 12,
+    "qualification_edges": 17
+  },
+  "nodes": [
+    {
+      "id": "R8-R00",
+      "title": "历史能力资产实际集成与可运行基线",
+      "implementation_dependencies": [],
+      "qualification_dependencies": [],
+      "deliverable": "Integrate accepted base and five pinned unfinished branches via exact disjoint/explicit resolved union; extend existing capability/experience inventory with R1–R7 source, algorithms, hardware studies, mechanisms, evidence and R8 actual consumer mappings, dispositions and applicable boundaries; retain prior positive/negative evidence and prove runnable native/research baseline.",
+      "acceptance": "Exact source/tree and conflict readback, actual affected CPU tests and runnable native/research baseline, consumed asset mappings (DIRECT_REUSE, ADAPT, ALTERNATIVE, NEGATIVE_BOUNDARY, UNRESOLVED), original 17-row evidence index and existing currentness, explicit unresolved assets, old task retirement; no new physical baseline replay or historical unaffected retest. No independent inventory gate.",
+      "allowed_write_set": [
+        "docs/design/hardware-aware/hw-r5/revisions/R8/",
+        "experience/hardware-av1/"
+      ],
+      "budget": "CPU only; no new physical start",
+      "inherited_tasks": [
+        "R7-R00",
+        "R7-A01",
+        "R7-A02",
+        "R7-B01",
+        "R7-B02",
+        "R7-B03",
+        "R7-B04",
+        "R7-C01",
+        "R7-C02",
+        "R7-C03",
+        "R7-D01",
+        "R7-D02",
+        "R7-D03"
+      ],
+      "review_policy": "single transition/source admission scope",
+      "planning_status": "CANDIDATE_NOT_DISPATCHABLE",
+      "claim_required": true,
+      "integration_target": "version/hw-r5-r8",
+      "execution_pack": "JIT",
+      "required_gates": [
+        "exact-current-source-and-scope",
+        "pre-PR-syntax-build-affected-tests",
+        "actual-affected-validation",
+        "task-learning-closeout"
+      ],
+      "exact_source_adoption_authority": "Controller R00 substep only: INHERITANCE.json#/r00_exact_source_adoption authorizes exact 58-path pinned inherited object union, not new source edits. Verify full prospective and actual trees, base/ancestor/blob/mode/type and source trees. Actual conflicts HOLD pending explicit path-specific serialized handoff, prospective exact resolution and affected tests; no blanket write expansion. Existing allowed_write_set remains for new edits; historical execution packs are evidence only. CPU tests, no physical start."
+    },
+    {
+      "id": "R8-B01",
+      "title": "高频 CPU/GPU 双实现与候选准备",
+      "implementation_dependencies": [
+        "R8-R00"
+      ],
+      "qualification_dependencies": [
+        "R8-R00"
+      ],
+      "deliverable": "Inventory actual variants; fill measured high-frequency gaps: CPU native/AVX2 and GPU candidate descriptor/search/preparation; retain CPU alternatives.",
+      "acceptance": "Real provider invocation, exact or declared changed-strategy output, measured preparation cost, applicable shape/residency; avoid blanket offload.",
+      "allowed_write_set": [
+        "research/hw_r5/r8/B01/",
+        "native/tests/codec-av1/r8/B01/",
+        "native/modules/codec-av1/semantic/"
+      ],
+      "budget": "One useful new matched pair only when needed, <=2 starts subject to prospective exact cap; no replay",
+      "inherited_tasks": [
+        "R7-B01",
+        "R7-B02",
+        "R7-B04"
+      ],
+      "review_policy": "builder; material integrated gate only",
+      "planning_status": "CANDIDATE_NOT_DISPATCHABLE",
+      "claim_required": true,
+      "integration_target": "version/hw-r5-r8",
+      "execution_pack": "JIT",
+      "required_gates": [
+        "exact-current-source-and-scope",
+        "pre-PR-syntax-build-affected-tests",
+        "actual-affected-validation",
+        "task-learning-closeout"
+      ],
+      "reuse_policy": "Consume R00 mappings and existing experience first; record exact reused asset or material gap, minimal change, actual affected verification and measured result/negative in existing learning closeout. No speculative redesign, duplicated implementation or ordinary independent review."
+    },
+    {
+      "id": "R8-B02",
+      "title": "GPU 批量融合计算链",
+      "implementation_dependencies": [
+        "R8-R00"
+      ],
+      "qualification_dependencies": [
+        "R8-R00"
+      ],
+      "deliverable": "Implement legal independent aggregation, GPU resident preparation/score/selection and reduced launch/wait path; retain exact context boundaries and CPU baseline.",
+      "acceptance": "Actual CUDA+CPU tests, reference/context legality, fewer host waves or measured full-chain benefit; negative closure allowed.",
+      "allowed_write_set": [
+        "research/hw_r5/r8/B02/",
+        "native/tests/codec-av1/r8/B02/",
+        "native/modules/codec-av1/semantic/"
+      ],
+      "budget": "One material new paired probe <=2 starts, prospective scope; no reset of R7 C01",
+      "inherited_tasks": [
+        "R7-B01",
+        "R7-B02",
+        "R7-B03",
+        "R7-C01"
+      ],
+      "review_policy": "builder; material integrated gate only",
+      "planning_status": "CANDIDATE_NOT_DISPATCHABLE",
+      "claim_required": true,
+      "integration_target": "version/hw-r5-r8",
+      "execution_pack": "JIT",
+      "required_gates": [
+        "exact-current-source-and-scope",
+        "pre-PR-syntax-build-affected-tests",
+        "actual-affected-validation",
+        "task-learning-closeout"
+      ],
+      "reuse_policy": "Consume R00 mappings and existing experience first; record exact reused asset or material gap, minimal change, actual affected verification and measured result/negative in existing learning closeout. No speculative redesign, duplicated implementation or ordinary independent review."
+    },
+    {
+      "id": "R8-C01",
+      "title": "AV1 驻留计算链和异步数据流",
+      "implementation_dependencies": [
+        "R8-R00"
+      ],
+      "qualification_dependencies": [
+        "R8-B01",
+        "R8-B02"
+      ],
+      "deliverable": "Compose existing provider and neutral runtime, AV1 legal chain batching, bounded async transfer, keep reference and RD/CDF dependencies.",
+      "acceptance": "Actual integrated current producer/consumer, exact output or declared strategy quality, reduced waits and useful work; no generic AV1-specific optimizer.",
+      "allowed_write_set": [
+        "research/hw_r5/r8/C01/",
+        "native/tests/codec-av1/r8/C01/",
+        "native/modules/codec-av1/integration/"
+      ],
+      "budget": "Reuse B evidence; one bounded new pair <=2 starts if material unresolved; no C01 budget reset",
+      "inherited_tasks": [
+        "R7-C01",
+        "R7-B03"
+      ],
+      "review_policy": "builder; material integrated gate only",
+      "planning_status": "CANDIDATE_NOT_DISPATCHABLE",
+      "claim_required": true,
+      "integration_target": "version/hw-r5-r8",
+      "execution_pack": "JIT",
+      "required_gates": [
+        "exact-current-source-and-scope",
+        "pre-PR-syntax-build-affected-tests",
+        "actual-affected-validation",
+        "task-learning-closeout"
+      ],
+      "reuse_policy": "Consume R00 mappings and existing experience first; record exact reused asset or material gap, minimal change, actual affected verification and measured result/negative in existing learning closeout. No speculative redesign, duplicated implementation or ordinary independent review."
+    },
+    {
+      "id": "R8-D01",
+      "title": "CPU 持久化熵编码与有序消费",
+      "implementation_dependencies": [
+        "R8-R00"
+      ],
+      "qualification_dependencies": [
+        "R8-R00"
+      ],
+      "deliverable": "Reuse native entropy, maintain persistent CDF/range owner, bounded ordered syntax delivery; independent streams only if legal; profile before optimization.",
+      "acceptance": "Actual native entropy and dual decode, ordering/CDF and reference correctness, bounded backpressure; no per-symbol dispatch or compulsory GPU migration.",
+      "allowed_write_set": [
+        "research/hw_r5/r8/D01/",
+        "native/tests/codec-av1/r8/D01/",
+        "native/modules/codec-av1/integration/"
+      ],
+      "budget": "CPU first; fold GPU integrated witness into C/F; no separate redundant pair",
+      "inherited_tasks": [
+        "R7-B02",
+        "R7-D01"
+      ],
+      "review_policy": "builder; material integrated gate only",
+      "planning_status": "CANDIDATE_NOT_DISPATCHABLE",
+      "claim_required": true,
+      "integration_target": "version/hw-r5-r8",
+      "execution_pack": "JIT",
+      "required_gates": [
+        "exact-current-source-and-scope",
+        "pre-PR-syntax-build-affected-tests",
+        "actual-affected-validation",
+        "task-learning-closeout"
+      ],
+      "reuse_policy": "Consume R00 mappings and existing experience first; record exact reused asset or material gap, minimal change, actual affected verification and measured result/negative in existing learning closeout. No speculative redesign, duplicated implementation or ordinary independent review."
+    },
+    {
+      "id": "R8-E01",
+      "title": "轻量动态选择与长窗口容量寻优",
+      "implementation_dependencies": [
+        "R8-R00"
+      ],
+      "qualification_dependencies": [
+        "R8-C01",
+        "R8-D01"
+      ],
+      "deliverable": "Reuse C02/C03 measured selector and ready refill; compare legal chain costs and live resources, then 2/3 sessions and long nonholdout.",
+      "acceptance": "Actual same-work paired measured capacity and long-window output with bounded credits/fail closure, select measured best or no-change; preserve 4-context negative; do not promote sampled utilization.",
+      "allowed_write_set": [
+        "research/hw_r5/r8/E01/",
+        "native/tests/codec-av1/r8/E01/",
+        "native/modules/codec-av1/integration/"
+      ],
+      "budget": "Inherited C02 one charged FAIL retained, old B forbidden; prospectively specify cumulative remaining allowance within max4 configs/3 paired repeats, no reset. C03 bounded long proof; no duplicate baseline.",
+      "inherited_tasks": [
+        "R7-C02",
+        "R7-C03"
+      ],
+      "review_policy": "builder; material integrated gate only",
+      "planning_status": "CANDIDATE_NOT_DISPATCHABLE",
+      "claim_required": true,
+      "integration_target": "version/hw-r5-r8",
+      "execution_pack": "JIT",
+      "required_gates": [
+        "exact-current-source-and-scope",
+        "pre-PR-syntax-build-affected-tests",
+        "actual-affected-validation",
+        "task-learning-closeout"
+      ],
+      "reuse_policy": "Consume R00 mappings and existing experience first; record exact reused asset or material gap, minimal change, actual affected verification and measured result/negative in existing learning closeout. No speculative redesign, duplicated implementation or ordinary independent review."
+    },
+    {
+      "id": "R8-E02",
+      "title": "原生 CLI 贯通与早期实际使用",
+      "implementation_dependencies": [
+        "R8-R00"
+      ],
+      "qualification_dependencies": [
+        "R8-C01",
+        "R8-D01",
+        "R8-E01"
+      ],
+      "deliverable": "Reuse D01 native standalone C++ CLI and rolling ordered spools; integrate selected strategy without Python production hot path.",
+      "acceptance": "Actual native build/use, 1080p multi-GOP, ordered stream, resource release/dual decode, affected producer evidence. Early runnable vertical slice before all qualification.",
+      "allowed_write_set": [
+        "research/hw_r5/r8/E02/",
+        "native/tests/codec-av1/r8/E02/",
+        "native/modules/codec-av1/integration/",
+        "native/apps/"
+      ],
+      "budget": "Reuse inherited D01 CPU and affected current evidence; no standalone repeated GPU pair",
+      "inherited_tasks": [
+        "R7-D01",
+        "R7-C03"
+      ],
+      "review_policy": "builder; material integrated gate only",
+      "planning_status": "CANDIDATE_NOT_DISPATCHABLE",
+      "claim_required": true,
+      "integration_target": "version/hw-r5-r8",
+      "execution_pack": "JIT",
+      "required_gates": [
+        "exact-current-source-and-scope",
+        "pre-PR-syntax-build-affected-tests",
+        "actual-affected-validation",
+        "task-learning-closeout"
+      ],
+      "reuse_policy": "Consume R00 mappings and existing experience first; record exact reused asset or material gap, minimal change, actual affected verification and measured result/negative in existing learning closeout. No speculative redesign, duplicated implementation or ordinary independent review."
+    },
+    {
+      "id": "R8-F01",
+      "title": "原始策略回归及生成图/故障累计验证",
+      "implementation_dependencies": [
+        "R8-R00"
+      ],
+      "qualification_dependencies": [
+        "R8-E02"
+      ],
+      "deliverable": "Consume R7-D02 unchanged original pack and C01-D02-GRAPH/FAULT OPEN obligations, exact current actual CPU/CUDA/DMA generated graph, resident linkage and physical fault.",
+      "acceptance": "Both graph families/two pressure layouts, exact selected commit, dependency/reference, useful overlap, physical faults/credit/backpressure/fail-closed/no incomplete publication/drain/recovery, all original D02 Q208 640x384/1080p I/P two-slot RD/certificates/serial-CPU-mixed/filters/dual decode/strict swap/>=1FPS. No fixture-only substitution.",
+      "allowed_write_set": [
+        "research/hw_r5/r8/F01/",
+        "native/tests/codec-av1/r8/F01/",
+        "native/tests/codec-av1/"
+      ],
+      "budget": "Inherited one cumulative exact-current regression and targeted repair only, no transfer/reset",
+      "inherited_tasks": [
+        "R7-D02",
+        "C01-D02-GRAPH",
+        "C01-D02-FAULT"
+      ],
+      "review_policy": "required cumulative material gate",
+      "planning_status": "CANDIDATE_NOT_DISPATCHABLE",
+      "claim_required": true,
+      "integration_target": "version/hw-r5-r8",
+      "execution_pack": "JIT",
+      "required_gates": [
+        "exact-current-source-and-scope",
+        "pre-PR-syntax-build-affected-tests",
+        "actual-affected-validation",
+        "task-learning-closeout"
+      ],
+      "reuse_policy": "Consume R00 mappings and existing experience first; record exact reused asset or material gap, minimal change, actual affected verification and measured result/negative in existing learning closeout. No speculative redesign, duplicated implementation or ordinary independent review."
+    },
+    {
+      "id": "R8-F02",
+      "title": "真实视频整链吞吐与质量寻优",
+      "implementation_dependencies": [
+        "R8-R00"
+      ],
+      "qualification_dependencies": [
+        "R8-E02",
+        "R8-E01"
+      ],
+      "deliverable": "Reuse D03 current diagnostic harness; actual BBB/Bigora paired integrated strategy, exact or declared changed strategy.",
+      "acceptance": "Inherited R7-D03 exact current full-path quality/rate/throughput, >=10% median matched diagnostic gain if changed strategy, <=0.5dB loss, <=5% bytes, <=2dB aligned-frame loss; no-change allowed only within inherited scope; Q208 goal >=2FPS diagnostic, no formal bypass.",
+      "allowed_write_set": [
+        "research/hw_r5/r8/F02/",
+        "native/tests/codec-av1/r8/F02/"
+      ],
+      "budget": "Inherited D03 bounded budget and all charges; prospective exact plan, no extra repeats",
+      "inherited_tasks": [
+        "R7-D03"
+      ],
+      "review_policy": "required material integrated diagnostic gate",
+      "planning_status": "CANDIDATE_NOT_DISPATCHABLE",
+      "claim_required": true,
+      "integration_target": "version/hw-r5-r8",
+      "execution_pack": "JIT",
+      "required_gates": [
+        "exact-current-source-and-scope",
+        "pre-PR-syntax-build-affected-tests",
+        "actual-affected-validation",
+        "task-learning-closeout"
+      ],
+      "reuse_policy": "Consume R00 mappings and existing experience first; record exact reused asset or material gap, minimal change, actual affected verification and measured result/negative in existing learning closeout. No speculative redesign, duplicated implementation or ordinary independent review."
+    },
+    {
+      "id": "R8-F03",
+      "title": "正式固定 GOP 候选冻结",
+      "implementation_dependencies": [
+        "R8-F01",
+        "R8-F02"
+      ],
+      "qualification_dependencies": [
+        "R8-F01",
+        "R8-F02"
+      ],
+      "deliverable": "Inherit R7-D04 exactly.",
+      "acceptance": "All B00 formal thresholds/curves, overlap/BD-rate/matched speed and original regression; single exact frozen candidate before holdout.",
+      "allowed_write_set": [
+        "research/hw_r5/r8/F03/",
+        "native/tests/codec-av1/r8/F03/"
+      ],
+      "budget": "Remaining formal54 (36+18), no reset/borrow, separate authority",
+      "inherited_tasks": [
+        "R7-D04"
+      ],
+      "review_policy": "required formal exact gate",
+      "planning_status": "CANDIDATE_NOT_DISPATCHABLE",
+      "claim_required": true,
+      "integration_target": "version/hw-r5-r8",
+      "execution_pack": "JIT",
+      "required_gates": [
+        "exact-current-source-and-scope",
+        "pre-PR-syntax-build-affected-tests",
+        "actual-affected-validation",
+        "task-learning-closeout"
+      ],
+      "reuse_policy": "Consume R00 mappings and existing experience first; record exact reused asset or material gap, minimal change, actual affected verification and measured result/negative in existing learning closeout. No speculative redesign, duplicated implementation or ordinary independent review."
+    },
+    {
+      "id": "R8-F04",
+      "title": "独立素材正式资格",
+      "implementation_dependencies": [
+        "R8-F03"
+      ],
+      "qualification_dependencies": [
+        "R8-F03"
+      ],
+      "deliverable": "Inherit R7-E01 exact sealed holdout.",
+      "acceptance": "Fresh dual decode, quality/rate/throughput, native multi-GOP, faults/teardown, strict no-active-swap, all inherited non-descoped rows.",
+      "allowed_write_set": [
+        "research/hw_r5/r8/F04/",
+        "native/tests/codec-av1/r8/F04/"
+      ],
+      "budget": "One sealed holdout; no retune or reuse; failure requires new authority",
+      "inherited_tasks": [
+        "R7-E01"
+      ],
+      "review_policy": "required holdout gate",
+      "planning_status": "CANDIDATE_NOT_DISPATCHABLE",
+      "claim_required": true,
+      "integration_target": "version/hw-r5-r8",
+      "execution_pack": "JIT",
+      "required_gates": [
+        "exact-current-source-and-scope",
+        "pre-PR-syntax-build-affected-tests",
+        "actual-affected-validation",
+        "task-learning-closeout"
+      ],
+      "reuse_policy": "Consume R00 mappings and existing experience first; record exact reused asset or material gap, minimal change, actual affected verification and measured result/negative in existing learning closeout. No speculative redesign, duplicated implementation or ordinary independent review."
+    },
+    {
+      "id": "R8-F05",
+      "title": "最终原生交付与经验归档",
+      "implementation_dependencies": [
+        "R8-F04"
+      ],
+      "qualification_dependencies": [
+        "R8-F04"
+      ],
+      "deliverable": "Inherit R7-E02 exact-current native CLI and learning closeout.",
+      "acceptance": "All predecessor acceptances, no unresolved P0/P1, actual clean build/tests, independent final disposition; no automatic default or distribution.",
+      "allowed_write_set": [
+        "research/hw_r5/r8/F05/",
+        "native/tests/codec-av1/r8/F05/"
+      ],
+      "budget": "No new performance experiments",
+      "inherited_tasks": [
+        "R7-E02"
+      ],
+      "review_policy": "required final cumulative gate",
+      "planning_status": "CANDIDATE_NOT_DISPATCHABLE",
+      "claim_required": true,
+      "integration_target": "version/hw-r5-r8",
+      "execution_pack": "JIT",
+      "required_gates": [
+        "exact-current-source-and-scope",
+        "pre-PR-syntax-build-affected-tests",
+        "actual-affected-validation",
+        "task-learning-closeout"
+      ],
+      "reuse_policy": "Consume R00 mappings and existing experience first; record exact reused asset or material gap, minimal change, actual affected verification and measured result/negative in existing learning closeout. No speculative redesign, duplicated implementation or ordinary independent review."
+    }
+  ]
+}

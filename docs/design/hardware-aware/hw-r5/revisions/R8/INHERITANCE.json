@@ -1,0 +1,805 @@
+{
+  "schema": "hw-r5-r8.inheritance.v1",
+  "base": {
+    "head": "621baa5713e54e54d9716d33ef77dc53cd21b3b6",
+    "tree": "c1fa0b783249ca8446d2f5b5a380827661aad4b8"
+  },
+  "accepted_r7": {
+    "count": 8,
+    "nodes": [
+      "R00",
+      "A01",
+      "A02",
+      "B01",
+      "B02",
+      "B03",
+      "B04",
+      "C01"
+    ],
+    "scope": "all exact accepted scoped evidence preserved; no new R8 completion credit without source/currentness",
+    "c01": {
+      "issue": 149,
+      "pr": 166,
+      "review": 7657607976,
+      "starts": 3,
+      "remaining": 0
+    }
+  },
+  "unfinished": [
+    {
+      "task": "C02",
+      "issue": 150,
+      "head": "f007c7f57b83415111f065dfd9ff47518f6eb53b",
+      "tree": "c6bf067c9eac2e436031657d050f3a96590ab161",
+      "consumers": [
+        "R8-E01",
+        "R8-B02",
+        "R8-C01"
+      ],
+      "evidence": "360-frame actual A encode, outer FAIL; one charged, B unstarted, old plan terminal; no service FPS or strict capacity baseline. Diagnostic readback CPU3/3. Preserve original hashes and negative result."
+    },
+    {
+      "task": "C03",
+      "issue": 151,
+      "head": "82da6a1774aa62fd73558d6d3fed7ca5aa2b1cff",
+      "tree": "cf6a5b90110eb3a1ed3954cda32687d163ea4fc3",
+      "consumers": [
+        "R8-E01",
+        "R8-E02"
+      ],
+      "evidence": "11/11 targeted CPU; 720/1080 native plans and bounded homogeneous ready refill. Physical pending."
+    },
+    {
+      "task": "D01",
+      "issue": 152,
+      "head": "32d84e4d0876b3e52dac4e8dfa8e300cf64bd8e1",
+      "tree": "5493c4f314f814111c4504924c60677a5b8ef9d1",
+      "consumers": [
+        "R8-D01",
+        "R8-E02"
+      ],
+      "evidence": "native standalone CLI, actual CPU multi-GOP, historical speed results scoped; do not infer GPU-native integration."
+    },
+    {
+      "task": "D02",
+      "issue": 153,
+      "head": "3df22678d050fb2def20a21c84117c7fc3f116fd",
+      "tree": "6f34745b60395f55489d1d49e4f5569f3c9e8104",
+      "consumers": [
+        "R8-F01"
+      ],
+      "evidence": "CPU implementation/fixture; all original cumulative actual obligations OPEN plus C01 graph/fault transfer."
+    },
+    {
+      "task": "D03",
+      "issue": 154,
+      "head": "206234a3671360e1e6c032addd337d6614885c96",
+      "tree": "fec1b3f05354d9d88fe1688e8c38bf5841735c29",
+      "consumers": [
+        "R8-F02"
+      ],
+      "evidence": "fixture diagnostic harness, actual integrated qualification OPEN."
+    }
+  ],
+  "unstarted": [
+    {
+      "task": "D04",
+      "issue": 155,
+      "consumer": "R8-F03"
+    },
+    {
+      "task": "E01",
+      "issue": 156,
+      "consumer": "R8-F04"
+    },
+    {
+      "task": "E02",
+      "issue": 157,
+      "consumer": "R8-F05"
+    }
+  ],
+  "obligations": {
+    "source": "../R7/C01_D02_SCOPE_AMENDMENT.json",
+    "sha256": "edbb0a4b7042f8b8d93c74a919dff493f84e19e2aef8546d0e6badaa4a697dfe",
+    "items": [
+      {
+        "id": "C01-D02-GRAPH",
+        "status": "OPEN",
+        "consumer": "R8-F01"
+      },
+      {
+        "id": "C01-D02-FAULT",
+        "status": "OPEN",
+        "consumer": "R8-F01"
+      }
+    ],
+    "formal_sources": [
+      "../R7/PRODUCT_DELTA.md",
+      "../R7/task-packs/D02.json",
+      "../R7/task-packs/D03.json",
+      "../R7/task-packs/D04.json",
+      "../R7/task-packs/E01.json",
+      "../R7/task-packs/E02.json"
+    ],
+    "formal54": {
+      "remaining": 54,
+      "curve": 36,
+      "paired": 18,
+      "reset": false,
+      "authority": "SEPARATE_REQUIRED"
+    },
+    "holdout": "SEALED_UNACCESSED",
+    "cli_only_owner": "https://github.com/kaicreator-mm/gpu-av1/issues/28#issuecomment-7638482750"
+  },
+  "experience": {
+    "index": "experience/hardware-av1/INDEX.json",
+    "base_index_commit": "16101c73676674a199341634ba871d149d3441ba",
+    "retain_all_negative": true,
+    "additional_branch_learning": "all five exact heads; query consumers remapped at R00, no historical rewrite",
+    "reuse_policy": "R00 extends existing index, not a second registry; bind actual R8 consumers, source provenance, applicability, disposition and affected tests for all relevant historical R1-R7 assets; retain OPEN and NEGATIVE_BOUNDARY. Existing accepted unchanged evidence reused; no baseline replay.",
+    "dispositions": [
+      "DIRECT_REUSE",
+      "ADAPT",
+      "ALTERNATIVE",
+      "NEGATIVE_BOUNDARY",
+      "UNRESOLVED"
+    ]
+  },
+  "activation": {
+    "state": "OWNER_FROZEN_PENDING_MATERIAL_REVIEW",
+    "r7_dispatch": "pause new starts pending transition; preserve evidence and current source",
+    "steps": [
+      "single material independent exact design/obligation conservation review",
+      "exact merge to version/hw-r5-r8, verify tree",
+      "native issue mapping and typed forward/reverse readback; supersede old open R7 issues without ACCEPT",
+      "R00 exact source adoption, actual historical capability consumption mappings, runnable baseline and affected tests; resolve conflicts explicitly; no physical replay or extra inventory gate",
+      "Implementation claim and CPU implementation dispatch: accepted integrated R00, implementation predecessors, own exact JIT and disjoint write scope; qualification predecessors may be OPEN. Qualification/physical dispatch and terminal acceptance require all typed qualification predecessors accepted and current exact producer evidence, own exact JIT and prospective budget; live resource guard for physical starts; formal F03/F04/F05 require both relations and separate formal authority."
+    ],
+    "no_default": true,
+    "no_formal_dispatch": true,
+    "no_new_gpu_start": true
+  },
+  "r00_exact_source_adoption": {
+    "authority": "R00 controller substep only, after accepted design and native activation; exact inherited source import, not new edit authority",
+    "integrated_base": "621baa5713e54e54d9716d33ef77dc53cd21b3b6",
+    "path_count": 58,
+    "comparison": "complete ancestor/target/base non-tree objects mode/type/blob; all 58 distinct, no base conflicts in readback job_01M9NYGYHR00PYJ17X1N56M5Y1",
+    "sources": {
+      "C02": {
+        "head": "f007c7f57b83415111f065dfd9ff47518f6eb53b",
+        "merge_base": "70e545a3584c5fb06088d95785e7185eb1fa322c",
+        "changes": [
+          {
+            "path": ".agent/execution/R7-C02/EXECUTION_CONTRACT.md",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "fc5a73e6ce7058939c3cba486711bcda6e85ea9e"
+            ]
+          },
+          {
+            "path": ".agent/execution/R7-C02/FAILURE_MATRIX.yaml",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "8113b5cbcfee08ced1c473f9385f87fa5565fe21"
+            ]
+          },
+          {
+            "path": ".agent/execution/R7-C02/IMPLEMENTATION_MAP.md",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "e23d82220e250861dd654c3389d9d51080257c2f"
+            ]
+          },
+          {
+            "path": ".agent/execution/R7-C02/MANIFEST.yaml",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "fc265bf4bab5aae05d30353f45379e16ad0214b3"
+            ]
+          },
+          {
+            "path": ".agent/execution/R7-C02/REVIEW_CHECKLIST.md",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "0b80cc036f4ce12feed75a7cf9086a4a7871e8aa"
+            ]
+          },
+          {
+            "path": ".agent/execution/R7-C02/TEST_MATRIX.yaml",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "9762c658bc373ef28fdb5eb70301cd7bfffd0657"
+            ]
+          },
+          {
+            "path": "native/modules/codec-av1/integration/gop_placement.py",
+            "ancestor": [
+              "100644",
+              "blob",
+              "a6304d1d20fb9483c42473d2979f12774a595d33"
+            ],
+            "base": [
+              "100644",
+              "blob",
+              "a6304d1d20fb9483c42473d2979f12774a595d33"
+            ],
+            "inherited": [
+              "100644",
+              "blob",
+              "6a242682ec6b2aa86661eafd15959100707336c8"
+            ]
+          },
+          {
+            "path": "native/modules/codec-av1/integration/persistent_handoff.py",
+            "ancestor": [
+              "100644",
+              "blob",
+              "ce60d59f2f22b120de551745b0415b5a41a09c9e"
+            ],
+            "base": [
+              "100644",
+              "blob",
+              "ce60d59f2f22b120de551745b0415b5a41a09c9e"
+            ],
+            "inherited": [
+              "100644",
+              "blob",
+              "381d151f09d62757cf752dab0be2faf767877285"
+            ]
+          },
+          {
+            "path": "research/hw_r5/r7/C02/LEARNING.md",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "fcad1a7aad0195b4adf3091aba9a99853512009f"
+            ]
+          },
+          {
+            "path": "research/hw_r5/r7/C02/capacity_choice.py",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "1e5ab432c95a4e05c4fd66c5a266d95cfa2a01b1"
+            ]
+          },
+          {
+            "path": "research/hw_r5/r7/C02/capacity_diagnostic.py",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "4b1ab06c67a3fdde25d2dd114034c2f2c9a36f1b"
+            ]
+          },
+          {
+            "path": "research/hw_r5/r7/C02/capacity_pair_plan.json",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "56f7f46a81ddf63486221042603da4100e44e5d1"
+            ]
+          },
+          {
+            "path": "research/hw_r5/r7/C02/capacity_pipeline.py",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "1beaa267c4c86ac950d010def74a10a15bdee720"
+            ]
+          },
+          {
+            "path": "research/hw_r5/r7/C02/capacity_runner.py",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "0c5c1b8452c9f94e1aa72689bfa2e2030edacfbf"
+            ]
+          },
+          {
+            "path": "research/hw_r5/r7/C02/resident_route_choice.py",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "3590d9ff056dad53a4f4c6410e1fc3b2f2921891"
+            ]
+          },
+          {
+            "path": "research/hw_r5/r7/C02/test_capacity_choice.py",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "602c0e6da40a932fa9292d257b39d6da22f420c1"
+            ]
+          },
+          {
+            "path": "research/hw_r5/r7/C02/test_capacity_diagnostic.py",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "0978ddb29c6b50fae7ea8224dbb9098af8a072e5"
+            ]
+          },
+          {
+            "path": "research/hw_r5/r7/C02/test_capacity_pipeline.py",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "0b99fe152db632259acd3c1e6964b5d13883842f"
+            ]
+          },
+          {
+            "path": "research/hw_r5/r7/C02/test_resident_anchor_choice.py",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "6eb8e06a2bdc2f206c96085df4dd637f1cdf005f"
+            ]
+          },
+          {
+            "path": "research/hw_r5/r7/C02/test_resident_route_choice.py",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "0cdf4b4f46935eb27efb046d5c36655a6e2728c9"
+            ]
+          },
+          {
+            "path": "research/hw_r5/r7/C02/test_shared_measurement.py",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "d67f82c6bcc74075ed7c343ed579d5798777650e"
+            ]
+          }
+        ]
+      },
+      "C03": {
+        "head": "82da6a1774aa62fd73558d6d3fed7ca5aa2b1cff",
+        "merge_base": "70e545a3584c5fb06088d95785e7185eb1fa322c",
+        "changes": [
+          {
+            "path": ".agent/execution/R7-C03/EXECUTION_CONTRACT.md",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "8e9258da8fcb4f42cb579e133ccafa85a93ee7a9"
+            ]
+          },
+          {
+            "path": ".agent/execution/R7-C03/FAILURE_MATRIX.yaml",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "d5addd8edb4a457b1acacbeff56a30444c841c0c"
+            ]
+          },
+          {
+            "path": ".agent/execution/R7-C03/IMPLEMENTATION_MAP.md",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "5d834bb8548e9699ca91ddbc2281cea6f7dfa8ec"
+            ]
+          },
+          {
+            "path": ".agent/execution/R7-C03/LONG_WINDOW_DELTA.md",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "e7c8fd4e9bcf878bf8c955158ad3706ea8928ecc"
+            ]
+          },
+          {
+            "path": ".agent/execution/R7-C03/MANIFEST.yaml",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "47af80ef311ac79c48b6c1a71d146f6ff6694d50"
+            ]
+          },
+          {
+            "path": ".agent/execution/R7-C03/REVIEW_CHECKLIST.md",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "57aa43b05b81e2d79a0f6208b6e183702aa0cdb9"
+            ]
+          },
+          {
+            "path": ".agent/execution/R7-C03/TEST_MATRIX.yaml",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "818f906887279babcb6258aa6ecdb57e0cfa43e4"
+            ]
+          },
+          {
+            "path": "native/modules/codec-av1/integration/wide_pipeline.py",
+            "ancestor": [
+              "100644",
+              "blob",
+              "5750db6c28f78db3369bea27175c986786048440"
+            ],
+            "base": [
+              "100644",
+              "blob",
+              "5750db6c28f78db3369bea27175c986786048440"
+            ],
+            "inherited": [
+              "100644",
+              "blob",
+              "914d8f61903b919ee295189d0da463363cd9f9f5"
+            ]
+          },
+          {
+            "path": "research/hw_r5/r7/C03/LEARNING.md",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "3d2c135b238c67513270aa43af51f3751a821eb3"
+            ]
+          },
+          {
+            "path": "research/hw_r5/r7/C03/long_windows.py",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "f8ce3237e2e96ea4ec0b8b22728ab93452ffdcf9"
+            ]
+          },
+          {
+            "path": "research/hw_r5/r7/C03/prepare_local_tuning.py",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "106cafd38b6f8ccffe8eda52ce3ef348756faa7a"
+            ]
+          },
+          {
+            "path": "research/hw_r5/r7/C03/test_completed_window.py",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "6e72e3cbb47559584e96b5c64ad45224a217f241"
+            ]
+          },
+          {
+            "path": "research/hw_r5/r7/C03/test_long_capacity.py",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "229966ae6c56f51467fe149328d28aa687c951d2"
+            ]
+          },
+          {
+            "path": "research/hw_r5/r7/C03/test_long_windows.py",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "1d1f5be03f7eb943d2ddc0674c1b6ef9470c0feb"
+            ]
+          },
+          {
+            "path": "research/hw_r5/r7/C03/test_ready_refill.py",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "95bd3ec8cc7e227b535aa1af7427cf98ddbd3b19"
+            ]
+          }
+        ]
+      },
+      "D01": {
+        "head": "32d84e4d0876b3e52dac4e8dfa8e300cf64bd8e1",
+        "merge_base": "70e545a3584c5fb06088d95785e7185eb1fa322c",
+        "changes": [
+          {
+            "path": ".agent/execution/R7-D01/EXECUTION_CONTRACT.md",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "1654e2f00f0cbc00aa29d4425024453bc46f3c43"
+            ]
+          },
+          {
+            "path": ".agent/execution/R7-D01/FAILURE_MATRIX.yaml",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "dc5b9d42263682233c968cf0238cdedea8452532"
+            ]
+          },
+          {
+            "path": ".agent/execution/R7-D01/IMPLEMENTATION_MAP.md",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "f485472f41d96d390b41d0311279d78422771eeb"
+            ]
+          },
+          {
+            "path": ".agent/execution/R7-D01/MANIFEST.yaml",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "1c04ee2fdc4fd1ba9c80735828f8ebc9f0146daa"
+            ]
+          },
+          {
+            "path": ".agent/execution/R7-D01/REVIEW_CHECKLIST.md",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "da9938c9cc118b43f54b6c4bdb07401c4fd56116"
+            ]
+          },
+          {
+            "path": ".agent/execution/R7-D01/TEST_MATRIX.yaml",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "d1936467d46af5517ed3f1999fd8dbaead9d1a68"
+            ]
+          },
+          {
+            "path": "native/modules/codec-av1/integration/r7_cli/CMakeLists.txt",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "66bc1ab901bef211d7bc95ffcaa1bf77f4c73867"
+            ]
+          },
+          {
+            "path": "native/modules/codec-av1/integration/r7_cli/main.cpp",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "764a5affb5c5870e0cf7a167823ee358f63be005"
+            ]
+          },
+          {
+            "path": "research/hw_r5/r7/D01/LEARNING.md",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "7a27237bc9a3f3b969192234242d6a7822bfbb1f"
+            ]
+          },
+          {
+            "path": "research/hw_r5/r7/D01/verify_native_cli.py",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "1b98461dfe5be855d5446ad6e1e390d033746421"
+            ]
+          },
+          {
+            "path": "research/hw_r5/r7/D01/verify_native_stream.py",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "5a1de036f16b93cfea25eb725aa4a3b359bf5c65"
+            ]
+          },
+          {
+            "path": "research/hw_r5/r7/D01/verify_rolling_stream.py",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "1df52afe6f265065a4d4beabf2f96908a763f72d"
+            ]
+          }
+        ]
+      },
+      "D02": {
+        "head": "3df22678d050fb2def20a21c84117c7fc3f116fd",
+        "merge_base": "a4f0c79fa5819423682dc42bf55344bbd9a83f25",
+        "changes": [
+          {
+            "path": ".agent/execution/R7-D02/EXECUTION_CONTRACT.md",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "b604c3eced7f46d8da09670b6ec8686811c07e90"
+            ]
+          },
+          {
+            "path": ".agent/execution/R7-D02/MANIFEST.yaml",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "b756e55dcb7d8770a09c5b43f2709c9509ad4f3c"
+            ]
+          },
+          {
+            "path": "research/hw_r5/r7/D02/LEARNING.md",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "f7db65aae913f5347bc9ee6d94ca0ab8a1c3e512"
+            ]
+          },
+          {
+            "path": "research/hw_r5/r7/D02/cpu_contracts.py",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "d71f81d58f80db680bf6ef7d672c9879151c9769"
+            ]
+          }
+        ]
+      },
+      "D03": {
+        "head": "206234a3671360e1e6c032addd337d6614885c96",
+        "merge_base": "a4f0c79fa5819423682dc42bf55344bbd9a83f25",
+        "changes": [
+          {
+            "path": ".agent/execution/R7-D03/EXECUTION_CONTRACT.md",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "64122efc96e2751b1378de812f347a3b7183ebc8"
+            ]
+          },
+          {
+            "path": ".agent/execution/R7-D03/MANIFEST.yaml",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "5122b0fa60146d8dd26682c0252fbe9e12a89d88"
+            ]
+          },
+          {
+            "path": "research/hw_r5/r7/D03/LEARNING.md",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "38c2ecffc252ad7d9439f25c30c15af30d059a52"
+            ]
+          },
+          {
+            "path": "research/hw_r5/r7/D03/pareto.py",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "15386345a4b294bf18c3c1f4f65121ae8ef9b14c"
+            ]
+          },
+          {
+            "path": "research/hw_r5/r7/D03/replay_history.py",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "446d39c8bbd75d15e39da625f4cbeb82cdb3fc77"
+            ]
+          },
+          {
+            "path": "research/hw_r5/r7/D03/test_pareto.py",
+            "ancestor": null,
+            "base": null,
+            "inherited": [
+              "100644",
+              "blob",
+              "51e16647d88b44fe1152602666183cff34ff60b5"
+            ]
+          }
+        ]
+      }
+    },
+    "rule": "Before each import verify exact branch SHA/tree and ancestor, live integrated base or already adopted identical blob for every path, ownership and full tree. Only exact listed inherited object (or listed deletion) may be adopted, no other source edits or ancestor rollback. After adoption verify full prospective tree against base plus approved design and exact union, then actual affected CPU tests. Any divergence or actual conflict HOLD affected path; explicit path-specific serialized handoff, prospective exact resolution and affected test required; do not silently resolve or broaden write scope. Historical .agent execution files are evidence only, never dispatch authority. No physical start or qualification/default promotion by import."
+  }
+}
