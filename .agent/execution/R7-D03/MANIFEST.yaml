@@ -1,0 +1,19 @@
+{
+  "task_id": "R7-D03",
+  "repository": "kaicreator-mm/gpu-av1",
+  "base_sha": "a4f0c79fa5819423682dc42bf55344bbd9a83f25",
+  "base_tree": "7e6d1ed1991f1315b29582e01a031f8da3de1c12",
+  "branch": "task/hw-r5-r7-d03",
+  "issue": "#154",
+  "task_pack_ref": "efcd63c47a1f388f9f4e4756e3c1635ffb9f6ca5:docs/design/hardware-aware/hw-r5/revisions/R7/task-packs/D03.json@32d5b5aa83c1f2b41081ff69765b61679483d60a",
+  "dependency_completion": [
+    "R7-R00 #142 closed"
+  ],
+  "material_paths": [
+    "research/hw_r5/r7/D03/",
+    ".agent/execution/R7-D03/"
+  ],
+  "physical_encode_invocations": 0,
+  "gpu_invocations": 0,
+  "scope": "CPU-only diagnostic comparison and Pareto selection, no dispatch; all typed qualification predecessors retained"
+}
