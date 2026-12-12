@@ -32,7 +32,7 @@ class HybridDispatch:
     def __init__(self,gpu,prepare,scan,validate,*,resident_provider=None,cpu=cpu_groups):
         self.gpu=gpu;self.prepare=prepare;self.scan=scan;self.validate=validate
         self.provider=ResidentDispatch(gpu) if resident_provider is None else resident_provider
-        self.cpu=cpu;self.pending=None
+        self.cpu=cpu;self.pending=None;self.overlap=getattr(self.provider,'overlap',None)
         self.stats=dict(cpu_groups=0,gpu_groups=0,cpu_only=0,gpu_only=0,mixed=0,repack_ns=0,cpu_ns=0,cpu_while_gpu_pending_ns=0,collect_ns=0)
     def poison(self):
         self.provider.poison()
@@ -52,6 +52,7 @@ class HybridDispatch:
                     start=perf_counter_ns()
                     packed=subset_packed(batch.packed,req,gi)
                     self.stats["repack_ns"]+=perf_counter_ns()-start
+                if ci and self.overlap is not None:self.overlap.arm()
                 gt=self.provider.enqueue(Dispatch(GPU_RESIDENT,gpu_req,packed))
                 need(gt is not None,"GPU ticket")
             self.pending=(token,req,ci,gi,gt)
@@ -64,9 +65,11 @@ class HybridDispatch:
             _,req,ci,gi,gt=self.pending
             out=[None]*len(req)
             if ci:
+                if gi and self.overlap is not None:self.overlap.before_cpu(gt)
                 start=perf_counter_ns()
                 values=self.cpu(self.gpu.native,tuple(req[i] for i in ci))
                 elapsed=perf_counter_ns()-start
+                if gi and self.overlap is not None:self.overlap.after_cpu(gt,elapsed)
                 need(len(values)==len(ci),"CPU group count")
                 for i,v in zip(ci,values):out[i]=v
                 self.stats["cpu_ns"]+=elapsed

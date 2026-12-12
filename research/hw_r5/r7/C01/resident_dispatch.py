@@ -9,13 +9,18 @@ from score_scheduler import GPU_RESIDENT,need
 from deferred_motion_wave import DeferredMotionWave
 
 class ResidentDispatch:
-    def __init__(self,gpu,*,prepared=False):
+    def __init__(self,gpu,*,prepared=False,correlation=False):
         self.gpu=gpu
         self.pending=None
         need(gpu.motion_trials and gpu.mixed_enabled and gpu.source_frame is not None
              and gpu.stream is not None and gpu.done is not None and gpu.stage_ns is None
              and not gpu.closed and not gpu.failed,"deferred resident scope")
         need(type(prepared) is bool,"explicit prepared launch")
+        need(type(correlation) is bool,'explicit correlation')
+        self.overlap=None
+        if correlation:
+            from overlap_witness import OverlapWitness
+            self.overlap=OverlapWitness(gpu.d,gpu.stream)
         self.prepared=None
         if prepared:
             from prepared_resident import PreparedResident
@@ -39,8 +44,10 @@ class ResidentDispatch:
             self.pending=(token,tx,batch,variant,sizes,perf_counter_ns())
             d=g.d
             d.upload(g.ps[0],raw);d.memset(g.ps[1],255,length)
+            if self.overlap is not None:self.overlap.mark_start(token)
             if self.prepared is None:d.invoke(kernel,count,variant.block,[*g.ps,U(count),g.source_ptr],g.stream)
             else:self.prepared.invoke(kernel,count,variant.block)
+            if self.overlap is not None:self.overlap.mark_end(token)
             d.record(g.done,g.stream)
             return token
         except BaseException:
@@ -53,6 +60,7 @@ class ResidentDispatch:
             _,tx,batch,variant,sizes,start=self.pending
             raw,length,tickets=batch.packed;requests=batch.requests
             g.d.event_sync(g.done)
+            if self.overlap is not None:self.overlap.retire(token)
             data=g.d.download(g.ps[1],length)
             out=g.decode_frontier(requests,batch.packed,data)
             # Inherited decoder validates tickets, status and shape before
@@ -71,7 +79,7 @@ class ResidentDispatch:
         except BaseException:
             self.poison();raise
 
-def bind_deferred(gpu,*,hybrid=False,prepared=False):
+def bind_deferred(gpu,*,hybrid=False,prepared=False,correlation=False):
     """Call before RollingWaveBinding installs its own wrappers.
     Existing FrameEpoch admission and consume identity retained.
     """
@@ -79,7 +87,8 @@ def bind_deferred(gpu,*,hybrid=False,prepared=False):
     need(old.state=="ready" and old.generation==0 and old.motion_prepare is not None and old.resident is not None
          and old.observations is None,"deferred binding before first wave")
     need(type(hybrid) is bool,'explicit hybrid policy')
-    provider=ResidentDispatch(gpu,prepared=prepared)
+    need(type(correlation) is bool and (not correlation or hybrid),'correlation requires mixed CPU/GPU policy')
+    provider=ResidentDispatch(gpu,prepared=prepared,correlation=correlation)
     resident_provider=provider
     wave_type=DeferredMotionWave
     if hybrid:
@@ -91,6 +100,7 @@ def bind_deferred(gpu,*,hybrid=False,prepared=False):
                 result['logical_resident_waves']=result['dispatches']
                 result['dispatches']={GPU_RESIDENT.id:h['gpu_only']+h['mixed']}
                 result['hybrid']=h
+                if resident_provider.overlap is not None:result['overlap_witness']=resident_provider.overlap.report()
                 return result
         wave_type=HybridWave
     if prepared:
