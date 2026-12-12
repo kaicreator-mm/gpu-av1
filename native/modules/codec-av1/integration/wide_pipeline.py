@@ -168,7 +168,25 @@ def collect(root,job):
     return ivf,recon,r
 
 
-def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeout=900,decode_timeout=3600,launch=None,graph_pins=None,filter_pin=None,gpu_filters=False,qindex=208,gop=None,batch_score=False,entropy_pin=None,coeff_pin=None,cost_pin=None,resident_score=False,shared_source=False,compact_prediction=False,byte_pixels=False,cpu_projection="reference",motion_trials=False,anchor_reuse=False,leaf_reuse=False,motion_dedup=False,leaf_metadata=False,gpu_sessions=1,stream_ordered_io=False,key_rd_scale=1,inter_rd_scale=1):
+def completed_worker(root,job):
+    """Before early lane reuse, bind successful child receipt and release proof.
+    Full spool identity and publication checks remain in ordered consume.
+    """
+    path=root/'result.json';need(0<path.stat().st_size<=(65536 if job.get('fixed_gop') else MAX_RECORD),'early result extent')
+    r=json.loads(path.read_text())
+    need(r['job_id']==digest(job) and type(r['start_ns']) is int and type(r['end_ns']) is int and r['end_ns']>r['start_ns'],'early worker identity')
+    gpu=job['lane']['route']!='rolling-cpu'
+    if job.get('fixed_gop'):
+        report=root/'encoded'/'report.json'
+        need(0<report.stat().st_size<=MAX_RECORD and digest_file(report)==r['report_sha256'],'early report identity')
+        d=json.loads(report.read_text());c=d['context']
+        need(d['dual_decoder_exact'] is True and d['product_qualified'] is False and d['frames']==job['frames'] and c['job_id']==digest(job) and c['source_sha256']==job['source_sha256'],'early report binding')
+        device=c.get('device')
+    else:device=r['metrics']['device']
+    need((device is not None and device['context_destroyed'] is True and not device['cleanup_errors']) if gpu else device is None,'early device release')
+
+
+def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeout=900,decode_timeout=3600,launch=None,graph_pins=None,filter_pin=None,gpu_filters=False,qindex=208,gop=None,batch_score=False,entropy_pin=None,coeff_pin=None,cost_pin=None,resident_score=False,shared_source=False,compact_prediction=False,byte_pixels=False,cpu_projection="reference",motion_trials=False,anchor_reuse=False,leaf_reuse=False,motion_dedup=False,leaf_metadata=False,gpu_sessions=1,stream_ordered_io=False,key_rd_scale=1,inter_rd_scale=1,completed_window=0):
     """Consume a fixed plan with bounded in-flight GOPs, strict in-order commit.
 
     All child process groups belong to this invocation; failure kills only
@@ -206,22 +224,30 @@ def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeo
     if cost_pin is not None:
         need(gop==120 and coeff_pin is None,'native cost fixed GOP scope');check_pin(cost_pin)
     pin_files(assets);out=Path(out)
+    need(type(completed_window) is int and completed_window in (0,1) and (not completed_window or len(lanes)>=2),'completed spool window')
+    if completed_window:
+        import shutil
+        # Private raw/recon spools + bounded receipts/IVF, including the
+        # additional completed slot. Keep a separate 1 GiB disk reserve.
+        spool_cap=(len(lanes)+1)*(2*max(sizes)*FRAME+MAX_RECORD+32+max(sizes)*(12+16*1024**2 if not gop else 12+50000))
+        need(shutil.disk_usage(out.parent).free>=spool_cap+(1<<30),'completed spool disk reserve')
     sink=StreamOutput(out,width=WIDTH,height=HEIGHT,fps=FPS,frames=frames,packet_cap=50000 if gop else 16*1024**2,
         context=dict(context,gpu_sessions=gpu_sessions,gop=gop,batch_score=batch_score,entropy_pin=entropy_pin,coeff_pin=coeff_pin,cost_pin=cost_pin,resident_score=resident_score,shared_source=shared_source,compact_prediction=compact_prediction,byte_pixels=byte_pixels,cpu_projection=cpu_projection,motion_trials=motion_trials,anchor_reuse=anchor_reuse,leaf_reuse=leaf_reuse,motion_dedup=motion_dedup,leaf_metadata=leaf_metadata,stream_ordered_io=stream_ordered_io,key_rd_scale=key_rd_scale,inter_rd_scale=inter_rd_scale,route='wide-rolling-pipeline',qindex=qindex,plan=plan,plan_id=digest(plan),gop_sizes=sizes,strategy=strategy,strategy_id=digest(strategy),scope='independent closed GOP execution; explicit strategy; no restoration'))
     global_timing=None
     if gop:
         from wide_persistent import Timing
         global_timing=Timing()
-    work=out/'work';work.mkdir();active={};busy=set();next_gop=0;first=0;peak=0;source_hash=hashlib.sha256();commits=[];start=time.monotonic_ns()
+    work=out/'work';work.mkdir();active={};busy=set();released=set();next_gop=0;first=0;peak=0;peak_spooled=0;early_releases=0;early_refills=0;source_hash=hashlib.sha256();commits=[];start=time.monotonic_ns()
     trace=bool(gop) and os.environ.get('R6_A01_TRACE','0')=='1'; clocks={}
     def spawn(job_path,log):
         env=dict(os.environ,PYTHONDONTWRITEBYTECODE='1',OMP_NUM_THREADS='1')
         return subprocess.Popen([sys.executable,'-B',str(Path(__file__).resolve()),'--worker',str(job_path.resolve())],stdout=log,stderr=subprocess.STDOUT,start_new_session=True,env=env)
     launch=launch or spawn
     def fill():
-        nonlocal next_gop,peak,first
-        # Input is sequential. Do not skip a blocked lane and expand buffering.
-        while next_gop<len(sizes) and len(active)<len(lanes):
+        nonlocal next_gop,peak,first,peak_spooled
+        # Input and fixed placement stay sequential. One opt-in completed
+        # spool credit does not create an additional running worker credit.
+        while next_gop<len(sizes) and len(active)<len(lanes)+completed_window and len(busy)<len(lanes):
             g=next_gop;lane_id=places[g]
             if lane_id in busy:break
             if trace: clocks[g]={'input_begin_ns':time.monotonic_ns()}
@@ -237,7 +263,7 @@ def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeo
             if trace: clocks[g]['launch_begin_ns']=time.monotonic_ns()
             with (root/'worker.log').open('xb') as log:p=launch(root/'job.json',log)
             if trace: clocks[g]['launch_return_ns']=time.monotonic_ns()
-            active[g]=(p,root,job,time.monotonic());busy.add(lane_id);next_gop+=1;first+=n;peak=max(peak,len(active))
+            active[g]=(p,root,job,time.monotonic());busy.add(lane_id);next_gop+=1;first+=n;peak=max(peak,len(busy));peak_spooled=max(peak_spooled,len(active))
     try:
         fill();index=0
         for g,n in enumerate(sizes):
@@ -249,6 +275,14 @@ def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeo
                     rc=child.poll();need(rc is None or rc==0,'GOP worker failed')
                     need(rc is not None or time.monotonic()-t0<timeout,'GOP worker timeout')
                 if p.poll()==0:break
+                if completed_window:
+                    # Successful later children relinquish only execution
+                    # credits. Their spools remain owned until ordered commit.
+                    for other,(child,child_root,child_job,_) in tuple(active.items()):
+                        if other!=g and other not in released and child.poll()==0:
+                            completed_worker(child_root,child_job)
+                            busy.remove(child_job['lane_id']);released.add(other);early_releases+=1
+                    before=next_gop;fill();early_refills+=next_gop-before
                 time.sleep(.02)
             if gop:
                 from persistent_handoff import consume
@@ -258,7 +292,10 @@ def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeo
                 commits.append(record);index+=n
                 import shutil
                 shutil.rmtree(root)
-                del active[g];busy.remove(job['lane_id']);fill();continue
+                del active[g]
+                if g in released:released.remove(g)
+                else:busy.remove(job['lane_id'])
+                fill();continue
             ivf,recon,r=collect(root,job);pk=packets(ivf,n);rows=r['ledger']['frames'];need(len(rows)==n,'GOP ledger extent')
             if qindex!=208:
                 from wide_quantizer import context as qcontext
@@ -296,11 +333,18 @@ def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeo
                 sink.append_committed(index,packet,shown,row['key'],evidence=evidence);index+=1
             commits.append(dict(gop=g,lane=job['lane_id'],start_ns=r['start_ns'],end_ns=r['end_ns'],committed_ns=time.monotonic_ns(),receipt_sha256=h))
             for name in ('source.yuv','result.ivf','recon.yuv','result.json','job.json','worker.log'):(root/name).unlink()
-            root.rmdir();del active[g];busy.remove(job['lane_id']);fill()
-        need(index==frames and not active and next_gop==len(sizes),'full stream completion')
+            root.rmdir();del active[g]
+            if g in released:released.remove(g)
+            else:busy.remove(job['lane_id'])
+            fill()
+        need(index==frames and not active and not busy and not released and next_gop==len(sizes),'full stream completion')
         need(source.read(1)==b'' and source_hash.hexdigest()==expected_source_sha256,'full stream source pin/EOF')
         pin_files(assets);need(validate_strategy(plan,graph_pins,filter_pin,gpu_filters)==strategy,'strategy drift');work.rmdir()
         sink.context.update(source_sha256=source_hash.hexdigest(),peak_inflight_gops=peak,wall_ns=time.monotonic_ns()-start,execution=commits)
+        if completed_window:
+            sink.context.update(completed_window=dict(extra_spools=completed_window,peak_spooled_gops=peak_spooled,
+                early_lane_releases=early_releases,early_refills=early_refills,spool_cap_bytes=spool_cap,
+                scope='host execution overlap; fixed plan, ordered commit, no physical overlap claim'))
         if global_timing is not None:
             need(global_timing.n==frames,'persistent whole-stream timing extent')
             sink.context.update(global_peak_cpb_bits=global_timing.peak_bits,global_peak_decoder_pool=global_timing.peak_pool)
