@@ -9,12 +9,17 @@ from score_scheduler import GPU_RESIDENT,need
 from deferred_motion_wave import DeferredMotionWave
 
 class ResidentDispatch:
-    def __init__(self,gpu):
+    def __init__(self,gpu,*,prepared=False):
         self.gpu=gpu
         self.pending=None
         need(gpu.motion_trials and gpu.mixed_enabled and gpu.source_frame is not None
              and gpu.stream is not None and gpu.done is not None and gpu.stage_ns is None
              and not gpu.closed and not gpu.failed,"deferred resident scope")
+        need(type(prepared) is bool,"explicit prepared launch")
+        self.prepared=None
+        if prepared:
+            from prepared_resident import PreparedResident
+            self.prepared=PreparedResident(gpu)
     def poison(self):
         self.gpu.failed=True
         self.gpu.transaction.poison()
@@ -34,7 +39,8 @@ class ResidentDispatch:
             self.pending=(token,tx,batch,variant,sizes,perf_counter_ns())
             d=g.d
             d.upload(g.ps[0],raw);d.memset(g.ps[1],255,length)
-            d.invoke(kernel,count,variant.block,[*g.ps,U(count),g.source_ptr],g.stream)
+            if self.prepared is None:d.invoke(kernel,count,variant.block,[*g.ps,U(count),g.source_ptr],g.stream)
+            else:self.prepared.invoke(kernel,count,variant.block)
             d.record(g.done,g.stream)
             return token
         except BaseException:
@@ -65,7 +71,7 @@ class ResidentDispatch:
         except BaseException:
             self.poison();raise
 
-def bind_deferred(gpu,*,hybrid=False):
+def bind_deferred(gpu,*,hybrid=False,prepared=False):
     """Call before RollingWaveBinding installs its own wrappers.
     Existing FrameEpoch admission and consume identity retained.
     """
@@ -73,7 +79,8 @@ def bind_deferred(gpu,*,hybrid=False):
     need(old.state=="ready" and old.generation==0 and old.motion_prepare is not None and old.resident is not None
          and old.observations is None,"deferred binding before first wave")
     need(type(hybrid) is bool,'explicit hybrid policy')
-    provider=ResidentDispatch(gpu)
+    provider=ResidentDispatch(gpu,prepared=prepared)
+    resident_provider=provider
     wave_type=DeferredMotionWave
     if hybrid:
         from hybrid_dispatch import HybridDispatch
@@ -86,6 +93,12 @@ def bind_deferred(gpu,*,hybrid=False):
                 result['hybrid']=h
                 return result
         wave_type=HybridWave
+    if prepared:
+        parent_type=wave_type
+        class PreparedWave(parent_type):
+            def report(self):
+                r=super().report();r["prepared_launch"]=resident_provider.prepared.report();return r
+        wave_type=PreparedWave
     wave=wave_type(old.scan_for,old.validate,old.resident,old.motion_prepare,provider.enqueue,provider.collect)
     gpu.wave=wave
     def submit(requests):
