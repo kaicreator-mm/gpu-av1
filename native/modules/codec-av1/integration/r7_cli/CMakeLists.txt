@@ -1,0 +1,11 @@
+cmake_minimum_required(VERSION 3.20)
+project(gav1_r7_cli LANGUAGES C CXX)
+# Reuse the native codec library and runtime, not the legacy Python CLI.
+get_filename_component(GAV1_NATIVE "${CMAKE_CURRENT_SOURCE_DIR}/../../../.." ABSOLUTE)
+set(GAV1_NATIVE "${GAV1_NATIVE}" CACHE PATH "Exact native source root")
+add_subdirectory("${GAV1_NATIVE}" "${CMAKE_CURRENT_BINARY_DIR}/native" EXCLUDE_FROM_ALL)
+add_executable(gpu-av1-native main.cpp)
+target_compile_features(gpu-av1-native PRIVATE cxx_std_20)
+target_compile_options(gpu-av1-native PRIVATE -Wall -Wextra -Wpedantic -Werror)
+target_include_directories(gpu-av1-native PRIVATE "${GAV1_NATIVE}/include")
+target_link_libraries(gpu-av1-native PRIVATE gav1_encoder gav1_data)
