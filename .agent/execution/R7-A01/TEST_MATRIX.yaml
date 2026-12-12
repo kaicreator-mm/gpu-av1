@@ -1,0 +1,5 @@
+{
+  "tests": "strict input identity, metric bounds, unsupported metrics explicit; real BBB360 replay and consumer test",
+  "actual_gpu": false,
+  "physical_budget": 0
+}
