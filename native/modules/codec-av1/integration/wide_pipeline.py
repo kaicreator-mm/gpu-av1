@@ -199,7 +199,7 @@ def completed_worker(root,job):
     need((device is not None and device['context_destroyed'] is True and not device['cleanup_errors']) if gpu else device is None,'early device release')
 
 
-def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeout=900,decode_timeout=3600,launch=None,graph_pins=None,filter_pin=None,gpu_filters=False,qindex=208,gop=None,batch_score=False,entropy_pin=None,coeff_pin=None,cost_pin=None,resident_score=False,shared_source=False,compact_prediction=False,byte_pixels=False,cpu_projection="reference",motion_trials=False,anchor_reuse=False,leaf_reuse=False,motion_dedup=False,leaf_metadata=False,gpu_sessions=1,stream_ordered_io=False,key_rd_scale=1,inter_rd_scale=1,completed_window=0,long_window=False):
+def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeout=900,decode_timeout=3600,launch=None,graph_pins=None,filter_pin=None,gpu_filters=False,qindex=208,gop=None,batch_score=False,entropy_pin=None,coeff_pin=None,cost_pin=None,resident_score=False,shared_source=False,compact_prediction=False,byte_pixels=False,cpu_projection="reference",motion_trials=False,anchor_reuse=False,leaf_reuse=False,motion_dedup=False,leaf_metadata=False,gpu_sessions=1,stream_ordered_io=False,key_rd_scale=1,inter_rd_scale=1,completed_window=0,long_window=False,ready_refill=False):
     """Consume a fixed plan with bounded in-flight GOPs, strict in-order commit.
 
     All child process groups belong to this invocation; failure kills only
@@ -209,6 +209,7 @@ def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeo
     """
     need(supported(qindex),'pipeline qindex scope')
     sizes=validate_plan(plan,frames,os.sched_getaffinity(0),gop=gop,gpu_sessions=gpu_sessions,long_window=long_window);lanes=plan['lanes'];places=plan['placements']
+    need(type(ready_refill) is bool and (not ready_refill or completed_window==1 and len(lanes)>=2 and len({l['route'] for l in lanes})==1),'ready refill homogeneous lanes')
     if long_window:
         need(completed_window==1,'long window spool credit')
         validate_long_binding(plan,frames,expected_source_sha256,context,gpu_sessions)
@@ -253,7 +254,7 @@ def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeo
     if gop:
         from wide_persistent import Timing
         global_timing=Timing()
-    work=out/'work';work.mkdir();active={};busy=set();released=set();next_gop=0;first=0;peak=0;peak_spooled=0;early_releases=0;early_refills=0;source_hash=hashlib.sha256();commits=[];start=time.monotonic_ns()
+    work=out/'work';work.mkdir();active={};busy=set();released=set();next_gop=0;first=0;peak=0;peak_spooled=0;early_releases=0;early_refills=0;actual_placements=[];source_hash=hashlib.sha256();commits=[];start=time.monotonic_ns()
     trace=bool(gop) and os.environ.get('R6_A01_TRACE','0')=='1'; clocks={}
     def spawn(job_path,log):
         env=dict(os.environ,PYTHONDONTWRITEBYTECODE='1',OMP_NUM_THREADS='1')
@@ -265,7 +266,12 @@ def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeo
         # spool credit does not create an additional running worker credit.
         while next_gop<len(sizes) and len(active)<len(lanes)+completed_window and len(busy)<len(lanes):
             g=next_gop;lane_id=places[g]
-            if lane_id in busy:break
+            if lane_id in busy:
+                if not ready_refill:break
+                # Closed GOPs can use any free already-admitted identical route.
+                free=[i for i,l in enumerate(lanes) if i not in busy and l['route']==lanes[lane_id]['route']]
+                if not free:break
+                lane_id=min(free,key=lambda i:(actual_placements.count(i),i))
             if trace: clocks[g]={'input_begin_ns':time.monotonic_ns()}
             n=sizes[g];root=work/f'{g:05d}';root.mkdir();group_hash=hashlib.sha256()
             with (root/'source.yuv').open('xb') as f:
@@ -279,7 +285,7 @@ def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeo
             if trace: clocks[g]['launch_begin_ns']=time.monotonic_ns()
             with (root/'worker.log').open('xb') as log:p=launch(root/'job.json',log)
             if trace: clocks[g]['launch_return_ns']=time.monotonic_ns()
-            active[g]=(p,root,job,time.monotonic());busy.add(lane_id);next_gop+=1;first+=n;peak=max(peak,len(busy));peak_spooled=max(peak_spooled,len(active))
+            active[g]=(p,root,job,time.monotonic());busy.add(lane_id);actual_placements.append(lane_id);next_gop+=1;first+=n;peak=max(peak,len(busy));peak_spooled=max(peak_spooled,len(active))
     try:
         fill();index=0
         for g,n in enumerate(sizes):
@@ -357,6 +363,10 @@ def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeo
         need(source.read(1)==b'' and source_hash.hexdigest()==expected_source_sha256,'full stream source pin/EOF')
         pin_files(assets);need(validate_strategy(plan,graph_pins,filter_pin,gpu_filters)==strategy,'strategy drift');work.rmdir()
         sink.context.update(source_sha256=source_hash.hexdigest(),peak_inflight_gops=peak,wall_ns=time.monotonic_ns()-start,execution=commits)
+        if ready_refill:
+            need(len(actual_placements)==len(places) and all(lanes[a]['route']==lanes[b]['route'] for a,b in zip(actual_placements,places,strict=True)),'actual lane lineage')
+            sink.context.update(ready_refill=dict(policy='same-route free admitted lane',planned=list(places),actual=actual_placements,
+                reassigned=sum(a!=b for a,b in zip(actual_placements,places,strict=True)),actual_placement_id=digest(dict(lanes=lanes,placements=actual_placements))))
         if completed_window:
             sink.context.update(completed_window=dict(extra_spools=completed_window,peak_spooled_gops=peak_spooled,
                 early_lane_releases=early_releases,early_refills=early_refills,spool_cap_bytes=spool_cap,
