@@ -1,0 +1,237 @@
+{
+  "status": "CANONICAL_GITHUB_RECEIPTS_AND_ANCESTRY_VERIFIED",
+  "rows": [
+    {
+      "issue": 97,
+      "review": "https://github.com/kaicreator-mm/gpu-av1/issues/28#issuecomment-7556358684",
+      "review_body_sha256": "915aeea3f1d65083bfe0c1e94d700d7f4694d340117cb65f91233d45f0cb8684",
+      "adoption": "https://github.com/kaicreator-mm/gpu-av1/issues/97#issuecomment-7556439159",
+      "adoption_body_sha256": "9258d86baa4eece80eac44aefe363797a9e0c330c9054e57a20396f25f16e655",
+      "pr": 110,
+      "head": "a9a1e77d6ebf2597e4650e492dc38af7f1906cdf",
+      "tree": "94f2d357478efb75b5632e3d7ce99a46aaccf39b",
+      "merge": "8f91e4c16a313341629ef9e84cfc5d1bd2b70e50",
+      "merge_tree": "94f2d357478efb75b5632e3d7ce99a46aaccf39b",
+      "live_state": "CLOSED",
+      "legacy_labels": [
+        "type:task",
+        "state:done",
+        "review:required"
+      ],
+      "legacy_mismatch": false,
+      "disposition": "INHERITED_SCOPED_NOT_R6_DONE",
+      "physical_evidence_currentness": "PENDING_HOST_READBACK"
+    },
+    {
+      "issue": 98,
+      "review": "https://github.com/kaicreator-mm/gpu-av1/issues/28#issuecomment-7557134885",
+      "review_body_sha256": "b07bd5504a9ea3fd843fc87d4050699c6f1f9043343e14df210a89cc3ea088ed",
+      "adoption": "https://github.com/kaicreator-mm/gpu-av1/issues/98#issuecomment-7557284467",
+      "adoption_body_sha256": "a29c0604a3e11aa515ed6db0dc6cc3ffac89b6f000d9d770ccf5cce420a0563a",
+      "pr": 111,
+      "head": "a227f2d947a1795e8fd772328c45ac272fa788e5",
+      "tree": "8484354bd666023e5337c7c319262f07fb44989d",
+      "merge": "d77f9de06c63abb1d4ff00a65a67a6bcdab88155",
+      "merge_tree": "8484354bd666023e5337c7c319262f07fb44989d",
+      "live_state": "CLOSED",
+      "legacy_labels": [
+        "type:task",
+        "state:done",
+        "review:required"
+      ],
+      "legacy_mismatch": false,
+      "disposition": "INHERITED_SCOPED_NOT_R6_DONE",
+      "physical_evidence_currentness": "PENDING_HOST_READBACK"
+    },
+    {
+      "issue": 99,
+      "review": "https://github.com/kaicreator-mm/gpu-av1/issues/99#issuecomment-7614451206",
+      "review_body_sha256": "18555b47a2330722ac718f3e2c72134450e9879874956905695b3d770436e46c",
+      "adoption": "https://github.com/kaicreator-mm/gpu-av1/issues/99#issuecomment-7614904865",
+      "adoption_body_sha256": "330d30a081009c6a249b53e9ce56f0a7ed3f6011890cd3173ade2e00b61c764a",
+      "pr": 120,
+      "head": "5e446dfbf6d103f5654fd343fa38051dbee20b63",
+      "tree": "dc164426682869900dd48b214e2f37388ae45de9",
+      "merge": "da7e68c2f8fea464c2760a3886949943125ed70e",
+      "merge_tree": "dc164426682869900dd48b214e2f37388ae45de9",
+      "live_state": "CLOSED",
+      "legacy_labels": [
+        "type:task",
+        "state:implementing",
+        "review:recommended"
+      ],
+      "legacy_mismatch": true,
+      "disposition": "INHERITED_SCOPED_NOT_R6_DONE",
+      "physical_evidence_currentness": "PENDING_HOST_READBACK"
+    },
+    {
+      "issue": 100,
+      "review": "https://github.com/kaicreator-mm/gpu-av1/issues/100#issuecomment-7584573510",
+      "review_body_sha256": "53fcb9e00feec8639e4399f3741b47dfde0ad075bfb7e987bc8aa6073e2531d5",
+      "adoption": "https://github.com/kaicreator-mm/gpu-av1/issues/100#issuecomment-7584704492",
+      "adoption_body_sha256": "86016901960b8783a4f9cf8ca4696164f6a7211d978309903e9e46dfd4c3c403",
+      "pr": 114,
+      "head": "0da087928c3ea9e93ecc2d2ce1fbc6be68807c3b",
+      "tree": "68031b82de40cc369c354784b182a92855ea20d2",
+      "merge": "1ddd31bebbee80311405197352532e8506966eed",
+      "merge_tree": "e7b4a4c1d27016dd87e14c7dc3147a29a0980a54",
+      "live_state": "CLOSED",
+      "legacy_labels": [
+        "type:task",
+        "review:recommended",
+        "state:review-ready"
+      ],
+      "legacy_mismatch": true,
+      "disposition": "INHERITED_SCOPED_NOT_R6_DONE",
+      "physical_evidence_currentness": "PENDING_HOST_READBACK"
+    },
+    {
+      "issue": 101,
+      "review": "https://github.com/kaicreator-mm/gpu-av1/issues/101#issuecomment-7581435280",
+      "review_body_sha256": "c750846393fd1fb1312e084e92153c21be9b81a2a749804043afdd5b849629ac",
+      "adoption": "https://github.com/kaicreator-mm/gpu-av1/issues/101#issuecomment-7581815451",
+      "adoption_body_sha256": "bbc8975e6c0cc9423c3c892046fb6b2947608427e705c3b6495102c59f9a9e04",
+      "pr": 115,
+      "head": "be536f2ad74608edd1a094a49d9ed1af87ecfefb",
+      "tree": "0a7a30f5ef70d2e338542bb9092bb72743dd351c",
+      "merge": "ca82f685088bc92f9f79cafd028b3ce7a325a62b",
+      "merge_tree": "0a7a30f5ef70d2e338542bb9092bb72743dd351c",
+      "live_state": "CLOSED",
+      "legacy_labels": [
+        "type:task",
+        "state:implementing",
+        "review:recommended"
+      ],
+      "legacy_mismatch": true,
+      "disposition": "INHERITED_SCOPED_NOT_R6_DONE",
+      "physical_evidence_currentness": "PENDING_HOST_READBACK"
+    },
+    {
+      "issue": 102,
+      "review": "https://github.com/kaicreator-mm/gpu-av1/issues/102#issuecomment-7583626243",
+      "review_body_sha256": "d8ab483c24728cbda75330c534a90991870a4ea1d90a036027d182aaa39d7281",
+      "adoption": "https://github.com/kaicreator-mm/gpu-av1/issues/102#issuecomment-7583970699",
+      "adoption_body_sha256": "296cf7263ec4e79a296f066e832b47c4c6f15ebf8dff75247867f8bbc39ac069",
+      "pr": 116,
+      "head": "31e8adaedf1553ae689ddb598d2275d1c0dd7bb1",
+      "tree": "692ed44e722baf49be7b5a4af21c0fa7a67be1f1",
+      "merge": "cb44ce04e69ac48c10586de5e01e78dcf2ef664e",
+      "merge_tree": "692ed44e722baf49be7b5a4af21c0fa7a67be1f1",
+      "live_state": "CLOSED",
+      "legacy_labels": [
+        "type:task",
+        "state:planned",
+        "review:recommended"
+      ],
+      "legacy_mismatch": true,
+      "disposition": "INHERITED_SCOPED_NOT_R6_DONE",
+      "physical_evidence_currentness": "PENDING_HOST_READBACK"
+    },
+    {
+      "issue": 103,
+      "review": "https://github.com/kaicreator-mm/gpu-av1/issues/103#issuecomment-7584574932",
+      "review_body_sha256": "6f9187533d3bbf3f9c897a6a911ac6b6cf9bb6671a5c45053fe2d69b946e2a1a",
+      "adoption": "https://github.com/kaicreator-mm/gpu-av1/issues/103#issuecomment-7584730503",
+      "adoption_body_sha256": "ce1eef8ddfce69fee001f18851cfa052ab0de821a53fa3db1737db88b257e9d1",
+      "pr": 112,
+      "head": "5aa78a35c65ea72a224eb7c727928b798bb13fc1",
+      "tree": "15525811db40675cdff679cc2c0d54c63364134b",
+      "merge": "bb8d9804585b888494b110125785c4867c993955",
+      "merge_tree": "95976cfb9b50d46083712dec2633aa31839623c2",
+      "live_state": "CLOSED",
+      "legacy_labels": [
+        "type:task",
+        "review:recommended",
+        "state:review-ready"
+      ],
+      "legacy_mismatch": true,
+      "disposition": "INHERITED_SCOPED_NOT_R6_DONE",
+      "physical_evidence_currentness": "PENDING_HOST_READBACK"
+    },
+    {
+      "issue": 104,
+      "review": "https://github.com/kaicreator-mm/gpu-av1/issues/104#issuecomment-7589473248",
+      "review_body_sha256": "5e4025a30f205a4f6166a3c3b9a790f4c24bb7ebbdae21f717b94970ef2dc51c",
+      "adoption": "https://github.com/kaicreator-mm/gpu-av1/issues/104#issuecomment-7589528738",
+      "adoption_body_sha256": "8da30a3ba66c4f78c922053dcf67798864cf32305589479dea3a1b976ec666be",
+      "pr": 118,
+      "head": "1a5e18a623a185e48c2ab9a7859e3e789c306c4a",
+      "tree": "a8f92bbdf74befeaba1337d9544864c8125c0c72",
+      "merge": "f4dce0000063789299a7c8a3c87602737cb996ae",
+      "merge_tree": "a8f92bbdf74befeaba1337d9544864c8125c0c72",
+      "live_state": "CLOSED",
+      "legacy_labels": [
+        "type:task",
+        "state:planned",
+        "review:required"
+      ],
+      "legacy_mismatch": true,
+      "disposition": "INHERITED_SCOPED_NOT_R6_DONE",
+      "physical_evidence_currentness": "PENDING_HOST_READBACK"
+    },
+    {
+      "issue": 105,
+      "review": "https://github.com/kaicreator-mm/gpu-av1/issues/105#issuecomment-7585522851",
+      "review_body_sha256": "1768c1c11ae3dedc4354263a69f1e3278c5c9ae422daf8aeb50a8d366fd13405",
+      "adoption": "https://github.com/kaicreator-mm/gpu-av1/issues/105#issuecomment-7585620421",
+      "adoption_body_sha256": "280ebdd313ab13b4c7c4ce7886a29f0f2fb26418990607eef01a6c70b764d5b2",
+      "pr": 117,
+      "head": "b7d21e332ae4ea9b4013d3704d75acaeb85ad474",
+      "tree": "5b858c9600e7ecf3fb78ec0a8374087d5eb305bc",
+      "merge": "beb9bd73ae77e86dd521182b025af28f300f9836",
+      "merge_tree": "5b858c9600e7ecf3fb78ec0a8374087d5eb305bc",
+      "live_state": "CLOSED",
+      "legacy_labels": [
+        "type:task",
+        "state:planned",
+        "review:recommended"
+      ],
+      "legacy_mismatch": true,
+      "disposition": "INHERITED_SCOPED_NOT_R6_DONE",
+      "physical_evidence_currentness": "PENDING_HOST_READBACK"
+    },
+    {
+      "issue": 106,
+      "review": "https://github.com/kaicreator-mm/gpu-av1/issues/106#issuecomment-7584575995",
+      "review_body_sha256": "cad042038dbfcab59ae9f6fb3eba8699820a5c67037749c8206b31fc1797a8f6",
+      "adoption": "https://github.com/kaicreator-mm/gpu-av1/issues/106#issuecomment-7584754646",
+      "adoption_body_sha256": "69efb155fc67bc51e6e1524ffa71cad37bc5a1bba15d214a7c095fdf9f15798c",
+      "pr": 113,
+      "head": "6745b7831ae65fba1da4cff64585847e7be7f496",
+      "tree": "464130399ea7bf77ad04f703b8f21462fcc315d9",
+      "merge": "5ba50235c50114e554f1b4da2b47ea92f1c82388",
+      "merge_tree": "47b8b1d89e34fd2b78681c6ee3ef5faa06950604",
+      "live_state": "CLOSED",
+      "legacy_labels": [
+        "type:task",
+        "review:recommended",
+        "state:review-ready"
+      ],
+      "legacy_mismatch": true,
+      "disposition": "INHERITED_SCOPED_NOT_R6_DONE",
+      "physical_evidence_currentness": "PENDING_HOST_READBACK"
+    },
+    {
+      "issue": 107,
+      "review": "https://github.com/kaicreator-mm/gpu-av1/issues/107#issuecomment-7590419702",
+      "review_body_sha256": "4b411800c6493fbb2c71f7296b12312c5ca374e5340b06bd8bc071e9477d2e40",
+      "adoption": "https://github.com/kaicreator-mm/gpu-av1/issues/107#issuecomment-7590805128",
+      "adoption_body_sha256": "cfe82bc941d5c76f9625c142805c2dfbe026860e77fcc3ddcb9f57b5d26fe426",
+      "pr": 119,
+      "head": "d3441e88ce32fcd96339e343245ea7803e53b4dd",
+      "tree": "af6e4f96e742da5e20bfad30f324fd6634aa469d",
+      "merge": "03fc7600eb01e1181cd819450248e814779b223e",
+      "merge_tree": "af6e4f96e742da5e20bfad30f324fd6634aa469d",
+      "live_state": "CLOSED",
+      "legacy_labels": [
+        "type:task",
+        "state:planned",
+        "review:required"
+      ],
+      "legacy_mismatch": true,
+      "disposition": "INHERITED_SCOPED_NOT_R6_DONE",
+      "physical_evidence_currentness": "PENDING_HOST_READBACK"
+    }
+  ],
+  "formal_authority": false
+}

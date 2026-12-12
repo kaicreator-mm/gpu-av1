@@ -16,7 +16,7 @@ def require(ok,message):
     if not ok:raise RuntimeError(message)
 
 class NativeCPU:
-    def __init__(self,library,geometry=(192,256),max_frames=4,qindex=128,hardware_mode=None):
+    def __init__(self,library,geometry=(192,256),max_frames=4,qindex=128,hardware_mode=None,*,lane_cpu=None):
         require(type(max_frames) is int and max_frames in (4,8),"native frame bound")
         self.max_frames=max_frames
         require(geometry in ((192,256),(640,384),(1920,1088)),"native geometry")
@@ -26,9 +26,14 @@ class NativeCPU:
         affinity=os.sched_getaffinity(0)
         workers=os.environ.get("GPU_AV1_CPU_WORKERS","1")
         require(workers in ("1","2","3"),"CPU worker count")
-        require(affinity=={0} or (workers!="1" and 0 in affinity and
-                os.environ.get("OMP_NUM_THREADS")=="1" and os.environ.get("OMP_PROC_BIND")=="false"),
-                "native research CPU affinity requires CPU0 or explicit single-threaded worker mode")
+        if lane_cpu is None:
+            require(affinity=={0} or (workers!="1" and 0 in affinity and
+                    os.environ.get("OMP_NUM_THREADS")=="1" and os.environ.get("OMP_PROC_BIND")=="false"),
+                    "native research CPU affinity requires CPU0 or explicit single-threaded worker mode")
+        else:
+            require(type(lane_cpu) is int and lane_cpu>=0 and affinity=={lane_cpu} and
+                    workers=="1" and os.environ.get("OMP_NUM_THREADS")=="1",
+                    "native diagnostic lane affinity")
         self.lib=C.CDLL(str(Path(library).resolve()))
         from hwcompute import BYTE_SSE,PROJECT_AC,discover_cpu,select
         mode=hardware_mode if hardware_mode is not None else os.environ.get("GPU_AV1_HW_MODE","reference")
@@ -42,6 +47,13 @@ class NativeCPU:
         self._byte_sse.restype=C.c_int
         self.inverse=self.lib.inverse_native
         self.inverse.argtypes=[C.c_void_p,C.c_void_p,C.c_uint,C.c_int];self.inverse.restype=C.c_int
+        if lane_cpu is not None:
+            fn=self.lib.inverse_native_on_cpu
+            fn.argtypes=[C.c_void_p,C.c_void_p,C.c_uint,C.c_int];fn.restype=C.c_int
+            def inverse(a,b,count,threads):
+                require(threads==1 and os.sched_getaffinity(0)=={lane_cpu},"native diagnostic execution affinity")
+                return fn(a,b,count,lane_cpu)
+            self.inverse=inverse
         self.choose=self.lib.choose_dc
         self.choose.argtypes=[I,P,I,P,P];self.choose.restype=C.c_int
         projection=os.environ.get("GPU_AV1_CPU_PROJECTION","reference")

@@ -1,0 +1,3 @@
+#!/bin/sh
+# The public CLI is a thin entrypoint, not an independent resource owner.
+exec python3 -B "$(dirname "$0")/gpu_av1_cli.py" "$@"

@@ -1,0 +1,7 @@
+{
+  "source_drift": "HOLD",
+  "conflicting_claim": "HOLD",
+  "missing_required_evidence": "HOLD",
+  "build_or_test_failure": "one bounded repair then HOLD",
+  "unavailable_gpu": "not required for CPU-only R00"
+}

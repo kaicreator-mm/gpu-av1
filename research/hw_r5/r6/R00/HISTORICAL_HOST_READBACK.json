@@ -1,0 +1,81 @@
+{
+  "status": "PINNED_SELECTED_HISTORICAL_READBACK",
+  "rows": [
+    {
+      "path": "/home/cc/build/hw-r5-r5/d01-expanded-native-cli-fe63abc/.gpu-av1-stage-5lbni_j9/encode/report.json",
+      "expected": "c8eb1d8cf41a15eaad1a33d1be26a9786b1bc6528a687e3a56f404e9bdfb937b",
+      "actual": "c8eb1d8cf41a15eaad1a33d1be26a9786b1bc6528a687e3a56f404e9bdfb937b",
+      "match": true
+    },
+    {
+      "path": "/home/cc/build/hw-r5-r5/d01-intra-depth-9c99283/scene-fast360/encoded/report.json",
+      "expected": "0ace6a4bd0dd4e8a7f44f4901cffff71977ae258b43261a1e30ec7a6ff468f87",
+      "actual": "0ace6a4bd0dd4e8a7f44f4901cffff71977ae258b43261a1e30ec7a6ff468f87",
+      "match": true
+    },
+    {
+      "path": "/home/cc/build/hw-r5-r5/d01-intra-depth-9c99283/scene-fast-dc-full/encoded/report.json",
+      "expected": "d0654437323e6205b900f8c467542f7be39a0b2a3d7925ee2c35e6faaa715361",
+      "actual": "d0654437323e6205b900f8c467542f7be39a0b2a3d7925ee2c35e6faaa715361",
+      "match": true
+    },
+    {
+      "path": "/home/cc/build/hw-r5-r5/d01-scene-dc36-e385bf3/scene-dc36-360/encoded/report.json",
+      "expected": "983723ad3d4c495eca35479bbf0e0a4c3ea8eaf05770af8f74efbebcc1bfaf6d",
+      "actual": "983723ad3d4c495eca35479bbf0e0a4c3ea8eaf05770af8f74efbebcc1bfaf6d",
+      "match": true
+    },
+    {
+      "path": "/home/cc/build/hw-r5-r5/d01-split155-80e2535/split155-360/encoded/report.json",
+      "expected": "f215340117b9ca6ca6510c7381111055a65f0a0925886b80a2d7b68ca6ecb289",
+      "actual": "f215340117b9ca6ca6510c7381111055a65f0a0925886b80a2d7b68ca6ecb289",
+      "match": true
+    },
+    {
+      "path": "/home/cc/build/hw-r5-r5/d01-split155-80e2535/split155-360/encode.resource.json",
+      "expected": "2b8981c7e940484eb199951b3053c12069a3b62eec616bc7b20c00aae79b69e6",
+      "actual": "2b8981c7e940484eb199951b3053c12069a3b62eec616bc7b20c00aae79b69e6",
+      "match": true
+    },
+    {
+      "path": "/home/cc/build/hw-r5-r5/d01-capacity4-523eaeb/capacity4-360/encoded/report.json",
+      "expected": "dc11b222630031bbd16cf117edef0e0e218e217592479ddfd44310d0ddc6e1af",
+      "actual": "dc11b222630031bbd16cf117edef0e0e218e217592479ddfd44310d0ddc6e1af",
+      "match": true
+    },
+    {
+      "path": "/home/cc/build/hw-r5-r5/d01-capacity4-523eaeb/capacity4-360/encode.resource.json",
+      "expected": "6ae74e95027f1da93dc90ec12d73dd8ed6e61e05bd57d97d7d136c317843ec78",
+      "actual": "6ae74e95027f1da93dc90ec12d73dd8ed6e61e05bd57d97d7d136c317843ec78",
+      "match": true
+    },
+    {
+      "path": "/home/cc/build/hw-r5-r5/d01-serial-wave-2c740df/compare-serial_wave/encoded/report.json",
+      "expected": "60b5385b766e3c84962e03665ded9df10211e52e83a51dcd7c5d3ad7655b1d57",
+      "actual": "60b5385b766e3c84962e03665ded9df10211e52e83a51dcd7c5d3ad7655b1d57",
+      "match": true
+    },
+    {
+      "path": "/home/cc/build/hw-r5-r5/b01-merged.Vv7pFr/regression.log",
+      "expected": "60db84ad6cc174c0ec5f592a01983aa1da3aa4d6729e4e97f057e623d13c8cd0",
+      "actual": "60db84ad6cc174c0ec5f592a01983aa1da3aa4d6729e4e97f057e623d13c8cd0",
+      "match": true
+    },
+    {
+      "path": "/home/cc/build/hw-r5-r5/b04-merged.6hNilJ/regression.log",
+      "expected": "16f647deea0b2015db12b89bed8da262538a076f1814e3737ac9fea45de80bb2",
+      "actual": "16f647deea0b2015db12b89bed8da262538a076f1814e3737ac9fea45de80bb2",
+      "match": true
+    },
+    {
+      "path": "/home/cc/build/hw-r5-r5/c01-merged.Pg5UwD/regression.log",
+      "expected": "4d0aa6980c6e053fe33094c90d09c9fd3aa18a65500c2a892e175034609d38c0",
+      "actual": "4d0aa6980c6e053fe33094c90d09c9fd3aa18a65500c2a892e175034609d38c0",
+      "match": true
+    }
+  ],
+  "matched": 12,
+  "total": 12,
+  "holdout_access": false,
+  "formal_authority": false
+}

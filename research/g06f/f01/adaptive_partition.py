@@ -104,10 +104,11 @@ def prepare_candidates(native,src,pred,n,p,x,y,index,ordinal,prof,rd_zero=False)
     scan=ac.scan_for(n);count=min(n,32)**2
     pixel_sse=getattr(native,"byte_sse",native.sse)
     pairs=None
+    byte_pixels=getattr(native,"d01_byte_pixels",False)
     if type(pred) is int:
-        prediction=[pred]*(n*n)
+        prediction=bytes([pred])*(n*n) if byte_pixels else [pred]*(n*n)
     else:
-        prediction=list(pred);levels=native.inter_table(n)
+        prediction=bytes(pred) if byte_pixels else list(pred);levels=native.inter_table(n)
         j=bisect_left(levels,((sum(src)-sum(prediction))/len(src),-10000))
         pairs=set(levels[max(0,j-2):j+3]+[(0,0)])
     fused=getattr(native,"adaptive_anchor",None)
@@ -122,13 +123,15 @@ def prepare_candidates(native,src,pred,n,p,x,y,index,ordinal,prof,rd_zero=False)
         ac.need(base["status"]=="OK","DC reconstruction")
         err=pixel_sse(n,src,base["recon"])
         full=native.project_coeff(n,src,base["recon"],q)
-    anchor=[0]*count;anchor[0]=q
-    def desc(v):return dict(size=n,qindex=native.qindex,ordinal=ordinal,coeff=v,prediction=prediction)
-    short=[0]*count
-    for pos in scan[:5]:short[pos]=full[pos]
-    vectors=[]
-    for v in (short,full):
-        if v!=anchor and v not in vectors:vectors.append(v)
+    fused_portfolio=globals().get("d01_portfolio") if byte_pixels else None
+    if fused_portfolio is not None:anchor,vectors=fused_portfolio(full,n,q)
+    else:
+        anchor=[0]*count;anchor[0]=q
+        short=[0]*count
+        for pos in scan[:5]:short[pos]=full[pos]
+        vectors=[]
+        for v in (short,full):
+            if v!=anchor and v not in vectors:vectors.append(v)
     return dict(src=src,prediction=prediction,n=n,p=p,x=x,y=y,index=index,ordinal=ordinal,prof=prof,rd_zero=rd_zero,
                 anchor=anchor,base=base,vectors=vectors,err=err,q=q,scan=scan,count=count)
 
@@ -138,14 +141,23 @@ def finish_candidates(native,prepared,results):
     pixel_sse=getattr(native,"byte_sse",native.sse)
     ac.need(len(results)==len(vectors),"candidate count")
     choices=[]
+    metadata=getattr(native,"d01_leaf_metadata",None)
+    order=sorted(scan) if metadata is not None else None
     for v,o in zip([anchor]+vectors,[base]+results):
         ac.need(o["ordinal"]==ordinal and o["status"] in ("OK","NONCONFORMING_ARITHMETIC"),"candidate status")
         if o["status"]!="OK":continue
         s=o["sse"] if "sse" in o else err if o is base else pixel_sse(n,src,o["recon"])
         if s>err:continue
         rows,ctx=tx_rows(v,p,x,y,index,prof)
+        key=tuple(v[pos] for pos in (order if order is not None else sorted(scan)))
+        # In this route the full anchor is validated before portfolio
+        # construction; anchor and short are derived from that exact prefix.
+        nonzero=any(key) if metadata is not None else any(v)
+        if metadata is not None:
+            metadata["prefix_checks"]+=1
+            metadata["dense_positions_avoided"]+=len(v)-len(key)
         choices.append(dict(coeff=v,recon=o["recon"],sse=s,bits=rate(rows),rows=rows,context=ctx,
-            nonzero=any(v),key=tuple(v[pos] for pos in sorted(scan)),dc_q=q,sse_dc=err))
+            nonzero=nonzero,key=key,dc_q=q,sse_dc=err))
     if rd_zero and not any(not c["nonzero"] for c in choices):
         v=[0]*count;rows,ctx=tx_rows(v,p,x,y,index,prof)
         choices.append(dict(coeff=v,recon=prediction,sse=pixel_sse(n,src,prediction),bits=rate(rows),
@@ -178,10 +190,11 @@ def inter_mode_rows(x,y,index,info=None,vector=mv.ZERO,radius=16,half=False):
             add(rows,r["field"],r["value"],r["cdf"],index,x,y,r["context"] if type(r["context"]) is int else r["context"][1])
     return rows
 
-def reference_prediction(ref,g,p,x,y,n,vector=mv.ZERO):
+def reference_prediction(ref,g,p,x,y,n,vector=mv.ZERO,*,byte_pixels=False):
     w,h=g;pw=w if not p else w//2;off=(0,w*h,w*h*5//4)[p]
     scale=1 if not p else 2
     x+=vector[1]//(8*scale);y+=vector[0]//(8*scale)
+    if byte_pixels:return b"".join(ref[off+(y+j)*pw+x:off+(y+j)*pw+x+n] for j in range(n))
     return [v for j in range(n) for v in ref[off+(y+j)*pw+x:off+(y+j)*pw+x+n]]
 
 def tx_split_rows(t,x,y,size,split):
@@ -280,6 +293,22 @@ def motion_sse_portfolio(vectors,scores):
     ac.need(all(v in scores for v in nonzero),"motion portfolio missing SSE")
     return [mv.ZERO]+([min(nonzero,key=lambda v:(scores[v],abs(v[0])+abs(v[1]),v))] if nonzero else [])
 
+def distinct_motion_trials(vectors):
+    """Retain first occurrence; identical vector in one leaf has identical inputs."""
+    ac.need(1<=len(vectors)<=3 and all(type(v) is tuple and len(v)==2 and all(type(x) is int for x in v) for v in vectors),"motion dedup domain")
+    return list(dict.fromkeys(vectors))
+
+def leaf_plane_snapshot(t,src,x,y,size,inter_frame):
+    """Read once before the first independent motion trial; no context commit."""
+    result=[];w=t.g[0]
+    for p in range(3):
+        n=size if not p else size//2;pw=w if not p else w//2
+        px=x*(32 if not p else 16);py=y*(32 if not p else 16)
+        samples=b"".join(src[p][(py+j)*pw+px:(py+j)*pw+px+n] for j in range(n))
+        ac.need(len(samples)==n*n,"leaf source snapshot")
+        result.append((samples,t.coeff_profile(p,x,y,size,inter_frame)))
+    return tuple(result)
+
 def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radius=16,half=False,tx_select=False,intra_tx=False):
     k=size//32;a=t.cell(x,y-1);l=t.cell(x-1,y)
     sc=int(a is not None and a[1])+int(l is not None and l[1])
@@ -306,7 +335,25 @@ def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radi
         motion_stats["leaves"]+=1
         motion_stats["retained_vectors"]+=len(motion_predictions)
         motion_stats["peak_vectors"]=max(motion_stats["peak_vectors"],len(motion_predictions))
-    def evaluate(vector):
+    dedup=getattr(native,"d01_motion_dedup",None)
+    if dedup is not None:
+        ac.need(getattr(native,"motion_trials",False) and getattr(native,"d01_leaf_reuse",None) is not None and motion_prune is None and not (tx_select or intra_tx),"motion dedup scope")
+        before=len(vectors);vectors=distinct_motion_trials(vectors)
+        dedup["leaves"]+=1;dedup["requested"]+=before;dedup["unique"]+=len(vectors);dedup["avoided"]+=before-len(vectors)
+    byte_pixels=getattr(native,"d01_byte_pixels",False)
+    ac.need(not byte_pixels or not (tx_select or intra_tx),"byte pixel plain partition scope")
+    motion_trials=getattr(native,"motion_trials",False)
+    ac.need(not motion_trials or (getattr(native,"frontier_enabled",False) and not (tx_select or intra_tx)),"multi-motion plain frontier scope")
+    shared=getattr(native,"d01_leaf_reuse",None)
+    ac.need(shared is None or (motion_trials and byte_pixels and not (tx_select or intra_tx)),"leaf reuse scope")
+    snapshot=leaf_plane_snapshot(t,src,x,y,size,reference is not None) if shared is not None else None
+    if shared is not None:
+        shared["leaves"]+=1;shared["snapshots"]+=3
+        shared["plane_consumers"]+=3*len(vectors)
+        shared["avoided_extractions"]+=3*(len(vectors)-1)
+    metadata=getattr(native,"d01_leaf_metadata",None)
+    ac.need(metadata is None or snapshot is not None,"leaf metadata scope")
+    def evaluate(vector,trial_no=0):
         groups=[];preds=[];prepared=[]
         frontier=getattr(native,"frontier_enabled",False)
         for p in range(3):
@@ -315,11 +362,16 @@ def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radi
             if motion_stats is not None and reference is not None and half and any(v%16 for v in vector):
                 motion_stats["plane_requests"]+=1
                 motion_stats["plane_hits" if vector in motion_predictions else "plane_misses"]+=1
-            pred=motion_predictions[vector][p] if vector in motion_predictions else t.prediction(p,px,py,n) if reference is None else (native.predict_partition(reference,t.g,p,x,y,size,vector) if t.visible_height is None else native.predict_partition(reference,t.g,p,x,y,size,vector,t.visible_height)) if half and any(v%16 for v in vector) else reference_prediction(reference,t.g,p,px,py,n,vector)
-            preds.append(pred if type(pred) is int else hashlib.sha256(bytes(pred)).hexdigest())
-            a,l=t.contexts(p,x,y,k)
-            samples=[v for j in range(n) for v in src[p][(py+j)*pw+px:(py+j)*pw+px+n]]
-            prof=t.coeff_profile(p,x,y,size,reference is not None)
+            pred=motion_predictions[vector][p] if vector in motion_predictions else t.prediction(p,px,py,n) if reference is None else (native.predict_partition(reference,t.g,p,x,y,size,vector) if t.visible_height is None else native.predict_partition(reference,t.g,p,x,y,size,vector,t.visible_height)) if half and any(v%16 for v in vector) else reference_prediction(reference,t.g,p,px,py,n,vector,byte_pixels=byte_pixels)
+            if metadata is not None:
+                preds.append(pred if type(pred) is int else bytes(pred))
+                metadata["predictions"]+=1
+                metadata["pixel_predictions"]+=int(type(pred) is not int)
+            else:preds.append(pred if type(pred) is int else hashlib.sha256(bytes(pred)).hexdigest())
+            if snapshot is not None:samples,prof=snapshot[p]
+            else:
+                samples=(b"".join(src[p][(py+j)*pw+px:(py+j)*pw+px+n] for j in range(n)) if byte_pixels else [v for j in range(n) for v in src[p][(py+j)*pw+px:(py+j)*pw+px+n]])
+                prof=t.coeff_profile(p,x,y,size,reference is not None)
             if tx_select==2 and p==0:
                 import tx_tree as tree
                 prof=tree.profile(t,{},2*x,2*y,n,n)
@@ -338,12 +390,14 @@ def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radi
             from candidate_frontier import Request
             ready=tuple(Request(a["index"],a["x"],a["y"],a["p"],a["ordinal"],a["n"],native.qindex,
                                 bytes(a["src"]),bytes(a["prediction"]),tuple(tuple(v) for v in a["vectors"]),
-                                trial=(size,tuple(vector)),reference_epoch=i-1 if reference is not None else -1)
+                                trial=(size,tuple(vector),trial_no) if motion_trials else (size,tuple(vector)),reference_epoch=i-1 if reference is not None else -1)
                         for a in prepared if a["vectors"])
             # A complete numeric wave must be consumed in original plane
             # order. Dependent luma children still use the original path.
             submit=getattr(native,"submit_score_wave",None)
-            if submit and ready:
+            if motion_trials:
+                numeric=yield ready
+            elif submit and ready:
                 token=submit(ready)
                 pending=iter(ready)
                 def consume(a):
@@ -353,7 +407,7 @@ def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radi
                 it=iter(results)
                 def consume(a):
                     return next(it) if a["vectors"] else []
-            numeric=[consume(a) for a in prepared]
+            if not motion_trials:numeric=[consume(a) for a in prepared]
             for a,values in zip(prepared,numeric):
                 groups.append(finish_candidates(native,a,values))
                 if a["p"]==0:
@@ -365,11 +419,20 @@ def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radi
                         groups[0].append(itx.candidate(t,native,samples,x,y,ordinal))
                     elif tx_select and size==64:
                         groups[0].append(split_luma(t,native,samples,pred,x,y,ordinal))
-            ac.need(next(pending if submit and ready else it,None) is None,"extra frontier result")
+            if not motion_trials:ac.need(next(pending if submit and ready else it,None) is None,"extra frontier result")
+        common=None
+        if shared is not None:
+            common=[]
+            if reference is None:
+                add(common,"y_mode",0,prior.Y,i,x,y)
+                add(common,"uv_mode",0,prior.UV if size==64 else T["uv32"],i,x,y)
+            else:common=inter_mode_rows(x,y,i,info,vector,radius,half)
+            shared["header_reuses"]+=1
         def headers(skip,split=False):
             rows=[]
             add(rows,"skip",skip,prior.SKIP[sc],i,x,y,sc)
-            if reference is None:
+            if common is not None:rows.extend(common)
+            elif reference is None:
                 add(rows,"y_mode",0,prior.Y,i,x,y)
                 add(rows,"uv_mode",0,prior.UV if size==64 else T["uv32"],i,x,y)
             else:rows.extend(inter_mode_rows(x,y,i,info,vector,radius,half))
@@ -390,15 +453,36 @@ def leaf(t,src,native,x,y,size,reference=None,rd_zero=False,search_raw=None,radi
             if not skip and "tree_rows" in g[0]:
                 bits+=tree_delta(g[0])
             return (sse+native.rd_lambda*bits,bits,sse,tuple(c["key"] for c in g))
-        group=min(itertools.product(*groups),key=score)
+        fused_rd=globals().get("d01_rd_choose") if byte_pixels and not (tx_select or intra_tx) else None
+        group=fused_rd(groups,hr[0,False],hr[1,False],native.rd_lambda) if fused_rd is not None else min(itertools.product(*groups),key=score)
         skip=int(not any(c["nonzero"] for c in group))
         if skip and ("subparts" in group[0] or "tree_parts" in group[0]):
             group=(next(c for c in groups[0] if not c["nonzero"] and "subparts" not in c and "tree_parts" not in c),)+group[1:]
         header=h[skip,"subparts" in group[0] and not skip]
         if not skip and "tree_rows" in group[0]:header=header[:-1]+group[0]["tree_rows"]
         return score(group),group,skip,header,preds
-    best=min((evaluate(v)+(v,) for v in vectors),key=lambda r:(r[0],r[-1]))
+    def result(g,values=None):
+        try:g.send(values)
+        except StopIteration as done:return done.value
+        raise RuntimeError("unexpected extra motion suspension")
+    if motion_trials:
+        pending=[evaluate(v,j) for j,v in enumerate(vectors)]
+        ready=[next(g) for g in pending]
+        combined=tuple(r for wave in ready for r in wave)
+        token=native.submit_score_wave(combined) if combined else None
+        evaluated=[]
+        # Consume every result in original vector/plane order before any
+        # selected leaf state is committed.
+        for v,g,wave in zip(vectors,pending,ready):
+            values={r.plane:native.consume_score_wave(token,r) for r in wave}
+            evaluated.append(result(g,[values.get(p,[]) for p in range(3)])+(v,))
+        best=min(evaluated,key=lambda r:(r[0],r[-1]))
+    else:best=min((result(evaluate(v))+(v,) for v in vectors),key=lambda r:(r[0],r[-1]))
     _,group,skip,header,preds,vector=best
+    if metadata is not None:
+        metadata["selected_predictions"]+=3
+        metadata["selected_hashes"]+=sum(type(p) is bytes for p in preds)
+        preds=[p if type(p) is int else hashlib.sha256(p).hexdigest() for p in preds]
     t.rows.extend(header)
     contexts=[]
     for c in group:

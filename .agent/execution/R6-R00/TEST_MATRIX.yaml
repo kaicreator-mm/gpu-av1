@@ -1,0 +1,12 @@
+{
+  "checks": [
+    "297 inventory paths exact provenance",
+    "five shared base blobs exact",
+    "official blobs preserved",
+    "clean native CMake Release/CTest",
+    "affected Python syntax and portable tests",
+    "actual sealed receipt hash readback",
+    "historical receipt reconciliation"
+  ],
+  "physical_encode_invocations": 0
+}
