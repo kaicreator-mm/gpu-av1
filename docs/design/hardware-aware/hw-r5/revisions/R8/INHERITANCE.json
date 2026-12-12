@@ -135,16 +135,24 @@
     "index": "experience/hardware-av1/INDEX.json",
     "base_index_commit": "16101c73676674a199341634ba871d149d3441ba",
     "retain_all_negative": true,
-    "additional_branch_learning": "all five exact heads; query consumers remapped at R00, no historical rewrite"
+    "additional_branch_learning": "all five exact heads; query consumers remapped at R00, no historical rewrite",
+    "reuse_policy": "R00 extends existing index, not a second registry; bind actual R8 consumers, source provenance, applicability, disposition and affected tests for all relevant historical R1-R7 assets; retain OPEN and NEGATIVE_BOUNDARY. Existing accepted unchanged evidence reused; no baseline replay.",
+    "dispositions": [
+      "DIRECT_REUSE",
+      "ADAPT",
+      "ALTERNATIVE",
+      "NEGATIVE_BOUNDARY",
+      "UNRESOLVED"
+    ]
   },
   "activation": {
-    "state": "PROPOSED",
+    "state": "OWNER_FROZEN_PENDING_MATERIAL_REVIEW",
     "r7_dispatch": "pause new starts pending transition; preserve evidence and current source",
     "steps": [
       "single material independent exact design/obligation conservation review",
       "exact merge to version/hw-r5-r8, verify tree",
       "native issue mapping and typed forward/reverse readback; supersede old open R7 issues without ACCEPT",
-      "R00 exact source adoption and affected tests; resolve any conflicting paths explicitly; no physical replay",
+      "R00 exact source adoption, actual historical capability consumption mappings, runnable baseline and affected tests; resolve conflicts explicitly; no physical replay or extra inventory gate",
       "dispatch only after qualification predecessors and own exact prospective budget/JIT/live guard"
     ],
     "no_default": true,
