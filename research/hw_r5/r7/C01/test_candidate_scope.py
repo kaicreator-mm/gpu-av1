@@ -31,6 +31,14 @@ class Tests(unittest.TestCase):
                 stream_ordered_io=True,motion_trials=True,resident_score=True,batch_score=True,
                 context_info=dict(provenance="test")),"sentinel")
         self.assertIs(binding.RollingWaveBinding,old)
+    def test_hybrid_binding(self):
+        with candidate_scope(double_io=False,deferred=True,hybrid=True):
+            with patch("candidate_scope.bind_deferred") as bind:
+                g=SimpleNamespace(submit_score_wave=lambda x:x,consume_score_wave=lambda t,r:r)
+                binding.RollingWaveBinding(g,object())
+                bind.assert_called_once_with(g,hybrid=True)
+        with self.assertRaises(ValueError):
+            with candidate_scope(double_io=True,deferred=False,hybrid=True):pass
     def test_wrong_route(self):
         with self.assertRaises(ValueError):run_candidate(None,None,double_io=True,deferred=True,context_info={})
 if __name__=="__main__":unittest.main()

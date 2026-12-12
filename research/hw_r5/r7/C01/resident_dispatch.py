@@ -65,15 +65,28 @@ class ResidentDispatch:
         except BaseException:
             self.poison();raise
 
-def bind_deferred(gpu):
+def bind_deferred(gpu,*,hybrid=False):
     """Call before RollingWaveBinding installs its own wrappers.
     Existing FrameEpoch admission and consume identity retained.
     """
     old=gpu.wave
     need(old.state=="ready" and old.generation==0 and old.motion_prepare is not None and old.resident is not None
          and old.observations is None,"deferred binding before first wave")
+    need(type(hybrid) is bool,'explicit hybrid policy')
     provider=ResidentDispatch(gpu)
-    wave=DeferredMotionWave(old.scan_for,old.validate,old.resident,old.motion_prepare,provider.enqueue,provider.collect)
+    wave_type=DeferredMotionWave
+    if hybrid:
+        from hybrid_dispatch import HybridDispatch
+        provider=HybridDispatch(gpu,old.motion_prepare,old.scan_for,old.validate,resident_provider=provider)
+        class HybridWave(DeferredMotionWave):
+            def report(self):
+                result=super().report();h=provider.report()
+                result['logical_resident_waves']=result['dispatches']
+                result['dispatches']={GPU_RESIDENT.id:h['gpu_only']+h['mixed']}
+                result['hybrid']=h
+                return result
+        wave_type=HybridWave
+    wave=wave_type(old.scan_for,old.validate,old.resident,old.motion_prepare,provider.enqueue,provider.collect)
     gpu.wave=wave
     def submit(requests):
         try:
