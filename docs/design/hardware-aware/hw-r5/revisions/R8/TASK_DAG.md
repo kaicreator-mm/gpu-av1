@@ -1,6 +1,6 @@
 # R8 task DAG — implementation focus
 
-Canonical task contracts: TASK_DAG.json (12 nodes, 12 implementation edges, 17 qualification edges). Each node embeds its bounded execution pack; do not create an additional per-task design review. The two dependency classes remain independent. After R00, all eight implementation lanes can start on disjoint code; actual qualification follows typed edges. E02 runnable vertical slice may be exercised early as implementation evidence, not qualification.
+Canonical task contracts: TASK_DAG.json (12 nodes, 12 implementation edges, 17 qualification edges). Each node embeds its bounded execution pack; do not create an additional per-task design review. The two dependency classes remain independent. After accepted integrated R00, all eight implementation lanes can claim and dispatch CPU implementation with satisfied implementation predecessors, exact JIT and disjoint writes, even if qualification predecessors are OPEN. Qualification/physical dispatch and terminal acceptance require accepted typed qualification predecessors, exact current producer evidence and applicable JIT/budget; physical starts also require live guard. Formal nodes require both relations and separate authority. E02 runnable vertical slice may be exercised early as implementation evidence, not qualification.
 
 | Node | Implementation predecessors | Qualification predecessors | Main outcome |
 |---|---|---|---|
@@ -16,6 +16,8 @@ Canonical task contracts: TASK_DAG.json (12 nodes, 12 implementation edges, 17 q
 | F03 | F01, F02 | F01, F02 | Formal single candidate freeze |
 | F04 | F03 | F03 | Sealed holdout |
 | F05 | F04 | F04 | Final native delivery |
+
+R00 controller source adoption is limited to the exact 58-path inherited object union in INHERITANCE.json; this is not new source edit authority. Verify complete prospective/actual tree; conflict resolution requires explicit path-specific serialized handoff, exact resolution and affected tests. No new GPU work.
 
 Priority: implement B01/B02 and early E02 runnable integration; profile D01 before optimizing; keep C01/E01 small and reuse neutral runtime. F01 and F02 implementation can prepare independently. No speculative full algorithm matrix. Each change should name an observed bottleneck, testable hypothesis, affected correctness and result/negative. Fix ordinary failures directly within budget. Formal closure unchanged, no version churn.
 
