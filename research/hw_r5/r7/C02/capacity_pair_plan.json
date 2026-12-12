@@ -1,0 +1,103 @@
+{
+  "schema": "r7.c02.capacity-pair.v1",
+  "status": "CONTROLLER_DIAGNOSTIC_ADMITTED",
+  "scope": "BBB360_Q208_RESIDENT_ANCHOR_2_VS_3",
+  "max_starts": 2,
+  "formal54": 0,
+  "integrated_base": "621baa5713e54e54d9716d33ef77dc53cd21b3b6",
+  "source_head": "5de425d86e03ab9e342b32f3b96a95a0355224b5",
+  "c01_terminal": "https://github.com/kaicreator-mm/gpu-av1/issues/149#issuecomment-7657725576",
+  "b04_terminal": "https://github.com/kaicreator-mm/gpu-av1/issues/148#issuecomment-7656395290",
+  "runner_sha256": "f021ee6d4e84ff798921ff493c092119ce52b28c0c2eb598f83e6b8355e039f8",
+  "files": {
+    "/home/cc/build/hw-r5-r7/parallel-increment04/C02/capacity_runner.py": "f021ee6d4e84ff798921ff493c092119ce52b28c0c2eb598f83e6b8355e039f8",
+    "/home/cc/build/hw-r5-r7/parallel-increment04/C02/capacity_pipeline.py": "5de54d722e891678d3c050ace645805122e4259a4dd7d8a3b48ec1c9f33033c8",
+    "/home/cc/build/hw-r5-r7/parallel-increment04/C02/capacity_choice.py": "b01da50ccc574ac59f1a2ff69464d97779683a91b4618b73fefdfe7bf4a6d6eb",
+    "/home/cc/build/hw-r5-r7/parallel-increment04/C02/gop_placement.py": "b74bde7a741c230c23e73df59aa6c2b9bd8173bafb96892b35c8ebe8f5680a7e",
+    "/home/cc/build/hw-r5-r7/parallel-increment04/C02/persistent_handoff.py": "45faa09a1ab6654dd84b32ae7befb86d4e6e846c7dfd066431626d79dd6e73c4",
+    "/home/cc/build/hw-r5-r7/parallel-increment04/C02/resident_route_choice.py": "cfce5663b981ec56b1c98232d0a4401d0e4b56af645e9279bb97f6e1b55bc880",
+    "/home/cc/build/hw-r5-r7/parallel-increment03/C01/candidate_scope.py": "902ab11840961eef9e7453ce676fd1406ece394c6a4ddd57871b65ff764680d1",
+    "/home/cc/build/hw-r5-r7/parallel-increment03/C01/deferred_motion_wave.py": "f5584b040bc9d266e945fc50bc45a1fd8cf23b80fe804cf7e49186e9fc81ec37",
+    "/home/cc/build/hw-r5-r7/parallel-increment03/C01/hybrid_dispatch.py": "fc055e6b59baea0ad6e0d9dba344313e021e0b41ebd953ecdb40d5aeddc7dd20",
+    "/home/cc/build/hw-r5-r7/parallel-increment03/C01/overlap_witness.py": "1c743a9c43b2cec3d1629fe7e413f0db1e4f95e0ab7d8d6ae4050d19233809e7",
+    "/home/cc/build/hw-r5-r7/parallel-increment03/C01/prepared_resident.py": "d14948c9f5bf833822b74d930be9f1c739bf063eb9012489985994bf8d6df5d5",
+    "/home/cc/build/hw-r5-r7/parallel-increment03/C01/resident_dispatch.py": "60693ca811c51c81677e07a17c3ddb587260ff2a39b616c130ccf70c6fe412fa",
+    "/home/cc/build/hw-r5-r7/parallel-increment03/C01/subset_packed.py": "a978ce363ab94f0ad98f805df3455d2bce8ab04ce2cc8ecd3eebf2e880b6adfd",
+    "/home/cc/build/hw-r5-r7/parallel-increment03/C01/deferred_anchor_cost.py": "43cbc81ad06bf1afe9fc94148be90247ba6968dbce84ed48d4a777a1f33f0145",
+    "/home/cc/build/hw-r5-r7/parallel-increment03/B01/r7_child_motion.py": "419665c6de0adca43658a2169cc87dabc1ac1a245c2b1595b864f8387517277e",
+    "/home/cc/build/hw-r5-r7/parallel-increment03/B03/queued_result_io.py": "85165f431cccc8f417539f6d40bb60f52617c67284866583e27d44b0f9884c10",
+    "/home/cc/build/hw-r5-r7/parallel-increment03/B03/anchor_cost_overlap.py": "d88b650e8cbae65e157baec9068a2948da789a0ded7a0c63328b01aa77803ebb",
+    "/home/cc/build/hw-r5-r7/parallel-increment01/B02/packed_anchor_adapter.py": "aa396ecf1cced811df25db47cdd04e409774fdd77e6414590b66d4963167003e",
+    "/home/cc/build/hw-r5-r6/a01-runtime-g1/tools-current-cc0ceb7/runner.py": "7b8468cafb36729873613539c909c5494796b9c131478ce3594c02756de35435",
+    "/home/cc/build/hw-r5-r6/a01-runtime-g1/tools-current-cc0ceb7/collect.py": "6cbbddb6e045b5f070056c8ef53eceab86bbd055e3f6e213d387e32042057f2b",
+    "/home/cc/build/hw-r5-r6/a01-runtime-g1/tools-current-cc0ceb7/measurement.py": "700bb899f3798ba993da501549f3ac38663ccebd6fd11bded556c4919b231842",
+    "/home/cc/build/hw-r5-r6/a01-runtime-g1/tools-current-cc0ceb7/frame_trace.py": "c1e74ee2586bbdfc513bcba0d0d7f77f9bba2a9d8e544ba440184b9876b5bb67",
+    "/home/cc/build/hw-r5-r6/a01-runtime-g1/tools-current-cc0ceb7/device_timing.py": "d4152334fe14874de493f05179f6f19e6f94f520874f619b3a3800e10ea618b4",
+    "/home/cc/build/hw-r5-r6/a01-runtime-g1/source/research/hw_r5/r5/B00/host_resource_gate.py": "5345a6a43007281c4c0e89d0acea0003a9e262a1266680e53355c45a7ae18343",
+    "/home/cc/build/hw-r5-r7/parallel-increment04/C02/capacity-pair-input-g1/BBB360-A.costs.json": "2e7972808fcc336e4a450b8b853e1f6b6504c858ceafc4f6374fa543aad383cc",
+    "/home/cc/build/hw-r5-r7/parallel-increment04/C02/capacity-pair-input-g1/BBB360-B.costs.json": "59dc98f9a2bfbb32b4348c248f2a2219dfdfdf2f5a64afd0ee366a3cb9f0e888",
+    "/usr/bin/python3.14": "52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41"
+  },
+  "runtime_inventory": {
+    "path": "/home/cc/build/hw-r5-r6/a01-runtime-g1/runtime-pins.json",
+    "sha256": "148fbe869c71064177e9435e4bffb42486cc3dc2292ba38b3c8e88c705f60d6d"
+  },
+  "witness": {
+    "path": "/home/cc/build/hw-r5-r6/a01-runtime-g1/source/research/hw_r5/r5/B00/host_resource_gate.py",
+    "sha256": "5345a6a43007281c4c0e89d0acea0003a9e262a1266680e53355c45a7ae18343"
+  },
+  "arms": {
+    "A": {
+      "sessions": 2,
+      "manifest": "/home/cc/build/hw-r5-r7/parallel-increment04/C02/capacity-pair-input-g1/BBB360-A.json",
+      "manifest_sha256": "cbe5111dad8d0eb5c9622b603e2146d83098ca7e42ce162d3710d1affeeb68f4",
+      "placement": {
+        "lanes": [
+          {
+            "cpu": 0,
+            "route": "rolling-motion"
+          },
+          {
+            "cpu": 1,
+            "route": "rolling-motion"
+          }
+        ],
+        "placements": [
+          0,
+          1,
+          0
+        ]
+      }
+    },
+    "B": {
+      "sessions": 3,
+      "manifest": "/home/cc/build/hw-r5-r7/parallel-increment04/C02/capacity-pair-input-g1/BBB360-B.json",
+      "manifest_sha256": "5e7d4ab5097276c5da03090ebc9a1afb17b88b02db7f14ad0bd63d80dc86bb76",
+      "placement": {
+        "lanes": [
+          {
+            "cpu": 0,
+            "route": "rolling-motion"
+          },
+          {
+            "cpu": 1,
+            "route": "rolling-motion"
+          },
+          {
+            "cpu": 2,
+            "route": "rolling-motion"
+          }
+        ],
+        "placements": [
+          0,
+          1,
+          2
+        ]
+      }
+    }
+  },
+  "composition": "/home/cc/build/hw-r5-r7/parallel-increment04/C02/capacity-pair-input-g1/composition.json",
+  "composition_sha256": "b5caec5deb9c0fd525cc854e462e5d9c5f6a3897de97e9f8ca9b9707db3049b7",
+  "output": "/home/cc/build/hw-r5-r7/parallel-increment04/C02/capacity-pair-g1",
+  "stop_rule": "A PASS required for B. Two starts only; no retry, no further sweep until results. Same 360-frame source and selected output; actual service FPS and sampled GPU/CPU; strict zero active swap. No default promotion, no final qualification."
+}
