@@ -103,6 +103,8 @@ def consume(root,job,sink,index,*,timing=None):
                 global_proof=timing.admit(index+i,packet,local['related_bytes'])
                 timing.commit(index+i,[index+v for v in slots])
                 evidence['global_timing']=global_proof
+            if __import__('os').environ.get('R6_A01_TRACE','0')=='1':
+                evidence['a01_parent_publish_begin_ns']=time.monotonic_ns()
             sink.append_committed(index+i,packet,shown,row['key'],evidence=evidence)
         need(f.read(1)==y.read(1)==b'' and j.read(1)=='','persistent spool EOF')
     return dict(gop=job['gop'],lane=job['lane_id'],start_ns=r['start_ns'],end_ns=r['end_ns'],committed_ns=time.monotonic_ns(),receipt_sha256=h)

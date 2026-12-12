@@ -1,0 +1,19 @@
+{
+  "cpu": [
+    "source extent/hash mismatch reject",
+    "immutable manifest and pair identity",
+    "reservation before launch; failure consumes",
+    "per-source and global cap",
+    "pair order and incomplete pairs reject",
+    "same-strategy ledger/output mismatch reject",
+    "interval overlap union and missing metric",
+    "service vs encode wall distinct"
+  ],
+  "physical": [
+    "two exact tuning sources",
+    "fresh paired actual CLI outputs and dual decode",
+    "resource release and no active swap",
+    "quality and payload reconciliation"
+  ],
+  "note": "No physical launch before accepted exact JIT and admission."
+}

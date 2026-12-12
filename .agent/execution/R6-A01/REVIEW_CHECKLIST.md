@@ -1,0 +1,2 @@
+# Review
+Verify exact claim and current merged base; two sources and 16 total max; immutable pair strategy and resource pins; actual complete work, exact output and dual decode; explicit unknown metrics; actual paired time and quality/rate evidence; resource release; no FFmpeg integration, formal54, holdout, or promotion. Preserve negative and historical separate strategy evidence. Independent scoped acceptance only.

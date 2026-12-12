@@ -213,6 +213,7 @@ def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeo
         from wide_persistent import Timing
         global_timing=Timing()
     work=out/'work';work.mkdir();active={};busy=set();next_gop=0;first=0;peak=0;source_hash=hashlib.sha256();commits=[];start=time.monotonic_ns()
+    trace=bool(gop) and os.environ.get('R6_A01_TRACE','0')=='1'; clocks={}
     def spawn(job_path,log):
         env=dict(os.environ,PYTHONDONTWRITEBYTECODE='1',OMP_NUM_THREADS='1')
         return subprocess.Popen([sys.executable,'-B',str(Path(__file__).resolve()),'--worker',str(job_path.resolve())],stdout=log,stderr=subprocess.STDOUT,start_new_session=True,env=env)
@@ -223,6 +224,7 @@ def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeo
         while next_gop<len(sizes) and len(active)<len(lanes):
             g=next_gop;lane_id=places[g]
             if lane_id in busy:break
+            if trace: clocks[g]={'input_begin_ns':time.monotonic_ns()}
             n=sizes[g];root=work/f'{g:05d}';root.mkdir();group_hash=hashlib.sha256()
             with (root/'source.yuv').open('xb') as f:
                 for _ in range(n if gop else 1):
@@ -232,7 +234,9 @@ def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeo
             job=dict(gop=g,first=first,frames=n,lane_id=lane_id,lane=lanes[lane_id],source_sha256=group_hash.hexdigest(),assets=assets,strategy=strategy,qindex=qindex)
             if gop:job.update(fixed_gop=gop,parent_pid=os.getpid(),batch_score=batch_score and job['lane']['route']=='rolling-motion',entropy_pin=entropy_pin,coeff_pin=coeff_pin,cost_pin=cost_pin,resident_score=resident_score and job['lane']['route']=='rolling-motion',shared_source=shared_source and job['lane']['route']=='rolling-motion',compact_prediction=compact_prediction and job['lane']['route']=='rolling-motion',byte_pixels=byte_pixels,cpu_projection=cpu_projection,motion_trials=motion_trials and job['lane']['route']=='rolling-motion',anchor_reuse=anchor_reuse,leaf_reuse=leaf_reuse and job['lane']['route']=='rolling-motion',motion_dedup=motion_dedup and job['lane']['route']=='rolling-motion',leaf_metadata=leaf_metadata and job['lane']['route']=='rolling-motion',stream_ordered_io=stream_ordered_io and job['lane']['route']=='rolling-motion',key_rd_scale=key_rd_scale,inter_rd_scale=inter_rd_scale)
             exclusive_json(root/'job.json',job)
+            if trace: clocks[g]['launch_begin_ns']=time.monotonic_ns()
             with (root/'worker.log').open('xb') as log:p=launch(root/'job.json',log)
+            if trace: clocks[g]['launch_return_ns']=time.monotonic_ns()
             active[g]=(p,root,job,time.monotonic());busy.add(lane_id);next_gop+=1;first+=n;peak=max(peak,len(active))
     try:
         fill();index=0
@@ -248,7 +252,9 @@ def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeo
                 time.sleep(.02)
             if gop:
                 from persistent_handoff import consume
+                if trace: clocks[g]['consume_begin_ns']=time.monotonic_ns()
                 record=consume(root,job,sink,index,timing=global_timing)
+                if trace: record['a01_dispatch_clock']=clocks[g]
                 commits.append(record);index+=n
                 import shutil
                 shutil.rmtree(root)

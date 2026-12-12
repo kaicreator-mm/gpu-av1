@@ -1,0 +1,1041 @@
+{
+  "revision": "HW-R5 R7",
+  "status": "OWNER_DIRECTION_CONFIRMED_DESIGN_CANDIDATE_NOT_ACTIVATED",
+  "parent_issue": 28,
+  "ads": {
+    "version": "4.19.0",
+    "revision": "933c4fd3e0e1b9f1a73ed6a9b552077baaf5376c",
+    "adoption": "existing A1_MANUAL_PROTOCOL"
+  },
+  "base": "79576a210737235ed48aabfe1086bb2b18c15662",
+  "base_tree": "663d5395b88b3948f39d1fc2defe6d5646ec1c58",
+  "previous_integrated": "1388f226542faf141c1d91a7309f554f58faf1ec",
+  "cli_scope_source": "f17a3f193bd739e225504d537c46ec3b0e94334e",
+  "authority": {
+    "product": "PRODUCT_DELTA.md",
+    "l2": "L2_ARCHITECTURE.md",
+    "inheritance": "INHERITANCE.md",
+    "activation": "ACTIVATION.md"
+  },
+  "integration_target": "version/hw-r5-r7",
+  "nodes": [
+    {
+      "required_gates": [
+        "exact-current-source-and-scope",
+        "pre-PR-syntax-build-affected-tests",
+        "actual-affected-validation",
+        "task-learning-closeout"
+      ],
+      "forbidden_scope": [
+        "No new neutral scheduler or competing ownership ledger; codec semantics stay in codec adapter.",
+        "No writes outside explicit set; shared/legacy files require path-specific serialized handoff.",
+        "No frozen gate changes, fake proof, silent fallback, premature default promotion, unbounded buffers.",
+        "Every actual V100 GPU invocation (including short diagnostic probes) uses existing shared/project exclusive guards, live idle/capacity checks inside guard; fail closed on contention/ambiguity. GPU aggregate <=14 GiB incl scratch, free >=1 GiB, host <=min(48 GiB, available-8 GiB), pinned <=1 GiB, lower scoped limits apply. Verify own resource/teardown/release. No new lease registry/cooperative protocol; disjoint CPU implementation/tests continue, no competing measurement or preemption. Diagnostic incidental global swap-in only under existing scoped bounded exception, zero service swap/out or pressure; formal strict zero active swap. aliyun-sg relay only."
+      ],
+      "integration_target": "version/hw-r5-r7",
+      "merge_target": "version/hw-r5-r7",
+      "agent_freedom": "F1_BOUNDED_IMPLEMENTATION",
+      "execution_pack": "JIT",
+      "jit_branch": true,
+      "implementation_profile_refs": [
+        "profiles/archetypes/library.md",
+        ".dev-standard/PROJECT_OVERRIDES.md"
+      ],
+      "validation_owner": "Builder affected actual tests; independent role for declared material gate",
+      "failure_escalation": "Fail closed; repair within scope; material contradictions routed to owner; retain negative evidence.",
+      "task_learning_closeout": "Actual scoped evidence, applicability, counterexamples and costs or NONE_MATERIAL",
+      "executor": "WEB_BUILDER + LOCAL_VALIDATION or LOCAL_BUILDER; real V100 for physical evidence",
+      "role_conduct_ref": "L2_ARCHITECTURE.md#execution-and-ownership",
+      "l3_requirement": "Exact frozen authority and JIT contract before dispatch",
+      "id": "R7-R00",
+      "title": "R6 资产承接与并行实施入口",
+      "deliverable": "Admit exact R6 integrated base plus A01 research branch as distinct experimental assets; carry CLI-only scope and historical evidence; reconcile issue/claim ownership, no repeat R00 historical acceptance.",
+      "acceptance": "Exact source/tree and scoped provenance, preserve accepted R6 R00, archive R6 A01 without PASS, preserve failed and positive receipts; actual affected build/test when source changes; no physical runs. Clear conflicting claims before dispatch.",
+      "allowed_write_set": [
+        "native/modules/codec-av1/integration/",
+        "native/tests/codec-av1/r5/D01/",
+        "research/hw_r5/r5/D01/",
+        "research/g06i/partition_motion_gpu.py",
+        "research/g06i/adaptive_gpu.py",
+        "research/g06g/native/score_scheduler.py",
+        "research/g06g/native/backend.py",
+        "research/g06f/f01/adaptive_partition.py",
+        "research/hw_r5/r7/R00/",
+        "native/tests/codec-av1/r7/R00/"
+      ],
+      "review_policy": "required",
+      "validation_scope": "source-and-provenance",
+      "task_pack": "task-packs/R00.json",
+      "budget": "One inventory reconciliation and affected repair cycle; material unresolved conflicts HOLD.",
+      "negative_closure_allowed": false,
+      "planning_status": "CANDIDATE_NOT_DISPATCHABLE",
+      "claim_required": true,
+      "dependency_currentness": "Native blocked_by binds implementation_dependencies ONLY. Typed qualification_dependencies bound in frozen packs and canonical activation record/native issue bodies; controller reads back exact forward/reverse relations and counts. Before Claim require accepted R00/source admission and current implementation predecessors, disjoint write scope. Early code/fixture merge is implementation-only; before qualification dispatch, acceptance or terminal require all qualification predecessors accepted and current exact integrated producer evidence; missing readback/evidence HOLD. Formal D04/E01/E02 require both relations and separate formal authority.",
+      "frozen_inputs": {
+        "ads": "933c4fd3e0e1b9f1a73ed6a9b552077baaf5376c",
+        "product": "../PRODUCT_DELTA.md",
+        "l2": "../L2_ARCHITECTURE.md",
+        "dag": "../TASK_DAG.json",
+        "activation": "../ACTIVATION.md",
+        "inheritance": "../INHERITANCE.md"
+      },
+      "diagnostic_accounting": "Before any physical diagnostic invocation, accepted exact JIT binds source extent, comparator, candidate/configuration and maximum actual invocations inside inherited node cap. Reserve atomically in existing ledger before dispatch; count both pair members, every started comparator/calibration/failure/abort/repair/retry, retain consumed and unused balance. No reset, borrow, automatic retry or formal54 use; material budget changes prospective owner approval and affected independent review. Prefer short correctness probes and one useful paired trial; expand only where uncertainty or acceptance warrants within cap. A01 standalone budget zero, retired R6 balance not transferable.",
+      "qualification_dependencies": [],
+      "implementation_dependencies": [],
+      "implementation_start_rule": "R00 source admission; scoped interfaces and disjoint writes; no prerequisite full experimental closure"
+    },
+    {
+      "required_gates": [
+        "exact-current-source-and-scope",
+        "pre-PR-syntax-build-affected-tests",
+        "actual-affected-validation",
+        "task-learning-closeout"
+      ],
+      "forbidden_scope": [
+        "No new neutral scheduler or competing ownership ledger; codec semantics stay in codec adapter.",
+        "No writes outside explicit set; shared/legacy files require path-specific serialized handoff.",
+        "No frozen gate changes, fake proof, silent fallback, premature default promotion, unbounded buffers.",
+        "Every actual V100 GPU invocation (including short diagnostic probes) uses existing shared/project exclusive guards, live idle/capacity checks inside guard; fail closed on contention/ambiguity. GPU aggregate <=14 GiB incl scratch, free >=1 GiB, host <=min(48 GiB, available-8 GiB), pinned <=1 GiB, lower scoped limits apply. Verify own resource/teardown/release. No new lease registry/cooperative protocol; disjoint CPU implementation/tests continue, no competing measurement or preemption. Diagnostic incidental global swap-in only under existing scoped bounded exception, zero service swap/out or pressure; formal strict zero active swap. aliyun-sg relay only."
+      ],
+      "integration_target": "version/hw-r5-r7",
+      "merge_target": "version/hw-r5-r7",
+      "agent_freedom": "F1_BOUNDED_IMPLEMENTATION",
+      "execution_pack": "JIT",
+      "jit_branch": true,
+      "implementation_profile_refs": [
+        "profiles/archetypes/library.md",
+        ".dev-standard/PROJECT_OVERRIDES.md"
+      ],
+      "validation_owner": "Builder affected actual tests; independent role for declared material gate",
+      "failure_escalation": "Fail closed; repair within scope; material contradictions routed to owner; retain negative evidence.",
+      "task_learning_closeout": "Actual scoped evidence, applicability, counterexamples and costs or NONE_MATERIAL",
+      "executor": "WEB_BUILDER + LOCAL_VALIDATION or LOCAL_BUILDER; real V100 for physical evidence",
+      "role_conduct_ref": "L2_ARCHITECTURE.md#execution-and-ownership",
+      "l3_requirement": "Exact frozen authority and JIT contract before dispatch",
+      "id": "R7-A01",
+      "title": "轻量测量服务与性能反馈",
+      "deliverable": "Reuse R6 A01 collectors and actual BBB360 pair; standard opt-in telemetry during B/C/D experiments (useful FPS, CPU/GPU sampled activity, memory, launches, host transfer totals, waits, quality/rate). Unsupported metrics explicit; detailed profiling only to resolve a real bottleneck.",
+      "acceptance": "Existing R6 actual matched BBB360 evidence and exact artifact readback, working bounded collector and tests, shared receipt schema and one existing/replayed receipt consumed by downstream path; classify measurement scope and overhead. No new standalone baseline runs. No claim of complete physical DMA/queue timeline or two-source performance qualification.",
+      "allowed_write_set": [
+        "native/modules/codec-av1/integration/",
+        "research/hw_r5/measurement/",
+        "research/hw_r5/r7/A01/",
+        "native/tests/codec-av1/r7/A01/"
+      ],
+      "review_policy": "builder scoped tests and evidence; independent only material cross-boundary risk or final qualification, no repeated historical review",
+      "validation_scope": "source-and-provenance",
+      "task_pack": "task-packs/A01.json",
+      "budget": "0 standalone physical invocations. Historical R6 A01 6/16 consumed (5 PASS,1 FAIL); remaining10 retired, not transferred. Instrument only other nodes' authorized runs, count against their budgets once. Diagnostic occasional global swap-in recorded separately; zero service swap, no swap-out or memory pressure; formal strict zero active swap unchanged.",
+      "negative_closure_allowed": false,
+      "planning_status": "CANDIDATE_NOT_DISPATCHABLE",
+      "claim_required": true,
+      "dependency_currentness": "Native blocked_by binds implementation_dependencies ONLY. Typed qualification_dependencies bound in frozen packs and canonical activation record/native issue bodies; controller reads back exact forward/reverse relations and counts. Before Claim require accepted R00/source admission and current implementation predecessors, disjoint write scope. Early code/fixture merge is implementation-only; before qualification dispatch, acceptance or terminal require all qualification predecessors accepted and current exact integrated producer evidence; missing readback/evidence HOLD. Formal D04/E01/E02 require both relations and separate formal authority.",
+      "frozen_inputs": {
+        "ads": "933c4fd3e0e1b9f1a73ed6a9b552077baaf5376c",
+        "product": "../PRODUCT_DELTA.md",
+        "l2": "../L2_ARCHITECTURE.md",
+        "dag": "../TASK_DAG.json",
+        "activation": "../ACTIVATION.md",
+        "inheritance": "../INHERITANCE.md"
+      },
+      "diagnostic_accounting": "Before any physical diagnostic invocation, accepted exact JIT binds source extent, comparator, candidate/configuration and maximum actual invocations inside inherited node cap. Reserve atomically in existing ledger before dispatch; count both pair members, every started comparator/calibration/failure/abort/repair/retry, retain consumed and unused balance. No reset, borrow, automatic retry or formal54 use; material budget changes prospective owner approval and affected independent review. Prefer short correctness probes and one useful paired trial; expand only where uncertainty or acceptance warrants within cap. A01 standalone budget zero, retired R6 balance not transferable.",
+      "qualification_dependencies": [
+        "R7-R00"
+      ],
+      "implementation_dependencies": [
+        "R7-R00"
+      ],
+      "implementation_start_rule": "R00 source admission; scoped interfaces and disjoint writes; no prerequisite full experimental closure"
+    },
+    {
+      "required_gates": [
+        "exact-current-source-and-scope",
+        "pre-PR-syntax-build-affected-tests",
+        "actual-affected-validation",
+        "task-learning-closeout"
+      ],
+      "forbidden_scope": [
+        "No new neutral scheduler or competing ownership ledger; codec semantics stay in codec adapter.",
+        "No writes outside explicit set; shared/legacy files require path-specific serialized handoff.",
+        "No frozen gate changes, fake proof, silent fallback, premature default promotion, unbounded buffers.",
+        "Every actual V100 GPU invocation (including short diagnostic probes) uses existing shared/project exclusive guards, live idle/capacity checks inside guard; fail closed on contention/ambiguity. GPU aggregate <=14 GiB incl scratch, free >=1 GiB, host <=min(48 GiB, available-8 GiB), pinned <=1 GiB, lower scoped limits apply. Verify own resource/teardown/release. No new lease registry/cooperative protocol; disjoint CPU implementation/tests continue, no competing measurement or preemption. Diagnostic incidental global swap-in only under existing scoped bounded exception, zero service swap/out or pressure; formal strict zero active swap. aliyun-sg relay only."
+      ],
+      "integration_target": "version/hw-r5-r7",
+      "merge_target": "version/hw-r5-r7",
+      "agent_freedom": "F1_BOUNDED_IMPLEMENTATION",
+      "execution_pack": "JIT",
+      "jit_branch": true,
+      "implementation_profile_refs": [
+        "profiles/archetypes/library.md",
+        ".dev-standard/PROJECT_OVERRIDES.md"
+      ],
+      "validation_owner": "Builder affected actual tests; independent role for declared material gate",
+      "failure_escalation": "Fail closed; repair within scope; material contradictions routed to owner; retain negative evidence.",
+      "task_learning_closeout": "Actual scoped evidence, applicability, counterexamples and costs or NONE_MATERIAL",
+      "executor": "WEB_BUILDER + LOCAL_VALIDATION or LOCAL_BUILDER; real V100 for physical evidence",
+      "role_conduct_ref": "L2_ARCHITECTURE.md#execution-and-ownership",
+      "l3_requirement": "Exact frozen authority and JIT contract before dispatch",
+      "id": "R7-A02",
+      "title": "历史回归与验收证据索引",
+      "deliverable": "Map all original D01/E01 and R4 obligations to current source/receipts; separate original strategy, changed strategy, service exit and product scope.",
+      "acceptance": "All inherited clauses assigned owner and exact evidence or OPEN/HOLD; explicit FFmpeg integration-only clauses mapped OWNER_DESCOPED with Owner #28/7638482750, never PASS. Replay only missing/currentness-sensitive proof; do not mark original same-strategy gates from changed-strategy FPS.",
+      "allowed_write_set": [
+        "research/hw_r5/r7/A02/",
+        "native/tests/codec-av1/r7/A02/"
+      ],
+      "review_policy": "builder scoped tests and evidence; independent only material cross-boundary risk or final qualification, no repeated historical review",
+      "validation_scope": "source-and-provenance",
+      "task_pack": "task-packs/A02.json",
+      "budget": "One cumulative evidence index and targeted missing checks.",
+      "negative_closure_allowed": false,
+      "planning_status": "CANDIDATE_NOT_DISPATCHABLE",
+      "claim_required": true,
+      "dependency_currentness": "Native blocked_by binds implementation_dependencies ONLY. Typed qualification_dependencies bound in frozen packs and canonical activation record/native issue bodies; controller reads back exact forward/reverse relations and counts. Before Claim require accepted R00/source admission and current implementation predecessors, disjoint write scope. Early code/fixture merge is implementation-only; before qualification dispatch, acceptance or terminal require all qualification predecessors accepted and current exact integrated producer evidence; missing readback/evidence HOLD. Formal D04/E01/E02 require both relations and separate formal authority.",
+      "frozen_inputs": {
+        "ads": "933c4fd3e0e1b9f1a73ed6a9b552077baaf5376c",
+        "product": "../PRODUCT_DELTA.md",
+        "l2": "../L2_ARCHITECTURE.md",
+        "dag": "../TASK_DAG.json",
+        "activation": "../ACTIVATION.md",
+        "inheritance": "../INHERITANCE.md"
+      },
+      "diagnostic_accounting": "Before any physical diagnostic invocation, accepted exact JIT binds source extent, comparator, candidate/configuration and maximum actual invocations inside inherited node cap. Reserve atomically in existing ledger before dispatch; count both pair members, every started comparator/calibration/failure/abort/repair/retry, retain consumed and unused balance. No reset, borrow, automatic retry or formal54 use; material budget changes prospective owner approval and affected independent review. Prefer short correctness probes and one useful paired trial; expand only where uncertainty or acceptance warrants within cap. A01 standalone budget zero, retired R6 balance not transferable.",
+      "qualification_dependencies": [
+        "R7-R00"
+      ],
+      "implementation_dependencies": [
+        "R7-R00"
+      ],
+      "implementation_start_rule": "R00 source admission; scoped interfaces and disjoint writes; no prerequisite full experimental closure"
+    },
+    {
+      "required_gates": [
+        "exact-current-source-and-scope",
+        "pre-PR-syntax-build-affected-tests",
+        "actual-affected-validation",
+        "task-learning-closeout"
+      ],
+      "forbidden_scope": [
+        "No new neutral scheduler or competing ownership ledger; codec semantics stay in codec adapter.",
+        "No writes outside explicit set; shared/legacy files require path-specific serialized handoff.",
+        "No frozen gate changes, fake proof, silent fallback, premature default promotion, unbounded buffers.",
+        "Every actual V100 GPU invocation (including short diagnostic probes) uses existing shared/project exclusive guards, live idle/capacity checks inside guard; fail closed on contention/ambiguity. GPU aggregate <=14 GiB incl scratch, free >=1 GiB, host <=min(48 GiB, available-8 GiB), pinned <=1 GiB, lower scoped limits apply. Verify own resource/teardown/release. No new lease registry/cooperative protocol; disjoint CPU implementation/tests continue, no competing measurement or preemption. Diagnostic incidental global swap-in only under existing scoped bounded exception, zero service swap/out or pressure; formal strict zero active swap. aliyun-sg relay only."
+      ],
+      "integration_target": "version/hw-r5-r7",
+      "merge_target": "version/hw-r5-r7",
+      "agent_freedom": "F1_BOUNDED_IMPLEMENTATION",
+      "execution_pack": "JIT",
+      "jit_branch": true,
+      "implementation_profile_refs": [
+        "profiles/archetypes/library.md",
+        ".dev-standard/PROJECT_OVERRIDES.md"
+      ],
+      "validation_owner": "Builder affected actual tests; independent role for declared material gate",
+      "failure_escalation": "Fail closed; repair within scope; material contradictions routed to owner; retain negative evidence.",
+      "task_learning_closeout": "Actual scoped evidence, applicability, counterexamples and costs or NONE_MATERIAL",
+      "executor": "WEB_BUILDER + LOCAL_VALIDATION or LOCAL_BUILDER; real V100 for physical evidence",
+      "role_conduct_ref": "L2_ARCHITECTURE.md#execution-and-ownership",
+      "l3_requirement": "Exact frozen authority and JIT contract before dispatch",
+      "id": "R7-B01",
+      "title": "帧级批量运动搜索",
+      "deliverable": "Coarse-to-fine GPU frame/region batch motion; reuse resident inputs and compact candidates, keep closed-loop reference identity.",
+      "acceptance": "Actual V100 batch vs prior same work, real translation/scene cuts, exact policy parity or bounded diagnostic RD; measured work/transfer/time; no early ref use.",
+      "allowed_write_set": [
+        "native/modules/codec-av1/algorithms/cuda/motion/",
+        "native/modules/codec-av1/physical/rd/",
+        "research/hw_r5/r7/B01/",
+        "native/tests/codec-av1/r7/B01/"
+      ],
+      "review_policy": "builder scoped tests and evidence; independent only material cross-boundary risk or final qualification, no repeated historical review",
+      "validation_scope": "source-and-provenance",
+      "task_pack": "task-packs/B01.json",
+      "budget": "Up to 4 predeclared arms, 3 paired repeats for selected arm; bounded negative allowed.",
+      "negative_closure_allowed": true,
+      "planning_status": "CANDIDATE_NOT_DISPATCHABLE",
+      "claim_required": true,
+      "dependency_currentness": "Native blocked_by binds implementation_dependencies ONLY. Typed qualification_dependencies bound in frozen packs and canonical activation record/native issue bodies; controller reads back exact forward/reverse relations and counts. Before Claim require accepted R00/source admission and current implementation predecessors, disjoint write scope. Early code/fixture merge is implementation-only; before qualification dispatch, acceptance or terminal require all qualification predecessors accepted and current exact integrated producer evidence; missing readback/evidence HOLD. Formal D04/E01/E02 require both relations and separate formal authority.",
+      "frozen_inputs": {
+        "ads": "933c4fd3e0e1b9f1a73ed6a9b552077baaf5376c",
+        "product": "../PRODUCT_DELTA.md",
+        "l2": "../L2_ARCHITECTURE.md",
+        "dag": "../TASK_DAG.json",
+        "activation": "../ACTIVATION.md",
+        "inheritance": "../INHERITANCE.md"
+      },
+      "diagnostic_accounting": "Before any physical diagnostic invocation, accepted exact JIT binds source extent, comparator, candidate/configuration and maximum actual invocations inside inherited node cap. Reserve atomically in existing ledger before dispatch; count both pair members, every started comparator/calibration/failure/abort/repair/retry, retain consumed and unused balance. No reset, borrow, automatic retry or formal54 use; material budget changes prospective owner approval and affected independent review. Prefer short correctness probes and one useful paired trial; expand only where uncertainty or acceptance warrants within cap. A01 standalone budget zero, retired R6 balance not transferable.",
+      "qualification_dependencies": [],
+      "implementation_dependencies": [
+        "R7-R00"
+      ],
+      "implementation_start_rule": "R00 source admission; scoped interfaces and disjoint writes; no prerequisite full experimental closure"
+    },
+    {
+      "required_gates": [
+        "exact-current-source-and-scope",
+        "pre-PR-syntax-build-affected-tests",
+        "actual-affected-validation",
+        "task-learning-closeout"
+      ],
+      "forbidden_scope": [
+        "No new neutral scheduler or competing ownership ledger; codec semantics stay in codec adapter.",
+        "No writes outside explicit set; shared/legacy files require path-specific serialized handoff.",
+        "No frozen gate changes, fake proof, silent fallback, premature default promotion, unbounded buffers.",
+        "Every actual V100 GPU invocation (including short diagnostic probes) uses existing shared/project exclusive guards, live idle/capacity checks inside guard; fail closed on contention/ambiguity. GPU aggregate <=14 GiB incl scratch, free >=1 GiB, host <=min(48 GiB, available-8 GiB), pinned <=1 GiB, lower scoped limits apply. Verify own resource/teardown/release. No new lease registry/cooperative protocol; disjoint CPU implementation/tests continue, no competing measurement or preemption. Diagnostic incidental global swap-in only under existing scoped bounded exception, zero service swap/out or pressure; formal strict zero active swap. aliyun-sg relay only."
+      ],
+      "integration_target": "version/hw-r5-r7",
+      "merge_target": "version/hw-r5-r7",
+      "agent_freedom": "F1_BOUNDED_IMPLEMENTATION",
+      "execution_pack": "JIT",
+      "jit_branch": true,
+      "implementation_profile_refs": [
+        "profiles/archetypes/library.md",
+        ".dev-standard/PROJECT_OVERRIDES.md"
+      ],
+      "validation_owner": "Builder affected actual tests; independent role for declared material gate",
+      "failure_escalation": "Fail closed; repair within scope; material contradictions routed to owner; retain negative evidence.",
+      "task_learning_closeout": "Actual scoped evidence, applicability, counterexamples and costs or NONE_MATERIAL",
+      "executor": "WEB_BUILDER + LOCAL_VALIDATION or LOCAL_BUILDER; real V100 for physical evidence",
+      "role_conduct_ref": "L2_ARCHITECTURE.md#execution-and-ownership",
+      "l3_requirement": "Exact frozen authority and JIT contract before dispatch",
+      "id": "R7-B02",
+      "title": "批量变换与 RD 原生计算",
+      "deliverable": "Batch independent ready transform/quant/inverse/cost, compact finalist handoff and native hot path; prioritize known bottleneck. First integrate R6 immutable packed Anchor ABI, batch native prediction/RD, then GPU candidate fusion; compare exact selected outputs before changed-strategy trials.",
+      "acceptance": "Actual V100 candidate legality and selected reconstruction parity, same-strategy exact or changed-strategy quality limits; report actual useful work and launch reduction, no fake equivalence.",
+      "allowed_write_set": [
+        "native/modules/codec-av1/algorithms/cuda/",
+        "native/modules/codec-av1/physical/rd/",
+        "native/modules/codec-av1/integration/",
+        "research/hw_r5/r7/B02/",
+        "native/tests/codec-av1/r7/B02/"
+      ],
+      "review_policy": "builder scoped tests and evidence; independent only material cross-boundary risk or final qualification, no repeated historical review",
+      "validation_scope": "source-and-provenance",
+      "task_pack": "task-packs/B02.json",
+      "budget": "Up to 4 arms, 3 paired repeats for selected arm; bounded negative allowed.",
+      "negative_closure_allowed": true,
+      "planning_status": "CANDIDATE_NOT_DISPATCHABLE",
+      "claim_required": true,
+      "dependency_currentness": "Native blocked_by binds implementation_dependencies ONLY. Typed qualification_dependencies bound in frozen packs and canonical activation record/native issue bodies; controller reads back exact forward/reverse relations and counts. Before Claim require accepted R00/source admission and current implementation predecessors, disjoint write scope. Early code/fixture merge is implementation-only; before qualification dispatch, acceptance or terminal require all qualification predecessors accepted and current exact integrated producer evidence; missing readback/evidence HOLD. Formal D04/E01/E02 require both relations and separate formal authority.",
+      "frozen_inputs": {
+        "ads": "933c4fd3e0e1b9f1a73ed6a9b552077baaf5376c",
+        "product": "../PRODUCT_DELTA.md",
+        "l2": "../L2_ARCHITECTURE.md",
+        "dag": "../TASK_DAG.json",
+        "activation": "../ACTIVATION.md",
+        "inheritance": "../INHERITANCE.md"
+      },
+      "diagnostic_accounting": "Before any physical diagnostic invocation, accepted exact JIT binds source extent, comparator, candidate/configuration and maximum actual invocations inside inherited node cap. Reserve atomically in existing ledger before dispatch; count both pair members, every started comparator/calibration/failure/abort/repair/retry, retain consumed and unused balance. No reset, borrow, automatic retry or formal54 use; material budget changes prospective owner approval and affected independent review. Prefer short correctness probes and one useful paired trial; expand only where uncertainty or acceptance warrants within cap. A01 standalone budget zero, retired R6 balance not transferable.",
+      "qualification_dependencies": [],
+      "implementation_dependencies": [
+        "R7-R00"
+      ],
+      "implementation_start_rule": "R00 source admission; scoped interfaces and disjoint writes; no prerequisite full experimental closure"
+    },
+    {
+      "required_gates": [
+        "exact-current-source-and-scope",
+        "pre-PR-syntax-build-affected-tests",
+        "actual-affected-validation",
+        "task-learning-closeout"
+      ],
+      "forbidden_scope": [
+        "No new neutral scheduler or competing ownership ledger; codec semantics stay in codec adapter.",
+        "No writes outside explicit set; shared/legacy files require path-specific serialized handoff.",
+        "No frozen gate changes, fake proof, silent fallback, premature default promotion, unbounded buffers.",
+        "Every actual V100 GPU invocation (including short diagnostic probes) uses existing shared/project exclusive guards, live idle/capacity checks inside guard; fail closed on contention/ambiguity. GPU aggregate <=14 GiB incl scratch, free >=1 GiB, host <=min(48 GiB, available-8 GiB), pinned <=1 GiB, lower scoped limits apply. Verify own resource/teardown/release. No new lease registry/cooperative protocol; disjoint CPU implementation/tests continue, no competing measurement or preemption. Diagnostic incidental global swap-in only under existing scoped bounded exception, zero service swap/out or pressure; formal strict zero active swap. aliyun-sg relay only."
+      ],
+      "integration_target": "version/hw-r5-r7",
+      "merge_target": "version/hw-r5-r7",
+      "agent_freedom": "F1_BOUNDED_IMPLEMENTATION",
+      "execution_pack": "JIT",
+      "jit_branch": true,
+      "implementation_profile_refs": [
+        "profiles/archetypes/library.md",
+        ".dev-standard/PROJECT_OVERRIDES.md"
+      ],
+      "validation_owner": "Builder affected actual tests; independent role for declared material gate",
+      "failure_escalation": "Fail closed; repair within scope; material contradictions routed to owner; retain negative evidence.",
+      "task_learning_closeout": "Actual scoped evidence, applicability, counterexamples and costs or NONE_MATERIAL",
+      "executor": "WEB_BUILDER + LOCAL_VALIDATION or LOCAL_BUILDER; real V100 for physical evidence",
+      "role_conduct_ref": "L2_ARCHITECTURE.md#execution-and-ownership",
+      "l3_requirement": "Exact frozen authority and JIT contract before dispatch",
+      "id": "R7-B03",
+      "title": "驻留与异步传输流水线",
+      "deliverable": "Native persistent buffers, bounded async transfer/compute, events and last-reader reuse; overlap host control and GPU work.",
+      "acceptance": "Actual correlated overlap, exact output on same strategy, no stale events/early recycle, failure and teardown tests, resource cap and active swap guard; safe fallback.",
+      "allowed_write_set": [
+        "native/modules/codec-av1/physical/residency/",
+        "native/modules/codec-av1/integration/",
+        "research/hw_r5/r7/B03/",
+        "native/tests/codec-av1/r7/B03/"
+      ],
+      "review_policy": "Independent actual correlated overlap, lifetime/resource/fault/teardown gate required before qualification closure. Aggregate once at material gate; ordinary implementation/tests do not wait for independent review.",
+      "validation_scope": "source-and-provenance",
+      "task_pack": "task-packs/B03.json",
+      "budget": "Up to 4 alternatives and 3 paired repeats, mandatory working bounded path; no speculative throughput claim.",
+      "negative_closure_allowed": false,
+      "planning_status": "CANDIDATE_NOT_DISPATCHABLE",
+      "claim_required": true,
+      "dependency_currentness": "Native blocked_by binds implementation_dependencies ONLY. Typed qualification_dependencies bound in frozen packs and canonical activation record/native issue bodies; controller reads back exact forward/reverse relations and counts. Before Claim require accepted R00/source admission and current implementation predecessors, disjoint write scope. Early code/fixture merge is implementation-only; before qualification dispatch, acceptance or terminal require all qualification predecessors accepted and current exact integrated producer evidence; missing readback/evidence HOLD. Formal D04/E01/E02 require both relations and separate formal authority.",
+      "frozen_inputs": {
+        "ads": "933c4fd3e0e1b9f1a73ed6a9b552077baaf5376c",
+        "product": "../PRODUCT_DELTA.md",
+        "l2": "../L2_ARCHITECTURE.md",
+        "dag": "../TASK_DAG.json",
+        "activation": "../ACTIVATION.md",
+        "inheritance": "../INHERITANCE.md"
+      },
+      "diagnostic_accounting": "Before any physical diagnostic invocation, accepted exact JIT binds source extent, comparator, candidate/configuration and maximum actual invocations inside inherited node cap. Reserve atomically in existing ledger before dispatch; count both pair members, every started comparator/calibration/failure/abort/repair/retry, retain consumed and unused balance. No reset, borrow, automatic retry or formal54 use; material budget changes prospective owner approval and affected independent review. Prefer short correctness probes and one useful paired trial; expand only where uncertainty or acceptance warrants within cap. A01 standalone budget zero, retired R6 balance not transferable.",
+      "qualification_dependencies": [],
+      "implementation_dependencies": [
+        "R7-R00"
+      ],
+      "implementation_start_rule": "R00 source admission; scoped interfaces and disjoint writes; no prerequisite full experimental closure"
+    },
+    {
+      "required_gates": [
+        "exact-current-source-and-scope",
+        "pre-PR-syntax-build-affected-tests",
+        "actual-affected-validation",
+        "task-learning-closeout"
+      ],
+      "forbidden_scope": [
+        "No new neutral scheduler or competing ownership ledger; codec semantics stay in codec adapter.",
+        "No writes outside explicit set; shared/legacy files require path-specific serialized handoff.",
+        "No frozen gate changes, fake proof, silent fallback, premature default promotion, unbounded buffers.",
+        "Every actual V100 GPU invocation (including short diagnostic probes) uses existing shared/project exclusive guards, live idle/capacity checks inside guard; fail closed on contention/ambiguity. GPU aggregate <=14 GiB incl scratch, free >=1 GiB, host <=min(48 GiB, available-8 GiB), pinned <=1 GiB, lower scoped limits apply. Verify own resource/teardown/release. No new lease registry/cooperative protocol; disjoint CPU implementation/tests continue, no competing measurement or preemption. Diagnostic incidental global swap-in only under existing scoped bounded exception, zero service swap/out or pressure; formal strict zero active swap. aliyun-sg relay only."
+      ],
+      "integration_target": "version/hw-r5-r7",
+      "merge_target": "version/hw-r5-r7",
+      "agent_freedom": "F1_BOUNDED_IMPLEMENTATION",
+      "execution_pack": "JIT",
+      "jit_branch": true,
+      "implementation_profile_refs": [
+        "profiles/archetypes/library.md",
+        ".dev-standard/PROJECT_OVERRIDES.md"
+      ],
+      "validation_owner": "Builder affected actual tests; independent role for declared material gate",
+      "failure_escalation": "Fail closed; repair within scope; material contradictions routed to owner; retain negative evidence.",
+      "task_learning_closeout": "Actual scoped evidence, applicability, counterexamples and costs or NONE_MATERIAL",
+      "executor": "WEB_BUILDER + LOCAL_VALIDATION or LOCAL_BUILDER; real V100 for physical evidence",
+      "role_conduct_ref": "L2_ARCHITECTURE.md#execution-and-ownership",
+      "l3_requirement": "Exact frozen authority and JIT contract before dispatch",
+      "id": "R7-B04",
+      "title": "内容自适应候选与质量预算",
+      "deliverable": "Reuse motion/AC/partition/DC36/scene policies; select bounded candidate portfolios by measured error and task context, not blanket loss.",
+      "acceptance": "Matched distinct tuning content, per-frame tails and quality/rate/throughput tradeoff, preserve safe policy and negative data; no promotion outside prospective diagnostic limits.",
+      "allowed_write_set": [
+        "native/modules/codec-av1/algorithms/mode/",
+        "native/modules/codec-av1/integration/",
+        "research/hw_r5/r7/B04/",
+        "native/tests/codec-av1/r7/B04/"
+      ],
+      "review_policy": "builder scoped tests and evidence; independent only material cross-boundary risk or final qualification, no repeated historical review",
+      "validation_scope": "source-and-provenance",
+      "task_pack": "task-packs/B04.json",
+      "budget": "At most 4 new policy arms and 3 paired repeats for chosen arm; no repeat prior negative without changed hypothesis.",
+      "negative_closure_allowed": true,
+      "planning_status": "CANDIDATE_NOT_DISPATCHABLE",
+      "claim_required": true,
+      "dependency_currentness": "Native blocked_by binds implementation_dependencies ONLY. Typed qualification_dependencies bound in frozen packs and canonical activation record/native issue bodies; controller reads back exact forward/reverse relations and counts. Before Claim require accepted R00/source admission and current implementation predecessors, disjoint write scope. Early code/fixture merge is implementation-only; before qualification dispatch, acceptance or terminal require all qualification predecessors accepted and current exact integrated producer evidence; missing readback/evidence HOLD. Formal D04/E01/E02 require both relations and separate formal authority.",
+      "frozen_inputs": {
+        "ads": "933c4fd3e0e1b9f1a73ed6a9b552077baaf5376c",
+        "product": "../PRODUCT_DELTA.md",
+        "l2": "../L2_ARCHITECTURE.md",
+        "dag": "../TASK_DAG.json",
+        "activation": "../ACTIVATION.md",
+        "inheritance": "../INHERITANCE.md"
+      },
+      "diagnostic_accounting": "Before any physical diagnostic invocation, accepted exact JIT binds source extent, comparator, candidate/configuration and maximum actual invocations inside inherited node cap. Reserve atomically in existing ledger before dispatch; count both pair members, every started comparator/calibration/failure/abort/repair/retry, retain consumed and unused balance. No reset, borrow, automatic retry or formal54 use; material budget changes prospective owner approval and affected independent review. Prefer short correctness probes and one useful paired trial; expand only where uncertainty or acceptance warrants within cap. A01 standalone budget zero, retired R6 balance not transferable.",
+      "qualification_dependencies": [
+        "R7-B01",
+        "R7-B02"
+      ],
+      "implementation_dependencies": [
+        "R7-R00"
+      ],
+      "implementation_start_rule": "R00 source admission; scoped interfaces and disjoint writes; no prerequisite full experimental closure"
+    },
+    {
+      "required_gates": [
+        "exact-current-source-and-scope",
+        "pre-PR-syntax-build-affected-tests",
+        "actual-affected-validation",
+        "task-learning-closeout"
+      ],
+      "forbidden_scope": [
+        "No new neutral scheduler or competing ownership ledger; codec semantics stay in codec adapter.",
+        "No writes outside explicit set; shared/legacy files require path-specific serialized handoff.",
+        "No frozen gate changes, fake proof, silent fallback, premature default promotion, unbounded buffers.",
+        "Every actual V100 GPU invocation (including short diagnostic probes) uses existing shared/project exclusive guards, live idle/capacity checks inside guard; fail closed on contention/ambiguity. GPU aggregate <=14 GiB incl scratch, free >=1 GiB, host <=min(48 GiB, available-8 GiB), pinned <=1 GiB, lower scoped limits apply. Verify own resource/teardown/release. No new lease registry/cooperative protocol; disjoint CPU implementation/tests continue, no competing measurement or preemption. Diagnostic incidental global swap-in only under existing scoped bounded exception, zero service swap/out or pressure; formal strict zero active swap. aliyun-sg relay only."
+      ],
+      "integration_target": "version/hw-r5-r7",
+      "merge_target": "version/hw-r5-r7",
+      "agent_freedom": "F1_BOUNDED_IMPLEMENTATION",
+      "execution_pack": "JIT",
+      "jit_branch": true,
+      "implementation_profile_refs": [
+        "profiles/archetypes/library.md",
+        ".dev-standard/PROJECT_OVERRIDES.md"
+      ],
+      "validation_owner": "Builder affected actual tests; independent role for declared material gate",
+      "failure_escalation": "Fail closed; repair within scope; material contradictions routed to owner; retain negative evidence.",
+      "task_learning_closeout": "Actual scoped evidence, applicability, counterexamples and costs or NONE_MATERIAL",
+      "executor": "WEB_BUILDER + LOCAL_VALIDATION or LOCAL_BUILDER; real V100 for physical evidence",
+      "role_conduct_ref": "L2_ARCHITECTURE.md#execution-and-ownership",
+      "l3_requirement": "Exact frozen authority and JIT contract before dispatch",
+      "id": "R7-C01",
+      "title": "异构就绪队列与批提交",
+      "deliverable": "Use existing neutral planner/runtime to generate ready queues and combine legal independent task submissions; keep codec semantics outside generic optimizer.",
+      "acceptance": "Actual generated CPU/CUDA/DMA graph and asynchronous ready execution, trace proves useful overlap and exact dependencies; faults/credits/bounded backpressure and reference identity pass.",
+      "allowed_write_set": [
+        "native/modules/codec-av1/semantic/",
+        "native/modules/codec-av1/integration/",
+        "research/hw_r5/r7/C01/",
+        "native/tests/codec-av1/r7/C01/"
+      ],
+      "review_policy": "Independent actual dependency/overlap/credits/backpressure/fault gate required before qualification closure. Aggregate once at material gate; ordinary implementation/tests do not wait for independent review.",
+      "validation_scope": "source-and-provenance",
+      "task_pack": "task-packs/C01.json",
+      "budget": "One integrated implementation and targeted repair; shared scheduler paths require serialized amendment.",
+      "negative_closure_allowed": false,
+      "planning_status": "CANDIDATE_NOT_DISPATCHABLE",
+      "claim_required": true,
+      "dependency_currentness": "Native blocked_by binds implementation_dependencies ONLY. Typed qualification_dependencies bound in frozen packs and canonical activation record/native issue bodies; controller reads back exact forward/reverse relations and counts. Before Claim require accepted R00/source admission and current implementation predecessors, disjoint write scope. Early code/fixture merge is implementation-only; before qualification dispatch, acceptance or terminal require all qualification predecessors accepted and current exact integrated producer evidence; missing readback/evidence HOLD. Formal D04/E01/E02 require both relations and separate formal authority.",
+      "frozen_inputs": {
+        "ads": "933c4fd3e0e1b9f1a73ed6a9b552077baaf5376c",
+        "product": "../PRODUCT_DELTA.md",
+        "l2": "../L2_ARCHITECTURE.md",
+        "dag": "../TASK_DAG.json",
+        "activation": "../ACTIVATION.md",
+        "inheritance": "../INHERITANCE.md"
+      },
+      "diagnostic_accounting": "Before any physical diagnostic invocation, accepted exact JIT binds source extent, comparator, candidate/configuration and maximum actual invocations inside inherited node cap. Reserve atomically in existing ledger before dispatch; count both pair members, every started comparator/calibration/failure/abort/repair/retry, retain consumed and unused balance. No reset, borrow, automatic retry or formal54 use; material budget changes prospective owner approval and affected independent review. Prefer short correctness probes and one useful paired trial; expand only where uncertainty or acceptance warrants within cap. A01 standalone budget zero, retired R6 balance not transferable.",
+      "qualification_dependencies": [
+        "R7-B01",
+        "R7-B02",
+        "R7-B03"
+      ],
+      "implementation_dependencies": [
+        "R7-R00"
+      ],
+      "implementation_start_rule": "R00 source admission; scoped interfaces and disjoint writes; no prerequisite full experimental closure"
+    },
+    {
+      "required_gates": [
+        "exact-current-source-and-scope",
+        "pre-PR-syntax-build-affected-tests",
+        "actual-affected-validation",
+        "task-learning-closeout"
+      ],
+      "forbidden_scope": [
+        "No new neutral scheduler or competing ownership ledger; codec semantics stay in codec adapter.",
+        "No writes outside explicit set; shared/legacy files require path-specific serialized handoff.",
+        "No frozen gate changes, fake proof, silent fallback, premature default promotion, unbounded buffers.",
+        "Every actual V100 GPU invocation (including short diagnostic probes) uses existing shared/project exclusive guards, live idle/capacity checks inside guard; fail closed on contention/ambiguity. GPU aggregate <=14 GiB incl scratch, free >=1 GiB, host <=min(48 GiB, available-8 GiB), pinned <=1 GiB, lower scoped limits apply. Verify own resource/teardown/release. No new lease registry/cooperative protocol; disjoint CPU implementation/tests continue, no competing measurement or preemption. Diagnostic incidental global swap-in only under existing scoped bounded exception, zero service swap/out or pressure; formal strict zero active swap. aliyun-sg relay only."
+      ],
+      "integration_target": "version/hw-r5-r7",
+      "merge_target": "version/hw-r5-r7",
+      "agent_freedom": "F1_BOUNDED_IMPLEMENTATION",
+      "execution_pack": "JIT",
+      "jit_branch": true,
+      "implementation_profile_refs": [
+        "profiles/archetypes/library.md",
+        ".dev-standard/PROJECT_OVERRIDES.md"
+      ],
+      "validation_owner": "Builder affected actual tests; independent role for declared material gate",
+      "failure_escalation": "Fail closed; repair within scope; material contradictions routed to owner; retain negative evidence.",
+      "task_learning_closeout": "Actual scoped evidence, applicability, counterexamples and costs or NONE_MATERIAL",
+      "executor": "WEB_BUILDER + LOCAL_VALIDATION or LOCAL_BUILDER; real V100 for physical evidence",
+      "role_conduct_ref": "L2_ARCHITECTURE.md#execution-and-ownership",
+      "l3_requirement": "Exact frozen authority and JIT contract before dispatch",
+      "id": "R7-C02",
+      "title": "实测成本与容量寻优",
+      "deliverable": "Measured task/shape/content/pressure costs, bounded capacity sweep and critical-path-aware scheduling; future-only policy update.",
+      "acceptance": "Actual same-output capacity comparison incl safe baseline; no default promotion from sampled activity alone; select best feasible measured throughput or no-change, preserve 4-context negative and explain plateau.",
+      "allowed_write_set": [
+        "native/modules/codec-av1/integration/",
+        "research/hw_r5/r7/C02/",
+        "native/tests/codec-av1/r7/C02/"
+      ],
+      "review_policy": "builder scoped tests and evidence; independent only material cross-boundary risk or final qualification, no repeated historical review",
+      "validation_scope": "source-and-provenance",
+      "task_pack": "task-packs/C02.json",
+      "budget": "Up to 4 distinct configurations, 3 paired repeats for chosen policy; stop at plateau or worse gain.",
+      "negative_closure_allowed": true,
+      "planning_status": "CANDIDATE_NOT_DISPATCHABLE",
+      "claim_required": true,
+      "dependency_currentness": "Native blocked_by binds implementation_dependencies ONLY. Typed qualification_dependencies bound in frozen packs and canonical activation record/native issue bodies; controller reads back exact forward/reverse relations and counts. Before Claim require accepted R00/source admission and current implementation predecessors, disjoint write scope. Early code/fixture merge is implementation-only; before qualification dispatch, acceptance or terminal require all qualification predecessors accepted and current exact integrated producer evidence; missing readback/evidence HOLD. Formal D04/E01/E02 require both relations and separate formal authority.",
+      "frozen_inputs": {
+        "ads": "933c4fd3e0e1b9f1a73ed6a9b552077baaf5376c",
+        "product": "../PRODUCT_DELTA.md",
+        "l2": "../L2_ARCHITECTURE.md",
+        "dag": "../TASK_DAG.json",
+        "activation": "../ACTIVATION.md",
+        "inheritance": "../INHERITANCE.md"
+      },
+      "diagnostic_accounting": "Before any physical diagnostic invocation, accepted exact JIT binds source extent, comparator, candidate/configuration and maximum actual invocations inside inherited node cap. Reserve atomically in existing ledger before dispatch; count both pair members, every started comparator/calibration/failure/abort/repair/retry, retain consumed and unused balance. No reset, borrow, automatic retry or formal54 use; material budget changes prospective owner approval and affected independent review. Prefer short correctness probes and one useful paired trial; expand only where uncertainty or acceptance warrants within cap. A01 standalone budget zero, retired R6 balance not transferable.",
+      "qualification_dependencies": [
+        "R7-C01",
+        "R7-B04"
+      ],
+      "implementation_dependencies": [
+        "R7-R00"
+      ],
+      "implementation_start_rule": "R00 source admission; scoped interfaces and disjoint writes; no prerequisite full experimental closure"
+    },
+    {
+      "required_gates": [
+        "exact-current-source-and-scope",
+        "pre-PR-syntax-build-affected-tests",
+        "actual-affected-validation",
+        "task-learning-closeout"
+      ],
+      "forbidden_scope": [
+        "No new neutral scheduler or competing ownership ledger; codec semantics stay in codec adapter.",
+        "No writes outside explicit set; shared/legacy files require path-specific serialized handoff.",
+        "No frozen gate changes, fake proof, silent fallback, premature default promotion, unbounded buffers.",
+        "Every actual V100 GPU invocation (including short diagnostic probes) uses existing shared/project exclusive guards, live idle/capacity checks inside guard; fail closed on contention/ambiguity. GPU aggregate <=14 GiB incl scratch, free >=1 GiB, host <=min(48 GiB, available-8 GiB), pinned <=1 GiB, lower scoped limits apply. Verify own resource/teardown/release. No new lease registry/cooperative protocol; disjoint CPU implementation/tests continue, no competing measurement or preemption. Diagnostic incidental global swap-in only under existing scoped bounded exception, zero service swap/out or pressure; formal strict zero active swap. aliyun-sg relay only."
+      ],
+      "integration_target": "version/hw-r5-r7",
+      "merge_target": "version/hw-r5-r7",
+      "agent_freedom": "F1_BOUNDED_IMPLEMENTATION",
+      "execution_pack": "JIT",
+      "jit_branch": true,
+      "implementation_profile_refs": [
+        "profiles/archetypes/library.md",
+        ".dev-standard/PROJECT_OVERRIDES.md"
+      ],
+      "validation_owner": "Builder affected actual tests; independent role for declared material gate",
+      "failure_escalation": "Fail closed; repair within scope; material contradictions routed to owner; retain negative evidence.",
+      "task_learning_closeout": "Actual scoped evidence, applicability, counterexamples and costs or NONE_MATERIAL",
+      "executor": "WEB_BUILDER + LOCAL_VALIDATION or LOCAL_BUILDER; real V100 for physical evidence",
+      "role_conduct_ref": "L2_ARCHITECTURE.md#execution-and-ownership",
+      "l3_requirement": "Exact frozen authority and JIT contract before dispatch",
+      "id": "R7-C03",
+      "title": "持续异构流水线与多窗口汇聚",
+      "deliverable": "Long bounded work queue, content-aware windows, ordered commit and continuous CPU/GPU pipeline; avoid tail starvation.",
+      "acceptance": "Actual >=360 frames and longer admitted tuning source when available, distinct segments, correct global lineage, dual decode, actual overlap/teardown/pressure; record single-session/aggregate and >=2 FPS milestone or measured plateau/HOLD (not product gate).",
+      "allowed_write_set": [
+        "native/modules/codec-av1/integration/",
+        "research/hw_r5/r7/C03/",
+        "native/tests/codec-av1/r7/C03/"
+      ],
+      "review_policy": "builder scoped tests and evidence; independent only material cross-boundary risk or final qualification, no repeated historical review",
+      "validation_scope": "source-and-provenance",
+      "task_pack": "task-packs/C03.json",
+      "budget": "One integrated candidate and one safe/no-change comparator, 3 paired repeats; no unbounded extensions.",
+      "negative_closure_allowed": false,
+      "planning_status": "CANDIDATE_NOT_DISPATCHABLE",
+      "claim_required": true,
+      "dependency_currentness": "Native blocked_by binds implementation_dependencies ONLY. Typed qualification_dependencies bound in frozen packs and canonical activation record/native issue bodies; controller reads back exact forward/reverse relations and counts. Before Claim require accepted R00/source admission and current implementation predecessors, disjoint write scope. Early code/fixture merge is implementation-only; before qualification dispatch, acceptance or terminal require all qualification predecessors accepted and current exact integrated producer evidence; missing readback/evidence HOLD. Formal D04/E01/E02 require both relations and separate formal authority.",
+      "frozen_inputs": {
+        "ads": "933c4fd3e0e1b9f1a73ed6a9b552077baaf5376c",
+        "product": "../PRODUCT_DELTA.md",
+        "l2": "../L2_ARCHITECTURE.md",
+        "dag": "../TASK_DAG.json",
+        "activation": "../ACTIVATION.md",
+        "inheritance": "../INHERITANCE.md"
+      },
+      "diagnostic_accounting": "Before any physical diagnostic invocation, accepted exact JIT binds source extent, comparator, candidate/configuration and maximum actual invocations inside inherited node cap. Reserve atomically in existing ledger before dispatch; count both pair members, every started comparator/calibration/failure/abort/repair/retry, retain consumed and unused balance. No reset, borrow, automatic retry or formal54 use; material budget changes prospective owner approval and affected independent review. Prefer short correctness probes and one useful paired trial; expand only where uncertainty or acceptance warrants within cap. A01 standalone budget zero, retired R6 balance not transferable.",
+      "qualification_dependencies": [
+        "R7-C02"
+      ],
+      "implementation_dependencies": [
+        "R7-R00"
+      ],
+      "implementation_start_rule": "R00 source admission; scoped interfaces and disjoint writes; no prerequisite full experimental closure"
+    },
+    {
+      "required_gates": [
+        "exact-current-source-and-scope",
+        "pre-PR-syntax-build-affected-tests",
+        "actual-affected-validation",
+        "task-learning-closeout"
+      ],
+      "forbidden_scope": [
+        "No new neutral scheduler or competing ownership ledger; codec semantics stay in codec adapter.",
+        "No writes outside explicit set; shared/legacy files require path-specific serialized handoff.",
+        "No frozen gate changes, fake proof, silent fallback, premature default promotion, unbounded buffers.",
+        "Every actual V100 GPU invocation (including short diagnostic probes) uses existing shared/project exclusive guards, live idle/capacity checks inside guard; fail closed on contention/ambiguity. GPU aggregate <=14 GiB incl scratch, free >=1 GiB, host <=min(48 GiB, available-8 GiB), pinned <=1 GiB, lower scoped limits apply. Verify own resource/teardown/release. No new lease registry/cooperative protocol; disjoint CPU implementation/tests continue, no competing measurement or preemption. Diagnostic incidental global swap-in only under existing scoped bounded exception, zero service swap/out or pressure; formal strict zero active swap. aliyun-sg relay only."
+      ],
+      "integration_target": "version/hw-r5-r7",
+      "merge_target": "version/hw-r5-r7",
+      "agent_freedom": "F1_BOUNDED_IMPLEMENTATION",
+      "execution_pack": "JIT",
+      "jit_branch": true,
+      "implementation_profile_refs": [
+        "profiles/archetypes/library.md",
+        ".dev-standard/PROJECT_OVERRIDES.md"
+      ],
+      "validation_owner": "Builder affected actual tests; independent role for declared material gate",
+      "failure_escalation": "Fail closed; repair within scope; material contradictions routed to owner; retain negative evidence.",
+      "task_learning_closeout": "Actual scoped evidence, applicability, counterexamples and costs or NONE_MATERIAL",
+      "executor": "WEB_BUILDER + LOCAL_VALIDATION or LOCAL_BUILDER; real V100 for physical evidence",
+      "role_conduct_ref": "L2_ARCHITECTURE.md#execution-and-ownership",
+      "l3_requirement": "Exact frozen authority and JIT contract before dispatch",
+      "id": "R7-D01",
+      "title": "原生独立 CLI 交付",
+      "deliverable": "Deliver native C++20/CMake standalone CLI using the neutral generated runtime; no Python production hot path, FFmpeg adapter, or FFmpeg runtime/development dependency in the encoder.",
+      "acceptance": "Actual standalone CLI encode with fresh independent dual decode, native ABI/CLI compatibility, diagnosable errors, bounded long stream, no silent fallback; clean CLI build without FFmpeg dev libraries and affected tests. External decoding/measurement tools are validation only.",
+      "allowed_write_set": [
+        "native/modules/codec-av1/integration/",
+        "research/hw_r5/r7/D01/",
+        "native/tests/codec-av1/r7/D01/"
+      ],
+      "review_policy": "builder scoped tests and evidence; independent only material cross-boundary risk or final qualification, no repeated historical review",
+      "validation_scope": "source-and-provenance",
+      "task_pack": "task-packs/D01.json",
+      "budget": "One working deliverable, affected repair within node.",
+      "negative_closure_allowed": false,
+      "planning_status": "CANDIDATE_NOT_DISPATCHABLE",
+      "claim_required": true,
+      "dependency_currentness": "Native blocked_by binds implementation_dependencies ONLY. Typed qualification_dependencies bound in frozen packs and canonical activation record/native issue bodies; controller reads back exact forward/reverse relations and counts. Before Claim require accepted R00/source admission and current implementation predecessors, disjoint write scope. Early code/fixture merge is implementation-only; before qualification dispatch, acceptance or terminal require all qualification predecessors accepted and current exact integrated producer evidence; missing readback/evidence HOLD. Formal D04/E01/E02 require both relations and separate formal authority.",
+      "frozen_inputs": {
+        "ads": "933c4fd3e0e1b9f1a73ed6a9b552077baaf5376c",
+        "product": "../PRODUCT_DELTA.md",
+        "l2": "../L2_ARCHITECTURE.md",
+        "dag": "../TASK_DAG.json",
+        "activation": "../ACTIVATION.md",
+        "inheritance": "../INHERITANCE.md"
+      },
+      "diagnostic_accounting": "Before any physical diagnostic invocation, accepted exact JIT binds source extent, comparator, candidate/configuration and maximum actual invocations inside inherited node cap. Reserve atomically in existing ledger before dispatch; count both pair members, every started comparator/calibration/failure/abort/repair/retry, retain consumed and unused balance. No reset, borrow, automatic retry or formal54 use; material budget changes prospective owner approval and affected independent review. Prefer short correctness probes and one useful paired trial; expand only where uncertainty or acceptance warrants within cap. A01 standalone budget zero, retired R6 balance not transferable.",
+      "qualification_dependencies": [
+        "R7-C03"
+      ],
+      "implementation_dependencies": [
+        "R7-R00"
+      ],
+      "implementation_start_rule": "R00 source admission; scoped interfaces and disjoint writes; no prerequisite full experimental closure"
+    },
+    {
+      "required_gates": [
+        "exact-current-source-and-scope",
+        "pre-PR-syntax-build-affected-tests",
+        "actual-affected-validation",
+        "task-learning-closeout"
+      ],
+      "forbidden_scope": [
+        "No new neutral scheduler or competing ownership ledger; codec semantics stay in codec adapter.",
+        "No writes outside explicit set; shared/legacy files require path-specific serialized handoff.",
+        "No frozen gate changes, fake proof, silent fallback, premature default promotion, unbounded buffers.",
+        "Every actual V100 GPU invocation (including short diagnostic probes) uses existing shared/project exclusive guards, live idle/capacity checks inside guard; fail closed on contention/ambiguity. GPU aggregate <=14 GiB incl scratch, free >=1 GiB, host <=min(48 GiB, available-8 GiB), pinned <=1 GiB, lower scoped limits apply. Verify own resource/teardown/release. No new lease registry/cooperative protocol; disjoint CPU implementation/tests continue, no competing measurement or preemption. Diagnostic incidental global swap-in only under existing scoped bounded exception, zero service swap/out or pressure; formal strict zero active swap. aliyun-sg relay only."
+      ],
+      "integration_target": "version/hw-r5-r7",
+      "merge_target": "version/hw-r5-r7",
+      "agent_freedom": "F1_BOUNDED_IMPLEMENTATION",
+      "execution_pack": "JIT",
+      "jit_branch": true,
+      "implementation_profile_refs": [
+        "profiles/archetypes/library.md",
+        ".dev-standard/PROJECT_OVERRIDES.md"
+      ],
+      "validation_owner": "Builder affected actual tests; independent role for declared material gate",
+      "failure_escalation": "Fail closed; repair within scope; material contradictions routed to owner; retain negative evidence.",
+      "task_learning_closeout": "Actual scoped evidence, applicability, counterexamples and costs or NONE_MATERIAL",
+      "executor": "WEB_BUILDER + LOCAL_VALIDATION or LOCAL_BUILDER; real V100 for physical evidence",
+      "role_conduct_ref": "L2_ARCHITECTURE.md#execution-and-ownership",
+      "l3_requirement": "Exact frozen authority and JIT contract before dispatch",
+      "id": "R7-D02",
+      "title": "原始策略与故障回归",
+      "deliverable": "Complete original R4 V02–V04 and R5 D01 regression clauses, reuse exact accepted current proofs only.",
+      "acceptance": "Original Q208 640x384 and1080p, generated CPU then mixed I/P and two-slot RD, certificates/selected commit, exact ledger/IVF/recon and fresh dual decode, same-work serial/CPU/mixed, filters, faults, bounded resources, strict swap and >=1 FPS original milestone. Every inherited row exact or HOLD, except explicit FFmpeg integration-only rows OWNER_DESCOPED under #28/7638482750; retain dual decode and all original codec, speed and resource gates.",
+      "allowed_write_set": [
+        "native/tests/codec-av1/r5/D01/",
+        "research/hw_r5/r7/D02/",
+        "native/tests/codec-av1/r7/D02/"
+      ],
+      "review_policy": "Independent cumulative original-strategy regression gate required before qualification closure. Aggregate once at material gate; ordinary implementation/tests do not wait for independent review.",
+      "validation_scope": "source-and-provenance",
+      "task_pack": "task-packs/D02.json",
+      "budget": "One cumulative exact-current regression, targeted repair only.",
+      "negative_closure_allowed": false,
+      "planning_status": "CANDIDATE_NOT_DISPATCHABLE",
+      "claim_required": true,
+      "dependency_currentness": "Native blocked_by binds implementation_dependencies ONLY. Typed qualification_dependencies bound in frozen packs and canonical activation record/native issue bodies; controller reads back exact forward/reverse relations and counts. Before Claim require accepted R00/source admission and current implementation predecessors, disjoint write scope. Early code/fixture merge is implementation-only; before qualification dispatch, acceptance or terminal require all qualification predecessors accepted and current exact integrated producer evidence; missing readback/evidence HOLD. Formal D04/E01/E02 require both relations and separate formal authority.",
+      "frozen_inputs": {
+        "ads": "933c4fd3e0e1b9f1a73ed6a9b552077baaf5376c",
+        "product": "../PRODUCT_DELTA.md",
+        "l2": "../L2_ARCHITECTURE.md",
+        "dag": "../TASK_DAG.json",
+        "activation": "../ACTIVATION.md",
+        "inheritance": "../INHERITANCE.md"
+      },
+      "diagnostic_accounting": "Before any physical diagnostic invocation, accepted exact JIT binds source extent, comparator, candidate/configuration and maximum actual invocations inside inherited node cap. Reserve atomically in existing ledger before dispatch; count both pair members, every started comparator/calibration/failure/abort/repair/retry, retain consumed and unused balance. No reset, borrow, automatic retry or formal54 use; material budget changes prospective owner approval and affected independent review. Prefer short correctness probes and one useful paired trial; expand only where uncertainty or acceptance warrants within cap. A01 standalone budget zero, retired R6 balance not transferable.",
+      "qualification_dependencies": [
+        "R7-A02",
+        "R7-D01"
+      ],
+      "implementation_dependencies": [
+        "R7-R00"
+      ],
+      "implementation_start_rule": "R00 source admission; scoped interfaces and disjoint writes; no prerequisite full experimental closure"
+    },
+    {
+      "required_gates": [
+        "exact-current-source-and-scope",
+        "pre-PR-syntax-build-affected-tests",
+        "actual-affected-validation",
+        "task-learning-closeout"
+      ],
+      "forbidden_scope": [
+        "No new neutral scheduler or competing ownership ledger; codec semantics stay in codec adapter.",
+        "No writes outside explicit set; shared/legacy files require path-specific serialized handoff.",
+        "No frozen gate changes, fake proof, silent fallback, premature default promotion, unbounded buffers.",
+        "Every actual V100 GPU invocation (including short diagnostic probes) uses existing shared/project exclusive guards, live idle/capacity checks inside guard; fail closed on contention/ambiguity. GPU aggregate <=14 GiB incl scratch, free >=1 GiB, host <=min(48 GiB, available-8 GiB), pinned <=1 GiB, lower scoped limits apply. Verify own resource/teardown/release. No new lease registry/cooperative protocol; disjoint CPU implementation/tests continue, no competing measurement or preemption. Diagnostic incidental global swap-in only under existing scoped bounded exception, zero service swap/out or pressure; formal strict zero active swap. aliyun-sg relay only."
+      ],
+      "integration_target": "version/hw-r5-r7",
+      "merge_target": "version/hw-r5-r7",
+      "agent_freedom": "F1_BOUNDED_IMPLEMENTATION",
+      "execution_pack": "JIT",
+      "jit_branch": true,
+      "implementation_profile_refs": [
+        "profiles/archetypes/library.md",
+        ".dev-standard/PROJECT_OVERRIDES.md"
+      ],
+      "validation_owner": "Builder affected actual tests; independent role for declared material gate",
+      "failure_escalation": "Fail closed; repair within scope; material contradictions routed to owner; retain negative evidence.",
+      "task_learning_closeout": "Actual scoped evidence, applicability, counterexamples and costs or NONE_MATERIAL",
+      "executor": "WEB_BUILDER + LOCAL_VALIDATION or LOCAL_BUILDER; real V100 for physical evidence",
+      "role_conduct_ref": "L2_ARCHITECTURE.md#execution-and-ownership",
+      "l3_requirement": "Exact frozen authority and JIT contract before dispatch",
+      "id": "R7-D03",
+      "title": "完整素材诊断 Pareto 选择",
+      "deliverable": "Measure finite quality/rate/throughput Pareto on disjoint tuning sources, complete service and steady state, identify best feasible measured configuration. Consume A01 telemetry gaps and distinct source comparisons during integrated candidate testing, not duplicate old baseline runs.",
+      "acceptance": "At least two distinct admitted tuning sources and same-source comparisons; no holdout. Declare exact safe/no-change, high speed and balanced outcomes; quantify per-frame tails and limits; select diagnostic candidate or HOLD, not formal default. Report at least BBB360 and Bigora (or separately admitted disjoint tuning source), explicit unsupported metrics; correlated physical overlap and credit proof required from B03/C01 where material. Diagnostic thresholds inherited; no formal gate relaxation.",
+      "allowed_write_set": [
+        "native/modules/codec-av1/integration/",
+        "research/hw_r5/r7/D03/",
+        "native/tests/codec-av1/r7/D03/"
+      ],
+      "review_policy": "Independent material integrated candidate and diagnostic quality/rate/throughput gate required before qualification closure. Aggregate once at material gate; ordinary implementation/tests do not wait for independent review.",
+      "validation_scope": "source-and-provenance",
+      "task_pack": "task-packs/D03.json",
+      "budget": "At most 3 predeclared integrated policies, 3 fresh paired repeats; no formal54 consumption.",
+      "negative_closure_allowed": true,
+      "planning_status": "CANDIDATE_NOT_DISPATCHABLE",
+      "claim_required": true,
+      "dependency_currentness": "Native blocked_by binds implementation_dependencies ONLY. Typed qualification_dependencies bound in frozen packs and canonical activation record/native issue bodies; controller reads back exact forward/reverse relations and counts. Before Claim require accepted R00/source admission and current implementation predecessors, disjoint write scope. Early code/fixture merge is implementation-only; before qualification dispatch, acceptance or terminal require all qualification predecessors accepted and current exact integrated producer evidence; missing readback/evidence HOLD. Formal D04/E01/E02 require both relations and separate formal authority.",
+      "frozen_inputs": {
+        "ads": "933c4fd3e0e1b9f1a73ed6a9b552077baaf5376c",
+        "product": "../PRODUCT_DELTA.md",
+        "l2": "../L2_ARCHITECTURE.md",
+        "dag": "../TASK_DAG.json",
+        "activation": "../ACTIVATION.md",
+        "inheritance": "../INHERITANCE.md"
+      },
+      "diagnostic_accounting": "Before any physical diagnostic invocation, accepted exact JIT binds source extent, comparator, candidate/configuration and maximum actual invocations inside inherited node cap. Reserve atomically in existing ledger before dispatch; count both pair members, every started comparator/calibration/failure/abort/repair/retry, retain consumed and unused balance. No reset, borrow, automatic retry or formal54 use; material budget changes prospective owner approval and affected independent review. Prefer short correctness probes and one useful paired trial; expand only where uncertainty or acceptance warrants within cap. A01 standalone budget zero, retired R6 balance not transferable.",
+      "qualification_dependencies": [
+        "R7-C03",
+        "R7-D01",
+        "R7-A01",
+        "R7-B04"
+      ],
+      "implementation_dependencies": [
+        "R7-R00"
+      ],
+      "implementation_start_rule": "R00 source admission; scoped interfaces and disjoint writes; no prerequisite full experimental closure"
+    },
+    {
+      "required_gates": [
+        "exact-current-source-and-scope",
+        "pre-PR-syntax-build-affected-tests",
+        "actual-affected-validation",
+        "task-learning-closeout"
+      ],
+      "forbidden_scope": [
+        "No new neutral scheduler or competing ownership ledger; codec semantics stay in codec adapter.",
+        "No writes outside explicit set; shared/legacy files require path-specific serialized handoff.",
+        "No frozen gate changes, fake proof, silent fallback, premature default promotion, unbounded buffers.",
+        "Every actual V100 GPU invocation (including short diagnostic probes) uses existing shared/project exclusive guards, live idle/capacity checks inside guard; fail closed on contention/ambiguity. GPU aggregate <=14 GiB incl scratch, free >=1 GiB, host <=min(48 GiB, available-8 GiB), pinned <=1 GiB, lower scoped limits apply. Verify own resource/teardown/release. No new lease registry/cooperative protocol; disjoint CPU implementation/tests continue, no competing measurement or preemption. Diagnostic incidental global swap-in only under existing scoped bounded exception, zero service swap/out or pressure; formal strict zero active swap. aliyun-sg relay only."
+      ],
+      "integration_target": "version/hw-r5-r7",
+      "merge_target": "version/hw-r5-r7",
+      "agent_freedom": "F1_BOUNDED_IMPLEMENTATION",
+      "execution_pack": "JIT",
+      "jit_branch": true,
+      "implementation_profile_refs": [
+        "profiles/archetypes/library.md",
+        ".dev-standard/PROJECT_OVERRIDES.md"
+      ],
+      "validation_owner": "Builder affected actual tests; independent role for declared material gate",
+      "failure_escalation": "Fail closed; repair within scope; material contradictions routed to owner; retain negative evidence.",
+      "task_learning_closeout": "Actual scoped evidence, applicability, counterexamples and costs or NONE_MATERIAL",
+      "executor": "WEB_BUILDER + LOCAL_VALIDATION or LOCAL_BUILDER; real V100 for physical evidence",
+      "role_conduct_ref": "L2_ARCHITECTURE.md#execution-and-ownership",
+      "l3_requirement": "Exact frozen authority and JIT contract before dispatch",
+      "id": "R7-D04",
+      "title": "正式固定 GOP 候选冻结",
+      "deliverable": "Apply unchanged B00 owner-approved formal protocol, select and freeze exact pre-holdout candidate/config/comparator.",
+      "acceptance": "Actual B00 curves, required overlap/BD-rate and matched paired speed, original mandatory regression; honor cumulative 54-arm single candidate authorization, no retrospective criteria, no holdout access; independent exact freeze or HOLD.",
+      "allowed_write_set": [
+        "research/hw_r5/r7/D04/",
+        "native/tests/codec-av1/r7/D04/"
+      ],
+      "review_policy": "required",
+      "validation_scope": "source-and-provenance",
+      "task_pack": "task-packs/D04.json",
+      "budget": "Existing remaining 54-arm budget only (36 curves + 18 paired; no reset, no retry/baseline).",
+      "negative_closure_allowed": false,
+      "planning_status": "CANDIDATE_NOT_DISPATCHABLE",
+      "claim_required": true,
+      "dependency_currentness": "Native blocked_by binds implementation_dependencies ONLY. Typed qualification_dependencies bound in frozen packs and canonical activation record/native issue bodies; controller reads back exact forward/reverse relations and counts. Before Claim require accepted R00/source admission and current implementation predecessors, disjoint write scope. Early code/fixture merge is implementation-only; before qualification dispatch, acceptance or terminal require all qualification predecessors accepted and current exact integrated producer evidence; missing readback/evidence HOLD. Formal D04/E01/E02 require both relations and separate formal authority.",
+      "frozen_inputs": {
+        "ads": "933c4fd3e0e1b9f1a73ed6a9b552077baaf5376c",
+        "product": "../PRODUCT_DELTA.md",
+        "l2": "../L2_ARCHITECTURE.md",
+        "dag": "../TASK_DAG.json",
+        "activation": "../ACTIVATION.md",
+        "inheritance": "../INHERITANCE.md"
+      },
+      "qualification_dependencies": [
+        "R7-D02",
+        "R7-D03"
+      ],
+      "implementation_dependencies": [
+        "R7-D02",
+        "R7-D03"
+      ],
+      "implementation_start_rule": "all qualification dependencies accepted; formal authority separate"
+    },
+    {
+      "required_gates": [
+        "exact-current-source-and-scope",
+        "pre-PR-syntax-build-affected-tests",
+        "actual-affected-validation",
+        "task-learning-closeout"
+      ],
+      "forbidden_scope": [
+        "No new neutral scheduler or competing ownership ledger; codec semantics stay in codec adapter.",
+        "No writes outside explicit set; shared/legacy files require path-specific serialized handoff.",
+        "No frozen gate changes, fake proof, silent fallback, premature default promotion, unbounded buffers.",
+        "Every actual V100 GPU invocation (including short diagnostic probes) uses existing shared/project exclusive guards, live idle/capacity checks inside guard; fail closed on contention/ambiguity. GPU aggregate <=14 GiB incl scratch, free >=1 GiB, host <=min(48 GiB, available-8 GiB), pinned <=1 GiB, lower scoped limits apply. Verify own resource/teardown/release. No new lease registry/cooperative protocol; disjoint CPU implementation/tests continue, no competing measurement or preemption. Diagnostic incidental global swap-in only under existing scoped bounded exception, zero service swap/out or pressure; formal strict zero active swap. aliyun-sg relay only."
+      ],
+      "integration_target": "version/hw-r5-r7",
+      "merge_target": "version/hw-r5-r7",
+      "agent_freedom": "F1_BOUNDED_IMPLEMENTATION",
+      "execution_pack": "JIT",
+      "jit_branch": true,
+      "implementation_profile_refs": [
+        "profiles/archetypes/library.md",
+        ".dev-standard/PROJECT_OVERRIDES.md"
+      ],
+      "validation_owner": "Builder affected actual tests; independent role for declared material gate",
+      "failure_escalation": "Fail closed; repair within scope; material contradictions routed to owner; retain negative evidence.",
+      "task_learning_closeout": "Actual scoped evidence, applicability, counterexamples and costs or NONE_MATERIAL",
+      "executor": "WEB_BUILDER + LOCAL_VALIDATION or LOCAL_BUILDER; real V100 for physical evidence",
+      "role_conduct_ref": "L2_ARCHITECTURE.md#execution-and-ownership",
+      "l3_requirement": "Exact frozen authority and JIT contract before dispatch",
+      "id": "R7-E01",
+      "title": "独立素材正式资格验证",
+      "deliverable": "Independent E01 holdout exact frozen product, no tuning or default change.",
+      "acceptance": "Inherit R5 E01 pack except explicit FFmpeg integration-only rows OWNER_DESCOPED: fresh dual decode, comparable quality/rate/throughput beyond noise, actual heldout multi-GOP standalone CLI, fault/teardown, strict no-active-swap, all remaining inherited rows; independent exact-current ACCEPT or HOLD.",
+      "allowed_write_set": [
+        "research/hw_r5/r7/E01/",
+        "native/tests/codec-av1/r7/E01/"
+      ],
+      "review_policy": "required",
+      "validation_scope": "source-and-provenance",
+      "task_pack": "task-packs/E01.json",
+      "budget": "One sealed holdout evaluation; failure needs prospectively sealed new holdout and authorization, not retune.",
+      "negative_closure_allowed": false,
+      "planning_status": "CANDIDATE_NOT_DISPATCHABLE",
+      "claim_required": true,
+      "dependency_currentness": "Native blocked_by binds implementation_dependencies ONLY. Typed qualification_dependencies bound in frozen packs and canonical activation record/native issue bodies; controller reads back exact forward/reverse relations and counts. Before Claim require accepted R00/source admission and current implementation predecessors, disjoint write scope. Early code/fixture merge is implementation-only; before qualification dispatch, acceptance or terminal require all qualification predecessors accepted and current exact integrated producer evidence; missing readback/evidence HOLD. Formal D04/E01/E02 require both relations and separate formal authority.",
+      "frozen_inputs": {
+        "ads": "933c4fd3e0e1b9f1a73ed6a9b552077baaf5376c",
+        "product": "../PRODUCT_DELTA.md",
+        "l2": "../L2_ARCHITECTURE.md",
+        "dag": "../TASK_DAG.json",
+        "activation": "../ACTIVATION.md",
+        "inheritance": "../INHERITANCE.md"
+      },
+      "qualification_dependencies": [
+        "R7-D04"
+      ],
+      "implementation_dependencies": [
+        "R7-D04"
+      ],
+      "implementation_start_rule": "all qualification dependencies accepted; formal authority separate"
+    },
+    {
+      "required_gates": [
+        "exact-current-source-and-scope",
+        "pre-PR-syntax-build-affected-tests",
+        "actual-affected-validation",
+        "task-learning-closeout"
+      ],
+      "forbidden_scope": [
+        "No new neutral scheduler or competing ownership ledger; codec semantics stay in codec adapter.",
+        "No writes outside explicit set; shared/legacy files require path-specific serialized handoff.",
+        "No frozen gate changes, fake proof, silent fallback, premature default promotion, unbounded buffers.",
+        "Every actual V100 GPU invocation (including short diagnostic probes) uses existing shared/project exclusive guards, live idle/capacity checks inside guard; fail closed on contention/ambiguity. GPU aggregate <=14 GiB incl scratch, free >=1 GiB, host <=min(48 GiB, available-8 GiB), pinned <=1 GiB, lower scoped limits apply. Verify own resource/teardown/release. No new lease registry/cooperative protocol; disjoint CPU implementation/tests continue, no competing measurement or preemption. Diagnostic incidental global swap-in only under existing scoped bounded exception, zero service swap/out or pressure; formal strict zero active swap. aliyun-sg relay only."
+      ],
+      "integration_target": "version/hw-r5-r7",
+      "merge_target": "version/hw-r5-r7",
+      "agent_freedom": "F1_BOUNDED_IMPLEMENTATION",
+      "execution_pack": "JIT",
+      "jit_branch": true,
+      "implementation_profile_refs": [
+        "profiles/archetypes/library.md",
+        ".dev-standard/PROJECT_OVERRIDES.md"
+      ],
+      "validation_owner": "Builder affected actual tests; independent role for declared material gate",
+      "failure_escalation": "Fail closed; repair within scope; material contradictions routed to owner; retain negative evidence.",
+      "task_learning_closeout": "Actual scoped evidence, applicability, counterexamples and costs or NONE_MATERIAL",
+      "executor": "WEB_BUILDER + LOCAL_VALIDATION or LOCAL_BUILDER; real V100 for physical evidence",
+      "role_conduct_ref": "L2_ARCHITECTURE.md#execution-and-ownership",
+      "l3_requirement": "Exact frozen authority and JIT contract before dispatch",
+      "id": "R7-E02",
+      "title": "最终集成验收与发布边界",
+      "deliverable": "Final integrated exact SHA/tree, implementation/validation/acceptance ledger, standalone CLI delivery with build/use instructions and experience archive; no FFmpeg integration packaging.",
+      "acceptance": "All required predecessor acceptances, no unresolved P0/P1, actual clean build/tests/currentness and independent final disposition; no automatic distribution/default promotion beyond owner authorization.",
+      "allowed_write_set": [
+        "research/hw_r5/r7/E02/",
+        "native/tests/codec-av1/r7/E02/"
+      ],
+      "review_policy": "required",
+      "validation_scope": "source-and-provenance",
+      "task_pack": "task-packs/E02.json",
+      "budget": "One final cumulative review of exact integrated candidate; no new performance experiments.",
+      "negative_closure_allowed": false,
+      "planning_status": "CANDIDATE_NOT_DISPATCHABLE",
+      "claim_required": true,
+      "dependency_currentness": "Native blocked_by binds implementation_dependencies ONLY. Typed qualification_dependencies bound in frozen packs and canonical activation record/native issue bodies; controller reads back exact forward/reverse relations and counts. Before Claim require accepted R00/source admission and current implementation predecessors, disjoint write scope. Early code/fixture merge is implementation-only; before qualification dispatch, acceptance or terminal require all qualification predecessors accepted and current exact integrated producer evidence; missing readback/evidence HOLD. Formal D04/E01/E02 require both relations and separate formal authority.",
+      "frozen_inputs": {
+        "ads": "933c4fd3e0e1b9f1a73ed6a9b552077baaf5376c",
+        "product": "../PRODUCT_DELTA.md",
+        "l2": "../L2_ARCHITECTURE.md",
+        "dag": "../TASK_DAG.json",
+        "activation": "../ACTIVATION.md",
+        "inheritance": "../INHERITANCE.md"
+      },
+      "qualification_dependencies": [
+        "R7-E01"
+      ],
+      "implementation_dependencies": [
+        "R7-E01"
+      ],
+      "implementation_start_rule": "all qualification dependencies accepted; formal authority separate",
+      "diagnostic_accounting": "Before any physical diagnostic invocation, accepted exact JIT binds source extent, comparator, candidate/configuration and maximum actual invocations inside inherited node cap. Reserve atomically in existing ledger before dispatch; count both pair members, every started comparator/calibration/failure/abort/repair/retry, retain consumed and unused balance. No reset, borrow, automatic retry or formal54 use; material budget changes prospective owner approval and affected independent review. Prefer short correctness probes and one useful paired trial; expand only where uncertainty or acceptance warrants within cap. A01 standalone budget zero, retired R6 balance not transferable."
+    }
+  ],
+  "counts": {
+    "nodes": 16,
+    "implementation_edges": 16,
+    "qualification_edges": 21
+  },
+  "operational_contract": {
+    "native_dependency_relation": "implementation_dependencies",
+    "qualification_relation": "qualification_dependencies",
+    "dependency_enforcement": "Native blocked_by binds implementation_dependencies ONLY. Typed qualification_dependencies bound in frozen packs and canonical activation record/native issue bodies; controller reads back exact forward/reverse relations and counts. Before Claim require accepted R00/source admission and current implementation predecessors, disjoint write scope. Early code/fixture merge is implementation-only; before qualification dispatch, acceptance or terminal require all qualification predecessors accepted and current exact integrated producer evidence; missing readback/evidence HOLD. Formal D04/E01/E02 require both relations and separate formal authority.",
+    "resource_admission": "Every actual V100 GPU invocation (including short diagnostic probes) uses existing shared/project exclusive guards, live idle/capacity checks inside guard; fail closed on contention/ambiguity. GPU aggregate <=14 GiB incl scratch, free >=1 GiB, host <=min(48 GiB, available-8 GiB), pinned <=1 GiB, lower scoped limits apply. Verify own resource/teardown/release. No new lease registry/cooperative protocol; disjoint CPU implementation/tests continue, no competing measurement or preemption. Diagnostic incidental global swap-in only under existing scoped bounded exception, zero service swap/out or pressure; formal strict zero active swap. aliyun-sg relay only.",
+    "diagnostic_accounting": "Before any physical diagnostic invocation, accepted exact JIT binds source extent, comparator, candidate/configuration and maximum actual invocations inside inherited node cap. Reserve atomically in existing ledger before dispatch; count both pair members, every started comparator/calibration/failure/abort/repair/retry, retain consumed and unused balance. No reset, borrow, automatic retry or formal54 use; material budget changes prospective owner approval and affected independent review. Prefer short correctness probes and one useful paired trial; expand only where uncertainty or acceptance warrants within cap. A01 standalone budget zero, retired R6 balance not transferable.",
+    "independent_material_gates": {
+      "B03": "Independent actual correlated overlap, lifetime/resource/fault/teardown gate required before qualification closure.",
+      "C01": "Independent actual dependency/overlap/credits/backpressure/fault gate required before qualification closure.",
+      "D02": "Independent cumulative original-strategy regression gate required before qualification closure.",
+      "D03": "Independent material integrated candidate and diagnostic quality/rate/throughput gate required before qualification closure."
+    }
+  }
+}
