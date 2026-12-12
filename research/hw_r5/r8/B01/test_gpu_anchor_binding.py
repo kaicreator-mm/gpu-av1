@@ -24,6 +24,8 @@ class Tests(unittest.TestCase):
         g.native=n;g.failed=g.closed=False;g.metrics={"dc":0}
         errors=[]
         g.transaction=SimpleNamespace(poison=lambda:errors.append("poison"))
+        import ac_wire
+        g.wave=SimpleNamespace(validate=ac_wire.validate_coeff)
         with open(m["source"],"rb") as f:
             src=f.read(4096);f.seek(1920*1080*3//2);pred=f.read(4096)
         with packed_scope(n,ap.ac,p["path"],p["sha256"]) as anchor,cost_scope(m["cost_pin"],ap.encode_frame,g):
