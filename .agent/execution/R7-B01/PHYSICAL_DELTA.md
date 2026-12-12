@@ -1,0 +1,2 @@
+# B01 physical delta
+One A/B pair exact source frame pair; two charged kernel invocations, each one context with existing shared/project guard. No physical encode, no A01 or formal budget. Reserve before context creation, fail-stop; no additional trials. Actual baseline vs candidate rows, CUDA event/complete service time, cap and teardown. Existing driver and guard SHA pins checked before invocation; no active runtime edits. Separate module-level evidence only. Existing CPU-only contract remains for other work; this explicit physical scope is its only amendment.

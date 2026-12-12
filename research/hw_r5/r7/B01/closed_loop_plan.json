@@ -1,0 +1,27 @@
+{
+  "schema": "r7.b01.closed-loop.v1",
+  "frames": 2,
+  "max_invocations": 1,
+  "runner_sha256": "275cf23d9f4e100f4b24228bff90559ed54d729584bb009984e50311c6a7423c",
+  "manifest_sha256": "1db4f281678aaff840001307421c8b5e2d180d2de04ab8c7ecc95c61f146cfac",
+  "witness_sha256": "5345a6a43007281c4c0e89d0acea0003a9e262a1266680e53355c45a7ae18343",
+  "source_sha256": "d2d274b352bdf4284d79f20dd478c58f880c21a42eb05d4b1479701e0c2192fa",
+  "prefix_sha256": "bc5e64847c906dfea8cd4734c8a0d1b26c03ffe3a871a028511d4f67fe3bd3b9",
+  "candidate_files": {
+    "r7_child_motion.py": "419665c6de0adca43658a2169cc87dabc1ac1a245c2b1595b864f8387517277e",
+    "partition_child_reuse.cu": "245eb038f5bd5f8a9c56cc44ba193c0ea08d58b0b22ede9116e0f5f509e09f95"
+  },
+  "cubin": {
+    "path": "/home/cc/build/hw-r5-r7/parallel-increment03/B01/combined-cubin-g1/combined.cubin",
+    "sha256": "a701813f5dd943fa9b73b69d7ffcf4f948fcccf843529d95883e2e609b627b45"
+  },
+  "prior_pair_pin": "c1224fa7c5f2a97d21bcb0c6aed07ba7b4369ce0ab218dbaa7392d6b2063cf52",
+  "retained_baseline": {
+    "ivf_sha256": "f315d7b3eadbbfffb851aa7383832cc228ba62e3ae18fbcab44a84e2ad0e5da0",
+    "recon_sha256": "63319f398bbd3e573755f08bbef6b896d8853610c67924b921ffa91360e34269",
+    "ledger_sha256": "3a9eda76ebe00682a5541279dfb9bc6a7de3a9b5897ee3a0563298cf4381ee74"
+  },
+  "baseline_receipt": "#147/7654099599",
+  "scope": "Distinct third B01 arm: one closed-loop 1080p resident encode, original score/OrderedIO and Anchor, child-reuse integer search only; compare retained same source Q208 selected output; no new baseline or timing ratio, no scene-cut or formal qualification. Prior two kernel starts retained. Existing resource guard, one attempt, no retry.",
+  "formal54": 0
+}

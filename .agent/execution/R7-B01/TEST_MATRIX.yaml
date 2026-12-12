@@ -1,0 +1,5 @@
+{
+  "tests": "batch vs single region candidate parity, clipping, reference identity, scene-cut ordering; later CUDA physical proof",
+  "actual_gpu": false,
+  "physical_budget": 0
+}
