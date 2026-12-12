@@ -6,7 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 from contextlib import nullcontext
-from codec_aligned import NativeCPU
+from codec_aligned import NativeCPU,edge_pad
 import adaptive_partition as ap
 import ac_wire as ac
 from persistent_anchor import anchor_scope
@@ -63,11 +63,15 @@ def run(a):
     need(sha(prefix)=="bc5e64847c906dfea8cd4734c8a0d1b26c03ffe3a871a028511d4f67fe3bd3b9","source prefix")
     need(sha(Path(a.ivf).read_bytes())=="f315d7b3eadbbfffb851aa7383832cc228ba62e3ae18fbcab44a84e2ad0e5da0","retained IVF")
     ref=subprocess.check_output(["ffmpeg","-nostdin","-v","error","-threads","1","-c:v","libdav1d","-i",a.ivf,"-frames:v","1","-f","rawvideo","-pix_fmt","yuv420p","pipe:1"],timeout=30)
-    g=(640,384);raw=crop(prefix[len(prefix)//2:]);reference=crop(ref)
+    if a.full:
+        g=(1920,1088);raw=edge_pad(prefix[len(prefix)//2:],(1920,1080));reference=edge_pad(ref,(1920,1080));visible=1080
+    else:
+        g=(640,384);raw=crop(prefix[len(prefix)//2:]);reference=crop(ref);visible=None
     need(sha(Path(a.native).read_bytes())=="3894789a975f48ff914d85ab224814a969fe97ee08d03e0e45373d7c7605cafe","native identity")
     manifest=json.loads(Path(a.manifest).read_text());pin=manifest["cost_pin"]
     reports=[];expected=None
-    for enabled in (False,True):
+    for mode in (("baseline","group") if a.full else ("baseline","wave","group")):
+        enabled=mode!="baseline"
         sf=SourceFrame(g);sf.begin(0,reference,lambda _:None);sf.finish(0);sf.begin(1,raw,lambda _:None)
         with patch.dict(os.environ,{"GPU_AV1_CPU_PROJECTION":"avx2"}):
             n=NativeCPU(Path(a.native),g,max_frames=4,qindex=208,lane_cpu=a.cpu)
@@ -75,23 +79,23 @@ def run(a):
         cpu=CPU(n,sf)
         with anchor_scope(True,n,ap.encode_frame) as anchor, cost_scope(pin,ap.encode_frame) as cost:
             # CPU wrapper delegates anchor to the actual native instance.
-            l=Lookahead(ap.encode_frame,cpu,sf,cpu.dispatch,lambda i:i-1) if enabled else None
+            l=Lookahead(ap.encode_frame,cpu,sf,cpu.dispatch,lambda i:i-1,group_fill=mode=="group") if enabled else None
             t=time.perf_counter_ns()
             with patch.dict(ap.encode_frame.__globals__,{"choose_sb":l.choose}) if enabled else nullcontext():
-                tile,recon,ledger=ap.encode_frame(raw,1,cpu,g,reference=reference,rd_zero=True,partition_motion=True,radius=16,half=True)
+                tile,recon,ledger=ap.encode_frame(raw,1,cpu,g,reference=reference,rd_zero=True,partition_motion=True,radius=16,half=True,visible_height=visible)
             elapsed=time.perf_counter_ns()-t
             anchor_stats=anchor.finish();print("native_cost_pre_finish",cost.stats,flush=True);cost_stats=cost.finish()
         key=(sha(tile),sha(recon),sha(json.dumps(ledger,sort_keys=True,separators=(",",":")).encode()))
         if expected is None:expected=key
         else:need(key==expected,"full contextual output drift")
-        r=dict(lookahead=enabled,wall_ns=elapsed,batches=cpu.batches,groups=cpu.groups,candidates=cpu.candidates_count,tile=key[0],recon=key[1],ledger=key[2],anchor_calls=anchor_stats["calls"],cost_calls=cost_stats["cost_calls"])
+        r=dict(mode=mode,lookahead=enabled,wall_ns=elapsed,batches=cpu.batches,groups=cpu.groups,candidates=cpu.candidates_count,tile=key[0],recon=key[1],ledger=key[2],anchor_calls=anchor_stats["calls"],cost_calls=cost_stats["cost_calls"])
         if enabled:r["lookahead_stats"]=l.finish()
         reports.append(r);print(json.dumps(r,sort_keys=True),flush=True)
-    a0,b=reports;need(all(a0[k]==b[k] for k in ("groups","candidates","anchor_calls","cost_calls")),"same numerical/context work")
-    report=dict(status="REAL_INTER_CPU_SAME_WORK",arms=reports,ratio=a0["wall_ns"]/b["wall_ns"],batch_reduction=1-b["batches"]/a0["batches"],formal_authority=False,scope="real 640x384 cropped inter picture, original contextual RD and entropy, CPU numeric transport emulation, no CUDA or full stream qualification")
+    a0,b=reports[0],reports[-1];need(all(a0[k]==row[k] for row in reports[1:] for k in ("groups","candidates","anchor_calls","cost_calls")),"same numerical/context work")
+    report=dict(status="REAL_INTER_CPU_SAME_WORK",arms=reports,ratio=a0["wall_ns"]/b["wall_ns"],batch_reduction=1-b["batches"]/a0["batches"],formal_authority=False,scope=("real 1920x1080 native edge" if a.full else "real 640x384 cropped")+" inter picture, original contextual RD and entropy, CPU numeric transport emulation, no CUDA or full stream qualification")
     with open(a.out,"x") as f:json.dump(report,f,sort_keys=True)
     print(json.dumps(report,sort_keys=True),flush=True)
 if __name__=="__main__":
     p=argparse.ArgumentParser()
     for k in ("source","ivf","native","manifest","out"):p.add_argument("--"+k,required=True)
-    p.add_argument("--cpu",type=int,required=True);run(p.parse_args())
+    p.add_argument("--full",action="store_true");p.add_argument("--cpu",type=int,required=True);run(p.parse_args())
