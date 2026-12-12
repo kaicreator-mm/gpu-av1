@@ -30,14 +30,15 @@ def stream_groups(frames):
     return [4]*(q-1)+[3,2] if r==1 else [4]*q+([r] if r else [])
 
 
-def long_groups(frames):
-    need(type(frames) is int and (8<=frames<=120 or frames in (240,360)),'fixed GOP extent')
+def long_groups(frames,*,long_window=False):
+    need(type(long_window) is bool and type(frames) is int and (frames in (720,1080) if long_window else 8<=frames<=120 or frames in (240,360)),'fixed GOP extent')
     return [120]*(frames//120)+([frames%120] if frames%120 else [])
 
-def validate_plan(plan, frames, affinity, *, gop=None,gpu_sessions=1):
+def validate_plan(plan, frames, affinity, *, gop=None,gpu_sessions=1,long_window=False):
     need(type(plan) is dict and set(plan)=={'lanes','placements'}, 'explicit placement plan')
     need(gop is None or type(gop) is int and gop==120,'explicit GOP mode')
-    sizes=stream_groups(frames) if gop is None else long_groups(frames);lanes=plan['lanes'];places=plan['placements']
+    need(type(long_window) is bool and (not long_window or gop==120 and gpu_sessions in (2,3)),'long window scope')
+    sizes=stream_groups(frames) if gop is None else long_groups(frames,long_window=long_window);lanes=plan['lanes'];places=plan['placements']
     need(type(lanes) is list and 1<=len(lanes)<=MAX_LANES,'lane bound')
     need(type(places) is list and len(places)==len(sizes),'placement extent')
     cpus=set();gpu=0
@@ -48,11 +49,23 @@ def validate_plan(plan, frames, affinity, *, gop=None,gpu_sessions=1):
         cpus.add(cpu);gpu+=route!='rolling-cpu'
     need(type(gpu_sessions) is int and gpu_sessions in (1,2,3) and gpu<=gpu_sessions,'single GPU lane')
     if gpu_sessions==2:
-        need(gop==120 and frames in (240,360) and len(lanes)==gpu==2 and all(l['route']=='rolling-motion' for l in lanes),'dual GPU plan scope')
-    if gpu_sessions==3:need(gop==120 and frames==360 and len(lanes)==gpu==3 and all(l['route']=='rolling-motion' for l in lanes),'triple GPU plan scope')
+        need(gop==120 and (long_window or frames in (240,360)) and len(lanes)==gpu==2 and all(l['route']=='rolling-motion' for l in lanes),'dual GPU plan scope')
+    if gpu_sessions==3:need(gop==120 and (long_window or frames==360) and len(lanes)==gpu==3 and all(l['route']=='rolling-motion' for l in lanes),'triple GPU plan scope')
     if gop is not None:need(all(l['route']!='rolling-frontier' for l in lanes),'persistent route')
     need(all(type(p) is int and 0<=p<len(lanes) for p in places) and set(places)==set(range(len(lanes))),'placement identity')
+    if long_window:
+        need(all(set(places[i:i+3])==set(range(len(lanes))) for i in range(0,len(places),3)),'long window lane coverage')
     return sizes
+
+
+def validate_long_binding(plan,frames,source_sha256,context,gpu_sessions):
+    receipt=context.get('r7_long_window')
+    need(type(receipt) is dict and set(receipt)=={'frames','source_sha256','plan_id','gpu_sessions','windows','formal_authority'} and receipt['frames']==frames and receipt['source_sha256']==source_sha256 and receipt['plan_id']==digest(plan) and receipt['gpu_sessions']==gpu_sessions and receipt['formal_authority'] is False,'long window binding')
+    windows=receipt['windows'];need(type(windows) is list and len(windows)==frames//360,'long window extent')
+    for i,w in enumerate(windows):
+        part=dict(lanes=plan['lanes'],placements=plan['placements'][3*i:3*i+3])
+        need(type(w) is dict and set(w)=={'first_frame','first_gop','frames','plan_id'} and w==dict(first_frame=i*360,first_gop=i*3,frames=360,plan_id=digest(part)),'long window lineage')
+    return receipt
 
 
 def validate_strategy(plan, graph_pins=None, filter_pin=None, gpu_filters=False):
@@ -186,7 +199,7 @@ def completed_worker(root,job):
     need((device is not None and device['context_destroyed'] is True and not device['cleanup_errors']) if gpu else device is None,'early device release')
 
 
-def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeout=900,decode_timeout=3600,launch=None,graph_pins=None,filter_pin=None,gpu_filters=False,qindex=208,gop=None,batch_score=False,entropy_pin=None,coeff_pin=None,cost_pin=None,resident_score=False,shared_source=False,compact_prediction=False,byte_pixels=False,cpu_projection="reference",motion_trials=False,anchor_reuse=False,leaf_reuse=False,motion_dedup=False,leaf_metadata=False,gpu_sessions=1,stream_ordered_io=False,key_rd_scale=1,inter_rd_scale=1,completed_window=0):
+def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeout=900,decode_timeout=3600,launch=None,graph_pins=None,filter_pin=None,gpu_filters=False,qindex=208,gop=None,batch_score=False,entropy_pin=None,coeff_pin=None,cost_pin=None,resident_score=False,shared_source=False,compact_prediction=False,byte_pixels=False,cpu_projection="reference",motion_trials=False,anchor_reuse=False,leaf_reuse=False,motion_dedup=False,leaf_metadata=False,gpu_sessions=1,stream_ordered_io=False,key_rd_scale=1,inter_rd_scale=1,completed_window=0,long_window=False):
     """Consume a fixed plan with bounded in-flight GOPs, strict in-order commit.
 
     All child process groups belong to this invocation; failure kills only
@@ -195,7 +208,10 @@ def run(source,out,*,frames,plan,assets,context,pad,expected_source_sha256,timeo
     launch is a test seam; production uses isolated Python subprocesses.
     """
     need(supported(qindex),'pipeline qindex scope')
-    sizes=validate_plan(plan,frames,os.sched_getaffinity(0),gop=gop,gpu_sessions=gpu_sessions);lanes=plan['lanes'];places=plan['placements']
+    sizes=validate_plan(plan,frames,os.sched_getaffinity(0),gop=gop,gpu_sessions=gpu_sessions,long_window=long_window);lanes=plan['lanes'];places=plan['placements']
+    if long_window:
+        need(completed_window==1,'long window spool credit')
+        validate_long_binding(plan,frames,expected_source_sha256,context,gpu_sessions)
     if gpu_sessions>1:need(context.get('input_lineage',{}).get('gop_placement',{}).get('gpu_sessions')==gpu_sessions and batch_score and resident_score and motion_trials and stream_ordered_io,'dual GPU generated candidate scope')
     need(type(timeout) is int and 1<=timeout<=900,'GOP timeout')
     need(type(expected_source_sha256) is str and len(expected_source_sha256)==64,'source pin')
