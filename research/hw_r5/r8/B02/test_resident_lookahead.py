@@ -3,6 +3,7 @@ import unittest,struct
 from types import SimpleNamespace
 from dataclasses import replace
 from unittest.mock import patch
+import codec_aligned  # inherited codec import path bootstrap
 import ac_wire as ac
 import adaptive_partition as ap
 from resident_dispatch import bind_deferred
