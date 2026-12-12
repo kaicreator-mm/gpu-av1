@@ -17,6 +17,7 @@ def load(a):
     p=json.loads(a.plan.read_text())
     need(p["schema"]=="r7.c01.resident-anchor.v1" and p["frames"]==2 and p["max_invocations"]==1,"plan scope")
     need(p.get("prospective_budget_authorized") is True and isinstance(p.get("owner_authority"),str) and p["owner_authority"].startswith("https://github.com/kaicreator-mm/gpu-av1/issues/28#issuecomment-"),"prospective owner budget required")
+    need(p.get("formal54")==0 and p.get("cumulative_max_starts")==3 and p.get("review_required") is True,"amendment scope")
     need(digest_file(Path(__file__))==p["runner_sha256"],"runner identity")
     need(digest_file(a.manifest)==p["manifest_sha256"] and digest_file(a.witness)==p["witness_sha256"],"manifest/witness identity")
     m=json.loads(a.manifest.read_text())
@@ -70,25 +71,44 @@ def child(a,p,m):
     with (a.out/"c01.json").open("x") as f:json.dump(info,f,sort_keys=True,allow_nan=False)
     print(json.dumps(info,sort_keys=True),flush=True)
 
+def prior_attempts(p):
+    expected=[[],[(0,"C","FAIL",None)],[(0,"C","PASS","0169b34679ae76bcbc00f8f7f8e3386d3bee6310825408c03f5478604703c02e")]]
+    need(len(p["prior_ledgers"])==3,"prior ledger extent")
+    for i,(ref,rows) in enumerate(zip(p["prior_ledgers"],expected,strict=True),1):
+        path=Path(ref["path"])
+        need(path.parent.name==f"integrated-g{i}" and digest_file(path)==ref["sha256"],"prior ledger identity")
+        with sqlite3.connect(path.resolve().as_uri()+"?mode=ro",uri=True) as db:
+            need(db.execute("SELECT ordinal,arm,status,receipt FROM attempts ORDER BY ordinal").fetchall()==rows,"prior actual starts")
+    return 2
+
+def review_pin(a):
+    # Controller must read back the actual independent comment from GitHub,
+    # then materialize a pinned record. A local JSON is not independent authority.
+    need(a.review is not None and a.review_pin is not None and digest_file(a.review)==a.review_pin,"independent amendment receipt required")
+    r=json.loads(a.review.read_text())
+    need(r.get("plan_sha256")==a.pin and r.get("disposition")=="ACCEPT_SCOPED" and r.get("role")=="INDEPENDENT_NON_IMPLEMENTER" and r.get("formal_authority") is False and isinstance(r.get("github_comment"),str) and r["github_comment"].startswith("https://github.com/kaicreator-mm/gpu-av1/issues/"),"independent amendment receipt scope")
+
 def parent(a,p,m):
     import importlib.util
     spec=importlib.util.spec_from_file_location("b01_witness",a.witness);w=importlib.util.module_from_spec(spec);spec.loader.exec_module(w)
     need(digest_file(Path(m["source"]))==p["source_sha256"],"source file identity")
     for e in p["predecessor_receipts"]:
         need(digest_file(Path(e["path"]))==e["sha256"],"predecessor receipt identity")
+    need(prior_attempts(p)==2 and a.out.resolve()==Path(p["output"]).resolve(),"fixed successor output and cumulative starts")
     a.out.mkdir(mode=0o700)
     db=sqlite3.connect(a.out/"attempts.sqlite",isolation_level=None);db.execute("PRAGMA synchronous=FULL")
     db.execute("CREATE TABLE attempts(ordinal INTEGER PRIMARY KEY,arm TEXT,status TEXT,receipt TEXT)")
     db.execute("CREATE TABLE plan(pin TEXT PRIMARY KEY)");db.execute("INSERT INTO plan VALUES(?)",(a.pin,))
     host=PanelHost(w,timeout=90,diagnostic_cpus=(0,))
     with host.lease():
+        need(prior_attempts(p)==2,"prior budget changed")
         free=int(subprocess.check_output(["nvidia-smi","--query-gpu=memory.free","--format=csv,noheader,nounits"],text=True).strip())
         need(free>=2048,"GPU free margin")
         host.admit(dict(arm="C",scope="C01 prospective resident-only independent anchor-cost successor"))
         db.execute("INSERT INTO attempts VALUES(0,'C','STARTED',NULL)")
         out=a.out/"C"
         try:
-            cmd=[sys.executable,"-B",str(Path(__file__).resolve()),"--plan",str(a.plan),"--pin",a.pin,"--manifest",str(a.manifest),"--witness",str(a.witness),"--out",str(out),"--child"]
+            cmd=[sys.executable,"-B",str(Path(__file__).resolve()),"--plan",str(a.plan),"--pin",a.pin,"--manifest",str(a.manifest),"--witness",str(a.witness),"--out",str(out),"--review",str(a.review),"--review-pin",a.review_pin,"--child"]
             with (a.out/"C.log").open("x") as log:host.invoke(cmd,log)
             rec=json.loads((out/"c01.json").read_text())
             need(rec["dual_decoder_exact"] and rec["context_destroyed"],"receipt scope")
@@ -101,8 +121,9 @@ def parent(a,p,m):
 def main():
     ap=argparse.ArgumentParser()
     for k in ("plan","manifest","witness","out"):ap.add_argument("--"+k,type=Path,required=True)
-    ap.add_argument("--pin",required=True);ap.add_argument("--child",action="store_true");a=ap.parse_args()
+    ap.add_argument("--review",type=Path);ap.add_argument("--review-pin");ap.add_argument("--pin",required=True);ap.add_argument("--child",action="store_true");a=ap.parse_args()
     p,m=load(a)
+    review_pin(a)
     if a.child:child(a,p,m)
     else:parent(a,p,m)
 if __name__=="__main__":main()
