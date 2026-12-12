@@ -103,7 +103,7 @@ def execute(manifest,manifest_sha,composition,composition_sha,output,*,authorize
     with raw_input(source,m["frames"],m["source_sha256"]) as f:
         with patch.object(handoff,"consume",partial(original,resident_anchor_policy=policy)):
             return run(f,output,frames=m["frames"],plan=plan,assets=assets,
-                context=dict(input_lineage=lineage,r7_capacity_policy=policy,manifest_sha256=manifest_sha,formal_authority=False),
+                context=dict(input_lineage=lineage,r7_capacity_policy=policy,manifest_sha256=manifest_sha,cli_manifest_id=digest(m),formal_authority=False),
                 pad=lambda raw:edge_pad(raw,(1920,1080)),expected_source_sha256=m["normalized_sha256"],launch=launch,**{k:m[k] for k in fields})
 
 if __name__=="__main__":
