@@ -5,7 +5,7 @@ from unittest.mock import patch
 from test_partition_motion_gpu import MotionDevice,G,N
 from partition_motion_gpu import PartitionMotionGPU,CHUNK
 from resource_contract import FrameEpoch
-from resident_motion import ChildReuseMotionGPU,SB_CHUNK
+from r7_child_motion import ChildReuseMotionGPU,SB_CHUNK
 
 class Device(MotionDevice):
     def __init__(self):
