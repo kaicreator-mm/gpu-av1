@@ -23,8 +23,9 @@ class Lookahead:
         self.orig_submit=native.submit_score_wave;self.orig_consume=native.consume_score_wave
         self.stats=dict(windows=0,leaves=0,logical_waves=0,physical_batches=0,groups=0,candidates=0,
                         prepared=0,prepared_consumed=0,searches=0,refines=0,consumed_waves=0,
-                        prepare_ns=0,dispatch_ns=0,consume_ns=0,peak_groups=0)
+                        prepare_ns=0,dispatch_ns=0,pack_ns=0,consume_ns=0,peak_groups=0)
         self.failed=False
+    def record_pack(self,ns):self.stats['pack_ns']+=ns
     def choose(self,src,out,cells,g,bx,by,index,native,reference=None,rd_zero=False,search_raw=None,radius=16,half=False,tx_select=False,intra_tx=False,visible_height=None):
         args=(src,out,cells,g,bx,by,index,native,reference,rd_zero,search_raw,radius,half,tx_select,intra_tx,visible_height)
         if reference is None:return self.orig_choose(*args)
@@ -76,12 +77,14 @@ class Lookahead:
             self.stats["groups"]+=sum(map(len,waves));self.stats["candidates"]+=sum(len(r.vectors) for wave in waves for r in wave)
             start=perf_counter_ns()
             if waves and self.group_fill:
-                rows,count,peak=dispatch_waves(tuple(waves),ac.scan_for,ac.validate_coeff,self.resident,self.dispatch)
+                rows,count,peak=dispatch_waves(tuple(waves),ac.scan_for,ac.validate_coeff,self.resident,self.dispatch,on_pack=self.record_pack)
                 logical.extend(rows);self.stats["physical_batches"]+=count
                 self.stats["peak_groups"]=max(self.stats["peak_groups"],peak)
             elif waves:
                 for chunk in groups(tuple(waves)):
+                    pack_start=perf_counter_ns()
                     batch=pack(chunk,ac.scan_for,ac.validate_coeff,self.resident)
+                    self.record_pack(perf_counter_ns()-pack_start)
                     values=self.dispatch(batch)
                     for wave,result in zip(chunk,split(batch,values),strict=True):logical.append((wave,result))
                     self.stats["physical_batches"]+=1
