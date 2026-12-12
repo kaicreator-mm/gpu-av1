@@ -12,7 +12,7 @@ def pinned(path,sha):
     need(hashlib.sha256(raw).hexdigest()==sha,"evidence pin")
     return json.loads(raw)
 
-def observation(manifest,manifest_sha,receipt,receipt_sha):
+def observation(manifest,manifest_sha,receipt,receipt_sha,*,measurement=None):
     m=pinned(manifest,manifest_sha);r=pinned(receipt,receipt_sha)
     need(m["schema"]=="gpu-av1.d01.cli.generated.v1" and m["provenance"]=="owner_supplied_nonholdout","tuning manifest")
     need(r["manifest"]==manifest_sha and r["source_sha256"]==m["normalized_sha256"]
@@ -27,11 +27,16 @@ def observation(manifest,manifest_sha,receipt,receipt_sha):
          and caps["device_bytes"]>=r["gpu_peak_bytes"],"capacity bounds")
     need(type(r["service_ns"]) is int and r["service_ns"]>0 and
          type(r["encode_merge_ns"]) is int and 0<r["encode_merge_ns"]<=r["service_ns"],"timing")
+    fps=r["frames"]*1e9/r["service_ns"];encode=r["frames"]*1e9/r["encode_merge_ns"]
+    if measurement is not None:
+        from measurement import digest as measurement_digest
+        need(measurement["schema"]=="r7.measurement.v1" and measurement["source_receipt_sha256"]==measurement_digest(r) and measurement["manifest_sha256"]==manifest_sha and measurement["source_sha256"]==r["source_sha256"] and measurement["frames"]==r["frames"] and measurement["ivf_sha256"]==r["ivf_sha256"] and measurement["recon_sha256"]==r["recon_sha256"] and measurement["service_fps"]==fps and measurement["encode_fps"]==encode and measurement["formal_authority"] is False,"shared measurement identity")
+        fps=measurement["service_fps"];encode=measurement["encode_fps"]
     return dict(manifest=manifest_sha,receipt=receipt_sha,sessions=n,
         scope={k:v for k,v in m.items() if k not in ("gpu_sessions","placement")},
         runtime=r["runtime_pins_sha256"],output=tuple(r[k] for k in ("ivf_sha256","recon_sha256","semantic_ledger_sha256","payload_bytes")),
         caps=caps,frames=r["frames"],service_ns=r["service_ns"],encode_ns=r["encode_merge_ns"],
-        service_fps=r["frames"]*1e9/r["service_ns"],encode_fps=r["frames"]*1e9/r["encode_merge_ns"])
+        service_fps=fps,encode_fps=encode,measurement_schema=measurement["schema"] if measurement is not None else None)
 
 def select(rows,*,idle,available_host,free_device,cpu_lanes,baseline_sessions,minimum_gain=0.05):
     need(type(idle) is bool and all(type(v) is int and v>=0 for v in (available_host,free_device,cpu_lanes))
