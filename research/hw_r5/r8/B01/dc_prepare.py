@@ -55,12 +55,14 @@ def candidate_scope(encoder,native,pin,variant="auto"):
     from packed_anchor_adapter import PackedAnchor
     ac=ap["ac"]
     need(isinstance(native.adaptive_anchor,PackedAnchor) and callable(ap.get("d01_portfolio")) and native.d01_byte_pixels is True,"actual packed native candidate scope")
+    packed=native.adaptive_anchor
+    from adaptive_gpu import AdaptiveGPU
     def prepare(owner,src,pred,n,p,x,y,index,ordinal,prof,rd_zero=False):
         if type(pred) is int:return original(owner,src,pred,n,p,x,y,index,ordinal,prof,rd_zero)
         need(owner is native or getattr(owner,"native",None) is native,"native preparation owner")
-        need(type(src) is bytes and getattr(owner,"d01_byte_pixels",False) and owner.adaptive_anchor is native.adaptive_anchor,"inter prepare scope")
+        # The actual GPU wraps the native packed provider to count DC work\n        # and poison its transaction on failure. Keep that wrapper, not a\n        # direct native call or a permissive arbitrary wrapper.\n        call=owner.adaptive_anchor\n        exact_gpu=isinstance(owner,AdaptiveGPU) and getattr(call,"__self__",None) is owner and getattr(call,"__func__",None) is AdaptiveGPU.adaptive_anchor\n        need(type(src) is bytes and getattr(owner,"d01_byte_pixels",False) and native.adaptive_anchor is packed and (call is packed or exact_gpu),"inter prepare scope")
         prediction=bytes(pred);pairs=lookup.pairs(n,src,prediction)
-        err,q,rec,full=owner.adaptive_anchor(n,src,prediction,pairs,ordinal)
+        err,q,rec,full=call(n,src,prediction,pairs,ordinal)
         anchor,vectors=ap["d01_portfolio"](full,n,q)
         return dict(src=src,prediction=prediction,n=n,p=p,x=x,y=y,index=index,ordinal=ordinal,prof=prof,rd_zero=rd_zero,
                     anchor=anchor,base=dict(status="OK",ordinal=ordinal,recon=rec,sse=err),vectors=vectors,err=err,q=q,
