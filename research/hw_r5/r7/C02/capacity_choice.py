@@ -16,11 +16,16 @@ def observation(manifest,manifest_sha,receipt,receipt_sha,*,measurement=None):
     m=pinned(manifest,manifest_sha);r=pinned(receipt,receipt_sha)
     need(m["schema"]=="gpu-av1.d01.cli.generated.v1" and m["provenance"]=="owner_supplied_nonholdout","tuning manifest")
     need(r["manifest"]==manifest_sha and r["source_sha256"]==m["normalized_sha256"]
-         and r["frames"]==m["frames"] and r["status"]=="SCOPED_A01_INVOCATION_RECEIPT"
+         and r["frames"]==m["frames"] and r["status"] in ("SCOPED_A01_INVOCATION_RECEIPT","SCOPED_C02_INVOCATION_RECEIPT")
          and r["resource_pass"] is True and r["released"] is True and r["dual_decode_exact"] is True
          and r["strict_no_active_swap"] is True and r["host_swap_in_pages"]==r["host_swap_out_pages"]==0
          and r["formal_authority"] is False,"receipt scope")
     n=m["gpu_sessions"];caps=m["placement"]["caps"]
+    composition=r.get("composition_sha256")
+    if r["status"]=="SCOPED_C02_INVOCATION_RECEIPT":
+        from schedule_portfolio import identity
+        need(identity(composition,64) and caps["pinned_bytes"]==n*3207384,"resident anchor capacity receipt")
+    else:need(composition is None,"historical composition scope")
     need(type(n) is int and 1<=n<=4 and caps["cpu_lanes"]==caps["task_slots"]==caps["event_slots"]==n
          and caps["gpu_admitted"] is True,"capacity configuration")
     need(all(type(caps[k]) is int and caps[k]>0 for k in ("device_bytes","scratch_bytes","host_bytes","pinned_bytes"))
@@ -33,7 +38,7 @@ def observation(manifest,manifest_sha,receipt,receipt_sha,*,measurement=None):
         need(measurement["schema"]=="r7.measurement.v1" and measurement["source_receipt_sha256"]==measurement_digest(r) and measurement["manifest_sha256"]==manifest_sha and measurement["source_sha256"]==r["source_sha256"] and measurement["frames"]==r["frames"] and measurement["ivf_sha256"]==r["ivf_sha256"] and measurement["recon_sha256"]==r["recon_sha256"] and measurement["service_fps"]==fps and measurement["encode_fps"]==encode and measurement["formal_authority"] is False,"shared measurement identity")
         fps=measurement["service_fps"];encode=measurement["encode_fps"]
     return dict(manifest=manifest_sha,receipt=receipt_sha,sessions=n,
-        scope={k:v for k,v in m.items() if k not in ("gpu_sessions","placement")},
+        scope=dict({k:v for k,v in m.items() if k not in ("gpu_sessions","placement")},composition_sha256=composition),
         runtime=r["runtime_pins_sha256"],output=tuple(r[k] for k in ("ivf_sha256","recon_sha256","semantic_ledger_sha256","payload_bytes")),
         caps=caps,frames=r["frames"],service_ns=r["service_ns"],encode_ns=r["encode_merge_ns"],
         service_fps=fps,encode_fps=encode,measurement_schema=measurement["schema"] if measurement is not None else None)
