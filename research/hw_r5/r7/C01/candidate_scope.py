@@ -8,8 +8,15 @@ from schedule_portfolio import need
 from resident_dispatch import bind_deferred
 
 @contextmanager
-def candidate_scope(*, double_io, deferred, hybrid=False, prepared=False):
-    need(type(double_io) is bool and type(deferred) is bool and (double_io or deferred),"explicit candidate")
+def candidate_scope(*, double_io, deferred, hybrid=False, prepared=False, queued_result=False, packed_pin=None):
+    need(type(double_io) is bool and type(deferred) is bool and (double_io or deferred or queued_result or packed_pin is not None),"explicit candidate")
+    need(type(queued_result) is bool and not (queued_result and double_io),"exclusive ordered IO policy")
+    if packed_pin is not None:
+        from pathlib import Path
+        import hashlib
+        need(type(packed_pin) is dict and set(packed_pin)=={"path","sha256"},"packed pin schema")
+        path=Path(packed_pin["path"])
+        need(path.is_absolute() and path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest()==packed_pin["sha256"],"packed library identity")
     need(type(hybrid) is bool and (not hybrid or deferred),"hybrid needs deferred binding")
     need(type(prepared) is bool and (not prepared or deferred),"prepared needs deferred binding")
     import persistent_stream_io as ordered_module
@@ -27,17 +34,32 @@ def candidate_scope(*, double_io, deferred, hybrid=False, prepared=False):
         if double_io:
             from double_ordered_io import DoubleOrderedIO
             stack.enter_context(patch.object(ordered_module,"OrderedIO",DoubleOrderedIO))
+        if queued_result:
+            from queued_result_io import QueuedResultIO
+            stack.enter_context(patch.object(ordered_module,"OrderedIO",QueuedResultIO))
+        if packed_pin is not None:
+            from packed_anchor_adapter import packed_scope
+            import persistent_anchor
+            @contextmanager
+            def packed(enabled,native,encoder):
+                need(enabled is True and native.d01_byte_pixels is True,"packed anchor route")
+                with packed_scope(native,encoder.__globals__["ac"],packed_pin["path"],packed_pin["sha256"]) as provider:
+                    yield provider
+            stack.enter_context(patch.object(persistent_anchor,"anchor_scope",packed))
         if deferred:
             stack.enter_context(patch.object(binding_module,"RollingWaveBinding",CandidateBinding))
         yield
 
-def run_candidate(source,out,*,double_io,deferred,hybrid=False,prepared=False,**kwargs):
+def run_candidate(source,out,*,double_io,deferred,hybrid=False,prepared=False,queued_result=False,packed_pin=None,**kwargs):
     from wide_persistent import run
     need(kwargs.get("stream_ordered_io") is True and kwargs.get("motion_trials") is True
          and kwargs.get("resident_score") is True and kwargs.get("batch_score") is True
          and kwargs.get("route","rolling-motion")=="rolling-motion","candidate codec route")
+    need(packed_pin is None or (kwargs.get("anchor_reuse") is True and kwargs.get("byte_pixels") is True and kwargs.get("cpu_projection")=="avx2"),"packed candidate route")
     context=dict(kwargs.pop("context_info"),r7_double_io=double_io,r7_deferred=deferred)
     if hybrid:context['r7_hybrid_small_cpu']=True
     if prepared:context["r7_prepared_launch"]=True
-    with candidate_scope(double_io=double_io,deferred=deferred,hybrid=hybrid,prepared=prepared):
+    if queued_result:context["r7_queued_result"]=True
+    if packed_pin is not None:context["r7_packed_anchor_sha256"]=packed_pin["sha256"]
+    with candidate_scope(double_io=double_io,deferred=deferred,hybrid=hybrid,prepared=prepared,queued_result=queued_result,packed_pin=packed_pin):
         return run(source,out,context_info=context,**kwargs)
