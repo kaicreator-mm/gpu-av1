@@ -25,9 +25,9 @@
     "FAILURE_MATRIX.yaml",
     "REVIEW_CHECKLIST.md"
   ],
-  "physical_encode_invocations": 3,
+  "physical_encode_invocations": 5,
   "pack_state_at_generation": "PACK_CURRENT",
   "retention": "durable",
-  "gpu_invocations": 0,
-  "physical_amendment": "g1 A charged FAIL and unmatched B retired, g2 distinct corrected strategy A/B maximum2, cumulative3 actual CPU encodes, no retry or formal54."
+  "gpu_invocations": 2,
+  "physical_amendment": "Prior three charged CPU encodes retained, g1 unmatched B retired. Distinct resident GPU strategy A/B maximum two further actual encodes, four strategy arms across CPU and GPU, one completed pair per route, no retry or formal54."
 }
