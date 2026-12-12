@@ -1,0 +1,529 @@
+{
+  "status": "ACTIVE_AFTER_VERIFIED_GRAPH_AND_RETIREMENT",
+  "frozen_head": "efcd63c47a1f388f9f4e4756e3c1635ffb9f6ca5",
+  "frozen_tree": "02383e79ca58778577670876f0eb3b332917f07c",
+  "design_merge": "d0683fe5de6ab58f6b65fab77b65673ba65cc532",
+  "owner_freeze": "#28/7650409234",
+  "independent_acceptance": "#141/7650356584",
+  "graph_readback": "job_01M9MYTCJ20009M3N4JJ077QTG",
+  "retirement_readback": "job_01M9MYY8Q900M58R6AKZ9ZD480",
+  "a01_readback": "job_01M9MYQF7X00W07EKDNADNYCA1",
+  "old_claim_release": "#123/7650450047",
+  "r6_retained": "1388f226542faf141c1d91a7309f554f58faf1ec",
+  "a01_retained": "79576a210737235ed48aabfe1086bb2b18c15662",
+  "counts": {
+    "nodes": 16,
+    "implementation_edges": 16,
+    "qualification_edges": 21
+  },
+  "nodes": {
+    "R7-A01": {
+      "id": 6963833384,
+      "implementation_blocked_by": [
+        142
+      ],
+      "implementation_blocking": [],
+      "number": 143,
+      "pack_blob": "754dc2e28da3891fa73184e262a63b216b221ebe",
+      "pack_path": "task-packs/A01.json",
+      "qualification_blocked_by": [
+        142
+      ],
+      "qualification_blocking": [
+        154
+      ],
+      "task": "R7-A01"
+    },
+    "R7-A02": {
+      "id": 6963833654,
+      "implementation_blocked_by": [
+        142
+      ],
+      "implementation_blocking": [],
+      "number": 144,
+      "pack_blob": "30e89cfa072918a9885538e531c8d041bcd269d6",
+      "pack_path": "task-packs/A02.json",
+      "qualification_blocked_by": [
+        142
+      ],
+      "qualification_blocking": [
+        153
+      ],
+      "task": "R7-A02"
+    },
+    "R7-B01": {
+      "id": 6963833867,
+      "implementation_blocked_by": [
+        142
+      ],
+      "implementation_blocking": [],
+      "number": 145,
+      "pack_blob": "c01f862ae9b892e7d6f1924c2598958168e82686",
+      "pack_path": "task-packs/B01.json",
+      "qualification_blocked_by": [],
+      "qualification_blocking": [
+        148,
+        149
+      ],
+      "task": "R7-B01"
+    },
+    "R7-B02": {
+      "id": 6963834154,
+      "implementation_blocked_by": [
+        142
+      ],
+      "implementation_blocking": [],
+      "number": 146,
+      "pack_blob": "14e12116dfa61a1c59dc1c2cb2054c76f2d5b8f3",
+      "pack_path": "task-packs/B02.json",
+      "qualification_blocked_by": [],
+      "qualification_blocking": [
+        148,
+        149
+      ],
+      "task": "R7-B02"
+    },
+    "R7-B03": {
+      "id": 6963834367,
+      "implementation_blocked_by": [
+        142
+      ],
+      "implementation_blocking": [],
+      "number": 147,
+      "pack_blob": "cfdfb86a681a4d3278e4ac3365bd274c21155de3",
+      "pack_path": "task-packs/B03.json",
+      "qualification_blocked_by": [],
+      "qualification_blocking": [
+        149
+      ],
+      "task": "R7-B03"
+    },
+    "R7-B04": {
+      "id": 6963834658,
+      "implementation_blocked_by": [
+        142
+      ],
+      "implementation_blocking": [],
+      "number": 148,
+      "pack_blob": "1893ea6d18ae3af2977d2834d173ede75f142fe0",
+      "pack_path": "task-packs/B04.json",
+      "qualification_blocked_by": [
+        145,
+        146
+      ],
+      "qualification_blocking": [
+        150,
+        154
+      ],
+      "task": "R7-B04"
+    },
+    "R7-C01": {
+      "id": 6963834967,
+      "implementation_blocked_by": [
+        142
+      ],
+      "implementation_blocking": [],
+      "number": 149,
+      "pack_blob": "c20e3b47bba99505d7cc79d821d946945e13a9ef",
+      "pack_path": "task-packs/C01.json",
+      "qualification_blocked_by": [
+        145,
+        146,
+        147
+      ],
+      "qualification_blocking": [
+        150
+      ],
+      "task": "R7-C01"
+    },
+    "R7-C02": {
+      "id": 6963835214,
+      "implementation_blocked_by": [
+        142
+      ],
+      "implementation_blocking": [],
+      "number": 150,
+      "pack_blob": "df4e13bfeecbc7fa53d5dab92bcecbe42ac9fcb9",
+      "pack_path": "task-packs/C02.json",
+      "qualification_blocked_by": [
+        148,
+        149
+      ],
+      "qualification_blocking": [
+        151
+      ],
+      "task": "R7-C02"
+    },
+    "R7-C03": {
+      "id": 6963835433,
+      "implementation_blocked_by": [
+        142
+      ],
+      "implementation_blocking": [],
+      "number": 151,
+      "pack_blob": "094a439c9ac2fde058dee0a99b40f9c1c84db589",
+      "pack_path": "task-packs/C03.json",
+      "qualification_blocked_by": [
+        150
+      ],
+      "qualification_blocking": [
+        152,
+        154
+      ],
+      "task": "R7-C03"
+    },
+    "R7-D01": {
+      "id": 6963835664,
+      "implementation_blocked_by": [
+        142
+      ],
+      "implementation_blocking": [],
+      "number": 152,
+      "pack_blob": "bd6f18900b19b1a44098086cb22b44c58d3f04fb",
+      "pack_path": "task-packs/D01.json",
+      "qualification_blocked_by": [
+        151
+      ],
+      "qualification_blocking": [
+        153,
+        154
+      ],
+      "task": "R7-D01"
+    },
+    "R7-D02": {
+      "id": 6963835872,
+      "implementation_blocked_by": [
+        142
+      ],
+      "implementation_blocking": [
+        155
+      ],
+      "number": 153,
+      "pack_blob": "b96387a7ab5a4d2904a8a0885dade020a9d4c80d",
+      "pack_path": "task-packs/D02.json",
+      "qualification_blocked_by": [
+        144,
+        152
+      ],
+      "qualification_blocking": [
+        155
+      ],
+      "task": "R7-D02"
+    },
+    "R7-D03": {
+      "id": 6963836243,
+      "implementation_blocked_by": [
+        142
+      ],
+      "implementation_blocking": [
+        155
+      ],
+      "number": 154,
+      "pack_blob": "32d5b5aa83c1f2b41081ff69765b61679483d60a",
+      "pack_path": "task-packs/D03.json",
+      "qualification_blocked_by": [
+        143,
+        148,
+        151,
+        152
+      ],
+      "qualification_blocking": [
+        155
+      ],
+      "task": "R7-D03"
+    },
+    "R7-D04": {
+      "id": 6963836457,
+      "implementation_blocked_by": [
+        153,
+        154
+      ],
+      "implementation_blocking": [
+        156
+      ],
+      "number": 155,
+      "pack_blob": "81a0d2a0d5edfa0cc4f75fc0e4e6910e76f5029f",
+      "pack_path": "task-packs/D04.json",
+      "qualification_blocked_by": [
+        153,
+        154
+      ],
+      "qualification_blocking": [
+        156
+      ],
+      "task": "R7-D04"
+    },
+    "R7-E01": {
+      "id": 6963836701,
+      "implementation_blocked_by": [
+        155
+      ],
+      "implementation_blocking": [
+        157
+      ],
+      "number": 156,
+      "pack_blob": "71968a39ca1fa16c38c6a07dcb274ed3f651f010",
+      "pack_path": "task-packs/E01.json",
+      "qualification_blocked_by": [
+        155
+      ],
+      "qualification_blocking": [
+        157
+      ],
+      "task": "R7-E01"
+    },
+    "R7-E02": {
+      "id": 6963836875,
+      "implementation_blocked_by": [
+        156
+      ],
+      "implementation_blocking": [],
+      "number": 157,
+      "pack_blob": "a9480b02a6dc39a88d47029100ca8a1536701185",
+      "pack_path": "task-packs/E02.json",
+      "qualification_blocked_by": [
+        156
+      ],
+      "qualification_blocking": [],
+      "task": "R7-E02"
+    },
+    "R7-R00": {
+      "id": 6963833190,
+      "implementation_blocked_by": [],
+      "implementation_blocking": [
+        143,
+        144,
+        145,
+        146,
+        147,
+        148,
+        149,
+        150,
+        151,
+        152,
+        153,
+        154
+      ],
+      "number": 142,
+      "pack_blob": "1895f4a40bd4d18c1790dad9d40fb12a69fc032c",
+      "pack_path": "task-packs/R00.json",
+      "qualification_blocked_by": [],
+      "qualification_blocking": [
+        143,
+        144
+      ],
+      "task": "R7-R00"
+    }
+  },
+  "old_retirement": [
+    {
+      "old": 123,
+      "new": 143,
+      "comment": 7650456090,
+      "state": "closed",
+      "state_reason": "not_planned",
+      "labels": [
+        "type:task",
+        "review:required",
+        "state:superseded"
+      ]
+    },
+    {
+      "old": 124,
+      "new": 144,
+      "comment": 7650456121,
+      "state": "closed",
+      "state_reason": "not_planned",
+      "labels": [
+        "type:task",
+        "review:required",
+        "state:superseded"
+      ]
+    },
+    {
+      "old": 125,
+      "new": 145,
+      "comment": 7650456013,
+      "state": "closed",
+      "state_reason": "not_planned",
+      "labels": [
+        "type:task",
+        "review:recommended",
+        "state:superseded"
+      ]
+    },
+    {
+      "old": 126,
+      "new": 146,
+      "comment": 7650457204,
+      "state": "closed",
+      "state_reason": "not_planned",
+      "labels": [
+        "type:task",
+        "review:recommended",
+        "state:superseded"
+      ]
+    },
+    {
+      "old": 127,
+      "new": 147,
+      "comment": 7650457199,
+      "state": "closed",
+      "state_reason": "not_planned",
+      "labels": [
+        "type:task",
+        "review:required",
+        "state:superseded"
+      ]
+    },
+    {
+      "old": 128,
+      "new": 148,
+      "comment": 7650457198,
+      "state": "closed",
+      "state_reason": "not_planned",
+      "labels": [
+        "type:task",
+        "review:recommended",
+        "state:superseded"
+      ]
+    },
+    {
+      "old": 129,
+      "new": 149,
+      "comment": 7650458206,
+      "state": "closed",
+      "state_reason": "not_planned",
+      "labels": [
+        "type:task",
+        "review:required",
+        "state:superseded"
+      ]
+    },
+    {
+      "old": 130,
+      "new": 150,
+      "comment": 7650458267,
+      "state": "closed",
+      "state_reason": "not_planned",
+      "labels": [
+        "type:task",
+        "review:recommended",
+        "state:superseded"
+      ]
+    },
+    {
+      "old": 131,
+      "new": 151,
+      "comment": 7650458382,
+      "state": "closed",
+      "state_reason": "not_planned",
+      "labels": [
+        "type:task",
+        "review:required",
+        "state:superseded"
+      ]
+    },
+    {
+      "old": 132,
+      "new": 152,
+      "comment": 7650459320,
+      "state": "closed",
+      "state_reason": "not_planned",
+      "labels": [
+        "type:task",
+        "review:required",
+        "state:superseded"
+      ]
+    },
+    {
+      "old": 133,
+      "new": 153,
+      "comment": 7650459343,
+      "state": "closed",
+      "state_reason": "not_planned",
+      "labels": [
+        "type:task",
+        "review:required",
+        "state:superseded"
+      ]
+    },
+    {
+      "old": 134,
+      "new": 154,
+      "comment": 7650459466,
+      "state": "closed",
+      "state_reason": "not_planned",
+      "labels": [
+        "type:task",
+        "review:required",
+        "state:superseded"
+      ]
+    },
+    {
+      "old": 135,
+      "new": 155,
+      "comment": 7650460281,
+      "state": "closed",
+      "state_reason": "not_planned",
+      "labels": [
+        "type:task",
+        "review:required",
+        "state:superseded"
+      ]
+    },
+    {
+      "old": 136,
+      "new": 156,
+      "comment": 7650460523,
+      "state": "closed",
+      "state_reason": "not_planned",
+      "labels": [
+        "type:task",
+        "review:required",
+        "state:superseded"
+      ]
+    },
+    {
+      "old": 137,
+      "new": 157,
+      "comment": 7650460673,
+      "state": "closed",
+      "state_reason": "not_planned",
+      "labels": [
+        "type:task",
+        "review:required",
+        "state:superseded"
+      ]
+    }
+  ],
+  "old_r00": {
+    "issue": 122,
+    "status": "DONE_INHERITED_SCOPED",
+    "receipt": "#122/7645985503"
+  },
+  "a01_ledger": {
+    "charged": 6,
+    "pass": 5,
+    "fail": 1,
+    "retired": 10,
+    "r7_standalone_budget": 0
+  },
+  "parked_prs": [
+    {
+      "pr": 139,
+      "comment": 7650468462,
+      "scope": "CLI_ONLY_INCORPORATED_NOT_MERGED"
+    },
+    {
+      "pr": 140,
+      "comment": 7650469480,
+      "scope": "RESEARCH_ONLY_NOT_ACTIVATED"
+    }
+  ],
+  "r00": 142,
+  "activation_projection": "R00_READY_ONLY_AFTER_LIVE_READBACK",
+  "r7_accepted": 0,
+  "formal54_consumed_by_transition": 0,
+  "holdout_access": false
+}

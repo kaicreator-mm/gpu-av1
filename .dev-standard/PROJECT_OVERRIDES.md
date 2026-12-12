@@ -5,12 +5,12 @@
 - Repository profile: monorepo
 - Main modules: native, research, docs, tools; proposed modularization in HW-R5
 - Integration mode: version-branch
-- Version integration branch pattern: version/hw-r5-r6 (active after exact R6 activation; preserve historical version/hw-r5)
-- Issue-based execution DAG: enabled after authorized R6 DAG freeze and native write/readback
+- Version integration branch pattern: version/hw-r5-r7 (active after exact R7 activation; preserve historical version/hw-r5 and version/hw-r5-r6)
+- Issue-based execution DAG: enabled after authorized R7 DAG freeze and native write/readback; native blocked_by = implementation only, typed qualification gate per frozen R7 pack
 - Task Issue template/profile: pinned standard, project-specific exact Task Packs
 - Stacked PR policy: only real unmerged code dependency
 - v4.adoption_level: A1_MANUAL_PROTOCOL
-- v4.compatibility_mode: native-v4 for newly admitted R6 work; legacy R4/R5 receipts/claims remain historical and unchanged
+- v4.compatibility_mode: native-v4 for newly admitted R7 work; legacy R4/R5/R6 receipts/claims remain historical and unchanged
 - v4.assurance.default: manual-minimum with risk-based independent review and mandatory actual validation
 - v4.model_diversity.default_basis: none unless higher authority requires
 - v4.interchange: disabled
@@ -24,10 +24,10 @@
 - v4.runtime: APPLICABLE — native runtime correctness and resource/performance evidence; actual product qualification NOT_RUN
 - v4.incident: APPLICABLE — GitHub Issue evidence and corrective task; no automatic monitoring service
 - v4.maintenance: APPLICABLE — supported native ABI and regression; future qualification separate
-- v4.delivery.build: REQUIRED — native C++ library and FFmpeg integration on actual admitted platform
+- v4.delivery.build: REQUIRED — native C++20 standalone CLI on actual admitted platform, no FFmpeg integration/runtime dependency; external validation tools only
 - v4.delivery.packaging: CONDITIONAL — actual product distribution format when frozen
 - v4.delivery.distribution: CONDITIONAL — no release/publication authorized by Intake
-- v4.delivery.deployment: NOT_APPLICABLE — library/CLI integration scope, no service deployment in R5 proposal
+- v4.delivery.deployment: NOT_APPLICABLE — standalone CLI scope, no service deployment
 
 ## Execution and compatibility
 
