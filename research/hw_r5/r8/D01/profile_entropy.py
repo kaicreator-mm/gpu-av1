@@ -3,6 +3,8 @@ CPU driver fixture only; capture selected ordered syntax for isolated replay.
 """
 import argparse,io,json,os,hashlib,time
 from pathlib import Path
+from contextlib import nullcontext
+from ordered_syntax import ordered_scope
 from unittest.mock import patch
 from codec_aligned import NativeCPU,edge_pad,visible_pixels,codec
 from wide_quantizer import private_module
@@ -54,13 +56,16 @@ def run(a):
                 profiles.append(dict(symbols=len(rows),cdf_tables=len({tuple(c) for _,c in rows}),total_ns=elapsed,native_ns=native_ns,marshal_and_ledger_ns=elapsed-native_ns))
                 return tile,ledger
             entropy.fn=timed_fn
-            with patch.object(enc.__globals__["ac"],"entropy",capture):
-                result=encode_stream(io.BytesIO(prefix),sink,frames=2,native=dev,owner=owner,prior=codec.prior,selected_header=selected_header,encode_frame=enc,edge_pad=edge_pad,visible_pixels=visible_pixels,device=dev,expected_source_sha256=sha(prefix))
+            with ordered_scope(enc,entropy,2) if a.ordered else nullcontext() as gate:
+                original=enc.__globals__["ac"].entropy
+                with patch.object(enc.__globals__["ac"],"entropy",capture):
+                    result=encode_stream(io.BytesIO(prefix),sink,frames=2,native=dev,owner=owner,prior=codec.prior,selected_header=selected_header,encode_frame=enc,edge_pad=edge_pad,visible_pixels=visible_pixels,device=dev,expected_source_sha256=sha(prefix))
+                syntax_gate=gate.finish() if gate is not None else None
             cost.finish();anchor.finish();e=entropy.finish(2)
         r=sink.seal(timeout=60)
         need(r["ivf_sha256"]=="f315d7b3eadbbfffb851aa7383832cc228ba62e3ae18fbcab44a84e2ad0e5da0" and r["dual_decoder_exact"],"actual selected parity")
         with (root/"syntax.json").open("x") as f:json.dump(samples,f,separators=(",",":"))
-        report=dict(status="ACTUAL_NATIVE_ENTROPY_PROFILE",frames=profiles,stream_wall_ns=result["wall_ns"],ivf=r["ivf_sha256"],recon=r["recon_sha256"],ledger=r["ledger_sha256"],entropy=e,syntax_sha256=sha((root/"syntax.json").read_bytes()),formal_authority=False,scope="real two-frame CPU-emulated resident driver; entropy actual native function, capture outside measured stage")
+        report=dict(status="ACTUAL_NATIVE_ENTROPY_PROFILE",frames=profiles,stream_wall_ns=result["wall_ns"],ivf=r["ivf_sha256"],recon=r["recon_sha256"],ledger=r["ledger_sha256"],entropy=e,ordered_syntax=syntax_gate,syntax_sha256=sha((root/"syntax.json").read_bytes()),formal_authority=False,scope="real two-frame CPU-emulated resident driver; entropy actual native function, capture outside measured stage")
         with (root/"report.json").open("x") as f:json.dump(report,f,sort_keys=True)
         print(json.dumps(report,sort_keys=True),flush=True)
     except BaseException:
@@ -70,4 +75,4 @@ def run(a):
 if __name__=="__main__":
     p=argparse.ArgumentParser()
     for k in ("source","native","manifest","legacy","out"):p.add_argument("--"+k,required=True)
-    p.add_argument("--cpu",type=int,required=True);run(p.parse_args())
+    p.add_argument("--ordered",action="store_true");p.add_argument("--cpu",type=int,required=True);run(p.parse_args())
