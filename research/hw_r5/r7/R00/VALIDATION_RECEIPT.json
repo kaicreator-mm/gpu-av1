@@ -1,0 +1,84 @@
+{
+  "status": "BUILDER_SOURCE_ADMISSION_COMPLETE_INDEPENDENT_PENDING",
+  "active_base": "ca310b0f01302698b1d6ed5bff510a0a3381b66a",
+  "active_tree": "9951f9aac86d947f1ab13085369070fd85465828",
+  "jit_head": "a4c14b376dda96378e2c4c48b81ed784d4eb7469",
+  "jit_tree": "461ae51846ff738d72ecbfb3285bc881f4f67d97",
+  "claim": "#142/7650533269",
+  "admission": "#142/7650532787",
+  "activation": "#28/7650498404",
+  "owner": "#28/7650409234",
+  "r6_base": "1388f226542faf141c1d91a7309f554f58faf1ec",
+  "r6_source_acceptance": "#138/7645922557",
+  "r6_terminal": "#122/7645985503",
+  "a01_head": "79576a210737235ed48aabfe1086bb2b18c15662",
+  "a01_tree": "663d5395b88b3948f39d1fc2defe6d5646ec1c58",
+  "paths": 29,
+  "path_provenance_job": "job_01M9MZA2Y500RHD23DFN6XFCW6",
+  "host_readback_job": "job_01M9MZBP0000ZSPAMXE58GCCS8",
+  "host_source_pins": 17,
+  "actual_affected_evidence": [
+    {
+      "scope": "three opt-in runtime trace files",
+      "source": "226d387a1f70f6c38ea324d03b5d1d24320bb3dd",
+      "job": "job_01M9MGWVVJ00MXZ78NK5T00RQ6",
+      "default_off_tests": 12,
+      "opt_in_tests": 6,
+      "exit": 0,
+      "disposition": "INHERIT_EXACT_CPU_TEST_EVIDENCE"
+    },
+    {
+      "scope": "A01 collector/runner/measurement and tests",
+      "source": "ba70b89620d9eb30ce1c56cd96d5a3d3700ee2b0",
+      "job": "job_01M9MR1KBD0057HK9MXQTCFX4A",
+      "tests": 26,
+      "syntax": "PASS",
+      "exit": 0,
+      "disposition": "INHERIT_EXACT_CPU_TEST_EVIDENCE"
+    },
+    {
+      "scope": "packed Anchor research",
+      "source": "838ddbc2afb2331f5c9af871b25ac54a0c39e71d",
+      "job": "job_01M9MVXYVV00159GDWFJ375XT0",
+      "actual_cases": 1536,
+      "exit": 0,
+      "binary_sha256": "6da6918756077b32791a1738f6429d70040b0439b8ca3c361a48ba0368c7d85f",
+      "fixture_sha256": "604b68510b5d3d31f998b4553c26e81e230cf8293b833f14b59c974d66c25e09",
+      "disposition": "RESEARCH_ONLY_NOT_CLOSED_LOOP_OR_PRODUCT"
+    }
+  ],
+  "other_probes": {
+    "scope": "archive source and historical receipts, no integration or promotion",
+    "projection": "#123/7648932651",
+    "actual_anchor": "#123/7649078629",
+    "dc": "research/hw_r5/r6/A01/LEARNING.md",
+    "failed_build_and_affinity_preserved": true
+  },
+  "retirement": {
+    "claim_release": "#123/7650450047",
+    "job": "job_01M9MYY8Q900M58R6AKZ9ZD480",
+    "a01_ledger_job": "job_01M9MYQF7X00W07EKDNADNYCA1",
+    "charged": 6,
+    "pass": 5,
+    "fail": 1,
+    "retired": 10,
+    "new_standalone_budget": 0
+  },
+  "graph": {
+    "nodes": 16,
+    "implementation_edges": 16,
+    "qualification_edges": 21,
+    "job": "job_01M9MZ2FFC00CDDKD93JJDP4X7",
+    "ready_after_acceptance": 12
+  },
+  "qualification": {
+    "formal54_consumed": 0,
+    "holdout_access": false,
+    "physical_encode_invocations": 0,
+    "new_gpu_allocation": false,
+    "product_qualification": false,
+    "ffmpeg_integration_new_work": false
+  },
+  "new_runtime_source_changes": false,
+  "validation_method": "Exact inherited tested source currentness; no source edits and no repeat historical experiments. Actual CPU receipts reused for the three affected opt-in integration paths, A01 research tools and packed prototype. Mandatory actual later closed-loop integration and formal regression remain open."
+}

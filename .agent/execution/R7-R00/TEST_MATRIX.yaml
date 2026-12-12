@@ -1,0 +1,6 @@
+tests:
+  - exact_29_path_provenance_and_active_tree
+  - exact_unchanged_r6_assets_and_frozen_design
+  - actual_affected_cpu_test_currentness_or_targeted_test
+  - native_dual_graph_and_old_claim_retirement
+  - sealed_a01_ledger_no_new_physical_invocation

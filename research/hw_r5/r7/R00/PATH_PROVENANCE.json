@@ -1,0 +1,237 @@
+{
+  "status": "EXACT_INHERITED_EXPERIMENTAL",
+  "rows": [
+    {
+      "path": ".agent/execution/R6-A01/EXECUTION_CONTRACT.md",
+      "r6_blob": null,
+      "a01_blob": "7a9bfb04a9c0727911013f3c0ee5981cf43d9b50",
+      "current_blob": "7a9bfb04a9c0727911013f3c0ee5981cf43d9b50",
+      "mode": "100644",
+      "disposition": "ADMIT_EXPERIMENTAL_NOT_PRODUCT_QUALIFIED"
+    },
+    {
+      "path": ".agent/execution/R6-A01/FAILURE_MATRIX.yaml",
+      "r6_blob": null,
+      "a01_blob": "00bcf1a57c8e55a395d8c8356c473d07b135d6a3",
+      "current_blob": "00bcf1a57c8e55a395d8c8356c473d07b135d6a3",
+      "mode": "100644",
+      "disposition": "ADMIT_EXPERIMENTAL_NOT_PRODUCT_QUALIFIED"
+    },
+    {
+      "path": ".agent/execution/R6-A01/IMPLEMENTATION_MAP.md",
+      "r6_blob": null,
+      "a01_blob": "e744af6c82493963d7a53419ca7a4480a8d7617e",
+      "current_blob": "e744af6c82493963d7a53419ca7a4480a8d7617e",
+      "mode": "100644",
+      "disposition": "ADMIT_EXPERIMENTAL_NOT_PRODUCT_QUALIFIED"
+    },
+    {
+      "path": ".agent/execution/R6-A01/MANIFEST.yaml",
+      "r6_blob": null,
+      "a01_blob": "d1c9d1d6bdf39b93357eb16ec04c61358768c7a4",
+      "current_blob": "d1c9d1d6bdf39b93357eb16ec04c61358768c7a4",
+      "mode": "100644",
+      "disposition": "ADMIT_EXPERIMENTAL_NOT_PRODUCT_QUALIFIED"
+    },
+    {
+      "path": ".agent/execution/R6-A01/REVIEW_CHECKLIST.md",
+      "r6_blob": null,
+      "a01_blob": "c12fbce993bfe66d0b118ecb2373397086151795",
+      "current_blob": "c12fbce993bfe66d0b118ecb2373397086151795",
+      "mode": "100644",
+      "disposition": "ADMIT_EXPERIMENTAL_NOT_PRODUCT_QUALIFIED"
+    },
+    {
+      "path": ".agent/execution/R6-A01/TEST_MATRIX.yaml",
+      "r6_blob": null,
+      "a01_blob": "cad7524cca62828b940e84c4c4beffa3aeb0e0f0",
+      "current_blob": "cad7524cca62828b940e84c4c4beffa3aeb0e0f0",
+      "mode": "100644",
+      "disposition": "ADMIT_EXPERIMENTAL_NOT_PRODUCT_QUALIFIED"
+    },
+    {
+      "path": "native/modules/codec-av1/integration/persistent_handoff.py",
+      "r6_blob": "f21405d7e3eab27c5018fed363a9c25c4535f422",
+      "a01_blob": "ce60d59f2f22b120de551745b0415b5a41a09c9e",
+      "current_blob": "ce60d59f2f22b120de551745b0415b5a41a09c9e",
+      "mode": "100644",
+      "disposition": "ADMIT_EXPERIMENTAL_NOT_PRODUCT_QUALIFIED"
+    },
+    {
+      "path": "native/modules/codec-av1/integration/wide_persistent.py",
+      "r6_blob": "80beaae58d6b42558583f31a77daebc1f04a7531",
+      "a01_blob": "0b27ff3db43d691017408922be22d28ff75716aa",
+      "current_blob": "0b27ff3db43d691017408922be22d28ff75716aa",
+      "mode": "100644",
+      "disposition": "ADMIT_EXPERIMENTAL_NOT_PRODUCT_QUALIFIED"
+    },
+    {
+      "path": "native/modules/codec-av1/integration/wide_pipeline.py",
+      "r6_blob": "60139d2710d9caba992bf9e5da03636919b2ef08",
+      "a01_blob": "5750db6c28f78db3369bea27175c986786048440",
+      "current_blob": "5750db6c28f78db3369bea27175c986786048440",
+      "mode": "100644",
+      "disposition": "ADMIT_EXPERIMENTAL_NOT_PRODUCT_QUALIFIED"
+    },
+    {
+      "path": "research/hw_r5/r6/A01/AC_PROJECTION_PROBE.md",
+      "r6_blob": null,
+      "a01_blob": "377da8fe04a63f3b7002491bcc58842518ed8519",
+      "current_blob": "377da8fe04a63f3b7002491bcc58842518ed8519",
+      "mode": "100644",
+      "disposition": "ADMIT_EXPERIMENTAL_NOT_PRODUCT_QUALIFIED"
+    },
+    {
+      "path": "research/hw_r5/r6/A01/LEARNING.md",
+      "r6_blob": null,
+      "a01_blob": "de9a7599ac712d159b2a073fd17d7e05e9d144e2",
+      "current_blob": "de9a7599ac712d159b2a073fd17d7e05e9d144e2",
+      "mode": "100644",
+      "disposition": "ADMIT_EXPERIMENTAL_NOT_PRODUCT_QUALIFIED"
+    },
+    {
+      "path": "research/hw_r5/r6/A01/actual_anchor_probe.cpp",
+      "r6_blob": null,
+      "a01_blob": "7e8ae10054950b52ba6d534eaee1e10f5d6dbe08",
+      "current_blob": "7e8ae10054950b52ba6d534eaee1e10f5d6dbe08",
+      "mode": "100644",
+      "disposition": "ADMIT_EXPERIMENTAL_NOT_PRODUCT_QUALIFIED"
+    },
+    {
+      "path": "research/hw_r5/r6/A01/anchor_dc_probe.cpp",
+      "r6_blob": null,
+      "a01_blob": "521bd727cc9347ded8ebb8a5af186b9066636828",
+      "current_blob": "521bd727cc9347ded8ebb8a5af186b9066636828",
+      "mode": "100644",
+      "disposition": "ADMIT_EXPERIMENTAL_NOT_PRODUCT_QUALIFIED"
+    },
+    {
+      "path": "research/hw_r5/r6/A01/collect.py",
+      "r6_blob": null,
+      "a01_blob": "965f176ea4ea2a389af402deafd7cdd84fce710c",
+      "current_blob": "965f176ea4ea2a389af402deafd7cdd84fce710c",
+      "mode": "100644",
+      "disposition": "ADMIT_EXPERIMENTAL_NOT_PRODUCT_QUALIFIED"
+    },
+    {
+      "path": "research/hw_r5/r6/A01/device_timing.py",
+      "r6_blob": null,
+      "a01_blob": "3938b8a2d6d75066b7ca9f3a2ffe34f89a6e3eab",
+      "current_blob": "3938b8a2d6d75066b7ca9f3a2ffe34f89a6e3eab",
+      "mode": "100644",
+      "disposition": "ADMIT_EXPERIMENTAL_NOT_PRODUCT_QUALIFIED"
+    },
+    {
+      "path": "research/hw_r5/r6/A01/export_actual_anchor.py",
+      "r6_blob": null,
+      "a01_blob": "ba9b38dae4b701a794d977466b7c7dca68c5790a",
+      "current_blob": "ba9b38dae4b701a794d977466b7c7dca68c5790a",
+      "mode": "100644",
+      "disposition": "ADMIT_EXPERIMENTAL_NOT_PRODUCT_QUALIFIED"
+    },
+    {
+      "path": "research/hw_r5/r6/A01/frame_trace.py",
+      "r6_blob": null,
+      "a01_blob": "08e880d33142df2c55630c124894eca501c88234",
+      "current_blob": "08e880d33142df2c55630c124894eca501c88234",
+      "mode": "100644",
+      "disposition": "ADMIT_EXPERIMENTAL_NOT_PRODUCT_QUALIFIED"
+    },
+    {
+      "path": "research/hw_r5/r6/A01/measurement.py",
+      "r6_blob": null,
+      "a01_blob": "b2bf3817cf9306e0c917d050e50dbec401c3755c",
+      "current_blob": "b2bf3817cf9306e0c917d050e50dbec401c3755c",
+      "mode": "100644",
+      "disposition": "ADMIT_EXPERIMENTAL_NOT_PRODUCT_QUALIFIED"
+    },
+    {
+      "path": "research/hw_r5/r6/A01/packed_anchor_session.cpp",
+      "r6_blob": null,
+      "a01_blob": "60cb69b44ae7b706c704655913442fba8d415be1",
+      "current_blob": "60cb69b44ae7b706c704655913442fba8d415be1",
+      "mode": "100644",
+      "disposition": "ADMIT_EXPERIMENTAL_NOT_PRODUCT_QUALIFIED"
+    },
+    {
+      "path": "research/hw_r5/r6/A01/packed_anchor_session_test.cpp",
+      "r6_blob": null,
+      "a01_blob": "2415a43b797c049907163f33d423fed495296b99",
+      "current_blob": "2415a43b797c049907163f33d423fed495296b99",
+      "mode": "100644",
+      "disposition": "ADMIT_EXPERIMENTAL_NOT_PRODUCT_QUALIFIED"
+    },
+    {
+      "path": "research/hw_r5/r6/A01/projection_probe.cpp",
+      "r6_blob": null,
+      "a01_blob": "1f08e523bc2577d729a313ac2470fb111fb80068",
+      "current_blob": "1f08e523bc2577d729a313ac2470fb111fb80068",
+      "mode": "100644",
+      "disposition": "ADMIT_EXPERIMENTAL_NOT_PRODUCT_QUALIFIED"
+    },
+    {
+      "path": "research/hw_r5/r6/A01/quality_tail.py",
+      "r6_blob": null,
+      "a01_blob": "fa902197a587f03aea90e1db7aaf7e46a42843fe",
+      "current_blob": "fa902197a587f03aea90e1db7aaf7e46a42843fe",
+      "mode": "100644",
+      "disposition": "ADMIT_EXPERIMENTAL_NOT_PRODUCT_QUALIFIED"
+    },
+    {
+      "path": "research/hw_r5/r6/A01/runner.py",
+      "r6_blob": null,
+      "a01_blob": "8fd7594ae1839a1c41988ecc1c654acf3bdba796",
+      "current_blob": "8fd7594ae1839a1c41988ecc1c654acf3bdba796",
+      "mode": "100644",
+      "disposition": "ADMIT_EXPERIMENTAL_NOT_PRODUCT_QUALIFIED"
+    },
+    {
+      "path": "research/hw_r5/r6/A01/test_device_timing.py",
+      "r6_blob": null,
+      "a01_blob": "db13fda7955becec8fc7def7b0f9dea23c5aa983",
+      "current_blob": "db13fda7955becec8fc7def7b0f9dea23c5aa983",
+      "mode": "100644",
+      "disposition": "ADMIT_EXPERIMENTAL_NOT_PRODUCT_QUALIFIED"
+    },
+    {
+      "path": "research/hw_r5/r6/A01/test_frame_trace.py",
+      "r6_blob": null,
+      "a01_blob": "22a331d27c0741caecf5d184341330e3ed220980",
+      "current_blob": "22a331d27c0741caecf5d184341330e3ed220980",
+      "mode": "100644",
+      "disposition": "ADMIT_EXPERIMENTAL_NOT_PRODUCT_QUALIFIED"
+    },
+    {
+      "path": "research/hw_r5/r6/A01/test_measurement.py",
+      "r6_blob": null,
+      "a01_blob": "48fd537806da5c2952ff163756c1f289c0f20174",
+      "current_blob": "48fd537806da5c2952ff163756c1f289c0f20174",
+      "mode": "100644",
+      "disposition": "ADMIT_EXPERIMENTAL_NOT_PRODUCT_QUALIFIED"
+    },
+    {
+      "path": "research/hw_r5/r6/A01/test_quality_tail.py",
+      "r6_blob": null,
+      "a01_blob": "f49acd83e8a31b2fd3b00761fb8972a69daf91b4",
+      "current_blob": "f49acd83e8a31b2fd3b00761fb8972a69daf91b4",
+      "mode": "100644",
+      "disposition": "ADMIT_EXPERIMENTAL_NOT_PRODUCT_QUALIFIED"
+    },
+    {
+      "path": "research/hw_r5/r6/A01/test_recovery.py",
+      "r6_blob": null,
+      "a01_blob": "9c49f9b28e5c52d7cedc08adb12e7efc0b663957",
+      "current_blob": "9c49f9b28e5c52d7cedc08adb12e7efc0b663957",
+      "mode": "100644",
+      "disposition": "ADMIT_EXPERIMENTAL_NOT_PRODUCT_QUALIFIED"
+    },
+    {
+      "path": "research/hw_r5/r6/A01/test_runner.py",
+      "r6_blob": null,
+      "a01_blob": "1b1393112bba6cf51daec5890807d6ce28a6eca5",
+      "current_blob": "1b1393112bba6cf51daec5890807d6ce28a6eca5",
+      "mode": "100644",
+      "disposition": "ADMIT_EXPERIMENTAL_NOT_PRODUCT_QUALIFIED"
+    }
+  ]
+}

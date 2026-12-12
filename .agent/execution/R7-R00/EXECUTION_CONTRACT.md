@@ -1,0 +1,2 @@
+# R7-R00 exact source admission
+Activated root, no self-predecessor. Bind frozen R7 and active exact base. Inherit R6 R00 scoped acceptance and exact A01 research history, classify 29 paths experimental; no default promotion. Validate affected source using exact current bytes and prior actual tests where equivalent; targeted CPU gaps only. No physical runs, no new FFmpeg work, no formal54/holdout. Check retired claims and both native relations. Independent actual R00 acceptance before successor dispatch.
