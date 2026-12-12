@@ -1,0 +1,37 @@
+{
+  "schema": "r7.b02.cpu-closed-loop-pair.v2",
+  "source_sha256": "d2d274b352bdf4284d79f20dd478c58f880c21a42eb05d4b1479701e0c2192fa",
+  "frames": [
+    0,
+    1
+  ],
+  "crop": [
+    640,
+    320,
+    640,
+    384
+  ],
+  "qindex": 208,
+  "keys": [
+    0
+  ],
+  "order": [
+    "A",
+    "B"
+  ],
+  "max_cpu_encode_invocations": 2,
+  "native_sha256": "3894789a975f48ff914d85ab224814a969fe97ee08d03e0e45373d7c7605cafe",
+  "motion_sha256": "2534360932f30a6975b1edae6aeab59941e96c9b4fc6f80951bf2f4beebc5248",
+  "packed_sha256": "6da6918756077b32791a1738f6429d70040b0439b8ca3c361a48ba0368c7d85f",
+  "runner_sha256": "f628b566aae6810e39fd3dd6c9ee18cda3c98396b964943c5cfe9ced989bec4e",
+  "adapter_sha256": "aa396ecf1cced811df25db47cdd04e409774fdd77e6414590b66d4963167003e",
+  "acceptance": "same IVF, recon and selected semantic ledger, both external decoder outputs equal internal recon, nonzero packed inter coverage; descriptive timing only",
+  "gpu": 0,
+  "formal54": 0,
+  "no_retry": true,
+  "bridge_sha256": "8f6ea8392b535d11f2e5f64850e4317beeea9aeb2aa2537805df1b193d402eb9",
+  "tx_select": false,
+  "prior_consumed": 1,
+  "prior_plan_sha256": "a4096ed8e9134f1d3a5c21275e79b322439badbb08936107bc75425b43cd674b",
+  "prior_disposition": "g1 A FAIL, B retired; no reset or retry of g1; new distinct plain-partition+byte-score strategy, matched A/B only, cumulative max3 actual CPU encodes"
+}

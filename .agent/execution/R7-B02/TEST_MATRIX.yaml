@@ -1,0 +1,5 @@
+{
+  "tests": "GCC -Werror; actual24 Q/size table and1536 block parity, per-item rejection, batch cap and buffer ownership; CPU only; closed-loop/native GPU parity later",
+  "actual_gpu": false,
+  "physical_budget": 0
+}

@@ -1,0 +1,32 @@
+{
+  "schema": "r7.b02.cpu-closed-loop-pair.v1",
+  "source_sha256": "d2d274b352bdf4284d79f20dd478c58f880c21a42eb05d4b1479701e0c2192fa",
+  "frames": [
+    0,
+    1
+  ],
+  "crop": [
+    640,
+    320,
+    640,
+    384
+  ],
+  "qindex": 208,
+  "keys": [
+    0
+  ],
+  "order": [
+    "A",
+    "B"
+  ],
+  "max_cpu_encode_invocations": 2,
+  "native_sha256": "3894789a975f48ff914d85ab224814a969fe97ee08d03e0e45373d7c7605cafe",
+  "motion_sha256": "2534360932f30a6975b1edae6aeab59941e96c9b4fc6f80951bf2f4beebc5248",
+  "packed_sha256": "6da6918756077b32791a1738f6429d70040b0439b8ca3c361a48ba0368c7d85f",
+  "runner_sha256": "538921e8902efc0adb5b366a2729ab3973a628a9483f426c3e7ae42d39b893d0",
+  "adapter_sha256": "aa396ecf1cced811df25db47cdd04e409774fdd77e6414590b66d4963167003e",
+  "acceptance": "same IVF, recon and selected semantic ledger, both external decoder outputs equal internal recon, nonzero packed inter coverage; descriptive timing only",
+  "gpu": 0,
+  "formal54": 0,
+  "no_retry": true
+}
