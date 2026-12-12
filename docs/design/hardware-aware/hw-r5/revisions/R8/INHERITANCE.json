@@ -1,0 +1,154 @@
+{
+  "schema": "hw-r5-r8.inheritance.v1",
+  "base": {
+    "head": "621baa5713e54e54d9716d33ef77dc53cd21b3b6",
+    "tree": "c1fa0b783249ca8446d2f5b5a380827661aad4b8"
+  },
+  "accepted_r7": {
+    "count": 8,
+    "nodes": [
+      "R00",
+      "A01",
+      "A02",
+      "B01",
+      "B02",
+      "B03",
+      "B04",
+      "C01"
+    ],
+    "scope": "all exact accepted scoped evidence preserved; no new R8 completion credit without source/currentness",
+    "c01": {
+      "issue": 149,
+      "pr": 166,
+      "review": 7657607976,
+      "starts": 3,
+      "remaining": 0
+    }
+  },
+  "unfinished": [
+    {
+      "task": "C02",
+      "issue": 150,
+      "head": "f007c7f57b83415111f065dfd9ff47518f6eb53b",
+      "tree": "c6bf067c9eac2e436031657d050f3a96590ab161",
+      "consumers": [
+        "R8-E01",
+        "R8-B02",
+        "R8-C01"
+      ],
+      "evidence": "360-frame actual A encode, outer FAIL; one charged, B unstarted, old plan terminal; no service FPS or strict capacity baseline. Diagnostic readback CPU3/3. Preserve original hashes and negative result."
+    },
+    {
+      "task": "C03",
+      "issue": 151,
+      "head": "82da6a1774aa62fd73558d6d3fed7ca5aa2b1cff",
+      "tree": "cf6a5b90110eb3a1ed3954cda32687d163ea4fc3",
+      "consumers": [
+        "R8-E01",
+        "R8-E02"
+      ],
+      "evidence": "11/11 targeted CPU; 720/1080 native plans and bounded homogeneous ready refill. Physical pending."
+    },
+    {
+      "task": "D01",
+      "issue": 152,
+      "head": "32d84e4d0876b3e52dac4e8dfa8e300cf64bd8e1",
+      "tree": "5493c4f314f814111c4504924c60677a5b8ef9d1",
+      "consumers": [
+        "R8-D01",
+        "R8-E02"
+      ],
+      "evidence": "native standalone CLI, actual CPU multi-GOP, historical speed results scoped; do not infer GPU-native integration."
+    },
+    {
+      "task": "D02",
+      "issue": 153,
+      "head": "3df22678d050fb2def20a21c84117c7fc3f116fd",
+      "tree": "6f34745b60395f55489d1d49e4f5569f3c9e8104",
+      "consumers": [
+        "R8-F01"
+      ],
+      "evidence": "CPU implementation/fixture; all original cumulative actual obligations OPEN plus C01 graph/fault transfer."
+    },
+    {
+      "task": "D03",
+      "issue": 154,
+      "head": "206234a3671360e1e6c032addd337d6614885c96",
+      "tree": "fec1b3f05354d9d88fe1688e8c38bf5841735c29",
+      "consumers": [
+        "R8-F02"
+      ],
+      "evidence": "fixture diagnostic harness, actual integrated qualification OPEN."
+    }
+  ],
+  "unstarted": [
+    {
+      "task": "D04",
+      "issue": 155,
+      "consumer": "R8-F03"
+    },
+    {
+      "task": "E01",
+      "issue": 156,
+      "consumer": "R8-F04"
+    },
+    {
+      "task": "E02",
+      "issue": 157,
+      "consumer": "R8-F05"
+    }
+  ],
+  "obligations": {
+    "source": "../R7/C01_D02_SCOPE_AMENDMENT.json",
+    "sha256": "edbb0a4b7042f8b8d93c74a919dff493f84e19e2aef8546d0e6badaa4a697dfe",
+    "items": [
+      {
+        "id": "C01-D02-GRAPH",
+        "status": "OPEN",
+        "consumer": "R8-F01"
+      },
+      {
+        "id": "C01-D02-FAULT",
+        "status": "OPEN",
+        "consumer": "R8-F01"
+      }
+    ],
+    "formal_sources": [
+      "../R7/PRODUCT_DELTA.md",
+      "../R7/task-packs/D02.json",
+      "../R7/task-packs/D03.json",
+      "../R7/task-packs/D04.json",
+      "../R7/task-packs/E01.json",
+      "../R7/task-packs/E02.json"
+    ],
+    "formal54": {
+      "remaining": 54,
+      "curve": 36,
+      "paired": 18,
+      "reset": false,
+      "authority": "SEPARATE_REQUIRED"
+    },
+    "holdout": "SEALED_UNACCESSED",
+    "cli_only_owner": "https://github.com/kaicreator-mm/gpu-av1/issues/28#issuecomment-7638482750"
+  },
+  "experience": {
+    "index": "experience/hardware-av1/INDEX.json",
+    "base_index_commit": "16101c73676674a199341634ba871d149d3441ba",
+    "retain_all_negative": true,
+    "additional_branch_learning": "all five exact heads; query consumers remapped at R00, no historical rewrite"
+  },
+  "activation": {
+    "state": "PROPOSED",
+    "r7_dispatch": "pause new starts pending transition; preserve evidence and current source",
+    "steps": [
+      "single material independent exact design/obligation conservation review",
+      "exact merge to version/hw-r5-r8, verify tree",
+      "native issue mapping and typed forward/reverse readback; supersede old open R7 issues without ACCEPT",
+      "R00 exact source adoption and affected tests; resolve any conflicting paths explicitly; no physical replay",
+      "dispatch only after qualification predecessors and own exact prospective budget/JIT/live guard"
+    ],
+    "no_default": true,
+    "no_formal_dispatch": true,
+    "no_new_gpu_start": true
+  }
+}
