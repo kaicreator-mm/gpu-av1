@@ -1,0 +1,36 @@
+{
+  "schema": "r7.b01.scene-cut.v1",
+  "frames": 2,
+  "max_invocations": 1,
+  "runner_sha256": "64348066cc5e91fa9d663b49d2230127e7b1078148ae9ae420dde79110ce3261",
+  "manifest_sha256": "1db4f281678aaff840001307421c8b5e2d180d2de04ab8c7ecc95c61f146cfac",
+  "witness_sha256": "5345a6a43007281c4c0e89d0acea0003a9e262a1266680e53355c45a7ae18343",
+  "source_sha256": "d2d274b352bdf4284d79f20dd478c58f880c21a42eb05d4b1479701e0c2192fa",
+  "prefix_sha256": "9a1058a4b03918614236196efffe68109fbb26fe60edca11005e88d0864c80b4",
+  "candidate_files": {
+    "r7_child_motion.py": "419665c6de0adca43658a2169cc87dabc1ac1a245c2b1595b864f8387517277e",
+    "partition_child_reuse.cu": "245eb038f5bd5f8a9c56cc44ba193c0ea08d58b0b22ede9116e0f5f509e09f95"
+  },
+  "cubin": {
+    "path": "/home/cc/build/hw-r5-r7/parallel-increment03/B01/combined-cubin-g1/combined.cubin",
+    "sha256": "a701813f5dd943fa9b73b69d7ffcf4f948fcccf843529d95883e2e609b627b45"
+  },
+  "prior_pair_pin": "c1224fa7c5f2a97d21bcb0c6aed07ba7b4369ce0ab218dbaa7392d6b2063cf52",
+  "scope": "Fourth and final distinct B01 arm: one real tuning-frame hard cut, 1080p Q208 inter reference; eight preselected root/child blocks CPU exhaustive oracle, exact dual decode and reference epoch, no prior pair rerun, no stable speed claim (oracle included), no formal54, no retry.",
+  "formal54": 0,
+  "prior_closed_loop_pin": "5228d997eda2f2c492175f77641f3bd422980d53ce064643842fed82697cfa57",
+  "scene_inputs": [
+    {
+      "manifest": "/home/cc/build/hw-r5-r6/a01-runtime-g1/current-manifests/BBB360-B.json",
+      "manifest_sha256": "1db4f281678aaff840001307421c8b5e2d180d2de04ab8c7ecc95c61f146cfac",
+      "source_sha256": "d2d274b352bdf4284d79f20dd478c58f880c21a42eb05d4b1479701e0c2192fa",
+      "frame_sha256": "84ff2a62eb699695f6cf4b0a0839cca0b46b161d80513043ed2b3ce18c7911c9"
+    },
+    {
+      "manifest": "/home/cc/build/hw-r5-r6/a01-runtime-g1/current-manifests/Bigora-B.json",
+      "manifest_sha256": "c92a4235c7503d67b44d2749bc778cb93d9c7ba09e7ecfb8a7723249e2de43ea",
+      "source_sha256": "558a6795ee384ce899980f5ca2aaa96a7fa07ff08aad6fc3ab0346a1c7579ec0",
+      "frame_sha256": "ee8cb084d60e1649711d7e81bd1f39f4e821f9093275e2c367300f80301d1e23"
+    }
+  ]
+}
