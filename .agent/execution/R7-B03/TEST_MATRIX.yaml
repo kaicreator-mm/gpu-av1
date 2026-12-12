@@ -1,0 +1,5 @@
+{
+  "tests": "credit limits, completion token identity, out-of-order completion, abort/drain, no early recycle; actual correlated GPU overlap later",
+  "actual_gpu": false,
+  "physical_budget": 0
+}
