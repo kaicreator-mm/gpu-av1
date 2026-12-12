@@ -1,0 +1,3 @@
+
+## Actual second parallel increment
+Actual CPU job_01M9N15BVE00DSBSQA1275TTH9 rc0 -std=c++17 -O3 -Wall -Wextra -Werror. Per-session bounded transfer slot lifetime adapter; credits, generation/reference identity, out-of-order independent completion, abort and drain tested, no early reuse on abort. Source0bc6da82024a2bea0476d0634dd7886e86532875ed470f762548358fec7c8f41. Caller must provide actual event completion and last-reader proof; host-only state model not CUDA overlap evidence, not a new generic scheduler or lease. Real CUDA binding and overlap/teardown qualification pending. GPU not occupied.
