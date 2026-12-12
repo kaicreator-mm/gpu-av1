@@ -169,7 +169,10 @@ int main(int argc,char** argv){
         // Existing neutral CPU executor owns ready execution and ordered
         // commit. Bounded fixed windows; no new scheduler or GPU ownership.
         const unsigned gops=(frames+gop-1)/gop;
-        gav1::Executor executor(lanes,refill?gops:lanes);
+        // The persistent worker route owns its own inherited bounded group;
+        // do not create an unused second worker pool.
+        std::unique_ptr<gav1::Executor> executor;
+        if(!pair_refill)executor=std::make_unique<gav1::Executor>(lanes,refill?gops:lanes);
         unsigned committed=0;size_t peak=0;
         if(rolling){
             // Only one raw frame + previous recon per lane. Disk holds at
@@ -199,7 +202,7 @@ int main(int argc,char** argv){
                         need(fs::remove(ip)&&fs::remove(rp),"GOP spool release");committed+=n;
                     }},std::move(commit_deps)});
                 }
-                const auto report=executor.run(graph);
+                const auto report=executor->run(graph);
                 need(report.tasks==count&&report.commit_order.size()==count,"GOP executor accounting");
                 for(unsigned i=0;i<count;++i)need(report.commit_order[i]==i,"GOP commit order");
                 peak=std::max(peak,report.peak_in_flight);
@@ -263,12 +266,12 @@ int main(int argc,char** argv){
                     }
                 }},{}});
             }
-            const auto report=executor.run(graph);
+            const auto report=executor->run(graph);
             need(report.tasks==count&&report.commit_order.size()==count,"executor accounting");
             for(unsigned i=0;i<count;++i)need(report.commit_order[i]==i,"executor commit order");
             peak=std::max(peak,report.peak_in_flight);
         }
-        need(committed==frames&&!executor.poisoned(),"stream retirement");
+        need(committed==frames&&(!executor||!executor->poisoned()),"stream retirement");
         need(source.peek()==std::char_traits<char>::eof()&&!source.bad(),"source trailing data");
         ivf.flush();need(bool(ivf),"flush output");ivf.close();need(bool(ivf),"close output");
         recon.flush();need(bool(recon),"flush reconstruction");recon.close();need(bool(recon),"close reconstruction");
