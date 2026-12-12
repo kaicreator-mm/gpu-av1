@@ -4,7 +4,7 @@ Canonical task contracts: TASK_DAG.json (12 nodes, 12 implementation edges, 17 q
 
 | Node | Implementation predecessors | Qualification predecessors | Main outcome |
 |---|---|---|---|
-| R00 | — | — | Exact source adoption and runnable base |
+| R00 | — | — | Actual historical capability integration and runnable base |
 | B01 | R00 | R00 | CPU/GPU high-frequency variants |
 | B02 | R00 | R00 | Legal fused resident GPU chains |
 | C01 | R00 | B01, B02 | AV1 async resident dataflow |
@@ -19,4 +19,6 @@ Canonical task contracts: TASK_DAG.json (12 nodes, 12 implementation edges, 17 q
 
 Priority: implement B01/B02 and early E02 runnable integration; profile D01 before optimizing; keep C01/E01 small and reuse neutral runtime. F01 and F02 implementation can prepare independently. No speculative full algorithm matrix. Each change should name an observed bottleneck, testable hypothesis, affected correctness and result/negative. Fix ordinary failures directly within budget. Formal closure unchanged, no version churn.
 
-Status: proposed owner-directed transition; not active until material independent exact design acceptance and native activation/source admission. Prior R7 unfinished branches parked, not accepted by inheritance.
+Reuse-first: each lane consumes R00's mapped historical implementations, hardware research and experience before adding code. Prefer existing mechanisms and targeted refinements; no extra inventory node, per-task review or version churn.
+
+Status: owner-frozen design pending material independent review; not active until material independent exact design acceptance and native activation/source admission. Prior R7 unfinished branches parked, not accepted by inheritance.
