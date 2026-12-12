@@ -1,0 +1,98 @@
+{
+  "schema": "gpu-av1.r7.scope-amendment.v1",
+  "id": "R7-C01-D02-SCOPE-01",
+  "status": "OWNER_AUTHORIZED_PENDING_INDEPENDENT_SCOPED_ACCEPTANCE",
+  "owner_authority": "https://github.com/kaicreator-mm/gpu-av1/issues/28#issuecomment-7657488584",
+  "frozen_authority": {
+    "head": "efcd63c47a1f388f9f4e4756e3c1635ffb9f6ca5",
+    "tree": "02383e79ca58778577670876f0eb3b332917f07c",
+    "dag_blob": "8048312b0d3be6688e3b3f02e35f7699c91ef436",
+    "c01_pack_blob": "c20e3b47bba99505d7cc79d821d946945e13a9ef",
+    "d02_pack_blob": "b96387a7ab5a4d2904a8a0885dade020a9d4c80d"
+  },
+  "integration_base": "16101c73676674a199341634ba871d149d3441ba",
+  "evidence_source": {
+    "head": "8a42ea5d911b73df1e83fb31bb5a036334cbf7be",
+    "tree": "92db7b01cb2f977ec1fbaab161446bee455935f3",
+    "actual_execution_head": "bc325a8818d2751dbe923ccf59884b9c3b3d97b7",
+    "actual_execution_tree": "2acdeec9ec20878617b1a6bc4b6fb575a71cd0d9",
+    "plan_sha256": "27fba8a51bf0ac03988608c7ffe844673a140398806a8f31c0553fd5a3362384",
+    "review": "https://github.com/kaicreator-mm/gpu-av1/issues/149#issuecomment-7657007408",
+    "actual_result": "https://github.com/kaicreator-mm/gpu-av1/issues/149#issuecomment-7657092178",
+    "job": "job_01M9NPWREV00BRN3ASBYBPHZ5M",
+    "receipt_sha256": "599ece33286d8818b1e2bc654d0e48ffe1a1809e75e43dde674a6be8b595b45d",
+    "report_sha256": "2a8bf06e2cd9190a8e248d428e92859e9b6392289007aafd1977d45f40298549",
+    "resource_sha256": "f846be6b04e5112cb89196c6dacc926fad76d8f9c5927296b9467378d15a9560",
+    "ledger_sha256": "009ee648acb776300b8092c225c2d34a6a5866ab1374e399e16b9c26a686373b",
+    "cpu_job": "job_01M9NP3D9M007ANKC78Y4PYCK8",
+    "cpu_tests_passed": 44
+  },
+  "c01": {
+    "issue": 149,
+    "disposition_on_accept": "ACCEPT_SCOPED_RESIDENT_COMPOSITION_ONLY",
+    "retain": [
+      "actual same-output 1080p Q208 two-frame encoding; exact IVF/reconstruction/raw ledger and fresh dual decode",
+      "actual 3298/3298 resident score waves and retired transactions, 10685 groups/16285 candidates, reference identity, provider and actual transfer retirement",
+      "18723 independent native DC costs prepared/reused, 75 already consumed excluded, 51/52 positive first-cost CUDA command brackets totaling 945326 ns; not continuous SM/DMA or full-wave overlap proof",
+      "actual resource PASS, zero service swap/global paging, context destroyed and own release",
+      "all negative and prior failed attempts; three starts charged, zero remaining, no further start/retry"
+    ],
+    "not_granted": [
+      "actual generated neutral CPU/CUDA/DMA graph qualification",
+      "integrated physical fault and backpressure qualification",
+      "sustained throughput or utilization, default/product/formal54/holdout authority"
+    ]
+  },
+  "transfer": [
+    {
+      "id": "C01-D02-GRAPH",
+      "from": "R7-C01",
+      "to": "R7-D02",
+      "status": "OPEN",
+      "original": "Actual generated CPU/CUDA/DMA graph and asynchronous ready execution, trace proves useful overlap and exact dependencies",
+      "required": "Execute actual current generated neutral CPU/CUDA/DMA graph through existing planner/runtime, both graph families and two resource pressure layouts, actual selected codec consumer/commit and current resident composition linkage; exact predecessor/reference identities and useful overlap proof. Historical R4 generic graph or C01 command brackets alone do not satisfy."
+    },
+    {
+      "id": "C01-D02-FAULT",
+      "from": "R7-C01",
+      "to": "R7-D02",
+      "status": "OPEN",
+      "original": "faults/credits/bounded backpressure and reference identity pass",
+      "required": "Actual current physical fault injection on CPU/CUDA/DMA paths as applicable, fail closed/no incomplete publication, bounded credits/backpressure, exact generation/reference identity, drain and teardown, fresh recovery; include resident route and exact integrated producer/consumer. No fixture-only or historical substitution."
+    }
+  ],
+  "d02": {
+    "issue": 153,
+    "retain_original_pack_all": true,
+    "inheritance_rows_05_06_10_13": "Preserve A02 17-row index; row10 outstanding graph/fault/overlap boundary additionally consumed by D02. No row marked PASS by scope transfer.",
+    "budget": "Existing one cumulative exact-current regression and targeted repair only; no transfer/reset of C01 physical budget. If insufficient, prospective owner approval and affected review required before dispatch.",
+    "review": "One D02 cumulative material independent gate includes transferred rows; HOLD if either missing. D02 remains mandatory before D04."
+  },
+  "dependencies": {
+    "node_count": 16,
+    "implementation_edges": 16,
+    "qualification_edges": 21,
+    "edges_changed": false,
+    "c02_qualification_predecessors": [
+      "R7-C01",
+      "R7-B04"
+    ],
+    "d02_qualification_predecessors": [
+      "R7-A02",
+      "R7-D01"
+    ],
+    "formal_chain": "D02 -> D04 -> E01 -> E02",
+    "c02_release": "Only after exact amendment and C01 material scoped independent ACCEPT, C01 source integration and native issue closure/readback, B04 current accepted evidence, own exact JIT and live guards. Research diagnostic only, no default or final qualification."
+  },
+  "activation": {
+    "requires": [
+      "one independent non-implementer review covering both obligation conservation and actual retained C01 evidence, exact PR head/tree and prospective merge tree",
+      "controller verifies actual GitHub ACCEPT_SCOPED and exact integration, appends canonical activation/disposition to #28/#149/#150/#153; update issue bodies by additive scope note preserving frozen dependency block and historical authority",
+      "D02 must consume OPEN transfer rows before cumulative gate; no formal successor released by C01 scope amendment alone"
+    ],
+    "formal_authority": false,
+    "default_promotion": false,
+    "new_c01_physical_starts": 0,
+    "formal54": 0
+  }
+}

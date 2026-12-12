@@ -1,0 +1,67 @@
+{
+  "schema": "r7.c01.integrated.v1",
+  "frames": 2,
+  "max_invocations": 1,
+  "runner_sha256": "d88b4bd1f5a94f471b7a64cea20428695f313b2900bb2104ff1738285faee0c2",
+  "manifest_sha256": "1db4f281678aaff840001307421c8b5e2d180d2de04ab8c7ecc95c61f146cfac",
+  "witness_sha256": "5345a6a43007281c4c0e89d0acea0003a9e262a1266680e53355c45a7ae18343",
+  "source_sha256": "d2d274b352bdf4284d79f20dd478c58f880c21a42eb05d4b1479701e0c2192fa",
+  "prefix_sha256": "bc5e64847c906dfea8cd4734c8a0d1b26c03ffe3a871a028511d4f67fe3bd3b9",
+  "candidate_files": {
+    "candidate_scope.py": "f6ef5695c3ec5b81c21359d253936a649160acb64adab35957187aa4f0e7c864",
+    "deferred_motion_wave.py": "f5584b040bc9d266e945fc50bc45a1fd8cf23b80fe804cf7e49186e9fc81ec37",
+    "hybrid_dispatch.py": "fc055e6b59baea0ad6e0d9dba344313e021e0b41ebd953ecdb40d5aeddc7dd20",
+    "overlap_witness.py": "1c743a9c43b2cec3d1629fe7e413f0db1e4f95e0ab7d8d6ae4050d19233809e7",
+    "prepared_resident.py": "d14948c9f5bf833822b74d930be9f1c739bf063eb9012489985994bf8d6df5d5",
+    "resident_dispatch.py": "60693ca811c51c81677e07a17c3ddb587260ff2a39b616c130ccf70c6fe412fa",
+    "subset_packed.py": "a978ce363ab94f0ad98f805df3455d2bce8ab04ce2cc8ecd3eebf2e880b6adfd",
+    "../B01/r7_child_motion.py": "419665c6de0adca43658a2169cc87dabc1ac1a245c2b1595b864f8387517277e",
+    "../B03/queued_result_io.py": "85165f431cccc8f417539f6d40bb60f52617c67284866583e27d44b0f9884c10",
+    "../B03/anchor_cost_overlap.py": "d88b650e8cbae65e157baec9068a2948da789a0ded7a0c63328b01aa77803ebb",
+    "../../parallel-increment01/B02/packed_anchor_adapter.py": "aa396ecf1cced811df25db47cdd04e409774fdd77e6414590b66d4963167003e",
+    "deferred_anchor_cost.py": "38ab35b106ced652066bd2c65212b1b9bb7cc02b49ad03421807462606340af4"
+  },
+  "cubin": {
+    "path": "/home/cc/build/hw-r5-r7/parallel-increment03/B01/combined-cubin-g1/combined.cubin",
+    "sha256": "a701813f5dd943fa9b73b69d7ffcf4f948fcccf843529d95883e2e609b627b45"
+  },
+  "retained_baseline": {
+    "ivf_sha256": "f315d7b3eadbbfffb851aa7383832cc228ba62e3ae18fbcab44a84e2ad0e5da0",
+    "recon_sha256": "63319f398bbd3e573755f08bbef6b896d8853610c67924b921ffa91360e34269",
+    "ledger_sha256": "3a9eda76ebe00682a5541279dfb9bc6a7de3a9b5897ee3a0563298cf4381ee74"
+  },
+  "baseline_receipt": "#147/7654099599",
+  "scope": "One targeted C01 repair of first actual failed integrated encode: defer-aware anchor cache excludes already consumed anchors from early empty-vector trials. Same original configuration/source/retained baseline, prior g1 zero-start resource refusal and g2 C FAIL preserved; cumulative at most two starts; no further retry/formal54.",
+  "formal54": 0,
+  "packed": {
+    "path": "/home/cc/build/hw-r5-r6/a01-anchor-probe-755b114/packed_anchor_session.so",
+    "sha256": "6da6918756077b32791a1738f6429d70040b0439b8ca3c361a48ba0368c7d85f"
+  },
+  "predecessor_receipts": [
+    {
+      "path": "/home/cc/build/hw-r5-r7/parallel-increment03/B01/closed-loop-g1/C/b01.json",
+      "sha256": "c8971a6d4de2ddb0b3c99a9c8d81d439a80d0274f9049a37a20d00c3ae09dcd3"
+    },
+    {
+      "path": "/home/cc/build/hw-r5-r7/parallel-increment03/B01/scene-cut-g1/D/b01.json",
+      "sha256": "f2066063700b072336db4fe6ab123795777a4fcb99af7b0fec066ea396101e05"
+    },
+    {
+      "path": "/home/cc/build/hw-r5-r7/parallel-increment01/B02/physical-anchor-g1/B/b02.json",
+      "sha256": "9cc154f7b48d47864eb934a8624a655f6ee138a12fd0b9cd32d640aecdf654e5"
+    },
+    {
+      "path": "/home/cc/build/hw-r5-r7/parallel-increment03/B03/physical-anchor-cost-g1/B/b03.json",
+      "sha256": "11cec61b9f2dab76aff6a00d0656711b3b66356bf3be50bde68fd8aeda675d43"
+    },
+    {
+      "path": "/home/cc/build/hw-r5-r7/parallel-increment03/C01/integrated-g2/C.log",
+      "sha256": "fa8dc93a5ef4e073dad1ec6740e26c662e22de1f6e2af7088882f01123ba43f0"
+    },
+    {
+      "path": "/home/cc/build/hw-r5-r7/parallel-increment03/C01/integrated-g2/C.resource.json",
+      "sha256": "9c534d91b556e7985c85b65eadd968b3ebbfcb75f86d933660d829fb97e1cf3a"
+    }
+  ],
+  "integrated_base": "ba88fb0d0fe09ea5e6a9a233d5e6b0fa78464385"
+}

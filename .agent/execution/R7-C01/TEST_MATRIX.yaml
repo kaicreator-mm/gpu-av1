@@ -1,0 +1,11 @@
+{
+  "tests": [
+    "actual motion prepare exact packed bytes and inherited synchronous parity",
+    "one outstanding credit",
+    "first consume performs collect once",
+    "strict original identity/order",
+    "malformed result and enqueue/collect failure poison",
+    "no close or publication claim"
+  ],
+  "gpu": false
+}
