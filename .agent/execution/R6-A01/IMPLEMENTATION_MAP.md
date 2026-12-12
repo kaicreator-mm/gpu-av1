@@ -1,0 +1,2 @@
+# Implementation map
+Reuse existing generated CLI and resource lease machinery read-only. New scoped research/hw_r5/r6/A01 measurement manifest/ledger, analyzer and receipt schema; focused native/tests/codec-av1/r6/A01 tests. Existing R3 measurement protocol/paired_stats retained unchanged (32 invocations not compatible). No production scheduler duplication. If necessary counters unavailable, seek exact path handoff or HOLD. Document empirical method and costs.

@@ -1,0 +1,12 @@
+{
+  "failure": {
+    "source_or_asset_drift": "HOLD before dispatch",
+    "gpu_busy": "defer without lease or budget use",
+    "started_failure": "retain attempt, stop; no automatic retry",
+    "missing_mandatory_metric": "HOLD",
+    "mismatched_output": "HOLD",
+    "incomplete_pairs": "HOLD",
+    "budget_exhausted": "HOLD if missing evidence",
+    "scope_conflict": "controller amendment before edit"
+  }
+}
