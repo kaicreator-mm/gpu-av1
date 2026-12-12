@@ -24,3 +24,6 @@ Owner direction confirmed, design candidate not activated. 16 nodes / 22 edges. 
 Exact deliverables, gates, ownership and finite budgets in TASK_DAG.json and task-packs.
 
 Focused P1 correction: A01 bootstrap is capped at 16 individual physical invocations across two sources, 8/source (2 calibration singles + up to 3 pairs). All started attempts count; no automatic retries or extension. Every subsequent diagnostic JIT seals total attempts within the node ceiling; formal54 remains separate. R00 reconciles historical labels, claims and receipt identity without rewriting history.
+
+## Prospective resource policy
+See [RESOURCE_LEASE.md](RESOURCE_LEASE.md) for cooperative shared development admission versus exclusive formal/legacy mode. Historical R00 terminal unchanged; no new DAG nodes or edges, no budget or acceptance threshold changes. Pending independent review, exact freeze and native pack reconciliation.

@@ -106,7 +106,7 @@
         "No new neutral scheduler or competing ownership ledger; codec semantics stay in codec adapter.",
         "No writes outside explicit set; shared/legacy files require path-specific serialized handoff.",
         "No frozen gate changes, fake proof, silent fallback, premature default promotion, unbounded buffers.",
-        "V100 actual work only with shared/project leases and idle check; aliyun-sg relay only."
+        "V100 actual work only with shared/project lease authority; legacy/formal performance uses exclusive lease and idle check, cooperative development uses accepted RESOURCE_LEASE.md capacity admission only; no bypass of incumbent lease; aliyun-sg relay only."
       ],
       "integration_target": "version/hw-r5-r6",
       "merge_target": "version/hw-r5-r6",
@@ -183,7 +183,7 @@
         "No new neutral scheduler or competing ownership ledger; codec semantics stay in codec adapter.",
         "No writes outside explicit set; shared/legacy files require path-specific serialized handoff.",
         "No frozen gate changes, fake proof, silent fallback, premature default promotion, unbounded buffers.",
-        "V100 actual work only with shared/project leases and idle check; aliyun-sg relay only."
+        "V100 actual work only with shared/project lease authority; legacy/formal performance uses exclusive lease and idle check, cooperative development uses accepted RESOURCE_LEASE.md capacity admission only; no bypass of incumbent lease; aliyun-sg relay only."
       ],
       "integration_target": "version/hw-r5-r6",
       "merge_target": "version/hw-r5-r6",
@@ -240,7 +240,7 @@
         "No new neutral scheduler or competing ownership ledger; codec semantics stay in codec adapter.",
         "No writes outside explicit set; shared/legacy files require path-specific serialized handoff.",
         "No frozen gate changes, fake proof, silent fallback, premature default promotion, unbounded buffers.",
-        "V100 actual work only with shared/project leases and idle check; aliyun-sg relay only."
+        "V100 actual work only with shared/project lease authority; legacy/formal performance uses exclusive lease and idle check, cooperative development uses accepted RESOURCE_LEASE.md capacity admission only; no bypass of incumbent lease; aliyun-sg relay only."
       ],
       "integration_target": "version/hw-r5-r6",
       "merge_target": "version/hw-r5-r6",
@@ -299,7 +299,7 @@
         "No new neutral scheduler or competing ownership ledger; codec semantics stay in codec adapter.",
         "No writes outside explicit set; shared/legacy files require path-specific serialized handoff.",
         "No frozen gate changes, fake proof, silent fallback, premature default promotion, unbounded buffers.",
-        "V100 actual work only with shared/project leases and idle check; aliyun-sg relay only."
+        "V100 actual work only with shared/project lease authority; legacy/formal performance uses exclusive lease and idle check, cooperative development uses accepted RESOURCE_LEASE.md capacity admission only; no bypass of incumbent lease; aliyun-sg relay only."
       ],
       "integration_target": "version/hw-r5-r6",
       "merge_target": "version/hw-r5-r6",
@@ -359,7 +359,7 @@
         "No new neutral scheduler or competing ownership ledger; codec semantics stay in codec adapter.",
         "No writes outside explicit set; shared/legacy files require path-specific serialized handoff.",
         "No frozen gate changes, fake proof, silent fallback, premature default promotion, unbounded buffers.",
-        "V100 actual work only with shared/project leases and idle check; aliyun-sg relay only."
+        "V100 actual work only with shared/project lease authority; legacy/formal performance uses exclusive lease and idle check, cooperative development uses accepted RESOURCE_LEASE.md capacity admission only; no bypass of incumbent lease; aliyun-sg relay only."
       ],
       "integration_target": "version/hw-r5-r6",
       "merge_target": "version/hw-r5-r6",
@@ -418,7 +418,7 @@
         "No new neutral scheduler or competing ownership ledger; codec semantics stay in codec adapter.",
         "No writes outside explicit set; shared/legacy files require path-specific serialized handoff.",
         "No frozen gate changes, fake proof, silent fallback, premature default promotion, unbounded buffers.",
-        "V100 actual work only with shared/project leases and idle check; aliyun-sg relay only."
+        "V100 actual work only with shared/project lease authority; legacy/formal performance uses exclusive lease and idle check, cooperative development uses accepted RESOURCE_LEASE.md capacity admission only; no bypass of incumbent lease; aliyun-sg relay only."
       ],
       "integration_target": "version/hw-r5-r6",
       "merge_target": "version/hw-r5-r6",
@@ -478,7 +478,7 @@
         "No new neutral scheduler or competing ownership ledger; codec semantics stay in codec adapter.",
         "No writes outside explicit set; shared/legacy files require path-specific serialized handoff.",
         "No frozen gate changes, fake proof, silent fallback, premature default promotion, unbounded buffers.",
-        "V100 actual work only with shared/project leases and idle check; aliyun-sg relay only."
+        "V100 actual work only with shared/project lease authority; legacy/formal performance uses exclusive lease and idle check, cooperative development uses accepted RESOURCE_LEASE.md capacity admission only; no bypass of incumbent lease; aliyun-sg relay only."
       ],
       "integration_target": "version/hw-r5-r6",
       "merge_target": "version/hw-r5-r6",
@@ -539,7 +539,7 @@
         "No new neutral scheduler or competing ownership ledger; codec semantics stay in codec adapter.",
         "No writes outside explicit set; shared/legacy files require path-specific serialized handoff.",
         "No frozen gate changes, fake proof, silent fallback, premature default promotion, unbounded buffers.",
-        "V100 actual work only with shared/project leases and idle check; aliyun-sg relay only."
+        "V100 actual work only with shared/project lease authority; legacy/formal performance uses exclusive lease and idle check, cooperative development uses accepted RESOURCE_LEASE.md capacity admission only; no bypass of incumbent lease; aliyun-sg relay only."
       ],
       "integration_target": "version/hw-r5-r6",
       "merge_target": "version/hw-r5-r6",
@@ -598,7 +598,7 @@
         "No new neutral scheduler or competing ownership ledger; codec semantics stay in codec adapter.",
         "No writes outside explicit set; shared/legacy files require path-specific serialized handoff.",
         "No frozen gate changes, fake proof, silent fallback, premature default promotion, unbounded buffers.",
-        "V100 actual work only with shared/project leases and idle check; aliyun-sg relay only."
+        "V100 actual work only with shared/project lease authority; legacy/formal performance uses exclusive lease and idle check, cooperative development uses accepted RESOURCE_LEASE.md capacity admission only; no bypass of incumbent lease; aliyun-sg relay only."
       ],
       "integration_target": "version/hw-r5-r6",
       "merge_target": "version/hw-r5-r6",
@@ -656,7 +656,7 @@
         "No new neutral scheduler or competing ownership ledger; codec semantics stay in codec adapter.",
         "No writes outside explicit set; shared/legacy files require path-specific serialized handoff.",
         "No frozen gate changes, fake proof, silent fallback, premature default promotion, unbounded buffers.",
-        "V100 actual work only with shared/project leases and idle check; aliyun-sg relay only."
+        "V100 actual work only with shared/project lease authority; legacy/formal performance uses exclusive lease and idle check, cooperative development uses accepted RESOURCE_LEASE.md capacity admission only; no bypass of incumbent lease; aliyun-sg relay only."
       ],
       "integration_target": "version/hw-r5-r6",
       "merge_target": "version/hw-r5-r6",
@@ -714,7 +714,7 @@
         "No new neutral scheduler or competing ownership ledger; codec semantics stay in codec adapter.",
         "No writes outside explicit set; shared/legacy files require path-specific serialized handoff.",
         "No frozen gate changes, fake proof, silent fallback, premature default promotion, unbounded buffers.",
-        "V100 actual work only with shared/project leases and idle check; aliyun-sg relay only."
+        "V100 actual work only with shared/project lease authority; legacy/formal performance uses exclusive lease and idle check, cooperative development uses accepted RESOURCE_LEASE.md capacity admission only; no bypass of incumbent lease; aliyun-sg relay only."
       ],
       "integration_target": "version/hw-r5-r6",
       "merge_target": "version/hw-r5-r6",
@@ -773,7 +773,7 @@
         "No new neutral scheduler or competing ownership ledger; codec semantics stay in codec adapter.",
         "No writes outside explicit set; shared/legacy files require path-specific serialized handoff.",
         "No frozen gate changes, fake proof, silent fallback, premature default promotion, unbounded buffers.",
-        "V100 actual work only with shared/project leases and idle check; aliyun-sg relay only."
+        "V100 actual work only with shared/project lease authority; legacy/formal performance uses exclusive lease and idle check, cooperative development uses accepted RESOURCE_LEASE.md capacity admission only; no bypass of incumbent lease; aliyun-sg relay only."
       ],
       "integration_target": "version/hw-r5-r6",
       "merge_target": "version/hw-r5-r6",
@@ -832,7 +832,7 @@
         "No new neutral scheduler or competing ownership ledger; codec semantics stay in codec adapter.",
         "No writes outside explicit set; shared/legacy files require path-specific serialized handoff.",
         "No frozen gate changes, fake proof, silent fallback, premature default promotion, unbounded buffers.",
-        "V100 actual work only with shared/project leases and idle check; aliyun-sg relay only."
+        "V100 actual work only with shared/project lease authority; legacy/formal performance uses exclusive lease and idle check, cooperative development uses accepted RESOURCE_LEASE.md capacity admission only; no bypass of incumbent lease; aliyun-sg relay only."
       ],
       "integration_target": "version/hw-r5-r6",
       "merge_target": "version/hw-r5-r6",
@@ -889,7 +889,7 @@
         "No new neutral scheduler or competing ownership ledger; codec semantics stay in codec adapter.",
         "No writes outside explicit set; shared/legacy files require path-specific serialized handoff.",
         "No frozen gate changes, fake proof, silent fallback, premature default promotion, unbounded buffers.",
-        "V100 actual work only with shared/project leases and idle check; aliyun-sg relay only."
+        "V100 actual work only with shared/project lease authority; legacy/formal performance uses exclusive lease and idle check, cooperative development uses accepted RESOURCE_LEASE.md capacity admission only; no bypass of incumbent lease; aliyun-sg relay only."
       ],
       "integration_target": "version/hw-r5-r6",
       "merge_target": "version/hw-r5-r6",
@@ -945,7 +945,7 @@
         "No new neutral scheduler or competing ownership ledger; codec semantics stay in codec adapter.",
         "No writes outside explicit set; shared/legacy files require path-specific serialized handoff.",
         "No frozen gate changes, fake proof, silent fallback, premature default promotion, unbounded buffers.",
-        "V100 actual work only with shared/project leases and idle check; aliyun-sg relay only."
+        "V100 actual work only with shared/project lease authority; legacy/formal performance uses exclusive lease and idle check, cooperative development uses accepted RESOURCE_LEASE.md capacity admission only; no bypass of incumbent lease; aliyun-sg relay only."
       ],
       "integration_target": "version/hw-r5-r6",
       "merge_target": "version/hw-r5-r6",
