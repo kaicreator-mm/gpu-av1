@@ -19,10 +19,10 @@ RUNTIME_PINS=SOURCE_TREE.parent/'runtime-pins.json'
 MODULE_DIRS=('native/modules/codec-av1/integration','native/modules/codec-av1/semantic/long_gop','research/g06i','research/g06f/f01','research/g06g/native','research/g06b')
 CLI=SOURCE_TREE/'native/modules/codec-av1/integration/gpu_av1_cli.py'
 WITNESS=SOURCE_TREE/'research/hw_r5/r5/B00/host_resource_gate.py'
-PREP=Path('/home/cc/build/hw-r5-r6/a01-readback-d6cd7a0')
+PREP=Path('/home/cc/build/hw-r5-r6/a01-runtime-g1/current-manifests')
 PINS={
- 'BBB360':{'A':'f9a4bffc47cfff165ce248ec1cc181681cddfe301774c8afe2089478f52ac01f','B':'92e971312b26b52cdb570dd1b418ae0260f247456c15e33d2522b1a2065c6432'},
- 'Bigora':{'A':'9564c34d71533a9d771eaa1bf1c26755758b5f9becc9f1d7899dc570ff1c74ab','B':'011f8dc5594855f4e137f46bbee1ee874e7a07d469fe69069be2b50e08993955'},
+ 'BBB360':{'A':'bf9aeb999da16c8ad62446cd979ff3b0593b05601c35ed892f7a18b9a8e4bcff','B':'1db4f281678aaff840001307421c8b5e2d180d2de04ab8c7ecc95c61f146cfac'},
+ 'Bigora':{'A':'15a654720f672684e3ba1aa160340779ad652964f502997fca115f0dc5e4c9f3','B':'c92a4235c7503d67b44d2749bc778cb93d9c7ba09e7ecfb8a7723249e2de43ea'},
 }
 
 def git_blob(p):
