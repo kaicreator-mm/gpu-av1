@@ -17,6 +17,7 @@
 #include <linux/fs.h>
 #include <cerrno>
 #include <cstdlib>
+#include <sched.h>
 
 namespace fs=std::filesystem;
 namespace {
@@ -49,7 +50,7 @@ int main(int argc,char** argv){
     try {
         if(argc==2&&std::string_view(argv[1])=="--help"){
             std::cout<<"gpu-av1-native encode-ip2 ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES\n"
-                     <<"Explicit CPU diagnostic only: 640x384 YUV420p 30fps Q208, GOP2, 2 or 4 frames. No fallback.\n";
+                     <<"Explicit CPU diagnostic only: 640x384 YUV420p 30fps Q208, GOP2, 2 or 4 frames. Requires one admitted CPU affinity. No fallback.\n";
             return 0;
         }
         need(argc==6&&std::string_view(argv[1])=="encode-ip2","unsupported command (use --help)");
@@ -59,6 +60,8 @@ int main(int argc,char** argv){
         const fs::path algorithm=fs::canonical(argv[2]),input=fs::canonical(argv[3]),out=fs::absolute(argv[4]);
         need(fs::is_regular_file(algorithm)&&fs::is_regular_file(input),"input/algorithm file");
         need(fs::file_size(input)==frames*frame_bytes,"raw input extent");
+        cpu_set_t affinity;CPU_ZERO(&affinity);
+        need(sched_getaffinity(0,sizeof(affinity),&affinity)==0&&CPU_COUNT(&affinity)==1,"requires single admitted CPU affinity (taskset or service CPUAffinity)");
         Stage stage(out);
         std::ifstream source(input,std::ios::binary);std::ofstream ivf(stage.dir/"encoded.ivf",std::ios::binary);
         std::ofstream recon(stage.dir/"recon.yuv",std::ios::binary);
