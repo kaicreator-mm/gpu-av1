@@ -50,10 +50,37 @@ def child(job_path,composition,sha):
     need(os.getppid()==job["parent_pid"],"resident capacity parent")
     with worker_scope(job,c,policy):wide_pipeline.worker(Path(job_path))
 
+def prepare_manifest(base_path,base_sha,out):
+    """Derive only the exact pinned footprint from retained same-work plan."""
+    from gpu_av1_cli import read_config
+    from wide_pipeline import check_pin
+    from wide_pipeline import exclusive_json
+    m=read_config(base_path,base_sha);spec=m["placement"];n=m["gpu_sessions"]
+    need(m["frames"]==360 and m["gop"]==120 and m["qindex"]==208 and n in (2,3),"capacity manifest extent")
+    check_pin(spec["costs"]);costs=json.loads(Path(spec["costs"]["path"]).read_text())
+    need(len(costs["lanes"])==n and all(l["pinned_bytes"]==3133440 for l in costs["lanes"]) and spec["caps"]["pinned_bytes"]==n*3133440,"retained placement footprint")
+    for lane in costs["lanes"]:lane["pinned_bytes"]=3207384
+    out=Path(out).resolve();cost_path=out.with_suffix(".costs.json")
+    exclusive_json(cost_path,costs)
+    spec["costs"]=dict(path=str(cost_path),sha256=digest_file(cost_path))
+    spec["caps"]["pinned_bytes"]=n*3207384
+    exclusive_json(out,m)
+    return digest_file(out)
+
+def generated_preflight(m):
+    import gop_placement
+    from gpu_av1_cli import preflight
+    with patch.object(gop_placement,"generate",partial(gop_placement.generate,resident_anchor=True)):
+        result=preflight(m)
+    receipt=result[1]["gop_placement"];n=m["gpu_sessions"]
+    need(receipt["resident_anchor_pinned_per_lane"]==3207384 and
+        receipt["caps"]["pinned_bytes"]==n*3207384,"actual capacity credit binding")
+    return result
+
 def execute(manifest,manifest_sha,composition,composition_sha,output,*,authorize):
     """Same 360 frames, three closed GOPs, fixed generated two/three lanes."""
     need(callable(authorize) and authorize(manifest_sha,composition_sha) is True,"external C02 admission")
-    from gpu_av1_cli import read_config,preflight,check_execution_scope
+    from gpu_av1_cli import read_config,check_execution_scope
     from wide_pipeline import run
     from wide_pipeline_entry import raw_input
     import persistent_handoff as handoff
@@ -64,7 +91,7 @@ def execute(manifest,manifest_sha,composition,composition_sha,output,*,authorize
     need(m["schema"]=="gpu-av1.d01.cli.generated.v1" and m["frames"]==360 and
         m["gop"]==120 and m["qindex"]==208 and m["gpu_sessions"] in (2,3) and
         m["source_mode"]=="raw" and m["provenance"]=="owner_supplied_nonholdout","capacity panel scope")
-    source,lineage,plan,strategy=preflight(m)
+    source,lineage,plan,strategy=generated_preflight(m)
     check_execution_scope(m,plan,lineage["gop_placement"])
     assets=dict(m["assets"],cubin=c["cubin"])
     def launch(job_path,log):
