@@ -1,7 +1,7 @@
 {
   "schema": "hw-r5-r8.task-dag.v1",
   "revision": "HW-R5 R8",
-  "status": "PROPOSED_OWNER_DIRECTED_PENDING_MATERIAL_REVIEW",
+  "status": "OWNER_FROZEN_PENDING_MATERIAL_REVIEW",
   "parent_issue": 28,
   "base": "621baa5713e54e54d9716d33ef77dc53cd21b3b6",
   "design": "DESIGN_AND_RETROSPECTIVE.md",
@@ -12,7 +12,8 @@
     "ordinary_work": "direct implementation and affected tests; no routine independent review",
     "shared_write": "shared paths one writer and explicit handoff; isolate new modules",
     "no_version_churn": "routine variants, chain shapes, capacity and costs evolve in R8; version change only actual stable interface/invariant/objective change",
-    "formal": "F03/F04/F05 separate authority, no reset formal54"
+    "formal": "F03/F04/F05 separate authority, no reset formal54",
+    "reuse_first": "Query inherited capability/experience assets before implementation; reuse/compose first, add only for measured bottleneck or demonstrably missing capability. No separate inventory node, arbitrary quota or routine review. Preserve task-neutral mechanisms; normal strategy evolution within R8."
   },
   "counts": {
     "nodes": 12,
@@ -22,11 +23,11 @@
   "nodes": [
     {
       "id": "R8-R00",
-      "title": "继承源码与可运行基线",
+      "title": "历史能力资产实际集成与可运行基线",
       "implementation_dependencies": [],
       "qualification_dependencies": [],
-      "deliverable": "Integrate accepted base and five pinned unfinished branches via exact disjoint/explicit resolved union; retain prior evidence and actual runnable native/research baseline.",
-      "acceptance": "Exact source/tree, affected CPU tests, existing evidence currentness, old task retirement; no new physical baseline replay.",
+      "deliverable": "Integrate accepted base and five pinned unfinished branches via exact disjoint/explicit resolved union; extend existing capability/experience inventory with R1–R7 source, algorithms, hardware studies, mechanisms, evidence and R8 actual consumer mappings, dispositions and applicable boundaries; retain prior positive/negative evidence and prove runnable native/research baseline.",
+      "acceptance": "Exact source/tree and conflict readback, actual affected CPU tests and runnable native/research baseline, consumed asset mappings (DIRECT_REUSE, ADAPT, ALTERNATIVE, NEGATIVE_BOUNDARY, UNRESOLVED), original 17-row evidence index and existing currentness, explicit unresolved assets, old task retirement; no new physical baseline replay or historical unaffected retest. No independent inventory gate.",
       "allowed_write_set": [
         "docs/design/hardware-aware/hw-r5/revisions/R8/",
         "experience/hardware-av1/"
@@ -91,7 +92,8 @@
         "pre-PR-syntax-build-affected-tests",
         "actual-affected-validation",
         "task-learning-closeout"
-      ]
+      ],
+      "reuse_policy": "Consume R00 mappings and existing experience first; record exact reused asset or material gap, minimal change, actual affected verification and measured result/negative in existing learning closeout. No speculative redesign, duplicated implementation or ordinary independent review."
     },
     {
       "id": "R8-B02",
@@ -126,7 +128,8 @@
         "pre-PR-syntax-build-affected-tests",
         "actual-affected-validation",
         "task-learning-closeout"
-      ]
+      ],
+      "reuse_policy": "Consume R00 mappings and existing experience first; record exact reused asset or material gap, minimal change, actual affected verification and measured result/negative in existing learning closeout. No speculative redesign, duplicated implementation or ordinary independent review."
     },
     {
       "id": "R8-C01",
@@ -160,7 +163,8 @@
         "pre-PR-syntax-build-affected-tests",
         "actual-affected-validation",
         "task-learning-closeout"
-      ]
+      ],
+      "reuse_policy": "Consume R00 mappings and existing experience first; record exact reused asset or material gap, minimal change, actual affected verification and measured result/negative in existing learning closeout. No speculative redesign, duplicated implementation or ordinary independent review."
     },
     {
       "id": "R8-D01",
@@ -193,7 +197,8 @@
         "pre-PR-syntax-build-affected-tests",
         "actual-affected-validation",
         "task-learning-closeout"
-      ]
+      ],
+      "reuse_policy": "Consume R00 mappings and existing experience first; record exact reused asset or material gap, minimal change, actual affected verification and measured result/negative in existing learning closeout. No speculative redesign, duplicated implementation or ordinary independent review."
     },
     {
       "id": "R8-E01",
@@ -227,7 +232,8 @@
         "pre-PR-syntax-build-affected-tests",
         "actual-affected-validation",
         "task-learning-closeout"
-      ]
+      ],
+      "reuse_policy": "Consume R00 mappings and existing experience first; record exact reused asset or material gap, minimal change, actual affected verification and measured result/negative in existing learning closeout. No speculative redesign, duplicated implementation or ordinary independent review."
     },
     {
       "id": "R8-E02",
@@ -263,7 +269,8 @@
         "pre-PR-syntax-build-affected-tests",
         "actual-affected-validation",
         "task-learning-closeout"
-      ]
+      ],
+      "reuse_policy": "Consume R00 mappings and existing experience first; record exact reused asset or material gap, minimal change, actual affected verification and measured result/negative in existing learning closeout. No speculative redesign, duplicated implementation or ordinary independent review."
     },
     {
       "id": "R8-F01",
@@ -297,7 +304,8 @@
         "pre-PR-syntax-build-affected-tests",
         "actual-affected-validation",
         "task-learning-closeout"
-      ]
+      ],
+      "reuse_policy": "Consume R00 mappings and existing experience first; record exact reused asset or material gap, minimal change, actual affected verification and measured result/negative in existing learning closeout. No speculative redesign, duplicated implementation or ordinary independent review."
     },
     {
       "id": "R8-F02",
@@ -329,7 +337,8 @@
         "pre-PR-syntax-build-affected-tests",
         "actual-affected-validation",
         "task-learning-closeout"
-      ]
+      ],
+      "reuse_policy": "Consume R00 mappings and existing experience first; record exact reused asset or material gap, minimal change, actual affected verification and measured result/negative in existing learning closeout. No speculative redesign, duplicated implementation or ordinary independent review."
     },
     {
       "id": "R8-F03",
@@ -362,7 +371,8 @@
         "pre-PR-syntax-build-affected-tests",
         "actual-affected-validation",
         "task-learning-closeout"
-      ]
+      ],
+      "reuse_policy": "Consume R00 mappings and existing experience first; record exact reused asset or material gap, minimal change, actual affected verification and measured result/negative in existing learning closeout. No speculative redesign, duplicated implementation or ordinary independent review."
     },
     {
       "id": "R8-F04",
@@ -393,7 +403,8 @@
         "pre-PR-syntax-build-affected-tests",
         "actual-affected-validation",
         "task-learning-closeout"
-      ]
+      ],
+      "reuse_policy": "Consume R00 mappings and existing experience first; record exact reused asset or material gap, minimal change, actual affected verification and measured result/negative in existing learning closeout. No speculative redesign, duplicated implementation or ordinary independent review."
     },
     {
       "id": "R8-F05",
@@ -424,7 +435,8 @@
         "pre-PR-syntax-build-affected-tests",
         "actual-affected-validation",
         "task-learning-closeout"
-      ]
+      ],
+      "reuse_policy": "Consume R00 mappings and existing experience first; record exact reused asset or material gap, minimal change, actual affected verification and measured result/negative in existing learning closeout. No speculative redesign, duplicated implementation or ordinary independent review."
     }
   ]
 }
