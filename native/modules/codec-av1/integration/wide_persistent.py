@@ -56,15 +56,20 @@ def encode_stream(source,sink,*,frames,native,owner,prior,selected_header,encode
     q=native.qindex;seq,_=prior.seq(VISIBLE,False,False);levels=(0,0,0,0,0)
     key_header,_=prior.header(q,levels,None,None,False)
     timing=Timing();source_hash=sha256();previous=None;inter=0;non_last=0;start=monotonic_ns()
+    trace=__import__('os').environ.get('R6_A01_TRACE','0')=='1'
     try:
         for i in range(frames):
+            if trace: stamps={'frame_start_ns':monotonic_ns()}
             raw=source.read(FRAME);need(type(raw) is bytes and len(raw)==FRAME,'persistent source extent')
             source_hash.update(raw);src=edge_pad(raw,VISIBLE)
+            if trace: stamps['input_ready_ns']=monotonic_ns()
             plan=owner.begin(i,src,previous)
             need(plan.key==(i==0),'fixed closed GOP key schedule')
+            if trace: stamps['device_stage_begin_ns']=monotonic_ns()
             if device is not None:
                 device.begin_frame(i,plan.key,plan.reference)
                 device.stage_source(i,src)
+            if trace: stamps['encode_begin_ns']=monotonic_ns()
             if plan.key:
                 tile,padded,ledger=encode_frame(src,i,native,INTERNAL,visible_height=1080);header=key_header
             else:
@@ -72,15 +77,19 @@ def encode_stream(source,sink,*,frames,native,owner,prior,selected_header,encode
                 tile,padded,ledger=encode_frame(src,i,native,INTERNAL,reference=ref,rd_zero=True,partition_motion=True,radius=16,half=True,visible_height=1080)
                 header,_=selected_header(plan,q,levels,None,None)
                 inter+=1;non_last+=int(plan.selected_index!=i-1)
+            if trace: stamps['encode_end_ns']=monotonic_ns()
             shown=visible_pixels(padded);published=edge_pad(shown,VISIBLE)
             packet=prior.obu(2,b'')+(seq if i==0 else b'')+header+tile
             proof=timing.admit(i,packet,len(header)+len(tile))
+            if trace: stamps['device_publish_begin_ns']=monotonic_ns()
             if device is not None:device.publish_frame(i,published)
+            if trace: stamps['device_publish_end_ns']=monotonic_ns()
             slots=owner.publish_selected(plan,published);timing.commit(i,slots)
+            if trace: stamps['worker_publish_ready_ns']=monotonic_ns()
             sink.append_committed(i,packet,shown,plan.key,evidence=dict(qindex=q,coeff_context=context(q),generation=owner.generation,slots=slots,
                 selected_slot=plan.selected_slot,selected_index=plan.selected_index,refresh_slot=plan.refresh_slot,
                 reference_sha256=sha256(plan.reference).hexdigest() if plan.reference is not None else None,timing=proof,
-                block_ledger_sha256=__import__('schedule_portfolio').digest(ledger['blocks'])))
+                block_ledger_sha256=__import__('schedule_portfolio').digest(ledger['blocks']),**({'a01_frame_clock':stamps} if trace else {})))
             previous=src
             del ledger,tile,padded,shown,published,packet,raw
         need(source.read(1)==b'' and source_hash.hexdigest()==expected_source_sha256,'persistent source EOF/hash')
