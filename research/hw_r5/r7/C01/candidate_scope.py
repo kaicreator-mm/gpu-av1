@@ -58,7 +58,11 @@ def candidate_scope(*, double_io, deferred, hybrid=False, prepared=False, queued
             # Use B03's actual verified provider. Its extra correlation marker
             # is disabled in the composite; prepared launches bypass d.invoke.
             from anchor_cost_overlap import candidate_scope as cost_overlap_scope
-            stack.enter_context(cost_overlap_scope(correlation=False))
+            if deferred:
+                from deferred_anchor_cost import deferred_cost_scope
+                stack.enter_context(deferred_cost_scope())
+            else:
+                stack.enter_context(cost_overlap_scope(correlation=False))
         if deferred:
             stack.enter_context(patch.object(binding_module,"RollingWaveBinding",CandidateBinding))
         yield
