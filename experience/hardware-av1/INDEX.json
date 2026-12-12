@@ -1,0 +1,467 @@
+{
+  "schema": "gpu-av1.experience.v1",
+  "id": "HW-R5-R7-EXP01",
+  "base": "7292762a64358823a5e111d1df9ac37e4810690d",
+  "authority": "ADVISORY_ONLY",
+  "formal_authority": false,
+  "default_promotion": false,
+  "sources": {
+    "R1": {
+      "ref": "c831fe5b0582eecf828db894bf3197ace9e437ac",
+      "path": "docs/design/hardware-aware/DESIGN.md",
+      "blob": "e5c865a103c528a8aca5aefcc3f67420b99821fd"
+    },
+    "R2": {
+      "ref": "7292762a64358823a5e111d1df9ac37e4810690d",
+      "path": "docs/design/hardware-aware/history/HW-R2/DESIGN.md",
+      "blob": "05e9c67202bc9512a9d1723bd7f76303fd4e2d92"
+    },
+    "R3": {
+      "ref": "7292762a64358823a5e111d1df9ac37e4810690d",
+      "path": "docs/design/hardware-aware/methodology/HW-R3.md",
+      "blob": "236b518c5fb1c7462bfd5140da6acfedf88199c2"
+    },
+    "R4": {
+      "ref": "7292762a64358823a5e111d1df9ac37e4810690d",
+      "path": "docs/design/hardware-aware/methodology/HW-R4.md",
+      "blob": "650474d4ab32986a17d8dd12e943d79d996f7a16"
+    },
+    "HW": {
+      "ref": "7292762a64358823a5e111d1df9ac37e4810690d",
+      "path": "docs/design/hardware-aware/hw-r5/revisions/R4/HARDWARE_EVIDENCE.md",
+      "blob": "a453ded0f848393cfe3dece1b7487ab8fbfa9406"
+    },
+    "FAULT": {
+      "ref": "7292762a64358823a5e111d1df9ac37e4810690d",
+      "path": "research/hw_r5/r4/E01/slice3-fault-evidence.md",
+      "blob": "24c0cc8a32459bed5912ab09aada772c50ad5670"
+    },
+    "R5": {
+      "ref": "7292762a64358823a5e111d1df9ac37e4810690d",
+      "path": "docs/design/hardware-aware/hw-r5/revisions/R5/INHERITANCE.md",
+      "blob": "cb1a5c9a218fa338c5d1244cefdcb213eb99da56"
+    },
+    "REF": {
+      "ref": "7292762a64358823a5e111d1df9ac37e4810690d",
+      "path": "research/hw_r5/r5/C02/rolling-integrated-closeout.md",
+      "blob": "d482f61ac04adb98f0136353e41ed603e11f8519"
+    },
+    "R6INV": {
+      "ref": "7292762a64358823a5e111d1df9ac37e4810690d",
+      "path": "docs/design/hardware-aware/hw-r5/revisions/R6/ASSET_INVENTORY.json",
+      "blob": "67392fba406ee59c7e1f076265d9310a4b28726b"
+    },
+    "R6": {
+      "ref": "7292762a64358823a5e111d1df9ac37e4810690d",
+      "path": "research/hw_r5/r6/A01/LEARNING.md",
+      "blob": "de9a7599ac712d159b2a073fd17d7e05e9d144e2"
+    },
+    "R7": {
+      "ref": "7292762a64358823a5e111d1df9ac37e4810690d",
+      "path": "docs/design/hardware-aware/hw-r5/revisions/R7/INHERITANCE.md",
+      "blob": "47f379e246381f10fe0c0c7c86d81425ed0912a1"
+    },
+    "A02": {
+      "ref": "7292762a64358823a5e111d1df9ac37e4810690d",
+      "path": "research/hw_r5/r7/A02/inheritance-index.json",
+      "blob": "6f9edc4eaccbbb669916606b26bf8bd0d0b4eeb2"
+    },
+    "B01": {
+      "ref": "7292762a64358823a5e111d1df9ac37e4810690d",
+      "path": "research/hw_r5/r7/B01/LEARNING.md",
+      "blob": "46b1eded831f782c639da0e5119315b945803933"
+    },
+    "B02": {
+      "ref": "7292762a64358823a5e111d1df9ac37e4810690d",
+      "path": "research/hw_r5/r7/B02/LEARNING.md",
+      "blob": "7b3d40ae41a8d6f45a946ac16430cf8ddfb2dd7e"
+    },
+    "B03": {
+      "ref": "7292762a64358823a5e111d1df9ac37e4810690d",
+      "path": "research/hw_r5/r7/B03/LEARNING.md",
+      "blob": "26b575ebb4ed43b4a06fb9c48958b8ed58a4298f"
+    },
+    "B04": {
+      "ref": "7292762a64358823a5e111d1df9ac37e4810690d",
+      "path": "research/hw_r5/r7/B04/LEARNING.md",
+      "blob": "4fa8d1737b6bec10d40302e68b0d3c1c1f9a7154"
+    },
+    "C01": {
+      "ref": "3c2a4c95e57689d29231cb8f5e470d24c1a38b05",
+      "path": "research/hw_r5/r7/C01/LEARNING.md",
+      "blob": "a05a0ea4046d12a85d488c992401a82c8e521bbc"
+    },
+    "C02": {
+      "ref": "d598b501ff17a7523b7c5d71d941a48eb3cb98a9",
+      "path": "research/hw_r5/r7/C02/LEARNING.md",
+      "blob": "8fb034632a393178b432b17e36b07e4b5d03be52"
+    },
+    "C03": {
+      "ref": "8d417a2723b391a0fa2abbfe3a698cc4ae69802d",
+      "path": "research/hw_r5/r7/C03/LEARNING.md",
+      "blob": "f0c9da66d882769843dd4473914671a70c6117fc"
+    },
+    "D01": {
+      "ref": "32d84e4d0876b3e52dac4e8dfa8e300cf64bd8e1",
+      "path": "research/hw_r5/r7/D01/LEARNING.md",
+      "blob": "7a27237bc9a3f3b969192234242d6a7822bfbb1f"
+    }
+  },
+  "rules": [
+    {
+      "id": "EXP01-01",
+      "domain": "hardware",
+      "state": "LIMITED",
+      "evidence_kind": "design_and_methodology",
+      "tasks": [
+        "C01",
+        "C02",
+        "D01",
+        "D02"
+      ],
+      "sources": [
+        "R1",
+        "R2",
+        "R3",
+        "R4"
+      ],
+      "scope": "CPU scalar/AVX2 and V100 SM70; common 8-bit 420 path",
+      "observation": "Hardware capability and legal operation variants precede placement; host and physical qualifications differ.",
+      "rule": "Reuse existing planner, typed operation interfaces and ISA admission; keep codec-specific decisions in codec adapter.",
+      "limits": "No new scheduler, unsupported ISA, inferred hardware peak or product qualification.",
+      "metrics": {}
+    },
+    {
+      "id": "EXP01-02",
+      "domain": "hardware",
+      "state": "LIMITED",
+      "evidence_kind": "physical_microbenchmark",
+      "tasks": [
+        "C01",
+        "C02"
+      ],
+      "sources": [
+        "HW"
+      ],
+      "scope": "Historical real crops/synthetic hypotheses; two observations per configuration",
+      "observation": "Batch/shape materially changes CPU versus GPU relative rate.",
+      "rule": "Use exact operation/shape/batch/pressure cost; choose task-specific route, never fixed CPU/GPU proportion.",
+      "limits": "No general encoder throughput or universal crossover.",
+      "metrics": {
+        "cpu4_groups_per_s": {
+          "16": 276440,
+          "32": 84242,
+          "64": 18114
+        },
+        "gpu2x8_groups_per_s": {
+          "16": 122520,
+          "32": 115500,
+          "64": 57504
+        },
+        "gpu2x24_groups_per_s": {
+          "16": 438209,
+          "32": 259255,
+          "64": 131040
+        },
+        "pinned_h2d_GB_s": 12.078,
+        "pinned_d2h_GB_s": 12.765
+      }
+    },
+    {
+      "id": "EXP01-03",
+      "domain": "scheduling",
+      "state": "LIMITED",
+      "evidence_kind": "historical_methodology",
+      "tasks": [
+        "C01",
+        "C03",
+        "D02"
+      ],
+      "sources": [
+        "R3",
+        "R4"
+      ],
+      "scope": "Immutable candidate numerics versus contextual RD/commit",
+      "observation": "A numerical task can be ready before selected reconstruction/context publication; unrelated work need not wait at a whole-window barrier.",
+      "rule": "Separate computed/committed edges, bounded credits, ordered owner commit; admit actual ready independent tasks.",
+      "limits": "Do not speculate dependent shapes or equate queue activity with physical overlap.",
+      "metrics": {}
+    },
+    {
+      "id": "EXP01-04",
+      "domain": "memory",
+      "state": "LIMITED",
+      "evidence_kind": "physical_codec",
+      "tasks": [
+        "C01",
+        "C03",
+        "D02"
+      ],
+      "sources": [
+        "R3",
+        "REF",
+        "B01"
+      ],
+      "scope": "Actual source/reference identity and selected filtered reconstruction",
+      "observation": "Shared source and resident reference reuse removes redundant transfers; reference epoch and actual bytes determine applicability.",
+      "rule": "Keep immutable source resident; bind reconstructed reference identity and generation; retire after last consumer.",
+      "limits": "No reuse by source-only identity; different Q/filter/reference scope requires evidence.",
+      "metrics": {
+        "b01_avoided_source_upload_bytes": 3133440
+      }
+    },
+    {
+      "id": "EXP01-05",
+      "domain": "algorithms",
+      "state": "LIMITED",
+      "evidence_kind": "physical_kernel_and_codec",
+      "tasks": [
+        "C01",
+        "C02",
+        "D03"
+      ],
+      "sources": [
+        "B01"
+      ],
+      "scope": "1080p Q208, padded 1920x1088; integer even-pixel radius16, 64/32 blocks; BBB two-frame and artificial hard cut",
+      "observation": "Reuse child SSE quadrants for parent; exact 2550 integer rows in pair, exact normal closed-loop and 8 sampled hard-cut oracle blocks.",
+      "rule": "Prioritize structure-level redundant arithmetic elimination; reuse qualified child provider as opt-in candidate.",
+      "limits": "Kernel gain not integrated FPS; hard cut sampled oracle not natural cut detection or full hard-cut parity.",
+      "metrics": {
+        "kernel_event_ratio": 1.81882266,
+        "score_ctas_baseline": 736950,
+        "score_ctas_candidate": 589560,
+        "integer_scratch_baseline_bytes": 589560,
+        "integer_scratch_candidate_bytes": 471648
+      }
+    },
+    {
+      "id": "EXP01-06",
+      "domain": "algorithms",
+      "state": "LIMITED",
+      "evidence_kind": "physical_codec_pair",
+      "tasks": [
+        "C01",
+        "C02",
+        "D03"
+      ],
+      "sources": [
+        "R6",
+        "B02"
+      ],
+      "scope": "BBB360 first two 1080p Q208, packed inter Anchor",
+      "observation": "Native packed Anchor calls 21261/21261, identical codec output, local Anchor wall reduction; total pair baseline anomalously slow.",
+      "rule": "Reuse packed immutable basis/plan and native exact arithmetic; measure integrated critical path separately.",
+      "limits": "No GPU launch reduction or stable whole-encode gain.",
+      "metrics": {
+        "anchor_baseline_ns": 718717529,
+        "anchor_candidate_ns": 556741418,
+        "launches_both": 3313
+      }
+    },
+    {
+      "id": "EXP01-07",
+      "domain": "scheduling",
+      "state": "LIMITED",
+      "evidence_kind": "physical_codec_pair",
+      "tasks": [
+        "C01",
+        "C02"
+      ],
+      "sources": [
+        "B03"
+      ],
+      "scope": "BBB first two frames 1080p Q208, eager GPU resident scoring plus CPU anchor cost",
+      "observation": "CPU cost reuse 18798; 51/52 sampled conservative command brackets positive; short pair 1.0176x.",
+      "rule": "Candidate: retain resident GPU scores, schedule independent CPU cost before existing completion; measure useful overlap with bounded markers.",
+      "limits": "Command brackets include launch gaps; no continuous SM/DMA occupancy or sustained gain.",
+      "metrics": {
+        "prepared_reused": 18798,
+        "positive_brackets": 51,
+        "sampled": 52,
+        "bracketed_cpu_ns": 955485,
+        "observed_wall_ratio": 1.0176192058274722
+      }
+    },
+    {
+      "id": "EXP01-08",
+      "domain": "scheduling",
+      "state": "NEGATIVE",
+      "evidence_kind": "physical_codec_historical_comparison",
+      "tasks": [
+        "C01",
+        "C02",
+        "C03",
+        "D03"
+      ],
+      "sources": [
+        "C01",
+        "C02"
+      ],
+      "scope": "BBB first two 1080p Q208, combined fixed CPU16 offload",
+      "observation": "Correct integrated encoding but 0/21 positive brackets, historical throughput ratio 0.85016; launches and transfers fell.",
+      "rule": "Retain all-GPU resident scoring as historical advisory; do not repeat fixed CPU16 split unchanged. New hypothesis: GPU score plus independent CPU RD work, cost-based route.",
+      "limits": "No isolated causal attribution, no fresh matched pair, C01 budget exhausted and material qualification remains.",
+      "metrics": {
+        "baseline_wall_ns": 5368556748,
+        "candidate_wall_ns": 6314761682,
+        "cpu_groups": 3707,
+        "gpu_groups": 6978,
+        "positive_brackets": 0,
+        "sampled": 21,
+        "launches_baseline": 3313,
+        "launches_candidate": 3250,
+        "h2d_baseline_bytes": 23366368,
+        "h2d_candidate_bytes": 21903456
+      }
+    },
+    {
+      "id": "EXP01-09",
+      "domain": "algorithms",
+      "state": "NEGATIVE",
+      "evidence_kind": "physical_codec_pair",
+      "tasks": [
+        "C02",
+        "D03"
+      ],
+      "sources": [
+        "B04"
+      ],
+      "scope": "BBB/Bigora first two frames 1080p Q208; 25%/1024 SSE gap",
+      "observation": "Exact output but only 7/7087 and 3/7154 motion candidates pruned; fresh Bigora ratio 0.99335x.",
+      "rule": "Retain safe full candidate set; stop unchanged low-impact screening. Screen work-density potential before physical runs.",
+      "limits": "No evidence all lossy pruning is ineffective; quality/rate unchanged only within tested scope.",
+      "metrics": {
+        "bbb_pruned": 7,
+        "bbb_total": 7087,
+        "bigora_pruned": 3,
+        "bigora_total": 7154,
+        "bigora_wall_ratio": 0.9933526114731788
+      }
+    },
+    {
+      "id": "EXP01-10",
+      "domain": "scheduling",
+      "state": "LIMITED",
+      "evidence_kind": "physical_codec_pair",
+      "tasks": [
+        "C02",
+        "C03",
+        "D03"
+      ],
+      "sources": [
+        "R6",
+        "R7",
+        "C02"
+      ],
+      "scope": "R6 BBB360, 360-frame changed-strategy 2 vs 3 contexts, identical selected output",
+      "observation": "3 contexts achieved 0.8037772 encode FPS versus 0.4688808; service ratio 1.7063.",
+      "rule": "Measure capacity under live caps, choose best feasible measured service FPS; retain 2-context safe comparator, stop plateau; do not extrapolate 4.",
+      "limits": "Historical only; no new R7 capacity qualification. Four-context negative must retain original scope and evidence before any new sweep.",
+      "metrics": {
+        "encode_fps_2": 0.4688808145,
+        "encode_fps_3": 0.8037772275,
+        "service_ratio": 1.70630058373
+      }
+    },
+    {
+      "id": "EXP01-11",
+      "domain": "scheduling",
+      "state": "UNVERIFIED",
+      "evidence_kind": "actual_subprocess_fixture",
+      "tasks": [
+        "C03",
+        "D01"
+      ],
+      "sources": [
+        "C03"
+      ],
+      "scope": "Homogeneous lanes, artificial delay, 12-frame fixture, one extra spool",
+      "observation": "Actual planned [0,1,0] -> [0,1,1], ordered identical output; peak2 running/3 spools.",
+      "rule": "Opt-in free same-route lane refill within admitted credits; preserve planned/actual lineage and ordered commit.",
+      "limits": "No real long-video GPU gain; C02 predecessor and >=360/720-frame actual validation remain.",
+      "metrics": {
+        "fixture_baseline_ns": 1808691879,
+        "fixture_candidate_ns": 1698938413,
+        "peak_running": 2,
+        "peak_spools": 3
+      }
+    },
+    {
+      "id": "EXP01-12",
+      "domain": "scheduling",
+      "state": "LIMITED",
+      "evidence_kind": "physical_cpu_codec_pair",
+      "tasks": [
+        "C03",
+        "D01"
+      ],
+      "sources": [
+        "D01"
+      ],
+      "scope": "640x384 CPU GLOBALMV Q208 241 frames GOP120, two full GOPs and one-frame tail",
+      "observation": "1 vs 3 lanes 11.638175 vs 19.287432 FPS; exact IVF and dual decode.",
+      "rule": "Account for uneven GOP workload/tail; do not assume equally loaded lanes.",
+      "limits": "Not full motion GPU or 1080p comparison.",
+      "metrics": {
+        "fps_1": 11.638175,
+        "fps_3": 19.287432
+      }
+    },
+    {
+      "id": "EXP01-13",
+      "domain": "memory",
+      "state": "LIMITED",
+      "evidence_kind": "physical_fault_and_resource",
+      "tasks": [
+        "C01",
+        "C02",
+        "C03",
+        "D01",
+        "D02",
+        "D04",
+        "E01"
+      ],
+      "sources": [
+        "FAULT",
+        "REF",
+        "R7",
+        "C01"
+      ],
+      "scope": "Historical generated CPU/CUDA/DMA graphs and current scoped codec failures",
+      "observation": "Six prior fault/recovery pairs, zero commit on fault; C01 guard refused shared lease, subsequent fail and repair preserved.",
+      "rule": "Use existing live admission, cap and ownership; drain/abort, retain failed attempts, never preempt or reset budgets; continue CPU work if busy.",
+      "limits": "Historical fault proof is not current C01 qualification; diagnostic swap-in exception not formal strict gate.",
+      "metrics": {}
+    },
+    {
+      "id": "EXP01-14",
+      "domain": "benchmarks",
+      "state": "VALIDATED",
+      "evidence_kind": "methodology_and_inheritance",
+      "tasks": [
+        "C01",
+        "C02",
+        "C03",
+        "D02",
+        "D03",
+        "D04",
+        "E01",
+        "E02"
+      ],
+      "sources": [
+        "R3",
+        "R4",
+        "R5",
+        "R6INV",
+        "R7",
+        "A02"
+      ],
+      "scope": "Cross-version source/receipt/strategy identity",
+      "observation": "Historical measurements are scoped; same-work correctness, quality/rate, throughput and resource evidence are separate.",
+      "rule": "Reuse original source/receipt and A02 17-row obligations; distinguish historical, paired, fixture and physical data; pin exact revisions and preserve negative results.",
+      "limits": "Do not rewrite frozen authority, inherit acceptance beyond scope, use holdout for tuning, or claim formal qualification.",
+      "metrics": {}
+    }
+  ]
+}
