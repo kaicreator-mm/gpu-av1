@@ -12,6 +12,11 @@
 #include <vector>
 #include <system_error>
 #include <unistd.h>
+#include <fcntl.h>
+#include <sys/syscall.h>
+#include <linux/fs.h>
+#include <cerrno>
+#include <cstdlib>
 
 namespace fs=std::filesystem;
 namespace {
@@ -29,12 +34,12 @@ struct Stage {
         std::vector<char> tmp(pattern.begin(),pattern.end());tmp.push_back(0);
         char* p=mkdtemp(tmp.data());need(p!=nullptr,"staging create failed");dir=p;
     }
-    ~Stage(){std::error_code ec;fs::remove_all(dir,ec);}
+    ~Stage(){std::error_code ec;if(!dir.empty())fs::remove_all(dir,ec);}
     void publish(){
-        // Single atomic directory rename with no replacement on Linux.
-        // Use a hard link for the single primary IVF; witness stays private
-        // until primary output is committed. No existing target is replaced.
-        fs::create_hard_link(dir/"encoded.ivf",target);
+        // Atomically publish both IVF and reconstruction witness, no replace.
+        if(syscall(SYS_renameat2,AT_FDCWD,dir.c_str(),AT_FDCWD,target.c_str(),RENAME_NOREPLACE)!=0)
+            throw std::system_error(errno,std::generic_category(),"publish directory");
+        dir.clear();
     }
 };
 using Session=std::unique_ptr<gav1_ip_session,decltype(&gav1_ip_session_destroy)>;
@@ -43,7 +48,7 @@ using Packet=std::unique_ptr<gav1_packet,decltype(&gav1_packet_destroy)>;
 int main(int argc,char** argv){
     try {
         if(argc==2&&std::string_view(argv[1])=="--help"){
-            std::cout<<"gpu-av1-native encode-ip2 ALGORITHM INPUT.yuv OUTPUT.ivf FRAMES\n"
+            std::cout<<"gpu-av1-native encode-ip2 ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES\n"
                      <<"Explicit CPU diagnostic only: 640x384 YUV420p 30fps Q208, GOP2, 2 or 4 frames. No fallback.\n";
             return 0;
         }
@@ -56,7 +61,8 @@ int main(int argc,char** argv){
         need(fs::file_size(input)==frames*frame_bytes,"raw input extent");
         Stage stage(out);
         std::ifstream source(input,std::ios::binary);std::ofstream ivf(stage.dir/"encoded.ivf",std::ios::binary);
-        need(bool(source)&&bool(ivf),"open source/output");
+        std::ofstream recon(stage.dir/"recon.yuv",std::ios::binary);
+        need(bool(source)&&bool(ivf)&&bool(recon),"open source/output");
         ivf.write("DKIF",4);put(ivf,0,2);put(ivf,32,2);ivf.write("AV01",4);
         put(ivf,w,2);put(ivf,h,2);put(ivf,30,4);put(ivf,1,4);put(ivf,frames,4);put(ivf,0,4);
         gav1_encoder_config cfg{sizeof(cfg),w,h,30,1,2,208,1};
@@ -76,6 +82,7 @@ int main(int argc,char** argv){
                 gav1_ip_diagnostics diag{};diag.struct_size=sizeof(diag);
                 check(gav1_ip_session_get_diagnostics(session.get(),&diag),"diagnostics");
                 need(diag.frame_index==local&&diag.key==(local==0)&&diag.recon&&diag.recon_size==frame_bytes,"reconstruction identity");
+                bytes(recon,diag.recon,diag.recon_size);
                 put(ivf,view.size,4);put(ivf,i,8);bytes(ivf,view.data,view.size);
             }
             check(gav1_ip_session_flush(session.get()),"flush");
@@ -83,6 +90,7 @@ int main(int argc,char** argv){
         }
         need(source.peek()==std::char_traits<char>::eof()&&!source.bad(),"source trailing data");
         ivf.flush();need(bool(ivf),"flush output");ivf.close();need(bool(ivf),"close output");
+        recon.flush();need(bool(recon),"flush reconstruction");recon.close();need(bool(recon),"close reconstruction");
         stage.publish();
         std::cout<<"NATIVE_IP2_DIAGNOSTIC frames="<<frames<<" gop=2 qindex=208\n";
         return 0;
