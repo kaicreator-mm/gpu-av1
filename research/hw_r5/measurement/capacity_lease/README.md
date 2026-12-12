@@ -3,3 +3,6 @@ Owner priority #28/7647154085. Proposed design #140 a336db45, awaiting independe
 
 ## Host adapter increment
 Read-only NVIDIA and Linux snapshots, PID/starttime/cgroup identity, dedicated leaf service CPU/memory/swap/pids gates, conservative driver/system VRAM overhead. No GPU context or production lock writes. Pinned memory remains declared only; no enforcement claim. Actual current legacy process is observed, not admitted into shared registry. Snapshot source races fail closed, not hardware isolation. Cross-project deployment and monitor/drain integration remain pending.
+
+## Controller integration prototype
+Registry-bound snapshot adapter runs under a bounded five-second serialized admission mutex. Stable lock inode checks, mandatory initially drained service, monitor and release read current reservation identities. Supervisor exercises actual child execution/timeout/failure/monitor rejection with temporary locks and injected resource evidence; own process group only. Real dedicated service and actual GPU shared witness still required. This is not a deployable hard VRAM limiter; surviving/escaped descendants require retained reservation, and legacy exclusive clients are not migrated. No production lock or context access.

@@ -7,6 +7,7 @@ import json
 import os
 import stat
 import tempfile
+import time
 import uuid
 from contextlib import contextmanager
 from pathlib import Path
@@ -31,12 +32,19 @@ def inode(f,p):
     need(stat.S_ISREG(b.st_mode) and (a.st_dev,a.st_ino)==(b.st_dev,b.st_ino),'lease inode drift')
 
 @contextmanager
-def lock(path,mode):
+def lock(path,mode,wait_seconds=0):
+    need(type(wait_seconds) in (int,float) and 0<=wait_seconds<=30,'bounded lock wait')
     path=Path(path)
     fd=os.open(path,os.O_RDWR|os.O_NOFOLLOW|os.O_CLOEXEC)
     with os.fdopen(fd,'r+') as f:
         inode(f,path)
-        fcntl.flock(f,mode|fcntl.LOCK_NB)
+        end=time.monotonic()+wait_seconds
+        while True:
+            try:
+                fcntl.flock(f,mode|fcntl.LOCK_NB);break
+            except BlockingIOError:
+                if time.monotonic()>=end:raise
+                time.sleep(min(.02,max(0,end-time.monotonic())))
         inode(f,path)
         try:yield f
         finally:fcntl.flock(f,fcntl.LOCK_UN)
@@ -99,15 +107,40 @@ class CooperativeLease:
         need(len({p.resolve() for p in (self.shared,self.project,self.mutex,self.state)})==4,'distinct paths')
         self.snapshot=snapshot;self.owner=owner;self.cgroup=cgroup;self.request=envelope(json.loads(json.dumps(request)))
         self.token=uuid.uuid4().hex;self.admitted=False
+        self._lock_ids={p:(p.stat(follow_symlinks=False).st_dev,p.stat(follow_symlinks=False).st_ino) for p in (self.shared,self.project,self.mutex)}
+
+    def verify_locks(self):
+        for p,expected in self._lock_ids.items():
+            st=p.stat(follow_symlinks=False)
+            need(stat.S_ISREG(st.st_mode) and (st.st_dev,st.st_ino)==expected,'stable lock inode changed')
+
+    @contextmanager
+    def serialized(self):
+        self.verify_locks()
+        with lock(self.mutex,fcntl.LOCK_EX,wait_seconds=5):
+            self.verify_locks();yield
+
+    def current_snapshot(self,state):
+        # Real adapter receives the exact registry held under the mutex;
+        # preserve zero-argument fixture seam for historical CPU tests.
+        if hasattr(self.snapshot,'snapshot'):
+            records={r['owner']:r for r in state['records'].values()}
+            if self.owner in records:
+                r=records[self.owner]
+                need(r['token']==self.token and r['cgroup']==self.cgroup and r['envelope']==self.request,'own record drift')
+            else:records[self.owner]=dict(cgroup=self.cgroup,envelope=self.request)
+            return self.snapshot.snapshot(records)
+        return self.snapshot()
 
     @contextmanager
     def hold(self):
         # Both live locks span reservation, operation, drain and removal.
         with lock(self.shared,fcntl.LOCK_SH) as sh,lock(self.project,fcntl.LOCK_EX) as pr:
-            with lock(self.mutex,fcntl.LOCK_EX):
+            with self.serialized():
                 inode(sh,self.shared);inode(pr,self.project)
-                s=self.snapshot();d=read_state(self.state)
+                d=read_state(self.state);s=self.current_snapshot(d)
                 need(s['owners'].get(self.owner)==self.cgroup and self.cgroup not in {r['cgroup'] for r in d['records'].values()},'new owner identity')
+                need(self.cgroup in s['drained_cgroups'],'new owner must be drained')
                 check_capacity(d,s,self.request)
                 d['records'][self.token]=dict(token=self.token,owner=self.owner,cgroup=self.cgroup,boot=s['boot'],device=s['device'],envelope=self.request)
                 persist(self.state,d)
@@ -117,9 +150,9 @@ class CooperativeLease:
             finally:
                 # If teardown cannot be proved retain conservative reservation.
                 # No automatic stale removal or force cleanup.
-                with lock(self.mutex,fcntl.LOCK_EX):
+                with self.serialized():
                     inode(sh,self.shared);inode(pr,self.project)
-                    s=self.snapshot();d=read_state(self.state)
+                    d=read_state(self.state);s=self.current_snapshot(d)
                     r=d['records'].get(self.token)
                     need(r is not None and r['owner']==self.owner and r['cgroup']==self.cgroup,'owner reservation drift')
                     need(d['boot']==s['boot'] and d['device']==s['device'],'release identity')
@@ -128,6 +161,6 @@ class CooperativeLease:
 
     def monitor(self):
         need(self.admitted,'not admitted')
-        with lock(self.mutex,fcntl.LOCK_EX):
+        with self.serialized():
             d=read_state(self.state);need(self.token in d['records'],'reservation disappeared')
-            return check_capacity(d,self.snapshot())
+            return check_capacity(d,self.current_snapshot(d))
