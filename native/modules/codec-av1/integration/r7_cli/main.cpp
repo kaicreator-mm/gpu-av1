@@ -1,6 +1,7 @@
 #include "gav1/encoder.h"
 #include "gav1/executor.hpp"
 #include "gav1/key_encoder.hpp"
+#include "declared_pair.hpp"
 #include <algorithm>
 #include <array>
 #include <charconv>
@@ -82,6 +83,17 @@ void encode_pair(Pair& work,const gav1_encoder_config& cfg,const fs::path& algor
     gav1_packet* extra=nullptr;need(gav1_ip_session_receive(session.get(),&extra)==GAV1_EOF&&!extra,"flush drain");
 }
 
+void encode_declared_pair(Pair& work,const gav1_encoder_config& cfg,const fs::path& algorithm,unsigned first){
+    auto r=gav1::cli::encode_pair(uint64_t(first)+1,cfg.width,cfg.height,work.raw[0],work.raw[1],algorithm.c_str());
+    std::array<gav1::KeyOutput*,2> frames{&r.output.key,&r.output.inter};
+    for(unsigned i=0;i<2;++i){
+        auto& z=*frames[i];
+        need(z.visible_recon.size()==work.raw[i].size()&&!z.packet.empty()&&z.packet.size()<=50000,"declared frame extent");
+        work.result[i].packet=std::move(z.packet);
+        work.result[i].recon=std::move(z.visible_recon);
+    }
+}
+
 void append_file(std::ostream& out,const fs::path& path){
     std::ifstream in(path,std::ios::binary);need(bool(in),"open GOP spool");
     std::array<char,65536> buf{};
@@ -117,13 +129,16 @@ int main(int argc,char** argv){
             std::cout<<"gpu-av1-native encode-ip2 ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES\n"
                      <<"gpu-av1-native encode-ip2-stream ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES\n"
                      <<"gpu-av1-native encode-gop-stream ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES GOP\n"
+                     <<"gpu-av1-native encode-declared-ip-stream ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES\n"
+                     <<"Declared native CPU fixed GLOBALMV, GOP2, same ordered stream sink; resident GPU provider compiled but not admitted.\n"
                      <<"Native fixed GLOBALMV diagnostic: GOP 2..120, frames 2..720, bounded spool, 1..3 CPU lanes.\n"
                      <<"Explicit stream diagnostic: even 2..720 frames, 640x384 or 1920x1080, Q208/GOP2, 1..3 admitted CPU lanes.\n"
                      <<"Explicit CPU diagnostic only: 640x384 YUV420p 30fps Q208, GOP2, 2 or 4 frames. Requires one admitted CPU affinity. No fallback.\n";
             return 0;
         }
         const bool rolling=argc==10&&std::string_view(argv[1])=="encode-gop-stream";
-        const bool stream=rolling||(argc==9&&std::string_view(argv[1])=="encode-ip2-stream");
+        const bool declared=argc==9&&std::string_view(argv[1])=="encode-declared-ip-stream";
+        const bool stream=rolling||declared||(argc==9&&std::string_view(argv[1])=="encode-ip2-stream");
         need(stream||(argc==6&&std::string_view(argv[1])=="encode-ip2"),"unsupported command (use --help)");
         const unsigned w=stream?number(argv[6]):640,h=stream?number(argv[7]):384;
         const unsigned lanes=stream?number(argv[8]):1;
@@ -191,7 +206,9 @@ int main(int argc,char** argv){
                     need(source.gcount()==static_cast<std::streamsize>(raw.size()),"short frame");
                 }
                 graph.push_back({{{},[&,slot]{
-                    Affinity bind(cpus[slot]);encode_pair(work[slot],cfg,algorithm,first+2*slot);
+                    Affinity bind(cpus[slot]);
+                    if(declared)encode_declared_pair(work[slot],cfg,algorithm,first+2*slot);
+                    else encode_pair(work[slot],cfg,algorithm,first+2*slot);
                 },[&,slot]{
                     need(committed==first+2*slot,"ordered pair commit");
                     for(auto& result:work[slot].result){
@@ -211,7 +228,7 @@ int main(int argc,char** argv){
         ivf.flush();need(bool(ivf),"flush output");ivf.close();need(bool(ivf),"close output");
         recon.flush();need(bool(recon),"flush reconstruction");recon.close();need(bool(recon),"close reconstruction");
         stage.publish();
-        std::cout<<(rolling?"NATIVE_GOP_DIAGNOSTIC frames=":"NATIVE_IP2_DIAGNOSTIC frames=")<<frames<<" gop="<<gop<<" qindex=208 lanes="<<lanes<<" peak_in_flight="<<peak<<"\n";
+        std::cout<<(rolling?"NATIVE_GOP_DIAGNOSTIC frames=":declared?"NATIVE_DECLARED_IP2_DIAGNOSTIC frames=":"NATIVE_IP2_DIAGNOSTIC frames=")<<frames<<" gop="<<gop<<" qindex=208 lanes="<<lanes<<" peak_in_flight="<<peak<<"\n";
         return 0;
     }catch(const std::exception& e){std::cerr<<"gpu-av1-native: "<<e.what()<<"\n";return 1;}
 }
