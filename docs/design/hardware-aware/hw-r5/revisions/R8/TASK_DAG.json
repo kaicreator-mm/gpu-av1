@@ -13,7 +13,9 @@
     "shared_write": "shared paths one writer and explicit handoff; isolate new modules",
     "no_version_churn": "routine variants, chain shapes, capacity and costs evolve in R8; version change only actual stable interface/invariant/objective change",
     "formal": "F03/F04/F05 separate authority, no reset formal54",
-    "reuse_first": "Query inherited capability/experience assets before implementation; reuse/compose first, add only for measured bottleneck or demonstrably missing capability. No separate inventory node, arbitrary quota or routine review. Preserve task-neutral mechanisms; normal strategy evolution within R8."
+    "reuse_first": "Query inherited capability/experience assets before implementation; reuse/compose first, add only for measured bottleneck or demonstrably missing capability. No separate inventory node, arbitrary quota or routine review. Preserve task-neutral mechanisms; normal strategy evolution within R8.",
+    "implementation_dispatch": "After accepted integrated R00 and implementation predecessors, own exact JIT and disjoint writes, CPU implementation/claim may proceed while qualification predecessors remain OPEN.",
+    "qualification_dispatch": "Qualification/physical dispatch and terminal acceptance require accepted typed qualification predecessors and current exact producer evidence, own exact JIT and prospective budget; physical work requires live guard. Formal F03/F04/F05 require both relations and separate formal authority."
   },
   "counts": {
     "nodes": 12,
@@ -58,7 +60,8 @@
         "pre-PR-syntax-build-affected-tests",
         "actual-affected-validation",
         "task-learning-closeout"
-      ]
+      ],
+      "exact_source_adoption_authority": "Controller R00 substep only: INHERITANCE.json#/r00_exact_source_adoption authorizes exact 58-path pinned inherited object union, not new source edits. Verify full prospective and actual trees, base/ancestor/blob/mode/type and source trees. Actual conflicts HOLD pending explicit path-specific serialized handoff, prospective exact resolution and affected tests; no blanket write expansion. Existing allowed_write_set remains for new edits; historical execution packs are evidence only. CPU tests, no physical start."
     },
     {
       "id": "R8-B01",
