@@ -1,0 +1,39 @@
+{
+  "schema": "r7.b03.anchor-cost-pair.v1",
+  "manifest_sha256": "1db4f281678aaff840001307421c8b5e2d180d2de04ab8c7ecc95c61f146cfac",
+  "source_sha256": "d2d274b352bdf4284d79f20dd478c58f880c21a42eb05d4b1479701e0c2192fa",
+  "prefix_sha256": "bc5e64847c906dfea8cd4734c8a0d1b26c03ffe3a871a028511d4f67fe3bd3b9",
+  "frames": 2,
+  "geometry": [
+    1920,
+    1080
+  ],
+  "qindex": 208,
+  "order": [
+    "A",
+    "B"
+  ],
+  "max_invocations": 2,
+  "runner_sha256": "a82a37adf5325e7993befbcce6f0d0fec2a628741df70c8ad908d72b5f203a79",
+  "witness_sha256": "5345a6a43007281c4c0e89d0acea0003a9e262a1266680e53355c45a7ae18343",
+  "runtime_inventory_sha256": "148fbe869c71064177e9435e4bffb42486cc3dc2292ba38b3c8e88c705f60d6d",
+  "candidate_files": {
+    "anchor_cost_overlap.py": "d88b650e8cbae65e157baec9068a2948da789a0ded7a0c63328b01aa77803ebb"
+  },
+  "scope": "Third and final B03 diagnostic pair, fourth distinct alternative: same original resident codec and OrderedIO; B moves exact native DC coefficient cost into existing done wait before consume, single context, same candidate count, sampled stream marker every64 waves. No C01 dispatch or B01 execution. Prior four starts retained, maximum two additional starts.",
+  "caps": {
+    "host_bytes": 10737418240,
+    "pinned_bytes": 8388608,
+    "gpu_process_sample_bytes": 1073741824,
+    "cpus": [
+      0
+    ],
+    "pids": 128,
+    "swap": 0
+  },
+  "acceptance": "Exact IVF/recon/ledger and GPU work counters, native cost accounting, dual decode and resource teardown; sampled command interval correlation (not exact SM occupancy), report negative observations without additional trials.",
+  "no_retry": true,
+  "formal54": 0,
+  "prior_pin": "6100ce5dff8ad39b6c3a3c70ccd66c592bcaf9a26ca6ccea52a3bb5ddaf5bd71",
+  "prior_result_pin": "931f05828c9e5170cba2d60b22e70cb9aafb9d1eb77aafbfd332b3e8241ebf69"
+}

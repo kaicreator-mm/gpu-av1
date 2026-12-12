@@ -1,0 +1,38 @@
+{
+  "schema": "r7.b03.ordered-io-encode-pair.v1",
+  "manifest_sha256": "1db4f281678aaff840001307421c8b5e2d180d2de04ab8c7ecc95c61f146cfac",
+  "source_sha256": "d2d274b352bdf4284d79f20dd478c58f880c21a42eb05d4b1479701e0c2192fa",
+  "prefix_sha256": "bc5e64847c906dfea8cd4734c8a0d1b26c03ffe3a871a028511d4f67fe3bd3b9",
+  "frames": 2,
+  "geometry": [
+    1920,
+    1080
+  ],
+  "qindex": 208,
+  "order": [
+    "A",
+    "B"
+  ],
+  "max_invocations": 2,
+  "runner_sha256": "3738fa685a078ba940c8342c9fd9464ec21d835785bc65cf4307e704f2d98d06",
+  "witness_sha256": "5345a6a43007281c4c0e89d0acea0003a9e262a1266680e53355c45a7ae18343",
+  "runtime_inventory_sha256": "148fbe869c71064177e9435e4bffb42486cc3dc2292ba38b3c8e88c705f60d6d",
+  "candidate_files": {
+    "staging_pair.py": "e07793f0414d3ec29fb00cd1bae26d8fc559645a34aa24fb5ddc9b15c73624e3",
+    "double_ordered_io.py": "218f69d7e9176fee8c2d449d64a58bc1114b01d87eed91fa5bc51c7ca96c765e"
+  },
+  "scope": "A original OrderedIO, B DoubleOrderedIO, existing motion/score codec; no C01 deferred, no B01 change",
+  "caps": {
+    "host_bytes": 10737418240,
+    "pinned_bytes": 6266880,
+    "gpu_process_sample_bytes": 1073741824,
+    "cpus": [
+      0
+    ],
+    "pids": 128,
+    "swap": 0
+  },
+  "acceptance": "Same IVF and reconstruction, dual decoder exact, bounded host/device evidence and context teardown; one descriptive pair only, not overlap or qualification",
+  "no_retry": true,
+  "formal54": 0
+}

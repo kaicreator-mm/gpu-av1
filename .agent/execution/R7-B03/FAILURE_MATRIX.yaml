@@ -1,0 +1,7 @@
+{
+  "invalid_input": "reject explicitly",
+  "missing_evidence": "HOLD",
+  "test_failure": "retain and correct affected scope",
+  "runtime_change": "not authorized",
+  "gpu": "not authorized"
+}
