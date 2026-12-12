@@ -1,0 +1,3 @@
+# R7 A01 first parallel increment
+
+Actual CPU replay job_01M9N0BSN100ASFYAXNP56M836 rc0, 2/2 tests, exact retained receipt digests BBB360-04-A 9bc3a6a8985372ab034f7ba5449a07a9de362cd9955c1d76b7cb8093d130475f and BBB360-03-B a9cd929e448ad480b5af7139a823f5dc7b43ffb79392787dbd24d40d50929d08. Paired consumer computed encode ratio1.71424635554 and service1.70630058373, exact output. B 679782 score waves,685137 launches, sampled GPU28.988%, score upload/download6574745648/8112819344 bytes, separately motion1118638080/2022228420. Unknown physical DMA, SM occupancy, task queue wait, terminal credits, transfer intervals explicit. No new encoding. Lightweight adapter scoped implementation tested; downstream integration and bounded overhead evidence remain OPEN.
