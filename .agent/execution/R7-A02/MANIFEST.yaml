@@ -1,0 +1,20 @@
+{
+  "task_id": "R7-A02",
+  "pack_id": "R7-A02@70e545a3584c5fb06088d95785e7185eb1fa322c",
+  "base_sha": "0ba5dd616aa92be743a0e11ec482adb6a325eebb",
+  "base_tree": "6026897b7013439096f1e7a5d13339a86bd99d17",
+  "branch": "task/hw-r5-r7-a02",
+  "parent_issue": "#28",
+  "issue": "#144",
+  "task_pack_ref": "efcd63c47a1f388f9f4e4756e3c1635ffb9f6ca5:docs/design/hardware-aware/hw-r5/revisions/R7/task-packs/A02.json@30e89cfa072918a9885538e531c8d041bcd269d6",
+  "dependency_completion": [
+    "R7-R00 #142 closed"
+  ],
+  "material_paths": [
+    "research/hw_r5/r7/A02/",
+    ".agent/execution/R7-A02/"
+  ],
+  "physical_encode_invocations": 0,
+  "gpu_invocations": 0,
+  "scope": "single cumulative evidence map, no new validation run or acceptance of inherited rows"
+}
