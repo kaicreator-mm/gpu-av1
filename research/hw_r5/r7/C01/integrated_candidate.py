@@ -90,7 +90,7 @@ def parent(a,p,m):
             with (a.out/"C.log").open("x") as log:host.invoke(cmd,log)
             rec=json.loads((out/"c01.json").read_text())
             need(rec["dual_decoder_exact"] and rec["context_destroyed"],"receipt scope")
-            db.execute("UPDATE attempts SET status='PASS',receipt=? WHERE ordinal=0",(digest_file(out/"b01.json"),))
+            db.execute("UPDATE attempts SET status='PASS',receipt=? WHERE ordinal=0",(digest_file(out/"c01.json"),))
         except BaseException:
             db.execute("UPDATE attempts SET status='FAIL' WHERE ordinal=0");raise
         gpu_idle()
