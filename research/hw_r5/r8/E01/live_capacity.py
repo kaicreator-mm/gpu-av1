@@ -32,29 +32,31 @@ def plan(rows,templates,composition,*,frames,source_sha256,live):
     # Historical measured costs rank only the two already measured counts.
     # The actual successor footprint, not the old pinned byte estimate,
     # controls whether that count is even eligible.
-    eligible=[];prepared={}
+    eligible=[];prepared={};lane_cpus={}
     for row in rows:
         n=row["sessions"];m=pinned(templates[n]);caps=m["placement"]["caps"]
         need(m["gpu_sessions"]==n and m["frames"]==360 and m["qindex"]==208 and m["gop"]==120
              and {k:v for k,v in m.items() if k not in ("gpu_sessions","placement")}=={k:v for k,v in row["scope"].items() if k!="composition_sha256"}
              and row["scope"]["composition_sha256"] is None,"historical source/strategy scope")
         need(caps["pinned_bytes"]==n*3207384 and all(caps[k]==v for k,v in row["caps"].items() if k!="pinned_bytes"),"corrected inherited credits")
-        if (n>len(cpus) or caps["host_bytes"]>min(48*GIB,max(0,live["available_host"]-8*GIB))
+        cost=pinned(m["placement"]["costs"]);ids=sorted(l["cpu"] for l in cost["lanes"])
+        need(ids==list(range(n)),"inherited fixed affinity scope")
+        if (not set(ids)<=set(cpus) or caps["host_bytes"]>min(48*GIB,max(0,live["available_host"]-8*GIB))
             or caps["device_bytes"]+caps["scratch_bytes"]>min(14*GIB,max(0,live["free_device"]-GIB))
             or caps["pinned_bytes"]>GIB):continue
-        p,c,_=prepare(templates[n],frames=frames,source_sha256=source_sha256,affinity=set(cpus[:n]),composition_pin=composition)
+        p,c,_=prepare(templates[n],frames=frames,source_sha256=source_sha256,affinity=set(ids),composition_pin=composition)
         need(c["input_lineage"]["gop_placement"]["caps"]==caps,"native placement credit binding")
-        eligible.append(n);prepared[n]=(p,c)
+        eligible.append(n);prepared[n]=(p,c);lane_cpus[n]=ids
     if not eligible:return dict(status="HOLD",reason="insufficient live credits",dispatch_authority=False,formal_authority=False)
     # Use unchanged historical selector with corrected caps, preserving all
     # comparable work checks. Do not fabricate a measured result for R8.
     adjusted=[dict(r,caps=pinned(templates[r["sessions"]])["placement"]["caps"]) for r in rows]
-    choice=select(adjusted,idle=True,available_host=live["available_host"],free_device=live["free_device"],cpu_lanes=len(cpus),baseline_sessions=2)
+    choice=select(adjusted,idle=True,available_host=live["available_host"],free_device=live["free_device"],cpu_lanes=max(eligible),baseline_sessions=2)
     n=choice["sessions"];need(n in eligible,"selector/plan disagreement")
     p,c=prepared[n]
     need(len(p["lanes"])==n and len({l["route"] for l in p["lanes"]})==1,"homogeneous ready refill")
     return dict(status="HISTORICAL_ADVISORY_PLAN",choice=choice,plan=p,plan_id=digest(p),context=c,
-                affinity=cpus[:n],ready_refill=True,completed_window=1,peak_running=n,peak_spooled=n+1,
+                affinity=lane_cpus[n],ready_refill=True,completed_window=1,peak_running=n,peak_spooled=n+1,
                 guard_recheck_required=True,qualification_required=True,dispatch_authority=False,formal_authority=False,default_promotion=False)
 
 def load_inputs(history,successor):
