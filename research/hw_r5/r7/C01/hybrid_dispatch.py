@@ -5,6 +5,7 @@ native two-candidate ABI for 16x16, existing resident provider for the rest.
 from time import perf_counter_ns
 from score_scheduler import Dispatch,GPU_RESIDENT,need
 from resident_dispatch import ResidentDispatch
+from subset_packed import subset_packed
 
 def cpu_groups(native,requests):
     desc=[];owners=[];out=[[] for _ in requests]
@@ -49,7 +50,7 @@ class HybridDispatch:
                 packed=batch.packed
                 if ci:
                     start=perf_counter_ns()
-                    packed=self.prepare(gpu_req,self.scan,self.validate,self.gpu.source_frame)
+                    packed=subset_packed(batch.packed,req,gi)
                     self.stats["repack_ns"]+=perf_counter_ns()-start
                 gt=self.provider.enqueue(Dispatch(GPU_RESIDENT,gpu_req,packed))
                 need(gt is not None,"GPU ticket")
