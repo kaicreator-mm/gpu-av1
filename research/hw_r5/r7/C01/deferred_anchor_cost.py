@@ -9,6 +9,27 @@ class DeferredAnchorCost(AnchorCostOverlap):
         super().__init__(*args,**kwargs)
         self.finished_anchors=set()
         self.stats["prior_consumed_skipped"]=0
+    def sample_prepared_launch(self,prepared):
+        """Use the existing B03 first-cost bracket on prepared launches.
+        No extra synchronization; done remains the actual ordered IO fence.
+        """
+        from motion_frontier import MOTION
+        need(prepared.gpu is self.g and prepared.d is self.d and prepared.stream is self.g.stream,"prepared marker owner")
+        if self.correlation and self.active and self.pending and self.g.transaction.state=="in_flight" and self.g.transaction.active[1]==MOTION.id and self.stats["waves"]%64==0:
+            need(self.sample is None,"prepared marker credit")
+            self.sample=self.g.transaction.active
+            self.d.record(self.marker,prepared.stream)
+    @contextmanager
+    def bind(self):
+        from prepared_resident import PreparedResident
+        original=PreparedResident.invoke
+        def invoke(prepared,*args,**kwargs):
+            self.sample_prepared_launch(prepared)
+            return original(prepared,*args,**kwargs)
+        with super().bind():
+            if self.correlation:
+                with patch.object(PreparedResident,"invoke",invoke):yield self
+            else:yield self
     def run_leaf(self,*args,**kwargs):
         need(not self.finished_anchors,"prior leaf anchors")
         try:return super().run_leaf(*args,**kwargs)
@@ -36,12 +57,12 @@ class DeferredAnchorCost(AnchorCostOverlap):
         finally:self.pending=old
 
 @contextmanager
-def deferred_cost_scope():
+def deferred_cost_scope(*,correlation=False):
     import wide_persistent as wp
     old=wp.encode_stream
     def run(*args,**kwargs):
         need(kwargs["native"] is kwargs["device"] and kwargs["device"] is not None,"deferred anchor GPU owner")
-        provider=DeferredAnchorCost(kwargs["encode_frame"],kwargs["device"],correlation=False)
+        provider=DeferredAnchorCost(kwargs["encode_frame"],kwargs["device"],correlation=correlation)
         with provider.bind():receipt=old(*args,**kwargs)
         receipt["r7_anchor_cost_overlap"]=provider.report()
         return receipt
