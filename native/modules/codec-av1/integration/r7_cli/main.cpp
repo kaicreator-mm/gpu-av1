@@ -129,6 +129,7 @@ int main(int argc,char** argv){
             std::cout<<"gpu-av1-native encode-ip2 ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES\n"
                      <<"gpu-av1-native encode-ip2-stream ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES\n"
                      <<"gpu-av1-native encode-gop-stream ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES GOP\n"
+                     <<"gpu-av1-native encode-gop-refill-stream ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES GOP\n"
                      <<"gpu-av1-native encode-declared-ip-stream ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES\n"
                      <<"Declared native CPU fixed GLOBALMV, GOP2, same ordered stream sink; resident GPU provider compiled but not admitted.\n"
                      <<"Native fixed GLOBALMV diagnostic: GOP 2..120, frames 2..720, bounded spool, 1..3 CPU lanes.\n"
@@ -136,7 +137,8 @@ int main(int argc,char** argv){
                      <<"Explicit CPU diagnostic only: 640x384 YUV420p 30fps Q208, GOP2, 2 or 4 frames. Requires one admitted CPU affinity. No fallback.\n";
             return 0;
         }
-        const bool rolling=argc==10&&std::string_view(argv[1])=="encode-gop-stream";
+        const bool refill=argc==10&&std::string_view(argv[1])=="encode-gop-refill-stream";
+        const bool rolling=refill||(argc==10&&std::string_view(argv[1])=="encode-gop-stream");
         const bool declared=argc==9&&std::string_view(argv[1])=="encode-declared-ip-stream";
         const bool stream=rolling||declared||(argc==9&&std::string_view(argv[1])=="encode-ip2-stream");
         need(stream||(argc==6&&std::string_view(argv[1])=="encode-ip2"),"unsupported command (use --help)");
@@ -164,28 +166,36 @@ int main(int argc,char** argv){
         gav1_encoder_config cfg{sizeof(cfg),w,h,30,1,2,208,1};
         // Existing neutral CPU executor owns ready execution and ordered
         // commit. Bounded fixed windows; no new scheduler or GPU ownership.
-        gav1::Executor executor(lanes,lanes);
+        const unsigned gops=(frames+gop-1)/gop;
+        gav1::Executor executor(lanes,refill?gops:lanes);
         unsigned committed=0;size_t peak=0;
         if(rolling){
             // Only one raw frame + previous recon per lane. Disk holds at
             // most one window of GOPs plus the private output.
-            const uint64_t reserve=uint64_t(frames+lanes*gop)*(frame_bytes+50012)+(1ULL<<30);
+            const unsigned spool_credits=lanes+unsigned(refill);
+            const uint64_t reserve=(uint64_t(frames)+uint64_t(spool_credits)*gop)*(frame_bytes+50012)+(1ULL<<30);
             need(fs::space(stage.dir).available>=reserve,"GOP disk reserve");
-            for(unsigned first=0;first<frames;first+=gop*lanes){
-                const unsigned count=std::min(lanes,(frames-first+gop-1)/gop);
+            for(unsigned first=0;first<frames;first+=gop*(refill?gops:lanes)){
+                const unsigned count=std::min(refill?gops:lanes,(frames-first+gop-1)/gop);
                 std::vector<gav1::ExecutionTask> graph;graph.reserve(count);
                 for(unsigned slot=0;slot<count;++slot){
                     const unsigned begin=first+slot*gop,n=std::min(gop,frames-begin);
                     const auto spool=stage.dir/("gop-"+std::to_string(begin));
-                    graph.push_back({{{},[&,slot,begin,n,spool]{
-                        Affinity bind(cpus[slot]);encode_gop(input,algorithm,spool,w,h,begin,n);
+                    // Existing neutral executor: same-lane compute predecessor
+                    // prevents oversubscription; ordered commit credit bounds
+                    // active + completed uncommitted spools to lanes+1.
+                    std::vector<uint32_t> compute_deps,commit_deps;
+                    if(refill&&slot>=lanes)compute_deps.push_back(slot-lanes);
+                    if(refill&&slot>=spool_credits)commit_deps.push_back(slot-spool_credits);
+                    graph.push_back({{std::move(compute_deps),[&,slot,begin,n,spool]{
+                        Affinity bind(cpus[slot%lanes]);encode_gop(input,algorithm,spool,w,h,begin,n);
                     },[&,begin,n,spool]{
                         need(committed==begin,"ordered GOP commit");
                         const fs::path rp=spool.string()+".yuv",ip=spool.string()+".ivfpart";
                         need(fs::file_size(rp)==uint64_t(n)*frame_bytes&&fs::file_size(ip)<=uint64_t(n)*50012,"GOP spool extent");
                         append_file(ivf,ip);append_file(recon,rp);
                         need(fs::remove(ip)&&fs::remove(rp),"GOP spool release");committed+=n;
-                    }},{}});
+                    }},std::move(commit_deps)});
                 }
                 const auto report=executor.run(graph);
                 need(report.tasks==count&&report.commit_order.size()==count,"GOP executor accounting");
@@ -228,7 +238,7 @@ int main(int argc,char** argv){
         ivf.flush();need(bool(ivf),"flush output");ivf.close();need(bool(ivf),"close output");
         recon.flush();need(bool(recon),"flush reconstruction");recon.close();need(bool(recon),"close reconstruction");
         stage.publish();
-        std::cout<<(rolling?"NATIVE_GOP_DIAGNOSTIC frames=":declared?"NATIVE_DECLARED_IP2_DIAGNOSTIC frames=":"NATIVE_IP2_DIAGNOSTIC frames=")<<frames<<" gop="<<gop<<" qindex=208 lanes="<<lanes<<" peak_in_flight="<<peak<<"\n";
+        std::cout<<(refill?"NATIVE_GOP_REFILL_DIAGNOSTIC frames=":rolling?"NATIVE_GOP_DIAGNOSTIC frames=":declared?"NATIVE_DECLARED_IP2_DIAGNOSTIC frames=":"NATIVE_IP2_DIAGNOSTIC frames=")<<frames<<" gop="<<gop<<" qindex=208 lanes="<<lanes<<" peak_in_flight="<<peak<<"\n";
         return 0;
     }catch(const std::exception& e){std::cerr<<"gpu-av1-native: "<<e.what()<<"\n";return 1;}
 }
