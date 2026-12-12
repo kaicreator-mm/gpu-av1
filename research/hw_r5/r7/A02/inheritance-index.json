@@ -1,0 +1,343 @@
+{
+  "schema": "r7.a02.inheritance-index.v1",
+  "base": "0ba5dd616aa92be743a0e11ec482adb6a325eebb",
+  "authority": {
+    "R4/V02": "fb2da2d5d4e51cde848c62b53e69c1df1c552d9c",
+    "R4/V03": "9f68a5e55c67591c98a8851eaafe0dec97c168c5",
+    "R4/V04": "dca118599c6387056fb5cebe034cbbeef755ed7d",
+    "R4/E01": "e4ae1eeb1d97c19dbfa06cecdda4abfe46d04a5a",
+    "R5/D01": "ac61720874789e3a8bfc00840019bee2b27d9fd0",
+    "R5/E01": "efe4094b07e77c978cf4940475cc121e4a9bc6c7"
+  },
+  "inheritance": {
+    "R5": "cb1a5c9a218fa338c5d1244cefdcb213eb99da56",
+    "R7": "47f379e246381f10fe0c0c7c86d81425ed0912a1"
+  },
+  "owner_descoped": "https://github.com/kaicreator-mm/gpu-av1/issues/28#issuecomment-7638482750",
+  "evidence": {
+    "neutral": {
+      "ref": "0ba5dd616aa92be743a0e11ec482adb6a325eebb",
+      "path": "research/hw_r5/r4/E01/slice3-fault-evidence.md",
+      "blob": "24c0cc8a32459bed5912ab09aada772c50ad5670",
+      "scope": "historical neutral generated chain/reduction, 6 fault pairs, not exact R7 current"
+    },
+    "original": {
+      "ref": "0ba5dd616aa92be743a0e11ec482adb6a325eebb",
+      "path": "research/hw_r5/r5/B05/original-two-slot-reintegration.md",
+      "blob": "e4572fadfd8571773001191da06f825d6c29f9b1",
+      "scope": "640 Q208 original generated split two-slot pair and dual decode, certificates zero, historical"
+    },
+    "filter": {
+      "ref": "0ba5dd616aa92be743a0e11ec482adb6a325eebb",
+      "path": "research/hw_r5/r5/B06/filter-closeout.md",
+      "blob": "a959356a412913d2f38d784c9c2cb2ccabace0a3",
+      "scope": "fixed 640 Q160 filter profile only"
+    },
+    "rolling": {
+      "ref": "0ba5dd616aa92be743a0e11ec482adb6a325eebb",
+      "path": "research/hw_r5/r5/C02/rolling-integrated-closeout.md",
+      "blob": "d482f61ac04adb98f0136353e41ed603e11f8519",
+      "scope": "historical rolling Q208, actual selected older reference, certificates, distinct variable-Q route"
+    },
+    "history": {
+      "ref": "0ba5dd616aa92be743a0e11ec482adb6a325eebb",
+      "path": "research/hw_r5/r6/A01/LEARNING.md",
+      "blob": "de9a7599ac712d159b2a073fd17d7e05e9d144e2",
+      "scope": "360-frame changed-strategy capacity evidence, semantic not literal raw ledger equality"
+    },
+    "anchor": {
+      "ref": "0ba5dd616aa92be743a0e11ec482adb6a325eebb",
+      "path": "research/hw_r5/r7/B02/LEARNING.md",
+      "scope": "actual 2-frame resident 1080p exact output, no launch reduction",
+      "blob": "7b3d40ae41a8d6f45a946ac16430cf8ddfb2dd7e"
+    },
+    "cli": {
+      "ref": "45d1354d1f90580e07b55468650c9b7b52af1928",
+      "path": "research/hw_r5/r7/D01/LEARNING.md",
+      "scope": "native CPU four-frame GOP2 CLI only, not full native long-GOP GPU",
+      "blob": "091cc0c1f26345d58b55b2771aab0e8784259151"
+    },
+    "overlap": {
+      "ref": "f2872160a4e3f5ea179585928894b54e8a0d6ffc",
+      "path": "research/hw_r5/r7/B03/LEARNING.md",
+      "scope": "two actual same-stream pairs, no correlated overlap",
+      "blob": "18e7572802c989b3802a14b48f6e77b3bded7820"
+    },
+    "mixed": {
+      "ref": "7355c03de8362283a7d331cc82df029f6cddd1d6",
+      "path": "research/hw_r5/r7/C01/LEARNING.md",
+      "scope": "CPU and mocked event tests only",
+      "blob": "caf71f3f94e2a4e968086332efe66f8d0ca2767b"
+    },
+    "camera": {
+      "ref": "a092761d57a3f3a0ab4fb32315a71f28533ad1ff",
+      "path": "research/hw_r5/r7/C03/LEARNING.md",
+      "scope": "720 frames prepared, no actual long encode",
+      "blob": "59f7efe4a42b808fa26ec8c1457bc40f85733116"
+    },
+    "protocol": {
+      "ref": "0ba5dd616aa92be743a0e11ec482adb6a325eebb",
+      "path": "research/hw_r5/r5/B00/protocol-draft.json",
+      "scope": "historical protocol asset; binding to frozen formal SHA still required",
+      "blob": "37b94fb587d5d7d47fe5f1e1a1c4c8d0a3022c9c"
+    }
+  },
+  "rows": [
+    {
+      "id": "01",
+      "origins": [
+        "R4/V02",
+        "R5/D01"
+      ],
+      "obligation": "generated CPU then mixed I/P, two-slot RD and actual selected commit; no hardcoded plan or numeric witness substitution",
+      "owner": "D02",
+      "evidence_ids": [
+        "original",
+        "rolling"
+      ],
+      "status": "OPEN",
+      "remaining": "current native exact generated CPU/mixed actual selected commit; original certificates zero"
+    },
+    {
+      "id": "02",
+      "origins": [
+        "R4/V02",
+        "R5/D01",
+        "R5/E01"
+      ],
+      "obligation": "original Q208 640x384 and 1080p exact ledger/IVF/recon and fresh dual decoder",
+      "owner": "D02",
+      "evidence_ids": [
+        "original",
+        "anchor"
+      ],
+      "status": "OPEN",
+      "remaining": "640 original historical; 1080 candidate changed route, not original parity"
+    },
+    {
+      "id": "03",
+      "origins": [
+        "R4/V02",
+        "R5/D01"
+      ],
+      "obligation": "bounded rolling reference lifetimes and applicable filters, host publication first, direct device only proven",
+      "owner": "D02",
+      "evidence_ids": [
+        "filter",
+        "rolling"
+      ],
+      "status": "OPEN",
+      "remaining": "current integrated reference/filters and failure proof; Q160 filter does not substitute Q208"
+    },
+    {
+      "id": "04",
+      "origins": [
+        "R4/V02",
+        "R4/V03",
+        "R5/D01"
+      ],
+      "obligation": "same-work serial/CPU/mixed original regression with physical faults",
+      "owner": "D02",
+      "evidence_ids": [
+        "original",
+        "neutral"
+      ],
+      "status": "OPEN",
+      "remaining": "current exact comparator and fault proof"
+    },
+    {
+      "id": "05",
+      "origins": [
+        "R4/E01",
+        "R4/V04",
+        "R5/D01",
+        "R5/E01"
+      ],
+      "obligation": "neutral generated CPU/CUDA/DMA graph/actual oracle; compute/reduction and producer-chain; two pressure layouts; no handwritten physical graph",
+      "owner": "D02",
+      "evidence_ids": [
+        "neutral"
+      ],
+      "status": "OPEN",
+      "remaining": "current exact fixture and both layouts; preserve actual provider admission and no AV1 logic in neutral runtime"
+    },
+    {
+      "id": "06",
+      "origins": [
+        "R4/E01",
+        "R4/V04",
+        "R5/D01"
+      ],
+      "obligation": "bounded rolling data, reserved release, I/O/control accounting, quiescence/teardown, terminal chain and early reader only with actual proof",
+      "owner": "D02",
+      "evidence_ids": [
+        "neutral",
+        "rolling"
+      ],
+      "status": "OPEN",
+      "remaining": "current exact ledger, recovery, no terminal-chain/early-reader implied qualification"
+    },
+    {
+      "id": "07",
+      "origins": [
+        "R4/V03",
+        "R5/D01"
+      ],
+      "obligation": "whole clip native 640x384/1080p 8-bit YUV420 Q208, independent tuning content, actual continuous multi-GOP, no leaks/missed frames",
+      "owner": "D02",
+      "evidence_ids": [
+        "history",
+        "camera",
+        "cli"
+      ],
+      "status": "OPEN",
+      "remaining": "native full continuous and both geometries; Camera prepared only"
+    },
+    {
+      "id": "08",
+      "origins": [
+        "R4/V03",
+        "R5/D01"
+      ],
+      "obligation": ">=1 FPS original native 1080p engineering milestone; distinguish single-session/aggregate throughput and latency",
+      "owner": "D02",
+      "evidence_ids": [
+        "history"
+      ],
+      "status": "HOLD",
+      "remaining": "changed strategy 0.804fps does not satisfy original milestone"
+    },
+    {
+      "id": "09",
+      "origins": [
+        "R4/V03",
+        "R5/D01"
+      ],
+      "obligation": "finite prospective generated schedules, exact safe/no-change and distinct calibration content; no tuning on holdout; scoped hotspot edits only",
+      "owner": "D03",
+      "evidence_ids": [
+        "history",
+        "camera",
+        "protocol"
+      ],
+      "status": "OPEN",
+      "remaining": "two admitted distinct matched sources, finite policies, diagnostic thresholds and tail"
+    },
+    {
+      "id": "10",
+      "origins": [
+        "R5/D01",
+        "R4/V03"
+      ],
+      "obligation": "correlated useful overlap, memory, actual timing and transfers; distinguish launch, host sums, occupancy and physical interval",
+      "owner": "C01",
+      "evidence_ids": [
+        "overlap",
+        "mixed"
+      ],
+      "status": "HOLD",
+      "remaining": "actual correlated proof and fault/credits pending B03/C01"
+    },
+    {
+      "id": "11",
+      "origins": [
+        "R4/V03",
+        "R4/V04",
+        "R5/D01",
+        "R5/E01"
+      ],
+      "obligation": "native standalone CLI, native ABI and neutral compatibility, actual encode/stream/error/resource acceptance",
+      "owner": "D01",
+      "evidence_ids": [
+        "cli",
+        "neutral"
+      ],
+      "status": "OPEN",
+      "remaining": "native full GPU route and current ABI/neutral fixtures; no Python runtime substitution"
+    },
+    {
+      "id": "12",
+      "origins": [
+        "R4/V03",
+        "R4/V04",
+        "R5/D01",
+        "R5/E01"
+      ],
+      "obligation": "FFmpeg adapter/plugin/consumer integration and packaging only",
+      "owner": "D02",
+      "evidence_ids": [],
+      "status": "OWNER_DESCOPED",
+      "remaining": "owner #28/7638482750; external input preparation, decoders and comparator retained"
+    },
+    {
+      "id": "13",
+      "origins": [
+        "R4/V03",
+        "R4/V04",
+        "R5/D01",
+        "R5/E01"
+      ],
+      "obligation": "resource envelope, independent admission, bounded memory, zero active swap formal, faults/recovery and teardown",
+      "owner": "D02",
+      "evidence_ids": [
+        "neutral",
+        "original",
+        "history"
+      ],
+      "status": "OPEN",
+      "remaining": "current exact service and strict swap; historic exceptions not formal proof"
+    },
+    {
+      "id": "14",
+      "origins": [
+        "R4/V03",
+        "R5/D01",
+        "R5/E01"
+      ],
+      "obligation": "fair quality/rate and speed; full frozen B00 curves BD-rate, paired throughput/noise, single candidate54, exact prospective selection",
+      "owner": "D04",
+      "evidence_ids": [
+        "protocol"
+      ],
+      "status": "HOLD",
+      "remaining": "formal protocol not authorized/run; original gates remain"
+    },
+    {
+      "id": "15",
+      "origins": [
+        "R4/V04",
+        "R5/E01"
+      ],
+      "obligation": "exact sealed independent held-out full multi-GOP standalone CLI, normative recon dual decode for every bitstream, quality/rate/throughput latency and resources vs pinned SVT/libaom; no tuning",
+      "owner": "E01",
+      "evidence_ids": [],
+      "status": "HOLD",
+      "remaining": "holdout sealed and not released"
+    },
+    {
+      "id": "16",
+      "origins": [
+        "R4/V04",
+        "R5/E01"
+      ],
+      "obligation": "final exact-current independent cumulative evaluation, actual heldout fault/teardown, strict no-active-swap, sustained gain beyond frozen noise, safe prior comparator and best tested feasible policy",
+      "owner": "E01",
+      "evidence_ids": [],
+      "status": "HOLD",
+      "remaining": "D04 frozen candidate and actual independent holdout required"
+    },
+    {
+      "id": "17",
+      "origins": [
+        "R4/V04",
+        "R5/E01"
+      ],
+      "obligation": "no automatic product promotion/release, final compatibility, clean build and tests, delivery only after all required exact-current gates",
+      "owner": "E02",
+      "evidence_ids": [],
+      "status": "HOLD",
+      "remaining": "predecessors and independent final disposition required"
+    }
+  ],
+  "formal_authority": false
+}
