@@ -6,6 +6,7 @@ No larger buffers, extra scheduler, or speculative context publication.
 """
 import struct
 from dataclasses import dataclass
+from time import perf_counter_ns
 from motion_frontier import prepare,MOTION
 from candidate_frontier import Ticket
 from ready_aggregate import Batch
@@ -71,9 +72,14 @@ def batches(waves,scan,validate,resident):
         group.append(v);nc+=c
     if group:yield build(group,nc)
 
-def dispatch_waves(waves,scan,validate,resident,dispatch):
+def dispatch_waves(waves,scan,validate,resident,dispatch,*,on_pack=None):
     values=[];count=peak=0
-    for b in batches(waves,scan,validate,resident):
+    it=iter(batches(waves,scan,validate,resident))
+    while True:
+        start=perf_counter_ns()
+        try:b=next(it)
+        except StopIteration:break
+        if on_pack is not None:on_pack(perf_counter_ns()-start)
         got=dispatch(b)
         need(len(got)==len(b.requests),"batch result extent")
         for r,items in zip(b.requests,got,strict=True):
