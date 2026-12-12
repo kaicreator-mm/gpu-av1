@@ -11,3 +11,6 @@ Reuse existing PanelHost shared/project leases and cgroup safety gates. Extend o
 
 ## Fine-grained host clock increment
 Controller path-specific handoff #123/7646820053; opt-in R6_A01_TRACE only on the three admitted runtime paths. Capture actual per-frame host phase boundaries and parent publication begin, GOP input/launch/consume boundaries, validate common monotonic clock and report distributions. Default off, no change in normative packet/recon or scheduling decisions. GPU physical engine intervals and actual achieved occupancy are not inferred from host timings. New trace reader CPU tests; actual traced encode remains pending.
+
+## Trace integration
+Bind the isolated exact runtime inventory, interpreter and ordered import roots before run. Enable frame/GOP clocks in both arms, require complete trace at receipt collection, keep heavy nested host profiling off to avoid disproportionate overhead in throughput experiments. Unknown fine-grained score queue and physical CUDA event times remain explicit; no physical authority until required telemetry and binary provenance are addressed. Preserve historical readback without trace only as historical evidence.

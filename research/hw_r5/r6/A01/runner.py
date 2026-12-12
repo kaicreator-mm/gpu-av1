@@ -14,7 +14,9 @@ from measurement import Ledger, SOURCES, digest, require, sha
 from collect import collect, file_sha
 
 ROOT=Path('/home/cc/build/hw-r5-r6/a01-physical-g1')
-SOURCE_TREE=Path('/home/cc/build/hw-r5-r6/r00-ec80a88/source')
+SOURCE_TREE=Path('/home/cc/build/hw-r5-r6/a01-runtime-g1/source')
+RUNTIME_PINS=SOURCE_TREE.parent/'runtime-pins.json'
+MODULE_DIRS=('native/modules/codec-av1/integration','native/modules/codec-av1/semantic/long_gop','research/g06i','research/g06f/f01','research/g06g/native','research/g06b')
 CLI=SOURCE_TREE/'native/modules/codec-av1/integration/gpu_av1_cli.py'
 WITNESS=SOURCE_TREE/'research/hw_r5/r5/B00/host_resource_gate.py'
 PREP=Path('/home/cc/build/hw-r5-r6/a01-readback-d6cd7a0')
@@ -82,6 +84,16 @@ def summarize(samples,n):
                 cpu_admitted_capacity_fraction=du*1000/(dt*n),pressure_total_usec_delta=psi,
                 sampled_not_sm_occupancy=True)
 
+def verify_runtime(expected_sha):
+    require(sha(expected_sha) and file_sha(RUNTIME_PINS)==expected_sha,'runtime inventory drift')
+    pins=json.loads(RUNTIME_PINS.read_text())
+    require(pins['module_dirs']==list(MODULE_DIRS) and pins['python']==str(Path(sys.executable).resolve()),'runtime environment')
+    require(file_sha(Path(pins['python']))==pins['python_sha256'],'Python executable drift')
+    actual={str(f.relative_to(SOURCE_TREE)) for root in MODULE_DIRS for f in (SOURCE_TREE/root).rglob('*') if f.is_file() and (f.suffix in ('.py','.json','.so','.cubin') and '__pycache__' not in f.parts)}
+    require(actual==set(pins['files']),'runtime inventory extent drift')
+    require(all(file_sha(SOURCE_TREE/k)==v for k,v in pins['files'].items()),'runtime file drift')
+    return os.pathsep.join(str(SOURCE_TREE/k) for k in MODULE_DIRS)
+
 def preflight(source,arm):
     require(source in SOURCES and arm in ('A','B'),'source/arm')
     p=PREP/f'{source}-{arm}.json'
@@ -120,10 +132,15 @@ def run_once(source,arm,admission_sha):
     a=json.loads(ap.read_text())
     require(a['status']=='CONTROLLER_PHYSICAL_ADMITTED' and a['manifests']==PINS and a['ledger']==str(ROOT/'attempts.sqlite') and a['dispatch']=='R6-A01-builder-1388f22-g1','admitted plan identity')
     require(a['runner_sha256']==file_sha(Path(__file__).resolve()) and a['collector_sha256']==file_sha(Path(__file__).with_name('collect.py')) and a['measurement_sha256']==file_sha(Path(__file__).with_name('measurement.py')),'runner code drift')
+    runtime_path=verify_runtime(a['runtime_pins_sha256'])
+    require(a['frame_trace_sha256']==file_sha(Path(__file__).with_name('frame_trace.py')),'trace analyzer drift')
     p,m=preflight(source,arm)
     n=2 if arm=='A' else 3
     require(os.sched_getaffinity(0)==set(range(n)),'CPU affinity')
-    sys.path.insert(0,str(CLI.parent))
+    os.environ['PYTHONPATH']=runtime_path
+    sys.path[:0]=runtime_path.split(os.pathsep)
+    os.environ['R6_A01_TRACE']='1'
+    os.environ['R5_D01_HOST_PROFILE']='0'
     import panel_host
     import gpu_av1_cli
     panel_host.check_limits(panel_host.cgroup(),cpus=tuple(range(n)))
@@ -152,12 +169,15 @@ def run_once(source,arm,admission_sha):
         finally:panel_host.gpu_sample=original
         stage=Path(result['receipt']).parent.parent
         require(stage.parent==run and result['status']=='SCOPED_CLI_COMPLETE','service result identity')
-        receipt=collect(stage,p,source,arm,PINS[source][arm])
+        receipt=collect(stage,p,source,arm,PINS[source][arm],require_trace=True)
         require(file_sha(output)==receipt['ivf_sha256'] and receipt['strict_no_active_swap'],'published output/strict swap gate')
         resource=json.loads((stage/'encode.resource.json').read_text())
         receipt.update(service_ns=wall,telemetry=summarize(resource['gpu_window']['samples'],n),
                        dual_decode_exact=True,resource_pass=True,released=True,**quality(m,output,run))
         require(wall>=receipt['encode_merge_ns'],'service timing')
+        for key in ('service_ns','y_psnr','cpu_utilization','gpu_utilization'):
+            receipt['unknown'].pop(key,None)
+        receipt['runtime_pins_sha256']=a['runtime_pins_sha256']
         receipt['status']='SCOPED_A01_INVOCATION_RECEIPT'
         json_exclusive(run/'receipt.json',receipt)
         ledger.finish(source,ordinal,'PASS',digest(receipt))

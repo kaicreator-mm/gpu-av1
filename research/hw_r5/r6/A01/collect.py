@@ -7,6 +7,7 @@ import json
 import struct
 from pathlib import Path
 from measurement import SOURCES, digest, interval_union, require, sha
+from frame_trace import frame_trace
 
 def file_sha(p):
     with p.open('rb') as f:
@@ -30,7 +31,7 @@ def scan_ivf(path, rows):
         require(not f.read(1),'trailing packet data')
     return total
 
-def collect(stage, manifest, source, arm, manifest_sha):
+def collect(stage, manifest, source, arm, manifest_sha, *, require_trace=False):
     stage=Path(stage); manifest=Path(manifest)
     require(source in SOURCES and arm in ('A','B') and sha(manifest_sha),'admitted identity')
     require(file_sha(manifest)==manifest_sha,'manifest file drift')
@@ -82,11 +83,17 @@ def collect(stage, manifest, source, arm, manifest_sha):
       'gpu_utilization':'historical sample may contain only memory/process count',
       'terminal_credits':'no full neutral credit trace',
     }.items()}
+    trace_present=any('a01_dispatch_clock' in e for e in execution) or any('a01_parent_publish_begin_ns' in r['evidence'] for r in rows)
+    require(not require_trace or trace_present,'missing mandatory frame/GOP trace')
+    trace=frame_trace(rows,execution) if trace_present else None
+    if trace is not None:
+        unknown.pop('frame_commit_latency')
+        unknown['task_queue_wait']['reason']='GOP dispatch/consume waits observed; fine-grained score task queue timestamps absent'
     if all(type(s.get('utilization_gpu')) is int and 0<=s['utilization_gpu']<=100 for s in samples):
         unknown.pop('gpu_utilization')
         gpu_sample_mean=sum(s['utilization_gpu'] for s in samples)/len(samples)
     else: gpu_sample_mean=None
-    return dict(status='SEALED_DIAGNOSTIC_READBACK_ONLY',manifest=manifest_sha,source_sha256=SOURCES[source],frames=360,ivf_sha256=r['ivf_sha256'],recon_sha256=r['recon_sha256'],ledger_sha256=r['ledger_sha256'],semantic_ledger_sha256=digest(semantic),payload_bytes=payload,encode_merge_ns=wall,encode_merge_fps=360e9/wall,worker_interval_union_ns=union,worker_interval_sum_ns=sum(b-a for a,b in intervals),workers=workers,gpu_peak_bytes=gw['peak_bytes'],gpu_sample_mean=gpu_sample_mean,gpu_sample_count=len(samples),host_swap_in_pages=window['swap_in_pages'],host_swap_out_pages=window['swap_out_pages'],diagnostic_swapin_exception=window.get('diagnostic_swapin_exception',False),strict_no_active_swap=window['swap_in_pages']==window['swap_out_pages']==0,report_sha256=file_sha(rp),resource_sha256=file_sha(zp),worker_receipt_sha256=raw_pins,unknown=unknown,physical_qualification=False,formal_authority=False)
+    return dict(status='SEALED_DIAGNOSTIC_READBACK_ONLY',manifest=manifest_sha,source_sha256=SOURCES[source],frames=360,ivf_sha256=r['ivf_sha256'],recon_sha256=r['recon_sha256'],ledger_sha256=r['ledger_sha256'],semantic_ledger_sha256=digest(semantic),payload_bytes=payload,encode_merge_ns=wall,encode_merge_fps=360e9/wall,worker_interval_union_ns=union,worker_interval_sum_ns=sum(b-a for a,b in intervals),workers=workers,gpu_peak_bytes=gw['peak_bytes'],gpu_sample_mean=gpu_sample_mean,gpu_sample_count=len(samples),host_swap_in_pages=window['swap_in_pages'],host_swap_out_pages=window['swap_out_pages'],diagnostic_swapin_exception=window.get('diagnostic_swapin_exception',False),strict_no_active_swap=window['swap_in_pages']==window['swap_out_pages']==0,report_sha256=file_sha(rp),resource_sha256=file_sha(zp),worker_receipt_sha256=raw_pins,host_trace=trace,unknown=unknown,physical_qualification=False,formal_authority=False)
 
 if __name__=='__main__':
     p=argparse.ArgumentParser()
