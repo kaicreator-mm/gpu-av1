@@ -105,6 +105,141 @@
       "ref": "32d84e4d0876b3e52dac4e8dfa8e300cf64bd8e1",
       "path": "research/hw_r5/r7/D01/LEARNING.md",
       "blob": "7a27237bc9a3f3b969192234242d6a7822bfbb1f"
+    },
+    "R8_NEUTRAL": {
+      "ref": "6025dfc01c1afebc7afe91b9f7965fef459e1745",
+      "path": "native/modules/scheduler/execution/include/hetero/device_plan.hpp",
+      "blob": "ea490ae8e3590cf341ace3405972cd50f207cc99"
+    },
+    "R8_NEUTRAL_EXEC": {
+      "ref": "6025dfc01c1afebc7afe91b9f7965fef459e1745",
+      "path": "native/modules/scheduler/execution/src/device_plan.cpp",
+      "blob": "542814ff53aad718f228d7884da75d6c2c17544b"
+    },
+    "R8_CPU_SCORE": {
+      "ref": "6025dfc01c1afebc7afe91b9f7965fef459e1745",
+      "path": "native/src/score.cpp",
+      "blob": "234eeb2bd674ea6f580a03a1a5c55095df9e2efc"
+    },
+    "R8_MOTION_CHILD": {
+      "ref": "6025dfc01c1afebc7afe91b9f7965fef459e1745",
+      "path": "research/hw_r5/r7/B01/r7_child_motion.py",
+      "blob": "c72538db8bae79aeb22b9d3777455ab588f8d380"
+    },
+    "R8_PACKED_ANCHOR": {
+      "ref": "6025dfc01c1afebc7afe91b9f7965fef459e1745",
+      "path": "research/hw_r5/r7/B02/packed_anchor_adapter.py",
+      "blob": "7918af2aca235fd20060ad2ee41cdac56e5b5d8a"
+    },
+    "R8_RESIDENT_QUEUE": {
+      "ref": "6025dfc01c1afebc7afe91b9f7965fef459e1745",
+      "path": "research/hw_r5/r7/B03/queued_result_io.py",
+      "blob": "954aaccbe8e5796d5c4d8221579cc0640a6a347c"
+    },
+    "R8_PREPARED": {
+      "ref": "6025dfc01c1afebc7afe91b9f7965fef459e1745",
+      "path": "research/hw_r5/r7/C01/prepared_resident.py",
+      "blob": "bf8b059f9e4358ed112da61f9c65ccdfba7b930c"
+    },
+    "R8_DEFERRED": {
+      "ref": "6025dfc01c1afebc7afe91b9f7965fef459e1745",
+      "path": "research/hw_r5/r7/C01/deferred_motion_wave.py",
+      "blob": "ba5aa1402c0fb00f4547a26102a794fbc6d4eada"
+    },
+    "R8_RESIDENT": {
+      "ref": "6025dfc01c1afebc7afe91b9f7965fef459e1745",
+      "path": "research/hw_r5/r7/C01/resident_dispatch.py",
+      "blob": "3d3de081a7d11d0db8cb92b48a0ba21c9036354b"
+    },
+    "R8_ANCHOR_COST": {
+      "ref": "6025dfc01c1afebc7afe91b9f7965fef459e1745",
+      "path": "research/hw_r5/r7/C01/deferred_anchor_cost.py",
+      "blob": "790141e1123470f4726f0bbf287396d9d1c47707"
+    },
+    "R8_PLACEMENT": {
+      "ref": "6025dfc01c1afebc7afe91b9f7965fef459e1745",
+      "path": "native/modules/codec-av1/integration/gop_placement.py",
+      "blob": "6a242682ec6b2aa86661eafd15959100707336c8"
+    },
+    "R8_HANDOFF": {
+      "ref": "6025dfc01c1afebc7afe91b9f7965fef459e1745",
+      "path": "native/modules/codec-av1/integration/persistent_handoff.py",
+      "blob": "381d151f09d62757cf752dab0be2faf767877285"
+    },
+    "R8_PIPELINE": {
+      "ref": "6025dfc01c1afebc7afe91b9f7965fef459e1745",
+      "path": "native/modules/codec-av1/integration/wide_pipeline.py",
+      "blob": "914d8f61903b919ee295189d0da463363cd9f9f5"
+    },
+    "R8_PERSISTENT": {
+      "ref": "6025dfc01c1afebc7afe91b9f7965fef459e1745",
+      "path": "native/modules/codec-av1/integration/wide_persistent.py",
+      "blob": "0b27ff3db43d691017408922be22d28ff75716aa"
+    },
+    "R8_ENTROPY_NATIVE": {
+      "ref": "6025dfc01c1afebc7afe91b9f7965fef459e1745",
+      "path": "native/src/entropy.cpp",
+      "blob": "53a640998b9a34ea70d30444cc0328dfc7d52432"
+    },
+    "R8_ENTROPY_ROUTE": {
+      "ref": "6025dfc01c1afebc7afe91b9f7965fef459e1745",
+      "path": "native/modules/codec-av1/integration/persistent_entropy.py",
+      "blob": "78411cd294c999477d320cffeb2d2a219f8fa5fa"
+    },
+    "R8_CLI": {
+      "ref": "6025dfc01c1afebc7afe91b9f7965fef459e1745",
+      "path": "native/modules/codec-av1/integration/r7_cli/main.cpp",
+      "blob": "764a5affb5c5870e0cf7a167823ee358f63be005"
+    },
+    "R8_CAPACITY": {
+      "ref": "6025dfc01c1afebc7afe91b9f7965fef459e1745",
+      "path": "research/hw_r5/r7/C02/capacity_choice.py",
+      "blob": "1e5ab432c95a4e05c4fd66c5a266d95cfa2a01b1"
+    },
+    "R8_CAPACITY_PIPELINE": {
+      "ref": "6025dfc01c1afebc7afe91b9f7965fef459e1745",
+      "path": "research/hw_r5/r7/C02/capacity_pipeline.py",
+      "blob": "1beaa267c4c86ac950d010def74a10a15bdee720"
+    },
+    "R8_CAPACITY_NEGATIVE": {
+      "ref": "6025dfc01c1afebc7afe91b9f7965fef459e1745",
+      "path": "research/hw_r5/r7/C02/capacity_diagnostic.py",
+      "blob": "4b1ab06c67a3fdde25d2dd114034c2f9a36f1b"
+    },
+    "R8_LONG": {
+      "ref": "6025dfc01c1afebc7afe91b9f7965fef459e1745",
+      "path": "research/hw_r5/r7/C03/long_windows.py",
+      "blob": "f8ce3237e2e96ea4ec0b8b22728ab93452ffdcf9"
+    },
+    "R8_GRAPH": {
+      "ref": "6025dfc01c1afebc7afe91b9f7965fef459e1745",
+      "path": "native/modules/codec-av1/integration/wide_region_graph.py",
+      "blob": "a4fca94dd710e468688ce51fd3a84663b3f4654b"
+    },
+    "R8_CONTRACT": {
+      "ref": "6025dfc01c1afebc7afe91b9f7965fef459e1745",
+      "path": "research/hw_r5/r7/D02/cpu_contracts.py",
+      "blob": "d71f81d58f80db680bf6ef7d672c9879151c9769"
+    },
+    "R8_PARETO": {
+      "ref": "6025dfc01c1afebc7afe91b9f7965fef459e1745",
+      "path": "research/hw_r5/r7/D03/pareto.py",
+      "blob": "15386345a4b294bf18c3c1f4f65121ae8ef9b14c"
+    },
+    "R8_A02_CURRENT": {
+      "ref": "6025dfc01c1afebc7afe91b9f7965fef459e1745",
+      "path": "research/hw_r5/r7/A02/inheritance-index.json",
+      "blob": "6f9edc4eaccbbb669916606b26bf8bd0d0b4eeb2"
+    },
+    "R8_HARDWARE_CURRENT": {
+      "ref": "6025dfc01c1afebc7afe91b9f7965fef459e1745",
+      "path": "docs/design/hardware-aware/hw-r5/revisions/R4/HARDWARE_EVIDENCE.md",
+      "blob": "a453ded0f848393cfe3dece1b7487ab8fbfa9406"
+    },
+    "R8_R6_ASSETS": {
+      "ref": "6025dfc01c1afebc7afe91b9f7965fef459e1745",
+      "path": "docs/design/hardware-aware/hw-r5/revisions/R6/ASSET_INVENTORY.json",
+      "blob": "67392fba406ee59c7e1f076265d9310a4b28726b"
     }
   },
   "rules": [
@@ -463,5 +598,409 @@
       "limits": "Do not rewrite frozen authority, inherit acceptance beyond scope, use holdout for tuning, or claim formal qualification.",
       "metrics": {}
     }
-  ]
+  ],
+  "r8": {
+    "schema": "gpu-av1.experience.r8-consumption.v1",
+    "integrated_base": "6025dfc01c1afebc7afe91b9f7965fef459e1745",
+    "tree": "4422bf90c9d09d19340fb105a3bdc64ec1beddfe",
+    "authority": "ADVISORY_ONLY",
+    "rule_consumers": {
+      "R8-R00": [
+        "EXP01-01",
+        "EXP01-13",
+        "EXP01-14"
+      ],
+      "R8-B01": [
+        "EXP01-01",
+        "EXP01-02",
+        "EXP01-05",
+        "EXP01-06",
+        "EXP01-08",
+        "EXP01-09",
+        "EXP01-14"
+      ],
+      "R8-B02": [
+        "EXP01-01",
+        "EXP01-02",
+        "EXP01-03",
+        "EXP01-04",
+        "EXP01-05",
+        "EXP01-06",
+        "EXP01-07",
+        "EXP01-08",
+        "EXP01-09",
+        "EXP01-14"
+      ],
+      "R8-C01": [
+        "EXP01-01",
+        "EXP01-02",
+        "EXP01-03",
+        "EXP01-04",
+        "EXP01-05",
+        "EXP01-06",
+        "EXP01-07",
+        "EXP01-08",
+        "EXP01-13",
+        "EXP01-14"
+      ],
+      "R8-D01": [
+        "EXP01-01",
+        "EXP01-03",
+        "EXP01-04",
+        "EXP01-06",
+        "EXP01-12",
+        "EXP01-13",
+        "EXP01-14"
+      ],
+      "R8-E01": [
+        "EXP01-01",
+        "EXP01-02",
+        "EXP01-03",
+        "EXP01-08",
+        "EXP01-09",
+        "EXP01-10",
+        "EXP01-11",
+        "EXP01-12",
+        "EXP01-13",
+        "EXP01-14"
+      ],
+      "R8-E02": [
+        "EXP01-01",
+        "EXP01-03",
+        "EXP01-04",
+        "EXP01-11",
+        "EXP01-12",
+        "EXP01-13",
+        "EXP01-14"
+      ],
+      "R8-F01": [
+        "EXP01-01",
+        "EXP01-03",
+        "EXP01-04",
+        "EXP01-13",
+        "EXP01-14"
+      ],
+      "R8-F02": [
+        "EXP01-05",
+        "EXP01-06",
+        "EXP01-08",
+        "EXP01-09",
+        "EXP01-10",
+        "EXP01-12",
+        "EXP01-14"
+      ],
+      "R8-F03": [
+        "EXP01-13",
+        "EXP01-14"
+      ],
+      "R8-F04": [
+        "EXP01-13",
+        "EXP01-14"
+      ],
+      "R8-F05": [
+        "EXP01-14"
+      ]
+    },
+    "assets": [
+      {
+        "source": "R8_NEUTRAL",
+        "disposition": "DIRECT_REUSE",
+        "tasks": [
+          "R8-B01",
+          "R8-B02",
+          "R8-C01",
+          "R8-E01",
+          "R8-E02",
+          "R8-F01"
+        ],
+        "applicability": "Existing neutral ABI; keep task/goal neutral; actual source/build, physical graph pending"
+      },
+      {
+        "source": "R8_NEUTRAL_EXEC",
+        "disposition": "DIRECT_REUSE",
+        "tasks": [
+          "R8-C01",
+          "R8-E01",
+          "R8-E02",
+          "R8-F01"
+        ],
+        "applicability": "Current native build; no current physical graph claim"
+      },
+      {
+        "source": "R8_CPU_SCORE",
+        "disposition": "ALTERNATIVE",
+        "tasks": [
+          "R8-B01",
+          "R8-B02"
+        ],
+        "applicability": "Existing CPU variant; compare by actual shape, not universal winner"
+      },
+      {
+        "source": "R8_MOTION_CHILD",
+        "disposition": "DIRECT_REUSE",
+        "tasks": [
+          "R8-B01",
+          "R8-B02",
+          "R8-C01"
+        ],
+        "applicability": "R7 B01 scoped physical; no long throughput claim"
+      },
+      {
+        "source": "R8_PACKED_ANCHOR",
+        "disposition": "DIRECT_REUSE",
+        "tasks": [
+          "R8-B01",
+          "R8-B02",
+          "R8-C01",
+          "R8-D01"
+        ],
+        "applicability": "R7 B02 exact packed Anchor scope"
+      },
+      {
+        "source": "R8_RESIDENT_QUEUE",
+        "disposition": "DIRECT_REUSE",
+        "tasks": [
+          "R8-B02",
+          "R8-C01"
+        ],
+        "applicability": "R7 B03 scoped result queue; keep bounded credits"
+      },
+      {
+        "source": "R8_PREPARED",
+        "disposition": "ADAPT",
+        "tasks": [
+          "R8-B02",
+          "R8-C01"
+        ],
+        "applicability": "Prepared dispatch reduces parameter builds, not waves; optimize host overhead"
+      },
+      {
+        "source": "R8_DEFERRED",
+        "disposition": "ADAPT",
+        "tasks": [
+          "R8-B02",
+          "R8-C01"
+        ],
+        "applicability": "One causal wave ticket; preserve dependencies while aggregating legal work"
+      },
+      {
+        "source": "R8_RESIDENT",
+        "disposition": "ADAPT",
+        "tasks": [
+          "R8-B02",
+          "R8-C01"
+        ],
+        "applicability": "Current resident provider; command brackets not physical occupancy"
+      },
+      {
+        "source": "R8_ANCHOR_COST",
+        "disposition": "DIRECT_REUSE",
+        "tasks": [
+          "R8-B02",
+          "R8-C01"
+        ],
+        "applicability": "Independent CPU costs before completion; preserve negative fixed CPU16 boundary"
+      },
+      {
+        "source": "R8_PLACEMENT",
+        "disposition": "DIRECT_REUSE",
+        "tasks": [
+          "R8-E01",
+          "R8-E02"
+        ],
+        "applicability": "Actual integrated native 2/3-lane plans and corrected pinned credits, R00 affected tests"
+      },
+      {
+        "source": "R8_HANDOFF",
+        "disposition": "DIRECT_REUSE",
+        "tasks": [
+          "R8-C01",
+          "R8-E01",
+          "R8-E02",
+          "R8-F01"
+        ],
+        "applicability": "R00 integrated consumer fixture; current physical pending"
+      },
+      {
+        "source": "R8_PIPELINE",
+        "disposition": "ADAPT",
+        "tasks": [
+          "R8-C01",
+          "R8-D01",
+          "R8-E01",
+          "R8-E02",
+          "R8-F01"
+        ],
+        "applicability": "R00 actual subprocess ready-refill fixture; ordered spools; not native GPU product"
+      },
+      {
+        "source": "R8_PERSISTENT",
+        "disposition": "ADAPT",
+        "tasks": [
+          "R8-C01",
+          "R8-D01",
+          "R8-E02"
+        ],
+        "applicability": "Historical persistent research route, native CLI integration OPEN"
+      },
+      {
+        "source": "R8_ENTROPY_NATIVE",
+        "disposition": "DIRECT_REUSE",
+        "tasks": [
+          "R8-D01",
+          "R8-E02"
+        ],
+        "applicability": "Current build/actual 4-frame dual decode; no entropy bottleneck assertion"
+      },
+      {
+        "source": "R8_ENTROPY_ROUTE",
+        "disposition": "ADAPT",
+        "tasks": [
+          "R8-D01",
+          "R8-C01"
+        ],
+        "applicability": "Reuse ordered native entropy path; measure before further change"
+      },
+      {
+        "source": "R8_CLI",
+        "disposition": "ADAPT",
+        "tasks": [
+          "R8-D01",
+          "R8-E02",
+          "R8-F02",
+          "R8-F05"
+        ],
+        "applicability": "R00 fresh native build and actual CPU 4-frame dual decode; GPU native integration OPEN"
+      },
+      {
+        "source": "R8_CAPACITY",
+        "disposition": "DIRECT_REUSE",
+        "tasks": [
+          "R8-E01"
+        ],
+        "applicability": "Historical capacity advisory only, current A FAIL"
+      },
+      {
+        "source": "R8_CAPACITY_PIPELINE",
+        "disposition": "ADAPT",
+        "tasks": [
+          "R8-B02",
+          "R8-C01",
+          "R8-E01"
+        ],
+        "applicability": "R00 C02/C03 integration fixture; physical A diagnostic only"
+      },
+      {
+        "source": "R8_CAPACITY_NEGATIVE",
+        "disposition": "NEGATIVE_BOUNDARY",
+        "tasks": [
+          "R8-B01",
+          "R8-B02",
+          "R8-C01",
+          "R8-E01",
+          "R8-F02"
+        ],
+        "applicability": "Actual A readback: 679782 waves, 0.497174 FPS, 16.5359% sampled GPU; A FAIL retained, B not started"
+      },
+      {
+        "source": "R8_LONG",
+        "disposition": "ADAPT",
+        "tasks": [
+          "R8-E01",
+          "R8-E02"
+        ],
+        "applicability": "R00 actual 720/1080 plans and handoff tests; physical long video OPEN"
+      },
+      {
+        "source": "R8_GRAPH",
+        "disposition": "UNRESOLVED",
+        "tasks": [
+          "R8-F01"
+        ],
+        "applicability": "Reuse existing generated graph machinery; C01-D02-GRAPH/FAULT actual current witness OPEN"
+      },
+      {
+        "source": "R8_CONTRACT",
+        "disposition": "DIRECT_REUSE",
+        "tasks": [
+          "R8-F01"
+        ],
+        "applicability": "CPU contracts only; original D02 physical regression remains OPEN"
+      },
+      {
+        "source": "R8_PARETO",
+        "disposition": "DIRECT_REUSE",
+        "tasks": [
+          "R8-F02"
+        ],
+        "applicability": "Fixture diagnostic and historical replay; current two-source integrated evaluation OPEN"
+      },
+      {
+        "source": "R8_A02_CURRENT",
+        "disposition": "DIRECT_REUSE",
+        "tasks": [
+          "R8-F01",
+          "R8-F02",
+          "R8-F03",
+          "R8-F04",
+          "R8-F05"
+        ],
+        "applicability": "Original 17-row evidence index unchanged; formal gates separate"
+      },
+      {
+        "source": "R8_HARDWARE_CURRENT",
+        "disposition": "DIRECT_REUSE",
+        "tasks": [
+          "R8-B01",
+          "R8-B02",
+          "R8-C01",
+          "R8-E01"
+        ],
+        "applicability": "Historical shape/batch measurements only; no universal crossover"
+      },
+      {
+        "source": "R8_R6_ASSETS",
+        "disposition": "DIRECT_REUSE",
+        "tasks": [
+          "R8-B01",
+          "R8-B02",
+          "R8-C01",
+          "R8-D01",
+          "R8-E01",
+          "R8-E02",
+          "R8-F01"
+        ],
+        "applicability": "Existing inventory and runtime pins; preserve generated assets explicitly"
+      }
+    ],
+    "generated_runtime": [
+      {
+        "path": "research/g06f/f01/cdf_tables.json",
+        "sha256": "306955897927e5e74da97be6d3da5126cda2e73ff96bea542e1aaad4fe6f0b70",
+        "provenance": "research/hw_r5/tasks/R00/receipt.json; historical runtime pin",
+        "disposition": "DIRECT_REUSE",
+        "scope": "generated untracked runtime asset, exact hash checked; no source rewrite",
+        "job": "job_01M9NZ57JV00EBVCGJB1SFTF17"
+      }
+    ],
+    "baseline": {
+      "verified_blobs": 3656,
+      "source_job": "job_01M9NZ11DE00BWVHJ09QFHJQCA",
+      "affected_test_initial": "12/14; missing generated CDF",
+      "affected_test_repair": "14/14",
+      "affected_test_job": "job_01M9NZ57JV00EBVCGJB1SFTF17",
+      "affected_test_sha256": "4ac95db3b0df6163cd5a55e5b160604ca3320d6dfb59f750d0d80799b82045a8",
+      "native_cli_job": "job_01M9NZ69VP004ZYEMHPXR8NDFT",
+      "native_binary_sha256": "c75f3fb8d42a3d1017a909f35d5a8a89b54d69b35d2dc2c694406a0e0421f45e",
+      "native_report_sha256": "80820552a90d246ee809f82ac3a013aac84da3e2a68a92ac1b7956737e7d57a0",
+      "native_scope": "4 frames 640x384 GOP2 Q208, dual decode exact; initial multi-core affinity refused, repaired to one core; no GPU/native long throughput claim",
+      "unresolved": [
+        "R8 B/C physical chain qualification",
+        "R8 E01 long capacity",
+        "R8 F01 mandatory graph/fault",
+        "R8 F02 two-source integrated diagnostics",
+        "formal and holdout"
+      ]
+    }
+  }
 }
