@@ -11,11 +11,13 @@ from time import perf_counter_ns
 from schedule_portfolio import need
 from candidate_frontier import Request
 from ready_aggregate import groups,pack,split
+from group_fill import dispatch_waves
 
 class Lookahead:
-    def __init__(self,encoder,native,resident,dispatch,reference_epoch):
+    def __init__(self,encoder,native,resident,dispatch,reference_epoch,*,group_fill=False):
         self.ap=encoder.__globals__;self.native=native;self.resident=resident
         self.dispatch=dispatch;self.reference_epoch=reference_epoch
+        need(type(group_fill) is bool,'explicit group-fill candidate');self.group_fill=group_fill
         self.orig_choose=self.ap["choose_sb"];self.orig_prepare=self.ap["prepare_candidates"]
         self.orig_search=native.partition_search
         self.orig_submit=native.submit_score_wave;self.orig_consume=native.consume_score_wave
@@ -50,10 +52,14 @@ class Lookahead:
                     refines.append((ra,refined,dict(preds)))
                     if refined not in vectors and pm.native_candidate(refined,x,y,size,g,radius,visible_height,True):vectors.append(refined)
                 wave=[]
+                snapshots=[]
+                for p,n in enumerate((size,size//2,size//2)):
+                    pw=w if p==0 else w//2;px=x*(32 if p==0 else 16);py=y*(32 if p==0 else 16)
+                    snapshots.append(b''.join(src[p][(py+j)*pw+px:(py+j)*pw+px+n] for j in range(n)))
                 for trial,vector in enumerate(vectors):
                     for p,n in enumerate((size,size//2,size//2)):
                         pw=w if not p else w//2;px=x*(32 if not p else 16);py=y*(32 if not p else 16)
-                        samples=b"".join(src[p][(py+j)*pw+px:(py+j)*pw+px+n] for j in range(n))
+                        samples=snapshots[p]
                         pred=preds[vector][p] if vector in preds else (
                             native.predict_partition(reference,g,p,x,y,size,vector) if visible_height is None else native.predict_partition(reference,g,p,x,y,size,vector,visible_height)
                         ) if any(v%16 for v in vector) else self.ap["reference_prediction"](reference,g,p,px,py,n,vector,byte_pixels=True)
@@ -69,7 +75,11 @@ class Lookahead:
             self.stats["logical_waves"]+=len(waves)
             self.stats["groups"]+=sum(map(len,waves));self.stats["candidates"]+=sum(len(r.vectors) for wave in waves for r in wave)
             start=perf_counter_ns()
-            if waves:
+            if waves and self.group_fill:
+                rows,count,peak=dispatch_waves(tuple(waves),ac.scan_for,ac.validate_coeff,self.resident,self.dispatch)
+                logical.extend(rows);self.stats["physical_batches"]+=count
+                self.stats["peak_groups"]=max(self.stats["peak_groups"],peak)
+            elif waves:
                 for chunk in groups(tuple(waves)):
                     batch=pack(chunk,ac.scan_for,ac.validate_coeff,self.resident)
                     values=self.dispatch(batch)
@@ -100,7 +110,7 @@ class Lookahead:
                 expected,values=logical.popleft()
                 # Original rolling caller uses previous-index placeholder.
                 from dataclasses import replace
-                need(tuple(replace(r,reference_epoch=epoch) for r in rs)==expected and all(r.reference_epoch==index-1 for r in rs),"logical wave identity")
+                need(all(r.reference_epoch==index-1 for r in rs) and (rs==expected if epoch==index-1 else tuple(replace(r,reference_epoch=epoch) for r in rs)==expected),"logical wave identity")
                 serial+=1;pending=(serial,rs,values,0);return serial
             def consume(t,r):
                 nonlocal pending
