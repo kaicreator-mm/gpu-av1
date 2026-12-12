@@ -22,7 +22,7 @@
     "path": "native/modules/codec-av1/integration/wide_pipeline.py",
     "base_blob": "5750db6c28f78db3369bea27175c986786048440",
     "writer": "R7-C03-builder",
-    "scope": "opt-in one completed GOP extra spool and release lane after successful child receipt; default unchanged"
+    "scope": "opt-in one completed GOP extra spool and release lane after successful child receipt; default unchanged; explicit research-only 720/1080-frame window binding, same lane count and original default extent"
   },
   "core_artifacts": [
     "MANIFEST.yaml",

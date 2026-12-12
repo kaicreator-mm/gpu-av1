@@ -1,0 +1,2 @@
+# C03 bounded long-window implementation
+Extend the existing C03 single-writer scope on wide_pipeline.py only for explicit research-only 720/1080-frame whole closed GOP plans. Compose actual inherited 360-frame neutral placement windows, no new scheduler or lane increase, require exact plan/window/source binding and existing external authorization before input/dispatch. Default CLI/validation extent unchanged. CPU-only native planner and entry tests; no physical invocation, no qualification, C02 predecessor retained.
