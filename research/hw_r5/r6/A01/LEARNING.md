@@ -29,3 +29,6 @@ Actual calibration showed 7,586,640 native anchor calls, 200.896 s cumulative in
 
 ## Bounded A01 continuation after global paging refusal
 Ordinal BBB360/2 A remains FAIL and its evidence immutable. Do not execute the orphan B member: prospectively skip that planned slot, retain two complete fresh BA/AB pairs and the three Bigora AB/BA/AB pairs. Maximum 15 actual invocations, one unused of original16; never retry or reset. Continuation binds original admission and failed evidence, no runtime, source, strategy or manifest drift. Permit at most four global swap-in pages only under existing diagnostic resource PASS, zero swap-out and zero service swap, no cgroup memory events and host reserve. Four chosen as conservative historical diagnostic observation; no formal or product change. Any other failure/pending remains HOLD. Report reduced pair count descriptively, not statistical/formal qualification or automatic closure. Actual A01 task acceptance still needs mandatory measurement scope disposition.
+
+## Sequential AC projection hotspot
+See AC_PROJECTION_PROBE.md: local exact synthetic parity 3000 cases; 1.92–2.85x projection microbenchmark versus reproduced AVX2 implementation. No end-to-end gain claim or active baseline change. Current V100 running recovery BBB360 B ordinal3; no competing workload launched.
