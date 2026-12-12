@@ -41,10 +41,10 @@ extern "C" void r6_anchor_plan_destroy(void* p) noexcept {delete static_cast<Bas
 extern "C" int r6_anchor_inter(const void* p,int n,int q,const uint8_t* src,const uint8_t* pred,const int* pairs,int pc,int* chosen,I* error,uint8_t* rec,int* ac) noexcept {
  try{
   if(!p||!src||!pred||!pairs||!chosen||!error||!rec||!ac||pc<1||pc>6)return 1;
-  const auto& b=*static_cast<const Basis*>(p);if(b.n!=n||b.q!=q)return 1;
+  const auto& b=*static_cast<const Basis*>(p);if((n!=16&&n!=32&&n!=64)||b.n!=n||b.q!=q)return 1;
   for(int j=0;j<pc;j++)if(pairs[2*j]<-16384||pairs[2*j]>16383||pairs[2*j+1]<-1023||pairs[2*j+1]>1023)return 2;
   auto [j,sse]=dc(src,pred,n*n,pairs,pc);if(j<0||j>=pc)return 3;
-  uint8_t local[4096];int r=pairs[2*j];for(int i=0;i<n*n;i++)local[i]=uint8_t(std::clamp(int(pred[i])+r,0,255));
+  uint8_t local[4096]{};int r=pairs[2*j];for(int i=0;i<n*n;i++)local[i]=uint8_t(std::clamp(int(pred[i])+r,0,255));
   auto out=packed(b,src,local);std::copy_n(local,n*n,rec);std::copy(out.begin(),out.end(),ac);*chosen=j;*error=sse;return 0;
  }catch(...){return 4;}
 }
