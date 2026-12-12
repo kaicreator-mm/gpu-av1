@@ -2,7 +2,7 @@ import copy,json,os,tempfile,unittest
 from pathlib import Path
 from unittest.mock import patch
 from types import SimpleNamespace
-from capacity_pipeline import policy_from,verify_job,worker_scope,execute
+from capacity_pipeline import policy_from,verify_job,worker_scope,execute,prepare_manifest,generated_preflight
 from persistent_handoff import verify_resident_anchor
 from schedule_portfolio import digest
 from stream_output import digest_file
@@ -42,6 +42,26 @@ class Tests(unittest.TestCase):
             with self.assertRaises(ValueError):verify_job(dict(self.job,**delta),self.c)
         with self.assertRaisesRegex(ValueError,"external C02 admission"):
             execute(None,None,None,None,None,authorize=lambda *a:False)
+    def test_native_placement_corrected_credits(self):
+        from gpu_av1_cli import generated_plan,read_config
+        for arm,sha,n in (("A","bf9aeb999da16c8ad62446cd979ff3b0593b05601c35ed892f7a18b9a8e4bcff",2),
+                          ("B","1db4f281678aaff840001307421c8b5e2d180d2de04ab8c7ecc95c61f146cfac",3)):
+            base=Path(os.environ["R7_TEMPLATE"]).with_name(f"BBB360-{arm}.json")
+            with tempfile.TemporaryDirectory() as tmp:
+                out=Path(tmp)/"new.json";pin=prepare_manifest(base,sha,out)
+                m=read_config(out,pin)
+                self.assertEqual(m["placement"]["caps"]["pinned_bytes"],n*3207384)
+                with self.assertRaises(ValueError):generated_plan(m,affinity=set(range(n)))
+                with patch("gop_placement.os.sched_getaffinity",return_value=set(range(n))):
+                    _,lineage,plan,_=generated_preflight(m)
+                r=lineage["gop_placement"]
+                self.assertEqual(r["resident_anchor_pinned_per_lane"],3207384)
+                self.assertEqual(r["caps"]["pinned_bytes"],n*3207384)
+                self.assertEqual(len(plan["lanes"]),n)
+                self.assertEqual(len(plan["placements"]),3)
+                old,_=generated_plan(read_config(base,sha),affinity=set(range(n)))
+                self.assertEqual(plan,old)
+                print("native capacity plan",n,r["caps"]["pinned_bytes"],plan,flush=True)
     def test_worker_scope(self):
         import wide_persistent as wp
         kw=dict(context_info=dict(job_id=digest(self.job)),assets=self.job["assets"],
