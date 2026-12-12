@@ -14,7 +14,7 @@ class StagingPair:
         need(self.stream is not None and not hasattr(self.d,"pinned_buffers"),"staging ownership")
         self.capacity=1920*1088*3//2
         self.io=io_factory(self.d)
-        self.slots=[dict(host=self.io.pin(self.capacity),event=self.d.event(),pending=False) for _ in range(2)]
+        self.slots=[dict(host=self.io.pin(self.capacity),event=self.d.event(),pending=False,generation=0) for _ in range(2)]
         self.cursor=0;self.failed=False
         self.stats=dict(uploads=0,bytes=0,reuse_waits=0,peak_pending=0,pinned_bytes=2*self.capacity)
     def upload(self,p,data):
@@ -28,13 +28,20 @@ class StagingPair:
                 self.stats["reuse_waits"]+=1
             C.memmove(slot["host"],data,len(data))
             # Mark pending before enqueue: ambiguous completion is never free.
-            slot["pending"]=True
+            slot["generation"]+=1;slot["pending"]=True
             self.io.h2d(p,slot["host"],len(data),self.stream)
             self.d.record(slot["event"],self.stream)
             self.cursor^=1
             self.stats["uploads"]+=1;self.stats["bytes"]+=len(data)
             self.stats["peak_pending"]=max(self.stats["peak_pending"],sum(s["pending"] for s in self.slots))
         except BaseException:self.failed=True;raise
+    def snapshot(self):
+        return tuple(slot["generation"] if slot["pending"] else None for slot in self.slots)
+    def completed_prefix(self,snapshot):
+        need(not self.failed and len(snapshot)==2,"staging completion scope")
+        for slot,generation in zip(self.slots,snapshot):
+            if generation is not None and slot["pending"] and slot["generation"]==generation:
+                slot["pending"]=False
     def drain(self):
         need(not self.failed,"staging poisoned; provider must destroy context")
         try:

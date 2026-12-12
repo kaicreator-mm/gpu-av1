@@ -9,11 +9,12 @@ class DoubleOrderedIO:
     def __init__(self,gpu,io_factory=None):
         self.d=gpu.d;self.stream=gpu.stream;self.done=gpu.done
         need(self.done is not None,"ordered completion event")
-        self.original_wait=self.d.event_sync
+        self.original_wait=self.d.event_sync;self.original_record=self.d.record
+        self.done_prefix=None
         self.pair=StagingPair(gpu,io_factory)
         self.failed=False
         self.memsets=0;self.memset_bytes=0;self.done_waits=0
-        self.d.upload=self.upload;self.d.memset=self.memset;self.d.event_sync=self.wait
+        self.d.upload=self.upload;self.d.memset=self.memset;self.d.event_sync=self.wait;self.d.record=self.record
     def upload(self,p,data):
         try:
             need(not self.failed,"ordered session failed")
@@ -28,15 +29,24 @@ class DoubleOrderedIO:
             self.memsets+=1;self.memset_bytes+=n
         except BaseException:
             self.failed=True;raise
+    def record(self,event,stream):
+        try:
+            need(not self.failed,"ordered session failed")
+            if event is self.done:
+                need(stream is self.stream,"done stream identity")
+            self.original_record(event,stream)
+            if event is self.done:self.done_prefix=self.pair.snapshot()
+        except BaseException:
+            self.failed=True;raise
     def wait(self,event):
         try:
             need(not self.failed,"ordered session failed")
+            if event is self.done:need(self.done_prefix is not None,"done was not recorded by provider")
             self.original_wait(event)
             if event is self.done:
-                # Unlike assuming all recorded work preceded done, explicitly
-                # drain any outstanding upload events. Safe even if producer
-                # has already queued later work; no whole-stream sync.
-                self.pair.drain()
+                # Same-stream event completion covers exactly the generations
+                # captured at record. Later queued uploads stay outstanding.
+                self.pair.completed_prefix(self.done_prefix)
                 self.done_waits+=1
         except BaseException:
             self.failed=True;raise
