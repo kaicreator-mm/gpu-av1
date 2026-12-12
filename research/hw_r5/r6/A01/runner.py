@@ -1,0 +1,179 @@
+"""A01 bounded single-service runner. No dispatch without controller-pinned plan.
+The caller must use a dedicated systemd service and the existing PanelHost leases.
+"""
+import argparse
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+from measurement import Ledger, SOURCES, digest, require, sha
+from collect import collect, file_sha
+
+ROOT=Path('/home/cc/build/hw-r5-r6/a01-physical-g1')
+SOURCE_TREE=Path('/home/cc/build/hw-r5-r6/r00-ec80a88/source')
+CLI=SOURCE_TREE/'native/modules/codec-av1/integration/gpu_av1_cli.py'
+WITNESS=SOURCE_TREE/'research/hw_r5/r5/B00/host_resource_gate.py'
+PREP=Path('/home/cc/build/hw-r5-r6/a01-readback-d6cd7a0')
+PINS={
+ 'BBB360':{'A':'f9a4bffc47cfff165ce248ec1cc181681cddfe301774c8afe2089478f52ac01f','B':'92e971312b26b52cdb570dd1b418ae0260f247456c15e33d2522b1a2065c6432'},
+ 'Bigora':{'A':'9564c34d71533a9d771eaa1bf1c26755758b5f9becc9f1d7899dc570ff1c74ab','B':'011f8dc5594855f4e137f46bbee1ee874e7a07d469fe69069be2b50e08993955'},
+}
+
+def git_blob(p):
+    b=p.read_bytes()
+    return hashlib.sha1(('blob %d'%len(b)).encode()+b'\0'+b).hexdigest()
+
+def json_exclusive(p,obj):
+    with p.open('x') as f:
+        json.dump(obj,f,sort_keys=True,allow_nan=False);f.write('\n');f.flush();os.fsync(f.fileno())
+
+def counters(text):
+    result={}
+    for line in text.splitlines():
+        k,v=line.split()
+        require(k not in result and int(v)>=0,'cpu counter domain')
+        result[k]=int(v)
+    require('usage_usec' in result,'missing cpu usage')
+    return result
+
+def pressure(text):
+    result={}
+    for line in text.splitlines():
+        kind,*fields=line.split()
+        totals=[int(v[6:]) for v in fields if v.startswith('total=')]
+        require(len(totals)==1 and totals[0]>=0 and kind not in result,'pressure total')
+        result[kind]=totals[0]
+    require('some' in result,'pressure some')
+    return result
+
+def sample_extension(base,path,budget):
+    # Called under existing PanelHost lease and cancellation-aware monitor.
+    r=base(path,budget)
+    raw=subprocess.check_output(['nvidia-smi','--query-gpu=utilization.gpu,utilization.memory','--format=csv,noheader,nounits'],text=True,timeout=5)
+    gpu,mem=map(int,raw.strip().split(','))
+    require(0<=gpu<=100 and 0<=mem<=100,'utilization domain')
+    cg=Path('/sys/fs/cgroup')/path.lstrip('/')
+    r.update(utilization_gpu=gpu,utilization_memory=mem,
+             cpu_stat=counters((cg/'cpu.stat').read_text()),
+             pressure={k:pressure((cg/(k+'.pressure')).read_text()) for k in ('cpu','memory','io')},
+             sample_end_ns=time.monotonic_ns())
+    return r
+
+def summarize(samples,n):
+    require(len(samples)>=2,'monitor extent')
+    require(all(a['monotonic_ns']<b['monotonic_ns'] and a['sample_end_ns']>=a['monotonic_ns'] and b['sample_end_ns']>=b['monotonic_ns'] for a,b in zip(samples,samples[1:])),'sample clock')
+    require(all(a['sample_end_ns']<=b['monotonic_ns'] for a,b in zip(samples,samples[1:])),'overlapping monitor samples')
+    active=[r['utilization_gpu'] for r in samples if r['processes']>0]
+    require(active,'no active GPU sample')
+    dt=samples[-1]['sample_end_ns']-samples[0]['sample_end_ns']
+    du=samples[-1]['cpu_stat']['usage_usec']-samples[0]['cpu_stat']['usage_usec']
+    require(dt>0 and du>=0,'cpu sample delta')
+    psi={}
+    for k in ('cpu','memory','io'):
+        a,b=samples[0]['pressure'][k],samples[-1]['pressure'][k]
+        require(a.keys()==b.keys() and all(b[x]>=a[x] for x in a),'pressure regression')
+        psi[k]={x:b[x]-a[x] for x in a}
+    return dict(sample_count=len(samples),active_sample_count=len(active),mean_active_gpu_percent=sum(active)/len(active),
+                peak_gpu_percent=max(r['utilization_gpu'] for r in samples),cpu_usage_usec_delta=du,cpu_sample_window_ns=dt,
+                cpu_admitted_capacity_fraction=du*1000/(dt*n),pressure_total_usec_delta=psi,
+                sampled_not_sm_occupancy=True)
+
+def preflight(source,arm):
+    require(source in SOURCES and arm in ('A','B'),'source/arm')
+    p=PREP/f'{source}-{arm}.json'
+    require(file_sha(p)==PINS[source][arm],'manifest pin')
+    m=json.loads(p.read_text())
+    require(git_blob(CLI)=='a90ab69bb404c08ba83ec9597c65ecec1af05cb2' and git_blob(WITNESS)=='47ce952db73c85349b50335b59175fb93c2b3144','current CLI/witness')
+    raw=Path(m['source'])
+    require(raw.stat().st_size==1119744000 and file_sha(raw)==SOURCES[source],'raw source drift')
+    pins=[*m['assets'].values(),m['cost_pin'],m['entropy_pin'],m['placement']['planner'],m['placement']['costs']]
+    require(all(file_sha(Path(x['path']))==x['sha256'] for x in pins),'asset drift')
+    return p,m
+
+def quality(m,output,run):
+    # External decoder/quality tool only; never encoder or production dependency.
+    ff=Path(m['assets']['ffmpeg']['path'])
+    require(file_sha(ff)==m['assets']['ffmpeg']['sha256'],'quality tool drift')
+    stats=run/'psnr.log'; log=run/'quality.stderr'
+    require(not stats.exists() and not log.exists(),'fresh quality receipt')
+    cmd=[str(ff),'-nostdin','-v','info','-xerror','-threads','1','-c:v','libdav1d','-i',str(output),
+         '-f','rawvideo','-pixel_format','yuv420p','-video_size','1920x1080','-framerate','30','-i',m['source'],
+         '-filter_complex_threads','1','-filter_complex',f'[0:v][1:v]psnr=stats_file={stats}', '-an','-f','null','-']
+    with log.open('xb') as err:
+        subprocess.run(cmd,stdout=subprocess.DEVNULL,stderr=err,check=True,timeout=300)
+    rows=stats.read_text().splitlines()
+    require(len(rows)==360 and all(re.search(r'\bn:\s*'+str(i+1)+r'\b',s) for i,s in enumerate(rows)),'quality frame extent')
+    values=re.findall(r'PSNR y:([0-9.]+) u:',log.read_text())
+    require(len(values)==1,'quality summary')
+    require(file_sha(Path(m['source']))==m['source_sha256'],'post-quality source drift')
+    return dict(y_psnr=float(values[0]),quality_log_sha256=file_sha(log),quality_frames_sha256=file_sha(stats))
+
+def run_once(source,arm,admission_sha):
+    require(sha(admission_sha),'admission SHA')
+    # Controller creates this exact plan once; no default or generated authority.
+    ap=ROOT/'ADMITTED_PLAN.json'
+    require(file_sha(ap)==admission_sha,'controller plan drift')
+    a=json.loads(ap.read_text())
+    require(a['status']=='CONTROLLER_PHYSICAL_ADMITTED' and a['manifests']==PINS and a['ledger']==str(ROOT/'attempts.sqlite') and a['dispatch']=='R6-A01-builder-1388f22-g1','admitted plan identity')
+    require(a['runner_sha256']==file_sha(Path(__file__).resolve()) and a['collector_sha256']==file_sha(Path(__file__).with_name('collect.py')) and a['measurement_sha256']==file_sha(Path(__file__).with_name('measurement.py')),'runner code drift')
+    p,m=preflight(source,arm)
+    n=2 if arm=='A' else 3
+    require(os.sched_getaffinity(0)==set(range(n)),'CPU affinity')
+    sys.path.insert(0,str(CLI.parent))
+    import panel_host
+    import gpu_av1_cli
+    panel_host.check_limits(panel_host.cgroup(),cpus=tuple(range(n)))
+    panel_host.gpu_idle()
+    # Existing locks are still acquired by the original CLI; a race after
+    # reservation is a consumed failed attempt, never retried.
+    ledger=Ledger(ROOT/'attempts.sqlite',PINS)
+    with ledger.tx():
+        ledger.db.execute('CREATE TABLE IF NOT EXISTS admission (id INTEGER PRIMARY KEY CHECK(id=1), pin TEXT NOT NULL)')
+        ledger.db.execute('INSERT OR IGNORE INTO admission VALUES(1,?)',(admission_sha,))
+        require(ledger.db.execute('SELECT pin FROM admission').fetchone()[0]==admission_sha,'ledger admission drift')
+    ordinal=ledger.reserve(source,arm,PINS[source][arm])
+    run=ROOT/f'{source}-{ordinal:02d}-{arm}'
+    try:
+        run.mkdir(mode=0o700)
+        os.environ['R5_D01_SCOPED_MANIFEST_SHA256']=PINS[source][arm]
+        os.environ['R5_D01_DIAGNOSTIC_CPUS']=','.join(str(i) for i in range(n))
+        os.environ['OMP_NUM_THREADS']='1'
+        original=panel_host.gpu_sample
+        panel_host.gpu_sample=lambda path,budget:sample_extension(original,path,budget)
+        output=run/'encoded.ivf'
+        try:
+            start=time.monotonic_ns()
+            result=gpu_av1_cli.scoped_service(p,PINS[source][arm],output,WITNESS,input_path=Path(m['source']))
+            wall=time.monotonic_ns()-start
+        finally:panel_host.gpu_sample=original
+        stage=Path(result['receipt']).parent.parent
+        require(stage.parent==run and result['status']=='SCOPED_CLI_COMPLETE','service result identity')
+        receipt=collect(stage,p,source,arm,PINS[source][arm])
+        require(file_sha(output)==receipt['ivf_sha256'] and receipt['strict_no_active_swap'],'published output/strict swap gate')
+        resource=json.loads((stage/'encode.resource.json').read_text())
+        receipt.update(service_ns=wall,telemetry=summarize(resource['gpu_window']['samples'],n),
+                       dual_decode_exact=True,resource_pass=True,released=True,**quality(m,output,run))
+        require(wall>=receipt['encode_merge_ns'],'service timing')
+        receipt['status']='SCOPED_A01_INVOCATION_RECEIPT'
+        json_exclusive(run/'receipt.json',receipt)
+        ledger.finish(source,ordinal,'PASS',digest(receipt))
+        return receipt
+    except BaseException as exc:
+        if run.is_dir() and not (run/'failure.json').exists():
+            json_exclusive(run/'failure.json',dict(status='HOLD',error=str(exc)))
+        ledger.finish(source,ordinal,'FAIL')
+        raise
+    finally:ledger.close()
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser()
+    p.add_argument('mode',choices=('preflight','run'))
+    p.add_argument('source',choices=SOURCES);p.add_argument('arm',choices=('A','B'));p.add_argument('--admission-sha256')
+    a=p.parse_args()
+    if a.mode=='preflight':
+        path,m=preflight(a.source,a.arm);print(json.dumps(dict(status='PREFLIGHT_ONLY',manifest=str(path),sha256=file_sha(path),formal_authority=False)))
+    else:print(json.dumps(run_once(a.source,a.arm,a.admission_sha256),sort_keys=True,allow_nan=False))
