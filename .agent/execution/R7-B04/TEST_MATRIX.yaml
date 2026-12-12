@@ -1,0 +1,6 @@
+{
+  "tests": [
+    "zero, duplicate, close/far SSE, missing score, exact order and scoped restoration"
+  ],
+  "gpu": false
+}
