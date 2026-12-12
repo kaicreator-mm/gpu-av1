@@ -1,0 +1,6 @@
+{
+  "missing_score": "retain all and count",
+  "invalid_score": "reject",
+  "malformed_vectors": "reject",
+  "gpu": "not authorized"
+}

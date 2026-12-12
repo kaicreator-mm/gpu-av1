@@ -1,0 +1,44 @@
+{
+  "schema": "r7.b04.screen.v1",
+  "frames": 2,
+  "order": [
+    "BBB-B",
+    "Bigora-A",
+    "Bigora-B"
+  ],
+  "max_invocations": 3,
+  "runner_sha256": "798a72603e1eb38b944c2c82ce5f440b46f1a1e07397b9e214794c4b5b7c5f34",
+  "witness_sha256": "5345a6a43007281c4c0e89d0acea0003a9e262a1266680e53355c45a7ae18343",
+  "cubin": {
+    "path": "/home/cc/build/hw-r5-r7/parallel-increment03/B01/combined-cubin-g1/combined.cubin",
+    "sha256": "a701813f5dd943fa9b73b69d7ffcf4f948fcccf843529d95883e2e609b627b45"
+  },
+  "files": {
+    "adaptive_portfolio.py": "4a598bd77df251fcc12ccaeb24dd97d6d50d18ece2c42ea8ec703f9535dfdf70",
+    "candidate_entry.py": "76c43464c1e9e112a76eeadc2bdc0e81a0f7307ac3fe2496b484fb4f0071d7ba",
+    "../../parallel-increment03/B01/r7_child_motion.py": "419665c6de0adca43658a2169cc87dabc1ac1a245c2b1595b864f8387517277e"
+  },
+  "sources": {
+    "BBB": {
+      "manifest": "/home/cc/build/hw-r5-r6/a01-runtime-g1/current-manifests/BBB360-B.json",
+      "manifest_sha256": "1db4f281678aaff840001307421c8b5e2d180d2de04ab8c7ecc95c61f146cfac",
+      "source_sha256": "d2d274b352bdf4284d79f20dd478c58f880c21a42eb05d4b1479701e0c2192fa",
+      "prefix_sha256": "bc5e64847c906dfea8cd4734c8a0d1b26c03ffe3a871a028511d4f67fe3bd3b9"
+    },
+    "Bigora": {
+      "manifest": "/home/cc/build/hw-r5-r6/a01-runtime-g1/current-manifests/Bigora-B.json",
+      "manifest_sha256": "c92a4235c7503d67b44d2749bc778cb93d9c7ba09e7ecfb8a7723249e2de43ea",
+      "source_sha256": "558a6795ee384ce899980f5ca2aaa96a7fa07ff08aad6fc3ab0346a1c7579ec0",
+      "prefix_sha256": "36f59312588ec5c566b89bf251a06c825635f41bbef670ef245b309c4297e3ff"
+    }
+  },
+  "retained_report": "/home/cc/build/hw-r5-r7/parallel-increment03/B01/closed-loop-g1/C/report.json",
+  "retained_wall_ns": 5368556748,
+  "retained_files": {
+    "/home/cc/build/hw-r5-r7/parallel-increment03/B01/closed-loop-g1/C/report.json": "2f65ee14b53b520b66e30856a1438bdb042e229ee013161838b2aaf261f867be",
+    "/home/cc/build/hw-r5-r7/parallel-increment03/B01/closed-loop-g1/C/selected.ivf": "f315d7b3eadbbfffb851aa7383832cc228ba62e3ae18fbcab44a84e2ad0e5da0",
+    "/home/cc/build/hw-r5-r7/parallel-increment03/B01/closed-loop-g1/C/frames.jsonl": "3a9eda76ebe00682a5541279dfb9bc6a7de3a9b5897ee3a0563298cf4381ee74"
+  },
+  "scope": "BBB retained B01 exact baseline, one new candidate; Bigora fresh same-work A/B pair with identical B01 provider. B04 only changes motion portfolio 25%/1024 SSE, always keep zero, no default. Frame YUV PSNR and bits, candidate work, descriptive timing, no formal54. Predeclared diagnostic screen: no more than 0.2dB per-frame Y loss or 2% total bits increase for candidate consideration; any missing or nonpositive speed evidence remains nonpromotion. Three starts no retries.",
+  "formal54": 0
+}
