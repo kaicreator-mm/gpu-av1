@@ -13,6 +13,19 @@ def contender(root,q):
         with lock(Path(root)/'lease.lock',fcntl.LOCK_EX):q.put('entered')
     except BlockingIOError:q.put('blocked')
 
+def shared_contender(root,owner,ready,release,q):
+    p=Path(root)
+    cpus=[0] if owner=='a' else [1]
+    try:
+        lease=CooperativeLease(p/'lease.lock',p/(owner+'.lock'),p/'mutex',p/'state.json',snap,owner,'/'+owner,req(cpus))
+        with lease.hold():
+            q.put((owner,'entered'))
+            ready.set()
+            if not release.wait(10):raise RuntimeError('test release timeout')
+        q.put((owner,'released'))
+    except BaseException as exc:
+        q.put((owner,type(exc).__name__));raise
+
 class Tests(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup);self.p=Path(self.tmp.name)
@@ -36,6 +49,29 @@ class Tests(unittest.TestCase):
         with self.lease('a',[0]).hold():
             ctx=multiprocessing.get_context('spawn');q=ctx.Queue();p=ctx.Process(target=contender,args=(str(self.p),q));p.start();p.join(5)
             self.assertEqual(p.exitcode,0);self.assertEqual(q.get(timeout=2),'blocked');q.close();q.join_thread()
+    def test_two_independent_shared_processes(self):
+        ctx=multiprocessing.get_context('spawn');q=ctx.Queue()
+        ar,br,ax,bx=[ctx.Event() for _ in range(4)]
+        a=ctx.Process(target=shared_contender,args=(str(self.p),'a',ar,ax,q))
+        b=ctx.Process(target=shared_contender,args=(str(self.p),'b',br,bx,q))
+        started=[]
+        try:
+            a.start();started.append(a);self.assertTrue(ar.wait(5));self.assertEqual(q.get(timeout=2),('a','entered'))
+            b.start();started.append(b);self.assertTrue(br.wait(5));self.assertEqual(q.get(timeout=2),('b','entered'))
+            self.assertEqual(len(read_state(self.state)['records']),2)
+            with self.assertRaises(BlockingIOError):
+                with lock(self.p/'lease.lock',fcntl.LOCK_EX):pass
+            bx.set();b.join(5);self.assertEqual(b.exitcode,0);self.assertEqual(q.get(timeout=2),('b','released'))
+            self.assertEqual(len(read_state(self.state)['records']),1)
+            ax.set();a.join(5);self.assertEqual(a.exitcode,0);self.assertEqual(q.get(timeout=2),('a','released'))
+            self.assertEqual(read_state(self.state)['records'],{})
+            with lock(self.p/'lease.lock',fcntl.LOCK_EX):pass
+        finally:
+            ax.set();bx.set()
+            for child in started:
+                child.join(2)
+                if child.is_alive():child.terminate();child.join()
+            q.close();q.join_thread()
     def test_oversubscription(self):
         with self.lease('a',[0],10).hold():
             with self.assertRaisesRegex(ValueError,'VRAM reservation'):
