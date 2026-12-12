@@ -1,0 +1,2 @@
+# B03 distinct queued D2H diagnostic
+Existing B03 pair ledger retained and checked. One additional matched pair, same 1080p two-frame source/Q208 resident path; B replaces blocking result download with pinned D2H before existing done event, original single upload staging. Maximum two additional actual encodes, cumulative four; no retries, no formal54. Existing exclusive guards, PanelHost and exact pins, bounded output and teardown. Timing descriptive; this same-stream test does not demonstrate physical simultaneous DMA/compute.
