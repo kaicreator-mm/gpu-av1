@@ -8,8 +8,9 @@ from schedule_portfolio import need
 from resident_dispatch import bind_deferred
 
 @contextmanager
-def candidate_scope(*, double_io, deferred, hybrid=False, prepared=False, queued_result=False, packed_pin=None, correlation=False, anchor_cost=False, child_motion=False):
+def candidate_scope(*, double_io, deferred, hybrid=False, prepared=False, queued_result=False, packed_pin=None, correlation=False, anchor_cost=False, child_motion=False, anchor_correlation=False):
     need(type(double_io) is bool and type(deferred) is bool and (double_io or deferred or queued_result or packed_pin is not None or anchor_cost or child_motion),"explicit candidate")
+    need(type(anchor_correlation) is bool and (not anchor_correlation or anchor_cost and deferred and prepared and not hybrid and not correlation),'anchor correlation requires prepared resident-only route')
     need(type(child_motion) is bool,'explicit child motion')
     need(type(anchor_cost) is bool,'explicit anchor cost overlap')
     need(type(correlation) is bool and (not correlation or hybrid and deferred),'correlation needs hybrid deferred binding')
@@ -60,14 +61,14 @@ def candidate_scope(*, double_io, deferred, hybrid=False, prepared=False, queued
             from anchor_cost_overlap import candidate_scope as cost_overlap_scope
             if deferred:
                 from deferred_anchor_cost import deferred_cost_scope
-                stack.enter_context(deferred_cost_scope())
+                stack.enter_context(deferred_cost_scope(correlation=anchor_correlation))
             else:
                 stack.enter_context(cost_overlap_scope(correlation=False))
         if deferred:
             stack.enter_context(patch.object(binding_module,"RollingWaveBinding",CandidateBinding))
         yield
 
-def run_candidate(source,out,*,double_io,deferred,hybrid=False,prepared=False,queued_result=False,packed_pin=None,correlation=False,anchor_cost=False,child_motion=False,**kwargs):
+def run_candidate(source,out,*,double_io,deferred,hybrid=False,prepared=False,queued_result=False,packed_pin=None,correlation=False,anchor_cost=False,child_motion=False,anchor_correlation=False,**kwargs):
     from wide_persistent import run
     need(kwargs.get("stream_ordered_io") is True and kwargs.get("motion_trials") is True
          and kwargs.get("resident_score") is True and kwargs.get("batch_score") is True
@@ -83,8 +84,9 @@ def run_candidate(source,out,*,double_io,deferred,hybrid=False,prepared=False,qu
     if hybrid:context['r7_hybrid_small_cpu']=True
     if prepared:context["r7_prepared_launch"]=True
     if anchor_cost:context['r7_anchor_cost']=True
+    if anchor_correlation:context['r7_anchor_correlation']=True
     if correlation:context['r7_sampled_overlap']=True
     if queued_result:context["r7_queued_result"]=True
     if packed_pin is not None:context["r7_packed_anchor_sha256"]=packed_pin["sha256"]
-    with candidate_scope(double_io=double_io,deferred=deferred,hybrid=hybrid,prepared=prepared,queued_result=queued_result,packed_pin=packed_pin,correlation=correlation,anchor_cost=anchor_cost,child_motion=child_motion):
+    with candidate_scope(double_io=double_io,deferred=deferred,hybrid=hybrid,prepared=prepared,queued_result=queued_result,packed_pin=packed_pin,correlation=correlation,anchor_cost=anchor_cost,child_motion=child_motion,anchor_correlation=anchor_correlation):
         return run(source,out,context_info=context,**kwargs)
