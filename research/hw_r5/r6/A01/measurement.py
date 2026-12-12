@@ -90,13 +90,13 @@ def analyze(ledger, receipts):
         r = receipts[(source,ordinal)]
         require(digest(r) == pin and r['manifest'] == manifest and r['source_sha256'] == SOURCES[source] and r['frames'] == 360, 'receipt identity')
         require(r['dual_decode_exact'] is True and r['resource_pass'] is True and r['released'] is True, 'correctness/resource HOLD')
-        require(all(sha(r[k]) for k in ('ivf_sha256','recon_sha256','ledger_sha256')), 'output pins')
+        require(all(sha(r[k]) for k in ('ivf_sha256','recon_sha256','ledger_sha256','semantic_ledger_sha256')), 'output pins')
         require(all(type(r[k]) is int and r[k] > 0 for k in ('service_ns','encode_merge_ns','payload_bytes')) and r['service_ns'] >= r['encode_merge_ns'], 'timing/rate')
         require(type(r['y_psnr']) in (int,float) and math.isfinite(r['y_psnr']), 'quality')
         by_source[source].append(r)
     result = {}
     for source, rr in by_source.items():
-        identities = {(r['ivf_sha256'],r['recon_sha256'],r['ledger_sha256'],r['payload_bytes'],r['y_psnr']) for r in rr}
+        identities = {(r['ivf_sha256'],r['recon_sha256'],r['semantic_ledger_sha256'],r['payload_bytes'],r['y_psnr']) for r in rr}
         require(len(identities) == 1, 'same-strategy output drift: HOLD')
         pairs = []
         for i in (2,4,6):

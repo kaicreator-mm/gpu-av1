@@ -33,7 +33,7 @@ class Tests(unittest.TestCase):
         for s in SOURCES:
             for i,a in enumerate(ORDER):
                 self.assertEqual(self.reserve(s,a),i)
-                r=dict(manifest=self.plan[s][a],source_sha256=SOURCES[s],frames=360,dual_decode_exact=True,resource_pass=True,released=True,ivf_sha256='1'*64,recon_sha256='2'*64,ledger_sha256='3'*64,service_ns=200 if a=='A' else 100,encode_merge_ns=180 if a=='A' else 90,payload_bytes=123,y_psnr=30.0)
+                r=dict(manifest=self.plan[s][a],source_sha256=SOURCES[s],frames=360,dual_decode_exact=True,resource_pass=True,released=True,ivf_sha256='1'*64,recon_sha256='2'*64,ledger_sha256=digest([s,i]),semantic_ledger_sha256='3'*64,service_ns=200 if a=='A' else 100,encode_merge_ns=180 if a=='A' else 90,payload_bytes=123,y_psnr=30.0)
                 if drift and i==7: r['ivf_sha256']='4'*64
                 receipts[s,i]=r; self.l.finish(s,i,'PASS',digest(r))
         return receipts
