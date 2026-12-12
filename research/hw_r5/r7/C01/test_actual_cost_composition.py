@@ -15,7 +15,7 @@ class Tests(unittest.TestCase):
         pin=manifest["cost_pin"]
         expected_pin="6dda61ce41dc0808929e571bbbc7f846bc6279d0d55e9f3514b2640543105cf2"
         self.assertEqual(pin["sha256"],expected_pin)
-        def arm(overlap):
+        def arm(overlap,early=False):
             events=[]
             done=object()
             d=SimpleNamespace(event_sync=lambda e:events.append("done"))
@@ -25,8 +25,12 @@ class Tests(unittest.TestCase):
                 return dict(anchor=v,p=p,x=1,y=1,index=1,prof=ap.profile(n,p,[(0,0)],[(0,0)],True),base=dict(status="OK",sse=10),err=10)
             def leaf():
                 ready=[ap.prepare_candidates(p,n,q) for p,n,q in ((0,32,4),(1,16,-3),(2,16,0))]
-                d.event_sync(done)
                 out=[]
+                def consume(a):
+                    rows,ctx=ap.tx_rows(a["anchor"],a["p"],a["x"],a["y"],a["index"],a["prof"])
+                    return (ap.rate(rows),ctx,list(rows))
+                if early:out.append(consume(ready.pop(0)))
+                d.event_sync(done)
                 for a in ready:
                     rows,ctx=ap.tx_rows(a["anchor"],a["p"],a["x"],a["y"],a["index"],a["prof"])
                     rate=ap.rate(rows);out.append((rate,ctx,list(rows)))
@@ -38,8 +42,9 @@ class Tests(unittest.TestCase):
                     if overlap:
                         with candidate_scope(double_io=False,deferred=True,prepared=True,queued_result=True,anchor_cost=True):
                             r=wp.encode_stream(device=g,native=g,encode_frame=ap.encode_frame)
-                        self.assertEqual(r["r7_anchor_cost_overlap"]["prepared"],3)
-                        self.assertEqual(r["r7_anchor_cost_overlap"]["reused"],3)
+                        self.assertEqual(r["r7_anchor_cost_overlap"]["prepared"],2 if early else 3)
+                        self.assertEqual(r["r7_anchor_cost_overlap"]["reused"],2 if early else 3)
+                        self.assertEqual(r["r7_anchor_cost_overlap"]["prior_consumed_skipped"],int(early))
                     else:r=wp.encode_stream(device=g,native=g,encode_frame=ap.encode_frame)
                     self.assertIs(ap.tx_rows,original_rows)
                     stats=cost.finish()
@@ -48,6 +53,7 @@ class Tests(unittest.TestCase):
             self.assertEqual(stats["expanded_calls"],3)
             return r["result"]
         self.assertEqual(arm(False),arm(True))
+        self.assertEqual(arm(False,True),arm(True,True))
     def test_entry(self):
         kw=dict(double_io=False,deferred=True,prepared=True,queued_result=True,anchor_cost=True,
                 stream_ordered_io=True,motion_trials=True,resident_score=True,batch_score=True,
