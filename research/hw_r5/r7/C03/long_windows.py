@@ -37,11 +37,12 @@ def prepare(template_pin,*,frames,source_sha256,affinity):
     validate_long_binding(combined,frames,source_sha256,context,n)
     return combined,context,m
 
-def execute(*,template_pin,frames,source_sha256,source,out,authorize,decode_timeout=3600):
+def execute(*,template_pin,frames,source_sha256,source,out,authorize,decode_timeout=3600,ready_refill=False):
     # The caller is the pre-existing admitted service owner; this function
     # does not acquire a lease, reserve a budget or grant physical authority.
-    need(callable(authorize),"external long window admission")
+    need(callable(authorize) and type(ready_refill) is bool,"external long window admission")
     plan,context,m=prepare(template_pin,frames=frames,source_sha256=source_sha256,affinity=os.sched_getaffinity(0))
+    if ready_refill:context['r7_ready_refill_requested']=True
     need(authorize(plan,context) is True,"external long window admission")
     from codec_aligned import edge_pad
     fields=("qindex","batch_score","entropy_pin","coeff_pin","cost_pin","resident_score","shared_source","compact_prediction","byte_pixels","cpu_projection","motion_trials","anchor_reuse","leaf_reuse","motion_dedup","leaf_metadata","stream_ordered_io","key_rd_scale","inter_rd_scale")
@@ -50,4 +51,4 @@ def execute(*,template_pin,frames,source_sha256,source,out,authorize,decode_time
         return run(f,out,frames=frames,plan=plan,assets=m["assets"],context=context,
                    pad=lambda shown:edge_pad(shown,(1920,1080)),expected_source_sha256=source_sha256,
                    gop=120,gpu_sessions=m["gpu_sessions"],completed_window=1,long_window=True,
-                   decode_timeout=decode_timeout,**kw)
+                   decode_timeout=decode_timeout,ready_refill=ready_refill,**kw)
