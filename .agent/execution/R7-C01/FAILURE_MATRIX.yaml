@@ -1,0 +1,7 @@
+{
+  "bad_request": "poison",
+  "enqueue_failure": "poison; provider owns drain",
+  "collect_failure": "poison; provider owns drain",
+  "out_of_order": "poison before collect",
+  "gpu": "not authorized"
+}

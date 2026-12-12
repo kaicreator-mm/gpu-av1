@@ -1,0 +1,2 @@
+# C01 implementation
+Split synchronous resident motion score dispatch into enqueue/collect on the existing ScoreWave interface, retain one outstanding causal wave, exact requests, current codec-owned epoch and existing resource contracts. Only C01 research and own JIT paths. CPU-only; no GPU invocation, no shared path edits or default changes. Physical and qualification dependencies remain mandatory.
