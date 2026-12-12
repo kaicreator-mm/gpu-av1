@@ -1,0 +1,28 @@
+// Isolated A01 CPU-only sequential AC projection microbenchmark.
+// Immutable validated basis, exact 16-bit residual and signed rounding.
+#include <immintrin.h>
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <cstdint>
+#include <cstdlib>
+#include <iostream>
+#include <random>
+#include <stdexcept>
+#include <vector>
+using I=int64_t;
+using Out=std::array<int,15>;
+static I ratio(I x,I d){return x<0?-((-x+d/2)/d):(x+d/2)/d;}
+struct Basis{
+ int n;std::vector<int> b;std::vector<int16_t> packed;std::array<I,15> norm{};
+ Basis(int n_,std::vector<int> data):n(n_),b(std::move(data)){
+  if((n!=16&&n!=32&&n!=64)||b.size()!=size_t(15*n*n))throw std::invalid_argument("basis extent");
+  packed.reserve(b.size());for(int k=0;k<15;k++){for(int i=0;i<n*n;i++){int v=b[k*n*n+i];if(v<-128||v>127)throw std::invalid_argument("basis domain");norm[k]+=I(v)*v;packed.push_back(int16_t(v));}if(!norm[k])throw std::invalid_argument("zero norm");}
+ }
+};
+struct Case{std::vector<uint8_t>a,b;};
+[[gnu::noinline]] static Out scalar(const Basis& bs,const Case& c){int count=bs.n*bs.n;I r[4096];Out out{};for(int i=0;i<count;i++)r[i]=I(c.a[i])-c.b[i];for(int k=0;k<15;k++){I dot=0,norm=0;auto b=bs.b.data()+k*count;for(int i=0;i<count;i++){dot+=r[i]*b[i];norm+=I(b[i])*b[i];}if(norm!=bs.norm[k])throw std::logic_error("norm");I q=std::clamp(ratio(32*dot,norm),I(-63),I(63));out[k]=int(q);if(q)for(int i=0;i<count;i++)r[i]-=ratio(q*b[i],32);}return out;}
+// Equivalent to existing 32-bit AVX2 projection: per-call basis checking.
+[[gnu::target("avx2"),gnu::noinline]] static Out existing(const Basis& bs,const Case& c){int count=bs.n*bs.n;alignas(32) int r[4096];Out out{};auto z=_mm256_setzero_si256(),lo=_mm256_set1_epi32(-128),hi=_mm256_set1_epi32(127);for(int i=0;i<count;i++)r[i]=int(c.a[i])-c.b[i];for(int k=0;k<15;k++){auto b=bs.b.data()+k*count;auto dot=z,norm=z;for(int i=0;i<count;i+=8){auto v=_mm256_loadu_si256(reinterpret_cast<const __m256i*>(b+i));if(_mm256_movemask_epi8(_mm256_or_si256(_mm256_cmpgt_epi32(lo,v),_mm256_cmpgt_epi32(v,hi))))throw std::logic_error("basis");auto x=_mm256_load_si256(reinterpret_cast<const __m256i*>(r+i));dot=_mm256_add_epi32(dot,_mm256_mullo_epi32(x,v));norm=_mm256_add_epi32(norm,_mm256_mullo_epi32(v,v));}alignas(32) int ds[8],ns[8];_mm256_store_si256(reinterpret_cast<__m256i*>(ds),dot);_mm256_store_si256(reinterpret_cast<__m256i*>(ns),norm);I d=0,m=0;for(int i=0;i<8;i++){d+=ds[i];m+=ns[i];}if(m!=bs.norm[k])throw std::logic_error("norm");int q=int(std::clamp(ratio(32*d,m),I(-63),I(63)));out[k]=q;if(q){auto f=_mm256_set1_epi32(q),half=_mm256_set1_epi32(16);for(int i=0;i<count;i+=8){auto v=_mm256_loadu_si256(reinterpret_cast<const __m256i*>(b+i));auto p=_mm256_mullo_epi32(v,f);auto mag=_mm256_srli_epi32(_mm256_add_epi32(_mm256_abs_epi32(p),half),5);auto delta=_mm256_sign_epi32(mag,p);auto x=_mm256_load_si256(reinterpret_cast<const __m256i*>(r+i));_mm256_store_si256(reinterpret_cast<__m256i*>(r+i),_mm256_sub_epi32(x,delta));}}}return out;}
+[[gnu::target("avx2"),gnu::noinline]] static Out packed(const Basis& bs,const Case& c){int count=bs.n*bs.n;alignas(32) int16_t r[4096];Out out{};auto z=_mm256_setzero_si256();for(int i=0;i<count;i+=16){auto a=_mm256_cvtepu8_epi16(_mm_loadu_si128(reinterpret_cast<const __m128i*>(c.a.data()+i)));auto b=_mm256_cvtepu8_epi16(_mm_loadu_si128(reinterpret_cast<const __m128i*>(c.b.data()+i)));_mm256_store_si256(reinterpret_cast<__m256i*>(r+i),_mm256_sub_epi16(a,b));}for(int k=0;k<15;k++){auto b=bs.packed.data()+k*count;auto dot=z;for(int i=0;i<count;i+=16){auto v=_mm256_loadu_si256(reinterpret_cast<const __m256i*>(b+i));auto x=_mm256_load_si256(reinterpret_cast<const __m256i*>(r+i));dot=_mm256_add_epi32(dot,_mm256_madd_epi16(x,v));}alignas(32) int ds[8];_mm256_store_si256(reinterpret_cast<__m256i*>(ds),dot);I d=0;for(auto v:ds)d+=v;int q=int(std::clamp(ratio(32*d,bs.norm[k]),I(-63),I(63)));out[k]=q;if(q){auto f=_mm256_set1_epi16(short(q)),half=_mm256_set1_epi16(16);for(int i=0;i<count;i+=16){auto v=_mm256_loadu_si256(reinterpret_cast<const __m256i*>(b+i));auto p=_mm256_mullo_epi16(v,f);auto mag=_mm256_srli_epi16(_mm256_add_epi16(_mm256_abs_epi16(p),half),5);auto delta=_mm256_sign_epi16(mag,p);auto x=_mm256_load_si256(reinterpret_cast<const __m256i*>(r+i));_mm256_store_si256(reinterpret_cast<__m256i*>(r+i),_mm256_sub_epi16(x,delta));}}}return out;}
+int main(){__builtin_cpu_init();if(!__builtin_cpu_supports("avx2"))return 77;std::mt19937 rng(208);size_t checks=0;for(int n:{16,32,64}){std::vector<int> vals(15*n*n);for(auto&v:vals)v=int(rng()%256)-128;Basis bs(n,vals);std::vector<Case> cases;for(int i=0;i<1000;i++){Case c{std::vector<uint8_t>(n*n),std::vector<uint8_t>(n*n)};for(int j=0;j<n*n;j++){c.a[j]=rng()%256;c.b[j]=rng()%256;if(i%8==0){c.a[j]=255;c.b[j]=0;}if(i%8==1){c.a[j]=0;c.b[j]=255;}if(i%8==2)c.b[j]=c.a[j];if(i%8==3){c.a[j]=vals[j]>0?255:0;c.b[j]=255-c.a[j];}}auto ref=scalar(bs,c);if(ref!=existing(bs,c)||ref!=packed(bs,c))return 1;checks++;cases.push_back(std::move(c));}auto run=[&](auto fn){auto start=std::chrono::steady_clock::now();I sum=0;for(int repeat=0;repeat<8;repeat++)for(auto&c:cases)for(int q:fn(bs,c))sum+=q;return std::pair{std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-start).count(),sum};};std::vector<I>a,b;for(int j=0;j<5;j++){auto x=j%2?run(packed):run(existing);auto y=j%2?run(existing):run(packed);if(x.second!=y.second)return 2;a.push_back(j%2?y.first:x.first);b.push_back(j%2?x.first:y.first);}std::sort(a.begin(),a.end());std::sort(b.begin(),b.end());std::cout<<"n="<<n<<" cases="<<cases.size()<<" old_ns="<<a[2]<<" packed_ns="<<b[2]<<" ratio="<<double(a[2])/b[2]<<'\n';}std::cout<<"exact="<<checks<<'\n';}
