@@ -1,0 +1,2 @@
+# B02 corrected plain-partition experiment
+Retain g1 A FAIL and retire unmatched B. New strategy plain partition (TX-select disabled, required by byte-pixel path), same ByteScore bridge both arms. One A/B pair within B02 existing maximum arms/repeats, cumulative3 CPU encodes, never reset g1 ledger. Exact source/native/packed/bridge/runner pins; verify historical failure before reserve, no auto retry. No GPU or formal54. Compare actual IVF/reconstruction/ledger and two external decoders. No generalized performance claim.

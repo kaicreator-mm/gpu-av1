@@ -1,0 +1,43 @@
+{
+  "schema": "r7.b02.gpu-anchor-pair.v1",
+  "manifest_sha256": "1db4f281678aaff840001307421c8b5e2d180d2de04ab8c7ecc95c61f146cfac",
+  "source_sha256": "d2d274b352bdf4284d79f20dd478c58f880c21a42eb05d4b1479701e0c2192fa",
+  "prefix_sha256": "bc5e64847c906dfea8cd4734c8a0d1b26c03ffe3a871a028511d4f67fe3bd3b9",
+  "frames": 2,
+  "geometry": [
+    1920,
+    1080
+  ],
+  "qindex": 208,
+  "order": [
+    "A",
+    "B"
+  ],
+  "max_invocations": 2,
+  "runner_sha256": "9f13e1515cb00e5caf61599428a6d6a22a2c8004c7372a1ffa39ea4abe5862ef",
+  "witness_sha256": "5345a6a43007281c4c0e89d0acea0003a9e262a1266680e53355c45a7ae18343",
+  "runtime_inventory_sha256": "148fbe869c71064177e9435e4bffb42486cc3dc2292ba38b3c8e88c705f60d6d",
+  "candidate_files": {
+    "packed_anchor_adapter.py": "aa396ecf1cced811df25db47cdd04e409774fdd77e6414590b66d4963167003e"
+  },
+  "scope": "Distinct actual GPU resident route: A inherited Anchor B packed inter Anchor only, original OrderedIO, no B03 or C01 candidate. Prior CPU g1/g2 three started attempts retained. One further pair, cumulative5 actual encodes, four strategy arms across plain CPU and resident GPU, no retries.",
+  "caps": {
+    "host_bytes": 10737418240,
+    "pinned_bytes": 3133440,
+    "gpu_process_sample_bytes": 1073741824,
+    "cpus": [
+      0
+    ],
+    "pids": 128,
+    "swap": 0
+  },
+  "acceptance": "Same IVF/reconstruction/ledger, dual decoder exact, packed inter coverage, bounded resource and context teardown; descriptive timing only.",
+  "no_retry": true,
+  "formal54": 0,
+  "packed": {
+    "path": "/home/cc/build/hw-r5-r6/a01-anchor-probe-755b114/packed_anchor_session.so",
+    "sha256": "6da6918756077b32791a1738f6429d70040b0439b8ca3c361a48ba0368c7d85f"
+  },
+  "prior_g1_pin": "a4096ed8e9134f1d3a5c21275e79b322439badbb08936107bc75425b43cd674b",
+  "prior_g2_pin": "40e05c6eb748cfac4734dbad551c1b30971fcebd7a05d097b0a38ccdfd0d228e"
+}

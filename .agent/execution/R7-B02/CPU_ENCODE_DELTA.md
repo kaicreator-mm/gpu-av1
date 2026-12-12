@@ -1,0 +1,2 @@
+# CPU closed-loop delta
+One actual two-arm pair, BBB360 source frames0/1, crop640x384 at (640,320), Q208, existing adaptive closed-loop codec, exact original vs packed inter Anchor. Two started invocations maximum, reserve before encode, fail-stop. No GPU, no production source change, no formal54/holdout. Compare IVF/reconstruction/ledger and libdav1d/libaom external decode, record timing and applicability once. Existing CPU scope extended only by these two CPU encodes.
