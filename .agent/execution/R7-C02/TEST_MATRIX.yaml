@@ -1,0 +1,9 @@
+{
+  "tests": [
+    "actual historical two/three-context matched receipt replay",
+    "busy refuses",
+    "resource or scope drift refuses",
+    "bounded comparison and no-change"
+  ],
+  "gpu": false
+}

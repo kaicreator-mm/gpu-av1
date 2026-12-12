@@ -1,0 +1,7 @@
+{
+  "unknown": "HOLD",
+  "busy": "HOLD",
+  "noncomparable": "HOLD",
+  "unmeasured": "never select",
+  "gpu": "not authorized"
+}
