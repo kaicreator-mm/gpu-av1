@@ -1,0 +1,8 @@
+{
+  "tests": [
+    "native CMake build",
+    "actual four-frame GOP2 encode and dual decoder reconstruction",
+    "short input and existing output refusal"
+  ],
+  "gpu": false
+}
