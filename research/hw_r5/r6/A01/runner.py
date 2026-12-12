@@ -12,6 +12,7 @@ import time
 from pathlib import Path
 from measurement import Ledger, SOURCES, digest, require, sha
 from collect import collect, file_sha
+from quality_tail import parse_frame_psnr
 
 ROOT=Path('/home/cc/build/hw-r5-r6/a01-physical-g1')
 SOURCE_TREE=Path('/home/cc/build/hw-r5-r6/a01-runtime-g1/source')
@@ -118,11 +119,11 @@ def quality(m,output,run):
     with log.open('xb') as err:
         subprocess.run(cmd,stdout=subprocess.DEVNULL,stderr=err,check=True,timeout=300)
     rows=stats.read_text().splitlines()
-    require(len(rows)==360 and all(re.search(r'\bn:\s*'+str(i+1)+r'\b',s) for i,s in enumerate(rows)),'quality frame extent')
+    frame_y=parse_frame_psnr(rows)
     values=re.findall(r'PSNR y:([0-9.]+) u:',log.read_text())
     require(len(values)==1,'quality summary')
     require(file_sha(Path(m['source']))==m['source_sha256'],'post-quality source drift')
-    return dict(y_psnr=float(values[0]),quality_log_sha256=file_sha(log),quality_frames_sha256=file_sha(stats))
+    return dict(y_psnr=float(values[0]),frame_y_psnr=frame_y,quality_log_sha256=file_sha(log),quality_frames_sha256=file_sha(stats))
 
 def run_once(source,arm,admission_sha):
     require(sha(admission_sha),'admission SHA')
@@ -133,7 +134,7 @@ def run_once(source,arm,admission_sha):
     require(a['status']=='CONTROLLER_PHYSICAL_ADMITTED' and a['manifests']==PINS and a['ledger']==str(ROOT/'attempts.sqlite') and a['dispatch']=='R6-A01-builder-1388f22-g1','admitted plan identity')
     require(a['runner_sha256']==file_sha(Path(__file__).resolve()) and a['collector_sha256']==file_sha(Path(__file__).with_name('collect.py')) and a['measurement_sha256']==file_sha(Path(__file__).with_name('measurement.py')),'runner code drift')
     runtime_path=verify_runtime(a['runtime_pins_sha256'])
-    require(a['frame_trace_sha256']==file_sha(Path(__file__).with_name('frame_trace.py')) and a['device_timing_sha256']==file_sha(Path(__file__).with_name('device_timing.py')),'trace analyzer drift')
+    require(all(a[k+'_sha256']==file_sha(Path(__file__).with_name(k+'.py')) for k in ('frame_trace','device_timing','quality_tail')),'trace analyzer drift')
     p,m=preflight(source,arm)
     n=2 if arm=='A' else 3
     require(os.sched_getaffinity(0)==set(range(n)),'CPU affinity')

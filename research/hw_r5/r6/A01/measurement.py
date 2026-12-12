@@ -98,9 +98,12 @@ def analyze(ledger, receipts):
     for source, rr in by_source.items():
         identities = {(r['ivf_sha256'],r['recon_sha256'],r['semantic_ledger_sha256'],r['payload_bytes'],r['y_psnr']) for r in rr}
         require(len(identities) == 1, 'same-strategy output drift: HOLD')
+        from quality_tail import tail_compare
         pairs = []
         for i in (2,4,6):
             a,b = rr[i:i+2] if ORDER[i] == 'A' else rr[i:i+2][::-1]
-            pairs.append({'service_ratio':a['service_ns']/b['service_ns'], 'encode_merge_ratio':a['encode_merge_ns']/b['encode_merge_ns']})
+            tail=tail_compare(a['frame_y_psnr'],b['frame_y_psnr'])
+            require(tail['pass_tail'],'aligned-frame quality gate')
+            pairs.append({'service_ratio':a['service_ns']/b['service_ns'], 'encode_merge_ratio':a['encode_merge_ns']/b['encode_merge_ns'],'quality_tail':tail})
         result[source] = {'pairs':pairs,'median_service_ratio':statistics.median(p['service_ratio'] for p in pairs),'median_encode_merge_ratio':statistics.median(p['encode_merge_ratio'] for p in pairs)}
     return {'sources':result,'physical_qualification':False,'formal_authority':False,'note':'descriptive paired ratios only; task/transfer/queue and raw receipt currentness still require evidence'}

@@ -72,7 +72,11 @@ def collect(stage, manifest, source, arm, manifest_sha, *, require_trace=False):
     gw=z['gpu_window']; samples=gw['samples']
     require(len(samples)>=2 and all(a['monotonic_ns']<b['monotonic_ns'] for a,b in zip(samples,samples[1:])),'GPU sample timeline')
     require(gw['budget']==[n,n<<30] and gw['peak_processes']==max(s['processes'] for s in samples)==n and gw['peak_bytes']==max(s['bytes'] for s in samples)<=n<<30,'GPU envelope')
-    require(samples[-1]['bytes']==samples[-1]['processes']==0 and z['after']['swap_current']==0 and z['after']['swap_max']==0,'resource release')
+    # The exact pinned PanelHost checks gpu_idle() AFTER the monitoring
+    # thread joins and before SCOPED_RESOURCE_PASS. A periodic last sample
+    # may precede teardown; do not confuse it with that terminal gate.
+    require(z['after']['swap_current']==0 and z['after']['swap_max']==0,'resource release')
+    periodic_tail_idle=samples[-1]['bytes']==samples[-1]['processes']==0
     window=z['window']
     unknown={k:{'value':None,'reason':v} for k,v in {
       'service_ns':'requires external exact service timing receipt',
@@ -97,7 +101,7 @@ def collect(stage, manifest, source, arm, manifest_sha, *, require_trace=False):
         unknown.pop('gpu_utilization')
         gpu_sample_mean=sum(s['utilization_gpu'] for s in samples)/len(samples)
     else: gpu_sample_mean=None
-    return dict(status='SEALED_DIAGNOSTIC_READBACK_ONLY',manifest=manifest_sha,source_sha256=SOURCES[source],frames=360,ivf_sha256=r['ivf_sha256'],recon_sha256=r['recon_sha256'],ledger_sha256=r['ledger_sha256'],semantic_ledger_sha256=digest(semantic),payload_bytes=payload,encode_merge_ns=wall,encode_merge_fps=360e9/wall,worker_interval_union_ns=union,worker_interval_sum_ns=sum(b-a for a,b in intervals),workers=workers,gpu_peak_bytes=gw['peak_bytes'],gpu_sample_mean=gpu_sample_mean,gpu_sample_count=len(samples),host_swap_in_pages=window['swap_in_pages'],host_swap_out_pages=window['swap_out_pages'],diagnostic_swapin_exception=window.get('diagnostic_swapin_exception',False),strict_no_active_swap=window['swap_in_pages']==window['swap_out_pages']==0,report_sha256=file_sha(rp),resource_sha256=file_sha(zp),worker_receipt_sha256=raw_pins,host_trace=trace,score_timing=score_summary,unknown=unknown,physical_qualification=False,formal_authority=False)
+    return dict(status='SEALED_DIAGNOSTIC_READBACK_ONLY',manifest=manifest_sha,source_sha256=SOURCES[source],frames=360,ivf_sha256=r['ivf_sha256'],recon_sha256=r['recon_sha256'],ledger_sha256=r['ledger_sha256'],semantic_ledger_sha256=digest(semantic),payload_bytes=payload,encode_merge_ns=wall,encode_merge_fps=360e9/wall,worker_interval_union_ns=union,worker_interval_sum_ns=sum(b-a for a,b in intervals),workers=workers,gpu_peak_bytes=gw['peak_bytes'],gpu_sample_mean=gpu_sample_mean,gpu_sample_count=len(samples),periodic_tail_idle=periodic_tail_idle,terminal_idle_proof='pinned PanelHost SCOPED_RESOURCE_PASS after gpu_idle',host_swap_in_pages=window['swap_in_pages'],host_swap_out_pages=window['swap_out_pages'],diagnostic_swapin_exception=window.get('diagnostic_swapin_exception',False),strict_no_active_swap=window['swap_in_pages']==window['swap_out_pages']==0,report_sha256=file_sha(rp),resource_sha256=file_sha(zp),worker_receipt_sha256=raw_pins,host_trace=trace,score_timing=score_summary,unknown=unknown,physical_qualification=False,formal_authority=False)
 
 if __name__=='__main__':
     p=argparse.ArgumentParser()
