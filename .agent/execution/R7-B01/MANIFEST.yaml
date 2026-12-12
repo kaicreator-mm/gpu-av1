@@ -27,5 +27,8 @@
   ],
   "physical_encode_invocations": 0,
   "pack_state_at_generation": "PACK_CURRENT",
-  "retention": "durable"
+  "retention": "durable",
+  "physical_kernel_invocations": 2,
+  "physical_plan": "research/hw_r5/r7/B01/physical_plan.json",
+  "physical_amendment": "One exact actual pair A/B, no retry or extra runs. Existing exclusive guards, cgroup and atomic per-task reservation."
 }

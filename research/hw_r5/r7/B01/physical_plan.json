@@ -1,0 +1,41 @@
+{
+  "schema": "r7.b01.motion-kernel-pair.v1",
+  "source_sha256": "d2d274b352bdf4284d79f20dd478c58f880c21a42eb05d4b1479701e0c2192fa",
+  "frames": [
+    0,
+    1
+  ],
+  "frame_scope": "BBB360 source frames 0 reference and 1 source, YUV420 1920x1080 edge padded to1088; source pair not closed-loop reconstructed reference",
+  "baseline_sha256": "5248aa02778572879f15bf5ab014e94b19922e5f057f417b21c4930551df8ebb",
+  "candidate_sha256": "245eb038f5bd5f8a9c56cc44ba193c0ea08d58b0b22ede9116e0f5f509e09f95",
+  "runner_sha256": "e7ae469776b3efd9d0962a9c2a110f8297665d5827159b056dfc909d0edb6145",
+  "driver_sha256": "21ae749931563c3f65426c96ab396df216f34fb68495a182ca599e52da93c7f8",
+  "guard_sha256": "8178051546ec6be0bfc5be8ae95253ed71d2eecb3b77684ee4da3f85b8341054",
+  "order": [
+    "A",
+    "B"
+  ],
+  "max_invocations": 2,
+  "formal54": 0,
+  "standalone_A01": 0,
+  "geometry": [
+    1920,
+    1088
+  ],
+  "chunk_sb": 32,
+  "radius": 16,
+  "block": 128,
+  "acceptance": "All 2550 result rows identical, event and wall timing reported, own context teardown and idle proof. One descriptive kernel pair only; no encoder qualification or generalized throughput. Stop on any failure.",
+  "caps": {
+    "gpu_process_bytes": 1073741824,
+    "driver_bytes_including_scratch": 134217728,
+    "pinned_bytes": 0,
+    "host_cgroup_bytes": 10737418240,
+    "cpus": [
+      0
+    ],
+    "pids": 128,
+    "swap": 0
+  },
+  "no_retry": true
+}
