@@ -86,8 +86,8 @@ int main(int argc,char** argv){
     try {
         if(argc==2&&std::string_view(argv[1])=="--help"){
             std::cout<<"gpu-av1-native encode-ip2 ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES\n"
-                     <<"gpu-av1-native encode-ip2-stream ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES\u005cn"
-                     <<"Explicit stream diagnostic: even 2..720 frames, 640x384 or 1920x1080, Q208/GOP2, 1..3 admitted CPU lanes.\u005cn"
+                     <<"gpu-av1-native encode-ip2-stream ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES\n"
+                     <<"Explicit stream diagnostic: even 2..720 frames, 640x384 or 1920x1080, Q208/GOP2, 1..3 admitted CPU lanes.\n"
                      <<"Explicit CPU diagnostic only: 640x384 YUV420p 30fps Q208, GOP2, 2 or 4 frames. Requires one admitted CPU affinity. No fallback.\n";
             return 0;
         }
