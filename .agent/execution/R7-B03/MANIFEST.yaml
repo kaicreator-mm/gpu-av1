@@ -25,9 +25,9 @@
     "FAILURE_MATRIX.yaml",
     "REVIEW_CHECKLIST.md"
   ],
-  "physical_encode_invocations": 4,
+  "physical_encode_invocations": 6,
   "pack_state_at_generation": "PACK_CURRENT",
   "retention": "durable",
-  "gpu_invocations": 4,
-  "physical_amendment": "Prior four actual encodes retained. One distinct native anchor-cost overlap A/B pair, max2 further starts; cumulative6, third pair/fourth distinct policy within frozen B03 cap. No retry, no formal54, no C01 or B01 qualification."
+  "gpu_invocations": 6,
+  "physical_amendment": "Prior four actual encodes retained. One distinct native anchor-cost overlap A/B pair, max2 further starts; cumulative6, third pair/fourth distinct policy within frozen B03 cap. No retry, no formal54, no C01 or B01 qualification. Actual final pair PASS/PASS; cumulative budget exhausted, no further standalone trial."
 }
