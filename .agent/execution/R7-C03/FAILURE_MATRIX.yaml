@@ -1,0 +1,6 @@
+{
+  "bad_worker": "stop admission, existing own process teardown",
+  "receipt": "reject before lane reuse",
+  "disk": "refuse extra spool",
+  "gpu": "not authorized"
+}

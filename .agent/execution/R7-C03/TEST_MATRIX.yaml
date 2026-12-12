@@ -1,0 +1,6 @@
+{
+  "tests": [
+    "real subprocess fixed-plan straggler refill, ordered exact decoded output, default baseline, failure cleanup, capacity guard"
+  ],
+  "gpu": false
+}
