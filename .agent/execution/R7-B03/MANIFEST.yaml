@@ -25,7 +25,9 @@
     "FAILURE_MATRIX.yaml",
     "REVIEW_CHECKLIST.md"
   ],
-  "physical_encode_invocations": 0,
+  "physical_encode_invocations": 2,
   "pack_state_at_generation": "PACK_CURRENT",
-  "retention": "durable"
+  "retention": "durable",
+  "gpu_invocations": 2,
+  "physical_amendment": "One B03 exact baseline vs double-staging pair, two actual GPU encodes, 2 frames each, no retry or formal54; C01 deferred route excluded."
 }
