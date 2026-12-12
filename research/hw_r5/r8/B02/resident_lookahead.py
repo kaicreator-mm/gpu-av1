@@ -92,6 +92,7 @@ class ResidentLookahead:
                  and self.provider.pending is None and self.w.state=="ready"
                  and self.g.transaction.state=="ready" and self.o.active is p,"SB numeric retirement")
             # Rolling binding counts logical consumers, epoch/wave count actual groups.
+            self.w.plan_ns+=s['pack_ns']-before['pack_ns']
             self.binding.waves+=logical;self.binding.groups+=groups
             self.binding.remapped+=groups if p.selected_index!=index-1 else 0
             self.stats["aggregated_windows"]+=1;self.stats["logical_waves"]+=logical
