@@ -9,7 +9,7 @@ from schedule_portfolio import digest
 
 class Tests(unittest.TestCase):
     def setUp(self):
-        d=Path(os.environ["R7_C02_INPUT"])
+        d=Path(os.environ["R7_C02_INPUT"]).resolve()
         def pin(p):return dict(path=str(p),sha256=digest_file(p))
         self.comp=pin(d/"composition.json")
         self.templates={n:pin(d/f"BBB360-{a}.json") for n,a in ((2,"A"),(3,"B"))}
