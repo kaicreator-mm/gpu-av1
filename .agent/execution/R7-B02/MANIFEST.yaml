@@ -25,9 +25,9 @@
     "FAILURE_MATRIX.yaml",
     "REVIEW_CHECKLIST.md"
   ],
-  "physical_encode_invocations": 2,
+  "physical_encode_invocations": 3,
   "pack_state_at_generation": "PACK_CURRENT",
   "retention": "durable",
   "gpu_invocations": 0,
-  "physical_amendment": "One CPU-only closed-loop A/B pair, two total actual encode invocations, no retry; no GPU or formal54."
+  "physical_amendment": "g1 A charged FAIL and unmatched B retired, g2 distinct corrected strategy A/B maximum2, cumulative3 actual CPU encodes, no retry or formal54."
 }
