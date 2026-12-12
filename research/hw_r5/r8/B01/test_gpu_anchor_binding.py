@@ -41,6 +41,6 @@ class Tests(unittest.TestCase):
                 with self.assertRaises(ValueError):ap.prepare_candidates(fake,*args[1:])
                 self.assertEqual(g.metrics["dc"],2)
                 g.failed=True
-                with self.assertRaises(ValueError):ap.prepare_candidates(*args)
+                with self.assertRaisesRegex(RuntimeError,"adaptive GPU session unavailable"):ap.prepare_candidates(*args)
         self.assertEqual(g.metrics["dc"],2)
 if __name__=="__main__":unittest.main()
