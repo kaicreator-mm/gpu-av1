@@ -1,7 +1,7 @@
 #include "gav1/encoder.h"
 #include "gav1/executor.hpp"
 #include "gav1/key_encoder.hpp"
-#include "declared_pair.hpp"
+#include "ordered_pair_stream.hpp"
 #include <algorithm>
 #include <array>
 #include <charconv>
@@ -130,6 +130,7 @@ int main(int argc,char** argv){
                      <<"gpu-av1-native encode-ip2-stream ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES\n"
                      <<"gpu-av1-native encode-gop-stream ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES GOP\n"
                      <<"gpu-av1-native encode-gop-refill-stream ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES GOP\n"
+                     <<"gpu-av1-native encode-declared-refill-stream ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES\n"
                      <<"gpu-av1-native encode-declared-ip-stream ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES\n"
                      <<"Declared native CPU fixed GLOBALMV, GOP2, same ordered stream sink; resident GPU provider compiled but not admitted.\n"
                      <<"Native fixed GLOBALMV diagnostic: GOP 2..120, frames 2..720, bounded spool, 1..3 CPU lanes.\n"
@@ -139,7 +140,8 @@ int main(int argc,char** argv){
         }
         const bool refill=argc==10&&std::string_view(argv[1])=="encode-gop-refill-stream";
         const bool rolling=refill||(argc==10&&std::string_view(argv[1])=="encode-gop-stream");
-        const bool declared=argc==9&&std::string_view(argv[1])=="encode-declared-ip-stream";
+        const bool pair_refill=argc==9&&std::string_view(argv[1])=="encode-declared-refill-stream";
+        const bool declared=pair_refill||(argc==9&&std::string_view(argv[1])=="encode-declared-ip-stream");
         const bool stream=rolling||declared||(argc==9&&std::string_view(argv[1])=="encode-ip2-stream");
         need(stream||(argc==6&&std::string_view(argv[1])=="encode-ip2"),"unsupported command (use --help)");
         const unsigned w=stream?number(argv[6]):640,h=stream?number(argv[7]):384;
@@ -204,6 +206,39 @@ int main(int argc,char** argv){
             }
             need(fs::file_size(input)==uint64_t(frames)*frame_bytes,"GOP final source extent");
             source.seekg(0,std::ios::end);
+        }else if(pair_refill){
+            // Persistent worker ownership and a single pair credit per lane.
+            // Only private output is written until all workers retire.
+            auto report=gav1::cli::ordered_pairs<Pair>(frames/2,lanes,
+                [&](size_t lane){
+                    cpu_set_t only;CPU_ZERO(&only);CPU_SET(cpus[lane],&only);
+                    need(sched_setaffinity(0,sizeof(only),&only)==0,"persistent worker affinity");
+                },
+                [&](size_t,size_t item){
+                    Pair work;
+                    std::ifstream in(input,std::ios::binary);
+                    in.seekg(static_cast<std::streamoff>(2*item*frame_bytes));
+                    need(bool(in),"pair source offset");
+                    for(auto& raw:work.raw){
+                        raw.resize(frame_bytes);
+                        in.read(reinterpret_cast<char*>(raw.data()),raw.size());
+                        need(in.gcount()==static_cast<std::streamsize>(raw.size()),"pair input extent");
+                    }
+                    encode_declared_pair(work,cfg,algorithm,unsigned(2*item));
+                    return work;
+                },
+                [&](size_t item,Pair&& work){
+                    need(committed==2*item,"persistent pair order");
+                    for(auto& result:work.result){
+                        bytes(recon,result.recon.data(),result.recon.size());
+                        put(ivf,result.packet.size(),4);put(ivf,committed,8);
+                        bytes(ivf,result.packet.data(),result.packet.size());
+                        ++committed;
+                    }
+                },[](size_t){});
+            peak=report.peak_active;
+            need(fs::file_size(input)==uint64_t(frames)*frame_bytes,"pair final source extent");
+            source.seekg(0,std::ios::end);
         }else for(unsigned first=0;first<frames;first+=2*lanes){
             const unsigned count=std::min(lanes,(frames-first)/2);
             std::vector<Pair> work(count);
@@ -238,7 +273,7 @@ int main(int argc,char** argv){
         ivf.flush();need(bool(ivf),"flush output");ivf.close();need(bool(ivf),"close output");
         recon.flush();need(bool(recon),"flush reconstruction");recon.close();need(bool(recon),"close reconstruction");
         stage.publish();
-        std::cout<<(refill?"NATIVE_GOP_REFILL_DIAGNOSTIC frames=":rolling?"NATIVE_GOP_DIAGNOSTIC frames=":declared?"NATIVE_DECLARED_IP2_DIAGNOSTIC frames=":"NATIVE_IP2_DIAGNOSTIC frames=")<<frames<<" gop="<<gop<<" qindex=208 lanes="<<lanes<<" peak_in_flight="<<peak<<"\n";
+        std::cout<<(pair_refill?"NATIVE_DECLARED_REFILL_DIAGNOSTIC frames=":refill?"NATIVE_GOP_REFILL_DIAGNOSTIC frames=":rolling?"NATIVE_GOP_DIAGNOSTIC frames=":declared?"NATIVE_DECLARED_IP2_DIAGNOSTIC frames=":"NATIVE_IP2_DIAGNOSTIC frames=")<<frames<<" gop="<<gop<<" qindex=208 lanes="<<lanes<<" peak_in_flight="<<peak<<"\n";
         return 0;
     }catch(const std::exception& e){std::cerr<<"gpu-av1-native: "<<e.what()<<"\n";return 1;}
 }
