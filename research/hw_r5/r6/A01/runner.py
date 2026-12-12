@@ -10,7 +10,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from measurement import Ledger, SOURCES, digest, require, sha
+from measurement import Ledger, SOURCES, RECOVERY_ORDER, digest, require, sha
 from collect import collect, file_sha
 from quality_tail import parse_frame_psnr
 
@@ -125,14 +125,28 @@ def quality(m,output,run):
     require(file_sha(Path(m['source']))==m['source_sha256'],'post-quality source drift')
     return dict(y_psnr=float(values[0]),frame_y_psnr=frame_y,quality_log_sha256=file_sha(log),quality_frames_sha256=file_sha(stats))
 
+ORIGINAL_ADMISSION='c620942ffae1bdb46df01a04deb2119394edccc22890cbca8f79f82cd617d46c'
+FAILURE_PINS={'BBB360-02-A/failure.json':'e9ee22f0be489b3a6a4f2542a2586fc17ba2fc3fa45c4e7cb602fc4264e391df','BBB360-02-A/.gpu-av1-stage-lsufu0qg/encode.resource.json':'61da9dcc9fcb14a387a6f33de2e9fdd035a98a9bc54939960e353cebfc005277','BBB360-02-A/encoded.ivf':'f171d995ff0bad1435811f382b1c014a23541645748d6e1ba8e386c6b0ecc3ff'}
+
+def diagnostic_swap(resource,receipt):
+    w=resource['window']; after=resource['after'];before=resource['before']
+    require(resource['status']=='SCOPED_RESOURCE_PASS' and resource['exit_code']==0 and not resource['monitor_errors'],'resource witness')
+    require(w['swap_out_pages']==0 and 0<=w['swap_in_pages']<=4 and w['min_available_bytes']>=8*(1<<30),'diagnostic global paging bound')
+    require(all(x['swap_current']==x['swap_max']==0 and all(x['events'][k]==0 for k in ('max','oom','oom_kill')) for x in (before,after)),'service resource bound')
+    require(receipt['host_swap_in_pages']==w['swap_in_pages'] and receipt['host_swap_out_pages']==0,'paging counter identity')
+    return 'GLOBAL_SWAPIN_DESCRIPTIVE_ONLY' if w['swap_in_pages'] else 'ZERO_GLOBAL_PAGING'
+
 def run_once(source,arm,admission_sha):
     require(sha(admission_sha),'admission SHA')
     # Controller creates this exact plan once; no default or generated authority.
-    ap=ROOT/'ADMITTED_PLAN.json'
+    ap=ROOT/'CONTINUATION_PLAN.json'
     require(file_sha(ap)==admission_sha,'controller plan drift')
     a=json.loads(ap.read_text())
-    require(a['status']=='CONTROLLER_PHYSICAL_ADMITTED' and a['manifests']==PINS and a['ledger']==str(ROOT/'attempts.sqlite') and a['dispatch']=='R6-A01-builder-1388f22-g1','admitted plan identity')
+    require(a['status']=='CONTROLLER_CONTINUATION_ADMITTED' and a['manifests']==PINS and a['ledger']==str(ROOT/'attempts.sqlite') and a['dispatch']=='R6-A01-builder-1388f22-g1','admitted plan identity')
     require(a['runner_sha256']==file_sha(Path(__file__).resolve()) and a['collector_sha256']==file_sha(Path(__file__).with_name('collect.py')) and a['measurement_sha256']==file_sha(Path(__file__).with_name('measurement.py')),'runner code drift')
+    require(a['original_admission_sha256']==ORIGINAL_ADMISSION and file_sha(ROOT/'ADMITTED_PLAN.json')==ORIGINAL_ADMISSION,'original admission drift')
+    require(a['retained_failure_pins']==FAILURE_PINS and all(file_sha(ROOT/k)==v for k,v in FAILURE_PINS.items()),'failure evidence drift')
+    require(a['order']=={k:list(v) for k,v in RECOVERY_ORDER.items()} and a['max_total']==16 and a['max_per_source']==8 and a['global_swapin_max_pages']==4,'continuation scope')
     runtime_path=verify_runtime(a['runtime_pins_sha256'])
     require(all(a[k+'_sha256']==file_sha(Path(__file__).with_name(k+'.py')) for k in ('frame_trace','device_timing','quality_tail')),'trace analyzer drift')
     p,m=preflight(source,arm)
@@ -152,9 +166,11 @@ def run_once(source,arm,admission_sha):
     ledger=Ledger(ROOT/'attempts.sqlite',PINS)
     with ledger.tx():
         ledger.db.execute('CREATE TABLE IF NOT EXISTS admission (id INTEGER PRIMARY KEY CHECK(id=1), pin TEXT NOT NULL)')
-        ledger.db.execute('INSERT OR IGNORE INTO admission VALUES(1,?)',(admission_sha,))
-        require(ledger.db.execute('SELECT pin FROM admission').fetchone()[0]==admission_sha,'ledger admission drift')
-    ordinal=ledger.reserve(source,arm,PINS[source][arm])
+        require(ledger.db.execute('SELECT pin FROM admission').fetchone()==(ORIGINAL_ADMISSION,),'original ledger admission drift')
+        ledger.db.execute('CREATE TABLE IF NOT EXISTS continuation (id INTEGER PRIMARY KEY CHECK(id=1), pin TEXT NOT NULL)')
+        ledger.db.execute('INSERT OR IGNORE INTO continuation VALUES(1,?)',(admission_sha,))
+        require(ledger.db.execute('SELECT pin FROM continuation').fetchone()==(admission_sha,),'continuation pin drift')
+    ordinal=ledger.reserve(source,arm,PINS[source][arm],recovery=True)
     run=ROOT/f'{source}-{ordinal:02d}-{arm}'
     try:
         run.mkdir(mode=0o700)
@@ -172,8 +188,9 @@ def run_once(source,arm,admission_sha):
         stage=Path(result['receipt']).parent.parent
         require(stage.parent==run and result['status']=='SCOPED_CLI_COMPLETE','service result identity')
         receipt=collect(stage,p,source,arm,PINS[source][arm],require_trace=True)
-        require(file_sha(output)==receipt['ivf_sha256'] and receipt['strict_no_active_swap'],'published output/strict swap gate')
+        require(file_sha(output)==receipt['ivf_sha256'],'published output identity')
         resource=json.loads((stage/'encode.resource.json').read_text())
+        receipt['diagnostic_paging_disposition']=diagnostic_swap(resource,receipt)
         receipt.update(service_ns=wall,telemetry=summarize(resource['gpu_window']['samples'],n),
                        dual_decode_exact=True,resource_pass=True,released=True,**quality(m,output,run))
         require(wall>=receipt['encode_merge_ns'],'service timing')

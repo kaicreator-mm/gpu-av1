@@ -12,6 +12,8 @@ SOURCES = {
 }
 ORDER = ('A', 'B', 'A', 'B', 'B', 'A', 'A', 'B')
 
+RECOVERY_ORDER={'BBB360':('A','B','A','B','A','A','B'),'Bigora':ORDER}
+
 def require(ok, message):
     if not ok:
         raise ValueError(message)
@@ -46,14 +48,16 @@ class Ledger:
             self.db.rollback()
             raise
 
-    def reserve(self, source, arm, manifest):
+    def reserve(self, source, arm, manifest, *, recovery=False):
         with self.tx():
             require(source in SOURCES and arm in ('A', 'B') and manifest == self.plan[source][arm], 'source/arm drift')
             total = self.db.execute('SELECT count(*) FROM attempts').fetchone()[0]
             n = self.db.execute('SELECT count(*) FROM attempts WHERE source=?', (source,)).fetchone()[0]
             require(total < 16 and n < 8, 'budget exhausted')
-            require(self.db.execute("SELECT count(*) FROM attempts a LEFT JOIN terminal t USING(source,ordinal) WHERE t.status IS NULL OR t.status!='PASS'").fetchone()[0] == 0, 'pending or failed attempt: HOLD')
-            require(arm == ORDER[n], 'prospective order')
+            bad=self.db.execute("SELECT a.source,a.ordinal,a.arm,t.status FROM attempts a LEFT JOIN terminal t USING(source,ordinal) WHERE t.status IS NULL OR t.status!='PASS' ORDER BY a.source,a.ordinal").fetchall()
+            require(bad==([('BBB360',2,'A','FAIL')] if recovery else []),'pending or unapproved failed attempt: HOLD')
+            order=RECOVERY_ORDER[source] if recovery else ORDER
+            require(n<len(order) and arm==order[n],'prospective order')
             self.db.execute('INSERT INTO attempts VALUES(?,?,?,?)', (source,n,arm,manifest))
             return n
 
@@ -80,30 +84,33 @@ def interval_union(intervals):
         end = hi if end is None else max(end, hi)
     return total
 
-def analyze(ledger, receipts):
+def analyze(ledger, receipts, *, recovery=False):
     """Descriptive timing only. Caller supplies raw receipt readback, not assertions of product PASS."""
     rows = ledger.rows()
-    require(len(rows) == 16 and all(row[4] == 'PASS' for row in rows), 'incomplete or failed budget: HOLD')
-    require(len(receipts) == 16, 'exact receipt count')
-    by_source = {source: [] for source in SOURCES}
-    for source, ordinal, arm, manifest, _, pin in rows:
+    orders=RECOVERY_ORDER if recovery else {s:ORDER for s in SOURCES}
+    expected=[(s,i,a,'FAIL' if recovery and (s,i)==('BBB360',2) else 'PASS') for s in sorted(SOURCES) for i,a in enumerate(orders[s])]
+    require([(s,i,a,status) for s,i,a,_,status,_ in rows]==expected,'incomplete or failed budget: HOLD')
+    require(set(receipts)=={(s,i) for s,i,_,_,status,_ in rows if status=='PASS'},'exact receipt count')
+    by_source = {source: {} for source in SOURCES}
+    for source, ordinal, arm, manifest, status, pin in rows:
+        if status=='FAIL':continue
         r = receipts[(source,ordinal)]
         require(digest(r) == pin and r['manifest'] == manifest and r['source_sha256'] == SOURCES[source] and r['frames'] == 360, 'receipt identity')
         require(r['dual_decode_exact'] is True and r['resource_pass'] is True and r['released'] is True, 'correctness/resource HOLD')
         require(all(sha(r[k]) for k in ('ivf_sha256','recon_sha256','ledger_sha256','semantic_ledger_sha256')), 'output pins')
         require(all(type(r[k]) is int and r[k] > 0 for k in ('service_ns','encode_merge_ns','payload_bytes')) and r['service_ns'] >= r['encode_merge_ns'], 'timing/rate')
         require(type(r['y_psnr']) in (int,float) and math.isfinite(r['y_psnr']), 'quality')
-        by_source[source].append(r)
+        by_source[source][ordinal]=r
     result = {}
     for source, rr in by_source.items():
-        identities = {(r['ivf_sha256'],r['recon_sha256'],r['semantic_ledger_sha256'],r['payload_bytes'],r['y_psnr']) for r in rr}
+        identities = {(r['ivf_sha256'],r['recon_sha256'],r['semantic_ledger_sha256'],r['payload_bytes'],r['y_psnr']) for r in rr.values()}
         require(len(identities) == 1, 'same-strategy output drift: HOLD')
         from quality_tail import tail_compare
         pairs = []
-        for i in (2,4,6):
-            a,b = rr[i:i+2] if ORDER[i] == 'A' else rr[i:i+2][::-1]
+        for i in ((3,5) if recovery and source=='BBB360' else (2,4,6)):
+            a,b = (rr[i],rr[i+1]) if orders[source][i]=='A' else (rr[i+1],rr[i])
             tail=tail_compare(a['frame_y_psnr'],b['frame_y_psnr'])
             require(tail['pass_tail'],'aligned-frame quality gate')
             pairs.append({'service_ratio':a['service_ns']/b['service_ns'], 'encode_merge_ratio':a['encode_merge_ns']/b['encode_merge_ns'],'quality_tail':tail})
-        result[source] = {'pairs':pairs,'median_service_ratio':statistics.median(p['service_ratio'] for p in pairs),'median_encode_merge_ratio':statistics.median(p['encode_merge_ratio'] for p in pairs)}
-    return {'sources':result,'physical_qualification':False,'formal_authority':False,'note':'descriptive paired ratios only; task/transfer/queue and raw receipt currentness still require evidence'}
+        result[source] = {'pairs':pairs,'paired_repetitions':len(pairs),'median_service_ratio':statistics.median(p['service_ratio'] for p in pairs),'median_encode_merge_ratio':statistics.median(p['encode_merge_ratio'] for p in pairs)}
+    return {'sources':result,'failed_attempts':1 if recovery else 0,'unused_budget':1 if recovery else 0,'physical_qualification':False,'formal_authority':False,'note':'descriptive paired ratios only; task/transfer/queue and raw receipt currentness still require evidence'}
