@@ -1,0 +1,31 @@
+{
+  "pack_id": "R7-A01@70e545a3584c5fb06088d95785e7185eb1fa322c",
+  "task_id": "R7-A01",
+  "repository": "kaicreator-mm/gpu-av1",
+  "version": "HW-R5 R7",
+  "base_sha": "70e545a3584c5fb06088d95785e7185eb1fa322c",
+  "base_tree": "6770768e45ed6f73b134c48163006cb1b2881a9f",
+  "branch": "task/hw-r5-r7-a01",
+  "parent_issue": "#28",
+  "issue": "#143",
+  "task_pack_ref": "efcd63c47a1f388f9f4e4756e3c1635ffb9f6ca5:docs/design/hardware-aware/hw-r5/revisions/R7/task-packs/A01.json@754dc2e28da3891fa73184e262a63b216b221ebe",
+  "agent_freedom": "F1_BOUNDED_IMPLEMENTATION",
+  "pinned_standard_revision": "933c4fd3e0e1b9f1a73ed6a9b552077baaf5376c",
+  "dependency_completion": [
+    "R7-R00 #142/7650734459 70e545a3584c5fb06088d95785e7185eb1fa322c"
+  ],
+  "material_paths": [
+    "research/hw_r5/r7/A01/"
+  ],
+  "core_artifacts": [
+    "MANIFEST.yaml",
+    "EXECUTION_CONTRACT.md",
+    "IMPLEMENTATION_MAP.md",
+    "TEST_MATRIX.yaml",
+    "FAILURE_MATRIX.yaml",
+    "REVIEW_CHECKLIST.md"
+  ],
+  "physical_encode_invocations": 0,
+  "pack_state_at_generation": "PACK_CURRENT",
+  "retention": "durable"
+}
