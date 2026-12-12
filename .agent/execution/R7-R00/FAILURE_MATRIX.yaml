@@ -1,0 +1,6 @@
+fail_closed:
+  - source_or_pack_drift
+  - missing_required_affected_test_evidence
+  - old_active_claim_or_unretired_attempt
+  - native_graph_readback_mismatch
+  - any_new_physical_dispatch
