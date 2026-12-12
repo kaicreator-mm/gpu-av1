@@ -22,7 +22,7 @@ def crop(b):
     out=[];off=0
     for s in (1,2,2):
         w,h=1920//s,1080//s
-        out.extend(b[off+j*w:off+j*w+640//s] for j in range(384//s))
+        out.extend(b[off+(j+320//s)*w+640//s:off+(j+320//s)*w+1280//s] for j in range(384//s))
         off+=w*h
     return b"".join(out)
 class CPU:
@@ -80,7 +80,7 @@ def run(a):
             with patch.dict(ap.encode_frame.__globals__,{"choose_sb":l.choose}) if enabled else nullcontext():
                 tile,recon,ledger=ap.encode_frame(raw,1,cpu,g,reference=reference,rd_zero=True,partition_motion=True,radius=16,half=True)
             elapsed=time.perf_counter_ns()-t
-            anchor_stats=anchor.finish();cost_stats=cost.finish()
+            anchor_stats=anchor.finish();print("native_cost_pre_finish",cost.stats,flush=True);cost_stats=cost.finish()
         key=(sha(tile),sha(recon),sha(json.dumps(ledger,sort_keys=True,separators=(",",":")).encode()))
         if expected is None:expected=key
         else:need(key==expected,"full contextual output drift")
