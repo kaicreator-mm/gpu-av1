@@ -51,25 +51,27 @@ struct ResidentLane {
     hetero::ResourceProfile profile;
     std::unique_ptr<ResidentNumericSession> session;
 };
-using LaneFactory=std::function<ResidentLane(size_t)>;
+using LaneAdmission=std::function<std::pair<hetero::HostSnapshot,hetero::ResourceProfile>(size_t)>;
 using PairInput=std::pair<std::vector<uint8_t>,std::vector<uint8_t>>;
 using PairReader=std::function<PairInput(size_t)>;
 using PairSink=std::function<void(size_t,PersistentPair&&)>;
 inline hetero::GroupRunReceipt resident_pairs(
         size_t pairs,size_t lanes,unsigned w,unsigned h,const char* algorithm,
         const std::shared_ptr<ResidentNumericContext>& context,
-        LaneFactory factory,PairReader read,PairSink sink) {
-    require(context&&!context->failed()&&bool(factory)&&bool(read)&&bool(sink),
+        const char* cubin,LaneAdmission admission,PairReader read,PairSink sink) {
+    require(context&&!context->failed()&&cubin&&*cubin&&bool(admission)&&bool(read)&&bool(sink),
             "resident stream admitted context");
     require(pairs>=lanes&&lanes>=1&&lanes<=3&&pairs<=360&&
             ((w==1920&&h==1080)||(w==640&&h==384)),"resident stream extent");
     std::vector<ResidentLane> owners(lanes);
     auto report=ordered_pairs<PersistentPair>(pairs,lanes,
         [&](size_t lane){
-            owners[lane]=factory(lane);
             auto& o=owners[lane];
-            require(o.session&&!o.session->failed()&&o.profile.cpu_ids.size()==1,
-                    "resident stream lane owner");
+            auto [host,profile]=admission(lane);
+            require(profile.cpu_ids.size()==1,"resident stream lane owner");
+            o.host=std::move(host);o.profile=std::move(profile);
+            o.session=std::make_unique<ResidentNumericSession>(cubin,o.host,o.profile,
+                ResidentNumericStrategy::intra_anchor_analysis,context);
         },
         [&](size_t lane,size_t item){
             auto& o=owners[lane];
