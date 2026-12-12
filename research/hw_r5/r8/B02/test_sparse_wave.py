@@ -46,15 +46,34 @@ class Tests(unittest.TestCase):
         for f in (ac.validate_coeff,self.fast):
             with self.assertRaises(RuntimeError):prepare((bad,),ac.scan_for,f,fixture.f)
     def test_opt_in_and_pin(self):
-        import candidate_scope as scope
-        old=SimpleNamespace(generation=0,motion_prepare=prepare,validate=ac.validate_coeff,scan_for=ac.scan_for)
-        gpu=SimpleNamespace(wave=old)
-        def base(g,**kw):g.wave=SimpleNamespace(validate=g.wave.validate);return "provider"
-        with patch.object(scope,"bind_deferred",base):
-            with candidate(self.pin):
-                self.assertEqual(scope.bind_deferred(gpu,prepared=True),"provider")
-                self.assertIs(gpu.wave.validate,self.fast)
-            self.assertIs(scope.bind_deferred,base)
+        import persistent_cost as cost
+        import adaptive_partition as ap
+        import json
+        manifest=json.loads(Path(os.environ["R7_TEMPLATE"]).read_text())
+        pin=manifest["cost_pin"]
+        self.assertEqual(pin["sha256"],"6dda61ce41dc0808929e571bbbc7f846bc6279d0d55e9f3514b2640543105cf2")
+        old=ac.validate_coeff
+        g=SimpleNamespace(motion_trials=True,wave=SimpleNamespace(generation=0,motion_prepare=prepare,validate=old,scan_for=ac.scan_for))
+        original=cost.cost_scope
+        fixture=MotionWave();fixture.setUp()
+        with original(pin,ap.encode_frame,g) as p:
+            a=prepare(fixture.requests,ac.scan_for,g.wave.validate,fixture.f)
+            self.assertEqual(p.stats["native_validation_calls"],9)
+        self.assertIs(g.wave.validate,old)
+        with candidate(self.pin):
+            with cost.cost_scope(pin,ap.encode_frame,g) as p:
+                self.assertIs(g.wave.validate,ac.validate_coeff)
+                b=prepare(fixture.requests,ac.scan_for,g.wave.validate,fixture.f)
+                self.assertEqual(a,b)
+                self.assertEqual(p.stats["native_validation_calls"],9)
+                self.assertEqual(p.stats["legacy_validation_calls"],0)
+                g.wave.validate([0]*1024,32)
+                self.assertEqual(p.stats["native_validation_calls"],10)
+                with self.assertRaises(RuntimeError):g.wave.validate((False,)+(0,)*1023,32)
+                self.assertTrue(p.failed)
+            self.assertIs(g.wave.validate,old)
+        self.assertIs(cost.cost_scope,original)
+        self.assertIs(ac.validate_coeff,old)
         with self.assertRaisesRegex(ValueError,"native validator identity"):validator(dict(self.pin,sha256="0"*64))
 
 def bench():
