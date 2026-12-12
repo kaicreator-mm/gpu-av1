@@ -22,3 +22,5 @@ Implementation dependencies control entry; qualification dependencies control in
 | E02 | 最终集成验收与发布边界 | E01 | E01 |
 
 16 nodes, 16 implementation edges, 21 qualification edges, both acyclic. Track implementation / actual validation / independent or scoped acceptance separately. Closed negative research counts only where explicitly allowed, never product acceptance.
+
+Native blocked_by = implementation only; typed qualification checks at qualification dispatch/acceptance/terminal. Existing shared/project GPU guards and atomic attempt reservation retained for all actual GPU invocations. See L2 and activation.
