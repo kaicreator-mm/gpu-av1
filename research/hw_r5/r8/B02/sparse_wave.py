@@ -1,4 +1,4 @@
-"""Opt-in host preparation refinement; existing resident wave owns execution."""
+"""Opt-in host preparation refinement within the existing native cost scope."""
 from contextlib import contextmanager
 from unittest.mock import patch
 from pathlib import Path
@@ -17,17 +17,34 @@ def validator(pin):
 
 @contextmanager
 def candidate(pin):
-    """Bind only the existing deferred resident wave, before first submission."""
-    import candidate_scope as scope
+    """Preserve the inherited cost-scope validation identity and accounting.
+
+    Enter original cost scope first; it binds the selected Q modules and
+    device wave to its existing native validator. Replace only the tuple
+    implementation behind that checked callback. Lists, unsupported input
+    types and every other cost/entropy function use the inherited bridge.
+    """
+    import persistent_cost as cost
     import ac_wire as ac
     fast=validator(pin)
-    base=scope.bind_deferred
-    def bind(gpu,**kw):
-        old=gpu.wave
-        need(not kw.get("hybrid",False) and old.generation==0 and old.motion_prepare is prepare
-             and old.validate is ac.validate_coeff and old.scan_for is ac.scan_for,"exact resident sparse16 contract")
-        provider=base(gpu,**kw)
-        gpu.wave.validate=fast
-        return provider
-    with patch.object(scope,"bind_deferred",bind):
+    base=cost.cost_scope
+    @contextmanager
+    def bind(cost_pin,encoder,device=None):
+        need(device is not None and device.motion_trials and device.wave.generation==0
+             and device.wave.motion_prepare is prepare and device.wave.validate is ac.validate_coeff
+             and device.wave.scan_for is ac.scan_for,"exact resident sparse16 contract")
+        need(cost_pin is not None,"existing native cost provider required")
+        with base(cost_pin,encoder,device) as provider:
+            need(provider is not None and provider.bridge is not None
+                 and hasattr(provider.bridge,"validate_coeff")
+                 and device.wave.validate is ac.validate_coeff,"native cost scope binding")
+            original=provider.bridge.validate_coeff
+            def validate(v,n):
+                if type(v) is tuple and type(n) is int and n in (16,32,64):
+                    return fast(v,n)
+                return original(v,n)
+            # The original checked callback retains counters and poison behavior.
+            with patch.object(provider.bridge,"validate_coeff",validate):
+                yield provider
+    with patch.object(cost,"cost_scope",bind):
         yield
