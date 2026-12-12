@@ -90,6 +90,7 @@ class Tests(unittest.TestCase):
                 self.s['drained_cgroups']=[]
         self.assertEqual(len(read_state(self.state)['records']),1)
         del self.s['owners']['a']
+        self.s['drained_cgroups']=['/b']
         with self.assertRaisesRegex(ValueError,'stale'):
             with self.lease('b',[1]).hold():pass
     def test_monitor_overrun(self):
