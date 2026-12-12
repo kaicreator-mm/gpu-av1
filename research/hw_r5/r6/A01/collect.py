@@ -8,6 +8,7 @@ import struct
 from pathlib import Path
 from measurement import SOURCES, digest, interval_union, require, sha
 from frame_trace import frame_trace
+from device_timing import score_timing, summarize_score
 
 def file_sha(p):
     with p.open('rb') as f:
@@ -60,7 +61,7 @@ def collect(stage, manifest, source, arm, manifest_sha, *, require_trace=False):
         counters={k:d[k] for k in ('upload_bytes','download_bytes','launches','device_plus_scratch','wall_ms')}
         for k in ('upload_bytes','download_bytes','launches','device_plus_scratch'):
             require(type(counters[k]) is int and counters[k]>=0,'counter domain')
-        workers.append(dict(gop=i,lane=e['lane'],duration_ns=e['end_ns']-e['start_ns'],ordered_publish_wait_ns=e['committed_ns']-e['end_ns'],score_provider=counters,motion=g['report']['context']['motion'],planner_ns=d['score_scheduler']['plan_ns'],peak_groups=d['score_scheduler']['peak_groups']))
+        workers.append(dict(gop=i,lane=e['lane'],duration_ns=e['end_ns']-e['start_ns'],ordered_publish_wait_ns=e['committed_ns']-e['end_ns'],score_provider=counters,motion=g['report']['context']['motion'],planner_ns=d['score_scheduler']['plan_ns'],peak_groups=d['score_scheduler']['peak_groups'],score_event_timing=score_timing(d) if 'stage_timing' in d else None))
     for i,row in enumerate(rows):
         require(row['index']==i and row['key']==(i%120==0) and all(sha(row[k]) for k in ('packet_sha256','recon_sha256')),'frame identity')
         ev=row['evidence']; require(ev['gop']==i//120 and ev['local_index']==i%120 and ev['receipt_sha256']==execution[i//120]['receipt_sha256'],'frame execution lineage')
@@ -89,11 +90,14 @@ def collect(stage, manifest, source, arm, manifest_sha, *, require_trace=False):
     if trace is not None:
         unknown.pop('frame_commit_latency')
         unknown['task_queue_wait']['reason']='GOP dispatch/consume waits observed; fine-grained score task queue timestamps absent'
+    score_present=any(w['score_event_timing'] is not None for w in workers)
+    require(not require_trace or score_present,'missing mandatory CUDA score event timing')
+    score_summary=summarize_score(workers) if score_present else None
     if all(type(s.get('utilization_gpu')) is int and 0<=s['utilization_gpu']<=100 for s in samples):
         unknown.pop('gpu_utilization')
         gpu_sample_mean=sum(s['utilization_gpu'] for s in samples)/len(samples)
     else: gpu_sample_mean=None
-    return dict(status='SEALED_DIAGNOSTIC_READBACK_ONLY',manifest=manifest_sha,source_sha256=SOURCES[source],frames=360,ivf_sha256=r['ivf_sha256'],recon_sha256=r['recon_sha256'],ledger_sha256=r['ledger_sha256'],semantic_ledger_sha256=digest(semantic),payload_bytes=payload,encode_merge_ns=wall,encode_merge_fps=360e9/wall,worker_interval_union_ns=union,worker_interval_sum_ns=sum(b-a for a,b in intervals),workers=workers,gpu_peak_bytes=gw['peak_bytes'],gpu_sample_mean=gpu_sample_mean,gpu_sample_count=len(samples),host_swap_in_pages=window['swap_in_pages'],host_swap_out_pages=window['swap_out_pages'],diagnostic_swapin_exception=window.get('diagnostic_swapin_exception',False),strict_no_active_swap=window['swap_in_pages']==window['swap_out_pages']==0,report_sha256=file_sha(rp),resource_sha256=file_sha(zp),worker_receipt_sha256=raw_pins,host_trace=trace,unknown=unknown,physical_qualification=False,formal_authority=False)
+    return dict(status='SEALED_DIAGNOSTIC_READBACK_ONLY',manifest=manifest_sha,source_sha256=SOURCES[source],frames=360,ivf_sha256=r['ivf_sha256'],recon_sha256=r['recon_sha256'],ledger_sha256=r['ledger_sha256'],semantic_ledger_sha256=digest(semantic),payload_bytes=payload,encode_merge_ns=wall,encode_merge_fps=360e9/wall,worker_interval_union_ns=union,worker_interval_sum_ns=sum(b-a for a,b in intervals),workers=workers,gpu_peak_bytes=gw['peak_bytes'],gpu_sample_mean=gpu_sample_mean,gpu_sample_count=len(samples),host_swap_in_pages=window['swap_in_pages'],host_swap_out_pages=window['swap_out_pages'],diagnostic_swapin_exception=window.get('diagnostic_swapin_exception',False),strict_no_active_swap=window['swap_in_pages']==window['swap_out_pages']==0,report_sha256=file_sha(rp),resource_sha256=file_sha(zp),worker_receipt_sha256=raw_pins,host_trace=trace,score_timing=score_summary,unknown=unknown,physical_qualification=False,formal_authority=False)
 
 if __name__=='__main__':
     p=argparse.ArgumentParser()

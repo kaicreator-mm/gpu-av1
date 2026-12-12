@@ -133,7 +133,7 @@ def run_once(source,arm,admission_sha):
     require(a['status']=='CONTROLLER_PHYSICAL_ADMITTED' and a['manifests']==PINS and a['ledger']==str(ROOT/'attempts.sqlite') and a['dispatch']=='R6-A01-builder-1388f22-g1','admitted plan identity')
     require(a['runner_sha256']==file_sha(Path(__file__).resolve()) and a['collector_sha256']==file_sha(Path(__file__).with_name('collect.py')) and a['measurement_sha256']==file_sha(Path(__file__).with_name('measurement.py')),'runner code drift')
     runtime_path=verify_runtime(a['runtime_pins_sha256'])
-    require(a['frame_trace_sha256']==file_sha(Path(__file__).with_name('frame_trace.py')),'trace analyzer drift')
+    require(a['frame_trace_sha256']==file_sha(Path(__file__).with_name('frame_trace.py')) and a['device_timing_sha256']==file_sha(Path(__file__).with_name('device_timing.py')),'trace analyzer drift')
     p,m=preflight(source,arm)
     n=2 if arm=='A' else 3
     require(os.sched_getaffinity(0)==set(range(n)),'CPU affinity')
@@ -141,6 +141,7 @@ def run_once(source,arm,admission_sha):
     sys.path[:0]=runtime_path.split(os.pathsep)
     os.environ['R6_A01_TRACE']='1'
     os.environ['R5_D01_HOST_PROFILE']='0'
+    os.environ['GPU_AV1_PROFILE_STAGES']='1'
     import panel_host
     import gpu_av1_cli
     panel_host.check_limits(panel_host.cgroup(),cpus=tuple(range(n)))
