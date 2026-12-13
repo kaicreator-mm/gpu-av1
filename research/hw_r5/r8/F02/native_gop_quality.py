@@ -12,13 +12,13 @@ def sha(p):
     with p.open("rb") as f:return hashlib.file_digest(f,"sha256").hexdigest()
 def pin(ref):
     p=Path(ref["path"]);need(p.is_absolute() and p.resolve()==p and sha(p)==ref["sha256"],"pin "+str(p));return p
-def ivf_payload(p):
+def ivf_payload(p,frames=N):
     with p.open("rb") as f:
         header=f.read(32)
         need(len(header)==32 and header[:4]==b"DKIF" and header[8:12]==b"AV01","IVF")
-        need(struct.unpack_from("<HH",header,12)==(W,H) and struct.unpack_from("<III",header,16)==(30,1,N),"geometry/rate/extent")
+        need(struct.unpack_from("<HH",header,12)==(W,H) and struct.unpack_from("<III",header,16)==(30,1,frames),"geometry/rate/extent")
         total=0
-        for i in range(N):
+        for i in range(frames):
             h=f.read(12);need(len(h)==12,"packet header")
             n,pts=struct.unpack("<IQ",h);need(0<n<=50000 and pts==i,"packet order")
             need(len(f.read(n))==n,"packet data");total+=n
@@ -26,11 +26,11 @@ def ivf_payload(p):
     return total
 def psnr(sse,n):
     return None if sse==0 else 10*math.log10(255**2*n/sse)
-def quality(src,recon):
-    need(src.stat().st_size==recon.stat().st_size==N*BYTES,"raw extent")
+def quality(src,recon,frames=N):
+    need(src.stat().st_size==recon.stat().st_size==frames*BYTES,"raw extent")
     sums=[0,0,0];tails=[];counts=[Y,Y//4,Y//4]
     with src.open("rb") as a,recon.open("rb") as b:
-        for i in range(N):
+        for i in range(frames):
             x=np.frombuffer(a.read(BYTES),dtype=np.uint8)
             y=np.frombuffer(b.read(BYTES),dtype=np.uint8)
             need(x.size==y.size==BYTES,"frame extent")
@@ -40,12 +40,12 @@ def quality(src,recon):
                 v=d[offset:offset+n].astype(np.int32)
                 s=int(np.sum(v*v,dtype=np.int64));sums[j]+=s;frame.append(s);offset+=n
             tails.append(psnr(frame[0],Y))
-    return dict(y_psnr=psnr(sums[0],N*Y),u_psnr=psnr(sums[1],N*Y//4),
-                v_psnr=psnr(sums[2],N*Y//4),y_sse=sums[0],frame_y_psnr=tails)
-def measure(src,folder,gop,seconds,scope,decode_dir):
+    return dict(y_psnr=psnr(sums[0],frames*Y),u_psnr=psnr(sums[1],frames*Y//4),
+                v_psnr=psnr(sums[2],frames*Y//4),y_sse=sums[0],frame_y_psnr=tails)
+def measure(src,folder,gop,seconds,scope,decode_dir,frames=N):
     ivf=folder/"encoded.ivf";recon=folder/"recon.yuv"
-    payload=ivf_payload(ivf)
-    q=quality(src,recon);need(q["y_psnr"] is not None,"finite source PSNR")
+    payload=ivf_payload(ivf,frames)
+    q=quality(src,recon,frames);need(q["y_psnr"] is not None,"finite source PSNR")
     # Independently decode existing bitstream; no new encoder invocation.
     for decoder in ("libdav1d","libaom-av1"):
         target=decode_dir/(decoder+".yuv")
@@ -54,11 +54,11 @@ def measure(src,folder,gop,seconds,scope,decode_dir):
         need(sha(target)==sha(recon),"decode exact");target.unlink()
     packets=json.loads(subprocess.check_output(["ffprobe","-v","error","-select_streams","v:0",
         "-show_packets","-show_entries","packet=pts,flags","-of","json",str(ivf)],text=True))["packets"]
-    need([int(p["pts"]) for p in packets]==list(range(N)),"decoder packet order")
-    need([int(p["pts"]) for p in packets if "K" in p["flags"]]==list(range(0,N,gop)),"closed GOP key extent")
-    return dict(scope=scope,gop=gop,frames=N,ivf_sha256=sha(ivf),recon_sha256=sha(recon),
-                payload_bytes=payload,bitrate_kbps=payload*8*30/N/1000,service_seconds=seconds,
-                service_fps=N/seconds,dual_decode_exact=True,**q)
+    need([int(p["pts"]) for p in packets]==list(range(frames)),"decoder packet order")
+    need([int(p["pts"]) for p in packets if "K" in p["flags"]]==list(range(0,frames,gop)),"closed GOP key extent")
+    return dict(scope=scope,gop=gop,frames=frames,ivf_sha256=sha(ivf),recon_sha256=sha(recon),
+                payload_bytes=payload,bitrate_kbps=payload*8*30/frames/1000,service_seconds=seconds,
+                service_fps=frames/seconds,dual_decode_exact=True,**q)
 def main(a):
     p=json.loads(pin(dict(path=a.plan,sha256=a.pin)).read_text())
     need(p["schema"]=="r8.f02.native-gop-screen.v1" and p["frames"]==N and p["gops"]==[2,40] and p["lanes"]==3 and not p["formal54"],"scope")
