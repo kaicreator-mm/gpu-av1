@@ -13,7 +13,8 @@ using Bytes=std::vector<uint8_t>;
 struct Run {DeclaredGopOutput output;uint64_t ns{},raster_ns{},windows{},numeric{},commits{},batches{},blocks{};};
 Run encode(const char* alg,CodecBytes a,CodecBytes b,bool fast,const hetero::HostSnapshot& host,const hetero::ResourceProfile& profile,unsigned group=0){
     Run r;
-    std::unique_ptr<void,decltype(&dlclose)> lib(dlopen(alg,RTLD_NOW|RTLD_LOCAL),&dlclose);
+    auto close=[](void* p){if(p)dlclose(p);};
+    std::unique_ptr<void,decltype(close)> lib(dlopen(alg,RTLD_NOW|RTLD_LOCAL),close);
     require(bool(lib),"native inverse library");
     using Inverse=int(*)(const int*,int*,unsigned,int);
     auto inverse=reinterpret_cast<Inverse>(dlsym(lib.get(),"inverse_native_on_cpu"));
