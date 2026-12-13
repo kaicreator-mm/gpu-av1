@@ -1,0 +1,53 @@
+{
+  "arms": [
+    "A",
+    "B"
+  ],
+  "files": {
+    "adapter": {
+      "path": "/home/cc/build/hw-r5-r8/B02/sparse-g1/sparse_wave.py",
+      "sha256": "65de345d815b0058798a576797e9fc75e1831cb5b6ce984a749f3b0e8409bec9"
+    },
+    "extension": {
+      "path": "/home/cc/build/hw-r5-r8/B02/sparse-g1/_r8_sparse_validate.cpython-314-x86_64-linux-gnu.so",
+      "sha256": "2188a092165a2edead05a9011d5de274555aeb77259b76c757848f661a256629"
+    },
+    "native": {
+      "path": "/home/cc/build/hw-r5-r8/B02/sparse-g1/sparse_validate.cpp",
+      "sha256": "f7cce963671e793414f0d710e694455aba5202c19442964a3729fc341386ae7b"
+    },
+    "runner": {
+      "path": "/home/cc/build/hw-r5-r8/B02/sparse-g1/paired_probe.py",
+      "sha256": "fba0a7ab6a7861a95df1b39b1fc8231345b72ac1b385b9c8d5b09f393f81b1ed"
+    },
+    "test": {
+      "path": "/home/cc/build/hw-r5-r8/B02/sparse-g1/test_sparse_wave.py",
+      "sha256": "7a2af2d0424ffdc520c2bd1aaa23bd36ac6c649dbd87837c4c044fd3a5bfd90e"
+    }
+  },
+  "formal54": 0,
+  "legacy_plan": {
+    "path": "/home/cc/build/hw-r5-r8/R00/source-6025dfc/research/hw_r5/r7/C01/resident_anchor_plan.json",
+    "sha256": "27fba8a51bf0ac03988608c7ffe844673a140398806a8f31c0553fd5a3362384"
+  },
+  "manifest": {
+    "path": "/home/cc/build/hw-r5-r6/a01-runtime-g1/current-manifests/BBB360-B.json",
+    "sha256": "1db4f281678aaff840001307421c8b5e2d180d2de04ab8c7ecc95c61f146cfac"
+  },
+  "max_starts": 2,
+  "output": "/home/cc/build/hw-r5-r8/B02/sparse-g1/physical-pair-g1",
+  "r00": "b49168f79ae76ca42cf4c2bb36571f2806183917",
+  "schema": "r8.b02.sparse-pair.v1",
+  "scope": "BBB first2 1080p Q208 same resident-only Anchor/child-motion composition; only exact sparse tuple validator differs; two starts maximum, no retry, no C01 budget reuse, formal54 zero",
+  "source": "6025dfc01c1afebc7afe91b9f7965fef459e1745",
+  "source_root": "/home/cc/build/hw-r5-r8/R00/source-6025dfc",
+  "source_tree": {
+    "path": "/home/cc/build/hw-r5-r8/R00/source-tree.json",
+    "sha256": "14d01589a27736a7e64ba3e6fb83fce256b459eea7bc0a80214c4114a6bafae8"
+  },
+  "status": "CONTROLLER_DIAGNOSTIC_ADMITTED",
+  "witness": {
+    "path": "/home/cc/build/hw-r5-r6/a01-runtime-g1/source/research/hw_r5/r5/B00/host_resource_gate.py",
+    "sha256": "5345a6a43007281c4c0e89d0acea0003a9e262a1266680e53355c45a7ae18343"
+  }
+}
