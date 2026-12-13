@@ -16,7 +16,7 @@ inline ContinuousReferenceReceipt continuous_reference_gop(unsigned w,unsigned h
         const char* algorithm,FrameReader read,FrameSink sink,
         const InverseBatchExecutor& inverse={},unsigned group=0,
         const NumericBatchExecutor& numeric={},const IntraAnalysisExecutor& intra={},
-        const InterFrontierRunner& provider={}){
+        const InterFrontierRunner& provider={},bool diagnostics=true){
     auto need=[](bool b,const char* m){if(!b)throw std::runtime_error(m);};
     need(count>=1&&count<=120&&((w==640&&h==384)||(w==1920&&h==1080))&&algorithm&&*algorithm&&bool(read)&&bool(sink),"continuous GOP inputs");
     need((!group&&!inverse&&!numeric)||( (group==2||group==4)&&bool(inverse)!=bool(numeric)),"continuous numeric group scope");
@@ -52,10 +52,10 @@ inline ContinuousReferenceReceipt continuous_reference_gop(unsigned w,unsigned h
             for(auto& task:f.tasks)if(task.commit)++r.commits;
         };
         KeyOutput out;
-        if(i==0)out=encode_key_declared(w,h,raw,algorithm,runner,true,intra);
+        if(i==0)out=encode_key_declared(w,h,raw,algorithm,runner,diagnostics,intra);
         else{
             need(reference.size()==extent,"continuous prior reference");
-            out=encode_global_p_declared(w,h,raw,reference,algorithm,runner,true,true,inverse,InverseResultMode::full,group,numeric);
+            out=encode_global_p_declared(w,h,raw,reference,algorithm,runner,diagnostics,true,inverse,InverseResultMode::full,group,numeric);
             need(imported&&r.commits-before==out.sb,"continuous P retirement");
             ++r.references;r.reference_bytes+=extent;
         }
