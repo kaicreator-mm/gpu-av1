@@ -1,0 +1,98 @@
+{
+  "schema": "gpu-av1.r8.delivery-convergence.v1",
+  "id": "R8-NATIVE-DELIVERY-RESEARCH-SEPARATION-02",
+  "status": "OWNER_AUTHORIZED_PENDING_AFFECTED_ACCEPTANCE",
+  "base": "12ad8d2af01105be3a294a15a82e049859473672",
+  "frozen_head": "575c03d7b9b6ad895b815d251e4c1e7560881878",
+  "reason": "Separate finite native CLI qualification from negative legacy rolling-motion research. C03 states 2 FPS milestone or measured plateau/HOLD, not product gate; negative closure is not automatically authorized. C02 permits measured best/no-change and negative closure. Current coupling prevents downstream delivery despite completed matched panels.",
+  "candidate": {
+    "mode": "encode-numeric-gop-wide-stream",
+    "scope": "native fixed GLOBALMV Q208 GOP40/GOP120, direct pinned compact persistent 8-SB",
+    "source_head": "12ad8d2af01105be3a294a15a82e049859473672",
+    "binary_sha256": "cb9a1551183e9a4be9cc159a28bd4511c87e4a09e3c6f68124c9c4c15eb0cc4b",
+    "cubin_sha256": "2aa6245314389696c17e79b3c7705ed68ef12d2a4d7e2e6cd8fef7bb91dee8ff",
+    "qualification": "diagnostic candidate only, not formal freeze"
+  },
+  "evidence": [
+    {
+      "receipt": "#176/7673683579",
+      "scope": "two source360 native same-work matched, 3.41/3.72x, exact output, zero quality/rate loss"
+    },
+    {
+      "receipt": "#176/7673983862",
+      "scope": "native GOP120 two/three lanes 9.618/15.498 FPS exact output"
+    },
+    {
+      "receipt": "#176/7674532210",
+      "scope": "full-motion 0.506/0.854 FPS, exact output, negative performance, scoped resource exception on two lane, no strict qualification"
+    },
+    {
+      "receipt": "#175/7673848133",
+      "scope": "two generated mixed graphs, 192 proofs, CPU/DMA overlap observed, CPU/GPU conservative overlap estimate zero"
+    },
+    {
+      "receipt": "#175/7674231066",
+      "scope": "SD/HD actual mixed exact output and dual decode; full motion three lane execution pass, performance negative"
+    },
+    {
+      "receipt": "#175/7674537023",
+      "scope": "CPU filter actual chain/omission, 14 contract tests; GPU filter pending"
+    }
+  ],
+  "proposed_dispositions": {
+    "F01": {
+      "issue": 175,
+      "deliverable": "native-path affected correctness and physical regression, original correctness/resource/fault obligations preserved",
+      "remaining_required": [
+        "actual GPU filter regression where inherited applicable",
+        "native admitted longer window when available, actual ordered credit/refill and global lineage",
+        "exact residual original strategy rows and one cumulative material disposition"
+      ],
+      "transfer": [
+        "legacy rolling-motion <2 FPS negative performance and missing legacy longer/refill qualification to explicit research backlog; not accepted as passing, not usable for native qualification"
+      ],
+      "close_only": "ACCEPT_SCOPED_NATIVE_REGRESSION after actual required evidence; no close now"
+    },
+    "F02": {
+      "issue": 176,
+      "deliverable": "current native matched two-source quality/rate/throughput and actual native and rolling two/three lane same-work capacity evidence",
+      "disposition": "submit one cumulative material review now; C02 measured best/no-change does not require legacy rolling to reach 2FPS. Preserve fixed GLOBALMV and full-motion distinction, four-context negative, resource exception and unresolved research. Close only if reviewer confirms original C02/D03 requirements or exact approved scope.",
+      "no_repeat": "Do not rerun matched panels absent identified material defect"
+    },
+    "F03": {
+      "issue": 177,
+      "implementation": "preparation of candidate manifest and formal regression mapping can be performed on separate proposed delivery lane, no formal execution until active approved scope and F01/F02 applicable acceptance",
+      "qualification": "all original formal B00 quality/rate/BD-rate/throughput/resource thresholds, single exact freeze before holdout; no formal threshold change"
+    },
+    "F04": {
+      "issue": 178,
+      "qualification": "sealed independent holdout, no retune/reuse; separate authority unchanged"
+    },
+    "F05": {
+      "issue": 179,
+      "qualification": "clean build/tests, no P0/P1, independent final; no distribution/default promotion"
+    }
+  },
+  "research_backlog": {
+    "id": "R8-ROLLING-MOTION-FOLLOWUP",
+    "status": "RESEARCH_NEGATIVE_AND_OPEN",
+    "actual_best_service_fps": 0.8535619669779809,
+    "target_fps": 2,
+    "remaining": [
+      "full-motion performance improvement",
+      "longer legacy rolling window/refill and useful overlap evidence",
+      "strict resource qualification if promoted"
+    ],
+    "no_substitution": true,
+    "no_default": true
+  },
+  "activation": {
+    "owner_approval_required": false,
+    "independent": "one scoped delta for changed boundary only; F02 material evidence review can be bundled without repeating historical reviews",
+    "canonical_mapping": "retain original 12 node denominator and typed dependencies until accepted amendment; separate research status, never claim 12/12 unless actual scoped node closures",
+    "formal54": "unchanged; no formal or holdout dispatch",
+    "resource_policy": "#28/7673526301; no ordinary research count blocker",
+    "owner_authority": "#28/7674793365",
+    "activation_requires": "One affected independent scope disposition, then exact integration and canonical issue readback; no new historical review"
+  }
+}
