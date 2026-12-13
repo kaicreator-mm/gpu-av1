@@ -120,7 +120,7 @@ void encode_gop(const fs::path& input,const fs::path& algorithm,const fs::path& 
             auto host=hetero::discover_host(1);auto profile=gav1::cli::resident_host_profile(host,1);
             *physical_receipt=gav1::cli::continuous_numeric_gop(w,h,count,algorithm.c_str(),cubin,host,profile,context,read,sink);
             receipt=physical_receipt->codec;
-        }else receipt=gav1::cli::continuous_reference_gop(w,h,count,algorithm.c_str(),read,sink);
+        }else receipt=gav1::cli::continuous_reference_gop(w,h,count,algorithm.c_str(),read,sink,{},0,{},{},{},false);
         need(receipt.frames==count&&receipt.references==count-1,"declared GOP reference retirement");
     }else for(unsigned local=0;local<count;++local){
         source.read(reinterpret_cast<char*>(raw.data()),raw.size());
