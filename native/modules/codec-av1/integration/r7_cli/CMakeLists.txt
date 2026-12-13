@@ -19,3 +19,8 @@ target_compile_features(r8_ordered_pair_contract PRIVATE cxx_std_20)
 target_compile_options(r8_ordered_pair_contract PRIVATE -Wall -Wextra -Wpedantic -Werror)
 target_include_directories(r8_ordered_pair_contract PRIVATE "${GAV1_NATIVE}/include" "${GAV1_NATIVE}/apps/r8_cli")
 target_link_libraries(r8_ordered_pair_contract PRIVATE gav1_encoder gav1_key gav1_data hetero_runtime_primitives gav1_cpu_raster gav1_inverse_physical)
+
+option(GAV1_R8_RESIDENT_DIAGNOSTIC "Enable resident native diagnostic entry; external physical admission mandatory" OFF)
+if(GAV1_R8_RESIDENT_DIAGNOSTIC)
+  target_compile_definitions(gpu-av1-native PRIVATE GAV1_R8_RESIDENT_DIAGNOSTIC=1)
+endif()
