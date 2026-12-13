@@ -18,7 +18,7 @@ enum class ResidentNumericStrategy {reference, sm70_parallel_projection, intra_a
 struct ResidentAssetStats {uint64_t module_loads{},table_uploads{},table_bytes{},module_unloads{},table_frees{};};
 class ResidentNumericContext {
  public:
- ResidentNumericContext(unsigned lanes,uint64_t host_budget,uint64_t device_budget,uint64_t pinned_budget,bool pooled=false,const char* asset_cubin=nullptr,bool async_stages=false,bool fused=false,bool event_fused=false,bool resident_input=false,FusionTuning tuning={});
+ ResidentNumericContext(unsigned lanes,uint64_t host_budget,uint64_t device_budget,uint64_t pinned_budget,bool pooled=false,const char* asset_cubin=nullptr,bool async_stages=false,bool fused=false,bool event_fused=false,bool resident_input=false,FusionTuning tuning={},bool compact_return=false);
  ~ResidentNumericContext();
  ResidentNumericContext(const ResidentNumericContext&)=delete;
  ResidentNumericContext& operator=(const ResidentNumericContext&)=delete;
@@ -53,6 +53,7 @@ class ResidentNumericSession {
  std::vector<NativeNumeric> execute(std::span<const InverseRegion>,bool fault=false);
  std::vector<IntraAnchorAnalysis> execute_intra(std::span<const InverseRegion>,bool fault=false);
  // Quiescent exact intra -> inter transition; returns completed I stats.
+ void advance_compact_frame();
  ResidentNumericStats begin_inter(unsigned w,unsigned h,std::span<const CodecBinding>);
  // Retire the completed P phase and return to an unbound I phase.
  // Same owner and allocation backing; next batch must upload a new pool.

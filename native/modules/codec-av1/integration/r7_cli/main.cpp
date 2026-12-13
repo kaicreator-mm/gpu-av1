@@ -1,6 +1,8 @@
 #include "gav1/encoder.h"
 #include "gav1/executor.hpp"
 #include "gav1/key_encoder.hpp"
+#include "resident_cli.hpp"
+#include "continuous_numeric.hpp"
 #include <algorithm>
 #include <array>
 #include <charconv>
@@ -82,6 +84,17 @@ void encode_pair(Pair& work,const gav1_encoder_config& cfg,const fs::path& algor
     gav1_packet* extra=nullptr;need(gav1_ip_session_receive(session.get(),&extra)==GAV1_EOF&&!extra,"flush drain");
 }
 
+void encode_declared_pair(Pair& work,const gav1_encoder_config& cfg,const fs::path& algorithm,unsigned first){
+    auto r=gav1::cli::encode_pair(uint64_t(first)+1,cfg.width,cfg.height,work.raw[0],work.raw[1],algorithm.c_str());
+    std::array<gav1::KeyOutput*,2> frames{&r.output.key,&r.output.inter};
+    for(unsigned i=0;i<2;++i){
+        auto& z=*frames[i];
+        need(z.visible_recon.size()==work.raw[i].size()&&!z.packet.empty()&&z.packet.size()<=50000,"declared frame extent");
+        work.result[i].packet=std::move(z.packet);
+        work.result[i].recon=std::move(z.visible_recon);
+    }
+}
+
 void append_file(std::ostream& out,const fs::path& path){
     std::ifstream in(path,std::ios::binary);need(bool(in),"open GOP spool");
     std::array<char,65536> buf{};
@@ -89,14 +102,27 @@ void append_file(std::ostream& out,const fs::path& path){
     need(in.eof()&&!in.bad(),"GOP spool read");
 }
 void encode_gop(const fs::path& input,const fs::path& algorithm,const fs::path& spool,
-                unsigned w,unsigned h,unsigned first,unsigned count){
+                unsigned w,unsigned h,unsigned first,unsigned count,bool continuous_declared=false,
+                const std::shared_ptr<gav1::ResidentNumericContext>& context={},const char* cubin=nullptr,
+                gav1::cli::ContinuousNumericReceipt* physical_receipt=nullptr,bool persistent=false,unsigned group=4){
     const size_t n=size_t(w)*h*3/2;
     std::ifstream source(input,std::ios::binary);
     source.seekg(static_cast<std::streamoff>(uint64_t(first)*n));
     std::ofstream packets(spool.string()+".ivfpart",std::ios::binary),recon(spool.string()+".yuv",std::ios::binary);
     need(bool(source)&&bool(packets)&&bool(recon),"open GOP streams");
     std::vector<uint8_t> raw(n),reference;
-    for(unsigned local=0;local<count;++local){
+    if(continuous_declared){
+        auto read=[&](unsigned){std::vector<uint8_t> frame(n);source.read(reinterpret_cast<char*>(frame.data()),n);need(source.gcount()==static_cast<std::streamsize>(n),"declared GOP input");return frame;};
+        auto sink=[&](unsigned local,const gav1::KeyOutput& encoded){put(packets,encoded.packet.size(),4);put(packets,first+local,8);bytes(packets,encoded.packet.data(),encoded.packet.size());bytes(recon,encoded.visible_recon.data(),n);};
+        gav1::cli::ContinuousReferenceReceipt receipt;
+        if(context){
+            need(physical_receipt&&cubin,"continuous numeric receipt");
+            auto host=hetero::discover_host(1);auto profile=gav1::cli::resident_host_profile(host,1);
+            *physical_receipt=gav1::cli::continuous_numeric_gop(w,h,count,algorithm.c_str(),cubin,host,profile,context,read,sink,false,persistent,group);
+            receipt=physical_receipt->codec;
+        }else receipt=gav1::cli::continuous_reference_gop(w,h,count,algorithm.c_str(),read,sink,{},0,{},{},{},false);
+        need(receipt.frames==count&&receipt.references==count-1,"declared GOP reference retirement");
+    }else for(unsigned local=0;local<count;++local){
         source.read(reinterpret_cast<char*>(raw.data()),raw.size());
         need(source.gcount()==static_cast<std::streamsize>(n),"GOP input extent");
         auto encoded=local==0?gav1::encode_key(w,h,raw,algorithm.c_str(),false,true):
@@ -117,13 +143,36 @@ int main(int argc,char** argv){
             std::cout<<"gpu-av1-native encode-ip2 ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES\n"
                      <<"gpu-av1-native encode-ip2-stream ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES\n"
                      <<"gpu-av1-native encode-gop-stream ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES GOP\n"
+                     <<"gpu-av1-native encode-numeric-gop-depth-stream ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES GOP CUBIN (explicit deeper event queue)\n"
+                     <<"gpu-av1-native encode-numeric-gop-refill-stream ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES GOP CUBIN (qualification build only)\n"
+                     <<"gpu-av1-native encode-declared-gop-refill-stream ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES GOP\n"
+                     <<"gpu-av1-native encode-gop-refill-stream ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES GOP\n"
+                     <<"gpu-av1-native resident-preflight ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES CUBIN\n"
+                     <<"gpu-av1-native encode-resident-ip-stream ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES CUBIN (qualification build only)\n"
+                     <<"gpu-av1-native encode-declared-refill-stream ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES\n"
+                     <<"gpu-av1-native encode-declared-ip-stream ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES\n"
+                     <<"Declared native CPU fixed GLOBALMV, GOP2, same ordered stream sink; resident GPU provider compiled but not admitted.\n"
                      <<"Native fixed GLOBALMV diagnostic: GOP 2..120, frames 2..720, bounded spool, 1..3 CPU lanes.\n"
-                     <<"Explicit stream diagnostic: even 2..720 frames, 640x384 or 1920x1080, Q208/GOP2, 1..3 admitted CPU lanes.\n"
+                     <<"Explicit stream diagnostic: even 2..720 frames, 640x384 or 1920x1080, Q208/GOP2, 1..3 admitted CPU lanes; explicit resident/declared-refill research up to 4.\n"
                      <<"Explicit CPU diagnostic only: 640x384 YUV420p 30fps Q208, GOP2, 2 or 4 frames. Requires one admitted CPU affinity. No fallback.\n";
             return 0;
         }
-        const bool rolling=argc==10&&std::string_view(argv[1])=="encode-gop-stream";
-        const bool stream=rolling||(argc==9&&std::string_view(argv[1])=="encode-ip2-stream");
+        const bool deep_physical=argc==11&&std::string_view(argv[1])=="encode-numeric-gop-depth-stream";
+        const bool wide_physical=argc==11&&std::string_view(argv[1])=="encode-numeric-gop-wide-stream";
+        const bool persistent_physical=wide_physical||(argc==11&&std::string_view(argv[1])=="encode-numeric-gop-persistent-stream");
+        const bool compact_physical=persistent_physical||(argc==11&&std::string_view(argv[1])=="encode-numeric-gop-compact-stream");
+        const bool long_physical=compact_physical||deep_physical||(argc==11&&std::string_view(argv[1])=="encode-numeric-gop-refill-stream");
+        const bool physical=argc==10&&std::string_view(argv[1])=="encode-resident-ip-stream";
+        const bool preflight=argc==10&&std::string_view(argv[1])=="resident-preflight";
+#ifndef GAV1_R8_RESIDENT_DIAGNOSTIC
+        need(!physical&&!long_physical,"resident dispatch disabled: separate prospective qualification required");
+#endif
+        const bool long_declared=long_physical||(argc==10&&std::string_view(argv[1])=="encode-declared-gop-refill-stream");
+        const bool refill=long_declared||(argc==10&&std::string_view(argv[1])=="encode-gop-refill-stream");
+        const bool rolling=refill||(argc==10&&std::string_view(argv[1])=="encode-gop-stream");
+        const bool pair_refill=argc==9&&std::string_view(argv[1])=="encode-declared-refill-stream";
+        const bool declared=pair_refill||(argc==9&&std::string_view(argv[1])=="encode-declared-ip-stream");
+        const bool stream=physical||preflight||rolling||declared||(argc==9&&std::string_view(argv[1])=="encode-ip2-stream");
         need(stream||(argc==6&&std::string_view(argv[1])=="encode-ip2"),"unsupported command (use --help)");
         const unsigned w=stream?number(argv[6]):640,h=stream?number(argv[7]):384;
         const unsigned lanes=stream?number(argv[8]):1;
@@ -131,7 +180,8 @@ int main(int argc,char** argv){
         const size_t frame_bytes=size_t(w)*h*3/2;
         const unsigned frames=number(argv[5]);need(rolling?(frames>=2&&frames<=720):stream?(frames>=2&&frames<=720&&frames%2==0):(frames==2||frames==4),"unsupported frame count");
         const unsigned gop=rolling?number(argv[9]):2;need(gop>=2&&gop<=120,"GOP extent");
-        need(lanes>=1&&lanes<=3&&lanes<=(frames+gop-1)/gop,"unsupported lane count");
+        const unsigned lane_limit=(physical||preflight||pair_refill)?gav1::cli::resident_research_lane_cap:3u;
+        need(lanes>=1&&lanes<=lane_limit&&lanes<=(frames+gop-1)/gop,"unsupported lane count");
         const fs::path algorithm=fs::canonical(argv[2]),input=fs::canonical(argv[3]),out=fs::absolute(argv[4]);
         need(fs::is_regular_file(algorithm)&&fs::is_regular_file(input),"input/algorithm file");
         need(fs::file_size(input)==frames*frame_bytes,"raw input extent");
@@ -140,6 +190,20 @@ int main(int argc,char** argv){
         need(stream||CPU_COUNT(&affinity)==1,"requires single admitted CPU affinity (taskset or service CPUAffinity)");
         std::vector<int> cpus;
         for(int i=0;i<CPU_SETSIZE&&cpus.size()<lanes;++i)if(CPU_ISSET(i,&affinity))cpus.push_back(i);
+        fs::path cubin;
+        if(physical||preflight||long_physical){
+            cubin=fs::canonical(argv[long_physical?10:9]);
+            need(fs::is_regular_file(cubin)&&fs::file_size(cubin)>0,"resident cubin file");
+            need(!fs::exists(out)&&!fs::is_symlink(out),"output exists");
+            const auto parent=out.parent_path();
+            need(fs::space(parent).available>=uint64_t(frames)*(frame_bytes+50012)+(1ULL<<30),"resident disk reserve");
+            auto admitted=gav1::cli::resident_host_profile(hetero::discover_host(1),lanes);
+            if(preflight){
+                std::cout<<"RESIDENT_HOST_PREFLIGHT_ONLY frames="<<frames<<" lanes="<<admitted.cpu_ids.size()
+                         <<" no_cuda_context=1 dispatch_authority=0\n";
+                return 0;
+            }
+        }
         Stage stage(out);
         std::ifstream source(input,std::ios::binary);std::ofstream ivf(stage.dir/"encoded.ivf",std::ios::binary);
         std::ofstream recon(stage.dir/"recon.yuv",std::ios::binary);
@@ -149,35 +213,138 @@ int main(int argc,char** argv){
         gav1_encoder_config cfg{sizeof(cfg),w,h,30,1,2,208,1};
         // Existing neutral CPU executor owns ready execution and ordered
         // commit. Bounded fixed windows; no new scheduler or GPU ownership.
-        gav1::Executor executor(lanes,lanes);
+        const unsigned gops=(frames+gop-1)/gop;
+        // The persistent worker route owns its own inherited bounded group;
+        // do not create an unused second worker pool.
+        std::unique_ptr<gav1::Executor> executor;
+        if(!pair_refill&&!physical)executor=std::make_unique<gav1::Executor>(lanes,refill?gops:lanes);
         unsigned committed=0;size_t peak=0;
         if(rolling){
             // Only one raw frame + previous recon per lane. Disk holds at
             // most one window of GOPs plus the private output.
-            const uint64_t reserve=uint64_t(frames+lanes*gop)*(frame_bytes+50012)+(1ULL<<30);
+            const unsigned spool_credits=lanes+unsigned(refill);
+            const uint64_t reserve=(uint64_t(frames)+uint64_t(spool_credits)*gop)*(frame_bytes+50012)+(1ULL<<30);
             need(fs::space(stage.dir).available>=reserve,"GOP disk reserve");
-            for(unsigned first=0;first<frames;first+=gop*lanes){
-                const unsigned count=std::min(lanes,(frames-first+gop-1)/gop);
+            std::shared_ptr<gav1::ResidentNumericContext> common;
+            std::vector<gav1::cli::ContinuousNumericReceipt> receipts(long_physical?gops:0);
+            if(long_physical)common=std::make_shared<gav1::ResidentNumericContext>(lanes,lanes*256*gav1::cli::mib,lanes*64*gav1::cli::mib,lanes*16*gav1::cli::mib,true,cubin.c_str(),true,true,true,false,deep_physical?gav1::FusionTuning{100,lanes,lanes}:gav1::FusionTuning{},compact_physical);
+            for(unsigned first=0;first<frames;first+=gop*(refill?gops:lanes)){
+                const unsigned count=std::min(refill?gops:lanes,(frames-first+gop-1)/gop);
                 std::vector<gav1::ExecutionTask> graph;graph.reserve(count);
                 for(unsigned slot=0;slot<count;++slot){
                     const unsigned begin=first+slot*gop,n=std::min(gop,frames-begin);
                     const auto spool=stage.dir/("gop-"+std::to_string(begin));
-                    graph.push_back({{{},[&,slot,begin,n,spool]{
-                        Affinity bind(cpus[slot]);encode_gop(input,algorithm,spool,w,h,begin,n);
+                    // Existing neutral executor: same-lane compute predecessor
+                    // prevents oversubscription; ordered commit credit bounds
+                    // active + completed uncommitted spools to lanes+1.
+                    std::vector<uint32_t> compute_deps,commit_deps;
+                    if(refill&&slot>=lanes)compute_deps.push_back(slot-lanes);
+                    if(refill&&slot>=spool_credits)commit_deps.push_back(slot-spool_credits);
+                    graph.push_back({{std::move(compute_deps),[&,slot,begin,n,spool]{
+                        Affinity bind(cpus[slot%lanes]);encode_gop(input,algorithm,spool,w,h,begin,n,long_declared,common,long_physical?cubin.c_str():nullptr,long_physical?&receipts.at(begin/gop):nullptr,persistent_physical,wide_physical?8u:4u);
                     },[&,begin,n,spool]{
                         need(committed==begin,"ordered GOP commit");
                         const fs::path rp=spool.string()+".yuv",ip=spool.string()+".ivfpart";
                         need(fs::file_size(rp)==uint64_t(n)*frame_bytes&&fs::file_size(ip)<=uint64_t(n)*50012,"GOP spool extent");
                         append_file(ivf,ip);append_file(recon,rp);
                         need(fs::remove(ip)&&fs::remove(rp),"GOP spool release");committed+=n;
-                    }},{}});
+                    }},std::move(commit_deps)});
                 }
-                const auto report=executor.run(graph);
+                const auto report=executor->run(graph);
                 need(report.tasks==count&&report.commit_order.size()==count,"GOP executor accounting");
                 for(unsigned i=0;i<count;++i)need(report.commit_order[i]==i,"GOP commit order");
                 peak=std::max(peak,report.peak_in_flight);
             }
+            if(common){
+                need(!common->failed()&&common->close(),"continuous shared context close");
+                auto pool=common->pool_stats();auto assets=common->asset_stats();auto events=common->event_fused_stats();
+                need(pool.closed&&!pool.live&&!pool.quarantined&&pool.allocations==pool.frees&&pool.borrows==pool.returns&&!pool.device_bytes&&!pool.pinned_bytes,"continuous pool retirement");
+                need(assets.module_loads==1&&assets.module_unloads==1&&assets.table_uploads==1&&assets.table_frees==1,"continuous assets retirement");
+                uint64_t requests=0,regions=0,commits=0,closed=0,uploads=0,transfers=0,h2d=0,d2h=0;
+                gav1::cli::PhaseMetrics key_phase{},inter_phase{};uint64_t sessions=0,physical_closes=0,advances=0;
+                for(auto& r:receipts){requests+=r.key.batches+r.inter.batches;regions+=r.key.regions+r.inter.regions;commits+=r.codec.commits;closed+=r.closed;sessions+=r.sessions;physical_closes+=r.physical_closes;advances+=r.advances;uploads+=r.key.pool_uploads+r.inter.pool_uploads;transfers+=r.key.transfers+r.inter.transfers;h2d+=r.key.h2d+r.inter.h2d;d2h+=r.key.d2h+r.inter.d2h;key_phase.add(r.key);inter_phase.add(r.inter);}
+                need(closed==frames&&uploads==frames&&sessions==(persistent_physical?gops:frames)&&physical_closes==sessions&&advances==frames-sessions&&events.requests==events.completed&&events.requests==requests&&events.groups==events.proved_groups&&!events.failed&&!events.unsafe,"continuous event retirement");
+                std::ofstream summary(stage.dir/"continuous-numeric-metrics.json");
+                summary<<"{\"direct_pinned_publication\":true,\"numeric_group_sb\":"<<(wide_physical?8:4)<<",\"sessions\":"<<sessions<<",\"frames_retired\":"<<closed<<",\"physical_closes\":"<<physical_closes<<",\"frame_advances\":"<<advances<<",\"persistent_frame_session\":"<<(persistent_physical?"true":"false")<<",\"pool_uploads\":"<<uploads<<",\"requests\":"<<requests<<",\"groups\":"<<events.groups<<",\"launches\":"<<events.launches<<",\"regions\":"<<regions<<",\"commits\":"<<commits<<",\"transfers\":"<<transfers<<",\"h2d_bytes\":"<<h2d<<",\"d2h_bytes\":"<<d2h<<",\"cross_frame_pixel_residency\":false,\"diagnostics\":false,\"key\":";
+                key_phase.write(summary);summary<<",\"inter\":";inter_phase.write(summary);summary<<",\"compact_return\":"<<(compact_physical?"true":"false")<<",\"event_depth\":"<<(deep_physical?lanes:std::min(lanes,2u))<<",\"event_peak_inflight\":"<<events.peak_inflight<<",\"event_merged\":"<<events.merged<<",\"event_slot_wait_ns\":"<<events.slot_wait_ns<<",\"event_proof_wait_ns\":"<<events.proof_wait_ns<<"}\n";
+                summary.close();need(bool(summary),"continuous metrics close");
+            }
             need(fs::file_size(input)==uint64_t(frames)*frame_bytes,"GOP final source extent");
+            source.seekg(0,std::ios::end);
+        }else if(physical){
+#ifdef GAV1_R8_RESIDENT_DIAGNOSTIC
+            // Build-time opt-in; launch only within the existing admitted
+            // physical supervisor. Preflight never grants authority.
+            gav1::cli::ResidentStreamMetrics metrics;
+            const auto report=gav1::cli::resident_stream(frames/2,lanes,w,h,
+                algorithm.c_str(),cubin.c_str(),
+                [&](size_t item){
+                    gav1::cli::PairInput raw;
+                    std::ifstream in(input,std::ios::binary);
+                    in.seekg(static_cast<std::streamoff>(2*item*frame_bytes));
+                    need(bool(in),"resident source offset");
+                    for(auto* plane:{&raw.first,&raw.second}){
+                        plane->resize(frame_bytes);
+                        in.read(reinterpret_cast<char*>(plane->data()),plane->size());
+                        need(in.gcount()==static_cast<std::streamsize>(plane->size()),"resident source extent");
+                    }
+                    return raw;
+                },
+                [&](size_t item,gav1::cli::PersistentPair&& result){
+                    need(committed==2*item,"resident ordered output");
+                    for(auto* frame:{&result.output.key,&result.output.inter}){
+                        need(frame->visible_recon.size()==frame_bytes&&!frame->packet.empty()&&frame->packet.size()<=50000,"resident frame extent");
+                        bytes(recon,frame->visible_recon.data(),frame_bytes);
+                        put(ivf,frame->packet.size(),4);put(ivf,committed,8);
+                        bytes(ivf,frame->packet.data(),frame->packet.size());
+                        ++committed;
+                    }
+                },
+#ifdef GAV1_R8_OWNER_RASTER
+                true
+#else
+                false
+#endif
+                ,&metrics);
+            {std::ofstream summary(stage.dir/"resident-metrics.json");metrics.write(summary);summary<<'\n';summary.close();need(bool(summary),"resident metrics close");}
+            peak=report.peak_active;
+            need(fs::file_size(input)==uint64_t(frames)*frame_bytes,"resident final source extent");
+            source.seekg(0,std::ios::end);
+#else
+            throw std::runtime_error("resident dispatch disabled");
+#endif
+        }else if(pair_refill){
+            // Persistent worker ownership and a single pair credit per lane.
+            // Only private output is written until all workers retire.
+            auto report=gav1::cli::ordered_pairs<Pair>(frames/2,lanes,
+                [&](size_t lane){
+                    cpu_set_t only;CPU_ZERO(&only);CPU_SET(cpus[lane],&only);
+                    need(sched_setaffinity(0,sizeof(only),&only)==0,"persistent worker affinity");
+                },
+                [&](size_t,size_t item){
+                    Pair work;
+                    std::ifstream in(input,std::ios::binary);
+                    in.seekg(static_cast<std::streamoff>(2*item*frame_bytes));
+                    need(bool(in),"pair source offset");
+                    for(auto& raw:work.raw){
+                        raw.resize(frame_bytes);
+                        in.read(reinterpret_cast<char*>(raw.data()),raw.size());
+                        need(in.gcount()==static_cast<std::streamsize>(raw.size()),"pair input extent");
+                    }
+                    encode_declared_pair(work,cfg,algorithm,unsigned(2*item));
+                    return work;
+                },
+                [&](size_t item,Pair&& work){
+                    need(committed==2*item,"persistent pair order");
+                    for(auto& result:work.result){
+                        bytes(recon,result.recon.data(),result.recon.size());
+                        put(ivf,result.packet.size(),4);put(ivf,committed,8);
+                        bytes(ivf,result.packet.data(),result.packet.size());
+                        ++committed;
+                    }
+                },[](size_t){});
+            peak=report.peak_active;
+            need(fs::file_size(input)==uint64_t(frames)*frame_bytes,"pair final source extent");
             source.seekg(0,std::ios::end);
         }else for(unsigned first=0;first<frames;first+=2*lanes){
             const unsigned count=std::min(lanes,(frames-first)/2);
@@ -191,7 +358,9 @@ int main(int argc,char** argv){
                     need(source.gcount()==static_cast<std::streamsize>(raw.size()),"short frame");
                 }
                 graph.push_back({{{},[&,slot]{
-                    Affinity bind(cpus[slot]);encode_pair(work[slot],cfg,algorithm,first+2*slot);
+                    Affinity bind(cpus[slot]);
+                    if(declared)encode_declared_pair(work[slot],cfg,algorithm,first+2*slot);
+                    else encode_pair(work[slot],cfg,algorithm,first+2*slot);
                 },[&,slot]{
                     need(committed==first+2*slot,"ordered pair commit");
                     for(auto& result:work[slot].result){
@@ -201,17 +370,17 @@ int main(int argc,char** argv){
                     }
                 }},{}});
             }
-            const auto report=executor.run(graph);
+            const auto report=executor->run(graph);
             need(report.tasks==count&&report.commit_order.size()==count,"executor accounting");
             for(unsigned i=0;i<count;++i)need(report.commit_order[i]==i,"executor commit order");
             peak=std::max(peak,report.peak_in_flight);
         }
-        need(committed==frames&&!executor.poisoned(),"stream retirement");
+        need(committed==frames&&(!executor||!executor->poisoned()),"stream retirement");
         need(source.peek()==std::char_traits<char>::eof()&&!source.bad(),"source trailing data");
         ivf.flush();need(bool(ivf),"flush output");ivf.close();need(bool(ivf),"close output");
         recon.flush();need(bool(recon),"flush reconstruction");recon.close();need(bool(recon),"close reconstruction");
         stage.publish();
-        std::cout<<(rolling?"NATIVE_GOP_DIAGNOSTIC frames=":"NATIVE_IP2_DIAGNOSTIC frames=")<<frames<<" gop="<<gop<<" qindex=208 lanes="<<lanes<<" peak_in_flight="<<peak<<"\n";
+        std::cout<<(physical?"NATIVE_RESIDENT_DIAGNOSTIC frames=":pair_refill?"NATIVE_DECLARED_REFILL_DIAGNOSTIC frames=":long_physical?"NATIVE_NUMERIC_GOP_REFILL_DIAGNOSTIC frames=":long_declared?"NATIVE_DECLARED_GOP_REFILL_DIAGNOSTIC frames=":refill?"NATIVE_GOP_REFILL_DIAGNOSTIC frames=":rolling?"NATIVE_GOP_DIAGNOSTIC frames=":declared?"NATIVE_DECLARED_IP2_DIAGNOSTIC frames=":"NATIVE_IP2_DIAGNOSTIC frames=")<<frames<<" gop="<<gop<<" qindex=208 lanes="<<lanes<<" peak_in_flight="<<peak<<"\n";
         return 0;
     }catch(const std::exception& e){std::cerr<<"gpu-av1-native: "<<e.what()<<"\n";return 1;}
 }
