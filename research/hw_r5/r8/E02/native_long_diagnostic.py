@@ -14,6 +14,8 @@ def run(plan_path,pin):
         a=p[k]; q=Path(a["path"])
         need(q.resolve()==q and digest_file(q)==a["sha256"],"pinned "+k)
         return q
+    mode=p.get("mode","encode-numeric-gop-refill-stream")
+    need(mode in ("encode-numeric-gop-refill-stream","encode-numeric-gop-depth-stream"),"explicit native mode")
     need(asset("runner")==Path(__file__).resolve(),"runner identity")
     exe,alg,source,cubin,witness,cpu_ivf,cpu_recon=[asset(k) for k in ("binary","algorithm","source","cubin","witness","cpu_ivf","cpu_recon")]
     need(source.stat().st_size==120*1920*1080*3//2,"source extent")
@@ -40,7 +42,7 @@ def run(plan_path,pin):
                         except BaseException as e:
                             errors.append(str(e)); abort.set(); return
                 worker=threading.Thread(target=monitor,daemon=True)
-                cmd=[str(exe),"encode-numeric-gop-refill-stream",str(alg),str(source),str(root/"encode"),"120","1920","1080","3","40",str(cubin)]
+                cmd=[str(exe),mode,str(alg),str(source),str(root/"encode"),"120","1920","1080","3","40",str(cubin)]
                 t=time.monotonic_ns(); worker.start()
                 try:
                     with patch.object(panel_host,"child",lambda cmd,log,timeout,cancel=None:child(cmd,log,timeout,abort)):
@@ -68,7 +70,7 @@ def run(plan_path,pin):
             need(metrics["sessions"]==120 and metrics["requests"]>0 and metrics["launches"]>0,"actual native metrics")
             active=[q for q in samples if q["processes"]]
             need(active and not errors,"actual GPU samples")
-            report=dict(frames=120,gop=40,lanes=3,service_ns=elapsed,fps=120e9/elapsed,metrics=metrics,ivf_sha256=ivf_hash,recon_sha256=recon_hash,dual_decode_exact=True,mean_sampled_gpu_percent=sum(q["gpu_percent"] for q in active)/len(active),peak_sampled_gpu_percent=max(q["gpu_percent"] for q in active),peak_gpu_bytes=max(q["bytes"] for q in active),resource_sha256=digest_file(root/"encode.resource.json"),formal_authority=False,default_promotion=False)
+            report=dict(mode=mode,frames=120,gop=40,lanes=3,service_ns=elapsed,fps=120e9/elapsed,metrics=metrics,ivf_sha256=ivf_hash,recon_sha256=recon_hash,dual_decode_exact=True,mean_sampled_gpu_percent=sum(q["gpu_percent"] for q in active)/len(active),peak_sampled_gpu_percent=max(q["gpu_percent"] for q in active),peak_gpu_bytes=max(q["bytes"] for q in active),resource_sha256=digest_file(root/"encode.resource.json"),formal_authority=False,default_promotion=False)
             with (root/"report.json").open("x") as f: json.dump(report,f,sort_keys=True)
             db.execute("UPDATE attempts SET status='PASS' WHERE pin=?",(pin,))
         except BaseException:
