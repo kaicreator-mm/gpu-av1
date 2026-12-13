@@ -44,7 +44,7 @@ int main(){
         if(fault==2)check(order.size()==1);
     }
     // A null context is refused before any provider construction.
-    bool refused=false;try{resident_pairs(2,1,640,384,"unused",{},"unused",{}, {}, {});}
+    bool refused=false;try{resident_pairs(2,1,640,384,"unused",{},"unused",{}, {}, {},false);}
     catch(const std::runtime_error&){refused=true;}
     check(refused);
     std::cout<<"PASS ordered persistent lanes, bounded credit, enter/encode/sink failure, null-context refusal\n";
