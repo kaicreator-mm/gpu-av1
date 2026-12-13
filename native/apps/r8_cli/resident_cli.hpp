@@ -8,7 +8,7 @@ namespace gav1::cli {
 constexpr uint64_t mib=1024ULL*1024;
 inline hetero::ResourceProfile resident_host_profile(
         const hetero::HostSnapshot& host,unsigned lanes){
-    require(lanes>=1&&lanes<=3,"resident lane count");
+    require(lanes>=1&&lanes<=resident_research_lane_cap,"resident lane count");
     hetero::HostPolicy policy{};
     policy.reserve_bytes=8*1024*mib;
     policy.ceilings[hetero::Resource::host_bytes]=lanes*256*mib;
@@ -26,7 +26,7 @@ inline hetero::ResourceProfile resident_host_profile(
 inline hetero::GroupRunReceipt resident_stream(
         size_t pairs,unsigned lanes,unsigned w,unsigned h,const char* algorithm,
         const char* cubin,PairReader read,PairSink sink,bool lightweight_raster=false){
-    require(pairs>=lanes&&lanes>=1&&lanes<=3&&pairs<=360&&
+    require(pairs>=lanes&&lanes>=1&&lanes<=resident_research_lane_cap&&pairs<=360&&
             ((w==1920&&h==1080)||(w==640&&h==384))&&algorithm&&*algorithm&&
             cubin&&*cubin&&bool(read)&&bool(sink),"resident stream inputs");
     auto host=hetero::discover_host(1);
