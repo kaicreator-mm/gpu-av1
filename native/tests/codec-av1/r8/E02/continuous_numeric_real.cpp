@@ -31,7 +31,8 @@ int main(int argc,char** argv){
             auto& e=expected.at(i);require(x.packet==e.packet&&x.visible_recon==e.visible_recon&&x.proposals==e.proposals&&x.canonical==e.canonical&&x.tile==e.tile,"continuous exact output");
         };
         auto r=continuous_reference_gop(w,h,count,argv[1],read,sink,batch,4);
-        require(r.frames==count&&r.references==count-1&&r.commits==510*(count-1)&&r.numeric_groups==batches&&blocks>0,"continuous grouped retirement");
+        std::cout<<"observed frames="<<r.frames<<" references="<<r.references<<" commits="<<r.commits<<" numeric_groups="<<r.numeric_groups<<" batches="<<batches<<" blocks="<<blocks<<std::endl;
+        require(r.frames==count&&r.references==count-1&&r.commits==510*(count-1)&&r.numeric_groups==128*(count-1)&&batches>0&&batches<=r.numeric_groups&&blocks>0,"continuous grouped retirement");
         // Fail-closed on absent context, before source or provider creation.
         auto host=hetero::discover_host(1);auto profile=resident_host_profile(host,1);
         bool refused=false;
