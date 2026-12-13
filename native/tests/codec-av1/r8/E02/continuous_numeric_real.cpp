@@ -1,6 +1,7 @@
 #include "continuous_numeric.hpp"
 #include <fstream>
 #include <iostream>
+#include <chrono>
 #include <dlfcn.h>
 using namespace gav1;
 using namespace gav1::cli;
@@ -44,6 +45,33 @@ int main(int argc,char** argv){
             [&](unsigned i,const KeyOutput&){++outputs;if(i==1)throw std::runtime_error("sink fault");});}
         catch(const std::runtime_error&){failed=true;}
         require(failed&&reads==2&&outputs==2,"no subsequent reference after failed output");
-        std::cout<<"PASS actual grouped continuous reference frames="<<r.frames<<" references="<<r.references<<" commits="<<r.commits<<" batches="<<batches<<" blocks="<<blocks<<" windows="<<r.windows<<"\n";
+        using Clock=std::chrono::steady_clock;
+        struct Sample {uint64_t ns{},trace{},calls{},blocks{};};
+        auto measure=[&](bool detail){
+            Sample x;auto before_calls=batches,before_blocks=blocks;auto start=Clock::now();
+            auto receipt=continuous_reference_gop(w,h,count,argv[1],read,[&](unsigned i,const KeyOutput& out){
+                const auto& e=expected.at(i);
+                require(out.packet==e.packet&&out.visible_recon==e.visible_recon&&out.tile==e.tile,"lean exact normative output");
+                require(out.candidates==e.candidates&&out.ac==e.ac&&out.sb==e.sb,"lean actual work");
+                x.trace+=out.canonical.size()+out.proposals.size();
+                if(detail)require(out.canonical==e.canonical&&out.proposals==e.proposals,"detailed trace exact");
+                else require(out.canonical.empty()&&out.proposals.empty(),"lean trace absent");
+            },batch,4,{},{},{},detail);
+            x.ns=std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now()-start).count();
+            x.calls=batches-before_calls;x.blocks=blocks-before_blocks;
+            require(receipt.frames==r.frames&&receipt.references==r.references&&receipt.commits==r.commits&&receipt.windows==r.windows&&receipt.numeric_groups==r.numeric_groups,"lean same retirement");
+            return x;
+        };
+        std::array<uint64_t,3> full{},lean{};
+        for(unsigned i=0;i<3;++i){
+            auto a=measure(i%2==0),b=measure(i%2!=0);
+            auto f=i%2?b:a,l=i%2?a:b;
+            require(f.trace>0&&!l.trace&&f.calls==l.calls&&f.blocks==l.blocks&&f.calls==635&&f.blocks==58149,"same actual grouped work");
+            full[i]=f.ns;lean[i]=l.ns;
+            std::cout<<"round="<<i<<" full_ns="<<f.ns<<" lean_ns="<<l.ns<<" trace_bytes="<<f.trace<<" calls="<<l.calls<<" blocks="<<l.blocks<<std::endl;
+        }
+        std::sort(full.begin(),full.end());std::sort(lean.begin(),lean.end());
+        std::cout<<"median_full_ns="<<full[1]<<" median_lean_ns="<<lean[1]<<std::endl;
+        std::cout<<"PASS actual grouped continuous reference frames="<<r.frames<<" references="<<r.references<<" commits="<<r.commits<<" batches="<<635<<" blocks="<<58149<<" windows="<<r.windows<<"\n";
     }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
 }
