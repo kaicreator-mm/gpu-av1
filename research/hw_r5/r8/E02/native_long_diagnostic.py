@@ -1,9 +1,9 @@
 """One affected native GOP40 GPU observation; reuse retained CPU reference, no pair replay."""
-import hashlib,json,os,sqlite3,subprocess,time
+import hashlib,json,os,sqlite3,subprocess,time,threading
 from pathlib import Path
 from unittest.mock import patch
 import panel_host
-from panel_host import PanelHost,load_witness,cgroup,check_limits,gpu_idle
+from panel_host import PanelHost,load_witness,cgroup,check_limits,gpu_idle,gpu_sample,child
 from schedule_portfolio import need
 from stream_output import digest_file
 
@@ -30,15 +30,24 @@ def run(plan_path,pin):
             db.execute("CREATE TABLE attempts(pin TEXT PRIMARY KEY,status TEXT)")
             db.execute("INSERT INTO attempts VALUES(?,'STARTED')",(pin,))
             try:
-                original=panel_host.gpu_sample
-                def sample(path,budget):
-                    q=original(path,budget)
-                    u=subprocess.check_output(["nvidia-smi","--query-gpu=utilization.gpu","--format=csv,noheader,nounits"],text=True,timeout=3)
-                    return dict(q,gpu_percent=int(u.strip()))
+                samples=[]; errors=[]; stop=threading.Event(); abort=threading.Event()
+                def monitor():
+                    while not stop.wait(.5):
+                        try:
+                            q=gpu_sample(cgroup()["path"],(1,1<<30))
+                            u=subprocess.check_output(["nvidia-smi","--query-gpu=utilization.gpu","--format=csv,noheader,nounits"],text=True,timeout=3)
+                            samples.append(dict(q,gpu_percent=int(u.strip())))
+                        except BaseException as e:
+                            errors.append(str(e)); abort.set(); return
+                worker=threading.Thread(target=monitor,daemon=True)
                 cmd=[str(exe),"encode-numeric-gop-refill-stream",str(alg),str(source),str(root/"encode"),"120","1920","1080","3","40",str(cubin)]
-                t=time.monotonic_ns()
-                with patch.object(panel_host,"gpu_sample",sample), (root/"encode.log").open("x") as log:
-                    host.invoke(cmd,log)
+                t=time.monotonic_ns(); worker.start()
+                try:
+                    with patch.object(panel_host,"child",lambda cmd,log,timeout,cancel=None:child(cmd,log,timeout,abort)):
+                        with (root/"encode.log").open("x") as log: host.invoke(cmd,log)
+                finally:
+                    stop.set(); worker.join()
+                    with (root/"gpu-samples.json").open("x") as f: json.dump(dict(samples=samples,errors=errors),f,sort_keys=True)
                 elapsed=time.monotonic_ns()-t
                 gpu_idle()
                 res=json.loads((root/"encode.resource.json").read_text())
@@ -57,9 +66,9 @@ def run(plan_path,pin):
                 need(digest_file(target)==recon_hash,"fresh dual decode");target.unlink()
             metrics=json.loads((out/"continuous-numeric-metrics.json").read_text())
             need(metrics["sessions"]==120 and metrics["requests"]>0 and metrics["launches"]>0,"actual native metrics")
-            active=[q for q in res["gpu_window"]["samples"] if q["processes"]]
-            need(active,"actual GPU samples")
-            report=dict(frames=120,gop=40,lanes=3,service_ns=elapsed,fps=120e9/elapsed,metrics=metrics,ivf_sha256=ivf_hash,recon_sha256=recon_hash,dual_decode_exact=True,mean_sampled_gpu_percent=sum(q["gpu_percent"] for q in active)/len(active),peak_sampled_gpu_percent=max(q["gpu_percent"] for q in active),peak_gpu_bytes=res["gpu_window"]["peak_bytes"],resource_sha256=digest_file(root/"encode.resource.json"),formal_authority=False,default_promotion=False)
+            active=[q for q in samples if q["processes"]]
+            need(active and not errors,"actual GPU samples")
+            report=dict(frames=120,gop=40,lanes=3,service_ns=elapsed,fps=120e9/elapsed,metrics=metrics,ivf_sha256=ivf_hash,recon_sha256=recon_hash,dual_decode_exact=True,mean_sampled_gpu_percent=sum(q["gpu_percent"] for q in active)/len(active),peak_sampled_gpu_percent=max(q["gpu_percent"] for q in active),peak_gpu_bytes=max(q["bytes"] for q in active),resource_sha256=digest_file(root/"encode.resource.json"),formal_authority=False,default_promotion=False)
             with (root/"report.json").open("x") as f: json.dump(report,f,sort_keys=True)
             db.execute("UPDATE attempts SET status='PASS' WHERE pin=?",(pin,))
         except BaseException:
