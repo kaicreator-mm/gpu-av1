@@ -136,7 +136,7 @@ int main(int argc,char** argv){
                      <<"gpu-av1-native encode-declared-ip-stream ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES\n"
                      <<"Declared native CPU fixed GLOBALMV, GOP2, same ordered stream sink; resident GPU provider compiled but not admitted.\n"
                      <<"Native fixed GLOBALMV diagnostic: GOP 2..120, frames 2..720, bounded spool, 1..3 CPU lanes.\n"
-                     <<"Explicit stream diagnostic: even 2..720 frames, 640x384 or 1920x1080, Q208/GOP2, 1..3 admitted CPU lanes.\n"
+                     <<"Explicit stream diagnostic: even 2..720 frames, 640x384 or 1920x1080, Q208/GOP2, 1..3 admitted CPU lanes; explicit resident/declared-refill research up to 4.\n"
                      <<"Explicit CPU diagnostic only: 640x384 YUV420p 30fps Q208, GOP2, 2 or 4 frames. Requires one admitted CPU affinity. No fallback.\n";
             return 0;
         }
@@ -157,7 +157,8 @@ int main(int argc,char** argv){
         const size_t frame_bytes=size_t(w)*h*3/2;
         const unsigned frames=number(argv[5]);need(rolling?(frames>=2&&frames<=720):stream?(frames>=2&&frames<=720&&frames%2==0):(frames==2||frames==4),"unsupported frame count");
         const unsigned gop=rolling?number(argv[9]):2;need(gop>=2&&gop<=120,"GOP extent");
-        need(lanes>=1&&lanes<=3&&lanes<=(frames+gop-1)/gop,"unsupported lane count");
+        const unsigned lane_limit=(physical||preflight||pair_refill)?gav1::cli::resident_research_lane_cap:3u;
+        need(lanes>=1&&lanes<=lane_limit&&lanes<=(frames+gop-1)/gop,"unsupported lane count");
         const fs::path algorithm=fs::canonical(argv[2]),input=fs::canonical(argv[3]),out=fs::absolute(argv[4]);
         need(fs::is_regular_file(algorithm)&&fs::is_regular_file(input),"input/algorithm file");
         need(fs::file_size(input)==frames*frame_bytes,"raw input extent");
