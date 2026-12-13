@@ -15,7 +15,7 @@ def run(plan_path,pin):
         need(q.resolve()==q and digest_file(q)==a["sha256"],"pinned "+k)
         return q
     mode=p.get("mode","encode-numeric-gop-refill-stream")
-    need(mode in ("encode-numeric-gop-refill-stream","encode-numeric-gop-depth-stream"),"explicit native mode")
+    need(mode in ("encode-numeric-gop-refill-stream","encode-numeric-gop-depth-stream","encode-numeric-gop-compact-stream"),"explicit native mode")
     need(asset("runner")==Path(__file__).resolve(),"runner identity")
     exe,alg,source,cubin,witness,cpu_ivf,cpu_recon=[asset(k) for k in ("binary","algorithm","source","cubin","witness","cpu_ivf","cpu_recon")]
     need(source.stat().st_size==120*1920*1080*3//2,"source extent")
@@ -68,6 +68,11 @@ def run(plan_path,pin):
                 need(digest_file(target)==recon_hash,"fresh dual decode");target.unlink()
             metrics=json.loads((out/"continuous-numeric-metrics.json").read_text())
             need(metrics["sessions"]==120 and metrics["requests"]>0 and metrics["launches"]>0,"actual native metrics")
+            if mode=="encode-numeric-gop-compact-stream":
+                base=json.loads(asset("baseline_report").read_text())["metrics"]
+                need(metrics["compact_return"] and metrics["inter"]["regions"]==base["inter"]["regions"] and metrics["requests"]==base["requests"] and metrics["commits"]==base["commits"],"same compact work")
+                expected=(base["inter"]["d2h_bytes"]+116*base["inter"]["regions"])//2
+                need(metrics["inter"]["d2h_bytes"]==expected and metrics["key"]["d2h_bytes"]==base["key"]["d2h_bytes"] and metrics["d2h_bytes"]==expected+base["key"]["d2h_bytes"],"actual compact DMA extent")
             active=[q for q in samples if q["processes"]]
             need(active and not errors,"actual GPU samples")
             report=dict(mode=mode,frames=120,gop=40,lanes=3,service_ns=elapsed,fps=120e9/elapsed,metrics=metrics,ivf_sha256=ivf_hash,recon_sha256=recon_hash,dual_decode_exact=True,mean_sampled_gpu_percent=sum(q["gpu_percent"] for q in active)/len(active),peak_sampled_gpu_percent=max(q["gpu_percent"] for q in active),peak_gpu_bytes=max(q["bytes"] for q in active),resource_sha256=digest_file(root/"encode.resource.json"),formal_authority=False,default_promotion=False)
