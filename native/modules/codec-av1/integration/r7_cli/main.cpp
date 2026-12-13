@@ -118,7 +118,7 @@ void encode_gop(const fs::path& input,const fs::path& algorithm,const fs::path& 
         if(context){
             need(physical_receipt&&cubin,"continuous numeric receipt");
             auto host=hetero::discover_host(1);auto profile=gav1::cli::resident_host_profile(host,1);
-            *physical_receipt=gav1::cli::continuous_numeric_gop(w,h,count,algorithm.c_str(),cubin,host,profile,context,read,sink);
+            *physical_receipt=gav1::cli::continuous_numeric_gop(w,h,count,algorithm.c_str(),cubin,host,profile,context,read,sink,false);
             receipt=physical_receipt->codec;
         }else receipt=gav1::cli::continuous_reference_gop(w,h,count,algorithm.c_str(),read,sink,{},0,{},{},{},false);
         need(receipt.frames==count&&receipt.references==count-1,"declared GOP reference retirement");
@@ -256,10 +256,12 @@ int main(int argc,char** argv){
                 need(pool.closed&&!pool.live&&!pool.quarantined&&pool.allocations==pool.frees&&pool.borrows==pool.returns&&!pool.device_bytes&&!pool.pinned_bytes,"continuous pool retirement");
                 need(assets.module_loads==1&&assets.module_unloads==1&&assets.table_uploads==1&&assets.table_frees==1,"continuous assets retirement");
                 uint64_t requests=0,regions=0,commits=0,closed=0,uploads=0,transfers=0,h2d=0,d2h=0;
-                for(auto& r:receipts){requests+=r.key.batches+r.inter.batches;regions+=r.key.regions+r.inter.regions;commits+=r.codec.commits;closed+=r.closed;uploads+=r.key.pool_uploads+r.inter.pool_uploads;transfers+=r.key.transfers+r.inter.transfers;h2d+=r.key.h2d+r.inter.h2d;d2h+=r.key.d2h+r.inter.d2h;}
+                gav1::cli::PhaseMetrics key_phase{},inter_phase{};
+                for(auto& r:receipts){requests+=r.key.batches+r.inter.batches;regions+=r.key.regions+r.inter.regions;commits+=r.codec.commits;closed+=r.closed;uploads+=r.key.pool_uploads+r.inter.pool_uploads;transfers+=r.key.transfers+r.inter.transfers;h2d+=r.key.h2d+r.inter.h2d;d2h+=r.key.d2h+r.inter.d2h;key_phase.add(r.key);inter_phase.add(r.inter);}
                 need(closed==frames&&uploads==frames&&events.requests==events.completed&&events.requests==requests&&events.groups==events.proved_groups&&!events.failed&&!events.unsafe,"continuous event retirement");
                 std::ofstream summary(stage.dir/"continuous-numeric-metrics.json");
-                summary<<"{\"sessions\":"<<closed<<",\"pool_uploads\":"<<uploads<<",\"requests\":"<<requests<<",\"groups\":"<<events.groups<<",\"launches\":"<<events.launches<<",\"regions\":"<<regions<<",\"commits\":"<<commits<<",\"transfers\":"<<transfers<<",\"h2d_bytes\":"<<h2d<<",\"d2h_bytes\":"<<d2h<<",\"cross_frame_pixel_residency\":false}\n";
+                summary<<"{\"sessions\":"<<closed<<",\"pool_uploads\":"<<uploads<<",\"requests\":"<<requests<<",\"groups\":"<<events.groups<<",\"launches\":"<<events.launches<<",\"regions\":"<<regions<<",\"commits\":"<<commits<<",\"transfers\":"<<transfers<<",\"h2d_bytes\":"<<h2d<<",\"d2h_bytes\":"<<d2h<<",\"cross_frame_pixel_residency\":false,\"diagnostics\":false,\"key\":";
+                key_phase.write(summary);summary<<",\"inter\":";inter_phase.write(summary);summary<<"}\n";
                 summary.close();need(bool(summary),"continuous metrics close");
             }
             need(fs::file_size(input)==uint64_t(frames)*frame_bytes,"GOP final source extent");
