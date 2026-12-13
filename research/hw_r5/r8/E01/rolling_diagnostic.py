@@ -59,8 +59,8 @@ def main(a):
     if a.check:
         print(json.dumps(dict(status="PREFLIGHT_ONLY",lanes=n,placement=placement,caps=caps,policy=selected,dispatch=False),sort_keys=True));return
     root=Path(p["output"]);root.mkdir(mode=0o700,exist_ok=True);out=root/str(n)
-    need(not out.exists(),"no replay")
     if a.parent is not None:
+        need(out.is_dir() and not (out/"encode").exists(),"private output extent")
         need(a.parent==os.getppid() and a.parent>1,"owning supervisor")
         with sqlite3.connect((root/"attempts.sqlite").as_uri()+"?mode=ro",uri=True) as db:
             need(db.execute("SELECT status FROM attempts WHERE lanes=?",(n,)).fetchone()==("STARTED",),"durable reservation")
@@ -68,6 +68,7 @@ def main(a):
                 composition_pin=p["composition"],threshold_pin=p["threshold"],
                 authorize=lambda actual,ctx:actual==placement and ctx["r7_capacity_policy"]==selected)
         return
+    need(not out.exists(),"no replay")
     check_limits(cgroup(),cpus=tuple(range(n)))
     host=PanelHost(load_witness(p["witness"]["path"]),timeout=1500,diagnostic_cpus=tuple(range(n)),
                    scoped_long_frames=360,gpu_budget=(n,n<<30))
