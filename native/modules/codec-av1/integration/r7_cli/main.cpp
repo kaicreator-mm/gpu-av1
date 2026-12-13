@@ -143,6 +143,7 @@ int main(int argc,char** argv){
             std::cout<<"gpu-av1-native encode-ip2 ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES\n"
                      <<"gpu-av1-native encode-ip2-stream ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES\n"
                      <<"gpu-av1-native encode-gop-stream ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES GOP\n"
+                     <<"gpu-av1-native encode-numeric-gop-depth-stream ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES GOP CUBIN (explicit deeper event queue)\n"
                      <<"gpu-av1-native encode-numeric-gop-refill-stream ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES GOP CUBIN (qualification build only)\n"
                      <<"gpu-av1-native encode-declared-gop-refill-stream ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES GOP\n"
                      <<"gpu-av1-native encode-gop-refill-stream ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES GOP\n"
@@ -156,7 +157,8 @@ int main(int argc,char** argv){
                      <<"Explicit CPU diagnostic only: 640x384 YUV420p 30fps Q208, GOP2, 2 or 4 frames. Requires one admitted CPU affinity. No fallback.\n";
             return 0;
         }
-        const bool long_physical=argc==11&&std::string_view(argv[1])=="encode-numeric-gop-refill-stream";
+        const bool deep_physical=argc==11&&std::string_view(argv[1])=="encode-numeric-gop-depth-stream";
+        const bool long_physical=deep_physical||(argc==11&&std::string_view(argv[1])=="encode-numeric-gop-refill-stream");
         const bool physical=argc==10&&std::string_view(argv[1])=="encode-resident-ip-stream";
         const bool preflight=argc==10&&std::string_view(argv[1])=="resident-preflight";
 #ifndef GAV1_R8_RESIDENT_DIAGNOSTIC
@@ -222,7 +224,7 @@ int main(int argc,char** argv){
             need(fs::space(stage.dir).available>=reserve,"GOP disk reserve");
             std::shared_ptr<gav1::ResidentNumericContext> common;
             std::vector<gav1::cli::ContinuousNumericReceipt> receipts(long_physical?gops:0);
-            if(long_physical)common=std::make_shared<gav1::ResidentNumericContext>(lanes,lanes*256*gav1::cli::mib,lanes*64*gav1::cli::mib,lanes*16*gav1::cli::mib,true,cubin.c_str(),true,true,true,false);
+            if(long_physical)common=std::make_shared<gav1::ResidentNumericContext>(lanes,lanes*256*gav1::cli::mib,lanes*64*gav1::cli::mib,lanes*16*gav1::cli::mib,true,cubin.c_str(),true,true,true,false,deep_physical?gav1::FusionTuning{100,lanes,lanes}:gav1::FusionTuning{});
             for(unsigned first=0;first<frames;first+=gop*(refill?gops:lanes)){
                 const unsigned count=std::min(refill?gops:lanes,(frames-first+gop-1)/gop);
                 std::vector<gav1::ExecutionTask> graph;graph.reserve(count);
@@ -261,7 +263,7 @@ int main(int argc,char** argv){
                 need(closed==frames&&uploads==frames&&events.requests==events.completed&&events.requests==requests&&events.groups==events.proved_groups&&!events.failed&&!events.unsafe,"continuous event retirement");
                 std::ofstream summary(stage.dir/"continuous-numeric-metrics.json");
                 summary<<"{\"sessions\":"<<closed<<",\"pool_uploads\":"<<uploads<<",\"requests\":"<<requests<<",\"groups\":"<<events.groups<<",\"launches\":"<<events.launches<<",\"regions\":"<<regions<<",\"commits\":"<<commits<<",\"transfers\":"<<transfers<<",\"h2d_bytes\":"<<h2d<<",\"d2h_bytes\":"<<d2h<<",\"cross_frame_pixel_residency\":false,\"diagnostics\":false,\"key\":";
-                key_phase.write(summary);summary<<",\"inter\":";inter_phase.write(summary);summary<<"}\n";
+                key_phase.write(summary);summary<<",\"inter\":";inter_phase.write(summary);summary<<",\"event_depth\":"<<(deep_physical?lanes:std::min(lanes,2u))<<",\"event_peak_inflight\":"<<events.peak_inflight<<",\"event_merged\":"<<events.merged<<",\"event_slot_wait_ns\":"<<events.slot_wait_ns<<",\"event_proof_wait_ns\":"<<events.proof_wait_ns<<"}\n";
                 summary.close();need(bool(summary),"continuous metrics close");
             }
             need(fs::file_size(input)==uint64_t(frames)*frame_bytes,"GOP final source extent");
