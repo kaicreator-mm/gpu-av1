@@ -1,5 +1,6 @@
 #pragma once
 #include "gav1/inter_semantic.hpp"
+#include "owner_raster.hpp"
 #include "gav1/mixed_raster.hpp"
 #include "gav1/resident_numeric.hpp"
 #include <algorithm>
@@ -83,7 +84,7 @@ inline PersistentPair encode_resident_pair(
         uint64_t session,unsigned w,unsigned h,CodecBytes a,CodecBytes b,
         const char* algorithm,ResidentNumericSession& lane,
         const hetero::HostSnapshot& host,const hetero::ResourceProfile& profile,
-        bool resident_input) {
+        bool resident_input,bool lightweight_raster=false) {
     require(!lane.failed()&&profile.cpu_ids.size()==1,"persistent lane admission");
     PersistentPair r;
     const auto before=lane.lifecycle();
@@ -106,15 +107,16 @@ inline PersistentPair encode_resident_pair(
                 if(f.split_rd){
                     require(key_bound&&f.numeric_group,"persistent inter scope");
                     if(!inter_bound){r.key=lane.begin_inter(w,h,f.bindings);inter_bound=true;}
-                    auto receipt=execute_mixed_raster(window,f,ids,host,profile);
-                    r.numeric+=receipt.numeric_bodies;r.commits+=receipt.rd.normative_commits;
+                    if(lightweight_raster){auto receipt=owner_raster(window,f,ids,host,profile);r.numeric+=receipt.numeric;r.commits+=receipt.commits;}
+                    else{auto receipt=execute_mixed_raster(window,f,ids,host,profile);r.numeric+=receipt.numeric_bodies;r.commits+=receipt.rd.normative_commits;}
                 }else{
                     require(!inter_bound,"persistent intra phase");
                     if(f.intra_prepare){
                         if(!key_bound){lane.bind(w,h,f.bindings);key_bound=true;}
                         f.intra_prepare();
                     }
-                    execute_cpu_raster(window,f,ids,host,profile);
+                    if(lightweight_raster)owner_raster(window,f,ids,host,profile);
+                    else execute_cpu_raster(window,f,ids,host,profile);
                 }
             }else{
                 require(window.graph.topological_order.size()==ids.size(),"persistent host extent");
