@@ -1,0 +1,84 @@
+{
+  "schema": "gpu-av1.r8.scope-amendment.proposal.v1",
+  "id": "R8-E01-F01-F02-SCOPE-01",
+  "status": "PROPOSED_OWNER_APPROVAL_REQUIRED",
+  "precedent": "R7-C01-D02-SCOPE-01",
+  "frozen_head": "575c03d7b9b6ad895b815d251e4c1e7560881878",
+  "frozen_tree": "6cda06579ac9e8785b5390b3664a391519c99e97",
+  "prior_adjustment": "#28/7671294611",
+  "candidate": {
+    "head": "0ce092905bab24a23075b478e308cb220e0e50d0",
+    "tree": "f37759ec5e3954bc7c44417aba8e45ab42ff1673",
+    "pr": 184
+  },
+  "e01": {
+    "issue": 173,
+    "proposed_disposition": "ACCEPT_SCOPED_CAPACITY_MECHANISM_AND_LONG_OUTPUT_ONLY",
+    "retain": [
+      {
+        "receipt": "#173/7667421308",
+        "scope": "native fixed GLOBALMV GOP2 actual 2/3 lane paired 5.36680/7.93472 FPS, exact output dual decode and resources PASS; three lanes preferred within observed conditions, two fallback; not current GOP120/full-motion comparison"
+      },
+      {
+        "receipt": "#173/7670273751",
+        "scope": "actual full-motion rolling BBB360 output and exact dual decode; terminal FAIL retained, no qualified pair"
+      },
+      {
+        "receipt": "#173/7671410044",
+        "scope": "current native BBB360 GOP120 all frames and exact dual decode in separate CPU readback; 16 host-global swap-out pages, resource HOLD, ledger FAIL retained; no qualified FPS or pair"
+      }
+    ],
+    "not_granted": [
+      "current exact-candidate long-window matched capacity ranking",
+      "full-motion long-window resource/overlap qualification",
+      "formal/default qualification"
+    ]
+  },
+  "transfer": [
+    {
+      "id": "E01-F01-LONG",
+      "from": "R8-E01",
+      "to": "R8-F01",
+      "status": "OPEN",
+      "required": "Retain inherited C03 actual >=360 and longer admitted source when available, distinct segments, global reference lineage, ordered bounded credits/refill, actual useful overlap, resource and teardown including applicable full-motion composition; native fixed GLOBALMV alone does not prove full-motion. Include current generated graph/fault obligations. No fixture-only substitution."
+    },
+    {
+      "id": "E01-F02-CAPACITY",
+      "from": "R8-E01",
+      "to": "R8-F02",
+      "status": "OPEN",
+      "required": "Original C02 same-work measured capacity including safe baseline, current exact integrated producer, two/three-session long-window where applicable, actual output/quality/rate/resource, select feasible measured best or no-change; preserve four-context negative; no inference from utilization or historical unmatched results. Combine with existing F02 matched panel only where exact original scope and prospective budgets permit."
+    }
+  ],
+  "budget": {
+    "capacity_charged": 3,
+    "capacity_max": 4,
+    "remaining_sequential_arm_blocked": true,
+    "prior_ledgers": [
+      "7fbb87c4c5391e3628fc3260e14a49a1aca47dc70807bbf8f5b43b403802750a",
+      "65d0f0df3655bca73c5a3ba10dad19921d44ec1b8def3c871076c5db414cb277",
+      "298a4b10b09cf3688ee23a17c018feaf1cff659043a62119f93c10653c238827"
+    ],
+    "no_reset_no_borrow": true,
+    "new_starts_authorized": 0,
+    "formal54_unchanged": true,
+    "note": "Transferred obligation does not transfer or reset budget. If prescribed same-work proof cannot be achieved within applicable existing combined panel allowance, HOLD that obligation until prospective owner budget authorization; no automatic retry."
+  },
+  "dependencies": {
+    "nodes": 12,
+    "implementation_edges": 12,
+    "qualification_edges": 17,
+    "unchanged": true,
+    "formal_predecessors": "F01 and F02 both accepted including transferred OPEN rows before F03"
+  },
+  "activation": {
+    "requires": [
+      "Explicit owner approval of this scope transfer (routine continue request is not specific transfer authorization).",
+      "One cumulative material independent acceptance of exact amendment and retained E01 evidence, as in R7 precedent; no routine repeat reviews.",
+      "Exact source integration/readback, additive canonical #28/#173/#175/#176 obligation records and issue states; only then close E01 scoped and release downstream typed dependency.",
+      "F01/F02 retain all original requirements and consume corresponding OPEN transfer before their closure; no formal successor release from transfer alone."
+    ],
+    "formal_authority": false,
+    "default_promotion": false
+  }
+}
