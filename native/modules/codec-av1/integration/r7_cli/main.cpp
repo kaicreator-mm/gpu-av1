@@ -257,7 +257,13 @@ int main(int argc,char** argv){
                         bytes(ivf,frame->packet.data(),frame->packet.size());
                         ++committed;
                     }
-                });
+                },
+#ifdef GAV1_R8_OWNER_RASTER
+                true
+#else
+                false
+#endif
+                );
             peak=report.peak_active;
             need(fs::file_size(input)==uint64_t(frames)*frame_bytes,"resident final source extent");
             source.seekg(0,std::ios::end);
