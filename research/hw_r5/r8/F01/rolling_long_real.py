@@ -18,13 +18,13 @@ def pin(ref):
 def load(a):
     p=json.loads(pin(dict(path=a.plan,sha256=a.pin)).read_text())
     need(p["schema"]=="r8.f01.rolling-long.v1" and p["frames"]==360 and
-         p["lanes"]==[3] and p["owner_resource_first"]=="#28/7673526301"
+         p["lanes"] in ([2],[3]) and p["owner_resource_first"]=="#28/7673526301"
          and p["formal54"]==0,"capacity scope")
     need(pin(p["runner"])==Path(__file__).resolve(),"runner identity")
     for ref in (p["source"],p["composition"],p["threshold"],p["witness"],*p["templates"].values(),p["prior_ledger"]):pin(ref)
     with sqlite3.connect(pin(p["prior_ledger"]).as_uri()+"?mode=ro",uri=True) as db:
         need(db.execute("SELECT arm,status FROM attempts ORDER BY arm").fetchall()==[("A","FAIL")],"prior charged capacity attempt")
-    n=a.lanes;need(n==3,"selected three-lane long observation");template=p["templates"][str(n)]
+    n=a.lanes;need(p["lanes"]==[n],"selected long observation");template=p["templates"][str(n)]
     placement,context,m=prepare_window(template,frames=360,source_sha256=p["source"]["sha256"],composition_pin=p["composition"])
     need(m["gpu_sessions"]==n and os.sched_getaffinity(0)==set(range(n)),"exact lane affinity")
     comp,selected=policy(p["composition"],p["threshold"])
@@ -113,5 +113,5 @@ def main(a):
 
 if __name__=="__main__":
     ap=argparse.ArgumentParser();ap.add_argument("--plan",required=True);ap.add_argument("--pin",required=True)
-    ap.add_argument("--lanes",type=int,choices=(3,),required=True);ap.add_argument("--check",action="store_true");ap.add_argument("--parent",type=int)
+    ap.add_argument("--lanes",type=int,choices=(2,3),required=True);ap.add_argument("--check",action="store_true");ap.add_argument("--parent",type=int)
     main(ap.parse_args())
