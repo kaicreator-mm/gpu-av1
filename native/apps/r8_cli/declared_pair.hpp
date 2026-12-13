@@ -4,6 +4,7 @@
 #include "gav1/mixed_raster.hpp"
 #include "gav1/resident_numeric.hpp"
 #include <algorithm>
+#include <chrono>
 #include <memory>
 #include <stdexcept>
 
@@ -78,7 +79,7 @@ struct PersistentPair {
     DeclaredGopOutput output;
     ResidentNumericStats key{},inter{};
     ResidentNumericLifecycle lifecycle{};
-    uint64_t windows{},commits{},numeric{};
+    uint64_t windows{},commits{},numeric{},read_ns{},pair_ns{},preload_ns{};
 };
 inline PersistentPair encode_resident_pair(
         uint64_t session,unsigned w,unsigned h,CodecBytes a,CodecBytes b,
@@ -87,6 +88,8 @@ inline PersistentPair encode_resident_pair(
         bool resident_input,bool lightweight_raster=false) {
     require(!lane.failed()&&profile.cpu_ids.size()==1,"persistent lane admission");
     PersistentPair r;
+    using Clock=std::chrono::steady_clock;
+    const auto started=Clock::now();
     const auto before=lane.lifecycle();
     bool key_bound=false,inter_bound=false;
     NumericBatchExecutor numeric=[&](auto regions){
@@ -98,7 +101,8 @@ inline PersistentPair encode_resident_pair(
         return lane.execute_intra(regions);
     };
     try {
-        if(resident_input)lane.preload(w,h,a,b);
+        if(resident_input){const auto t=Clock::now();lane.preload(w,h,a,b);
+            r.preload_ns=std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now()-t).count();}
         r.output=encode_ip_declared(session,w,h,a,b,algorithm,
           [&](const hetero::SemanticWindow& window,const InterFrontier& f,std::span<const hetero::Id> ids){
             require(!f.tasks.empty()&&window.required_predecessor==r.windows&&ids.size()==f.tasks.size(),"persistent window order");
@@ -143,6 +147,7 @@ inline PersistentPair encode_resident_pair(
             require(r.key.early_h2d==2*extent&&r.inter.early_h2d==extent&&
                     r.key.early_uploads==1&&r.inter.early_uploads==1,"persistent ingress accounting");
         }
+        r.pair_ns=std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now()-started).count();
         return r;
     }catch(...){lane.close();throw;}
 }
