@@ -14,7 +14,7 @@ struct ContinuousNumericReceipt {
 inline ContinuousNumericReceipt continuous_numeric_gop(unsigned w,unsigned h,unsigned count,
         const char* algorithm,const char* cubin,const hetero::HostSnapshot& host,
         const hetero::ResourceProfile& profile,const std::shared_ptr<ResidentNumericContext>& context,
-        FrameReader read,FrameSink sink){
+        FrameReader read,FrameSink sink,bool diagnostics=true){
     require(context&&!context->failed()&&!context->resident_input()&&context->pooled()&&
         context->shared_assets()&&context->event_fused()&&profile.cpu_ids.size()==1&&
         sched_getcpu()==profile.cpu_ids.front()&&cubin&&*cubin,"continuous numeric admitted context");
@@ -60,7 +60,7 @@ inline ContinuousNumericReceipt continuous_numeric_gop(unsigned w,unsigned h,uns
                     if(!f.numeric_group||t.stage!=InterStage::numeric)t.run();
                     if(t.commit)t.commit();
                 }
-            });
+            },diagnostics);
         require(!session&&r.closed==r.sessions&&r.sessions==count&&r.key.batches&&
             (count==1||r.inter.batches)&&!context->failed(),"continuous numeric GOP retirement");
         return r;
