@@ -7,6 +7,9 @@
 #include <utility>
 
 namespace gav1::cli {
+// Measured 3-lane candidate retained; one additional shared-context lane
+// is an explicit research capacity, not a selected default.
+inline constexpr unsigned resident_research_lane_cap=4;
 // Codec-specific ordered retirement on the existing bounded group runner.
 // Every worker owns at most one pair until retirement; no second dispatch
 // queue, unbounded spool, or cross-thread device ownership.
@@ -61,7 +64,7 @@ inline hetero::GroupRunReceipt resident_pairs(
         const char* cubin,LaneAdmission admission,PairReader read,PairSink sink,bool lightweight_raster=false) {
     require(context&&!context->failed()&&cubin&&*cubin&&bool(admission)&&bool(read)&&bool(sink),
             "resident stream admitted context");
-    require(pairs>=lanes&&lanes>=1&&lanes<=3&&pairs<=360&&
+    require(pairs>=lanes&&lanes>=1&&lanes<=resident_research_lane_cap&&pairs<=360&&
             ((w==1920&&h==1080)||(w==640&&h==384)),"resident stream extent");
     std::vector<ResidentLane> owners(lanes);
     auto report=ordered_pairs<PersistentPair>(pairs,lanes,
