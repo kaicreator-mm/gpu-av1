@@ -58,7 +58,7 @@ using PairSink=std::function<void(size_t,PersistentPair&&)>;
 inline hetero::GroupRunReceipt resident_pairs(
         size_t pairs,size_t lanes,unsigned w,unsigned h,const char* algorithm,
         const std::shared_ptr<ResidentNumericContext>& context,
-        const char* cubin,LaneAdmission admission,PairReader read,PairSink sink) {
+        const char* cubin,LaneAdmission admission,PairReader read,PairSink sink,bool lightweight_raster=false) {
     require(context&&!context->failed()&&cubin&&*cubin&&bool(admission)&&bool(read)&&bool(sink),
             "resident stream admitted context");
     require(pairs>=lanes&&lanes>=1&&lanes<=3&&pairs<=360&&
@@ -80,7 +80,7 @@ inline hetero::GroupRunReceipt resident_pairs(
             const size_t bytes=size_t(w)*h*3/2;
             require(a.size()==bytes&&b.size()==bytes,"resident stream input");
             return encode_resident_pair(item+1,w,h,a,b,algorithm,*o.session,
-                o.host,o.profile,context->resident_input());
+                o.host,o.profile,context->resident_input(),lightweight_raster);
         },std::move(sink),
         [&](size_t lane){
             auto& p=owners[lane].session;
