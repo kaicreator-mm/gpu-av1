@@ -108,7 +108,9 @@ def main(a):
                 r["ratio_to_2"]=r["fps"]/b["fps"]
             with (out/"report.json").open("x") as f:json.dump(r,f,sort_keys=True)
             db.execute("UPDATE attempts SET status='PASS' WHERE lanes=?",(n,))
-            print(json.dumps(r,sort_keys=True),flush=True)
+            # The durable report and ledger are the completion interface.
+            # Do not write to the transient SSH stdout after committing PASS:
+            # a disconnected observer must not turn a completed encode into FAIL.
         except BaseException:
             db.execute("UPDATE attempts SET status='FAIL' WHERE lanes=?",(n,));raise
 
