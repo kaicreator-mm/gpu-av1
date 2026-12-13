@@ -1,4 +1,6 @@
 #include "ordered_pair_stream.hpp"
+#include "resident_metrics.hpp"
+#include <sstream>
 #include <atomic>
 #include <array>
 #include <chrono>
@@ -47,5 +49,24 @@ int main(){
     bool refused=false;try{resident_pairs(2,1,640,384,"unused",{},"unused",{}, {}, {},false);}
     catch(const std::runtime_error&){refused=true;}
     check(refused);
-    std::cout<<"PASS ordered persistent lanes, bounded credit, enter/encode/sink failure, null-context refusal\n";
+    // The retained actual R4 four-pair fused receipt has 1024 requests,
+    // 577 groups, 276 merged groups, 1513 launches and 90000 regions.
+    // This test exercises accounting/serialization, not a new CUDA run.
+    ResidentStreamMetrics metrics;
+    for(unsigned i=0;i<4;++i){
+        PersistentPair x;x.windows=262;x.numeric=x.commits=510;
+        x.key.batches=x.inter.batches=128;
+        x.key.regions=7410;x.inter.regions=15090;
+        metrics.add(x);
+    }
+    hetero::EventBatchStats events{};
+    events.requests=events.completed=1024;events.groups=events.proved_groups=577;
+    events.merged=276;events.units=90000;events.peak_inflight=2;events.peak_jobs=4;events.launches=1513;
+    metrics.finish(4,events,591173462);
+    check(metrics.key.regions==29640&&metrics.inter.regions==60360&&metrics.commits==2040);
+    std::ostringstream json;metrics.write(json);
+    check(json.str().find("\"requests\":1024")!=std::string::npos&&json.str().find("\"groups\":577")!=std::string::npos);
+    events.requests--;bool invalid=false;try{metrics.finish(4,events,1);}catch(const std::runtime_error&){invalid=true;}
+    check(invalid);
+    std::cout<<"PASS ordered persistent lanes, bounded credit, enter/encode/sink failure, null-context refusal, resident metric accounting\n";
 }
