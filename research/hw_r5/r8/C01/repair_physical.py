@@ -78,9 +78,9 @@ def child(a,p,m,old):
     need(r["dual_decoder_exact"] and d["context_destroyed"] and not d["cleanup_errors"],"actual decode/cleanup")
     need(all(r[k]==base[k] for k in ("ivf_sha256","recon_sha256","ledger_sha256")),"exact retained output")
     need(w["waves"]==w["collected"]==w["enqueued"]==d["frontier_batches"]==q["ordered_io"]["queued_downloads"]
-         and w["groups"]==base["groups"] and w["candidates"]==base["candidates"] and w["waves"]<base["waves"],"actual aggregate work")
+         and w["groups"]==base["wave"]["groups"] and w["candidates"]==base["wave"]["candidates"] and w["waves"]<base["wave"]["waves"],"actual aggregate work")
     need(dc["pairs"]==l["lookahead"]["prepared"]==l["lookahead"]["prepared_consumed"]>0
-         and dc["variant"]=="avx2" and l["avoided_submissions"]==base["waves"]-w["waves"],"actual preparation retirement")
+         and dc["variant"]=="avx2" and l["avoided_submissions"]==base["wave"]["waves"]-w["waves"],"actual preparation retirement")
     need(samples and all(x["bytes"]<=1024**3 for x in samples),"GPU sample bound")
     info=dict(status="ACTUAL_REPAIRED_INTEGRATED",wall_ns=elapsed,frames=2,wave=w,lookahead=l,dc=dc,device=d,
               ordered_io=q["ordered_io"],native_anchor=q["native_anchor"],native_cost=q["native_cost"],
@@ -118,7 +118,9 @@ def parent(a,p,m,old):
                 monitor=threading.Thread(target=sample,daemon=True);monitor.start()
                 try:
                     with (root/"C.log").open("x") as log:host.invoke(cmd,log)
-                finally:stop.set();monitor.join()
+                finally:
+                    stop.set();monitor.join()
+                    with (root/"utilization-samples.json").open("x") as f:json.dump(samples,f,sort_keys=True)
                 service=time.monotonic_ns()-t
                 rec=root/"C"/"repair.json";res=json.loads((root/"C.resource.json").read_text())
                 need(res["status"]=="SCOPED_RESOURCE_PASS" and res["after"]["swap_current"]==0 and res["window"]["swap_out_pages"]==0,"resource retirement")
