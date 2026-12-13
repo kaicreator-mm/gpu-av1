@@ -15,6 +15,7 @@ class Tests(unittest.TestCase):
         d=Path(os.environ["R7_C02_INPUT"]);cls.comp=pin(d/"composition.json");cls.template=pin(d/"BBB360-B.json")
         cls.threshold=pin(os.environ["R8_THRESHOLD"])
         cls.source=Path(os.environ["R8_LONG_SOURCE"]);cls.source_sha=digest_file(cls.source)
+        if cls.source_sha!="532df733f8936a1ecd4feb0493f3920de869f227cf9cc550623e1c94a9a6b059":raise ValueError("retained tuning source identity")
         cls.report=json.loads(Path(os.environ["R8_ACTUAL_REPORT"]).read_text())
         cls.c,cls.p=policy(cls.comp,cls.threshold)
     def actual(self):
@@ -57,7 +58,7 @@ class Tests(unittest.TestCase):
             self.assertIs(h.consume.func,before)
             self.assertEqual(h.consume.keywords["resident_anchor_policy"],self.p)
             self.assertTrue(callable(kw["launch"]))
-            self.assertEqual(f.read(32),self.source.open("rb").read(32))
+            with self.source.open("rb") as expected:self.assertEqual(f.read(32),expected.read(32))
             return "ok"
         with patch("rolling_capacity.os.sched_getaffinity",return_value={0,1,2}),patch("wide_pipeline.run",side_effect=check):
             self.assertEqual(execute(**self.args(),authorize=lambda *a:True),"ok")
