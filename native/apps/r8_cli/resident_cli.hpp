@@ -1,5 +1,6 @@
 #pragma once
 #include "ordered_pair_stream.hpp"
+#include "resident_metrics.hpp"
 #include <sched.h>
 
 namespace gav1::cli {
@@ -25,10 +26,11 @@ inline hetero::ResourceProfile resident_host_profile(
 // Never call this from the ordinary CPU CLI or use preflight as authority.
 inline hetero::GroupRunReceipt resident_stream(
         size_t pairs,unsigned lanes,unsigned w,unsigned h,const char* algorithm,
-        const char* cubin,PairReader read,PairSink sink,bool lightweight_raster=false){
+        const char* cubin,PairReader read,PairSink sink,bool lightweight_raster=false,ResidentStreamMetrics* metrics=nullptr){
     require(pairs>=lanes&&lanes>=1&&lanes<=resident_research_lane_cap&&pairs<=360&&
             ((w==1920&&h==1080)||(w==640&&h==384))&&algorithm&&*algorithm&&
             cubin&&*cubin&&bool(read)&&bool(sink),"resident stream inputs");
+    const auto started=MetricClock::now();
     auto host=hetero::discover_host(1);
     auto profile=resident_host_profile(host,lanes);
     const auto cpus=profile.cpu_ids;
@@ -45,7 +47,11 @@ inline hetero::GroupRunReceipt resident_stream(
                 auto admitted=resident_host_profile(snapshot,1);
                 require(admitted.cpu_ids.front()==cpus.at(lane),"resident lane identity");
                 return std::make_pair(std::move(snapshot),std::move(admitted));
-            },std::move(read),std::move(sink),lightweight_raster);
+            },std::move(read),[&](size_t item,PersistentPair&& r){
+                if(metrics)metrics->add(r);
+                const auto t=MetricClock::now();sink(item,std::move(r));
+                if(metrics)metrics->sink_ns+=metric_ns(t);
+            },lightweight_raster);
         require(!context->failed()&&context->close(),"resident context close");
         const auto pool=context->pool_stats();
         const auto assets=context->asset_stats();
@@ -58,6 +64,7 @@ inline hetero::GroupRunReceipt resident_stream(
         require(events.groups&&events.requests==events.completed&&
                 !events.failed&&!events.unsafe&&events.proved_groups==events.groups,
                 "resident event retirement");
+        if(metrics)metrics->finish(pairs,events,metric_ns(started));
         return receipt;
     }catch(...){context->close();throw;}
 }
