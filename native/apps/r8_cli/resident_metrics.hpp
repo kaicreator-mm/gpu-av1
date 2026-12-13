@@ -18,6 +18,11 @@ struct PhaseMetrics {
         h2d+=s.h2d;d2h+=s.d2h;early_h2d+=s.early_h2d;early_uploads+=s.early_uploads;
         pool_uploads+=s.pool_uploads;wall_ns+=s.wall_ns;
     }
+    void add(const PhaseMetrics& s){
+        batches+=s.batches;regions+=s.regions;launches+=s.launches;transfers+=s.transfers;
+        h2d+=s.h2d;d2h+=s.d2h;early_h2d+=s.early_h2d;early_uploads+=s.early_uploads;
+        pool_uploads+=s.pool_uploads;wall_ns+=s.wall_ns;
+    }
     void write(std::ostream& o)const{
         o<<"{\"batches\":"<<batches<<",\"regions\":"<<regions<<",\"launches\":"<<launches
          <<",\"transfers\":"<<transfers<<",\"h2d_bytes\":"<<h2d<<",\"d2h_bytes\":"<<d2h
