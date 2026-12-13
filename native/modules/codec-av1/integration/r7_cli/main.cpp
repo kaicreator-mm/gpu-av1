@@ -1,7 +1,7 @@
 #include "gav1/encoder.h"
 #include "gav1/executor.hpp"
 #include "gav1/key_encoder.hpp"
-#include "ordered_pair_stream.hpp"
+#include "resident_cli.hpp"
 #include <algorithm>
 #include <array>
 #include <charconv>
@@ -130,6 +130,8 @@ int main(int argc,char** argv){
                      <<"gpu-av1-native encode-ip2-stream ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES\n"
                      <<"gpu-av1-native encode-gop-stream ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES GOP\n"
                      <<"gpu-av1-native encode-gop-refill-stream ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES GOP\n"
+                     <<"gpu-av1-native resident-preflight ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES CUBIN\n"
+                     <<"gpu-av1-native encode-resident-ip-stream ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES CUBIN (qualification build only)\n"
                      <<"gpu-av1-native encode-declared-refill-stream ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES\n"
                      <<"gpu-av1-native encode-declared-ip-stream ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES\n"
                      <<"Declared native CPU fixed GLOBALMV, GOP2, same ordered stream sink; resident GPU provider compiled but not admitted.\n"
@@ -138,11 +140,16 @@ int main(int argc,char** argv){
                      <<"Explicit CPU diagnostic only: 640x384 YUV420p 30fps Q208, GOP2, 2 or 4 frames. Requires one admitted CPU affinity. No fallback.\n";
             return 0;
         }
+        const bool physical=argc==10&&std::string_view(argv[1])=="encode-resident-ip-stream";
+        const bool preflight=argc==10&&std::string_view(argv[1])=="resident-preflight";
+#ifndef GAV1_R8_RESIDENT_DIAGNOSTIC
+        need(!physical,"resident dispatch disabled: separate prospective qualification required");
+#endif
         const bool refill=argc==10&&std::string_view(argv[1])=="encode-gop-refill-stream";
         const bool rolling=refill||(argc==10&&std::string_view(argv[1])=="encode-gop-stream");
         const bool pair_refill=argc==9&&std::string_view(argv[1])=="encode-declared-refill-stream";
         const bool declared=pair_refill||(argc==9&&std::string_view(argv[1])=="encode-declared-ip-stream");
-        const bool stream=rolling||declared||(argc==9&&std::string_view(argv[1])=="encode-ip2-stream");
+        const bool stream=physical||preflight||rolling||declared||(argc==9&&std::string_view(argv[1])=="encode-ip2-stream");
         need(stream||(argc==6&&std::string_view(argv[1])=="encode-ip2"),"unsupported command (use --help)");
         const unsigned w=stream?number(argv[6]):640,h=stream?number(argv[7]):384;
         const unsigned lanes=stream?number(argv[8]):1;
@@ -159,6 +166,20 @@ int main(int argc,char** argv){
         need(stream||CPU_COUNT(&affinity)==1,"requires single admitted CPU affinity (taskset or service CPUAffinity)");
         std::vector<int> cpus;
         for(int i=0;i<CPU_SETSIZE&&cpus.size()<lanes;++i)if(CPU_ISSET(i,&affinity))cpus.push_back(i);
+        fs::path cubin;
+        if(physical||preflight){
+            cubin=fs::canonical(argv[9]);
+            need(fs::is_regular_file(cubin)&&fs::file_size(cubin)>0,"resident cubin file");
+            need(!fs::exists(out)&&!fs::is_symlink(out),"output exists");
+            const auto parent=out.parent_path();
+            need(fs::space(parent).available>=uint64_t(frames)*(frame_bytes+50012)+(1ULL<<30),"resident disk reserve");
+            auto admitted=gav1::cli::resident_host_profile(hetero::discover_host(1),lanes);
+            if(preflight){
+                std::cout<<"RESIDENT_HOST_PREFLIGHT_ONLY frames="<<frames<<" lanes="<<admitted.cpu_ids.size()
+                         <<" no_cuda_context=1 dispatch_authority=0\n";
+                return 0;
+            }
+        }
         Stage stage(out);
         std::ifstream source(input,std::ios::binary);std::ofstream ivf(stage.dir/"encoded.ivf",std::ios::binary);
         std::ofstream recon(stage.dir/"recon.yuv",std::ios::binary);
@@ -172,7 +193,7 @@ int main(int argc,char** argv){
         // The persistent worker route owns its own inherited bounded group;
         // do not create an unused second worker pool.
         std::unique_ptr<gav1::Executor> executor;
-        if(!pair_refill)executor=std::make_unique<gav1::Executor>(lanes,refill?gops:lanes);
+        if(!pair_refill&&!physical)executor=std::make_unique<gav1::Executor>(lanes,refill?gops:lanes);
         unsigned committed=0;size_t peak=0;
         if(rolling){
             // Only one raw frame + previous recon per lane. Disk holds at
@@ -209,6 +230,40 @@ int main(int argc,char** argv){
             }
             need(fs::file_size(input)==uint64_t(frames)*frame_bytes,"GOP final source extent");
             source.seekg(0,std::ios::end);
+        }else if(physical){
+#ifdef GAV1_R8_RESIDENT_DIAGNOSTIC
+            // Build-time opt-in; launch only within the existing admitted
+            // physical supervisor. Preflight never grants authority.
+            const auto report=gav1::cli::resident_stream(frames/2,lanes,w,h,
+                algorithm.c_str(),cubin.c_str(),
+                [&](size_t item){
+                    gav1::cli::PairInput raw;
+                    std::ifstream in(input,std::ios::binary);
+                    in.seekg(static_cast<std::streamoff>(2*item*frame_bytes));
+                    need(bool(in),"resident source offset");
+                    for(auto* plane:{&raw.first,&raw.second}){
+                        plane->resize(frame_bytes);
+                        in.read(reinterpret_cast<char*>(plane->data()),plane->size());
+                        need(in.gcount()==static_cast<std::streamsize>(plane->size()),"resident source extent");
+                    }
+                    return raw;
+                },
+                [&](size_t item,gav1::cli::PersistentPair&& result){
+                    need(committed==2*item,"resident ordered output");
+                    for(auto* frame:{&result.output.key,&result.output.inter}){
+                        need(frame->visible_recon.size()==frame_bytes&&!frame->packet.empty()&&frame->packet.size()<=50000,"resident frame extent");
+                        bytes(recon,frame->visible_recon.data(),frame_bytes);
+                        put(ivf,frame->packet.size(),4);put(ivf,committed,8);
+                        bytes(ivf,frame->packet.data(),frame->packet.size());
+                        ++committed;
+                    }
+                });
+            peak=report.peak_active;
+            need(fs::file_size(input)==uint64_t(frames)*frame_bytes,"resident final source extent");
+            source.seekg(0,std::ios::end);
+#else
+            throw std::runtime_error("resident dispatch disabled");
+#endif
         }else if(pair_refill){
             // Persistent worker ownership and a single pair credit per lane.
             // Only private output is written until all workers retire.
@@ -276,7 +331,7 @@ int main(int argc,char** argv){
         ivf.flush();need(bool(ivf),"flush output");ivf.close();need(bool(ivf),"close output");
         recon.flush();need(bool(recon),"flush reconstruction");recon.close();need(bool(recon),"close reconstruction");
         stage.publish();
-        std::cout<<(pair_refill?"NATIVE_DECLARED_REFILL_DIAGNOSTIC frames=":refill?"NATIVE_GOP_REFILL_DIAGNOSTIC frames=":rolling?"NATIVE_GOP_DIAGNOSTIC frames=":declared?"NATIVE_DECLARED_IP2_DIAGNOSTIC frames=":"NATIVE_IP2_DIAGNOSTIC frames=")<<frames<<" gop="<<gop<<" qindex=208 lanes="<<lanes<<" peak_in_flight="<<peak<<"\n";
+        std::cout<<(physical?"NATIVE_RESIDENT_DIAGNOSTIC frames=":pair_refill?"NATIVE_DECLARED_REFILL_DIAGNOSTIC frames=":refill?"NATIVE_GOP_REFILL_DIAGNOSTIC frames=":rolling?"NATIVE_GOP_DIAGNOSTIC frames=":declared?"NATIVE_DECLARED_IP2_DIAGNOSTIC frames=":"NATIVE_IP2_DIAGNOSTIC frames=")<<frames<<" gop="<<gop<<" qindex=208 lanes="<<lanes<<" peak_in_flight="<<peak<<"\n";
         return 0;
     }catch(const std::exception& e){std::cerr<<"gpu-av1-native: "<<e.what()<<"\n";return 1;}
 }
