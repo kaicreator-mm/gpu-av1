@@ -15,7 +15,7 @@ def run(plan_path,pin):
         need(q.resolve()==q and digest_file(q)==a["sha256"],"pinned "+k)
         return q
     mode=p.get("mode","encode-numeric-gop-refill-stream")
-    need(mode in ("encode-numeric-gop-refill-stream","encode-numeric-gop-depth-stream","encode-numeric-gop-compact-stream"),"explicit native mode")
+    need(mode in ("encode-numeric-gop-refill-stream","encode-numeric-gop-depth-stream","encode-numeric-gop-compact-stream","encode-numeric-gop-persistent-stream"),"explicit native mode")
     need(asset("runner")==Path(__file__).resolve(),"runner identity")
     exe,alg,source,cubin,witness,cpu_ivf,cpu_recon=[asset(k) for k in ("binary","algorithm","source","cubin","witness","cpu_ivf","cpu_recon")]
     need(source.stat().st_size==120*1920*1080*3//2,"source extent")
@@ -67,8 +67,11 @@ def run(plan_path,pin):
                 subprocess.run(["ffmpeg","-nostdin","-v","error","-xerror","-threads","1","-c:v",dec,"-i",str(ivf),"-pix_fmt","yuv420p","-f","rawvideo",str(target)],check=True,timeout=90)
                 need(digest_file(target)==recon_hash,"fresh dual decode");target.unlink()
             metrics=json.loads((out/"continuous-numeric-metrics.json").read_text())
-            need(metrics["sessions"]==120 and metrics["requests"]>0 and metrics["launches"]>0,"actual native metrics")
-            if mode=="encode-numeric-gop-compact-stream":
+            persistent=mode=="encode-numeric-gop-persistent-stream"
+            need(metrics["sessions"]==(3 if persistent else 120) and metrics["requests"]>0 and metrics["launches"]>0,"actual native metrics")
+            if persistent:
+                need(metrics["persistent_frame_session"] and metrics["frames_retired"]==120 and metrics["physical_closes"]==3 and metrics["frame_advances"]==117 and metrics["pool_uploads"]==120 and not metrics["cross_frame_pixel_residency"],"persistent exact lifecycle")
+            if mode in ("encode-numeric-gop-compact-stream","encode-numeric-gop-persistent-stream"):
                 base=json.loads(asset("baseline_report").read_text())["metrics"]
                 need(metrics["compact_return"] and metrics["inter"]["regions"]==base["inter"]["regions"] and metrics["requests"]==base["requests"] and metrics["commits"]==base["commits"],"same compact work")
                 expected=(base["inter"]["d2h_bytes"]+116*base["inter"]["regions"])//2
