@@ -25,7 +25,7 @@ inline hetero::ResourceProfile resident_host_profile(
 // Never call this from the ordinary CPU CLI or use preflight as authority.
 inline hetero::GroupRunReceipt resident_stream(
         size_t pairs,unsigned lanes,unsigned w,unsigned h,const char* algorithm,
-        const char* cubin,PairReader read,PairSink sink){
+        const char* cubin,PairReader read,PairSink sink,bool lightweight_raster=false){
     require(pairs>=lanes&&lanes>=1&&lanes<=3&&pairs<=360&&
             ((w==1920&&h==1080)||(w==640&&h==384))&&algorithm&&*algorithm&&
             cubin&&*cubin&&bool(read)&&bool(sink),"resident stream inputs");
@@ -45,7 +45,7 @@ inline hetero::GroupRunReceipt resident_stream(
                 auto admitted=resident_host_profile(snapshot,1);
                 require(admitted.cpu_ids.front()==cpus.at(lane),"resident lane identity");
                 return std::make_pair(std::move(snapshot),std::move(admitted));
-            },std::move(read),std::move(sink));
+            },std::move(read),std::move(sink),lightweight_raster);
         require(!context->failed()&&context->close(),"resident context close");
         const auto pool=context->pool_stats();
         const auto assets=context->asset_stats();
