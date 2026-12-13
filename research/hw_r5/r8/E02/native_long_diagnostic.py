@@ -1,0 +1,70 @@
+"""One affected native GOP40 GPU observation; reuse retained CPU reference, no pair replay."""
+import hashlib,json,os,sqlite3,subprocess,time
+from pathlib import Path
+from unittest.mock import patch
+import panel_host
+from panel_host import PanelHost,load_witness,cgroup,check_limits,gpu_idle
+from schedule_portfolio import need
+from stream_output import digest_file
+
+def run(plan_path,pin):
+    p=json.loads(Path(plan_path).read_text())
+    need(digest_file(Path(plan_path))==pin and p["frames"]==120 and p["gop"]==40 and p["lanes"]==3 and p["max_starts"]==1 and not p["formal54"],"plan scope")
+    def asset(k):
+        a=p[k]; q=Path(a["path"])
+        need(q.resolve()==q and digest_file(q)==a["sha256"],"pinned "+k)
+        return q
+    need(asset("runner")==Path(__file__).resolve(),"runner identity")
+    exe,alg,source,cubin,witness,cpu_ivf,cpu_recon=[asset(k) for k in ("binary","algorithm","source","cubin","witness","cpu_ivf","cpu_recon")]
+    need(source.stat().st_size==120*1920*1080*3//2,"source extent")
+    root=Path(p["output"]); need(not root.exists(),"no replay")
+    check_limits(cgroup(),cpus=(0,1,2))
+    host=PanelHost(load_witness(witness),timeout=180,diagnostic_cpus=(0,1,2),gpu_budget=(1,2<<30))
+    with host.lease():
+        free=int(subprocess.check_output(["nvidia-smi","--query-gpu=memory.free","--format=csv,noheader,nounits"],text=True,timeout=5).strip())
+        need(free>=4096,"live headroom")
+        host.admit(dict(scope="R8_E02_NATIVE_BBB120_GOP40",lanes=3))
+        root.mkdir(mode=0o700)
+        with sqlite3.connect(root/"attempts.sqlite",isolation_level=None) as db:
+            db.execute("PRAGMA synchronous=FULL")
+            db.execute("CREATE TABLE attempts(pin TEXT PRIMARY KEY,status TEXT)")
+            db.execute("INSERT INTO attempts VALUES(?,'STARTED')",(pin,))
+            try:
+                original=panel_host.gpu_sample
+                def sample(path,budget):
+                    q=original(path,budget)
+                    u=subprocess.check_output(["nvidia-smi","--query-gpu=utilization.gpu","--format=csv,noheader,nounits"],text=True,timeout=3)
+                    return dict(q,gpu_percent=int(u.strip()))
+                cmd=[str(exe),"encode-numeric-gop-refill-stream",str(alg),str(source),str(root/"encode"),"120","1920","1080","3","40",str(cubin)]
+                t=time.monotonic_ns()
+                with patch.object(panel_host,"gpu_sample",sample), (root/"encode.log").open("x") as log:
+                    host.invoke(cmd,log)
+                elapsed=time.monotonic_ns()-t
+                gpu_idle()
+                res=json.loads((root/"encode.resource.json").read_text())
+                need(res["status"]=="SCOPED_RESOURCE_PASS" and res["window"]["swap_out_pages"]==0 and res["after"]["swap_current"]==0,"resource completion")
+            except BaseException:
+                db.execute("UPDATE attempts SET status='FAIL' WHERE pin=?",(pin,));raise
+    # CPU-only decode after releasing the shared physical lease.
+    with sqlite3.connect(root/"attempts.sqlite",isolation_level=None) as db:
+        try:
+            out=root/"encode"; ivf=out/"encoded.ivf"; recon=out/"recon.yuv"
+            ivf_hash=digest_file(ivf); recon_hash=digest_file(recon)
+            need(ivf_hash==digest_file(cpu_ivf) and recon_hash==digest_file(cpu_recon),"same native CPU strategy exact")
+            for dec in ("libdav1d","libaom-av1"):
+                target=root/(dec+".yuv")
+                subprocess.run(["ffmpeg","-nostdin","-v","error","-xerror","-threads","1","-c:v",dec,"-i",str(ivf),"-pix_fmt","yuv420p","-f","rawvideo",str(target)],check=True,timeout=90)
+                need(digest_file(target)==recon_hash,"fresh dual decode");target.unlink()
+            metrics=json.loads((out/"continuous-numeric-metrics.json").read_text())
+            need(metrics["sessions"]==120 and metrics["requests"]>0 and metrics["launches"]>0,"actual native metrics")
+            active=[q for q in res["gpu_window"]["samples"] if q["processes"]]
+            need(active,"actual GPU samples")
+            report=dict(frames=120,gop=40,lanes=3,service_ns=elapsed,fps=120e9/elapsed,metrics=metrics,ivf_sha256=ivf_hash,recon_sha256=recon_hash,dual_decode_exact=True,mean_sampled_gpu_percent=sum(q["gpu_percent"] for q in active)/len(active),peak_sampled_gpu_percent=max(q["gpu_percent"] for q in active),peak_gpu_bytes=res["gpu_window"]["peak_bytes"],resource_sha256=digest_file(root/"encode.resource.json"),formal_authority=False,default_promotion=False)
+            with (root/"report.json").open("x") as f: json.dump(report,f,sort_keys=True)
+            db.execute("UPDATE attempts SET status='PASS' WHERE pin=?",(pin,))
+        except BaseException:
+            db.execute("UPDATE attempts SET status='FAIL' WHERE pin=?",(pin,));raise
+
+if __name__=="__main__":
+    import sys
+    run(sys.argv[1],sys.argv[2])
