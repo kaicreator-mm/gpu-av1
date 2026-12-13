@@ -1,4 +1,5 @@
 #include "gav1/resident_numeric.hpp"
+#include "compact_restore_simd.hpp"
 #include "gav1/numeric_table_pack.hpp"
 #include "gav1/resident_ingress.hpp"
 #include "hetero/cuda_driver.hpp"
@@ -23,7 +24,7 @@ namespace gav1 {
 using namespace hetero;
 namespace {
 constexpr uint64_t mib=1024*1024,host_cap=256*mib,device_cap=64*mib,pinned_cap=16*mib,control=192*mib;
-constexpr unsigned cap=140;
+constexpr unsigned cap=280;
 constexpr uint64_t plane_cap=1920ULL*1088*3/2,pool_cap=2*plane_cap+mib;
 constexpr uint64_t input_cap=cap*20,output_cap=cap*(116+4*4096);
 constexpr uint64_t scratch_cap=cap*(4172+2*4104+2*16+116);
@@ -126,7 +127,7 @@ struct ResidentNumericContext::Impl {
  void* asset_module{};
  uint64_t asset_device{},asset_table{},asset_basis{},asset_norm{};
  ResidentAssetStats assets;
- const bool async_stages,resident_input;
+ const bool async_stages,resident_input,compact_return;
  const ResolvedFusionTuning tuning;
  std::unique_ptr<BatchRendezvous<FusedNumericKind,FusedRequest>> fusion;
  FusedNumericFunctions fused_fn{};
@@ -137,13 +138,14 @@ struct ResidentNumericContext::Impl {
  int(*group_sync)(void*){};
  uint64_t fused_local{};
  bool poisoned{},closed{},close_ok=true;
- Impl(unsigned lanes,uint64_t hb,uint64_t db,uint64_t pb,bool pooled,const char* asset_cubin,bool async_mode,bool fused_mode,bool event_mode,bool resident_mode,FusionTuning requested):limit(lanes),async_stages(async_mode),resident_input(resident_mode),tuning(resolve_fusion_tuning(lanes,fused_mode,event_mode,requested)){
+ Impl(unsigned lanes,uint64_t hb,uint64_t db,uint64_t pb,bool pooled,const char* asset_cubin,bool async_mode,bool fused_mode,bool event_mode,bool resident_mode,FusionTuning requested,bool compact):limit(lanes),async_stages(async_mode),resident_input(resident_mode),compact_return(compact),tuning(resolve_fusion_tuning(lanes,fused_mode,event_mode,requested)){
   need(lanes&&lanes<=16&&lanes<=hb/host_cap&&lanes<=db/device_cap&&lanes<=pb/pinned_cap,"shared numeric admission");
   need(!asset_cubin||(pooled&&*asset_cubin),"shared asset admission");
   need(!async_stages||asset_cubin,"async requires shared assets");
   need(!fused_mode||async_stages,"fusion requires async shared assets");
   need(!event_mode||fused_mode,"event groups require fusion");
   need(!resident_input||event_mode,"resident ingress requires event groups");
+  need(!compact_return||(event_mode&&!resident_input),"compact return admission");
   api.bind(push,"cuCtxPushCurrent_v2");api.bind(pop,"cuCtxPopCurrent_v2");
   check(api.init(0),"shared init");int dev=0;check(api.dev(&dev,0),"shared device");
   check(api.ctx_create(&ctx,0,dev),"shared context");
@@ -174,7 +176,7 @@ struct ResidentNumericContext::Impl {
      need(local>=0&&shared_bytes>=0&&shared_bytes<=49152&&maximum>=threads,"fused resource");
      fused_local=std::max(fused_local,uint64_t(local)*128*cap);return fn;
     };
-    fused_fn={function("fused_intra_anchor_analysis_sm70",128),function("fused_prepare_regions_sm70",128),function("fused_prepare_regions_parallel_sm70",128),function("fused_chain_inverse",64),function("fused_chain_publish",128),function("fused_chain_rd_pack",128)};
+    fused_fn={function("fused_intra_anchor_analysis_sm70",128),function("fused_prepare_regions_sm70",128),function("fused_prepare_regions_parallel_sm70",128),function("fused_chain_inverse",64),function("fused_chain_publish",128),function(compact_return?"fused_chain_rd_pack_compact":"fused_chain_rd_pack",128)};
     const uint64_t jb=tuning.jobs*sizeof(FusedNumericJob),bb=max_regions*sizeof(FusedNumericBlock);
     const unsigned groups=tuning.depth;
     need(groups*(jb+bb)<=fused_reserve,"fusion wire budget");
@@ -225,7 +227,7 @@ struct ResidentNumericContext::Impl {
   std::vector<FusedNumericJob> jobs;jobs.reserve(requests.size());bool fault=false;
   for(const auto& r:requests){jobs.push_back(r.job);fault=fault||r.fault;}
   const FusedNumericTables tables{asset_device+asset_table,asset_device+asset_basis,asset_device+asset_norm};
-  const auto receipt=enqueue_fused_numeric(api,kind,jobs,fused_fn,tables,slot.wire,slot.stream,slot.event,limit*cap);
+  const auto receipt=enqueue_fused_numeric(api,kind,jobs,fused_fn,tables,slot.wire,slot.stream,slot.event,limit*cap,compact_return);
   if(fault)throw std::runtime_error("injected event group submission");
   return {receipt.kernel_launches,receipt.descriptor_bytes};
  }
@@ -284,7 +286,7 @@ struct ResidentNumericContext::Impl {
   poisoned=poisoned||!close_ok;return close_ok;
  }
 };
-ResidentNumericContext::ResidentNumericContext(unsigned n,uint64_t h,uint64_t d,uint64_t p,bool pooled,const char* asset_cubin,bool async_mode,bool fused_mode,bool event_mode,bool resident_mode,FusionTuning tuning):impl_(std::make_unique<Impl>(n,h,d,p,pooled,asset_cubin,async_mode,fused_mode,event_mode,resident_mode,tuning)){}
+ResidentNumericContext::ResidentNumericContext(unsigned n,uint64_t h,uint64_t d,uint64_t p,bool pooled,const char* asset_cubin,bool async_mode,bool fused_mode,bool event_mode,bool resident_mode,FusionTuning tuning,bool compact):impl_(std::make_unique<Impl>(n,h,d,p,pooled,asset_cubin,async_mode,fused_mode,event_mode,resident_mode,tuning,compact)){}
 ResidentNumericContext::~ResidentNumericContext()=default;
 unsigned ResidentNumericContext::peak_lanes()const noexcept{return impl_->peak_lanes();}
 bool ResidentNumericContext::pooled()const noexcept{return bool(impl_->pool);}
@@ -360,7 +362,8 @@ struct ResidentNumericSession::Impl {
    // Reserve whole ingress allocations independently of transient slots.
    // Dummy frame slots preserve existing indices; no leases are taken on them.
    const auto frame_capacity=early_input?1:borrowed_assets?2*plane_cap:pool_cap;
-   std::array<BackingSlotSpec,7> slots{{{Location::pinned,input_cap},{Location::pinned,output_cap},{Location::device,input_cap},{Location::device,output_cap},{Location::device,frame_capacity},{Location::pinned,frame_capacity},{Location::device,scratch_cap}}};
+   const auto result_capacity=shared&&shared->impl_->compact_return?uint64_t(cap)*(116+2*4096):output_cap;
+   std::array<BackingSlotSpec,7> slots{{{Location::pinned,input_cap},{Location::pinned,result_capacity},{Location::device,input_cap},{Location::device,result_capacity},{Location::device,frame_capacity},{Location::pinned,frame_capacity},{Location::device,scratch_cap}}};
    auto backing_profile=profile;
    if(early_input){
     backing_profile.admitted[Resource::device_bytes]-=3*plane_cap;
@@ -465,6 +468,17 @@ struct ResidentNumericSession::Impl {
   table_offset=append(tables.levels);basis_offset=append(tables.bases);norm_offset=append(tables.norms);
   need(pool.size()<=pool_cap,"numeric pool cap");
  }
+ // All generated batches have terminal reader proof. Retain only the
+ // allocated slot-4 backing, never its old contents or replica authority.
+ void advance_compact_frame(){
+  need(shared&&shared->impl_->compact_return&&!early_input&&borrowed_assets&&!closed&&!poisoned&&!shared->failed()&&!active&&ready&&stat.batches&&owner==std::this_thread::get_id()&&sched_getcpu()==cpu&&backing->idle()&&inter_prepare_fn,"compact frame advance scope");
+  try{
+   need(sync(),"compact frame quiescence");
+   pool.clear();frame_bytes=table_offset=basis_offset=norm_offset=0;
+   base={};stride={};rows={};ready=false;stat={};
+   intra=false;strategy=ResidentNumericStrategy::reference;operation=sid;prepare_fn=inter_prepare_fn;
+  }catch(...){poisoned=true;close();throw;}
+ }
  ResidentNumericStats begin_inter(unsigned w,unsigned h,std::span<const CodecBinding> bindings){
   need(intra&&!closed&&!poisoned&&(!shared||!shared->failed())&&!active&&ready&&owner==std::this_thread::get_id()&&backing->idle()&&inter_prepare_fn,"intra to inter transition");
   try{
@@ -497,7 +511,7 @@ struct ResidentNumericSession::Impl {
   return {b.allocations,b.reuses,sealed_gops};
  }
  struct Batch final:DevicePlanBackend{
-  Impl& s;DataVersion in,out,pool_id,scratch_id,asset_id;std::vector<uint8_t> wire,staged;unsigned n;bool fault,upload;
+  Impl& s;DataVersion in,out,pool_id,scratch_id,asset_id;std::vector<uint8_t> wire;size_t output_bytes;std::function<void(const uint8_t*)> consume;unsigned n;bool fault,upload;
   struct Buffer{uint64_t bytes;BackingSlotView v;};
   std::map<ReplicaKey,Buffer> live;BackingSlotView scratch{};
   AsyncStageGate gate;
@@ -505,7 +519,7 @@ struct ResidentNumericSession::Impl {
   bool stopped{},abort_ok=true;unsigned launches{},copies{},published{},retired{},peak_pending{};
   bool dual_upload{};
   uint64_t scratch_bytes()const{return s.intra?0:n*(4172+2*4104+2*16+116);}
-  Batch(Impl& p,Id generation,std::vector<uint8_t> w,size_t bytes,unsigned count,bool inject):s(p),in{sid,1,generation},out{sid,2,generation},pool_id{sid,3,generation},scratch_id{sid,4,generation},asset_id{sid,5,1},wire(std::move(w)),staged(bytes),n(count),fault(inject),upload(!s.ready),gate(s.ready){}
+  Batch(Impl& p,Id generation,std::vector<uint8_t> w,size_t bytes,unsigned count,bool inject,std::function<void(const uint8_t*)> reader):s(p),in{sid,1,generation},out{sid,2,generation},pool_id{sid,3,generation},scratch_id{sid,4,generation},asset_id{sid,5,1},wire(std::move(w)),output_bytes(bytes),consume(std::move(reader)),n(count),fault(inject),upload(!s.ready),gate(s.ready){}
   ~Batch()override{if(!stopped)abort();}
   bool cancel_group()noexcept{
    if(!group_ticket)return !s.unproven_group;
@@ -524,7 +538,7 @@ struct ResidentNumericSession::Impl {
      actual[Resource::device_bytes]+=bytes;continue;
     }
     need((k.first==in||k.first==out||k.first==pool_id)&&(k.second==1||k.second==2),"numeric replica");
-    auto bytes=k.first==in?wire.size():k.first==out?staged.size():s.pool.size();
+    auto bytes=k.first==in?wire.size():k.first==out?output_bytes:s.pool.size();
     BackingSlotView v;
     if(s.early_input&&k.first==pool_id){need(!upload&&k.second==2,"resident frame replica");v={nullptr,s.resident_pool_address()};}
     else v=s.backing->acquire(slot(k),k.first,bytes);
@@ -554,8 +568,8 @@ struct ResidentNumericSession::Impl {
    need(available(step),"numeric provider busy");
    need(!s.shared||!s.shared->failed(),"shared numeric peer failure");
    if(step.kind==StepKind::compute&&step.device==1){
-    need(step.implementation==7321&&a.size()==1&&a[0].data==out&&!a[0].write&&a[0].bytes==staged.size()&&launches==(s.intra?1u:4u)&&copies==2+unsigned(upload)&&!published,"numeric publication");
-    std::memcpy(staged.data(),live.at({out,1}).v.host,staged.size());++published;return std::make_unique<Done>(op);
+    need(step.implementation==7321&&a.size()==1&&a[0].data==out&&!a[0].write&&a[0].bytes==output_bytes&&launches==(s.intra?1u:4u)&&copies==2+unsigned(upload)&&!published,"numeric publication");
+    need(bool(consume),"numeric output reader");consume(static_cast<const uint8_t*>(live.at({out,1}).v.host));++published;return std::make_unique<Done>(op);
    }
    const auto stage=classify(step);const auto stream=s.stage_stream(stage),event=s.stage_event(stage);
    need(stream&&event,"stage resources");
@@ -571,7 +585,7 @@ struct ResidentNumericSession::Impl {
     }else{
      need(step.kind==StepKind::compute&&step.device==2&&step.implementation==s.operation&&!launches&&a.size()==3+size_t(s.borrowed_assets),"numeric chain route");
      auto has=[&](DataVersion id,uint64_t bytes,bool write){return std::count_if(a.begin(),a.end(),[&](const auto& x){return x.data==id&&!x.offset&&x.bytes==bytes&&x.write==write;})==1;};
-     need(has(in,wire.size(),false)&&has(pool_id,s.pool.size(),false)&&has(out,staged.size(),true),"numeric chain accesses");
+     need(has(in,wire.size(),false)&&has(pool_id,s.pool.size(),false)&&has(out,output_bytes,true),"numeric chain accesses");
      if(s.borrowed_assets)need(has(asset_id,s.shared->impl_->assets.table_bytes,false),"shared table access");
      if(!s.intra)scratch=s.backing->acquire(6,scratch_id,scratch_bytes());
      auto p=live.at({pool_id,2}).v.device,src=p,ref=p+s.frame_bytes,table=p+s.table_offset,basis=p+s.basis_offset,norm=p+s.norm_offset;
@@ -579,6 +593,7 @@ struct ResidentNumericSession::Impl {
      auto desc=live.at({in,2}).v.device,dst=live.at({out,2}).v.device;
      if(s.shared&&s.shared->fused()){
       FusedNumericJob job{};job.source=src;job.source_bytes=s.frame_bytes;job.regions=desc;job.output=dst;job.count=n;
+      if(!s.intra&&s.shared->impl_->compact_return)job.reserved=output_bytes;
       const auto kind=s.intra?FusedNumericKind::intra:s.strategy==ResidentNumericStrategy::reference?FusedNumericKind::inter_reference:FusedNumericKind::inter_parallel;
       if(!s.intra){job.reference=ref;job.reference_bytes=s.frame_bytes;job.anchors=scratch.device;job.recon=job.anchors+uint64_t(n)*4172;job.meta=job.recon+uint64_t(n)*2*4104;job.summary=job.meta+uint64_t(n)*32;}
       auto& ctx=*s.shared->impl_;
@@ -591,7 +606,7 @@ struct ResidentNumericSession::Impl {
       // physical launches are counted once in the context rendezvous.
       launches=s.intra?1:4;
      }else{
-     check(s.api.memset(dst,0,staged.size(),stream),"clear intra publication");
+     check(s.api.memset(dst,0,output_bytes,stream),"clear intra publication");
      if(s.intra){void* args[]{&src,&desc,&basis,&norm,&dst,&n};check(s.api.launch(s.prepare_fn,n,1,1,128,1,1,0,stream,args,nullptr),"intra anchor analysis");++launches;if(fault)throw std::runtime_error("injected intra analysis launch");}
      else{
      auto anchors=scratch.device,recon=anchors+uint64_t(n)*4172,meta=recon+uint64_t(n)*2*4104,summary=meta+uint64_t(n)*32;
@@ -626,16 +641,66 @@ struct ResidentNumericSession::Impl {
  };
  std::vector<NativeNumeric> execute(std::span<const InverseRegion> regions,bool fault,std::vector<IntraAnchorAnalysis>* analysis=nullptr){
   need(bool(analysis)==intra,"native numeric result mode");
-  need(!closed&&!poisoned&&(!shared||!shared->failed())&&!active&&!pool.empty()&&owner==std::this_thread::get_id()&&sched_getcpu()==cpu&&!regions.empty()&&regions.size()<=cap,"actual native numeric scope");
+  need(!closed&&!poisoned&&(!shared||!shared->failed())&&!active&&!pool.empty()&&owner==std::this_thread::get_id()&&sched_getcpu()==cpu&&!regions.empty()&&regions.size()<=(!intra&&shared&&shared->impl_->compact_return?cap:140),"actual native numeric scope");
   active=true;auto started=std::chrono::steady_clock::now();
   try{
+   const bool compact=!intra&&shared&&shared->impl_->compact_return;
    unsigned n=regions.size();std::vector<Region> desc;std::vector<unsigned> offsets;unsigned ob=0;
    for(auto r:regions){need(r.plane<3&&(r.size==16||r.size==32||r.size==64),"numeric region shape");
     auto st=stride[r.plane],rr=rows[r.plane];need(r.size<=st&&r.size<=rr&&r.x<=st-r.size&&r.y<=rr-r.size,"numeric region bounds");
-    desc.push_back({base[r.plane]+r.y*st+r.x,st,r.size,unsigned(desc.size())});offsets.push_back(ob);ob+=intra?intra_bytes:116+4*r.size*r.size;
+    desc.push_back({base[r.plane]+r.y*st+r.x,st,r.size,unsigned(desc.size())});offsets.push_back(ob);ob+=intra?intra_bytes:116+(compact?2:4)*r.size*r.size;
    }
    std::vector<uint8_t> wire(n*20);std::memcpy(wire.data(),desc.data(),n*16);std::memcpy(wire.data()+n*16,offsets.data(),n*4);
-   Batch b(*this,next++,std::move(wire),ob,n,fault);
+   std::vector<NativeNumeric> values;values.reserve(n);uint64_t candidates=0,eligible=0;
+   auto decode=[&](const uint8_t* published_bytes){
+   need(published_bytes!=nullptr,"numeric publication bytes");
+   for(unsigned j=0;j<n;++j){
+    if(intra){std::array<int,81> m{};std::memcpy(m.data(),published_bytes+offsets[j],intra_bytes);const auto d=desc[j];const int nn=int(d.n*d.n);
+     need(m[0]==int(j)&&m[1]==0&&m[2]>=0&&m[2]<=nn*255&&m[3]>=0&&m[3]<=nn*65025&&m[4]>=0&&m[5]>0&&m[5]<=5&&m[4]+m[5]<=256,"intra analysis output");
+     const int gap=d.n==16?4:d.n==32?2:1,lo=(std::max(0,2*m[2]-gap*nn)+2*nn-1)/(2*nn),hi=std::min(255,(2*m[2]+gap*nn)/(2*nn));
+     need(m[4]==lo&&m[5]==hi-lo+1,"intra analysis coverage");
+     IntraAnchorAnalysis z;z.sum=m[2];z.sum_squares=m[3];z.first=m[4];z.count=m[5];
+     for(int p=0;p<5;++p)for(int a=0;a<15;++a){const int x=m[6+p*15+a];need(x>=-63&&x<=63&&(p<z.count||x==0),"intra AC output");z.ac[p][a]=x;}
+     analysis->push_back(z);continue;
+    }
+    std::array<int,29> m{};auto* raw=published_bytes+offsets[j];std::memcpy(m.data(),raw,116);auto d=desc[j];unsigned nn=d.n*d.n;
+    need(m[0]==int(j)&&m[1]==0&&m[2]>=-1023&&m[2]<=1023&&m[3]>=0&&m[3]<=int(nn*65025)&&m[19]>=0&&m[19]<=int(nn*65025)&&m[20]==int(m[2]!=0),"native numeric summary");
+    NativeNumeric z;z.dc=m[2];z.anchor_sse=m[3];std::array<int,16> anchor{},full{},shortq{},zero{};anchor[0]=full[0]=m[2];
+    for(unsigned a=1;a<16;++a){need(m[a+3]>=-63&&m[a+3]<=63,"native AC range");full[a]=m[a+3];}
+    std::copy_n(full.begin(),5,shortq.begin());
+    auto append=[&](auto q,unsigned lane,int err){
+     std::vector<uint8_t> pixels(nn);
+     uint64_t sse=0;
+     if(compact&&(lane==0||lane==3)){
+      static const auto levels=[]{
+       auto t=native_numeric_tables();std::array<std::array<int,2047>,3> result;
+       for(unsigned shape=0;shape<3;++shape){result[shape].fill(1000);auto* v=t.levels.data()+shape*4095;for(int i=0;i<v[0];++i)result[shape].at(v[2+2*i]+1023)=v[1+2*i];}
+       return result;
+      }();
+      int delta=0;if(lane==0){const auto& l=levels[d.n==16?0:d.n==32?1:2];delta=l.at(q[0]+1023);need(delta>=-256&&delta<=256,"compact canonical level");}
+      sse=compact_research::restore_sse(pool.data()+d.origin,pool.data()+frame_bytes+d.origin,d.stride,d.n,delta,pixels.data(),true);
+     }else{
+      const auto* p=raw+116+(compact?lane-1:lane)*nn;
+      if(compact)sse=compact_research::restore_sse(pool.data()+d.origin,p,d.stride,d.n,0,pixels.data(),false);
+      else{std::copy_n(p,nn,pixels.begin());for(unsigned t=0;t<nn;++t){int x=int(pool[d.origin+(t/d.n)*d.stride+t%d.n])-pixels[t];sse+=x*x;}}
+     }
+     need(sse==uint64_t(err),"native candidate SSE");
+     z.choices.push_back({q,std::move(pixels),sse});
+    };
+    z.proposals.push_back({0,anchor});append(anchor,0,m[3]);
+    for(unsigned lane=0;lane<2;++lane){auto q=lane?full:shortq;bool on=q!=anchor&&(!lane||q!=shortq);const auto a=21+4*lane;
+     need(m[a]==int(on)&&m[a+1]>=0&&(m[a+3]==0||m[a+3]==1),"native lane status");
+     if(!on){need(m[a+1]==0&&m[a+2]==-1&&!m[a+3],"inactive native lane");continue;}
+     z.proposals.push_back({1,q});++z.ac;++candidates;
+     if(m[a+1]){int axis=(m[a+1]-1)/(64*4096),x=(m[a+1]-1)%(64*4096),vec=x/4096,stage=(x%4096-1)/128;need(x%4096>0&&axis<2&&vec<int(d.n)&&stage>=2&&stage<=31&&m[a+2]==-1&&!m[a+3],"native inverse error");continue;}
+     need(m[a+2]>=0&&m[a+2]<=int(nn*65025)&&m[a+3]==int(m[a+2]<=m[3]),"native eligible rule");
+     if(m[a+3]){append(q,lane+1,m[a+2]);++eligible;}
+    }
+    if(m[20]){z.proposals.push_back({2,zero});append(zero,3,m[19]);}
+    values.push_back(std::move(z));
+   }
+   };
+   Batch b(*this,next++,std::move(wire),ob,n,fault,decode);
    const auto ib=b.wire.size(),pb=pool.size();
    Credits gpu{};gpu[Resource::task_slots]=gpu[Resource::event_slots]=1;gpu[Resource::device_bytes]=gpu[Resource::scratch_bytes]=b.scratch_bytes()+local_bound;
    Credits hc{};hc[Resource::cpu_lanes]=hc[Resource::task_slots]=hc[Resource::event_slots]=1;
@@ -655,7 +720,7 @@ struct ResidentNumericSession::Impl {
    auto graph=generate_semantic_graph({versions,tasks,{}});need(bool(graph.graph),"native numeric semantic graph");
    std::vector<InitialReplica> replicas{{b.in,1},{b.pool_id,b.upload?1u:2u}};
    if(borrowed_assets)replicas.push_back({b.asset_id,2});
-   auto key=[&](Capability c){CostEvidenceKey k{};k.subject=CostSubject::compute;k.hardware=k.toolchain=k.driver=sid;k.provider=operation;k.operation=c.operation;k.implementation=c.implementation;k.equivalence=c.equivalence;k.device=c.device;k.shape=k.layout=k.pressure=sid;k.residency=borrowed_assets?7327:sid;k.protocol=early_input?7331:shared&&shared->event_fused()?7330:shared&&shared->fused()?7329:async_mode?7328:operation;if(shared&&shared->fused()){const auto& cfg=shared->impl_->tuning;k.protocol|=(uint64_t(cfg.wait_us)<<16)|(uint64_t(cfg.depth)<<30)|(uint64_t(cfg.jobs)<<33);}k.precision=32;k.work_units=k.batch=n;k.workers=c.device==1?1:0;k.slots=c.device==2?1:0;k.link=k.bytes=0;return k;};
+   auto key=[&](Capability c){CostEvidenceKey k{};k.subject=CostSubject::compute;k.hardware=k.toolchain=k.driver=sid;k.provider=operation;k.operation=c.operation;k.implementation=c.implementation;k.equivalence=c.equivalence;k.device=c.device;k.shape=k.layout=k.pressure=sid;k.residency=borrowed_assets?7327:sid;k.protocol=early_input?7331:shared&&shared->event_fused()?7330:shared&&shared->fused()?7329:async_mode?7328:operation;if(shared&&shared->fused()){const auto& cfg=shared->impl_->tuning;k.protocol|=(uint64_t(cfg.wait_us)<<16)|(uint64_t(cfg.depth)<<30)|(uint64_t(cfg.jobs)<<33);}if(compact)k.protocol|=uint64_t(1)<<40;k.precision=32;k.work_units=k.batch=n;k.workers=c.device==1?1:0;k.slots=c.device==2?1:0;k.link=k.bytes=0;return k;};
    auto gk=key(compute),hk=key(publish),uk=gk,dk=gk,rk=gk;
    uk.subject=dk.subject=rk.subject=CostSubject::transfer;uk.device=dk.device=rk.device=3;uk.link=rk.link=41;dk.link=42;uk.bytes=ib;dk.bytes=ob;rk.bytes=pb;uk.work_units=dk.work_units=rk.work_units=1;
    auto query=[&](CostEvidenceKey k,CostWindowKind kind){return CostQuery{k,profile.snapshot,sid,sid,kind};};
@@ -674,39 +739,6 @@ struct ResidentNumericSession::Impl {
    }
    auto receipt=execute_generated_plan(result.registered.baseline,b,!async_mode,DeviceDispatch::queues,false,DeviceExecution::epoch_barrier);
    need(receipt.computes==2&&receipt.transfers==2+unsigned(b.upload)&&receipt.proofs==4+unsigned(b.upload)&&receipt.retired==5+unsigned(b.upload)+unsigned(borrowed_assets)&&receipt.terminal==Credits{}&&receipt.h2d==ib+(b.upload?pb:0)&&receipt.d2h==ob,"numeric generated receipt");
-   std::vector<NativeNumeric> values;values.reserve(n);uint64_t candidates=0,eligible=0;
-   for(unsigned j=0;j<n;++j){
-    if(intra){std::array<int,81> m{};std::memcpy(m.data(),b.staged.data()+offsets[j],intra_bytes);const auto d=desc[j];const int nn=int(d.n*d.n);
-     need(m[0]==int(j)&&m[1]==0&&m[2]>=0&&m[2]<=nn*255&&m[3]>=0&&m[3]<=nn*65025&&m[4]>=0&&m[5]>0&&m[5]<=5&&m[4]+m[5]<=256,"intra analysis output");
-     const int gap=d.n==16?4:d.n==32?2:1,lo=(std::max(0,2*m[2]-gap*nn)+2*nn-1)/(2*nn),hi=std::min(255,(2*m[2]+gap*nn)/(2*nn));
-     need(m[4]==lo&&m[5]==hi-lo+1,"intra analysis coverage");
-     IntraAnchorAnalysis z;z.sum=m[2];z.sum_squares=m[3];z.first=m[4];z.count=m[5];
-     for(int p=0;p<5;++p)for(int a=0;a<15;++a){const int x=m[6+p*15+a];need(x>=-63&&x<=63&&(p<z.count||x==0),"intra AC output");z.ac[p][a]=x;}
-     analysis->push_back(z);continue;
-    }
-    std::array<int,29> m{};auto* raw=b.staged.data()+offsets[j];std::memcpy(m.data(),raw,116);auto d=desc[j];unsigned nn=d.n*d.n;
-    need(m[0]==int(j)&&m[1]==0&&m[2]>=-1023&&m[2]<=1023&&m[3]>=0&&m[3]<=int(nn*65025)&&m[19]>=0&&m[19]<=int(nn*65025)&&m[20]==int(m[2]!=0),"native numeric summary");
-    NativeNumeric z;z.dc=m[2];z.anchor_sse=m[3];std::array<int,16> anchor{},full{},shortq{},zero{};anchor[0]=full[0]=m[2];
-    for(unsigned a=1;a<16;++a){need(m[a+3]>=-63&&m[a+3]<=63,"native AC range");full[a]=m[a+3];}
-    std::copy_n(full.begin(),5,shortq.begin());
-    auto append=[&](auto q,unsigned lane,int err){
-     auto* pixels=raw+116+lane*nn;
-     uint64_t sse=0;for(unsigned t=0;t<nn;++t){int x=int(pool[d.origin+(t/d.n)*d.stride+t%d.n])-pixels[t];sse+=x*x;}
-     need(sse==uint64_t(err),"native candidate SSE");
-     z.choices.push_back({q,std::vector<uint8_t>(pixels,pixels+nn),sse});
-    };
-    z.proposals.push_back({0,anchor});append(anchor,0,m[3]);
-    for(unsigned lane=0;lane<2;++lane){auto q=lane?full:shortq;bool on=q!=anchor&&(!lane||q!=shortq);const auto a=21+4*lane;
-     need(m[a]==int(on)&&m[a+1]>=0&&(m[a+3]==0||m[a+3]==1),"native lane status");
-     if(!on){need(m[a+1]==0&&m[a+2]==-1&&!m[a+3],"inactive native lane");continue;}
-     z.proposals.push_back({1,q});++z.ac;++candidates;
-     if(m[a+1]){int axis=(m[a+1]-1)/(64*4096),x=(m[a+1]-1)%(64*4096),vec=x/4096,stage=(x%4096-1)/128;need(x%4096>0&&axis<2&&vec<int(d.n)&&stage>=2&&stage<=31&&m[a+2]==-1&&!m[a+3],"native inverse error");continue;}
-     need(m[a+2]>=0&&m[a+2]<=int(nn*65025)&&m[a+3]==int(m[a+2]<=m[3]),"native eligible rule");
-     if(m[a+3]){append(q,lane+1,m[a+2]);++eligible;}
-    }
-    if(m[20]){z.proposals.push_back({2,zero});append(zero,3,m[19]);}
-    values.push_back(std::move(z));
-   }
    ready=true;stat.peak_stage_pending=std::max(stat.peak_stage_pending,uint64_t(b.peak_pending));stat.dual_upload_batches+=unsigned(b.dual_upload);stat.batches++;stat.regions+=n;stat.launches+=b.launches;stat.pool_uploads+=unsigned(b.upload);stat.transfers+=receipt.transfers;stat.proofs+=receipt.proofs;stat.retired+=receipt.retired;stat.h2d+=receipt.h2d;stat.d2h+=receipt.d2h;stat.active_candidates+=candidates;stat.eligible_candidates+=eligible;stat.wall_ns+=std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-started).count();active=false;return values;
   }catch(...){poisoned=true;active=false;close();throw;}
  }
@@ -717,6 +749,7 @@ void ResidentNumericSession::preload(unsigned w,unsigned h,std::span<const uint8
 void ResidentNumericSession::bind(unsigned w,unsigned h,std::span<const CodecBinding> b){impl_->bind(w,h,b);}
 std::vector<NativeNumeric> ResidentNumericSession::execute(std::span<const InverseRegion> r,bool fault){return impl_->execute(r,fault);}
 std::vector<IntraAnchorAnalysis> ResidentNumericSession::execute_intra(std::span<const InverseRegion> r,bool fault){std::vector<IntraAnchorAnalysis> a;impl_->execute(r,fault,&a);return a;}
+void ResidentNumericSession::advance_compact_frame(){impl_->advance_compact_frame();}
 ResidentNumericStats ResidentNumericSession::begin_inter(unsigned w,unsigned h,std::span<const CodecBinding> b){return impl_->begin_inter(w,h,b);}
 ResidentNumericStats ResidentNumericSession::seal_inter_for_next_gop(){return impl_->seal_inter_for_next_gop();}
 ResidentNumericLifecycle ResidentNumericSession::lifecycle()const noexcept{return impl_->lifecycle();}

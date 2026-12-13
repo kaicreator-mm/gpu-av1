@@ -16,8 +16,8 @@ struct FusedNumericSubmission {unsigned jobs{},regions{},kernel_launches{};uint6
 template<class Driver>
 FusedNumericSubmission enqueue_fused_numeric(Driver& api,FusedNumericKind kind,
  std::span<const FusedNumericJob> jobs,const FusedNumericFunctions& fn,FusedNumericTables tables,
- const FusedNumericWire& wire,void* stream,void* event,unsigned max_regions=560){
- const auto plan=make_fused_numeric_plan(kind,jobs,max_regions);
+ const FusedNumericWire& wire,void* stream,void* event,unsigned max_regions=560,bool compact=false){
+ const auto plan=make_fused_numeric_plan(kind,jobs,max_regions,compact);
  const auto n=static_cast<unsigned>(plan.blocks.size()),nj=static_cast<unsigned>(jobs.size());
  const uint64_t jb=uint64_t(nj)*sizeof(FusedNumericJob),bb=uint64_t(n)*sizeof(FusedNumericBlock);
  const bool intra=kind==FusedNumericKind::intra;
@@ -33,7 +33,7 @@ FusedNumericSubmission enqueue_fused_numeric(Driver& api,FusedNumericKind kind,
  auto dj=wire.device_jobs,db=wire.device_blocks;auto levels=tables.levels,bases=tables.bases,norms=tables.norms;
  unsigned count=n;
  check(api.h2d(dj,wire.pinned_jobs.data(),jb,stream));check(api.h2d(db,wire.pinned_blocks.data(),bb,stream));
- for(const auto& x:jobs)check(api.memset(x.output,0,uint64_t(x.count)*(intra?324:116+4*4096),stream));
+ for(const auto& x:jobs)check(api.memset(x.output,0,(compact&&!intra?x.reserved:uint64_t(x.count)*(intra?324:116+4*4096)),stream));
  unsigned launches=0;
  auto launch=[&](void* f,unsigned blocks,unsigned threads,void** args){check(api.launch(f,blocks,1,1,threads,1,1,0,stream,args,nullptr));++launches;};
  if(intra){void* args[]{&dj,&db,&bases,&norms,&count};launch(fn.intra,n,128,args);}

@@ -555,7 +555,7 @@ KeyOutput encode_key_declared(uint32_t w,uint32_t h,std::span<const uint8_t> inp
 }
 
 static KeyOutput encode_global_p_impl(uint32_t w,uint32_t h,std::span<const uint8_t> input,std::span<const uint8_t> reference,const char* library,bool diagnostics,bool continuous,const InterFrontierRunner* runner,bool split_rd=false,const InverseBatchExecutor* inverse_batch=nullptr,InverseResultMode result_mode=InverseResultMode::full,unsigned numeric_window=0,const NumericBatchExecutor* numeric_batch=nullptr){
-    need(!numeric_window||(runner&&split_rd&&(inverse_batch||numeric_batch)&&(numeric_window==2||numeric_window==4)),"grouped numeric scope");
+    need(!numeric_window||(runner&&split_rd&&(inverse_batch||numeric_batch)&&(numeric_window==2||numeric_window==4||(numeric_batch&&numeric_window==8))),"grouped numeric scope");
     need(!numeric_batch||(numeric_window&&!inverse_batch),"native numeric provider scope");
     need((w==640&&h==384)||(w==1920&&h==1080),"inter geometry");
     FrameOwner owner,ref_owner;gav1_frame_view view{},ref{};
@@ -568,10 +568,10 @@ static KeyOutput encode_global_p_impl(uint32_t w,uint32_t h,std::span<const uint
         const size_t slots=numeric_window?numeric_window:split_rd?2:4;
         for(size_t first=0;first<count;first+=slots){
             const size_t n=std::min(slots,count-first);
-            std::array<std::unique_ptr<PreparedSB>,4> data;
-            std::array<std::unique_ptr<SelectedInter>,4> selected;
+            std::array<std::unique_ptr<PreparedSB>,8> data;
+            std::array<std::unique_ptr<SelectedInter>,8> selected;
             size_t live=0,payload_bytes=0;
-            std::array<bool,4> ready{},done{};
+            std::array<bool,8> ready{},done{};
             size_t next=0;
             std::vector<InterStageTask> tasks;tasks.reserve(2*n);
             auto publish_numeric=[&](size_t i){
@@ -604,7 +604,7 @@ static KeyOutput encode_global_p_impl(uint32_t w,uint32_t h,std::span<const uint
             std::function<void()> group;
             if(numeric_window)group=[&]{
                 if(numeric_batch){
-                    std::array<std::vector<WorkKey>,4> keys;
+                    std::array<std::vector<WorkKey>,8> keys;
                     std::vector<InverseRegion> regions;
                     std::map<RegionKey,size_t> unique;
                     std::vector<size_t> uses,indices;
