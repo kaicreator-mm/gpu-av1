@@ -68,6 +68,8 @@ def run(plan_path,pin):
                 need(digest_file(target)==recon_hash,"fresh dual decode");target.unlink()
             metrics=json.loads((out/"continuous-numeric-metrics.json").read_text())
             wide=mode=="encode-numeric-gop-wide-stream"
+            if p.get("direct_pinned_publication",False):
+                need(wide and metrics.get("direct_pinned_publication") is True,"direct pinned publication receipt")
             persistent=wide or mode=="encode-numeric-gop-persistent-stream"
             need(metrics["sessions"]==(3 if persistent else 120) and metrics["requests"]>0 and metrics["launches"]>0,"actual native metrics")
             if persistent:
