@@ -11,7 +11,7 @@ from unittest.mock import patch
 from schedule_portfolio import need,digest
 from stream_output import digest_file
 from long_windows import prepare
-from capacity_pipeline import policy_from,verify_job
+from capacity_pipeline import policy_from,verify_job,generated_preflight
 
 def policy(comp_pin,threshold):
     comp,old=policy_from(comp_pin["path"],comp_pin["sha256"])
@@ -78,11 +78,25 @@ def child(job_path,comp_path,comp_sha,threshold_path,threshold_sha):
     comp,p=policy(dict(path=comp_path,sha256=comp_sha),threshold)
     with worker_scope(job,comp,p,threshold):worker(path)
 
+def prepare_window(template_pin,*,frames,source_sha256,composition_pin):
+    if frames!=360:
+        return prepare(template_pin,frames=frames,source_sha256=source_sha256,
+            affinity=os.sched_getaffinity(0),composition_pin=composition_pin)
+    # Reuse the exact original 360-frame placement for the measured
+    # capacity comparison. Long window uses the same three-GOP plan.
+    from gpu_av1_cli import read_config,check_execution_scope
+    m=read_config(template_pin["path"],template_pin["sha256"])
+    need(m["frames"]==360 and m["gop"]==120 and m["qindex"]==208
+         and m["source_mode"]=="raw" and m["provenance"]=="owner_supplied_nonholdout"
+         and m["source_sha256"]==m["normalized_sha256"]==source_sha256,"360-frame source scope")
+    _,lineage,placement,_=generated_preflight(m)
+    check_execution_scope(m,placement,lineage["gop_placement"])
+    return placement,dict(input_lineage=lineage,template_sha256=template_pin["sha256"],formal_authority=False),m
+
 def execute(*,template_pin,frames,source_sha256,source,out,composition_pin,threshold_pin,authorize,decode_timeout=3600):
     """Existing long placement and same-route ready refill; external owner only."""
     need(callable(authorize),"external long-window admission")
-    placement,context,m=prepare(template_pin,frames=frames,source_sha256=source_sha256,
-        affinity=os.sched_getaffinity(0),composition_pin=composition_pin)
+    placement,context,m=prepare_window(template_pin,frames=frames,source_sha256=source_sha256,composition_pin=composition_pin)
     comp,p=policy(composition_pin,threshold_pin)
     context.update(r7_capacity_policy=p,r8_combined_resident=True,r7_ready_refill_requested=True)
     need(authorize(placement,context) is True,"external R8 admission")
@@ -105,7 +119,7 @@ def execute(*,template_pin,frames,source_sha256,source,out,composition_pin,thres
         with raw_input(source,frames,source_sha256) as f:
             return run(f,out,frames=frames,plan=placement,assets=assets,context=context,
                 pad=lambda shown:edge_pad(shown,(1920,1080)),expected_source_sha256=source_sha256,
-                gop=120,gpu_sessions=m["gpu_sessions"],completed_window=1,long_window=True,ready_refill=True,
+                gop=120,gpu_sessions=m["gpu_sessions"],completed_window=1,long_window=frames!=360,ready_refill=True,
                 decode_timeout=decode_timeout,launch=launch,**kw)
 
 if __name__=="__main__":
