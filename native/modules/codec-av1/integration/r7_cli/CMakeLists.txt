@@ -24,3 +24,9 @@ option(GAV1_R8_RESIDENT_DIAGNOSTIC "Enable resident native diagnostic entry; ext
 if(GAV1_R8_RESIDENT_DIAGNOSTIC)
   target_compile_definitions(gpu-av1-native PRIVATE GAV1_R8_RESIDENT_DIAGNOSTIC=1)
 endif()
+
+add_executable(r8_owner_raster_real "${GAV1_NATIVE}/tests/codec-av1/r8/E02/owner_raster_real.cpp")
+target_compile_features(r8_owner_raster_real PRIVATE cxx_std_20)
+target_compile_options(r8_owner_raster_real PRIVATE -Wall -Wextra -Wpedantic -Werror)
+target_include_directories(r8_owner_raster_real PRIVATE "${GAV1_NATIVE}/include" "${GAV1_NATIVE}/apps/r8_cli")
+target_link_libraries(r8_owner_raster_real PRIVATE gav1_encoder gav1_key gav1_data hetero_runtime_primitives gav1_cpu_raster gav1_inverse_physical)
