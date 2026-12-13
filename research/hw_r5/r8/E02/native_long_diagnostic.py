@@ -19,7 +19,7 @@ def run(plan_path,pin):
     need(source.stat().st_size==120*1920*1080*3//2,"source extent")
     root=Path(p["output"]); need(not root.exists(),"no replay")
     check_limits(cgroup(),cpus=(0,1,2))
-    host=PanelHost(load_witness(witness),timeout=180,diagnostic_cpus=(0,1,2),gpu_budget=(1,2<<30))
+    host=PanelHost(load_witness(witness),timeout=180,diagnostic_cpus=(0,1,2))
     with host.lease():
         free=int(subprocess.check_output(["nvidia-smi","--query-gpu=memory.free","--format=csv,noheader,nounits"],text=True,timeout=5).strip())
         need(free>=4096,"live headroom")
