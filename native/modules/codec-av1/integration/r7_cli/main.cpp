@@ -235,6 +235,7 @@ int main(int argc,char** argv){
 #ifdef GAV1_R8_RESIDENT_DIAGNOSTIC
             // Build-time opt-in; launch only within the existing admitted
             // physical supervisor. Preflight never grants authority.
+            gav1::cli::ResidentStreamMetrics metrics;
             const auto report=gav1::cli::resident_stream(frames/2,lanes,w,h,
                 algorithm.c_str(),cubin.c_str(),
                 [&](size_t item){
@@ -264,7 +265,8 @@ int main(int argc,char** argv){
 #else
                 false
 #endif
-                );
+                ,&metrics);
+            {std::ofstream summary(stage.dir/"resident-metrics.json");metrics.write(summary);summary<<'\n';summary.close();need(bool(summary),"resident metrics close");}
             peak=report.peak_active;
             need(fs::file_size(input)==uint64_t(frames)*frame_bytes,"resident final source extent");
             source.seekg(0,std::ios::end);
