@@ -79,11 +79,14 @@ inline hetero::GroupRunReceipt resident_pairs(
         [&](size_t lane,size_t item){
             auto& o=owners[lane];
             require(!context->failed()&&o.session&&!o.session->failed(),"resident stream poison");
+            const auto start=std::chrono::steady_clock::now();
             auto [a,b]=read(item);
+            const auto read_ns=std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-start).count();
             const size_t bytes=size_t(w)*h*3/2;
             require(a.size()==bytes&&b.size()==bytes,"resident stream input");
-            return encode_resident_pair(item+1,w,h,a,b,algorithm,*o.session,
+            auto result=encode_resident_pair(item+1,w,h,a,b,algorithm,*o.session,
                 o.host,o.profile,context->resident_input(),lightweight_raster);
+            result.read_ns=read_ns;return result;
         },std::move(sink),
         [&](size_t lane){
             auto& p=owners[lane].session;
