@@ -2,6 +2,7 @@
 #include "gav1/executor.hpp"
 #include "gav1/key_encoder.hpp"
 #include "resident_cli.hpp"
+#include "continuous_reference.hpp"
 #include <algorithm>
 #include <array>
 #include <charconv>
@@ -101,14 +102,19 @@ void append_file(std::ostream& out,const fs::path& path){
     need(in.eof()&&!in.bad(),"GOP spool read");
 }
 void encode_gop(const fs::path& input,const fs::path& algorithm,const fs::path& spool,
-                unsigned w,unsigned h,unsigned first,unsigned count){
+                unsigned w,unsigned h,unsigned first,unsigned count,bool continuous_declared=false){
     const size_t n=size_t(w)*h*3/2;
     std::ifstream source(input,std::ios::binary);
     source.seekg(static_cast<std::streamoff>(uint64_t(first)*n));
     std::ofstream packets(spool.string()+".ivfpart",std::ios::binary),recon(spool.string()+".yuv",std::ios::binary);
     need(bool(source)&&bool(packets)&&bool(recon),"open GOP streams");
     std::vector<uint8_t> raw(n),reference;
-    for(unsigned local=0;local<count;++local){
+    if(continuous_declared){
+        auto receipt=gav1::cli::continuous_reference_gop(w,h,count,algorithm.c_str(),
+            [&](unsigned){std::vector<uint8_t> frame(n);source.read(reinterpret_cast<char*>(frame.data()),n);need(source.gcount()==static_cast<std::streamsize>(n),"declared GOP input");return frame;},
+            [&](unsigned local,const gav1::KeyOutput& encoded){put(packets,encoded.packet.size(),4);put(packets,first+local,8);bytes(packets,encoded.packet.data(),encoded.packet.size());bytes(recon,encoded.visible_recon.data(),n);});
+        need(receipt.frames==count&&receipt.references==count-1,"declared GOP reference retirement");
+    }else for(unsigned local=0;local<count;++local){
         source.read(reinterpret_cast<char*>(raw.data()),raw.size());
         need(source.gcount()==static_cast<std::streamsize>(n),"GOP input extent");
         auto encoded=local==0?gav1::encode_key(w,h,raw,algorithm.c_str(),false,true):
@@ -129,6 +135,7 @@ int main(int argc,char** argv){
             std::cout<<"gpu-av1-native encode-ip2 ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES\n"
                      <<"gpu-av1-native encode-ip2-stream ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES\n"
                      <<"gpu-av1-native encode-gop-stream ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES GOP\n"
+                     <<"gpu-av1-native encode-declared-gop-refill-stream ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES GOP\n"
                      <<"gpu-av1-native encode-gop-refill-stream ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES GOP\n"
                      <<"gpu-av1-native resident-preflight ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES CUBIN\n"
                      <<"gpu-av1-native encode-resident-ip-stream ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES CUBIN (qualification build only)\n"
@@ -145,7 +152,8 @@ int main(int argc,char** argv){
 #ifndef GAV1_R8_RESIDENT_DIAGNOSTIC
         need(!physical,"resident dispatch disabled: separate prospective qualification required");
 #endif
-        const bool refill=argc==10&&std::string_view(argv[1])=="encode-gop-refill-stream";
+        const bool long_declared=argc==10&&std::string_view(argv[1])=="encode-declared-gop-refill-stream";
+        const bool refill=long_declared||(argc==10&&std::string_view(argv[1])=="encode-gop-refill-stream");
         const bool rolling=refill||(argc==10&&std::string_view(argv[1])=="encode-gop-stream");
         const bool pair_refill=argc==9&&std::string_view(argv[1])=="encode-declared-refill-stream";
         const bool declared=pair_refill||(argc==9&&std::string_view(argv[1])=="encode-declared-ip-stream");
@@ -215,7 +223,7 @@ int main(int argc,char** argv){
                     if(refill&&slot>=lanes)compute_deps.push_back(slot-lanes);
                     if(refill&&slot>=spool_credits)commit_deps.push_back(slot-spool_credits);
                     graph.push_back({{std::move(compute_deps),[&,slot,begin,n,spool]{
-                        Affinity bind(cpus[slot%lanes]);encode_gop(input,algorithm,spool,w,h,begin,n);
+                        Affinity bind(cpus[slot%lanes]);encode_gop(input,algorithm,spool,w,h,begin,n,long_declared);
                     },[&,begin,n,spool]{
                         need(committed==begin,"ordered GOP commit");
                         const fs::path rp=spool.string()+".yuv",ip=spool.string()+".ivfpart";
@@ -340,7 +348,7 @@ int main(int argc,char** argv){
         ivf.flush();need(bool(ivf),"flush output");ivf.close();need(bool(ivf),"close output");
         recon.flush();need(bool(recon),"flush reconstruction");recon.close();need(bool(recon),"close reconstruction");
         stage.publish();
-        std::cout<<(physical?"NATIVE_RESIDENT_DIAGNOSTIC frames=":pair_refill?"NATIVE_DECLARED_REFILL_DIAGNOSTIC frames=":refill?"NATIVE_GOP_REFILL_DIAGNOSTIC frames=":rolling?"NATIVE_GOP_DIAGNOSTIC frames=":declared?"NATIVE_DECLARED_IP2_DIAGNOSTIC frames=":"NATIVE_IP2_DIAGNOSTIC frames=")<<frames<<" gop="<<gop<<" qindex=208 lanes="<<lanes<<" peak_in_flight="<<peak<<"\n";
+        std::cout<<(physical?"NATIVE_RESIDENT_DIAGNOSTIC frames=":pair_refill?"NATIVE_DECLARED_REFILL_DIAGNOSTIC frames=":long_declared?"NATIVE_DECLARED_GOP_REFILL_DIAGNOSTIC frames=":refill?"NATIVE_GOP_REFILL_DIAGNOSTIC frames=":rolling?"NATIVE_GOP_DIAGNOSTIC frames=":declared?"NATIVE_DECLARED_IP2_DIAGNOSTIC frames=":"NATIVE_IP2_DIAGNOSTIC frames=")<<frames<<" gop="<<gop<<" qindex=208 lanes="<<lanes<<" peak_in_flight="<<peak<<"\n";
         return 0;
     }catch(const std::exception& e){std::cerr<<"gpu-av1-native: "<<e.what()<<"\n";return 1;}
 }
