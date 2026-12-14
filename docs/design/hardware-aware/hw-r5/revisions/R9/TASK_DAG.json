@@ -1,0 +1,291 @@
+{
+  "schema": "hw-r5-r9.task-dag.v1",
+  "revision": "HW-R5 R9",
+  "strategy": "SVT_NATIVE_HETEROGENEOUS_PORT",
+  "status": "OWNER_UPGRADE_DAG_DRAFT_IMPLEMENTATION_NOT_ACTIVATED",
+  "parent_issue": 28,
+  "formal_qualification_issue": 188,
+  "legacy_full_motion_issue": 187,
+  "r8_delivery_head": "022fe401e6a3408eb94302c619d6fcc3bdaa19fc",
+  "pre_evidence_head": "592e8755052cdab42bf3de45518bbc1e063114a8",
+  "integration_target": "version/hw-r5-r9",
+  "counts": {
+    "nodes": 13,
+    "implementation_edges": 16,
+    "qualification_edges": 17,
+    "unique_combined_edges": 22,
+    "completed": 0
+  },
+  "validation": {
+    "implementation_topological_order": [
+      "R9-R00",
+      "R9-A01",
+      "R9-A02",
+      "R9-B01",
+      "R9-B02",
+      "R9-B03",
+      "R9-C01",
+      "R9-C02",
+      "R9-C03",
+      "R9-D01",
+      "R9-E01",
+      "R9-F01",
+      "R9-Z01"
+    ],
+    "qualification_topological_order": [
+      "R9-R00",
+      "R9-A01",
+      "R9-A02",
+      "R9-B01",
+      "R9-B02",
+      "R9-C01",
+      "R9-B03",
+      "R9-C02",
+      "R9-C03",
+      "R9-D01",
+      "R9-E01",
+      "R9-F01",
+      "R9-Z01"
+    ],
+    "combined_topological_order": [
+      "R9-R00",
+      "R9-A01",
+      "R9-A02",
+      "R9-B01",
+      "R9-B02",
+      "R9-B03",
+      "R9-C01",
+      "R9-C02",
+      "R9-C03",
+      "R9-D01",
+      "R9-E01",
+      "R9-F01",
+      "R9-Z01"
+    ]
+  },
+  "rules": {
+    "scope": "complete SVT upstream port, not R8 codec quality rewrite; focus P10 8-bit 420 1080p, P8 diagnostic; no feature/preset exhaustive migration",
+    "ordinary": "ADS4.19, exact source, affected build/test before PR, no ordinary independent review; reuse and experience every attempt",
+    "physical": "existing shared/project leases, live resource checks, no foreign preemption; CPU work in parallel if safe; release promptly; no relay GPU tests; bounded diagnostic scope per attempt",
+    "parallel": "implementation dependencies permit offline code/tests; qualification dependencies plus actual exact producer evidence required for closing; disjoint path writes or explicit handoff",
+    "quality": "exact variants preserve same results; prospectively declared changed strategy requires actual matched RD/quality; do not lower #188 gates",
+    "formal": "54 unspent encodes (36 curves +18 paired) and sealed holdout separate authority; no reset, borrow or default promotion; review R9 candidate mapping without spending formal allowance",
+    "negative": "finite stop on measured plateau, explicit CPU fallback and evidence, distinguish scoped engineering closure from competitive acceptance",
+    "reuse": "R8 12/12 unaffected, PRE code/evidence direct inherited; no duplicate demo or historical test; R8 and #187 unchanged"
+  },
+  "nodes": [
+    {
+      "id": "R9-R00",
+      "title": "继承 R8 与 R9-PRE，建立复用基线",
+      "implementation_dependencies": [],
+      "qualification_dependencies": [],
+      "deliverable": "按精确提交继承 R8 交付与 PRE 全部原型、代码、实测、负结果，绑定实际消费路径；保留旧编码器作为实验与回归工具。",
+      "acceptance": "源/树/谱系核对，受影响的主机测试、已有有效证据复用；历史实验不重跑。",
+      "status": "OPEN",
+      "integration_target": "version/hw-r5-r9",
+      "review_policy": "material transition/closeout only",
+      "physical": "CPU_FIRST"
+    },
+    {
+      "id": "R9-A01",
+      "title": "完整 SVT 原生基线与可构建源码集成",
+      "implementation_dependencies": [
+        "R9-R00"
+      ],
+      "qualification_dependencies": [
+        "R9-R00"
+      ],
+      "deliverable": "在 monorepo 固定 SVT-AV1 2.3.0 来源、归档 SHA、补丁及许可证/专利声明；保持原生 CLI/API、SIMD、线程池、控制与码流，确定最小接入 ABI。",
+      "acceptance": "原生 CPU 完整编码、独立双解码、可重现构建和路径选择；以 P10 8-bit 420 1080p 为首要范围，P8 诊断，禁止无声替换。",
+      "status": "OPEN",
+      "integration_target": "version/hw-r5-r9",
+      "review_policy": "direct implementation + affected verification",
+      "physical": "CPU_FIRST"
+    },
+    {
+      "id": "R9-A02",
+      "title": "实际编码负载与关键路径采集",
+      "implementation_dependencies": [
+        "R9-A01"
+      ],
+      "qualification_dependencies": [
+        "R9-A01"
+      ],
+      "deliverable": "对非 holdout 常见素材记录真实 ME 搜索形状/就绪窗口/依赖、TXB EOB/scan/率表/上下文、调用频率、数据生命期、队列等待与 CPU 热点；同机器原生 SIMD 持久线程基准。",
+      "acceptance": "可回放的有界真实描述符/快照及统计；区分采样、自身耗时、关键路径；确定可合法聚合边界与 CPU 保留路线。",
+      "status": "OPEN",
+      "integration_target": "version/hw-r5-r9",
+      "review_policy": "direct implementation + affected verification",
+      "physical": "RESOURCE_AWARE_PROSPECTIVE_BOUNDED"
+    },
+    {
+      "id": "R9-B01",
+      "title": "GPU 批量 HME/ME 原生搜索移植",
+      "implementation_dependencies": [
+        "R9-A01"
+      ],
+      "qualification_dependencies": [
+        "R9-A02"
+      ],
+      "deliverable": "继承 PRE packed SAD/整帧偏移，针对真实搜索批次实施 warp/CTA 形状特化、共享/向量化、合法多参考和 SB 并行；保留 SVT 搜索中心、剪枝、stride、平局语义。",
+      "acceptance": "真实负载对原生 AVX2 持久池，验证候选与最终 MV/SAD、负载范围、含传输及等待收益；若某形状无收益则明确 CPU 路由。",
+      "status": "OPEN",
+      "integration_target": "version/hw-r5-r9",
+      "review_policy": "direct implementation + affected verification",
+      "physical": "RESOURCE_AWARE_PROSPECTIVE_BOUNDED"
+    },
+    {
+      "id": "R9-B02",
+      "title": "完整独立 TXB 级 RDOQ GPU 移植",
+      "implementation_dependencies": [
+        "R9-A01"
+      ],
+      "qualification_dependencies": [
+        "R9-A02"
+      ],
+      "deliverable": "以原生 optimize_b 为基线，携带 scan、dequant/iqmatrix、rate table、levels、lambda、EOB、DC/skip 和 fast/sharpness 分支，TXB 间批量、TXB 内保留上下文依赖；复用 PRE EOB 原语。",
+      "acceptance": "实际快照下完整 RDOQ 的 qcoeff/dqcoeff/EOB/代价及受影响上下文等价，实机与 SIMD/原生 CPU 对抗；常用路径支持、未覆盖/低收益路径显式原生 CPU，不能将 EOB-only 计为完成。",
+      "status": "OPEN",
+      "integration_target": "version/hw-r5-r9",
+      "review_policy": "direct implementation + affected verification",
+      "physical": "RESOURCE_AWARE_PROSPECTIVE_BOUNDED"
+    },
+    {
+      "id": "R9-B03",
+      "title": "高频预测、变换量化与 RDOQ 融合链",
+      "implementation_dependencies": [
+        "R9-A01"
+      ],
+      "qualification_dependencies": [
+        "R9-A02",
+        "R9-B02"
+      ],
+      "deliverable": "按热点和实际 RDOQ 数据需求移植或复用预测插值、方差/SAD、正变换/量化及必要重建；优先在设备上组合产生和消费的中间数据，不做全函数覆盖。",
+      "acceptance": "完整链条的计算与上下文正确性、字节/传输/等待/吞吐记录；按实测采用或保留 CPU，未尝试的必要依赖不得冒充通过。",
+      "status": "OPEN",
+      "integration_target": "version/hw-r5-r9",
+      "review_policy": "direct implementation + affected verification",
+      "physical": "RESOURCE_AWARE_PROSPECTIVE_BOUNDED"
+    },
+    {
+      "id": "R9-C01",
+      "title": "SVT 宏观调度与 R8 驻留子图适配",
+      "implementation_dependencies": [
+        "R9-A01"
+      ],
+      "qualification_dependencies": [
+        "R9-A02"
+      ],
+      "deliverable": "原生 SVT 拥有帧/参考/控制/CDF，R8 拥有粗粒度 DevicePlan、异步事件、预算、参考数据版本、驻留帧/中间结果、可回退 CPU 执行；轻量适配，不建立第二套全局调度。",
+      "acceptance": "真实 provider 和数据生命周期、版本/顺序/故障 drain，测量批量组装、上传、读回和等待；仅在合法就绪边界聚合，支持 CPU-only 和资源忙。",
+      "status": "OPEN",
+      "integration_target": "version/hw-r5-r9",
+      "review_policy": "direct implementation + affected verification",
+      "physical": "RESOURCE_AWARE_PROSPECTIVE_BOUNDED"
+    },
+    {
+      "id": "R9-C02",
+      "title": "ME 首条完整 SVT 异构编码路径",
+      "implementation_dependencies": [
+        "R9-B01",
+        "R9-C01"
+      ],
+      "qualification_dependencies": [
+        "R9-B01",
+        "R9-C01"
+      ],
+      "deliverable": "将实际 HME/ME 消费接入完整 SVT，尽早产生真实视频码流；测试 CPU/GPU 路由、参考更新、实际批量规模、复制与等待。",
+      "acceptance": "同配置 native/hetero 码流、双解码与重建/参考闭环；实际使用 GPU 而非静默回退；若实机收益为负，记录并保留 CPU 主路，不能宣称加速。",
+      "status": "OPEN",
+      "integration_target": "version/hw-r5-r9",
+      "review_policy": "direct implementation + affected verification",
+      "physical": "RESOURCE_AWARE_PROSPECTIVE_BOUNDED"
+    },
+    {
+      "id": "R9-C03",
+      "title": "RDOQ 与融合链完整编码集成",
+      "implementation_dependencies": [
+        "R9-B02",
+        "R9-B03",
+        "R9-C02"
+      ],
+      "qualification_dependencies": [
+        "R9-B02",
+        "R9-B03",
+        "R9-C02"
+      ],
+      "deliverable": "接入真实 TXB 与预测/变换链，与 ME 组合；保留原生码率控制、模式决策、熵编码及有序提交；必要且实测收益才迁移滤波或其他模块。",
+      "acceptance": "原生、ME-only、RDOQ-only、组合消融；实际码流与双解码、失败隔离、持续多 GOP；未获得 GPU 收益的模块可有限负结果关闭但保留 CPU 路由并标明未通过竞争性目标。",
+      "status": "OPEN",
+      "integration_target": "version/hw-r5-r9",
+      "review_policy": "direct implementation + affected verification",
+      "physical": "RESOURCE_AWARE_PROSPECTIVE_BOUNDED"
+    },
+    {
+      "id": "R9-D01",
+      "title": "异构流水线吞吐调优与简单资源选择",
+      "implementation_dependencies": [
+        "R9-C02"
+      ],
+      "qualification_dependencies": [
+        "R9-C03"
+      ],
+      "deliverable": "根据真实 batch ready/关键路径/有效 CPU-GPU overlap 决定直接调用、粗子图、CPU/GPU 动态路由；复用 R8 机制，优化双重调度、驻留、异步提交和 CPU 持久线程。",
+      "acceptance": "同真实工作量测到选择边界；证明异构并发、资源上限与释放，记录 GPU 空闲/忙时路径、故障与负结果；不以利用率代替 FPS。",
+      "status": "OPEN",
+      "integration_target": "version/hw-r5-r9",
+      "review_policy": "direct implementation + affected verification",
+      "physical": "RESOURCE_AWARE_PROSPECTIVE_BOUNDED"
+    },
+    {
+      "id": "R9-E01",
+      "title": "真实视频端到端性能与质量对抗",
+      "implementation_dependencies": [
+        "R9-C03",
+        "R9-D01"
+      ],
+      "qualification_dependencies": [
+        "R9-C03",
+        "R9-D01"
+      ],
+      "deliverable": "用历史非 holdout BBB/Bigora/Misty 等代表素材和长窗口，匹配原生 P10 参数及宿主 CPU/IO 范围；分离编码与解码/IO 时间，测质量、码率、吞吐、占用、数据流与稳定性。",
+      "acceptance": "实际 native/hetero 对照与消融、重复配对；目标≥1.10x matched useful throughput，原有质量界限不降；不达标记录限制与最有效的后续实验或停止。",
+      "status": "OPEN",
+      "integration_target": "version/hw-r5-r9",
+      "review_policy": "direct implementation + affected verification",
+      "physical": "RESOURCE_AWARE_PROSPECTIVE_BOUNDED"
+    },
+    {
+      "id": "R9-F01",
+      "title": "候选冻结与 #188 竞争性资格衔接",
+      "implementation_dependencies": [
+        "R9-E01"
+      ],
+      "qualification_dependencies": [
+        "R9-E01"
+      ],
+      "deliverable": "根据实际结果决定候选或无候选，冻结代码/配置/工具链与来源，完整映射 #188 原始正式质量与54次编码义务。",
+      "acceptance": "仅 READY_FOR_SEPARATE_FORMAL 或 NOT_READY；不得访问 sealed holdout、消耗/重置54次、替代原有准入或宣布竞争性资格；无候选也交付负结果。",
+      "status": "OPEN",
+      "integration_target": "version/hw-r5-r9",
+      "review_policy": "direct implementation + affected verification",
+      "physical": "NO_FORMAL_AUTHORITY"
+    },
+    {
+      "id": "R9-Z01",
+      "title": "R9 工程交付与研发收敛",
+      "implementation_dependencies": [
+        "R9-F01"
+      ],
+      "qualification_dependencies": [
+        "R9-F01"
+      ],
+      "deliverable": "交付 SVT 原生异构 CLI、构建/运行说明、实际支持边界、回滚、性能与经验资产；集中实质性交付验收，不重复历史通过项。",
+      "acceptance": "限定工程交付或明确不采用/负结果收敛；竞争性状态单独报告，只有 #188 原始正式流程实际通过才可宣称正式资格；不默认发布。",
+      "status": "OPEN",
+      "integration_target": "version/hw-r5-r9",
+      "review_policy": "material transition/closeout only",
+      "physical": "NO_FORMAL_AUTHORITY"
+    }
+  ]
+}
