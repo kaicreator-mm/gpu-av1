@@ -2,7 +2,7 @@
   "schema": "hw-r5-r9.task-dag.v1",
   "revision": "HW-R5 R9",
   "strategy": "SVT_NATIVE_HETEROGENEOUS_PORT",
-  "status": "OWNER_UPGRADE_DAG_DRAFT_IMPLEMENTATION_NOT_ACTIVATED",
+  "status": "OWNER_ACTIVATED_IMPLEMENTATION_SCOPED",
   "parent_issue": 28,
   "formal_qualification_issue": 188,
   "legacy_full_motion_issue": 187,
@@ -14,7 +14,9 @@
     "implementation_edges": 16,
     "qualification_edges": 17,
     "unique_combined_edges": 22,
-    "completed": 0
+    "completed": 1,
+    "implementation_completed": 1,
+    "independent_material_acceptances": 0
   },
   "validation": {
     "implementation_topological_order": [
@@ -71,7 +73,8 @@
     "quality": "exact variants preserve same results; prospectively declared changed strategy requires actual matched RD/quality; do not lower #188 gates",
     "formal": "54 unspent encodes (36 curves +18 paired) and sealed holdout separate authority; no reset, borrow or default promotion; review R9 candidate mapping without spending formal allowance",
     "negative": "finite stop on measured plateau, explicit CPU fallback and evidence, distinguish scoped engineering closure from competitive acceptance",
-    "reuse": "R8 12/12 unaffected, PRE code/evidence direct inherited; no duplicate demo or historical test; R8 and #187 unchanged"
+    "reuse": "R8 12/12 unaffected, PRE code/evidence direct inherited; no duplicate demo or historical test; R8 and #187 unchanged",
+    "activation": "Owner advance request activates scoped implementation; R00 builder closure based on exact source and affected host evidence. No independent material verdict asserted; do not treat as formal authority. Material acceptance at applicable integrated milestone, retain all actual gates."
   },
   "nodes": [
     {
@@ -81,10 +84,12 @@
       "qualification_dependencies": [],
       "deliverable": "按精确提交继承 R8 交付与 PRE 全部原型、代码、实测、负结果，绑定实际消费路径；保留旧编码器作为实验与回归工具。",
       "acceptance": "源/树/谱系核对，受影响的主机测试、已有有效证据复用；历史实验不重跑。",
-      "status": "OPEN",
+      "status": "COMPLETE_SCOPED_IMPLEMENTER",
       "integration_target": "version/hw-r5-r9",
       "review_policy": "material transition/closeout only",
-      "physical": "CPU_FIRST"
+      "physical": "CPU_FIRST",
+      "receipt": "R00_INHERITANCE.md",
+      "qualification_status": "ACTUAL_SCOPED_SOURCE_HOST_EVIDENCE; NO_INDEPENDENT_MATERIAL_RECEIPT_ASSERTED"
     },
     {
       "id": "R9-A01",
@@ -97,10 +102,11 @@
       ],
       "deliverable": "在 monorepo 固定 SVT-AV1 2.3.0 来源、归档 SHA、补丁及许可证/专利声明；保持原生 CLI/API、SIMD、线程池、控制与码流，确定最小接入 ABI。",
       "acceptance": "原生 CPU 完整编码、独立双解码、可重现构建和路径选择；以 P10 8-bit 420 1080p 为首要范围，P8 诊断，禁止无声替换。",
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "integration_target": "version/hw-r5-r9",
       "review_policy": "direct implementation + affected verification",
-      "physical": "CPU_FIRST"
+      "physical": "CPU_FIRST",
+      "current_evidence": "build_pinned_svt.sh blob e869805708ce2b10f68142007106277a35aaee53: exact local bash syntax, help, bad digest rc3 no output path and existing path rc2 pass; fresh full build open (remote unavailable)"
     },
     {
       "id": "R9-A02",
