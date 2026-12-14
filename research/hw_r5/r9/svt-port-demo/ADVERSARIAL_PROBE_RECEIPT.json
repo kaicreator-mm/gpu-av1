@@ -1,0 +1,218 @@
+{
+  "scope": "CPU-only synthetic preliminary, not formal V100 or GPU speed",
+  "source": "testsrc2 1920x1080 30fps 48 frames; SVT2.3.0 P10/P8 CRF36 lp2, same patched binary",
+  "jobs": [
+    "job_01M9TTA3M300089WJJFFBNST49",
+    "job_01M9TTCVXQ004J9P0A87S75Y51"
+  ],
+  "rows": [
+    {
+      "preset": 10,
+      "rep": 0,
+      "arm": "native",
+      "wall_s": 4.315399345941842,
+      "fps": 11.122956684214804,
+      "sha256": "9acdb9ddcd6f1da5ae19266968a3bbf6f19535da5e33a2065085e2f1ad7cf754",
+      "bytes": 1116436
+    },
+    {
+      "preset": 10,
+      "rep": 0,
+      "arm": "direct",
+      "wall_s": 4.230483470484614,
+      "fps": 11.346220907110991,
+      "sha256": "9acdb9ddcd6f1da5ae19266968a3bbf6f19535da5e33a2065085e2f1ad7cf754",
+      "bytes": 1116436,
+      "calls": 108,
+      "pixels": 34992000,
+      "total_ns": 314286600,
+      "compute_ns": 209711183,
+      "commit_ns": 70079772,
+      "lock_ns": 11483905
+    },
+    {
+      "preset": 10,
+      "rep": 0,
+      "arm": "r8",
+      "wall_s": 4.274183435365558,
+      "fps": 11.23021525066921,
+      "sha256": "9acdb9ddcd6f1da5ae19266968a3bbf6f19535da5e33a2065085e2f1ad7cf754",
+      "bytes": 1116436,
+      "calls": 108,
+      "pixels": 34992000,
+      "total_ns": 699894544,
+      "compute_ns": 224516077,
+      "commit_ns": 69137684,
+      "lock_ns": 26102229
+    },
+    {
+      "preset": 10,
+      "rep": 1,
+      "arm": "r8",
+      "wall_s": 4.284937212243676,
+      "fps": 11.20203112028012,
+      "sha256": "9acdb9ddcd6f1da5ae19266968a3bbf6f19535da5e33a2065085e2f1ad7cf754",
+      "bytes": 1116436,
+      "calls": 108,
+      "pixels": 34992000,
+      "total_ns": 613710542,
+      "compute_ns": 230094350,
+      "commit_ns": 67333048,
+      "lock_ns": 24288550
+    },
+    {
+      "preset": 10,
+      "rep": 1,
+      "arm": "direct",
+      "wall_s": 4.24581584148109,
+      "fps": 11.305247752633546,
+      "sha256": "9acdb9ddcd6f1da5ae19266968a3bbf6f19535da5e33a2065085e2f1ad7cf754",
+      "bytes": 1116436,
+      "calls": 108,
+      "pixels": 34992000,
+      "total_ns": 318089925,
+      "compute_ns": 211584979,
+      "commit_ns": 70400742,
+      "lock_ns": 13529269
+    },
+    {
+      "preset": 10,
+      "rep": 1,
+      "arm": "native",
+      "wall_s": 4.141246601939201,
+      "fps": 11.590712800711572,
+      "sha256": "9acdb9ddcd6f1da5ae19266968a3bbf6f19535da5e33a2065085e2f1ad7cf754",
+      "bytes": 1116436
+    },
+    {
+      "preset": 8,
+      "rep": 0,
+      "arm": "native",
+      "wall_s": 8.837474360130727,
+      "fps": 5.431416040825715,
+      "sha256": "33be58adf5143ee7cb11e19cee7fe81f3bfa9f9488d319694c1ea896201a4228",
+      "bytes": 953619
+    },
+    {
+      "preset": 8,
+      "rep": 0,
+      "arm": "direct",
+      "wall_s": 8.835154686123133,
+      "fps": 5.432842061655222,
+      "sha256": "33be58adf5143ee7cb11e19cee7fe81f3bfa9f9488d319694c1ea896201a4228",
+      "bytes": 953619,
+      "calls": 106,
+      "pixels": 34344000,
+      "total_ns": 274201518,
+      "compute_ns": 190684446,
+      "commit_ns": 63163736,
+      "lock_ns": 112404
+    },
+    {
+      "preset": 8,
+      "rep": 0,
+      "arm": "r8",
+      "wall_s": 8.621818073093891,
+      "fps": 5.567271263794536,
+      "sha256": "33be58adf5143ee7cb11e19cee7fe81f3bfa9f9488d319694c1ea896201a4228",
+      "bytes": 953619,
+      "calls": 106,
+      "pixels": 34344000,
+      "total_ns": 459104710,
+      "compute_ns": 200505542,
+      "commit_ns": 60893641,
+      "lock_ns": 68697
+    },
+    {
+      "preset": 8,
+      "rep": 1,
+      "arm": "r8",
+      "wall_s": 8.577167678624392,
+      "fps": 5.596252958843665,
+      "sha256": "33be58adf5143ee7cb11e19cee7fe81f3bfa9f9488d319694c1ea896201a4228",
+      "bytes": 953619,
+      "calls": 106,
+      "pixels": 34344000,
+      "total_ns": 454716902,
+      "compute_ns": 196154411,
+      "commit_ns": 59817099,
+      "lock_ns": 77147
+    },
+    {
+      "preset": 8,
+      "rep": 1,
+      "arm": "direct",
+      "wall_s": 9.129704772494733,
+      "fps": 5.257563217664023,
+      "sha256": "33be58adf5143ee7cb11e19cee7fe81f3bfa9f9488d319694c1ea896201a4228",
+      "bytes": 953619,
+      "calls": 106,
+      "pixels": 34344000,
+      "total_ns": 274394145,
+      "compute_ns": 187540399,
+      "commit_ns": 65933160,
+      "lock_ns": 113208
+    },
+    {
+      "preset": 8,
+      "rep": 1,
+      "arm": "native",
+      "wall_s": 8.749824441038072,
+      "fps": 5.485824352643276,
+      "sha256": "33be58adf5143ee7cb11e19cee7fe81f3bfa9f9488d319694c1ea896201a4228",
+      "bytes": 953619
+    }
+  ],
+  "summary": [
+    {
+      "preset": 10,
+      "fps": {
+        "native": 11.356834742463189,
+        "direct": 11.325734329872269,
+        "r8": 11.216123185474665
+      },
+      "direct_hook_ms": 316.1882625,
+      "r8_hook_ms": 656.802543,
+      "hook_ratio": 2.0772515013899353,
+      "direct_compute_ms": 210.648081,
+      "r8_compute_ms": 227.3052135,
+      "extra_hook_us_per_call": 3153.8359305555555,
+      "bitexact": true
+    },
+    {
+      "preset": 8,
+      "fps": {
+        "native": 5.458620196734495,
+        "direct": 5.345202639659623,
+        "r8": 5.581762111319101
+      },
+      "direct_hook_ms": 274.2978315,
+      "r8_hook_ms": 456.910806,
+      "hook_ratio": 1.665747058594592,
+      "direct_compute_ms": 189.1124225,
+      "r8_compute_ms": 198.3299765,
+      "extra_hook_us_per_call": 1722.7639103773586,
+      "bitexact": true
+    }
+  ],
+  "perf": "PRESET=10\n# To display the perf.data header info, please use --header/--header-only options.\n#\n#\n# Total Lost Samples: 0\n#\n# Samples: 1K of event 'cpu-clock:u'\n# Event count (approx.): 7035175000\n#\n# Overhead  Shared Object          Symbol                                                                     IPC   [IPC Coverage]\n# ........  .....................  .........................................................................  ....................\n#\n     9.00%  libSvtAv1Enc.so.2.3.0  [.] svt_av1_optimize_b.lto_priv.0                                          -      -            \n     4.57%  libSvtAv1Enc.so.2.3.0  [.] svt_memcpy_intrin_sse                                                  -      -            \n     4.07%  libSvtAv1Enc.so.2.3.0  [.] svt_aom_variance64x64_avx2                                             -      -            \n     2.93%  libSvtAv1Enc.so.2.3.0  [.] av1_write_coeffs_txb_1d.constprop.0                                    -      -            \n     2.93%  libSvtAv1Enc.so.2.3.0  [.] svt_av1_cost_coeffs_txb                                                -      -            \n     2.86%  libSvtAv1Enc.so.2.3.0  [.] is_valid_palette_nb_colors.constprop.0                                 -      -            \n     2.29%  libSvtAv1Enc.so.2.3.0  [.] svt_memcpy_small.lto_priv.1                                            -      -            \n     2.07%  libSvtAv1Enc.so.2.3.0  [.] svt_av1_convolve_2d_copy_sr_avx2                                       -      -            \n     1.93%  libSvtAv1Enc.so.2.3.0  [.] svt_aom_downsample_2d_avx2                                             -      -            \n     1.79%  libSvtAv1Enc.so.2.3.0  [.] svt_estimate_noise_fp16_avx2                                           -      -            \n     1.71%  libSvtAv1Enc.so.2.3.0  [.] svt_av1_jnt_convolve_2d_copy_avx2                                      -      -            \n     1.64%  libSvtAv1Enc.so.2.3.0  [.] fdct16x16_avx2.lto_priv.0                                              -      -            \n     1.57%  libSvtAv1Enc.so.2.3.0  [.] svt_aom_generate_av1_mvp_table.isra.0                                  -      -            \n     1.57%  libSvtAv1Enc.so.2.3.0  [.] svt_nxm_sad_kernel_helper_avx2                                         -      -            \n     1.50%  libSvtAv1Enc.so.2.3.0  [.] svt_aom_encdec_update.isra.0                                           -      -            \n     1.43%  libc.so.6              [.] 0x00000000001993ba                                                     -      -            \n     1.29%  libSvtAv1Enc.so.2.3.0  [.] svt_aom_variance32x32_avx2                                             -      -            \n     1.21%  libSvtAv1Enc.so.2.3.0  [.] av1_fdct64_new_avx2.lto_priv.0                                         -      -            \n     1.14%  libSvtAv1Enc.so.2.3.0  [.] svt_nxm_sad_kernel_sub_sampled_helper_avx2                             -      -            \n     1.07%  libSvtAv1Enc.so.2.3.0  [.] add_tpl_ref_mv.lto_priv.0                                              -      -            \n     1.07%  libSvtAv1Enc.so.2.3.0  [.] svt_aom_motion_estimation_b64.isra.0                                   -      -            \n     1.00%  libSvtAv1Enc.so.2.3.0  [.] svt_sad_loop_kernel_avx2_intrin                                        -      -            \n\n\n#\n# (Cannot load tips.txt file, please install perf!)\n#\nPRESET=8\n# To display the perf.data header info, please use --header/--header-only options.\n#\n#\n# Total Lost Samples: 0\n#\n# Samples: 3K of event 'cpu-clock:u'\n# Event count (approx.): 15095475500\n#\n# Overhead  Shared Object          Symbol                                                                     IPC   [IPC Coverage]\n# ........  .....................  .........................................................................  ....................\n#\n     8.75%  libSvtAv1Enc.so.2.3.0  [.] svt_av1_optimize_b.lto_priv.0                                          -      -            \n     3.16%  libSvtAv1Enc.so.2.3.0  [.] svt_memcpy_intrin_sse                                                  -      -            \n     3.10%  libSvtAv1Enc.so.2.3.0  [.] svt_av1_cost_coeffs_txb                                                -      -            \n     2.50%  libSvtAv1Enc.so.2.3.0  [.] svt_sad_loop_kernel_avx2_intrin                                        -      -            \n     2.46%  libSvtAv1Enc.so.2.3.0  [.] svt_aom_sub_pixel_variance32xh_avx2.constprop.1                        -      -            \n     2.36%  libSvtAv1Enc.so.2.3.0  [.] svt_memcpy_small.lto_priv.1                                            -      -            \n     2.20%  libSvtAv1Enc.so.2.3.0  [.] av1_fdct64_new_avx2.lto_priv.0                                         -      -            \n     2.03%  libSvtAv1Enc.so.2.3.0  [.] svt_aom_variance64x64_avx2                                             -      -            \n     1.73%  libSvtAv1Enc.so.2.3.0  [.] md_encode_block.lto_priv.0                                             -      -            \n     1.56%  libSvtAv1Enc.so.2.3.0  [.] svt_aom_quantize_b_avx2                                                -      -            \n     1.40%  libSvtAv1Enc.so.2.3.0  [.] av1_write_coeffs_txb_1d.constprop.0                                    -      -            \n     1.40%  libSvtAv1Enc.so.2.3.0  [.] svt_av1_compute_stats_avx2                                             -      -            \n     1.33%  libSvtAv1Enc.so.2.3.0  [.] tpl_mc_flow_dispenser_sb_generic                                       -      -            \n     1.26%  libc.so.6              [.] 0x00000000001993ba                                                     -      -            \n     1.20%  libSvtAv1Enc.so.2.3.0  [.] compute_stats_win5_avx2.constprop.0                                    -      -            \n     1.10%  libSvtAv1Enc.so.2.3.0  [.] svt_av1_compute_cul_level_avx2                                         -      -            \n     1.07%  libSvtAv1Enc.so.2.3.0  [.] svt_aom_sub_pixel_variance16xh_avx2                                    -      -            \n     1.07%  libSvtAv1Enc.so.2.3.0  [.] svt_compute16x_m_sad_avx2_intrin.constprop.0                           -      -            \n     1.07%  libSvtAv1Enc.so.2.3.0  [.] svt_residual_kernel8bit_avx2                                           -      -            \n     1.03%  libSvtAv1Enc.so.2.3.0  [.] tpl_mc_flow.isra.0                                                     -      -            \n\n\n#\n# (Cannot load tips.txt file, please install perf!)\n#\nPROFILE_DONE\n",
+  "attempts": [
+    {
+      "job": "job_01M9TT76B200TZ0SBT3FESHPRB",
+      "result": "target SSH banner timeout"
+    },
+    {
+      "job": "job_01M9TTADH4005HW85D6WYA3RJP",
+      "result": "sleep perf probe no samples; actual encoding perf passed later"
+    },
+    {
+      "job": "job_01M9TT9A5K00E3QARQDPEQYSMW",
+      "result": "probe compile success; source SHA256 c48ba01b044961b2471e4fc0159d7a307877eb6525d3794693ce489646db1178; DSO SHA256 899be71c28b5cbb6d32e5f797be8f68bdc81a9796e5c1574089c7bc7d2356e46"
+    },
+    {
+      "job": "job_01M9TTDBR500PZH0WC6Y88R78E",
+      "result": "V100 foreign process PID149430 11468MiB; 34% sampled utilization, 4674MiB free; no GPU dispatch"
+    }
+  ],
+  "disposition": "D02 preliminary profiling: coefficient optimization top self sample both presets; native downsample low share. D05 partial granularity comparison: R8 per-call overhead increases cumulative hook time, wall differences not robust; keep SVT macro scheduling and test coarse device subgraphs. Cumulative per-call timings may overlap, not critical path. No physical CUDA, full R8 device planner or competitive speed proof. Relay only temporary build/smoke. D01 remains pending admission."
+}
