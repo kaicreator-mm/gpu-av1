@@ -1,4 +1,5 @@
 #include "gav1/key_encoder.hpp"
+#include "gav1/native_quantizer.hpp"
 #include "gav1/key_profile.h"
 #include "gav1/entropy.h"
 #include "gav1/core.hpp"
@@ -50,7 +51,16 @@ throw std::logic_error("depth context");
 struct SmallCell {int n{64};Ctx c{};};
 struct Cell {int size{},skip{},tx{};std::array<Ctx,3> c{};std::array<SmallCell,4> grid{};};
 struct Candidate {Bytes recon;Rows rows;std::vector<int> key;Ctx ctx{};std::array<Ctx,4> sub{};std::map<std::pair<int,int>,SmallCell> tree_grid;Rows tree_rows;bool split{},nonzero{};uint64_t sse{},sse_dc{};double bits{};int dc{};};
-auto score(const Candidate& c){return std::tuple(c.sse+lambda_rd*c.bits,c.bits,c.sse,c.key);}
+static double selected_lambda(int q);
+thread_local double local_rd_lambda=0;
+double active_lambda(){return local_rd_lambda>0?local_rd_lambda:selected_lambda(native_qindex());}
+struct RdScope {
+ double prior;
+ explicit RdScope(double value):prior(local_rd_lambda){local_rd_lambda=value;}
+ ~RdScope(){local_rd_lambda=prior;}
+ RdScope(const RdScope&)=delete;
+};
+auto score(const Candidate& c){return std::tuple(c.sse+active_lambda()*c.bits,c.bits,c.sse,c.key);}
 using Anchor=int(*)(int,const unsigned char*,int,const int*,const int*,const int64_t*,int*,int64_t*,unsigned char*,int*);
 using Inverse=int(*)(const int*,int*,unsigned,int);
 using InterAnchor=int(*)(int,const unsigned char*,const unsigned char*,const int*,int,const int*,const int64_t*,int*,int64_t*,unsigned char*,int*);
@@ -66,7 +76,8 @@ struct Alg {
     Alg(const Alg&)=delete;
 };
 struct Tables {const int* levels;const int* basis;const int64_t* norm;};
-Tables tables(int n){if(n==16)return {levels16,basis16,norm16};if(n==32)return {levels32,basis32,norm32};need(n==64,"TX size");return {levels64,basis64,norm64};}
+#include "r8_qgrid_assets.inc"
+Tables tables(int n){return selected_tables(native_qindex(),n);}
 uint64_t error(const Bytes& a,const Bytes& b){need(a.size()==b.size(),"SSE shape");uint64_t v=0;for(size_t i=0;i<a.size();i++){int d=int(a[i])-b[i];v+=d*d;}return v;}
 void coeff_rows(Candidate& c,const std::array<int,16>& q,int n,int p,int x,int y,const gav1_rate_profile* profile){
     gav1_sparse_coeff v{};v.tx_size=n;
@@ -145,7 +156,7 @@ NumericDraft prepare_numeric(const Alg& alg,Bytes s,Bytes prediction,int n,int i
         ++z.ac;d.pending.push_back(v);
         if(!dense)continue;
         const size_t offset=input.size();input.resize(offset+inverse_input_ints);
-        int* in=input.data()+offset;in[0]=n;in[1]=208;
+        int* in=input.data()+offset;in[0]=n;in[1]=native_qindex();
         int stride=std::min(n,32);for(int i=0;i<16;i++)in[3+scan32[i]/32*stride+scan32[i]%32]=v[i];
         std::copy(prediction.begin(),prediction.end(),in+1027);
     }
@@ -184,7 +195,7 @@ Numeric numeric(const Alg& alg,const Bytes& s,const Bytes& prediction,int n,int 
         need(intra>=0&&intra<=255&&std::all_of(prediction.begin(),prediction.end(),[&](auto p){return p==intra;}),"sparse constant prediction");
         need(draft.pending.size()<=2&&input.empty(),"ready-only sparse scope");
         std::vector<IntraSparseCandidate> req;
-        for(auto q:draft.pending)req.push_back({n,208,0,intra,q});
+        for(auto q:draft.pending)req.push_back({n,int(native_qindex()),0,intra,q});
         std::vector<IntraSparseResult> res(req.size());
         for(auto& r:res){r.identity=-1;r.status=-1;}
         if(!req.empty())(*sparse)(req,res);
@@ -204,6 +215,19 @@ std::vector<Candidate> bind_numeric(const Numeric& z,int n,int p,int x,int y,con
 }
 struct Frame {
     int w,h,vh;bool diagnostic;Alg& alg;gav1_frame_view src{};std::array<Bytes,3> out;std::vector<Cell> cells;Rows rows;KeyOutput result;
+    double committed_rate_bits{};
+    bool budgeted()const{return native_qindex()==8||native_qindex()==32;}
+    double sb_lambda()const{
+        if(!budgeted())return 0;
+        const double target=0.9*8*((w==640?12500:50000)-512);
+        const double count=(w/64)*(h/64);
+        const double pressure=result.sb?committed_rate_bits*count/(target*result.sb):1;
+        // Short SD rasters have fewer feedback opportunities; start with a
+        // stronger existing RD weight, still using the requested Q tables.
+        const double floor=selected_lambda(w==640?192:128);
+        return std::max(selected_lambda(native_qindex()),floor*std::exp2(std::clamp(4*(pressure-1),0.0,6.0)));
+    }
+    void charge(const Rows& selected){if(budgeted())committed_rate_bits+=rate(selected);}
     bool intra_gpu{};const IntraSparseExecutor* sparse{};
     std::map<std::tuple<int,int,int,int>,IntraAnchorAnalysis> intra_cache;
     Frame(gav1_frame_view v,Alg& a,bool diag):w(v.padded_width),h(v.padded_height),vh(v.visible_height),diagnostic(diag),alg(a),src(v),cells(w/32*(h/32)){for(int p=0;p<3;p++)out[p].resize(v.bytes[p]);}
@@ -272,7 +296,7 @@ struct Trial {
         for(size_t a=0;a<cs[0].size();a++)for(size_t b=0;b<cs[1].size();b++)for(size_t c=0;c<cs[2].size();c++){
             auto& u=cs[0][a];auto& v=cs[1][b];auto& z=cs[2][c];bool skip=!(u.nonzero||v.nonzero||z.nonzero);if(skip&&u.split)continue;
             Sum sum;sum.add(u.bits);sum.add(v.bits);sum.add(z.bits);double bits=hr[skip?1:u.split?2:0]+(skip?0:sum.value());auto s=u.sse+v.sse+z.sse;
-            auto key=std::tuple(s+lambda_rd*bits,bits,s,std::array{u.key,v.key,z.key});
+            auto key=std::tuple(s+active_lambda()*bits,bits,s,std::array{u.key,v.key,z.key});
             if(!found||key<bestscore){found=true;bestscore=std::move(key);best={a,b,c};}
         }
         need(found,"leaf selection");auto& y0=cs[0][best[0]];bool skip=true;for(int p=0;p<3;p++)skip&=!cs[p][best[p]].nonzero;
@@ -294,7 +318,7 @@ struct Trial {
     void commit(){
         for(int j=0;j<2;j++)for(int i=0;i<2;i++){auto c=local[j*2+i];need(c.size,"incomplete SB");f.cells[(by*2+j)*(f.w/32)+bx*2+i]=c;}
         for(int p=0;p<3;p++){int n=p?32:64,w=p?f.w/2:f.w;for(int j=0;j<n;j++)std::copy_n(planes[p].begin()+j*n,n,f.out[p].begin()+(by*n+j)*w+bx*n);}
-        append(f.rows,rows);
+        f.charge(rows);append(f.rows,rows);
     }
 };
 struct Bits {Bytes b;unsigned n{};void add(unsigned k,uint64_t v){need(k<64&&v<(uint64_t(1)<<k),"bit field");for(unsigned i=k;i;i--){if(n%8==0)b.push_back(0);b.back()|=((v>>(i-1))&1)<<(7-n%8);++n;}}Bytes finish(size_t size=0){add(1,1);if(size){need(b.size()<=size,"header size");b.resize(size);}return b;}};
@@ -306,11 +330,11 @@ Bytes sequence(int w,int h){
     b.add(1,0);b.add(1,1);b.add(5,0);b.add(12,0);b.add(5,hd?8:1);if(hd)b.add(1,0);b.add(1,1);b.add(4,0);b.add(4,wb-1);b.add(4,hb-1);b.add(wb,w-1);b.add(hb,h-1);
     b.add(18,0);b.add(2,0);b.add(1,0);b.add(1,0);need(b.n==unsigned(163+wb+hb-16+hd),"sequence bits");return obu(1,b.finish());
 }
-Bytes key_header(){Bits b;for(auto [n,v]:std::array<std::pair<unsigned,unsigned>,21>{{{1,0},{2,0},{1,1},{1,1},{1,0},{1,0},{1,1},{1,0},{1,0},{8,208},{1,0},{1,0},{1,0},{1,0},{1,0},{1,0},{6,0},{6,0},{3,0},{1,0},{1,1}}})b.add(n,v);b.add(1,1);need(b.n==42,"header bits");return obu(3,b.finish(160));}
+Bytes key_header(){Bits b;for(auto [n,v]:std::array<std::pair<unsigned,unsigned>,21>{{{1,0},{2,0},{1,1},{1,1},{1,0},{1,0},{1,1},{1,0},{1,0},{8,native_qindex()},{1,0},{1,0},{1,0},{1,0},{1,0},{1,0},{6,0},{6,0},{3,0},{1,0},{1,1}}})b.add(n,v);b.add(1,1);need(b.n==42,"header bits");return obu(3,b.finish(160));}
 Bytes inter_header(){
     Bits b;b.add(1,0);b.add(2,1);b.add(1,1);b.add(1,1);b.add(1,1);b.add(1,0);b.add(8,1);
     for(unsigned i=0;i<7;i++)b.add(3,i);
-    b.add(1,0);b.add(1,0);b.add(1,0);b.add(2,0);b.add(1,0);b.add(1,1);b.add(1,0);b.add(1,0);b.add(8,208);
+    b.add(1,0);b.add(1,0);b.add(1,0);b.add(2,0);b.add(1,0);b.add(1,1);b.add(1,0);b.add(1,0);b.add(8,native_qindex());
     b.add(6,0);b.add(6,0);b.add(6,0);b.add(3,0);b.add(1,0);b.add(1,1);b.add(1,0);b.add(1,1);b.add(7,0);
     return obu(3,b.finish(160));
 }
@@ -441,7 +465,7 @@ KeyOutput finish_frame(Frame& f,uint32_t w,uint32_t h,bool diagnostics,bool inte
     phase=1;};
     auto packet=[&]{need(phase==1,"packet predecessor");
     f.result.tile=obu(4,payload);f.result.packet=obu(2,{});if(!inter)cat(f.result.packet,sequence(w,h));auto kh=inter?inter_header():key_header();cat(f.result.packet,kh);cat(f.result.packet,f.result.tile);
-    auto cap=w==640?12500u:50000u;need(f.result.packet.size()<=cap,"packet cap");need(kh.size()+f.result.tile.size()>128,"related bytes");
+    auto cap=w==640?12500u:50000u;if(f.result.packet.size()>cap)throw std::runtime_error("packet cap: q="+std::to_string(native_qindex())+" actual="+std::to_string(f.result.packet.size())+" cap="+std::to_string(cap));need(kh.size()+f.result.tile.size()>128,"related bytes");
     // Same conservative compression-ratio admission as reference.
     auto related=kh.size()+f.result.tile.size()-128;
     need(uint64_t(w)*h*15/8*(w==640?2:5)>=related*(w==640?5:22),"compression ratio");
@@ -495,12 +519,13 @@ static KeyOutput encode_key_impl(uint32_t w,uint32_t h,std::span<const uint8_t> 
     prepare_frames(w,h,input,{},false,owner,view,unused,unused_view,runner);
     Alg a(library);Frame f(view,a,diagnostics);f.sparse=sparse;
     auto intra=[&](int bx,int by){
+        RdScope rd(f.sb_lambda());
         Trial none(f,bx,by),split(f,bx,by);int x=2*bx,y=2*by;none.part(x,y,64,0);none.leaf(x,y,64);
-        double b0=rate(none.rows);auto c0=std::tuple(none.sse+lambda_rd*b0,b0,none.sse,0);
+        double b0=rate(none.rows);auto c0=std::tuple(none.sse+active_lambda()*b0,b0,none.sse,0);
         bool partial=(by+1)*64>f.vh,chosen=false;double b1=0;uint64_t s1=0;
-        if(!partial){split.part(x,y,64,3);for(int j=0;j<2;j++)for(int i=0;i<2;i++){split.part(x+i,y+j,32,0);split.leaf(x+i,y+j,32);}b1=rate(split.rows);s1=split.sse;chosen=std::tuple(s1+lambda_rd*b1,b1,s1,1)<c0;}
+        if(!partial){split.part(x,y,64,3);for(int j=0;j<2;j++)for(int i=0;i<2;i++){split.part(x+i,y+j,32,0);split.leaf(x+i,y+j,32);}b1=rate(split.rows);s1=split.sse;chosen=std::tuple(s1+active_lambda()*b1,b1,s1,1)<c0;}
         auto& t=chosen?split:none;auto& r=f.result.canonical;if(diagnostics){put(r,bx,2);put(r,by,2);put(r,!partial?2:1,1);put(r,chosen,1);
-        f64(r,std::get<0>(c0));f64(r,b0);put(r,none.sse,8);if(!partial){f64(r,s1+lambda_rd*b1);f64(r,b1);put(r,s1,8);}
+        f64(r,std::get<0>(c0));f64(r,b0);put(r,none.sse,8);if(!partial){f64(r,s1+active_lambda()*b1);f64(r,b1);put(r,s1,8);}
         // Selected leaf identity and numeric decisions.
         put(r,t.decisions.size(),4);cat(r,t.decisions);}t.commit();++f.result.sb;
     }

@@ -1,3 +1,4 @@
+#include "gav1/native_quantizer.hpp"
 #include "gav1/encoder.h"
 #include "gav1/executor.hpp"
 #include "gav1/key_encoder.hpp"
@@ -151,14 +152,21 @@ int main(int argc,char** argv){
                      <<"gpu-av1-native encode-resident-ip-stream ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES CUBIN (qualification build only)\n"
                      <<"gpu-av1-native encode-declared-refill-stream ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES\n"
                      <<"gpu-av1-native encode-declared-ip-stream ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES\n"
+                     <<"gpu-av1-native encode-declared-gop-q-stream ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES GOP QINDEX\n"
+                     <<"gpu-av1-native encode-numeric-gop-wide-q-stream ALGORITHM INPUT.yuv OUTPUT_DIR FRAMES WIDTH HEIGHT LANES GOP CUBIN QINDEX (SM70 diagnostic)\n"
+                     <<"Explicit Q: 8,32,56,80,104,128,152,176,192,208,232,252. Q128..208 selected GPU I/P; other listed Q use CPU I and GPU P. Fixed GLOBALMV, bounded packet refusal; engineering only.\n"
                      <<"Declared native CPU fixed GLOBALMV, GOP2, same ordered stream sink; resident GPU provider compiled but not admitted.\n"
                      <<"Native fixed GLOBALMV diagnostic: GOP 2..120, frames 2..720, bounded spool, 1..3 CPU lanes.\n"
                      <<"Explicit stream diagnostic: even 2..720 frames, 640x384 or 1920x1080, Q208/GOP2, 1..3 admitted CPU lanes; explicit resident/declared-refill research up to 4.\n"
                      <<"Explicit CPU diagnostic only: 640x384 YUV420p 30fps Q208, GOP2, 2 or 4 frames. Requires one admitted CPU affinity. No fallback.\n";
             return 0;
         }
+        const bool explicit_q=argc==11&&std::string_view(argv[1])=="encode-declared-gop-q-stream";
+        const bool gpu_q=argc==12&&std::string_view(argv[1])=="encode-numeric-gop-wide-q-stream";
+        if(explicit_q||gpu_q)gav1::set_native_qindex(number(argv[gpu_q?11:10]));
+        const bool host_key=gpu_q&&!gav1::native_gpu_intra();
         const bool deep_physical=argc==11&&std::string_view(argv[1])=="encode-numeric-gop-depth-stream";
-        const bool wide_physical=argc==11&&std::string_view(argv[1])=="encode-numeric-gop-wide-stream";
+        const bool wide_physical=gpu_q||(argc==11&&std::string_view(argv[1])=="encode-numeric-gop-wide-stream");
         const bool persistent_physical=wide_physical||(argc==11&&std::string_view(argv[1])=="encode-numeric-gop-persistent-stream");
         const bool compact_physical=persistent_physical||(argc==11&&std::string_view(argv[1])=="encode-numeric-gop-compact-stream");
         const bool long_physical=compact_physical||deep_physical||(argc==11&&std::string_view(argv[1])=="encode-numeric-gop-refill-stream");
@@ -167,7 +175,7 @@ int main(int argc,char** argv){
 #ifndef GAV1_R8_RESIDENT_DIAGNOSTIC
         need(!physical&&!long_physical,"resident dispatch disabled: separate prospective qualification required");
 #endif
-        const bool long_declared=long_physical||(argc==10&&std::string_view(argv[1])=="encode-declared-gop-refill-stream");
+        const bool long_declared=explicit_q||long_physical||(argc==10&&std::string_view(argv[1])=="encode-declared-gop-refill-stream");
         const bool refill=long_declared||(argc==10&&std::string_view(argv[1])=="encode-gop-refill-stream");
         const bool rolling=refill||(argc==10&&std::string_view(argv[1])=="encode-gop-stream");
         const bool pair_refill=argc==9&&std::string_view(argv[1])=="encode-declared-refill-stream";
@@ -263,10 +271,12 @@ int main(int argc,char** argv){
                 uint64_t requests=0,regions=0,commits=0,closed=0,uploads=0,transfers=0,h2d=0,d2h=0;
                 gav1::cli::PhaseMetrics key_phase{},inter_phase{};uint64_t sessions=0,physical_closes=0,advances=0;
                 for(auto& r:receipts){requests+=r.key.batches+r.inter.batches;regions+=r.key.regions+r.inter.regions;commits+=r.codec.commits;closed+=r.closed;sessions+=r.sessions;physical_closes+=r.physical_closes;advances+=r.advances;uploads+=r.key.pool_uploads+r.inter.pool_uploads;transfers+=r.key.transfers+r.inter.transfers;h2d+=r.key.h2d+r.inter.h2d;d2h+=r.key.d2h+r.inter.d2h;key_phase.add(r.key);inter_phase.add(r.inter);}
-                need(closed==frames&&uploads==frames&&sessions==(persistent_physical?gops:frames)&&physical_closes==sessions&&advances==frames-sessions&&events.requests==events.completed&&events.requests==requests&&events.groups==events.proved_groups&&!events.failed&&!events.unsafe,"continuous event retirement");
+                const unsigned gpu_frames=frames-(host_key?gops:0);
+                const unsigned gpu_gops=gops-unsigned(host_key&&frames%gop==1);
+                need(closed==frames&&uploads==gpu_frames&&sessions==(persistent_physical?gpu_gops:gpu_frames)&&physical_closes==sessions&&advances==gpu_frames-sessions&&events.requests==events.completed&&events.requests==requests&&events.groups==events.proved_groups&&!events.failed&&!events.unsafe,"continuous event retirement");
                 std::ofstream summary(stage.dir/"continuous-numeric-metrics.json");
                 summary<<"{\"direct_pinned_publication\":true,\"numeric_group_sb\":"<<(wide_physical?8:4)<<",\"sessions\":"<<sessions<<",\"frames_retired\":"<<closed<<",\"physical_closes\":"<<physical_closes<<",\"frame_advances\":"<<advances<<",\"persistent_frame_session\":"<<(persistent_physical?"true":"false")<<",\"pool_uploads\":"<<uploads<<",\"requests\":"<<requests<<",\"groups\":"<<events.groups<<",\"launches\":"<<events.launches<<",\"regions\":"<<regions<<",\"commits\":"<<commits<<",\"transfers\":"<<transfers<<",\"h2d_bytes\":"<<h2d<<",\"d2h_bytes\":"<<d2h<<",\"cross_frame_pixel_residency\":false,\"diagnostics\":false,\"key\":";
-                key_phase.write(summary);summary<<",\"inter\":";inter_phase.write(summary);summary<<",\"compact_return\":"<<(compact_physical?"true":"false")<<",\"event_depth\":"<<(deep_physical?lanes:std::min(lanes,2u))<<",\"event_peak_inflight\":"<<events.peak_inflight<<",\"event_merged\":"<<events.merged<<",\"event_slot_wait_ns\":"<<events.slot_wait_ns<<",\"event_proof_wait_ns\":"<<events.proof_wait_ns<<"}\n";
+                key_phase.write(summary);summary<<",\"cpu_key_frames\":"<<(host_key?gops:0)<<",\"gpu_frames\":"<<gpu_frames<<",\"inter\":";inter_phase.write(summary);summary<<",\"compact_return\":"<<(compact_physical?"true":"false")<<",\"event_depth\":"<<(deep_physical?lanes:std::min(lanes,2u))<<",\"event_peak_inflight\":"<<events.peak_inflight<<",\"event_merged\":"<<events.merged<<",\"event_slot_wait_ns\":"<<events.slot_wait_ns<<",\"event_proof_wait_ns\":"<<events.proof_wait_ns<<"}\n";
                 summary.close();need(bool(summary),"continuous metrics close");
             }
             need(fs::file_size(input)==uint64_t(frames)*frame_bytes,"GOP final source extent");
@@ -380,7 +390,7 @@ int main(int argc,char** argv){
         ivf.flush();need(bool(ivf),"flush output");ivf.close();need(bool(ivf),"close output");
         recon.flush();need(bool(recon),"flush reconstruction");recon.close();need(bool(recon),"close reconstruction");
         stage.publish();
-        std::cout<<(physical?"NATIVE_RESIDENT_DIAGNOSTIC frames=":pair_refill?"NATIVE_DECLARED_REFILL_DIAGNOSTIC frames=":long_physical?"NATIVE_NUMERIC_GOP_REFILL_DIAGNOSTIC frames=":long_declared?"NATIVE_DECLARED_GOP_REFILL_DIAGNOSTIC frames=":refill?"NATIVE_GOP_REFILL_DIAGNOSTIC frames=":rolling?"NATIVE_GOP_DIAGNOSTIC frames=":declared?"NATIVE_DECLARED_IP2_DIAGNOSTIC frames=":"NATIVE_IP2_DIAGNOSTIC frames=")<<frames<<" gop="<<gop<<" qindex=208 lanes="<<lanes<<" peak_in_flight="<<peak<<"\n";
+        std::cout<<(physical?"NATIVE_RESIDENT_DIAGNOSTIC frames=":pair_refill?"NATIVE_DECLARED_REFILL_DIAGNOSTIC frames=":long_physical?"NATIVE_NUMERIC_GOP_REFILL_DIAGNOSTIC frames=":long_declared?"NATIVE_DECLARED_GOP_REFILL_DIAGNOSTIC frames=":refill?"NATIVE_GOP_REFILL_DIAGNOSTIC frames=":rolling?"NATIVE_GOP_DIAGNOSTIC frames=":declared?"NATIVE_DECLARED_IP2_DIAGNOSTIC frames=":"NATIVE_IP2_DIAGNOSTIC frames=")<<frames<<" gop="<<gop<<" qindex="<<gav1::native_qindex()<<" lanes="<<lanes<<" peak_in_flight="<<peak<<"\n";
         return 0;
     }catch(const std::exception& e){std::cerr<<"gpu-av1-native: "<<e.what()<<"\n";return 1;}
 }
