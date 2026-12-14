@@ -1,0 +1,230 @@
+{
+  "formal_authority": false,
+  "plan_sha256": "b8e19b6898fa3ea958c687e66e95436bdaaf5d1d66ac27b45b92ba1c705bfb89",
+  "rows": [
+    {
+      "case": "fault-208",
+      "log_sha256": "2315fdcc9ac4279c7f624de2aaef0f8e2bda3cf04c6f7493954cf47bc5b1837b",
+      "mode": "first",
+      "proof": "PASS wide compact P fault first q=208 cpu_key=0 reads=2 private_I=1 P_batches=1 failed_events=1 no_P_publication=1",
+      "q": 208,
+      "resource_sha256": "92f17a9089814ef60c0e2a7606c50a17dd4bd1baf37d15ed41d3f9d85db8a6ce",
+      "status": "PHYSICAL_FAULT_RETIREMENT_PASS",
+      "strict_swap_zero": true
+    },
+    {
+      "case": "fault-252",
+      "log_sha256": "2525ba7f53571fb72b51dbac66a4fdaad4301f17d581586740bab7042b2cb03d",
+      "mode": "second",
+      "proof": "PASS wide compact P fault second q=252 cpu_key=1 reads=2 private_I=1 P_batches=2 failed_events=1 no_P_publication=1",
+      "q": 252,
+      "resource_sha256": "3c72ba65ef0dc20342bd8965bb7311385dc0a9ce2fc1632b7f51aa041df1d59e",
+      "status": "PHYSICAL_FAULT_RETIREMENT_PASS",
+      "strict_swap_zero": true
+    },
+    {
+      "case": "invalid-cubin",
+      "log_sha256": "9713da45adfdf0fa1a4a492922249fb7ab94bdbf56ea1db3f89f4c6c53fc4679",
+      "resource_sha256": "443a3e3038bfe2b3792297f11326aa277f845200f289c8f67fd14f06d6c8c349",
+      "status": "CLI_NO_PARTIAL_PUBLICATION_PASS",
+      "strict_swap_zero": true
+    },
+    {
+      "case": "multi-208",
+      "dual_decode_exact": true,
+      "ivf_sha256": "8df49b7b79df9067d3b3fea678b1d523990a1723e37d3e891b46471ebfc1d71c",
+      "log_sha256": "f9f9e77aafb610c01fd890f6354a66a57cd2e63abb2f1815c24845569655ff17",
+      "metrics": {
+        "commits": 3060,
+        "compact_return": true,
+        "cpu_key_frames": 0,
+        "cross_frame_pixel_residency": false,
+        "d2h_bytes": 115763400,
+        "diagnostics": false,
+        "direct_pinned_publication": true,
+        "event_depth": 2,
+        "event_merged": 95,
+        "event_peak_inflight": 2,
+        "event_proof_wait_ns": 141208942,
+        "event_slot_wait_ns": 120501,
+        "frame_advances": 6,
+        "frames_retired": 9,
+        "gpu_frames": 9,
+        "groups": 673,
+        "h2d_bytes": 49257000,
+        "inter": {
+          "batches": 384,
+          "d2h_bytes": 108560880,
+          "early_h2d_bytes": 0,
+          "early_uploads": 0,
+          "h2d_bytes": 39412080,
+          "launches": 1536,
+          "pool_uploads": 6,
+          "provider_ns": 314514083,
+          "regions": 90540,
+          "transfers": 774
+        },
+        "key": {
+          "batches": 384,
+          "d2h_bytes": 7202520,
+          "early_h2d_bytes": 0,
+          "early_uploads": 0,
+          "h2d_bytes": 9844920,
+          "launches": 384,
+          "pool_uploads": 3,
+          "provider_ns": 200134778,
+          "regions": 22230,
+          "transfers": 771
+        },
+        "launches": 1675,
+        "numeric_group_sb": 8,
+        "persistent_frame_session": true,
+        "physical_closes": 3,
+        "pool_uploads": 9,
+        "regions": 112770,
+        "requests": 768,
+        "sessions": 3,
+        "transfers": 1545
+      },
+      "peak_in_flight": 2,
+      "q": 208,
+      "recon_sha256": "0c52226247a67563e65e9314b5978c70cd27c40e3faee759ee70403da56e7ef4",
+      "resource_sha256": "92e7f04dda48041eb584fd59056495b90e9f6d211f7a78825ebd8e00de8efd1e",
+      "status": "MULTIGOP_EXACT_RECOVERY_PASS",
+      "strict_swap_zero": true
+    },
+    {
+      "case": "multi-252",
+      "dual_decode_exact": true,
+      "ivf_sha256": "eee599f514fdcdd18ff925d8487e9a74e2d8634b4e353635cbc399ea5d7a146b",
+      "log_sha256": "baa25d1d4974c2f3ec141d2d724a6e3172531867441ab983f3ee0af09a96e7ac",
+      "metrics": {
+        "commits": 3060,
+        "compact_return": true,
+        "cpu_key_frames": 3,
+        "cross_frame_pixel_residency": false,
+        "d2h_bytes": 108560880,
+        "diagnostics": false,
+        "direct_pinned_publication": true,
+        "event_depth": 2,
+        "event_merged": 85,
+        "event_peak_inflight": 2,
+        "event_proof_wait_ns": 102885953,
+        "event_slot_wait_ns": 67523,
+        "frame_advances": 4,
+        "frames_retired": 9,
+        "gpu_frames": 6,
+        "groups": 299,
+        "h2d_bytes": 39412080,
+        "inter": {
+          "batches": 384,
+          "d2h_bytes": 108560880,
+          "early_h2d_bytes": 0,
+          "early_uploads": 0,
+          "h2d_bytes": 39412080,
+          "launches": 1536,
+          "pool_uploads": 6,
+          "provider_ns": 334407882,
+          "regions": 90540,
+          "transfers": 774
+        },
+        "key": {
+          "batches": 0,
+          "d2h_bytes": 0,
+          "early_h2d_bytes": 0,
+          "early_uploads": 0,
+          "h2d_bytes": 0,
+          "launches": 0,
+          "pool_uploads": 0,
+          "provider_ns": 0,
+          "regions": 0,
+          "transfers": 0
+        },
+        "launches": 1196,
+        "numeric_group_sb": 8,
+        "persistent_frame_session": true,
+        "physical_closes": 2,
+        "pool_uploads": 6,
+        "regions": 90540,
+        "requests": 384,
+        "sessions": 2,
+        "transfers": 774
+      },
+      "peak_in_flight": 2,
+      "q": 252,
+      "recon_sha256": "c9948efd64cc0ebdbc31be925bb8df03fcb495d5dff4e2397d4c138e115b8d53",
+      "resource_sha256": "6d2fb62a311d040d468907742306df27994df6089dfca723cc2ba21e3937c386",
+      "status": "MULTIGOP_EXACT_RECOVERY_PASS",
+      "strict_swap_zero": true
+    }
+  ],
+  "source_head": "463a530936cf52c43b5cbc918a1fe3499d297628",
+  "status": "SCOPED_ENGINEERING_INTEGRATION_PASS",
+  "report_sha256": "ae58815bb908b8ad2a7eb901b4e4ddddffbdbdcbca4795c2d08db7cbdf61c831",
+  "physical_invocation": "c8479fc8ed754707af442ce73cdf0712",
+  "physical_readback_job": "job_01M9THDX9F005RHQ35R4DK27BE",
+  "cpu_parallel_job": "job_01M9TGP3ZG00MR01CBB1A49C23",
+  "cpu_build_job": "job_01M9TG3ZRW00BTK0R5B6YQ6GM9",
+  "artifacts": {
+    "algorithm": {
+      "path": "/home/cc/build/hw-r5-r8/F03/engineering-integrate-g1/native.so",
+      "sha256": "3894789a975f48ff914d85ab224814a969fe97ee08d03e0e45373d7c7605cafe"
+    },
+    "bad_cubin": {
+      "path": "/home/cc/build/hw-r5-r8/F04/engineering-g1/invalid.cubin",
+      "sha256": "7c2ae948a0862f47a22c73a68b702524c9dc68286a4900e305736e11ba5d89c0"
+    },
+    "binary": {
+      "path": "/home/cc/build/hw-r5-r8/F03/engineering-integrate-g1/build/gpu-av1-native",
+      "sha256": "67b24616177648e8ca92bf680dc66ebcb756d7ef50bbdf062079b26640140a62"
+    },
+    "cases": [
+      {
+        "ivf": {
+          "path": "/home/cc/build/hw-r5-r8/F04/engineering-g1/cpu-208/encoded.ivf",
+          "sha256": "8df49b7b79df9067d3b3fea678b1d523990a1723e37d3e891b46471ebfc1d71c"
+        },
+        "q": 208,
+        "recon": {
+          "path": "/home/cc/build/hw-r5-r8/F04/engineering-g1/cpu-208/recon.yuv",
+          "sha256": "0c52226247a67563e65e9314b5978c70cd27c40e3faee759ee70403da56e7ef4"
+        }
+      },
+      {
+        "ivf": {
+          "path": "/home/cc/build/hw-r5-r8/F04/engineering-g1/cpu-252/encoded.ivf",
+          "sha256": "eee599f514fdcdd18ff925d8487e9a74e2d8634b4e353635cbc399ea5d7a146b"
+        },
+        "q": 252,
+        "recon": {
+          "path": "/home/cc/build/hw-r5-r8/F04/engineering-g1/cpu-252/recon.yuv",
+          "sha256": "c9948efd64cc0ebdbc31be925bb8df03fcb495d5dff4e2397d4c138e115b8d53"
+        }
+      }
+    ],
+    "cubin": {
+      "path": "/home/cc/build/hw-r5-r8/F03/engineering-integrate-g1/extended-q.cubin",
+      "sha256": "37b10df0ba44a3e25f85814a495fbb61b3c87855fe2554ca575bac2788b48bf0"
+    },
+    "fault_binary": {
+      "path": "/home/cc/build/hw-r5-r8/F04/engineering-g1/engineering_fault_real",
+      "sha256": "9898d91d7359b3bf3d8b9d45012278a37a80afca7736899c1d8d82db3da4bfd5"
+    },
+    "formal_authority": false,
+    "output": "/home/cc/build/hw-r5-r8/F04/engineering-g1/result",
+    "runner": {
+      "path": "/home/cc/build/hw-r5-r8/F04/engineering-g1/engineering_integration_panel.py",
+      "sha256": "200fca8aa8a2b2417277dc2a028f044458cac174a1ed149cc39085576cf4b8eb"
+    },
+    "source": {
+      "path": "/home/cc/build/hw-r5-r8/F04/engineering-g1/bbb9.yuv",
+      "sha256": "be110b43db485784546708919bbdbfb118e0f805550ee94560a82c3c22053e5a"
+    },
+    "source_head": "463a530936cf52c43b5cbc918a1fe3499d297628",
+    "witness": {
+      "path": "/home/cc/build/hw-r5-r6/a01-runtime-g1/source/research/hw_r5/r5/B00/host_resource_gate.py",
+      "sha256": "5345a6a43007281c4c0e89d0acea0003a9e262a1266680e53355c45a7ae18343"
+    }
+  },
+  "terminal_exit": 0
+}
