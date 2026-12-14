@@ -1,0 +1,46 @@
+{
+  "schema": "gpu-av1.hw-r5-r8.scope-amendment.v1",
+  "id": "R8-F03-F04-F05-ENGINEERING-DELIVERY-02",
+  "status": "OWNER_AUTHORIZED_PENDING_FOCUSED_INDEPENDENT_ACCEPTANCE",
+  "owner_authority": "#28/7701749751",
+  "base": "fb0e4b921fac6afff5ef2a134623f8fd7fb38c53",
+  "frozen_dag_blob": "b3e529c044cf2002f43118fe314a575100467f85",
+  "node_count": 12,
+  "dependency_order": "F01/F02 -> F03 -> F04 -> F05 unchanged",
+  "quality_research": {
+    "issue": 188,
+    "status": "OPEN_NOT_QUALIFIED",
+    "transfer": [
+      "B00 original formal quality36 plus paired18 unspent",
+      "full anchor quality domain, BD-rate <=5%, >=4 overlap points, no extrapolation",
+      "matched 0..0.1dB, median >=1.10, every >1.0",
+      "original sealed holdout once, no retune/reuse, separate authority",
+      "all production/default/distribution qualification"
+    ],
+    "negative": "#177/7701443291",
+    "legacy_motion": "#187 separate"
+  },
+  "nodes": {
+    "R8-F03": {
+      "deliverable": "exact integrated native CLI engineering candidate with explicit configurable Q and actual selected CPU/GPU ownership, reproducible generated numerical assets and kernel source, no Python runtime hot path",
+      "acceptance": "clean affected build/tests, Q208 exact regression, all12 short actual dual-decode Q witnesses and no hidden fallback, explicit finite packet/refusal and quality limitations, physical evidence or targeted affected delta; preserve old immutable results, no formal curve claim",
+      "writes": [
+        "native/ affected quantizer/profile/key/inter/CLI/physical files and minimal build integration",
+        "research/hw_r5/r8/F03/",
+        "native/tests/codec-av1/r8/F03/"
+      ],
+      "terminal": "ACCEPT_SCOPED_NATIVE_ENGINEERING_CANDIDATE"
+    },
+    "R8-F04": {
+      "deliverable": "fresh nonholdout engineering multi-GOP and affected fault/teardown regression on the exact integrated candidate; no sealed holdout",
+      "acceptance": "actual ordered output, native reference continuity, CPU/GPU ownership, dual decode, bounded credits and strict no-active-swap, no incomplete publication, actual resource release; retain historical F01 selected-path physical faults/graphs and F02 matched throughput, rerun only affected material behavior, no competitive quality gate or production qualification claim",
+      "terminal": "ACCEPT_SCOPED_ENGINEERING_INTEGRATION"
+    },
+    "R8-F05": {
+      "deliverable": "exact-current standalone CLI internal engineering delivery, build/use docs, limitations and learning archive, final independent disposition",
+      "acceptance": "all engineering predecessors accepted, clean build/tests, no unresolved material engineering P0/P1, exact deliverable, explicit unsupported scope, no default promotion/distribution",
+      "terminal": "ACCEPT_SCOPED_INTERNAL_ENGINEERING_DELIVERY"
+    }
+  },
+  "guard": "Independent affected scope/F03 gate before canonical activation; no premature F04/F05 terminal or physical dispatch; retain all prior acceptances and formal/holdout custody. Ordinary research no artificial counts, no preemption."
+}
