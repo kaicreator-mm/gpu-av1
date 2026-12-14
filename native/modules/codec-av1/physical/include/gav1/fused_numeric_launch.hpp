@@ -16,7 +16,7 @@ struct FusedNumericSubmission {unsigned jobs{},regions{},kernel_launches{};uint6
 template<class Driver>
 FusedNumericSubmission enqueue_fused_numeric(Driver& api,FusedNumericKind kind,
  std::span<const FusedNumericJob> jobs,const FusedNumericFunctions& fn,FusedNumericTables tables,
- const FusedNumericWire& wire,void* stream,void* event,unsigned max_regions=560,bool compact=false){
+ const FusedNumericWire& wire,void* stream,void* event,unsigned max_regions=560,bool compact=false,unsigned qindex=208){
  const auto plan=make_fused_numeric_plan(kind,jobs,max_regions,compact);
  const auto n=static_cast<unsigned>(plan.blocks.size()),nj=static_cast<unsigned>(jobs.size());
  const uint64_t jb=uint64_t(nj)*sizeof(FusedNumericJob),bb=uint64_t(n)*sizeof(FusedNumericBlock);
@@ -39,7 +39,7 @@ FusedNumericSubmission enqueue_fused_numeric(Driver& api,FusedNumericKind kind,
  if(intra){void* args[]{&dj,&db,&bases,&norms,&count};launch(fn.intra,n,128,args);}
  else{
   void* p[]{&dj,&db,&levels,&bases,&norms,&count};launch(prepare,n,128,p);
-  void* args[]{&dj,&db,&count};launch(fn.inverse,2*n,64,args);launch(fn.publish,n,128,args);launch(fn.pack,n,128,args);
+  void* args[]{&dj,&db,&count};if(qindex==208)launch(fn.inverse,2*n,64,args);else{void* qargs[]{&dj,&db,&count,&qindex};launch(fn.inverse,2*n,64,qargs);}launch(fn.publish,n,128,args);launch(fn.pack,n,128,args);
  }
  check(api.record(event,stream));return {nj,n,launches,jb+bb};
 }

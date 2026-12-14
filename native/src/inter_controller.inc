@@ -162,7 +162,7 @@ struct InterTrial:Trial {
         for(size_t a=0;a<cs[0].size();a++)for(size_t b=0;b<cs[1].size();b++)for(size_t c=0;c<cs[2].size();c++){
             auto& u=cs[0][a];auto& v=cs[1][b];auto& z=cs[2][c];bool skip=!(u.nonzero||v.nonzero||z.nonzero);
             Sum sum;sum.add(u.bits);sum.add(v.bits);sum.add(z.bits);double bits=skip?sr:nr+sum.value();if(!skip&&u.split)bits+=rate(u.tree_rows)-rr;
-            auto s=u.sse+v.sse+z.sse;auto key=std::tuple(s+lambda_rd*bits,bits,s,std::array{u.key,v.key,z.key});
+            auto s=u.sse+v.sse+z.sse;auto key=std::tuple(s+active_lambda()*bits,bits,s,std::array{u.key,v.key,z.key});
             if(!found||key<bestscore){found=true;bestscore=std::move(key);best={a,b,c};}
         }
         need(found,"inter selection");bool skip=true;for(int p=0;p<3;p++)skip&=!cs[p][best[p]].nonzero;
@@ -191,16 +191,17 @@ struct SelectedInter {
     std::unique_ptr<InterTrial> trial;
 };
 std::unique_ptr<SelectedInter> select_sb(Frame& f,const gav1_frame_view& ref,PreparedSB& data,int bx,int by){
+    RdScope rd(f.sb_lambda());
     auto selected=std::make_unique<SelectedInter>();
     auto no=std::make_unique<InterTrial>(f,bx,by,ref,data,selected->diagnostics);
     auto yes=std::make_unique<InterTrial>(f,bx,by,ref,data,selected->diagnostics);
     auto& none=*no;auto& split=*yes;
     int x=2*bx,y=2*by;none.part(x,y,64,0);none.inter_leaf(x,y,64);
-    double b0=rate(none.rows);auto c0=std::tuple(none.sse+lambda_rd*b0,b0,none.sse,0);
+    double b0=rate(none.rows);auto c0=std::tuple(none.sse+active_lambda()*b0,b0,none.sse,0);
     bool partial=(by+1)*64>f.vh,chosen=false;double b1=0;uint64_t s1=0;
-    if(!partial){split.part(x,y,64,3);for(int j=0;j<2;j++)for(int i=0;i<2;i++){split.part(x+i,y+j,32,0);split.inter_leaf(x+i,y+j,32);}b1=rate(split.rows);s1=split.sse;chosen=std::tuple(s1+lambda_rd*b1,b1,s1,1)<c0;}
+    if(!partial){split.part(x,y,64,3);for(int j=0;j<2;j++)for(int i=0;i<2;i++){split.part(x+i,y+j,32,0);split.inter_leaf(x+i,y+j,32);}b1=rate(split.rows);s1=split.sse;chosen=std::tuple(s1+active_lambda()*b1,b1,s1,1)<c0;}
     auto& t=chosen?split:none;
-    if(f.diagnostic){auto& r=selected->diagnostics.canonical;put(r,bx,2);put(r,by,2);put(r,partial?1:2,1);put(r,chosen,1);f64(r,std::get<0>(c0));f64(r,b0);put(r,none.sse,8);if(!partial){f64(r,s1+lambda_rd*b1);f64(r,b1);put(r,s1,8);}put(r,t.decisions.size(),4);cat(r,t.decisions);}
+    if(f.diagnostic){auto& r=selected->diagnostics.canonical;put(r,bx,2);put(r,by,2);put(r,partial?1:2,1);put(r,chosen,1);f64(r,std::get<0>(c0));f64(r,b0);put(r,none.sse,8);if(!partial){f64(r,s1+active_lambda()*b1);f64(r,b1);put(r,s1,8);}put(r,t.decisions.size(),4);cat(r,t.decisions);}
     need(data.consumed.size()==data.cache.size(),"unconsumed mandatory work");
     selected->trial=chosen?std::move(yes):std::move(no);
     return selected;

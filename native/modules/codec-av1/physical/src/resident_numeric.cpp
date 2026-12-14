@@ -1,4 +1,5 @@
 #include "gav1/resident_numeric.hpp"
+#include "gav1/native_quantizer.hpp"
 #include "compact_restore_simd.hpp"
 #include "gav1/numeric_table_pack.hpp"
 #include "gav1/resident_ingress.hpp"
@@ -139,6 +140,7 @@ struct ResidentNumericContext::Impl {
  uint64_t fused_local{};
  bool poisoned{},closed{},close_ok=true;
  Impl(unsigned lanes,uint64_t hb,uint64_t db,uint64_t pb,bool pooled,const char* asset_cubin,bool async_mode,bool fused_mode,bool event_mode,bool resident_mode,FusionTuning requested,bool compact):limit(lanes),async_stages(async_mode),resident_input(resident_mode),compact_return(compact),tuning(resolve_fusion_tuning(lanes,fused_mode,event_mode,requested)){
+  need(native_qindex()==208||(compact&&event_mode&&fused_mode),"extended Q resident coverage");
   need(lanes&&lanes<=16&&lanes<=hb/host_cap&&lanes<=db/device_cap&&lanes<=pb/pinned_cap,"shared numeric admission");
   need(!asset_cubin||(pooled&&*asset_cubin),"shared asset admission");
   need(!async_stages||asset_cubin,"async requires shared assets");
@@ -158,7 +160,7 @@ struct ResidentNumericContext::Impl {
     need(major==7&&minor==0,"shared asset SM70 hardware");
     asset_path=asset_cubin;
     auto bytes=load_cubin(asset_cubin);check(api.load(&asset_module,bytes.data()),"shared asset module");++assets.module_loads;
-    auto tables=native_numeric_tables();auto packed=pack_numeric_tables(tables.levels,tables.bases,tables.norms);
+    auto tables=native_numeric_tables();auto packed=pack_numeric_tables(tables.levels,tables.bases,tables.norms,!native_gpu_intra());
     need(!packed.bytes.empty()&&packed.bytes.size()<=asset_cap,"shared table admission");
     check(api.alloc(&asset_device,packed.bytes.size()),"shared table allocation");
     check(api.upload(asset_device,packed.bytes.data(),packed.bytes.size()),"shared table upload");
@@ -176,7 +178,7 @@ struct ResidentNumericContext::Impl {
      need(local>=0&&shared_bytes>=0&&shared_bytes<=49152&&maximum>=threads,"fused resource");
      fused_local=std::max(fused_local,uint64_t(local)*128*cap);return fn;
     };
-    fused_fn={function("fused_intra_anchor_analysis_sm70",128),function("fused_prepare_regions_sm70",128),function("fused_prepare_regions_parallel_sm70",128),function("fused_chain_inverse",64),function("fused_chain_publish",128),function(compact_return?"fused_chain_rd_pack_compact":"fused_chain_rd_pack",128)};
+    fused_fn={function("fused_intra_anchor_analysis_sm70",128),function("fused_prepare_regions_sm70",128),function("fused_prepare_regions_parallel_sm70",128),function(native_qindex()==208?"fused_chain_inverse":"fused_chain_inverse_q",64),function("fused_chain_publish",128),function(compact_return?"fused_chain_rd_pack_compact":"fused_chain_rd_pack",128)};
     const uint64_t jb=tuning.jobs*sizeof(FusedNumericJob),bb=max_regions*sizeof(FusedNumericBlock);
     const unsigned groups=tuning.depth;
     need(groups*(jb+bb)<=fused_reserve,"fusion wire budget");
@@ -227,7 +229,7 @@ struct ResidentNumericContext::Impl {
   std::vector<FusedNumericJob> jobs;jobs.reserve(requests.size());bool fault=false;
   for(const auto& r:requests){jobs.push_back(r.job);fault=fault||r.fault;}
   const FusedNumericTables tables{asset_device+asset_table,asset_device+asset_basis,asset_device+asset_norm};
-  const auto receipt=enqueue_fused_numeric(api,kind,jobs,fused_fn,tables,slot.wire,slot.stream,slot.event,limit*cap,compact_return);
+  const auto receipt=enqueue_fused_numeric(api,kind,jobs,fused_fn,tables,slot.wire,slot.stream,slot.event,limit*cap,compact_return,native_qindex());
   if(fault)throw std::runtime_error("injected event group submission");
   return {receipt.kernel_launches,receipt.descriptor_bytes};
  }
@@ -326,6 +328,7 @@ struct ResidentNumericSession::Impl {
  uint64_t sealed_gops{};
  Impl(const char* path,const HostSnapshot& h,const ResourceProfile& p,ResidentNumericStrategy selected,std::shared_ptr<ResidentNumericContext> common):host(h),profile(p),shared(std::move(common)),strategy(selected),operation(selected==ResidentNumericStrategy::reference?sid:selected==ResidentNumericStrategy::intra_anchor_analysis?7326:7325),intra(selected==ResidentNumericStrategy::intra_anchor_analysis){
   need(strategy==ResidentNumericStrategy::reference||strategy==ResidentNumericStrategy::sm70_parallel_projection||intra,"numeric strategy");
+  need(native_gpu_intra()||(shared&&!intra&&strategy==ResidentNumericStrategy::reference),"explicit inter-only Q provider");
   need(profile.cpu_ids.size()==1&&profile.admitted[Resource::host_bytes]==host_cap&&!profile.gpu_admitted,"native numeric host authority");
   cpu=profile.cpu_ids.front();need(sched_getcpu()==cpu,"numeric affinity");
   profile.gpu_admitted=true;profile.admitted[Resource::device_bytes]=device_cap;
@@ -357,6 +360,7 @@ struct ResidentNumericSession::Impl {
    }
    if(shared&&shared->fused())local_bound=std::max(local_bound,shared->impl_->fused_local);
    if(intra)intra_prepare_fn=prepare_fn;
+   else if(!native_gpu_intra())inter_prepare_fn=prepare_fn;
    check(api.stream_create(&stream,1),"stream");check(api.event_create(&event,2),"event");
    if(async_mode)for(unsigned i:{0u,1u,3u}){check(api.stream_create(&extra_streams[i],1),"stage stream");check(api.event_create(&extra_events[i],2),"stage event");}
    // Reserve whole ingress allocations independently of transient slots.
