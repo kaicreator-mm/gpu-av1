@@ -106,7 +106,7 @@
       "integration_target": "version/hw-r5-r9",
       "review_policy": "direct implementation + affected verification",
       "physical": "CPU_FIRST",
-      "current_evidence": "build_pinned_svt.sh blob e869805708ce2b10f68142007106277a35aaee53: exact local bash syntax, help, bad digest rc3 no output path and existing path rc2 pass; fresh full build open (remote unavailable)"
+      "current_evidence": "A01_API_SMOKE_RECEIPT.md: actual installed upstream 2.3.0 API 2/2 bit-exact 1080p12 native encodes, dual-decoder exact, EOS/deinit; pinned source fresh build remains open (Gateway timeout, local DNS and NASM)."
     },
     {
       "id": "R9-A02",
