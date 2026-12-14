@@ -18,10 +18,11 @@ header=r'''#pragma once
 #include <syncstream>
 namespace gav1::r8trace {
 inline thread_local unsigned gop=0,frame=0,window=0;
+inline thread_local uint64_t last_request=0;
 inline std::atomic<uint64_t> sequence{0};
 inline uint64_t now(){return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();}
 inline uint64_t request(unsigned n){
- const auto id=++sequence;std::osyncstream(std::cerr)<<"TRACE_REQ "<<id<<" "<<gop<<" "<<frame<<" "<<window<<" "<<n<<"\n";return id;
+ const auto id=++sequence;last_request=id;std::osyncstream(std::cerr)<<"TRACE_REQ "<<id<<" "<<gop<<" "<<frame<<" "<<window<<" "<<n<<"\n";return id;
 }
 inline void body(uint64_t task,unsigned stage,unsigned commit,uint64_t a,uint64_t b){
  std::osyncstream(std::cerr)<<"TRACE_CPU "<<gop<<" "<<frame<<" "<<window<<" "<<task<<" "<<stage<<" "<<commit<<" "<<a<<" "<<b<<"\n";
@@ -91,5 +92,7 @@ edit("native/modules/codec-av1/physical/src/resident_numeric.cpp","eff3ed45290ea
   TraceDriver observed{api,*trace_gpu,group};
   const auto receipt=enqueue_fused_numeric(observed,kind,jobs,fused_fn,tables,slot.wire,slot.stream,slot.event,limit*cap,compact_return);"""),
 ("     ok=free_group_slots()&&ok;","     if(trace_gpu){ok=trace_gpu->finish()&&ok;trace_gpu.reset();}\n     ok=free_group_slots()&&ok;"),
-("if(ctx.event_queue)group_ticket=ctx.event_queue->submit(kind,FusedRequest{job,fault},n);","if(ctx.event_queue)group_ticket=ctx.event_queue->submit(kind,FusedRequest{job,fault,r8trace::request(n)},n);")])
+("if(ctx.event_queue)group_ticket=ctx.event_queue->submit(kind,FusedRequest{job,fault},n);","if(ctx.event_queue)group_ticket=ctx.event_queue->submit(kind,FusedRequest{job,fault,r8trace::request(n)},n);"),
+("   auto receipt=execute_generated_plan(result.registered.baseline,b,!async_mode,DeviceDispatch::queues,false,DeviceExecution::epoch_barrier);","   r8trace::last_request=0;\n   auto receipt=execute_generated_plan(result.registered.baseline,b,!async_mode,DeviceDispatch::queues,false,DeviceExecution::epoch_barrier);"),
+("   ready=true;stat.peak_stage_pending=","   if(r8trace::last_request)std::osyncstream(std::cerr)<<\"TRACE_PLAN \"<<r8trace::last_request<<\" \"<<receipt.computes<<\" \"<<receipt.transfers<<\" \"<<receipt.proofs<<\" \"<<receipt.retired<<\" \"<<receipt.h2d<<\" \"<<receipt.d2h<<\" \"<<unsigned(b.upload)<<\" \"<<unsigned(borrowed_assets)<<\"\\n\";\n   ready=true;stat.peak_stage_pending=")])
 print("TRACE_ONLY_MIRROR_READY")
