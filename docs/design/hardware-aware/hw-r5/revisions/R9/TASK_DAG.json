@@ -14,8 +14,8 @@
     "implementation_edges": 16,
     "qualification_edges": 17,
     "unique_combined_edges": 22,
-    "completed": 2,
-    "implementation_completed": 2,
+    "completed": 3,
+    "implementation_completed": 3,
     "independent_material_acceptances": 0
   },
   "validation": {
@@ -121,11 +121,13 @@
       ],
       "deliverable": "对非 holdout 常见素材记录真实 ME 搜索形状/就绪窗口/依赖、TXB EOB/scan/率表/上下文、调用频率、数据生命期、队列等待与 CPU 热点；同机器原生 SIMD 持久线程基准。",
       "acceptance": "可回放的有界真实描述符/快照及统计；区分采样、自身耗时、关键路径；确定可合法聚合边界与 CPU 保留路线。",
-      "status": "IN_PROGRESS",
+      "status": "COMPLETE_SCOPED_IMPLEMENTER",
       "integration_target": "version/hw-r5-r9",
       "review_policy": "direct implementation + affected verification",
       "physical": "RESOURCE_AWARE_PROSPECTIVE_BOUNDED",
-      "current_evidence": "A02_REAL_TRACE_RECEIPT.md and A02_TRACE_SUMMARY.json: real BBB48 P10/Misty24 P8 trace dual-decode bitexact, 251808 calls/812 snapshots, 302/302 actual AVX2 persistent pool replay; stage/queue/owner readiness and whole path attribution still OPEN (perf denied)."
+      "current_evidence": "Actual BBB P10/Misty P8 exact native trace, 251808 calls, 812 snapshots, AVX2 replay 302/302 persistent pool; stage delta all 3936 segment pairs and 262 PA holds matched, observed open-loop REF_USE all inside holds, actual HME/fullpel and TXB owners. MCTF/true ready frontier/device lifetime and exclusive performance attribution remain downstream obligations; perf denied, no GPU dispatch.",
+      "receipt": "A02_STAGE_OWNERSHIP_RECEIPT.md",
+      "qualification_status": "ACTUAL_SCOPED_WORKLOAD_AND_OWNERSHIP_EVIDENCE; NO_INDEPENDENT_MATERIAL_RECEIPT_ASSERTED"
     },
     {
       "id": "R9-B01",
@@ -138,7 +140,7 @@
       ],
       "deliverable": "继承 PRE packed SAD/整帧偏移，针对真实搜索批次实施 warp/CTA 形状特化、共享/向量化、合法多参考和 SB 并行；保留 SVT 搜索中心、剪枝、stride、平局语义。",
       "acceptance": "真实负载对原生 AVX2 持久池，验证候选与最终 MV/SAD、负载范围、含传输及等待收益；若某形状无收益则明确 CPU 路由。",
-      "status": "READY_FOR_OFFLINE_IMPLEMENTATION",
+      "status": "READY",
       "integration_target": "version/hw-r5-r9",
       "review_policy": "direct implementation + affected verification",
       "physical": "RESOURCE_AWARE_PROSPECTIVE_BOUNDED"
@@ -154,7 +156,7 @@
       ],
       "deliverable": "以原生 optimize_b 为基线，携带 scan、dequant/iqmatrix、rate table、levels、lambda、EOB、DC/skip 和 fast/sharpness 分支，TXB 间批量、TXB 内保留上下文依赖；复用 PRE EOB 原语。",
       "acceptance": "实际快照下完整 RDOQ 的 qcoeff/dqcoeff/EOB/代价及受影响上下文等价，实机与 SIMD/原生 CPU 对抗；常用路径支持、未覆盖/低收益路径显式原生 CPU，不能将 EOB-only 计为完成。",
-      "status": "READY_FOR_OFFLINE_IMPLEMENTATION",
+      "status": "READY",
       "integration_target": "version/hw-r5-r9",
       "review_policy": "direct implementation + affected verification",
       "physical": "RESOURCE_AWARE_PROSPECTIVE_BOUNDED"
@@ -171,7 +173,7 @@
       ],
       "deliverable": "按热点和实际 RDOQ 数据需求移植或复用预测插值、方差/SAD、正变换/量化及必要重建；优先在设备上组合产生和消费的中间数据，不做全函数覆盖。",
       "acceptance": "完整链条的计算与上下文正确性、字节/传输/等待/吞吐记录；按实测采用或保留 CPU，未尝试的必要依赖不得冒充通过。",
-      "status": "READY_FOR_OFFLINE_IMPLEMENTATION",
+      "status": "READY",
       "integration_target": "version/hw-r5-r9",
       "review_policy": "direct implementation + affected verification",
       "physical": "RESOURCE_AWARE_PROSPECTIVE_BOUNDED"
@@ -187,7 +189,7 @@
       ],
       "deliverable": "原生 SVT 拥有帧/参考/控制/CDF，R8 拥有粗粒度 DevicePlan、异步事件、预算、参考数据版本、驻留帧/中间结果、可回退 CPU 执行；轻量适配，不建立第二套全局调度。",
       "acceptance": "真实 provider 和数据生命周期、版本/顺序/故障 drain，测量批量组装、上传、读回和等待；仅在合法就绪边界聚合，支持 CPU-only 和资源忙。",
-      "status": "READY_FOR_OFFLINE_IMPLEMENTATION",
+      "status": "READY",
       "integration_target": "version/hw-r5-r9",
       "review_policy": "direct implementation + affected verification",
       "physical": "RESOURCE_AWARE_PROSPECTIVE_BOUNDED"
