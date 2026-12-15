@@ -1,6 +1,7 @@
 #pragma once
 #include "me_native_arena.h"
 #include "me_contract.hpp"
+#include "fullpel_contract.hpp"
 namespace r9svt {
 inline bool native_arena_valid(const R9ArenaV1&a){
  return a.base&&a.descriptor&&a.bytes&&a.bytes<=UINT32_MAX&&a.stride&&a.width&&a.height&&a.stride>=a.width&&
@@ -22,4 +23,10 @@ inline int native_hme_descriptor(const R9HmeArenaGroupV1&g,const R9HmeV1&a,r9me:
  if(!native_offset(g.src,a.src,q.so)||!native_offset(g.ref,a.ref,q.ro)||!r9me::valid(q,g.src.bytes,g.ref.bytes))return 2;
  return 0;
 }
+inline bool native_fullpel_descriptor(const R9HmeArenaGroupV1&g,const R9FullpelV1&a,r9full::Search&q){
+ if(!native_group_valid(g)||g.src.scale!=1||a.ss!=g.src.stride||a.rs!=g.ref.stride)return false;
+ q={0,0,a.ss,a.rs,a.sw,a.sh,a.sub,a.ox,a.oy};
+ return native_offset(g.src,a.src,q.so)&&native_offset(g.ref,a.ref,q.ro)&&r9full::valid(q,g.src.bytes,g.ref.bytes);
+}
+
 }
