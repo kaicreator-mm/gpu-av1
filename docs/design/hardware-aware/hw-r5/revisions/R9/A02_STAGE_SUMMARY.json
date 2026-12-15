@@ -1,0 +1,292 @@
+{
+  "bbb-p10": {
+    "queue_matching": {
+      "unmatched_start": 0,
+      "unmatched_end": 0,
+      "negative": 0
+    },
+    "service_matching": {
+      "unmatched_start": 0,
+      "unmatched_end": 0,
+      "negative": 0
+    },
+    "queue": {
+      "0": {
+        "post_to_get_ns": {
+          "n": 2304,
+          "p50": 21646838,
+          "p95": 25591356,
+          "max": 28084504,
+          "sum": 38061720134
+        },
+        "observed_queue_peak": 285,
+        "consumer_wait_ns": {
+          "n": 2304,
+          "p50": 548,
+          "p95": 23557,
+          "max": 2798799,
+          "sum": 123665226
+        },
+        "get_to_release_ns": {
+          "n": 2304,
+          "p50": 1517044,
+          "p95": 2823860,
+          "max": 6828990,
+          "sum": 3783528908
+        },
+        "peak_active": 20
+      },
+      "1": {
+        "post_to_get_ns": {
+          "n": 288,
+          "p50": 3573592,
+          "p95": 22000980,
+          "max": 22990266,
+          "sum": 2908988953
+        },
+        "observed_queue_peak": 48,
+        "consumer_wait_ns": {
+          "n": 288,
+          "p50": 615,
+          "p95": 109152018,
+          "max": 112597444,
+          "sum": 3073071324
+        },
+        "get_to_release_ns": {
+          "n": 288,
+          "p50": 538771,
+          "p95": 2189882,
+          "max": 3896538,
+          "sum": 206090472
+        },
+        "peak_active": 20
+      }
+    },
+    "reference_matching": {
+      "unmatched_start": 0,
+      "unmatched_end": 0,
+      "negative": 0
+    },
+    "reference_hold_ns": {
+      "n": 172,
+      "p50": 161134774,
+      "p95": 249317794,
+      "max": 249319025,
+      "sum": 27692204053
+    },
+    "reference_use_by_me_type": {
+      "1": 100,
+      "3": 157802
+    },
+    "reference_use_outside_matching_pa_hold_by_type": {
+      "1": 100
+    },
+    "phases": {
+      "HME": {
+        "1": {
+          "duration_ns": {
+            "n": 7140,
+            "p50": 447,
+            "p95": 941,
+            "max": 182286,
+            "sum": 4816109
+          },
+          "peak_active": 5,
+          "unique_picture_sb": 3060
+        },
+        "3": {
+          "duration_ns": {
+            "n": 23970,
+            "p50": 63662,
+            "p95": 199345,
+            "max": 4713197,
+            "sum": 1921299428
+          },
+          "peak_active": 18,
+          "unique_picture_sb": 23970
+        }
+      },
+      "FULLPEL": {
+        "1": {
+          "duration_ns": {
+            "n": 45,
+            "p50": 6108,
+            "p95": 91088,
+            "max": 183298,
+            "sum": 865886
+          },
+          "peak_active": 2,
+          "unique_picture_sb": 17
+        },
+        "3": {
+          "duration_ns": {
+            "n": 23970,
+            "p50": 20839,
+            "p95": 126092,
+            "max": 4221725,
+            "sum": 959748382
+          },
+          "peak_active": 15,
+          "unique_picture_sb": 23970
+        }
+      }
+    },
+    "txb_calls": 45676,
+    "txb_picture_sb_owners": 410,
+    "txb_calls_per_owner": {
+      "n": 410,
+      "p50": 16,
+      "p95": 503,
+      "max": 899,
+      "sum": 45676
+    },
+    "txb_encode_pass": {
+      "0": 45676
+    }
+  },
+  "misty-p8": {
+    "queue_matching": {
+      "unmatched_start": 0,
+      "unmatched_end": 0,
+      "negative": 0
+    },
+    "service_matching": {
+      "unmatched_start": 0,
+      "unmatched_end": 0,
+      "negative": 0
+    },
+    "queue": {
+      "0": {
+        "post_to_get_ns": {
+          "n": 1152,
+          "p50": 15174426,
+          "p95": 26657551,
+          "max": 27134204,
+          "sum": 17479267804
+        },
+        "observed_queue_peak": 286,
+        "consumer_wait_ns": {
+          "n": 1152,
+          "p50": 561,
+          "p95": 191434,
+          "max": 4050472,
+          "sum": 106872331
+        },
+        "get_to_release_ns": {
+          "n": 1152,
+          "p50": 1597157,
+          "p95": 2648699,
+          "max": 4351334,
+          "sum": 1917387061
+        },
+        "peak_active": 20
+      },
+      "1": {
+        "post_to_get_ns": {
+          "n": 192,
+          "p50": 16388387,
+          "p95": 27105466,
+          "max": 31595460,
+          "sum": 2670379041
+        },
+        "observed_queue_peak": 48,
+        "consumer_wait_ns": {
+          "n": 192,
+          "p50": 578,
+          "p95": 35530268,
+          "max": 35731416,
+          "sum": 843041568
+        },
+        "get_to_release_ns": {
+          "n": 192,
+          "p50": 3637034,
+          "p95": 19011822,
+          "max": 20494848,
+          "sum": 1241080086
+        },
+        "peak_active": 20
+      }
+    },
+    "reference_matching": {
+      "unmatched_start": 0,
+      "unmatched_end": 0,
+      "negative": 0
+    },
+    "reference_hold_ns": {
+      "n": 90,
+      "p50": 228045317,
+      "p95": 228050175,
+      "max": 228152447,
+      "sum": 17910750787
+    },
+    "reference_use_by_me_type": {
+      "1": 33496,
+      "3": 82105
+    },
+    "reference_use_outside_matching_pa_hold_by_type": {
+      "1": 33496
+    },
+    "phases": {
+      "HME": {
+        "1": {
+          "duration_ns": {
+            "n": 13260,
+            "p50": 13042,
+            "p95": 137140,
+            "max": 767561,
+            "sum": 415030801
+          },
+          "peak_active": 15,
+          "unique_picture_sb": 2040
+        },
+        "3": {
+          "duration_ns": {
+            "n": 11730,
+            "p50": 78961,
+            "p95": 202582,
+            "max": 639081,
+            "sum": 1044854399
+          },
+          "peak_active": 19,
+          "unique_picture_sb": 11730
+        }
+      },
+      "FULLPEL": {
+        "1": {
+          "duration_ns": {
+            "n": 13260,
+            "p50": 6143,
+            "p95": 76676,
+            "max": 573956,
+            "sum": 215797151
+          },
+          "peak_active": 14,
+          "unique_picture_sb": 2040
+        },
+        "3": {
+          "duration_ns": {
+            "n": 11730,
+            "p50": 24133,
+            "p95": 114718,
+            "max": 347110,
+            "sum": 446532116
+          },
+          "peak_active": 12,
+          "unique_picture_sb": 11730
+        }
+      }
+    },
+    "txb_calls": 95555,
+    "txb_picture_sb_owners": 6489,
+    "txb_calls_per_owner": {
+      "n": 6489,
+      "p50": 2,
+      "p95": 88,
+      "max": 493,
+      "sum": 95555
+    },
+    "txb_encode_pass": {
+      "0": 95555
+    }
+  }
+}
