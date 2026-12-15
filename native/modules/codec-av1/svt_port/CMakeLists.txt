@@ -61,7 +61,7 @@ foreach(source IN ITEMS
   me/test_me_contract.cpp me/test_fullpel_contract.cpp rdoq/test_rdoq.cpp fused/test_fused.cpp
   fused/transform/test_square_dct.cpp fused/transform/replay_square_dct.cpp fused/transform/test_fused_residual.cpp
   residency/test_segment_graph.cpp residency/test_hme_provider.cpp residency/test_fullpel_provider.cpp
-  residency/test_coeff_provider.cpp residency/test_device_session.cpp residency/test_typed_device_session.cpp
+  residency/test_coeff_provider.cpp residency/test_residual_fault.cpp residency/test_device_session.cpp residency/test_typed_device_session.cpp
   residency/test_resident_frames.cpp residency/test_resident_ready_hme.cpp residency/test_resident_ready_me.cpp)
   r9_host_test("${source}")
 endforeach()
@@ -75,6 +75,10 @@ foreach(kind IN ITEMS cuda hme me)
     LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/test-only/${kind}")
 endforeach()
 add_test(NAME r9_square_dct_host COMMAND r9_test_square_dct)
+add_test(NAME r9_residual_fault_host COMMAND ${CMAKE_COMMAND} -E env
+  "LD_LIBRARY_PATH=$<TARGET_FILE_DIR:r9_fake_me>" $<TARGET_FILE:r9_test_residual_fault>)
+set_tests_properties(r9_residual_fault_host PROPERTIES TIMEOUT 15)
+
 foreach(name IN ITEMS device_session typed_device_session resident_frames)
   add_test(NAME r9_${name}_host COMMAND ${CMAKE_COMMAND} -E env
     "LD_LIBRARY_PATH=$<TARGET_FILE_DIR:r9_fake_cuda>" $<TARGET_FILE:r9_test_${name}>)
