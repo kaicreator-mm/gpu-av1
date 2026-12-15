@@ -140,10 +140,11 @@
       ],
       "deliverable": "继承 PRE packed SAD/整帧偏移，针对真实搜索批次实施 warp/CTA 形状特化、共享/向量化、合法多参考和 SB 并行；保留 SVT 搜索中心、剪枝、stride、平局语义。",
       "acceptance": "真实负载对原生 AVX2 持久池，验证候选与最终 MV/SAD、负载范围、含传输及等待收益；若某形状无收益则明确 CPU 路由。",
-      "status": "READY",
+      "status": "IN_PROGRESS",
       "integration_target": "version/hw-r5-r9",
       "review_policy": "direct implementation + affected verification",
-      "physical": "RESOURCE_AWARE_PROSPECTIVE_BOUNDED"
+      "physical": "RESOURCE_AWARE_PROSPECTIVE_BOUNDED",
+      "current_evidence": "B01_NATIVE_SEARCH_PARTIAL_RECEIPT.md: 302/302 actual HME and 126/126 actual Fullpel host equivalence (10710 partition SAD/MV), dual HME kernels and Fullpel compute70 compile; physical replay, AVX2 performance and live batch integration pending due V100 foreign workload."
     },
     {
       "id": "R9-B02",
