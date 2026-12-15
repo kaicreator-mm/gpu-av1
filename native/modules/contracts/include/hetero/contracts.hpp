@@ -172,6 +172,7 @@ public:
     void begin_release(const Ticket& ticket,const VersionLifetime& version,const Operation& release_task);
     void finish_release(const Ticket& ticket,const CompletionProof&,VersionLifetime& version);
     void quarantine(const Ticket& ticket);
+    const Credits& capacity()const noexcept{return caps_;}
     const Credits& used()const noexcept{return used_;}
     size_t live()const noexcept{return entries_.size();}
 private:
