@@ -161,7 +161,7 @@
       "integration_target": "version/hw-r5-r9",
       "review_policy": "direct implementation + affected verification",
       "physical": "RESOURCE_AWARE_PROSPECTIVE_BOUNDED",
-      "current_evidence": "B02_FULL_RDOQ_PARTIAL_RECEIPT.md: extracted full native optimize_b host/device body; 510/510 real TXB EOB/qcoeff/dqcoeff exact, 206 changed EOB; actual compute70 compile. Intra mode-decision scope only, physical correctness/performance/provider and other branches open. V100 foreign workload."
+      "current_evidence": "B02_FULL_RDOQ_PARTIAL_RECEIPT.md: extracted full native optimize_b host/device body; 510/510 real TXB EOB/qcoeff/dqcoeff exact, 206 changed EOB; actual compute70 compile. Intra mode-decision scope only, physical correctness/performance/provider and other branches open. V100 foreign workload.; C03_LIVE_NATIVE_RDOQ_CPU_RECEIPT.md: 105261 actual live RDOQ selected calls per arm, 21254080 coeffs, shadow and replacement exact native IVF; physical remains open."
     },
     {
       "id": "R9-B03",
@@ -235,7 +235,8 @@
       "status": "OPEN",
       "integration_target": "version/hw-r5-r9",
       "review_policy": "direct implementation + affected verification",
-      "physical": "RESOURCE_AWARE_PROSPECTIVE_BOUNDED"
+      "physical": "RESOURCE_AWARE_PROSPECTIVE_BOUNDED",
+      "current_evidence": "Preparatory CPU-only live native RDOQ and combined HME/Fullpel/RDOQ replacement: C03_LIVE_NATIVE_RDOQ_CPU_RECEIPT.md; 105261 selected TXBs per arm, 237658 selected combined calls, two real video baseline IVF exact. Formal implementation/qualification remain OPEN, no physical GPU or fused live admission."
     },
     {
       "id": "R9-D01",
