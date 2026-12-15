@@ -3,6 +3,7 @@
 #include "me_native_mapping.hpp"
 #include "resident_ready_me.hpp"
 #include "../../rdoq/live/rdoq_native_abi.h"
+#include "../../rdoq/live/fused_native_abi.h"
 #include <bit>
 #include <bitset>
 #include <array>
@@ -31,11 +32,11 @@ void held_lease(const char*name,const char*path){
  int check=open(path,O_RDONLY|O_CLOEXEC);need(check>=0,"lease open");
  int rc=flock(check,LOCK_EX|LOCK_NB),e=errno;close(check);need(rc!=0&&(e==EWOULDBLOCK||e==EAGAIN),"lease not held");
 }
-struct Request{uint64_t scope;const R9HmeArenaGroupV1*g;const R9HmeV1*j;unsigned n;R9HmeOutV1*out;int32_t*status;int rc=-1;bool done=false;const R9FullpelV1*full{};const R9BestV1*prior{};R9BestV1*best{};const CoeffInput*txb{};int32_t*qout{},*dout{};uint16_t*eout{};bool veto{};};
+struct Request{uint64_t scope;const R9HmeArenaGroupV1*g;const R9HmeV1*j;unsigned n;R9HmeOutV1*out;int32_t*status;int rc=-1;bool done=false;const R9FullpelV1*full{};const R9BestV1*prior{};R9BestV1*best{};const CoeffInput*txb{};int32_t*qout{},*dout{};uint16_t*eout{};bool veto{};R9FuseOutV1*fout{};};
 struct Service{
  std::mutex mu;std::condition_variable cv;std::thread worker;Request* current=nullptr;std::array<Request*,rd_batch_cap> rd_pending{};size_t rd_count=0;bool rd_active=false;
  bool stop=false,ready=false,failed=false,physical=false;unsigned limit=0,selected=0,busy=0,bypass=0,ending=0,full_limit=0,full_selected=0,full_busy=0,full_bypass=0,rd_limit=0,rd_selected=0,rd_busy=0,rd_bypass=0;
- uint64_t jobs=0,uploads=0,bytes=0,launches=0,terminal=0,hits=0,evictions=0,retired=0,ends=0,full_jobs=0,rd_jobs=0,rd_coeffs=0,rd_h2d=0,rd_d2h=0,rd_us=0,rd_waves=0,rd_peak=0,rd_rates=0,rd_ecs=0,rd_quants=0,joint_waves=0,joint_peak=0,policy_veto=0,policy_cold_veto=0,policy_saved_bytes=0,policy_work=0,policy_admit=0;bool locality=false;
+ uint64_t jobs=0,uploads=0,bytes=0,launches=0,terminal=0,hits=0,evictions=0,retired=0,ends=0,full_jobs=0,rd_jobs=0,rd_coeffs=0,rd_h2d=0,rd_d2h=0,rd_us=0,rd_waves=0,rd_peak=0,rd_rates=0,rd_ecs=0,rd_quants=0,joint_waves=0,joint_peak=0,policy_veto=0,policy_cold_veto=0,policy_saved_bytes=0,policy_work=0,policy_admit=0;bool locality=false,fused_live=false;
  // Diagnostic-only sampling of eligible arrivals over the entire encode.
  // No change to default early-cap mode and no timed batching.
  struct Arrival{
@@ -71,6 +72,7 @@ struct Service{
   limit=unsigned(n);
   if(const char*f=std::getenv("R9_ME_FULLPEL_LIMIT")){char*e=nullptr;auto k=std::strtoul(f,&e,10);need(physical&&e&&!*e&&k>0&&k<=256,"physical fullpel limit");full_limit=unsigned(k);}
   if(const char*f=std::getenv("R9_RDOQ_DEVICE_LIMIT")){char*e=nullptr;auto k=std::strtoul(f,&e,10);need(e&&!*e&&k>0&&k<=4096,"RDOQ diagnostic limit");rd_limit=unsigned(k);}
+  const char*fl=getenv("R9_FUSED_LIVE");fused_live=fl&&std::string(fl)=="1";need(!fused_live||rd_limit,"fused quota required");
   me_every=every("R9_ME_SAMPLE_EVERY");fp_every=every("R9_FULLPEL_SAMPLE_EVERY");rd_every=every("R9_RDOQ_SAMPLE_EVERY");
   arrival_trace=std::getenv("R9_READY_WINDOW")||me_every>1||fp_every>1||rd_every>1;
   const char*local=getenv("R9_ME_LOCALITY");locality=local&&std::string(local)=="1";
@@ -87,6 +89,7 @@ struct Service{
   }
 
   if(locality)std::fprintf(stderr,"R9_ME_LOCALITY admitted=%llu veto=%llu cold_veto=%llu avoided_upload_bytes=%llu admitted_pixel_work=%llu\n",(unsigned long long)policy_admit,(unsigned long long)policy_veto,(unsigned long long)policy_cold_veto,(unsigned long long)policy_saved_bytes,(unsigned long long)policy_work);
+  if(fused_live)std::fprintf(stderr,"R9_FUSED_DEVICE jobs=%llu coeffs=%llu waves=%llu peak=%llu h2d=%llu d2h=%llu\n",(unsigned long long)rd_jobs,(unsigned long long)rd_coeffs,(unsigned long long)rd_waves,(unsigned long long)rd_peak,(unsigned long long)rd_h2d,(unsigned long long)rd_d2h);
   if(limit)std::fprintf(stderr,"R9_HME_DEVICE mode=%s selected=%u busy=%u bypass=%u jobs=%llu uploads=%llu bytes=%llu launches=%llu terminal=%llu hits=%llu evictions=%llu retired=%llu ends=%llu full_selected=%u full_busy=%u full_bypass=%u full_jobs=%llu rd_selected=%u rd_busy=%u rd_bypass=%u rd_jobs=%llu rd_coeffs=%llu rd_h2d=%llu rd_d2h=%llu rd_us=%llu rd_waves=%llu rd_peak=%llu rd_rates=%llu rd_ecs=%llu rd_quants=%llu joint_waves=%llu joint_peak=%llu failed=%d\n",physical?"physical":"isolated_test",selected,busy,bypass,(unsigned long long)jobs,(unsigned long long)uploads,(unsigned long long)bytes,(unsigned long long)launches,(unsigned long long)terminal,(unsigned long long)hits,(unsigned long long)evictions,(unsigned long long)retired,(unsigned long long)ends,full_selected,full_busy,full_bypass,(unsigned long long)full_jobs,rd_selected,rd_busy,rd_bypass,(unsigned long long)rd_jobs,(unsigned long long)rd_coeffs,(unsigned long long)rd_h2d,(unsigned long long)rd_d2h,(unsigned long long)rd_us,(unsigned long long)rd_waves,(unsigned long long)rd_peak,(unsigned long long)rd_rates,(unsigned long long)rd_ecs,(unsigned long long)rd_quants,(unsigned long long)joint_waves,(unsigned long long)joint_peak,failed);
  }
  void loop()noexcept{
@@ -209,9 +212,9 @@ struct Service{
      std::optional<MixedWork> rd;CoeffPackStats packed{};unsigned n=0;
      if(count){
       std::vector<CoeffInput> in;in.reserve(count);for(size_t i=0;i<count;++i){auto&v=*wave[i]->txb;in.push_back(v);n+=v.job.txb.n;}
-      rd.emplace(coeff->prepare(++seq,CoeffKind::rdoq,in,[&](CoeffOutput out){
-       need(out.q.size()==n&&out.dq.size()==n&&out.eobs.size()==count,"RDOQ output extent");
-       size_t off=0;for(size_t i=0;i<count;++i){auto*rq=wave[i];auto k=rq->txb->job.txb.n;std::copy_n(out.q.begin()+off,k,rq->qout);std::copy_n(out.dq.begin()+off,k,rq->dout);*rq->eout=out.eobs[i];off+=k;}
+      rd.emplace(coeff->prepare(++seq,fused_live?CoeffKind::fused:CoeffKind::rdoq,in,[&](CoeffOutput out){
+       need(out.q.size()==n&&out.dq.size()==n&&(fused_live?out.fused.size():out.eobs.size())==count,"coefficient output extent");
+       size_t off=0;for(size_t i=0;i<count;++i){auto*rq=wave[i];auto k=rq->txb->job.txb.n;std::copy_n(out.q.begin()+off,k,rq->qout);std::copy_n(out.dq.begin()+off,k,rq->dout);if(fused_live){need(rq->fout!=nullptr,"fused output");*rq->fout=std::bit_cast<R9FuseOutV1>(out.fused[i]);}else *rq->eout=out.eobs[i];off+=k;}
       },&packed));
      }
      // HME small/large share one lane, hence at most one ME batch per
@@ -225,7 +228,7 @@ struct Service{
      }
      if(count){
       need(coeff->idle(),"RDOQ terminal");auto l=packed.layout;
-      rd_h2d+=l.out;rd_d2h+=l.end-l.q;rd_coeffs+=n;rd_jobs+=count;++rd_waves;++launches;rd_peak=std::max<uint64_t>(rd_peak,count);rd_rates+=packed.rates;rd_ecs+=packed.ecs;rd_quants+=packed.quants;
+      rd_h2d+=fused_live?l.input_end:l.out;rd_d2h+=l.end-l.q;rd_coeffs+=n;rd_jobs+=count;++rd_waves;++launches;rd_peak=std::max<uint64_t>(rd_peak,count);rd_rates+=packed.rates;rd_ecs+=packed.ecs;rd_quants+=packed.quants;
       rd_us+=std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now()-start).count();
      }
      for(size_t i=1;i<me.size();++i){auto st=run_ready_me(resident,ledger,std::span<const ReadyMeBatch>(&me[i],1));need(st.completed==1&&st.terminal==Credits{},"ME terminal");}
@@ -255,7 +258,7 @@ struct Service{
   if(!limit)return 1;
   if(r.txb){
    std::unique_lock l(mu);if(failed)return -1;
-   if(!rd_limit||!eligible(rd_arr,rd_every)||rd_selected>=rd_limit){++rd_bypass;return 1;}
+   if(!rd_limit||bool(r.fout)!=fused_live||!eligible(rd_arr,rd_every)||rd_selected>=rd_limit){++rd_bypass;return 1;}
    if(ending||rd_count>=rd_batch_cap){++rd_busy;return 1;}
    ++rd_selected;accepted(rd_arr);rd_pending[rd_count++]=&r;cv.notify_all();cv.wait(l,[&]{return r.done;});return r.rc;
   }
@@ -308,4 +311,16 @@ extern "C" int r9_rdoq_device_v1(const R9TxbV1*j,const int32_t*c,int32_t*q,int32
   try{check_coeff(CoeffKind::rdoq,input);}catch(const std::logic_error&){return 1;}
   Request r{0,nullptr,nullptr,0,nullptr,nullptr};r.txb=&input;r.qout=q;r.dout=d;r.eout=e;return service().run(r);
  }catch(const std::exception&ex){std::fprintf(stderr,"R9 RDOQ device ABI: %s\n",ex.what());return -1;}
+}
+
+extern "C" int r9_fused_device_v1(const R9FuseJobV1*j,const R9QuantV1*p,const int32_t*c,int32_t*q,int32_t*d,const int16_t*scan,const void*rate,uint32_t rsize,const void*ec,uint32_t esize,R9FuseOutV1*out){
+ if(!j||!p||!c||!q||!d||!scan||!rate||!ec||!out||rsize!=sizeof(LvMapCoeffCost)||esize!=sizeof(LvMapEobCost))return -1;
+ if(j->txb.n<256||j->txb.n>1024)return 1;
+ try{
+  static_assert(sizeof(FuseJob)==sizeof(R9FuseJobV1)&&sizeof(QuantParams)==sizeof(R9QuantV1)&&sizeof(FuseResult)==sizeof(R9FuseOutV1));
+  LvMapCoeffCost cost;LvMapEobCost eobcost;std::memcpy(&cost,rate,sizeof(cost));std::memcpy(&eobcost,ec,sizeof(eobcost));
+  CoeffInput in{std::bit_cast<FuseJob>(*j),std::bit_cast<QuantParams>(*p),{c,j->txb.n},{},{},{scan,j->txb.n},&cost,&eobcost};
+  try{check_coeff(CoeffKind::fused,in);}catch(const std::logic_error&){return 1;}
+  Request r{0,nullptr,nullptr,0,nullptr,nullptr};r.txb=&in;r.qout=q;r.dout=d;r.fout=out;return service().run(r);
+ }catch(const std::exception&e){std::fprintf(stderr,"R9 fused device ABI: %s\n",e.what());return -1;}
 }
