@@ -5,18 +5,33 @@ using namespace r9svt;using namespace hetero;
 static void need(bool b,const char*m){if(!b)throw std::logic_error(m);}
 template<class F>void reject(F f){bool yes=false;try{f();}catch(const std::exception&){yes=true;}need(yes,"expected rejection");}
 template<class T>void get(std::ifstream&f,T*p,size_t n){need(bool(f.read(reinterpret_cast<char*>(p),n*sizeof(T))),"truncated");}
+struct Record{FuseJob job{};QuantParams p{};std::vector<TranLow> c,q,d,qe,de;std::vector<int16_t>s;LvMapCoeffCost cost;LvMapEobCost ec;FuseResult expected{};};
+Record read(std::ifstream&f,CoeffKind k){
+ Record r;uint64_t id;get(f,&id,1);
+ if(k==CoeffKind::rdoq){
+  std::array<uint32_t,27>h;get(f,h.data(),27);unsigned n=h[2];coeff_need(h[0]==0x54583931&&h[1]==1&&n&&n<=1024&&h[24]==sizeof(r.cost)&&h[25]==sizeof(r.ec),"RDOQ header");
+  r.job.txb={n,h[3],h[5],h[6],h[7],h[8],h[9],h[10],h[11],h[12],h[13],int32_t(h[14]),int32_t(h[15]),h[16],h[17],h[18],h[19],h[26]};
+  r.c.resize(n);r.q.resize(n);r.d.resize(n);r.s.resize(n);r.qe.resize(n);r.de.resize(n);std::vector<uint8_t>iq(n);
+  get(f,r.c.data(),n);get(f,r.q.data(),n);get(f,r.d.data(),n);get(f,r.s.data(),n);get(f,r.p.dequant,2);get(f,iq.data(),n);get(f,&r.cost,1);get(f,&r.ec,1);get(f,r.qe.data(),n);get(f,r.de.data(),n);r.expected.eob=h[4];
+ }else{
+  std::array<uint32_t,30>h;get(f,h.data(),30);unsigned n=h[2];coeff_need(h[0]==0x46553931&&h[1]==1&&n&&n<=1024&&h[25]==sizeof(r.cost)&&h[26]==sizeof(r.ec),"fused header");
+  r.job={{n,0,h[5],h[6],h[7],h[8],h[9],h[10],h[11],h[12],h[13],int32_t(h[14]),int32_t(h[15]),h[16],h[17],h[18],0,h[19]},h[20],h[21],h[22],h[23],h[24]};
+  r.c.resize(n);r.s.resize(n);r.qe.resize(n);r.de.resize(n);get(f,&r.p,1);get(f,r.c.data(),n);get(f,r.s.data(),n);get(f,&r.cost,1);get(f,&r.ec,1);get(f,r.qe.data(),n);get(f,r.de.data(),n);r.expected={h[3],h[28],h[27],h[4],h[29]};
+ }return r;
+}
+
 int main(int argc,char**argv){try{
- need(argc==5,"HME HME Fullpel Fullpel");CudaDriver d;
+ need(argc==5||argc==7,"HME HME Fullpel Fullpel [RDOQ RDOQ]");bool joint=argc==7;CudaDriver d;
  auto live=reinterpret_cast<int(*)()>(dlsym(d.lib,"r9_fake_live"));auto transfer=reinterpret_cast<void(*)(int)>(dlsym(d.lib,"r9_fake_transfer"));auto failure=reinterpret_cast<void(*)(int)>(dlsym(d.lib,"r9_fake_launch_failure"));
  need(live&&transfer&&failure,"isolated test DSO");transfer(1);
  constexpr size_t bytes=12*1024*1024;
- std::array<LaneRequest,4> req{{{LaneKind::upload,bytes},{LaneKind::hme,32},{LaneKind::hme,32},{LaneKind::fullpel,16}}};std::array<uint64_t,2>frames{bytes,bytes};
- const char image[]="test PTX";std::array<ModuleSpec,1>mods{{{{image,sizeof(image)},{"r9_me_small","r9_me_large","r9_fullpel"}}}};
- ResourceProfile p{};p.snapshot=1;p.gpu_admitted=true;p.admitted[Resource::device_bytes]=32*1024*1024;p.admitted[Resource::pinned_bytes]=16*1024*1024;p.admitted[Resource::host_bytes]=18*1024*1024;p.admitted[Resource::task_slots]=p.admitted[Resource::event_slots]=4;
- auto s=TypedDeviceSession::open(d,42,p,req,frames,65536,0,mods);auto u=s->upload(0);auto small=s->hme(1);auto large=s->hme(2);auto full=s->fullpel(3);
+ std::vector<LaneRequest> req{{LaneKind::upload,bytes},{LaneKind::hme,32},{LaneKind::hme,32},{LaneKind::fullpel,16}};if(joint)req.push_back({LaneKind::coeff,32});std::array<uint64_t,2>frames{bytes,bytes};
+ const char image[]="test PTX";std::vector<ModuleSpec>mods{{{image,sizeof(image)},{"r9_me_small","r9_me_large","r9_fullpel"}}};if(joint){need(dlsym(d.lib,"r9_fake_coeff_capable"),"coefficient test driver");mods[0].functions.push_back("r9_rdoq_batch");mods[0].functions.push_back("r9_fused_coeff");}
+ ResourceProfile p{};p.snapshot=1;p.gpu_admitted=true;p.admitted[Resource::device_bytes]=32*1024*1024;p.admitted[Resource::pinned_bytes]=16*1024*1024;p.admitted[Resource::host_bytes]=18*1024*1024;p.admitted[Resource::task_slots]=p.admitted[Resource::event_slots]=joint?5:4;
+ auto s=TypedDeviceSession::open(d,42,p,req,frames,65536,0,mods);auto u=s->upload(0);auto small=s->hme(1);auto large=s->hme(2);auto full=s->fullpel(3);std::shared_ptr<CoeffProvider<>> coeff;if(joint)coeff=s->coeff(4);
  CreditLedger ledger(p.admitted);Credits c{};c[Resource::task_slots]=c[Resource::event_slots]=1;
  auto src=std::make_shared<std::vector<uint8_t>>(bytes),ref=std::make_shared<std::vector<uint8_t>>(bytes);
- Id seq=100;unsigned hc=0,fc=0,waves=0,uploads=0;uint64_t peak=0;
+ Id seq=100;unsigned hc=0,fc=0,waves=0,uploads=0;uint64_t peak=0,joint_peak=0;unsigned rc=0,joint_waves=0;
  auto upload=[&](size_t i,Id epoch,const auto&a){auto op=ledger.operation(++seq);u->prepare(i,epoch,*a,a,op);auto t=ledger.admit(c,op);need(bool(t),"upload admit");auto ev=u->submit(op);while(ev->poll()==EventStatus::pending){}auto proof=ev->proof();need(bool(proof),"upload proof");u->publish(*proof);ledger.complete(*t,*proof);++uploads;};
  for(int k=1;k<=2;++k){
   size_t so=0,ro=0;std::array<std::vector<r9me::Search>,2>hj;std::array<std::vector<r9me::Result>,2>he;
@@ -36,8 +51,8 @@ int main(int argc,char**argv){try{
    for(unsigned i=0;i<85;i++){fp.push_back({s0[i],m0[i]});fe.push_back({s1[i],m1[i]});}
   }
   upload(0,k,src);upload(1,k,ref);
-  size_t pos[2]={},q=0;
-  while(pos[0]<hj[0].size()||pos[1]<hj[1].size()||q<fj.size()){
+  size_t pos[2]={},q=0;std::ifstream rd;if(joint){rd.open(argv[k+4],std::ios::binary);need(bool(rd),"RDOQ open");}
+  while(pos[0]<hj[0].size()||pos[1]<hj[1].size()||q<fj.size()||(joint&&rd.peek()!=EOF)){
    std::vector<ReadyMeBatch> wave;
    for(unsigned i=0;i<2;i++){size_t n=std::min<size_t>(32,hj[i].size()-pos[i]);if(!n)continue;size_t begin=pos[i];
     wave.emplace_back(ReadyHmeBatch{++seq,{0,Id(k)},{1,Id(k)},i?HmeRoute::large_gpu:HmeRoute::small_gpu,i?large:small,{hj[i].begin()+begin,hj[i].begin()+begin+n},
@@ -46,15 +61,28 @@ int main(int argc,char**argv){try{
    size_t n=std::min<size_t>(16,fj.size()-q);
    if(n){size_t begin=q;wave.emplace_back(ReadyFullpelBatch{++seq,{0,Id(k)},{1,Id(k)},full,{fj.begin()+q,fj.begin()+q+n},{fp.begin()+85*q,fp.begin()+85*(q+n)},
     [&,begin,n](auto a){need(a.size()==n*85,"Fullpel result size");for(size_t j=0;j<a.size();j++){auto x=a[j],e=fe[85*begin+j];need(x.sad==e.sad&&x.mv==e.mv,"Fullpel native");}fc+=n;}});q+=n;}
-   auto st=run_ready_me(u,ledger,wave);need(st.completed==wave.size()&&st.terminal==Credits{},"wave terminal");peak=std::max(peak,st.peak_active);++waves;
+   std::vector<Record> records;std::optional<MixedWork> work;
+   if(joint){
+    while(records.size()<32&&rd.peek()!=EOF)records.push_back(read(rd,CoeffKind::rdoq));
+    if(!records.empty()){
+     std::vector<CoeffInput> input;for(auto&r:records)input.push_back({r.job,r.p,r.c,r.q,r.d,r.s,&r.cost,&r.ec});
+     work.emplace(coeff->prepare(++seq,CoeffKind::rdoq,input,[&](CoeffOutput out){
+      size_t off=0;for(size_t i=0;i<records.size();++i){auto&r=records[i];need(std::equal(r.qe.begin(),r.qe.end(),out.q.begin()+off)&&std::equal(r.de.begin(),r.de.end(),out.dq.begin()+off)&&out.eobs[i]==r.expected.eob,"RDOQ native");off+=r.c.size();++rc;}
+     }));
+    }
+   }
+   auto extra=work?std::span<const MixedWork>(&*work,1):std::span<const MixedWork>{};
+   auto st=run_ready_me(u,ledger,wave,false,extra);need(st.completed==wave.size()+extra.size()&&st.terminal==Credits{},"wave terminal");peak=std::max(peak,st.peak_active);++waves;
+   if(!wave.empty()&&work){++joint_waves;joint_peak=std::max(joint_peak,st.peak_active);}
+
   }
   for(unsigned i=0;i<2;i++){u->seal(i,k);u->commit(i,k);u->retire(i,k);}
  }
- need(hc==302&&fc==126&&ledger.used()==Credits{}&&u->idle(),"coverage");
+ need((!joint||(rc==510&&joint_peak>=2&&joint_waves>0))&&hc==302&&fc==126&&ledger.used()==Credits{}&&u->idle(),"coverage");
  upload(0,3,src);upload(1,3,ref);failure(1);bool consumed=false;
  std::vector<ReadyMeBatch> bad;bad.emplace_back(ReadyFullpelBatch{++seq,{0,3},{1,3},full,{{0,0,64,64,1,1,0,0,0}},std::vector<r9full::Best>(85),[&](auto){consumed=true;}});
  reject([&]{run_ready_me(u,ledger,bad);});need(!consumed&&full->failed()&&ledger.live(),"failure published");
- u->seal(0,3);u->commit(0,3);reject([&]{u->retire(0,3);});bad.clear();small.reset();large.reset();full.reset();u.reset();
+ u->seal(0,3);u->commit(0,3);reject([&]{u->retire(0,3);});bad.clear();coeff.reset();small.reset();large.reset();full.reset();u.reset();
  need(s->close(true)&&live()==0,"abort");
- std::cout<<"MIXED_RESIDENT_ME_PASS HME="<<hc<<" FULLPEL="<<fc<<" partitions="<<fc*85<<" waves="<<waves<<" peak_active="<<peak<<" uploads="<<uploads<<" fault_blocks_retire=1 terminal_handles="<<live()<<"\n";
+ std::cout<<"MIXED_RESIDENT_ME_PASS HME="<<hc<<" FULLPEL="<<fc<<" partitions="<<fc*85<<" waves="<<waves<<" peak_active="<<peak<<" uploads="<<uploads<<" RDOQ="<<rc<<" joint_waves="<<joint_waves<<" joint_peak="<<joint_peak<<" fault_blocks_retire=1 terminal_handles="<<live()<<"\n";
  return 0;}catch(const std::exception&e){std::cerr<<e.what()<<'\n';return 1;}}
