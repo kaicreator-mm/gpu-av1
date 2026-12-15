@@ -33,14 +33,21 @@ foreach(pair IN ITEMS me rdoq)
 endforeach()
 target_sources(r9_me_native_cpu PRIVATE me/live/me_native_batch.cpp me/live/me_native_arena.cpp)
 target_link_libraries(r9_me_native_cpu PRIVATE Threads::Threads)
-# Explicitly opt-in live diagnostic; rejects real driver before context.
-option(GAV1_R9_LIVE_DEVICE_TEST "Build isolated live device API test bridge" OFF)
+# Explicitly opt-in live diagnostic; physical arm requires inherited leases.
+option(GAV1_R9_LIVE_DEVICE_TEST "Build bounded live device diagnostic bridge (explicit physical or isolated test arm)" OFF)
 if(GAV1_R9_LIVE_DEVICE_TEST)
   set_target_properties(hetero_device_plan hetero_mixed_frontier PROPERTIES POSITION_INDEPENDENT_CODE ON)
   add_library(r9_me_native_device SHARED me/live/me_native_cpu.cpp me/live/me_native_batch.cpp me/live/me_native_arena.cpp me/live/me_native_device.cpp)
   target_link_libraries(r9_me_native_device PRIVATE r9_svt_host hetero_mixed_frontier hetero_cuda_backend Threads::Threads)
   target_compile_options(r9_me_native_device PRIVATE -Wall -Wextra -Werror)
 endif()
+# Physical replay executables are explicitly built, never run by CTest.
+# Launch only with the shared and project GPU leases held and no foreign apps.
+foreach(name IN ITEMS physical_resident_me physical_coeff)
+  add_executable(r9_${name} EXCLUDE_FROM_ALL residency/${name}.cpp)
+  target_link_libraries(r9_${name} PRIVATE r9_svt_host hetero_mixed_frontier hetero_cuda_backend)
+  target_compile_options(r9_${name} PRIVATE -Wall -Wextra -Werror)
+endforeach()
 function(r9_host_test source)
   get_filename_component(name "${source}" NAME_WE)
   add_executable(r9_${name} "${source}")
