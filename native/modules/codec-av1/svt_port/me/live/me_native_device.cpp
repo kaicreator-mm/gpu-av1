@@ -10,17 +10,32 @@
 #include <fstream>
 #include <mutex>
 #include <thread>
+#include <sys/file.h>
+#include <sys/stat.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <cerrno>
 namespace {
 using namespace r9svt;using namespace hetero;
 constexpr uint64_t cap=4*1024*1024;constexpr size_t slots_n=8;
 void need(bool b,const char*m){if(!b)throw std::logic_error(m);}
+// Inherited launcher leases are required for the explicit physical arm.
+void held_lease(const char*name,const char*path){
+ const char*s=std::getenv(name);need(s&&*s,"missing lease fd");char*end=nullptr;long fd=std::strtol(s,&end,10);
+ need(end&&!*end&&fd>=3&&fd<1024,"lease fd");struct stat a{},b{};
+ need(fstat(int(fd),&a)==0&&stat(path,&b)==0&&S_ISREG(a.st_mode)&&a.st_dev==b.st_dev&&a.st_ino==b.st_ino,"lease identity");
+ need(flock(int(fd),LOCK_EX|LOCK_NB)==0,"lease exclusive");
+ int check=open(path,O_RDONLY|O_CLOEXEC);need(check>=0,"lease open");
+ int rc=flock(check,LOCK_EX|LOCK_NB),e=errno;close(check);need(rc!=0&&(e==EWOULDBLOCK||e==EAGAIN),"lease not held");
+}
 struct Request{uint64_t scope;const R9HmeArenaGroupV1*g;const R9HmeV1*j;unsigned n;R9HmeOutV1*out;int32_t*status;int rc=-1;bool done=false;};
 struct Service{
  std::mutex mu;std::condition_variable cv;std::thread worker;Request* current=nullptr;
- bool stop=false,ready=false,failed=false;unsigned limit=0,selected=0,busy=0,bypass=0,ending=0;
+ bool stop=false,ready=false,failed=false,physical=false;unsigned limit=0,selected=0,busy=0,bypass=0,ending=0;
  uint64_t jobs=0,uploads=0,bytes=0,launches=0,terminal=0,hits=0,evictions=0,retired=0,ends=0;
  Service(){
   const char*s=std::getenv("R9_ME_DEVICE_TEST_LIMIT");
+  const char*p=std::getenv("R9_ME_DEVICE_PHYSICAL_LIMIT");need(!(s&&p),"ambiguous device mode");if(p){s=p;physical=true;}
   if(!s)return;
   char*end=nullptr;auto n=std::strtoul(s,&end,10);if(!end||*end||!n||n>256)throw std::logic_error("test limit");
   limit=unsigned(n);worker=std::thread([this]{loop();});
@@ -29,20 +44,25 @@ struct Service{
  ~Service(){
   {std::lock_guard l(mu);stop=true;cv.notify_all();}
   if(worker.joinable())worker.join();
-  if(limit)std::fprintf(stderr,"R9_HME_DEVICE_TEST selected=%u busy=%u bypass=%u jobs=%llu uploads=%llu bytes=%llu launches=%llu terminal=%llu hits=%llu evictions=%llu retired=%llu ends=%llu failed=%d\n",selected,busy,bypass,(unsigned long long)jobs,(unsigned long long)uploads,(unsigned long long)bytes,(unsigned long long)launches,(unsigned long long)terminal,(unsigned long long)hits,(unsigned long long)evictions,(unsigned long long)retired,(unsigned long long)ends,failed);
+  if(limit)std::fprintf(stderr,"R9_HME_DEVICE mode=%s selected=%u busy=%u bypass=%u jobs=%llu uploads=%llu bytes=%llu launches=%llu terminal=%llu hits=%llu evictions=%llu retired=%llu ends=%llu failed=%d\n",physical?"physical":"isolated_test",selected,busy,bypass,(unsigned long long)jobs,(unsigned long long)uploads,(unsigned long long)bytes,(unsigned long long)launches,(unsigned long long)terminal,(unsigned long long)hits,(unsigned long long)evictions,(unsigned long long)retired,(unsigned long long)ends,failed);
  }
  void loop()noexcept{
   try{
-   // This live diagnostic cannot create a physical GPU context. Actual
-   // CudaDriver/Provider path is linked, but explicit isolated test DSO
-   // must be present before ANY context creation. Future physical
-   // admission must be an explicit machine-lease-aware entry point.
+   if(physical){
+    held_lease("R9_ME_SHARED_FD","/home/cc/.cache/v100-shared-lease/lease.lock");
+    held_lease("R9_ME_PROJECT_FD","/home/cc/build/gpu-av1-physical.lock");
+   }
    CudaDriver api;auto fake=reinterpret_cast<void(*)(int)>(dlsym(api.lib,"r9_fake_transfer"));
    auto live=reinterpret_cast<int(*)()>(dlsym(api.lib,"r9_fake_live"));
-   need(fake&&live,"isolated test driver required");fake(1);
+   need(physical?(!fake&&!live):(fake&&live),"physical/test driver separation");if(!physical)fake(1);
+   std::vector<char> image;
+   if(physical){
+    const char*path=std::getenv("R9_ME_DEVICE_PTX");need(path&&*path,"missing pinned PTX");
+    std::ifstream f(path,std::ios::binary|std::ios::ate);need(bool(f),"PTX open");auto n=f.tellg();need(n>0&&n<16*1024*1024,"PTX size");image.resize(size_t(n)+1);f.seekg(0);need(bool(f.read(image.data(),n)),"PTX read");
+   }else{const char t[]="isolated HME test";image.assign(t,t+sizeof(t));}
    ResourceProfile p{};p.snapshot=1;p.gpu_admitted=true;p.admitted[Resource::device_bytes]=slots_n*cap+65536;p.admitted[Resource::pinned_bytes]=cap+65536;p.admitted[Resource::host_bytes]=cap+262144;p.admitted[Resource::task_slots]=p.admitted[Resource::event_slots]=2;
    std::array<LaneRequest,2> req{{{LaneKind::upload,cap},{LaneKind::hme,16}}};std::array<uint64_t,slots_n> slots{};slots.fill(cap);
-   const char image[]="isolated HME test";std::array<ModuleSpec,1> mods{{{{image,sizeof(image)},{"r9_me_small","r9_me_large"}}}};
+   std::array<ModuleSpec,1> mods{{{image,{"r9_me_small","r9_me_large"}}}};
    auto session=TypedDeviceSession::open(api,1,p,req,slots,65536,0,mods);auto resident=session->upload(0);auto provider=session->hme(1);
    CreditLedger ledger(p.admitted);Credits c{};c[Resource::task_slots]=c[Resource::event_slots]=1;Id seq=100,epoch=0;
    {std::lock_guard l(mu);ready=true;cv.notify_all();}
@@ -106,7 +126,7 @@ struct Service{
    }
    if(!aborting){for(size_t i=0;i<cache.size();++i)need(!cache[i].scope,"unclosed native scope");}
    resident.reset();provider.reset();need(session->close(aborting),"session cleanup");
-   auto st=session->backing_stats();terminal=st.allocated_device+st.allocated_pinned;need(!terminal&&live()==0,"terminal resource release");
+   auto st=session->backing_stats();terminal=st.allocated_device+st.allocated_pinned;need(!terminal&&(physical||live()==0),"terminal resource release");
   }catch(const std::exception&e){std::fprintf(stderr,"R9 HME device owner: %s\n",e.what());std::lock_guard l(mu);failed=true;if(current){current->rc=-1;current->done=true;current=nullptr;}cv.notify_all();}
  }
  int run(Request&r){
