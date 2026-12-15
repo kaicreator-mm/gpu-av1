@@ -30,7 +30,7 @@ public:
  // copied to exclusive precharged staging, native wrapper hold transferred
  // into session slot. Owner must explicitly stop/abort if preparation fails.
  void prepare(size_t i,hetero::Id epoch,std::span<const uint8_t> source,std::shared_ptr<void> native_hold,const hetero::Operation& op){
-  owned();need(state_==Upload::idle&&i<frames_.size()&&!frames_[i].lifetime&&native_hold&&source.data()&&source.size()==session_->frame_capacity(i)&&source.size()<=lane_.pinned_bytes,"upload prepare");
+  owned();need(state_==Upload::idle&&i<frames_.size()&&!frames_[i].lifetime&&native_hold&&source.data()&&source.size()<=session_->frame_capacity(i)&&!source.empty()&&source.size()<=lane_.pinned_bytes,"upload prepare");
   auto life=std::make_unique<hetero::VersionLifetime>(session_->frame_version(i,epoch),op);
   uint64_t address=session_->acquire_frame(i,epoch,source.size(),std::move(native_hold));
   auto& f=frames_[i];f.lifetime=std::move(life);f.address=address;f.bytes=source.size();
