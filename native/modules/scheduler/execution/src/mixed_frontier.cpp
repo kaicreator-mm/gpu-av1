@@ -26,7 +26,7 @@ void peak_live(MixedStats& stats,const CreditLedger& ledger,const std::list<Live
     for(size_t k=0;k<stats.peak.v.size();k++)stats.peak.v[k]=std::max(stats.peak.v[k],ledger.used().v[k]);
 }
 template<class Signal,class Finished>
-bool poll_live(CreditLedger& ledger,std::list<Live>& live,MixedStats& stats,Signal signal,Finished finished,PerformanceMonitor* monitor){
+bool poll_live(CreditLedger& ledger,std::list<Live>& live,MixedStats& stats,Signal signal,Finished finished,PerformanceMonitor* monitor,const MixedQueueOptions& options){
     bool progress=false;
             for(auto it=live.begin();it!=live.end();){
                 auto& x=*it;++stats.polls;
@@ -44,6 +44,7 @@ bool poll_live(CreditLedger& ledger,std::list<Live>& live,MixedStats& stats,Sign
                 }else{
                     need(proof->matches(x.releasing?x.consumer:x.producer),"final result proof identity");
                     tick=monitor?hpm_clock(CLOCK_THREAD_CPUTIME_ID):0;if(x.work->finalize)x.work->finalize();if(monitor)stats.finalize_cpu_ns+=hpm_clock(CLOCK_THREAD_CPUTIME_ID)-tick;
+                    if(options.final_proof)options.final_proof(x.work->id,x.releasing?x.consumer:x.producer,*proof);
                     if(x.life){
                         need(proof->matches(x.consumer),"release proof");
                         x.life->release(x.consumer,*proof);
@@ -178,7 +179,8 @@ MixedStats execute_mixed_frontier(Credits caps,std::span<const MixedWork> work,b
         for(size_t i=0;i<visit.size();++i)for(auto& group:users[visit[i]])for(auto v:group)if(!--remaining[v])visit.push_back(v);
         need(visit.size()==work.size(),"queue dependency cycle");
     }
-    CreditLedger ledger(caps);std::list<Live> live;
+    CreditLedger local(caps);auto& ledger=queue.external_ledger?*queue.external_ledger:local;
+    need(ledger.capacity()==caps&&!ledger.live()&&ledger.used()==Credits{},"external frontier ledger not idle or capacity mismatch");std::list<Live> live;
     std::vector<bool> admitted(work.size());MixedStats stats;auto start=Clock::now();
     stats.dependency_edges=queue.edges.size();stats.ready_peak=ready.size();
     auto signal=[&](Id id,MixedPhase phase){
@@ -196,7 +198,7 @@ MixedStats execute_mixed_frontier(Credits caps,std::span<const MixedWork> work,b
     try{
         while(stats.completed<work.size()){
             auto iteration=Clock::now();bool progress=false;
-            progress=poll_live(ledger,live,stats,signal,[](Id){},queue.monitor);
+            progress=poll_live(ledger,live,stats,signal,[](Id){},queue.monitor,queue);
             policy.refresh(stats,ledger);
             auto admit=[&](size_t i){
                 auto& w=work[i];
@@ -224,6 +226,7 @@ MixedStats execute_mixed_frontier(Credits caps,std::span<const MixedWork> work,b
     }
 }
 MixedStats execute_streaming_frontier(Credits caps,MixedGenerationSource source,bool serialized,MixedQueueOptions queue,size_t generations,size_t descriptors){
+    need(!queue.external_ledger&&!queue.final_proof,"bounded frontier options only");
     need(caps.valid()&&bool(source)&&queue.enabled&&queue.edges.empty()&&generations>=2&&generations<=8&&descriptors&&descriptors<=4096,"streaming admission");
     need(queue.device_spin_ns<=50000&&(!queue.completion_signal||(queue.notification_timeout_ns&&queue.notification_timeout_ns<=1000000)),"streaming wait policy");
     need(!queue.adaptive_spin||(queue.device_spin_ns>=2000&&queue.spin_budget_permille>0&&queue.spin_budget_permille<=1000),"adaptive spin policy");
@@ -405,7 +408,7 @@ MixedStats execute_streaming_frontier(Credits caps,MixedGenerationSource source,
     try{
         while(!eof||!active.empty()){
             auto iteration=Clock::now();bool progress=false;
-            progress=poll_live(ledger,live,stats,signal,[&](Id id){--nodes.at(id).generation->remaining;},queue.monitor);
+            progress=poll_live(ledger,live,stats,signal,[&](Id id){--nodes.at(id).generation->remaining;},queue.monitor,queue);
             policy.refresh(stats,ledger);
             if(retire())progress=true;
             while(!eof&&active.size()<generations){
