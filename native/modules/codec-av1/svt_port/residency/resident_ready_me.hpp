@@ -13,8 +13,8 @@ struct ReadyFullpelBatch {
 };
 using ReadyMeBatch=std::variant<ReadyHmeBatch,ReadyFullpelBatch>;
 inline hetero::MixedStats run_ready_me(std::shared_ptr<ResidentFrames> frames,hetero::CreditLedger& ledger,
- std::span<const ReadyMeBatch> batches,bool serialized=false){
- if(!frames||batches.empty()||batches.size()>8)throw std::logic_error("ME wave bounds");
+ std::span<const ReadyMeBatch> batches,bool serialized=false,std::span<const hetero::MixedWork> independent={}){
+ if(!frames||(batches.empty()&&independent.empty())||batches.size()+independent.size()>8)throw std::logic_error("ME wave bounds");
  struct State{const ReadyMeBatch* batch;std::optional<hetero::MixedWork> inner;bool released=false;};
  std::vector<std::shared_ptr<State>> states;std::vector<hetero::MixedWork> work;std::set<const void*> lanes;
  std::map<hetero::Id,std::shared_ptr<State>> by_id;
@@ -40,8 +40,16 @@ inline hetero::MixedStats run_ready_me(std::shared_ptr<ResidentFrames> frames,he
     return s->inner->launch(op);
    },{},[s]{if(!s->inner)throw std::logic_error("missing ME work");s->inner->finalize();}});
  },item);
+ // Additional work must use a distinct precharged lane, no resident
+ // reader and no dependency on this ME wave. Caller owns its lifecycle.
+ std::set<hetero::Id> extra_ids;
+ for(auto& w:independent){
+  if(!w.id||by_id.contains(w.id)||!extra_ids.insert(w.id).second)throw std::logic_error("independent wave identity");
+  work.push_back(w);
+ }
  hetero::MixedQueueOptions q{};q.enabled=true;q.external_ledger=&ledger;
  q.final_proof=[&](hetero::Id id,const hetero::Operation&op,const hetero::CompletionProof&p){
+  if(extra_ids.contains(id)){if(!p.matches(op))throw std::logic_error("independent proof");return;}
   auto&s=*by_id.at(id);if(s.released||!p.matches(op))throw std::logic_error("ME reader proof");
   std::visit([&](const auto&b){
    frames->release_reader(b.src.slot,b.src.epoch,op,p);
