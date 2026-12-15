@@ -75,6 +75,16 @@ foreach(kind IN ITEMS cuda hme me)
     LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/test-only/${kind}")
 endforeach()
 add_test(NAME r9_square_dct_host COMMAND r9_test_square_dct)
+if(GAV1_R9_LIVE_DEVICE_TEST)
+  r9_host_test("residency/test_native_owner_fault.cpp")
+  target_link_libraries(r9_test_native_owner_fault PRIVATE Threads::Threads)
+  foreach(mode RANGE 0 2)
+    add_test(NAME r9_native_owner_fault_${mode} COMMAND ${CMAKE_COMMAND} -E env
+      "LD_LIBRARY_PATH=$<TARGET_FILE_DIR:r9_fake_me>" $<TARGET_FILE:r9_test_native_owner_fault> ${mode})
+    set_tests_properties(r9_native_owner_fault_${mode} PROPERTIES TIMEOUT 15)
+  endforeach()
+endif()
+
 add_test(NAME r9_residual_fault_host COMMAND ${CMAKE_COMMAND} -E env
   "LD_LIBRARY_PATH=$<TARGET_FILE_DIR:r9_fake_me>" $<TARGET_FILE:r9_test_residual_fault>)
 set_tests_properties(r9_residual_fault_host PROPERTIES TIMEOUT 15)
