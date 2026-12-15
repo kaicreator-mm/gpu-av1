@@ -23,9 +23,10 @@ int main(){try{
  u->seal(0,1);u->commit(0,1);reject([&]{u->retire(0,1);});reject([&]{u->release_reader(0,1,reader,*proof);});
  u->release_reader(0,1,reader,*rp);ledger.complete(*rt,*rp);u->retire(0,1);need(hold.expired()&&u->idle()&&ledger.used()==Credits{},"retirement");
  auto op2=ledger.operation(3);auto n2=std::make_shared<int>(2);reject([&]{u->prepare(0,1,data,n2,op2);});
- u->prepare(0,2,data,n2,op2);auto t2=ledger.admit(charge,op2);need(bool(t2),"admit2");auto e2=u->submit(op2);need(e2->poll()==EventStatus::pending,"pending2");auto p2=e2->proof();need(bool(p2),"proof2");reject([&]{u->publish(*proof);});u->publish(*p2);ledger.complete(*t2,*p2);e2.reset();
- auto r2=ledger.operation(4);auto v2=u->acquire_reader(0,2,r2);need(v2.device==view.device,"physical reuse");auto tr2=ledger.admit(charge,r2);Done d2(r2);auto pr2=d2.proof();u->release_reader(0,2,r2,*pr2);ledger.complete(*tr2,*pr2);u->seal(0,2);u->commit(0,2);u->retire(0,2);
+ reject([&]{u->prepare(0,2,std::span<const uint8_t>{},n2,op2);});std::vector<uint8_t> oversize(8193);reject([&]{u->prepare(0,2,oversize,n2,op2);});
+ auto shorter=std::span<const uint8_t>(data).first(4096);u->prepare(0,2,shorter,n2,op2);auto t2=ledger.admit(charge,op2);need(bool(t2),"admit2");auto e2=u->submit(op2);need(e2->poll()==EventStatus::pending,"pending2");auto p2=e2->proof();need(bool(p2),"proof2");reject([&]{u->publish(*proof);});u->publish(*p2);ledger.complete(*t2,*p2);e2.reset();
+ auto r2=ledger.operation(4);auto v2=u->acquire_reader(0,2,r2);need(v2.device==view.device&&v2.binding.bytes==shorter.size()&&std::memcmp(reinterpret_cast<void*>(v2.device),shorter.data(),shorter.size())==0,"physical reuse with logical extent");auto tr2=ledger.admit(charge,r2);Done d2(r2);auto pr2=d2.proof();u->release_reader(0,2,r2,*pr2);ledger.complete(*tr2,*pr2);u->seal(0,2);u->commit(0,2);u->retire(0,2);
  auto op3=ledger.operation(5);auto n3=std::make_shared<int>(3);std::weak_ptr<int> hold3=n3;u->prepare(0,3,data,n3,op3);n3.reset();transfer(0);auto t3=ledger.admit(charge,op3);auto e3=u->submit(op3);need(!e3->proof()&&e3->quiesce(),"failed upload");ledger.quarantine(*t3);e3.reset();reject([&]{u->acquire_reader(0,3,ledger.operation(6));});u.reset();need(!hold3.expired()&&!s->close(),"hold retained until abort");
  need(s->close(true)&&hold3.expired()&&live()==0,"terminal cleanup");
- std::cout<<"RESIDENT_FRAME_PASS uploads=2 bytes="<<2*data.size()<<" reuse=1 stale_proof=1 native_hold=1 failed_upload=1 terminal_handles="<<live()<<"\n";return 0;
+ std::cout<<"RESIDENT_FRAME_PASS uploads=2 bytes="<<data.size()+shorter.size()<<" reuse=1 variable_extent=1 stale_proof=1 native_hold=1 failed_upload=1 terminal_handles="<<live()<<"\n";return 0;
  }catch(const std::exception&e){std::cerr<<e.what()<<'\n';return 1;}}
