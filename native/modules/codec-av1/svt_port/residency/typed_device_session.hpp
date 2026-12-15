@@ -5,15 +5,16 @@
 #include "hme_provider.hpp"
 #include "fullpel_provider.hpp"
 #include "coeff_provider.hpp"
+#include "resident_frames.hpp"
 namespace r9svt {
-enum class LaneKind{hme,fullpel,coeff};
+enum class LaneKind{hme,fullpel,coeff,upload};
 struct LaneRequest{LaneKind kind;unsigned capacity;};
 struct LanePlan{
  LaneRequest request;uint64_t bytes,control,second,third;
 };
 inline uint64_t align8(uint64_t n){if(n>UINT64_MAX-7)throw std::logic_error("lane alignment");return (n+7)&~uint64_t(7);}
 inline LanePlan plan_lane(LaneRequest r){
- if(!r.capacity||r.capacity>256)throw std::logic_error("lane capacity");
+ if(!r.capacity||(r.kind==LaneKind::upload?r.capacity>64*1024*1024:r.capacity>256))throw std::logic_error("lane capacity");
  const uint64_t n=r.capacity;LanePlan p{r,0,0,0,0};
  switch(r.kind){
  case LaneKind::hme:
@@ -28,6 +29,7 @@ inline LanePlan plan_lane(LaneRequest r){
   p.bytes=align8(std::max(a.end,b.end));
   constexpr uint64_t per=sizeof(LvMapCoeffCost)+sizeof(LvMapEobCost)+sizeof(QuantParams)+sizeof(std::array<int16_t,2>)+sizeof(RdoqDesc)+sizeof(FusedDesc);
   p.control=4096+n*per;break;}
+ case LaneKind::upload:p.bytes=align8(n);p.control=4096;break;
  default:throw std::logic_error("lane kind");
  }
  return p;
@@ -52,8 +54,8 @@ public:
  std::span<const LaneRequest> requests,std::span<const uint64_t> frame_slots,uint64_t owner_control,int ordinal,std::span<const ModuleSpec>modules){
   need(!requests.empty()&&requests.size()<=8,"typed session lane count");
   std::vector<LanePlan> plans;std::vector<LaneSpec> specs;
-  uint64_t control=owner_control;
-  for(auto r:requests){auto p=plan_lane(r);need(p.control<=UINT64_MAX-control,"control overflow");control+=p.control;plans.push_back(p);specs.push_back({p.bytes,p.bytes});}
+  uint64_t control=owner_control;unsigned upload_lanes=0;
+  for(auto r:requests){if(r.kind==LaneKind::upload)need(++upload_lanes==1,"one upload lane");auto p=plan_lane(r);need(p.control<=UINT64_MAX-control,"control overflow");control+=p.control;plans.push_back(p);specs.push_back({r.kind==LaneKind::upload?8:p.bytes,p.bytes});}
   // Validate required symbol names before allocating context. The actual
   // loader still resolves each exact function inside DeviceSession.
   auto has=[&](const char*n){for(auto&m:modules)for(auto&f:m.functions)if(f==n)return true;return false;};
@@ -61,6 +63,7 @@ public:
    case LaneKind::hme:need(has("r9_me_small")&&has("r9_me_large"),"HME functions");break;
    case LaneKind::fullpel:need(has("r9_fullpel"),"Fullpel function");break;
    case LaneKind::coeff:need(has("r9_rdoq_batch")&&has("r9_fused_coeff"),"coefficient functions");break;
+   case LaneKind::upload:break;
   }
   auto session=DeviceSession::open(api,id,admission,specs,frame_slots,control,ordinal,modules);
   return std::unique_ptr<TypedDeviceSession>(new TypedDeviceSession(api,admission.snapshot,std::move(plans),std::move(session)));
@@ -89,8 +92,11 @@ public:
    return std::make_unique<CoeffProvider<>>(api_,s,session_->function("r9_rdoq_batch"),session_->function("r9_fused_coeff"),v);
   });
  }
- uint64_t acquire_frame(size_t i,hetero::Id version,uint64_t bytes){return session_->acquire_frame(i,version,bytes);}
- void retire_frame(size_t i,hetero::Id version){session_->retire_frame(i,version);}
+ std::shared_ptr<ResidentFrames> upload(size_t i){
+  lane(i,LaneKind::upload);return session_->attach<ResidentFrames>(i,[&](LaneView l){return std::make_unique<ResidentFrames>(api_,session_,l);});
+ }
+ uint64_t acquire_frame(size_t i,hetero::Id version,uint64_t bytes){for(auto&p:lanes_)need(p.request.kind!=LaneKind::upload,"raw frame access disabled");return session_->acquire_frame(i,version,bytes);}
+ void retire_frame(size_t i,hetero::Id version){for(auto&p:lanes_)need(p.request.kind!=LaneKind::upload,"raw frame access disabled");session_->retire_frame(i,version);}
  bool close(bool aborting=false)noexcept{return session_->close(aborting);}
  hetero::BackingSlotStats backing_stats()const{return session_->backing_stats();}
 };
