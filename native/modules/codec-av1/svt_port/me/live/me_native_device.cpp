@@ -2,6 +2,8 @@
 // Native segment-scoped cache; no host dereference outside a blocked call.
 #include "me_native_mapping.hpp"
 #include "resident_ready_me.hpp"
+#include "../../rdoq/live/rdoq_native_abi.h"
+#include <bit>
 #include <array>
 #include <chrono>
 #include <condition_variable>
@@ -28,11 +30,11 @@ void held_lease(const char*name,const char*path){
  int check=open(path,O_RDONLY|O_CLOEXEC);need(check>=0,"lease open");
  int rc=flock(check,LOCK_EX|LOCK_NB),e=errno;close(check);need(rc!=0&&(e==EWOULDBLOCK||e==EAGAIN),"lease not held");
 }
-struct Request{uint64_t scope;const R9HmeArenaGroupV1*g;const R9HmeV1*j;unsigned n;R9HmeOutV1*out;int32_t*status;int rc=-1;bool done=false;const R9FullpelV1*full{};const R9BestV1*prior{};R9BestV1*best{};};
+struct Request{uint64_t scope;const R9HmeArenaGroupV1*g;const R9HmeV1*j;unsigned n;R9HmeOutV1*out;int32_t*status;int rc=-1;bool done=false;const R9FullpelV1*full{};const R9BestV1*prior{};R9BestV1*best{};const CoeffInput*txb{};int32_t*qout{},*dout{};uint16_t*eout{};};
 struct Service{
  std::mutex mu;std::condition_variable cv;std::thread worker;Request* current=nullptr;
- bool stop=false,ready=false,failed=false,physical=false;unsigned limit=0,selected=0,busy=0,bypass=0,ending=0,full_limit=0,full_selected=0,full_busy=0,full_bypass=0;
- uint64_t jobs=0,uploads=0,bytes=0,launches=0,terminal=0,hits=0,evictions=0,retired=0,ends=0,full_jobs=0;
+ bool stop=false,ready=false,failed=false,physical=false;unsigned limit=0,selected=0,busy=0,bypass=0,ending=0,full_limit=0,full_selected=0,full_busy=0,full_bypass=0,rd_limit=0,rd_selected=0,rd_busy=0,rd_bypass=0;
+ uint64_t jobs=0,uploads=0,bytes=0,launches=0,terminal=0,hits=0,evictions=0,retired=0,ends=0,full_jobs=0,rd_jobs=0,rd_coeffs=0,rd_h2d=0,rd_d2h=0,rd_us=0;
  Service(){
   const char*s=std::getenv("R9_ME_DEVICE_TEST_LIMIT");
   const char*p=std::getenv("R9_ME_DEVICE_PHYSICAL_LIMIT");need(!(s&&p),"ambiguous device mode");if(p){s=p;physical=true;}
@@ -40,13 +42,14 @@ struct Service{
   char*end=nullptr;auto n=std::strtoul(s,&end,10);if(!end||*end||!n||n>256)throw std::logic_error("test limit");
   limit=unsigned(n);
   if(const char*f=std::getenv("R9_ME_FULLPEL_LIMIT")){char*e=nullptr;auto k=std::strtoul(f,&e,10);need(physical&&e&&!*e&&k>0&&k<=256,"physical fullpel limit");full_limit=unsigned(k);}
+  if(const char*f=std::getenv("R9_RDOQ_DEVICE_LIMIT")){char*e=nullptr;auto k=std::strtoul(f,&e,10);need(physical&&e&&!*e&&k>0&&k<=256,"physical RDOQ limit");rd_limit=unsigned(k);}
   worker=std::thread([this]{loop();});
   std::unique_lock l(mu);cv.wait(l,[&]{return ready||failed;});
  }
  ~Service(){
   {std::lock_guard l(mu);stop=true;cv.notify_all();}
   if(worker.joinable())worker.join();
-  if(limit)std::fprintf(stderr,"R9_HME_DEVICE mode=%s selected=%u busy=%u bypass=%u jobs=%llu uploads=%llu bytes=%llu launches=%llu terminal=%llu hits=%llu evictions=%llu retired=%llu ends=%llu full_selected=%u full_busy=%u full_bypass=%u full_jobs=%llu failed=%d\n",physical?"physical":"isolated_test",selected,busy,bypass,(unsigned long long)jobs,(unsigned long long)uploads,(unsigned long long)bytes,(unsigned long long)launches,(unsigned long long)terminal,(unsigned long long)hits,(unsigned long long)evictions,(unsigned long long)retired,(unsigned long long)ends,full_selected,full_busy,full_bypass,(unsigned long long)full_jobs,failed);
+  if(limit)std::fprintf(stderr,"R9_HME_DEVICE mode=%s selected=%u busy=%u bypass=%u jobs=%llu uploads=%llu bytes=%llu launches=%llu terminal=%llu hits=%llu evictions=%llu retired=%llu ends=%llu full_selected=%u full_busy=%u full_bypass=%u full_jobs=%llu rd_selected=%u rd_busy=%u rd_bypass=%u rd_jobs=%llu rd_coeffs=%llu rd_h2d=%llu rd_d2h=%llu rd_us=%llu failed=%d\n",physical?"physical":"isolated_test",selected,busy,bypass,(unsigned long long)jobs,(unsigned long long)uploads,(unsigned long long)bytes,(unsigned long long)launches,(unsigned long long)terminal,(unsigned long long)hits,(unsigned long long)evictions,(unsigned long long)retired,(unsigned long long)ends,full_selected,full_busy,full_bypass,(unsigned long long)full_jobs,rd_selected,rd_busy,rd_bypass,(unsigned long long)rd_jobs,(unsigned long long)rd_coeffs,(unsigned long long)rd_h2d,(unsigned long long)rd_d2h,(unsigned long long)rd_us,failed);
  }
  void loop()noexcept{
   try{
@@ -67,10 +70,15 @@ struct Service{
     const char*path=std::getenv("R9_ME_FULLPEL_PTX");need(path&&*path,"fullpel PTX path");
     std::ifstream f(path,std::ios::binary|std::ios::ate);need(bool(f),"fullpel PTX open");auto n=f.tellg();need(n>0&&n<16*1024*1024,"fullpel PTX size");full_image.resize(size_t(n)+1);f.seekg(0);need(bool(f.read(full_image.data(),n)),"fullpel PTX read");
    }
-   ResourceProfile p{};p.snapshot=1;p.gpu_admitted=true;p.admitted[Resource::device_bytes]=slots_n*cap+65536;p.admitted[Resource::pinned_bytes]=cap+65536;p.admitted[Resource::host_bytes]=cap+262144;p.admitted[Resource::task_slots]=p.admitted[Resource::event_slots]=full_limit?3:2;
-   std::vector<LaneRequest> req{{LaneKind::upload,cap},{LaneKind::hme,16}};if(full_limit)req.push_back({LaneKind::fullpel,1});std::array<uint64_t,slots_n> slots{};slots.fill(cap);
-   std::vector<ModuleSpec> mods{{image,{"r9_me_small","r9_me_large"}}};if(full_limit)mods.push_back({full_image,{"r9_fullpel"}});
-   auto session=TypedDeviceSession::open(api,1,p,req,slots,65536,0,mods);auto resident=session->upload(0);auto provider=session->hme(1);std::shared_ptr<FullpelProvider<>> full;if(full_limit)full=session->fullpel(2);
+   auto load_ptx=[](const char*env){
+    const char*path=std::getenv(env);need(path&&*path,"coefficient PTX path");
+    std::ifstream f(path,std::ios::binary|std::ios::ate);need(bool(f),"coefficient PTX open");auto n=f.tellg();need(n>0&&n<16*1024*1024,"coefficient PTX size");std::vector<char>v(size_t(n)+1);f.seekg(0);need(bool(f.read(v.data(),n)),"coefficient PTX read");return v;
+   };
+   std::vector<char>rd_image,fu_image;if(rd_limit){rd_image=load_ptx("R9_RDOQ_DEVICE_PTX");fu_image=load_ptx("R9_FUSED_DEVICE_PTX");}
+   ResourceProfile p{};p.snapshot=1;p.gpu_admitted=true;p.admitted[Resource::device_bytes]=slots_n*cap+131072;p.admitted[Resource::pinned_bytes]=cap+131072;p.admitted[Resource::host_bytes]=cap+524288;p.admitted[Resource::task_slots]=p.admitted[Resource::event_slots]=2+bool(full_limit)+bool(rd_limit);
+   std::vector<LaneRequest> req{{LaneKind::upload,cap},{LaneKind::hme,16}};if(full_limit)req.push_back({LaneKind::fullpel,1});size_t rd_lane=req.size();if(rd_limit)req.push_back({LaneKind::coeff,1});std::array<uint64_t,slots_n> slots{};slots.fill(cap);
+   std::vector<ModuleSpec> mods{{image,{"r9_me_small","r9_me_large"}}};if(full_limit)mods.push_back({full_image,{"r9_fullpel"}});if(rd_limit){mods.push_back({rd_image,{"r9_rdoq_batch"}});mods.push_back({fu_image,{"r9_fused_coeff"}});}
+   auto session=TypedDeviceSession::open(api,1,p,req,slots,65536,0,mods);auto resident=session->upload(0);auto provider=session->hme(1);std::shared_ptr<FullpelProvider<>> full;if(full_limit)full=session->fullpel(2);std::shared_ptr<CoeffProvider<>> coeff;if(rd_limit)coeff=session->coeff(rd_lane);
    CreditLedger ledger(p.admitted);Credits c{};c[Resource::task_slots]=c[Resource::event_slots]=1;Id seq=100,epoch=0;
    {std::lock_guard l(mu);ready=true;cv.notify_all();}
    auto upload=[&](size_t i,const R9ArenaV1&a,const std::shared_ptr<void>&borrow){
@@ -108,7 +116,18 @@ struct Service{
    for(;;){
     Request*r;{std::unique_lock l(mu);cv.wait(l,[&]{return stop||current;});if(stop&&!current)break;r=current;}
     try{
-     if(!r->g){for(size_t i=0;i<cache.size();++i)if(cache[i].scope==r->scope)retire(i);++ends;r->rc=0;}
+     if(r->txb){
+      auto start=std::chrono::steady_clock::now();unsigned n=r->txb->job.txb.n;
+      auto w=coeff->prepare(++seq,CoeffKind::rdoq,std::span(r->txb,1),[&](CoeffOutput out){
+       need(out.q.size()==n&&out.dq.size()==n&&out.eobs.size()==1,"RDOQ output extent");
+       std::copy(out.q.begin(),out.q.end(),r->qout);std::copy(out.dq.begin(),out.dq.end(),r->dout);*r->eout=out.eobs[0];
+      });
+      MixedQueueOptions opt{};opt.external_ledger=&ledger;
+      auto st=execute_mixed_frontier(ledger.capacity(),std::span(&w,1),false,opt);need(st.completed==1&&st.terminal==Credits{}&&coeff->idle(),"RDOQ terminal");
+      auto l=coefficient_layout(CoeffKind::rdoq,1,n,1,1,1);rd_h2d+=l.out;rd_d2h+=l.end-l.q;rd_coeffs+=n;++rd_jobs;++launches;
+      rd_us+=std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now()-start).count();r->rc=0;
+     }
+     else if(!r->g){for(size_t i=0;i<cache.size();++i)if(cache[i].scope==r->scope)retire(i);++ends;r->rc=0;}
      else if(r->full){
       r9full::Search q{};need(native_fullpel_descriptor(*r->g,*r->full,q),"fullpel descriptor changed");
       auto src=resolve(r->scope,r->g->src,cache.size());auto ref=resolve(r->scope,r->g->ref,src.slot);
@@ -135,18 +154,24 @@ struct Service{
     }catch(const std::exception&e){std::fprintf(stderr,"R9 HME device test: %s\n",e.what());aborting=true;r->rc=-1;}
     // If failure occurs, drain BEFORE returning borrowed native lifetime.
     if(aborting){
-     resident.reset();provider.reset();full.reset();if(!session->close(true))std::abort();
+     resident.reset();provider.reset();full.reset();coeff.reset();if(!session->close(true))std::abort();
     }
     {std::lock_guard l(mu);r->done=true;current=nullptr;if(aborting)failed=true;cv.notify_all();}
     if(aborting)break;
    }
    if(!aborting){for(size_t i=0;i<cache.size();++i)need(!cache[i].scope,"unclosed native scope");}
-   resident.reset();provider.reset();full.reset();need(session->close(aborting),"session cleanup");
+   resident.reset();provider.reset();full.reset();coeff.reset();need(session->close(aborting),"session cleanup");
    auto st=session->backing_stats();terminal=st.allocated_device+st.allocated_pinned;need(!terminal&&(physical||live()==0),"terminal resource release");
   }catch(const std::exception&e){std::fprintf(stderr,"R9 HME device owner: %s\n",e.what());std::lock_guard l(mu);failed=true;if(current){current->rc=-1;current->done=true;current=nullptr;}cv.notify_all();}
  }
  int run(Request&r){
   if(!limit)return 1;
+  if(r.txb){
+   std::unique_lock l(mu);if(failed)return -1;
+   if(!rd_limit||rd_selected>=rd_limit){++rd_bypass;return 1;}
+   if(current||ending){++rd_busy;return 1;}
+   ++rd_selected;current=&r;cv.notify_all();cv.wait(l,[&]{return r.done;});return r.rc;
+  }
   if(r.full){
    r9full::Search q{};bool ok=full_limit&&r.g->src.bytes<=cap&&r.g->ref.bytes<=cap&&uint64_t(r.full->sw)*r.full->sh>1&&native_fullpel_descriptor(*r.g,*r.full,q);
    std::unique_lock l(mu);if(failed)return -1;
@@ -182,4 +207,18 @@ extern "C" int r9_me_device_end_scope_v1(uint64_t scope){
 extern "C" int r9_me_fullpel_device_scoped_v1(uint64_t scope,const R9HmeArenaGroupV1*g,const R9FullpelV1*j,const R9BestV1*prior,R9BestV1*out){
  if(!scope||!g||!j||!prior||!out)return -1;
  try{Request r{scope,g,nullptr,0,nullptr,nullptr};r.full=j;r.prior=prior;r.best=out;return service().run(r);}catch(const std::exception&e){std::fprintf(stderr,"R9 Fullpel device ABI: %s\n",e.what());return -1;}
+}
+
+extern "C" int r9_rdoq_device_v1(const R9TxbV1*j,const int32_t*c,int32_t*q,int32_t*d,uint16_t*e,const int16_t*scan,const int16_t*dq,const void*rate,uint32_t rsize,const void*ec,uint32_t esize){
+ if(!j||!c||!q||!d||!e||!scan||!dq||!rate||!ec||rsize!=sizeof(LvMapCoeffCost)||esize!=sizeof(LvMapEobCost))return -1;
+ // Diagnostic selection only, not a measured profitability threshold.
+ if(j->n<256||j->n>1024||j->eob<8||*e!=j->eob)return 1;
+ try{
+  static_assert(sizeof(Txb)==sizeof(R9TxbV1));LvMapCoeffCost cost;LvMapEobCost eobcost;
+  std::memcpy(&cost,rate,sizeof(cost));std::memcpy(&eobcost,ec,sizeof(eobcost));
+  FuseJob job{};job.txb=std::bit_cast<Txb>(*j);QuantParams quant{};quant.dequant[0]=dq[0];quant.dequant[1]=dq[1];
+  CoeffInput input{job,quant,{c,j->n},{q,j->n},{d,j->n},{scan,j->n},&cost,&eobcost};
+  try{check_coeff(CoeffKind::rdoq,input);}catch(const std::logic_error&){return 1;}
+  Request r{0,nullptr,nullptr,0,nullptr,nullptr};r.txb=&input;r.qout=q;r.dout=d;r.eout=e;return service().run(r);
+ }catch(const std::exception&ex){std::fprintf(stderr,"R9 RDOQ device ABI: %s\n",ex.what());return -1;}
 }
