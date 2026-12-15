@@ -196,7 +196,7 @@
       "integration_target": "version/hw-r5-r9",
       "review_policy": "direct implementation + affected verification",
       "physical": "RESOURCE_AWARE_PROSPECTIVE_BOUNDED",
-      "current_evidence": "C01_SEGMENT_ADAPTER_PARTIAL_RECEIPT.md + C01_HME_PROVIDER_PARTIAL_RECEIPT.md + C01_FULLPEL_PROVIDER_PARTIAL_RECEIPT.md: HME 302/302 and Fullpel 126/126 (10710 partition SAD/MV) actual input test-double replay through R8 runtime, compiled real CUDA Driver specializations, prior-best transport and generation-bound reuse/fault guards. Physical backing, live SVT owner, RDOQ/fused provider and physical performance open. V100 occupied."
+      "current_evidence": "C01_COEFF_PROVIDER_PARTIAL_RECEIPT.md plus earlier segment/HME/Fullpel receipts: compiled real CUDA Driver specialization; shared RDOQ/fused coefficient host test-double 510+510 real snapshots, 32 batches, table interning/direct staging and fault/generation/budget guards. HME/Fullpel previous host passes retained. Actual physical backing/session, live native owner, residual-to-transform provider and physical performance OPEN; V100 occupied."
     },
     {
       "id": "R9-C02",
