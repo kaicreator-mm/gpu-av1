@@ -4,6 +4,7 @@
 #include "resident_ready_me.hpp"
 #include "../../rdoq/live/rdoq_native_abi.h"
 #include <bit>
+#include <bitset>
 #include <array>
 #include <chrono>
 #include <condition_variable>
@@ -35,6 +36,33 @@ struct Service{
  std::mutex mu;std::condition_variable cv;std::thread worker;Request* current=nullptr;std::array<Request*,rd_batch_cap> rd_pending{};size_t rd_count=0;bool rd_active=false;
  bool stop=false,ready=false,failed=false,physical=false;unsigned limit=0,selected=0,busy=0,bypass=0,ending=0,full_limit=0,full_selected=0,full_busy=0,full_bypass=0,rd_limit=0,rd_selected=0,rd_busy=0,rd_bypass=0;
  uint64_t jobs=0,uploads=0,bytes=0,launches=0,terminal=0,hits=0,evictions=0,retired=0,ends=0,full_jobs=0,rd_jobs=0,rd_coeffs=0,rd_h2d=0,rd_d2h=0,rd_us=0,rd_waves=0,rd_peak=0,rd_rates=0,rd_ecs=0,rd_quants=0,joint_waves=0,joint_peak=0;
+ // Diagnostic-only sampling of eligible arrivals over the entire encode.
+ // No change to default early-cap mode and no timed batching.
+ struct Arrival{
+  uint64_t eligible{},sampled_out{},accepted{},first_us{},last_us{},first_accept_us{},last_accept_us{},overflow{};
+  std::bitset<4096> bins,accepted_bins;
+  bool observe(uint64_t us,unsigned every){
+   if(!eligible){first_us=us;}last_us=us;++eligible;
+   auto b=us/10000;if(b<bins.size())bins.set(b);else ++overflow;
+   if((eligible-1)%every){++sampled_out;return false;}return true;
+  }
+  void accept(uint64_t us){
+   if(!accepted){first_accept_us=us;}last_accept_us=us;++accepted;auto b=us/10000;if(b<accepted_bins.size())accepted_bins.set(b);
+  }
+ };
+ Arrival me_arr,fp_arr,rd_arr;unsigned me_every=1,fp_every=1,rd_every=1;bool arrival_trace=false;
+ std::chrono::steady_clock::time_point origin=std::chrono::steady_clock::now();
+ uint64_t stamp()const{return std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now()-origin).count();}
+ unsigned every(const char*name){
+  const char*v=std::getenv(name);if(!v)return 1;
+  char*end=nullptr;auto n=std::strtoul(v,&end,10);need(end&&!*end&&n>0&&n<=4096,"diagnostic sample stride");return unsigned(n);
+ }
+ bool eligible(Arrival&a,unsigned step){return !arrival_trace||a.observe(stamp(),step);}
+ void accepted(Arrival&a){if(arrival_trace)a.accept(stamp());}
+ void report_arrival(const char*kind,const Arrival&a){
+  std::fprintf(stderr,"R9_READY_WINDOW kind=%s eligible=%llu sampled_out=%llu accepted=%llu first_us=%llu last_us=%llu first_accept_us=%llu last_accept_us=%llu bins=%zu accepted_bins=%zu overflow=%llu\n",
+   kind,(unsigned long long)a.eligible,(unsigned long long)a.sampled_out,(unsigned long long)a.accepted,(unsigned long long)a.first_us,(unsigned long long)a.last_us,(unsigned long long)a.first_accept_us,(unsigned long long)a.last_accept_us,a.bins.count(),a.accepted_bins.count(),(unsigned long long)a.overflow);
+ }
  Service(){
   const char*s=std::getenv("R9_ME_DEVICE_TEST_LIMIT");
   const char*p=std::getenv("R9_ME_DEVICE_PHYSICAL_LIMIT");need(!(s&&p),"ambiguous device mode");if(p){s=p;physical=true;}
@@ -43,12 +71,20 @@ struct Service{
   limit=unsigned(n);
   if(const char*f=std::getenv("R9_ME_FULLPEL_LIMIT")){char*e=nullptr;auto k=std::strtoul(f,&e,10);need(physical&&e&&!*e&&k>0&&k<=256,"physical fullpel limit");full_limit=unsigned(k);}
   if(const char*f=std::getenv("R9_RDOQ_DEVICE_LIMIT")){char*e=nullptr;auto k=std::strtoul(f,&e,10);need(e&&!*e&&k>0&&k<=4096,"RDOQ diagnostic limit");rd_limit=unsigned(k);}
+  me_every=every("R9_ME_SAMPLE_EVERY");fp_every=every("R9_FULLPEL_SAMPLE_EVERY");rd_every=every("R9_RDOQ_SAMPLE_EVERY");
+  arrival_trace=std::getenv("R9_READY_WINDOW")||me_every>1||fp_every>1||rd_every>1;
   worker=std::thread([this]{loop();});
   std::unique_lock l(mu);cv.wait(l,[&]{return ready||failed;});
  }
  ~Service(){
   {std::lock_guard l(mu);stop=true;cv.notify_all();}
   if(worker.joinable())worker.join();
+  if(arrival_trace){
+   report_arrival("hme",me_arr);report_arrival("fullpel",fp_arr);report_arrival("rdoq",rd_arr);
+   std::fprintf(stderr,"R9_READY_OVERLAP bin_us=10000 hme_rdoq=%zu fullpel_rdoq=%zu accepted_hme_rdoq=%zu accepted_fullpel_rdoq=%zu\n",
+    (me_arr.bins&rd_arr.bins).count(),(fp_arr.bins&rd_arr.bins).count(),(me_arr.accepted_bins&rd_arr.accepted_bins).count(),(fp_arr.accepted_bins&rd_arr.accepted_bins).count());
+  }
+
   if(limit)std::fprintf(stderr,"R9_HME_DEVICE mode=%s selected=%u busy=%u bypass=%u jobs=%llu uploads=%llu bytes=%llu launches=%llu terminal=%llu hits=%llu evictions=%llu retired=%llu ends=%llu full_selected=%u full_busy=%u full_bypass=%u full_jobs=%llu rd_selected=%u rd_busy=%u rd_bypass=%u rd_jobs=%llu rd_coeffs=%llu rd_h2d=%llu rd_d2h=%llu rd_us=%llu rd_waves=%llu rd_peak=%llu rd_rates=%llu rd_ecs=%llu rd_quants=%llu joint_waves=%llu joint_peak=%llu failed=%d\n",physical?"physical":"isolated_test",selected,busy,bypass,(unsigned long long)jobs,(unsigned long long)uploads,(unsigned long long)bytes,(unsigned long long)launches,(unsigned long long)terminal,(unsigned long long)hits,(unsigned long long)evictions,(unsigned long long)retired,(unsigned long long)ends,full_selected,full_busy,full_bypass,(unsigned long long)full_jobs,rd_selected,rd_busy,rd_bypass,(unsigned long long)rd_jobs,(unsigned long long)rd_coeffs,(unsigned long long)rd_h2d,(unsigned long long)rd_d2h,(unsigned long long)rd_us,(unsigned long long)rd_waves,(unsigned long long)rd_peak,(unsigned long long)rd_rates,(unsigned long long)rd_ecs,(unsigned long long)rd_quants,(unsigned long long)joint_waves,(unsigned long long)joint_peak,failed);
  }
  void loop()noexcept{
@@ -204,23 +240,23 @@ struct Service{
   if(!limit)return 1;
   if(r.txb){
    std::unique_lock l(mu);if(failed)return -1;
-   if(!rd_limit||rd_selected>=rd_limit){++rd_bypass;return 1;}
+   if(!rd_limit||!eligible(rd_arr,rd_every)||rd_selected>=rd_limit){++rd_bypass;return 1;}
    if(ending||rd_count>=rd_batch_cap){++rd_busy;return 1;}
-   ++rd_selected;rd_pending[rd_count++]=&r;cv.notify_all();cv.wait(l,[&]{return r.done;});return r.rc;
+   ++rd_selected;accepted(rd_arr);rd_pending[rd_count++]=&r;cv.notify_all();cv.wait(l,[&]{return r.done;});return r.rc;
   }
   if(r.full){
    r9full::Search q{};bool ok=full_limit&&r.g->src.bytes<=cap&&r.g->ref.bytes<=cap&&uint64_t(r.full->sw)*r.full->sh>1&&native_fullpel_descriptor(*r.g,*r.full,q);
    std::unique_lock l(mu);if(failed)return -1;
-   if(!ok||full_selected>=full_limit){++full_bypass;return 1;}
+   if(!ok||!eligible(fp_arr,fp_every)||full_selected>=full_limit){++full_bypass;return 1;}
    if(current||ending){++full_busy;return 1;}
-   ++full_selected;current=&r;cv.notify_all();cv.wait(l,[&]{return r.done;});return r.rc;
+   ++full_selected;accepted(fp_arr);current=&r;cv.notify_all();cv.wait(l,[&]{return r.done;});return r.rc;
   }
   bool any=false;if(native_group_valid(*r.g)&&r.g->src.bytes<=cap&&r.g->ref.bytes<=cap)
    for(unsigned i=0;i<r.n;++i){r9me::Search q{};if(!native_hme_descriptor(*r.g,r.j[i],q)){any=true;break;}}
   std::unique_lock l(mu);if(failed)return -1;
-  if(!any||selected>=limit){++bypass;return 1;}
+  if(!any||!eligible(me_arr,me_every)||selected>=limit){++bypass;return 1;}
   if(current||ending){++busy;return 1;}
-  ++selected;current=&r;cv.notify_all();cv.wait(l,[&]{return r.done;});return r.rc;
+  ++selected;accepted(me_arr);current=&r;cv.notify_all();cv.wait(l,[&]{return r.done;});return r.rc;
  }
  int end_scope(uint64_t scope){
   if(!limit)return 0;
