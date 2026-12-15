@@ -14,8 +14,8 @@
     "implementation_edges": 16,
     "qualification_edges": 17,
     "unique_combined_edges": 22,
-    "completed": 1,
-    "implementation_completed": 1,
+    "completed": 2,
+    "implementation_completed": 2,
     "independent_material_acceptances": 0
   },
   "validation": {
@@ -102,11 +102,13 @@
       ],
       "deliverable": "在 monorepo 固定 SVT-AV1 2.3.0 来源、归档 SHA、补丁及许可证/专利声明；保持原生 CLI/API、SIMD、线程池、控制与码流，确定最小接入 ABI。",
       "acceptance": "原生 CPU 完整编码、独立双解码、可重现构建和路径选择；以 P10 8-bit 420 1080p 为首要范围，P8 诊断，禁止无声替换。",
-      "status": "IN_PROGRESS",
+      "status": "COMPLETE_SCOPED_IMPLEMENTER",
       "integration_target": "version/hw-r5-r9",
       "review_policy": "direct implementation + affected verification",
       "physical": "CPU_FIRST",
-      "current_evidence": "A01_API_SMOKE_RECEIPT.md: actual installed upstream 2.3.0 API 2/2 bit-exact 1080p12 native encodes, dual-decoder exact, EOS/deinit; pinned source fresh build remains open (Gateway timeout, local DNS and NASM)."
+      "current_evidence": "Actual target pinned full upstream build 256/256, original CLI/CPU bridge bitexact (30 commits), private API/dual decode exact, source/license hashes verified; CMake 4 policy-floor fix, no GPU dispatch.",
+      "receipt": "A01_PINNED_BUILD_RECEIPT.md",
+      "qualification_status": "ACTUAL_SCOPED_SOURCE_HOST_EVIDENCE; NO_INDEPENDENT_MATERIAL_RECEIPT_ASSERTED"
     },
     {
       "id": "R9-A02",
@@ -119,7 +121,7 @@
       ],
       "deliverable": "对非 holdout 常见素材记录真实 ME 搜索形状/就绪窗口/依赖、TXB EOB/scan/率表/上下文、调用频率、数据生命期、队列等待与 CPU 热点；同机器原生 SIMD 持久线程基准。",
       "acceptance": "可回放的有界真实描述符/快照及统计；区分采样、自身耗时、关键路径；确定可合法聚合边界与 CPU 保留路线。",
-      "status": "OPEN",
+      "status": "READY",
       "integration_target": "version/hw-r5-r9",
       "review_policy": "direct implementation + affected verification",
       "physical": "RESOURCE_AWARE_PROSPECTIVE_BOUNDED"
