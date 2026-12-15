@@ -179,7 +179,7 @@
       "integration_target": "version/hw-r5-r9",
       "review_policy": "direct implementation + affected verification",
       "physical": "RESOURCE_AWARE_PROSPECTIVE_BOUNDED",
-      "current_evidence": "B03_FUSED_COEFF_PARTIAL_RECEIPT.md: actual native trace IVF exact for BBB/Misty; 510/510 real FP quantize->full RDOQ->CUL replay exact, 112656 coeffs, 149 initial zero EOB, 152 changed EOB; SM70 compile. Prediction/transform/recon, other branch validation, physical provider/performance and B02 qualification open. V100 occupied."
+      "current_evidence": "B03_FUSED_COEFF_PARTIAL_RECEIPT.md (510/510 actual FP coefficient chain, SM70 compile) + B03_SQUARE_DCT_PARTIAL_RECEIPT.md (pinned 4..32 square DCT full/N2/N4/DC producer, 1536 scalar consistency cases/522240 coeff comparisons, capture/replay prepared); target SSH outage, native transform replay and new CUDA compilation/physical integration remain open."
     },
     {
       "id": "R9-C01",
