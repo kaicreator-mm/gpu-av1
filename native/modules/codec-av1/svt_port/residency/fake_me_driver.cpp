@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <cstddef>
 #include <cstring>
-static int live=0,calls=0,fail_at=0,sync_fail=0,transfer=0,polls=0;
+static int live=0,calls=0,fail_at=0,sync_fail=0,transfer=0;
 static int fail_launch=0,full_symbol=0,rd_symbol=0,fu_symbol=0;
 static int take(void**p,size_t n){if(++calls==fail_at)return 2;*p=malloc(n?n:1);if(!*p)return 2;++live;return 0;}
 static int drop(void*p){if(!p)return 1;free(p);--live;return 0;}
@@ -22,7 +22,7 @@ int cuModuleLoadData(void**p,const void*){return take(p,1);}int cuModuleUnload(v
 int cuMemAlloc_v2(uint64_t*p,size_t n){void*v=nullptr;int r=take(&v,n);*p=reinterpret_cast<uintptr_t>(v);return r;}
 int cuMemFree_v2(uint64_t p){return drop(reinterpret_cast<void*>(p));}int cuMemHostAlloc(void**p,size_t n,unsigned){return take(p,n);}int cuMemFreeHost(void*p){return drop(p);}
 int cuStreamCreate(void**p,unsigned){return take(p,1);}int cuStreamDestroy_v2(void*p){return drop(p);}
-int cuEventCreate(void**p,unsigned){return take(p,1);}int cuEventDestroy_v2(void*p){return drop(p);}
+int cuEventCreate(void**p,unsigned){int r=take(p,sizeof(unsigned));if(!r)*static_cast<unsigned*>(*p)=0;return r;}int cuEventDestroy_v2(void*p){return drop(p);}
 int cuMemcpyHtoD_v2(uint64_t,const void*,size_t){return 999;}int cuMemcpyHtoDAsync_v2(uint64_t d,const void*s,size_t n,void*){if(!transfer)return 999;memcpy(reinterpret_cast<void*>(d),s,n);return 0;}
 int cuMemcpyDtoHAsync_v2(void*d,uint64_t s,size_t n,void*){if(!transfer)return 999;memcpy(d,reinterpret_cast<void*>(s),n);return 0;}int cuMemsetD8Async(uint64_t,unsigned char,size_t,void*){return 999;}
 int cuMemcpyDtoDAsync_v2(uint64_t,uint64_t,size_t,void*){return 999;}int cuStreamWaitEvent(void*,void*,unsigned){return 999;}int cuEventElapsedTime(float*,void*,void*){return 999;}
@@ -45,5 +45,5 @@ int cuLaunchKernel(void*fn,unsigned,unsigned,unsigned,unsigned,unsigned,unsigned
  auto src=*static_cast<uint64_t*>(a[0]),ref=*static_cast<uint64_t*>(a[1]),desc=*static_cast<uint64_t*>(a[2]),out=*static_cast<uint64_t*>(a[3]);auto n=*static_cast<unsigned*>(a[4]);
  auto*j=reinterpret_cast<r9me::Search*>(desc);auto*r=reinterpret_cast<r9me::Result*>(out);
  for(unsigned i=0;i<n;i++){r[i]=r9me::reference(reinterpret_cast<const uint8_t*>(src),reinterpret_cast<const uint8_t*>(ref),j[i]);}return 0;
-}int cuEventRecord(void*,void*){polls=0;return transfer?0:999;}int cuEventQuery(void*){return transfer?(polls++?0:600):999;}
+}int cuEventRecord(void*p,void*){*static_cast<unsigned*>(p)=0;return transfer?0:999;}int cuEventQuery(void*p){return transfer?((*static_cast<unsigned*>(p))++?0:600):999;}
 }
