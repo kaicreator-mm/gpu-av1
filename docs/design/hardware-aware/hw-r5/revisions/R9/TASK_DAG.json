@@ -157,10 +157,11 @@
       ],
       "deliverable": "以原生 optimize_b 为基线，携带 scan、dequant/iqmatrix、rate table、levels、lambda、EOB、DC/skip 和 fast/sharpness 分支，TXB 间批量、TXB 内保留上下文依赖；复用 PRE EOB 原语。",
       "acceptance": "实际快照下完整 RDOQ 的 qcoeff/dqcoeff/EOB/代价及受影响上下文等价，实机与 SIMD/原生 CPU 对抗；常用路径支持、未覆盖/低收益路径显式原生 CPU，不能将 EOB-only 计为完成。",
-      "status": "READY",
+      "status": "IN_PROGRESS",
       "integration_target": "version/hw-r5-r9",
       "review_policy": "direct implementation + affected verification",
-      "physical": "RESOURCE_AWARE_PROSPECTIVE_BOUNDED"
+      "physical": "RESOURCE_AWARE_PROSPECTIVE_BOUNDED",
+      "current_evidence": "B02_FULL_RDOQ_PARTIAL_RECEIPT.md: extracted full native optimize_b host/device body; 510/510 real TXB EOB/qcoeff/dqcoeff exact, 206 changed EOB; actual compute70 compile. Intra mode-decision scope only, physical correctness/performance/provider and other branches open. V100 foreign workload."
     },
     {
       "id": "R9-B03",
