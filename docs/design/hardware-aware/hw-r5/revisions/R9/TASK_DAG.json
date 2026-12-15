@@ -175,10 +175,11 @@
       ],
       "deliverable": "按热点和实际 RDOQ 数据需求移植或复用预测插值、方差/SAD、正变换/量化及必要重建；优先在设备上组合产生和消费的中间数据，不做全函数覆盖。",
       "acceptance": "完整链条的计算与上下文正确性、字节/传输/等待/吞吐记录；按实测采用或保留 CPU，未尝试的必要依赖不得冒充通过。",
-      "status": "READY_FOR_IMPLEMENTATION",
+      "status": "IN_PROGRESS",
       "integration_target": "version/hw-r5-r9",
       "review_policy": "direct implementation + affected verification",
-      "physical": "RESOURCE_AWARE_PROSPECTIVE_BOUNDED"
+      "physical": "RESOURCE_AWARE_PROSPECTIVE_BOUNDED",
+      "current_evidence": "B03_FUSED_COEFF_PARTIAL_RECEIPT.md: actual native trace IVF exact for BBB/Misty; 510/510 real FP quantize->full RDOQ->CUL replay exact, 112656 coeffs, 149 initial zero EOB, 152 changed EOB; SM70 compile. Prediction/transform/recon, other branch validation, physical provider/performance and B02 qualification open. V100 occupied."
     },
     {
       "id": "R9-C01",
