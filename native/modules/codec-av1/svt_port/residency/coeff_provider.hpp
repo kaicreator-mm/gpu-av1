@@ -46,6 +46,7 @@ inline CoeffLayout coefficient_layout(CoeffKind kind,unsigned count,unsigned coe
  l.end=p;
  return l;
 }
+struct CoeffPackStats{CoeffLayout layout{};unsigned rates{},ecs{},quants{};};
 template<class T> unsigned intern(std::vector<T>&v,const T&x){
  for(unsigned i=0;i<v.size();++i)if(std::memcmp(&v[i],&x,sizeof(T))==0)return i;
  v.push_back(x);return unsigned(v.size()-1);
@@ -86,7 +87,7 @@ public:
  // Input arrays are copied once while preparing; the physical slot is not
  // writable by any other owner until proof. Byte-identical table interning
  // reduces transport, not a cross-batch device cache.
- hetero::MixedWork prepare(hetero::Id id,CoeffKind kind,std::span<const CoeffInput> jobs,std::function<void(CoeffOutput)> consume){
+ hetero::MixedWork prepare(hetero::Id id,CoeffKind kind,std::span<const CoeffInput> jobs,std::function<void(CoeffOutput)> consume,CoeffPackStats* packed=nullptr){
   owned();coeff_need(id&&consume&&state_==State::idle&&!jobs.empty()&&jobs.size()<=256&&generation_!=UINT64_MAX,"coefficient prepare state");
   std::vector<LvMapCoeffCost> rates;std::vector<LvMapEobCost> ecs;std::vector<QuantParams> params;
   std::vector<std::array<int16_t,2>> dequants;std::vector<RdoqDesc> rd;std::vector<FusedDesc> fd;
@@ -142,7 +143,7 @@ public:
     if(kind==CoeffKind::rdoq)v.eobs={reinterpret_cast<const uint16_t*>(p+l.out),l.count};else v.fused={reinterpret_cast<const FuseResult*>(p+l.out),l.count};
     try{consume(v);self->state_=State::idle;}catch(...){self->state_=State::failed;throw;}
    }};
-  generation_=gen;state_=State::prepared;return w;
+  generation_=gen;state_=State::prepared;if(packed)*packed={l,unsigned(rates.size()),unsigned(ecs.size()),unsigned(kind==CoeffKind::rdoq?dequants.size():params.size())};return w;
  }
  void abandon_prepared(){owned();coeff_need(state_==State::prepared,"coefficient abandon");state_=State::failed;}
 };
