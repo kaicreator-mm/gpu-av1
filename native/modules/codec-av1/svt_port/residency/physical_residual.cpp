@@ -37,14 +37,14 @@ int main(int argc,char**argv){try{
  auto live=reinterpret_cast<int(*)()>(dlsym(api.lib,"r9_fake_live"));
  if(mock){auto enable=reinterpret_cast<void(*)(int)>(dlsym(api.lib,"r9_fake_transfer"));need(enable&&live,"fake API");enable(1);}
  std::ifstream image(argv[3],std::ios::binary|std::ios::ate);need(bool(image),"PTX open");auto size=image.tellg();need(size>0&&size<16*1024*1024,"PTX size");std::vector<char>ptx(size_t(size)+1);image.seekg(0);need(bool(image.read(ptx.data(),size)),"PTX read");
- bool cta=false;if(const char*v=std::getenv("R9_RESIDUAL_CTA"))cta=std::string(v)=="1";const char*symbol=cta?"r9_fused_residual_cta":"r9_fused_residual";
+ unsigned cta=0;if(const char*v=std::getenv("R9_RESIDUAL_CTA")){std::string m(v);need(m=="0"||m=="1"||m=="2","CTA mode");cta=unsigned(m[0]-'0');}const char*symbol=cta==2?"r9_fused_residual_cta_quant":cta==1?"r9_fused_residual_cta":"r9_fused_residual";
  constexpr unsigned cap=16;auto maximum=residual_layout(cap,cap*1024,cap,cap,cap);
  ResourceProfile profile{};profile.snapshot=1;profile.gpu_admitted=true;
  profile.admitted[Resource::device_bytes]=profile.admitted[Resource::pinned_bytes]=maximum.end;
  profile.admitted[Resource::host_bytes]=maximum.end+262144;
  profile.admitted[Resource::task_slots]=profile.admitted[Resource::event_slots]=1;
  std::array<LaneSpec,1>lanes{{{maximum.end,maximum.end}}};std::array<ModuleSpec,1>mods{{{ptx,{symbol}}}};
- auto session=DeviceSession::open(api,1,profile,lanes,{},262144,0,mods);auto provider=session->attach<ResidualProvider>(0,[&](LaneView l){return std::make_unique<ResidualProvider>(api,l,session->function(symbol),cap,cta);});
+ auto session=DeviceSession::open(api,1,profile,lanes,{},262144,0,mods);auto provider=session->attach<ResidualProvider>(0,[&](LaneView l){return std::make_unique<ResidualProvider>(api,l,session->function(symbol),cap,cta!=0);});
  CreditLedger ledger(profile.admitted);Id seq=0;
  struct Record{FuseJob job;QuantParams p;Residual residual;std::vector<TranLow>c,q,d;std::vector<int16_t>scan;LvMapCoeffCost cost;LvMapEobCost ec;FuseResult expected;};
  std::vector<Record> pending;pending.reserve(cap);
