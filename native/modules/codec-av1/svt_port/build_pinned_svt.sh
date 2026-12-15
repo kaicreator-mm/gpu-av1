@@ -40,7 +40,14 @@ grep -q 'project(svt-av1 VERSION 2\.3\.0' "$work/source/CMakeLists.txt"
 # Source archive retains upstream license/patent files unchanged.
 demo="$repo/research/hw_r5/r9/svt-port-demo"
 python3 "$demo/patch_svt.py" "$work/source"
-cmake -S "$work/source" -B "$work/build" -G Ninja \
+# CMake 4 removed compatibility with policy versions below 3.5.
+# The pinned upstream cpuinfo dependency still declares an older minimum.
+# Apply a build-only compatibility floor, without editing upstream source.
+cmake_compat=()
+cmake_version="$(cmake --version | sed -n '1s/^cmake version \([0-9][0-9]*\).*/\1/p')"
+[[ "$cmake_version" =~ ^[0-9]+$ ]] || { echo 'unknown CMake version' >&2; exit 4; }
+if (( cmake_version >= 4 )); then cmake_compat+=(-DCMAKE_POLICY_VERSION_MINIMUM=3.5); fi
+cmake -S "$work/source" -B "$work/build" -G Ninja "${cmake_compat[@]}" \
     -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DBUILD_APPS=ON \
     -DENABLE_AVX512=OFF -DSVT_AV1_PGO=OFF \
     -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF
