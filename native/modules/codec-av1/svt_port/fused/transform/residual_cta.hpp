@@ -24,3 +24,30 @@ inline void cta_transform_host(const int16_t*res,uint32_t stride,int n,int shape
 }
 #endif
 }
+
+// Preserve native early exit, fast EOB update and full requantization.
+// Only independent quantizer positions and max-EOB reduction are parallel.
+R9_FN int quantize_lane(FuseJob j,const QuantParams&p,const TranLow*c,TranLow*q,TranLow*d,const int16_t*scan,unsigned lane,bool fp){
+ int e=0;for(unsigned i=lane;i<j.txb.n;i+=32){int k=quantize_position(j,p,c,q,d,scan,i,fp);if(k>e)e=k;}return e;
+}
+#ifdef __CUDACC__
+R9_FN int quantize_warp(FuseJob j,const QuantParams&p,const TranLow*c,TranLow*q,TranLow*d,const int16_t*scan,unsigned lane,bool fp){
+ int e=quantize_lane(j,p,c,q,d,scan,lane,fp);
+ for(int off=16;off;off>>=1){int k=__shfl_down_sync(0xffffffffu,e,off);if(lane+off<32&&k>e)e=k;}
+ __syncwarp();return __shfl_sync(0xffffffffu,e,0);
+}
+#else
+inline int quantize_warp_host(FuseJob j,const QuantParams&p,const TranLow*c,TranLow*q,TranLow*d,const int16_t*scan,bool fp){
+ int e=0;for(unsigned lane=0;lane<32;++lane){int k=quantize_lane(j,p,c,q,d,scan,lane,fp);if(k>e)e=k;}return e;
+}
+inline FuseResult fuse_cta_quant_host(FuseJob j,const QuantParams&p,const TranLow*c,TranLow*q,TranLow*d,const int16_t*scan,const LvMapCoeffCost*cost,const LvMapEobCost*ec){
+ uint16_t e=quantize_warp_host(j,p,c,q,d,scan,j.fp!=0);
+ FuseResult out{e,0,1,0,0};
+ if(e){
+  unsigned perc=unsigned(e)*100/j.tx_pixels;
+  if(perc>=j.eob_th){out.perform_rdoq=0;e=quantize_warp_host(j,p,c,q,d,scan,false);}
+  else if(perc>=j.eob_fast_th)update_coeff_eob_fast(&e,j.txb.shift,p.dequant,scan,c,q,d);
+ }
+ return finish_quantized(j,p,c,q,d,scan,cost,ec,out,e);
+}
+#endif
