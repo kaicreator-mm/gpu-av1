@@ -19,13 +19,13 @@ inline ResidualLayout residual_layout(unsigned jobs,unsigned n,unsigned rates,un
  l.c=take(n*4);l.q=take(n*4);l.d=take(n*4);l.out=take(jobs*sizeof(FuseResult));l.scratch=take(n*4);l.end=(p+7)&~size_t(7);return l;
 }
 class ResidualProvider:public std::enable_shared_from_this<ResidualProvider>{
- hetero::CudaDriver& api;LaneView lane;void*fn;unsigned capacity;
+ hetero::CudaDriver& api;LaneView lane;void*fn;unsigned capacity;bool cta;
  enum class State{idle,prepared,submitted,visible,failed};State state=State::idle;
  const std::thread::id owner=std::this_thread::get_id();uint64_t gen=0;
  void owned()const{coeff_need(owner==std::this_thread::get_id(),"residual owner");}
  static void check(int rc,const char*m){if(rc)throw std::runtime_error(std::string(m)+":"+std::to_string(rc));}
 public:
- ResidualProvider(hetero::CudaDriver&a,LaneView l,void*f,unsigned cap):api(a),lane(l),fn(f),capacity(cap){
+ ResidualProvider(hetero::CudaDriver&a,LaneView l,void*f,unsigned cap,bool parallel_dct=false):api(a),lane(l),fn(f),capacity(cap),cta(parallel_dct){
   auto max=residual_layout(cap,cap*1024,cap,cap,cap);
   coeff_need(fn&&lane.pinned&&lane.device&&lane.stream&&lane.event&&lane.pinned_bytes>=max.end&&lane.device_bytes>=max.end,"residual lane");
  }
@@ -60,7 +60,7 @@ public:
      check(d.h2d(v.device,v.pinned,l.c,v.stream),"residual upload");
      uint64_t desc=v.device+l.desc,res=v.device+l.res,c=v.device+l.c,scratch=v.device+l.scratch,q=v.device+l.q,dq=v.device+l.d,scan=v.device+l.scan,params=v.device+l.quant,rate=v.device+l.rate,ec=v.device+l.ec,out=v.device+l.out;unsigned n=l.count;
      void* args[]={&desc,&n,&res,&c,&scratch,&q,&dq,&scan,&params,&rate,&ec,&out};
-     check(d.launch(self->fn,(n+127)/128,1,1,128,1,1,0,v.stream,args,nullptr),"residual kernel");
+     check(d.launch(self->fn,self->cta?n:(n+127)/128,1,1,self->cta?32:128,1,1,0,v.stream,args,nullptr),"residual kernel");
      check(d.d2h(static_cast<uint8_t*>(v.pinned)+l.c,c,l.scratch-l.c,v.stream),"residual readback");check(d.record(v.event,v.stream),"residual event");
     };
     auto ready=[self,g]{coeff_need(self->gen==g&&self->state==State::submitted,"residual event generation");int rc=self->api.query(self->lane.event);if(rc==600)return false;check(rc,"residual query");self->state=State::visible;return true;};
