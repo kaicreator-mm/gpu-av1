@@ -18,7 +18,7 @@ class DeviceSession:public std::enable_shared_from_this<DeviceSession>{
  hetero::Id id_;std::vector<LaneSpec> specs_;std::vector<uint64_t> frame_sizes_;
  std::vector<std::unique_ptr<Lane>> lanes_;std::vector<void*> modules_;
  std::map<std::string,void*> functions_;
- std::unique_ptr<Slots> backing_;std::vector<hetero::DataVersion> frames_;
+ std::unique_ptr<Slots> backing_;std::vector<hetero::DataVersion> frames_;std::vector<std::shared_ptr<void>> frame_holds_;
  void* context_{};size_t acquired_{};
  bool closed_{},quarantined_{},started_{};
  static void need(bool b,const char*m){if(!b)throw std::logic_error(m);}
@@ -28,7 +28,7 @@ class DeviceSession:public std::enable_shared_from_this<DeviceSession>{
  hetero::DataVersion lane_version(size_t i)const{return {id_,i+1,1};}
  size_t frame_index(size_t i)const{return specs_.size()*2+i;}
  DeviceSession(hetero::CudaDriver&api,hetero::Id id,const hetero::ResourceProfile&p,
- std::span<const LaneSpec> lanes,std::span<const uint64_t> frames,uint64_t control):api_(api),id_(id),specs_(lanes.begin(),lanes.end()),frame_sizes_(frames.begin(),frames.end()),frames_(frames.size()){
+ std::span<const LaneSpec> lanes,std::span<const uint64_t> frames,uint64_t control):api_(api),id_(id),specs_(lanes.begin(),lanes.end()),frame_sizes_(frames.begin(),frames.end()),frames_(frames.size()),frame_holds_(frames.size()){
   need(id&&p.gpu_admitted&&p.snapshot&&!lanes.empty()&&lanes.size()<=8&&frames.size()<=32,"session admission");
   need(lanes.size()<=p.admitted[hetero::Resource::event_slots]&&lanes.size()<=p.admitted[hetero::Resource::task_slots],"session lane credits");
   std::vector<hetero::BackingSlotSpec> reservations;reservations.reserve(lanes.size()*2+frames.size());
@@ -82,14 +82,17 @@ public:
  // Frame slot uses R8 generation checks. Caller holds native reference and
  // provides the original producer/reader proof before retiring it.
  // No async transfer implied. Slot index has fixed native object identity.
- uint64_t acquire_frame(size_t i,hetero::Id version,uint64_t bytes){
+ size_t frame_count()const{active();return frames_.size();}
+ uint64_t frame_capacity(size_t i)const{active();return frame_sizes_.at(i);}
+ hetero::DataVersion frame_version(size_t i,hetero::Id version)const{active();need(i<frames_.size()&&version,"frame identity");return {id_,frame_index(i)+1,version};}
+ uint64_t acquire_frame(size_t i,hetero::Id version,uint64_t bytes,std::shared_ptr<void> hold={}){
   active();need(i<frames_.size()&&!frames_[i].session,"frame busy");
   hetero::DataVersion v{id_,frame_index(i)+1,version};
-  auto d=backing_->acquire(frame_index(i),v,bytes).device;frames_[i]=v;return d;
+  auto d=backing_->acquire(frame_index(i),v,bytes).device;frames_[i]=v;frame_holds_[i]=std::move(hold);return d;
  }
  void retire_frame(size_t i,hetero::Id version){
   active();need(i<frames_.size()&&frames_[i].session&&frames_[i].version==version,"frame version");
-  backing_->retire(frame_index(i),frames_[i]);frames_[i]={};
+  backing_->retire(frame_index(i),frames_[i]);frames_[i]={};frame_holds_[i].reset();
  }
  hetero::BackingSlotStats backing_stats()const{return backing_->stats();}
  bool quarantined()const noexcept{return quarantined_;}
@@ -109,6 +112,7 @@ public:
   for(auto&l:lanes_){auto&v=l->view;if(v.event&&api_.event_destroy(v.event))ok=false;if(v.stream&&api_.stream_destroy(v.stream))ok=false;}
   for(auto i=modules_.rbegin();i!=modules_.rend();++i)if(api_.unload(*i))ok=false;
   if(context_&&api_.ctx_destroy(context_))ok=false;
+  if(ok){for(auto&h:frame_holds_)h.reset();}
   closed_=true;quarantined_=!ok;return ok;
  }
 };
