@@ -191,10 +191,11 @@
       ],
       "deliverable": "原生 SVT 拥有帧/参考/控制/CDF，R8 拥有粗粒度 DevicePlan、异步事件、预算、参考数据版本、驻留帧/中间结果、可回退 CPU 执行；轻量适配，不建立第二套全局调度。",
       "acceptance": "真实 provider 和数据生命周期、版本/顺序/故障 drain，测量批量组装、上传、读回和等待；仅在合法就绪边界聚合，支持 CPU-only 和资源忙。",
-      "status": "READY",
+      "status": "IN_PROGRESS",
       "integration_target": "version/hw-r5-r9",
       "review_policy": "direct implementation + affected verification",
-      "physical": "RESOURCE_AWARE_PROSPECTIVE_BOUNDED"
+      "physical": "RESOURCE_AWARE_PROSPECTIVE_BOUNDED",
+      "current_evidence": "C01_SEGMENT_ADAPTER_PARTIAL_RECEIPT.md: actual reused R8 lifetime compiler/mixed frontier; 302/302 real HME host replay, 19 artificial fragments, 604 proofs, zero terminal credits, fault/stale/session/poison checks. Actual native producer, CUDA residency/event provider and resource routing open; V100 foreign workload."
     },
     {
       "id": "R9-C02",
