@@ -34,7 +34,7 @@ struct Request{uint64_t scope;const R9HmeArenaGroupV1*g;const R9HmeV1*j;unsigned
 struct Service{
  std::mutex mu;std::condition_variable cv;std::thread worker;Request* current=nullptr;std::array<Request*,rd_batch_cap> rd_pending{};size_t rd_count=0;bool rd_active=false;
  bool stop=false,ready=false,failed=false,physical=false;unsigned limit=0,selected=0,busy=0,bypass=0,ending=0,full_limit=0,full_selected=0,full_busy=0,full_bypass=0,rd_limit=0,rd_selected=0,rd_busy=0,rd_bypass=0;
- uint64_t jobs=0,uploads=0,bytes=0,launches=0,terminal=0,hits=0,evictions=0,retired=0,ends=0,full_jobs=0,rd_jobs=0,rd_coeffs=0,rd_h2d=0,rd_d2h=0,rd_us=0,rd_waves=0,rd_peak=0,rd_rates=0,rd_ecs=0,rd_quants=0;
+ uint64_t jobs=0,uploads=0,bytes=0,launches=0,terminal=0,hits=0,evictions=0,retired=0,ends=0,full_jobs=0,rd_jobs=0,rd_coeffs=0,rd_h2d=0,rd_d2h=0,rd_us=0,rd_waves=0,rd_peak=0,rd_rates=0,rd_ecs=0,rd_quants=0,joint_waves=0,joint_peak=0;
  Service(){
   const char*s=std::getenv("R9_ME_DEVICE_TEST_LIMIT");
   const char*p=std::getenv("R9_ME_DEVICE_PHYSICAL_LIMIT");need(!(s&&p),"ambiguous device mode");if(p){s=p;physical=true;}
@@ -49,7 +49,7 @@ struct Service{
  ~Service(){
   {std::lock_guard l(mu);stop=true;cv.notify_all();}
   if(worker.joinable())worker.join();
-  if(limit)std::fprintf(stderr,"R9_HME_DEVICE mode=%s selected=%u busy=%u bypass=%u jobs=%llu uploads=%llu bytes=%llu launches=%llu terminal=%llu hits=%llu evictions=%llu retired=%llu ends=%llu full_selected=%u full_busy=%u full_bypass=%u full_jobs=%llu rd_selected=%u rd_busy=%u rd_bypass=%u rd_jobs=%llu rd_coeffs=%llu rd_h2d=%llu rd_d2h=%llu rd_us=%llu rd_waves=%llu rd_peak=%llu rd_rates=%llu rd_ecs=%llu rd_quants=%llu failed=%d\n",physical?"physical":"isolated_test",selected,busy,bypass,(unsigned long long)jobs,(unsigned long long)uploads,(unsigned long long)bytes,(unsigned long long)launches,(unsigned long long)terminal,(unsigned long long)hits,(unsigned long long)evictions,(unsigned long long)retired,(unsigned long long)ends,full_selected,full_busy,full_bypass,(unsigned long long)full_jobs,rd_selected,rd_busy,rd_bypass,(unsigned long long)rd_jobs,(unsigned long long)rd_coeffs,(unsigned long long)rd_h2d,(unsigned long long)rd_d2h,(unsigned long long)rd_us,(unsigned long long)rd_waves,(unsigned long long)rd_peak,(unsigned long long)rd_rates,(unsigned long long)rd_ecs,(unsigned long long)rd_quants,failed);
+  if(limit)std::fprintf(stderr,"R9_HME_DEVICE mode=%s selected=%u busy=%u bypass=%u jobs=%llu uploads=%llu bytes=%llu launches=%llu terminal=%llu hits=%llu evictions=%llu retired=%llu ends=%llu full_selected=%u full_busy=%u full_bypass=%u full_jobs=%llu rd_selected=%u rd_busy=%u rd_bypass=%u rd_jobs=%llu rd_coeffs=%llu rd_h2d=%llu rd_d2h=%llu rd_us=%llu rd_waves=%llu rd_peak=%llu rd_rates=%llu rd_ecs=%llu rd_quants=%llu joint_waves=%llu joint_peak=%llu failed=%d\n",physical?"physical":"isolated_test",selected,busy,bypass,(unsigned long long)jobs,(unsigned long long)uploads,(unsigned long long)bytes,(unsigned long long)launches,(unsigned long long)terminal,(unsigned long long)hits,(unsigned long long)evictions,(unsigned long long)retired,(unsigned long long)ends,full_selected,full_busy,full_bypass,(unsigned long long)full_jobs,rd_selected,rd_busy,rd_bypass,(unsigned long long)rd_jobs,(unsigned long long)rd_coeffs,(unsigned long long)rd_h2d,(unsigned long long)rd_d2h,(unsigned long long)rd_us,(unsigned long long)rd_waves,(unsigned long long)rd_peak,(unsigned long long)rd_rates,(unsigned long long)rd_ecs,(unsigned long long)rd_quants,(unsigned long long)joint_waves,(unsigned long long)joint_peak,failed);
  }
  void loop()noexcept{
   try{
@@ -120,50 +120,68 @@ struct Service{
     {
      std::unique_lock l(mu);cv.wait(l,[&]{return stop||current||rd_count;});
      if(stop&&!current&&!rd_count)break;
-     if(current)r=current;
-     else{
-      count=rd_count;std::copy_n(rd_pending.begin(),count,wave.begin());rd_count=0;rd_active=true;r=wave[0];
+     r=current;
+     // Retirement has priority and cannot be admitted with queued work.
+     if(!r||r->g){
+      count=rd_count;std::copy_n(rd_pending.begin(),count,wave.begin());rd_count=0;rd_active=count!=0;
      }
     }
     try{
-     if(count){
-      auto start=std::chrono::steady_clock::now();std::vector<CoeffInput> in;in.reserve(count);
-      CoeffPackStats packed{};unsigned n=0;for(size_t i=0;i<count;++i){auto&v=*wave[i]->txb;in.push_back(v);n+=v.job.txb.n;}
-      auto w=coeff->prepare(++seq,CoeffKind::rdoq,in,[&](CoeffOutput out){
-       need(out.q.size()==n&&out.dq.size()==n&&out.eobs.size()==count,"RDOQ output extent");
-       size_t off=0;for(size_t i=0;i<count;++i){auto*rq=wave[i];auto k=rq->txb->job.txb.n;std::copy_n(out.q.begin()+off,k,rq->qout);std::copy_n(out.dq.begin()+off,k,rq->dout);*rq->eout=out.eobs[i];off+=k;}
-      },&packed);
-      MixedQueueOptions opt{};opt.external_ledger=&ledger;
-      auto st=execute_mixed_frontier(ledger.capacity(),std::span(&w,1),false,opt);need(st.completed==1&&st.terminal==Credits{}&&coeff->idle(),"RDOQ terminal");
-      auto l=packed.layout;
-      rd_h2d+=l.out;rd_d2h+=l.end-l.q;rd_coeffs+=n;rd_jobs+=count;++rd_waves;++launches;rd_peak=std::max<uint64_t>(rd_peak,count);rd_rates+=packed.rates;rd_ecs+=packed.ecs;rd_quants+=packed.quants;
-      rd_us+=std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now()-start).count();for(size_t i=0;i<count;++i)wave[i]->rc=0;
-     }
-     else if(!r->g){for(size_t i=0;i<cache.size();++i)if(cache[i].scope==r->scope)retire(i);++ends;r->rc=0;}
-     else if(r->full){
+     // Resolve native frame versions before admitting independent compute.
+     // Upload itself is still synchronous; only compute waves overlap.
+     std::vector<ReadyMeBatch> me;
+     std::array<std::vector<unsigned>,2> ix;
+     unsigned me_jobs=0;
+     if(r&&!r->g){for(size_t i=0;i<cache.size();++i)if(cache[i].scope==r->scope)retire(i);++ends;}
+     else if(r&&r->full){
       r9full::Search q{};need(native_fullpel_descriptor(*r->g,*r->full,q),"fullpel descriptor changed");
       auto src=resolve(r->scope,r->g->src,cache.size());auto ref=resolve(r->scope,r->g->ref,src.slot);
       std::vector<r9full::Best> prior;prior.reserve(85);for(unsigned i=0;i<85;++i)prior.push_back({r->prior[i].sad,r->prior[i].mv});
-      ReadyMeBatch b=ReadyFullpelBatch{++seq,src,ref,full,{q},std::move(prior),[&](std::span<const r9full::Best>v){
+      me.emplace_back(ReadyFullpelBatch{++seq,src,ref,full,{q},std::move(prior),[&](std::span<const r9full::Best>v){
        need(v.size()==85,"fullpel result extent");for(unsigned i=0;i<85;++i)r->best[i]={v[i].sad,v[i].mv};
-      }};
-      auto stats=run_ready_me(resident,ledger,std::span(&b,1));need(stats.completed==1&&stats.terminal==Credits{},"fullpel terminal");++full_jobs;++launches;r->rc=0;
-     }
-     else {
-     auto&g=*r->g;std::array<std::vector<r9me::Search>,2> desc;std::array<std::vector<unsigned>,2> ix;
-     for(unsigned i=0;i<r->n;++i){r9me::Search q{};r->status[i]=1;if(native_hme_descriptor(g,r->j[i],q))continue;unsigned k=uint64_t(q.sw)*q.sh>64;desc[k].push_back(q);ix[k].push_back(i);}
-     if(!ix[0].empty()||!ix[1].empty()){
-      auto src=resolve(r->scope,g.src,cache.size());
-      auto ref=resolve(r->scope,g.ref,src.slot);
-      for(unsigned k=0;k<2;++k)if(!desc[k].empty()){
-       ReadyHmeBatch b{++seq,src,ref,k?HmeRoute::large_gpu:HmeRoute::small_gpu,provider,std::move(desc[k]),
-        [&,k](std::span<const r9me::Result>v){need(v.size()==ix[k].size(),"result extent");for(size_t i=0;i<v.size();++i){unsigned j=ix[k][i];r->out[j]={v[i].sad,v[i].x,v[i].y};r->status[j]=0;}}};
-       auto stats=run_ready_hme(resident,ledger,std::span(&b,1));need(stats.completed==1&&stats.terminal==Credits{},"HME terminal");jobs+=ix[k].size();++launches;
+      }});
+     }else if(r){
+      auto&g=*r->g;std::array<std::vector<r9me::Search>,2> desc;
+      for(unsigned i=0;i<r->n;++i){r9me::Search q{};r->status[i]=1;if(native_hme_descriptor(g,r->j[i],q))continue;unsigned k=uint64_t(q.sw)*q.sh>64;desc[k].push_back(q);ix[k].push_back(i);}
+      if(!ix[0].empty()||!ix[1].empty()){
+       auto src=resolve(r->scope,g.src,cache.size());auto ref=resolve(r->scope,g.ref,src.slot);
+       for(unsigned k=0;k<2;++k)if(!desc[k].empty()){
+        me_jobs+=ix[k].size();
+        me.emplace_back(ReadyHmeBatch{++seq,src,ref,k?HmeRoute::large_gpu:HmeRoute::small_gpu,provider,std::move(desc[k]),
+         [&,k](std::span<const r9me::Result>v){need(v.size()==ix[k].size(),"result extent");for(size_t i=0;i<v.size();++i){unsigned j=ix[k][i];r->out[j]={v[i].sad,v[i].x,v[i].y};r->status[j]=0;}}});
+       }
       }
      }
-     r->rc=0;
+     // Pack a single independent coefficient lane. Borrowed caller outputs
+     // remain live until the whole mixed frontier has completed.
+     auto start=std::chrono::steady_clock::now();
+     std::optional<MixedWork> rd;CoeffPackStats packed{};unsigned n=0;
+     if(count){
+      std::vector<CoeffInput> in;in.reserve(count);for(size_t i=0;i<count;++i){auto&v=*wave[i]->txb;in.push_back(v);n+=v.job.txb.n;}
+      rd.emplace(coeff->prepare(++seq,CoeffKind::rdoq,in,[&](CoeffOutput out){
+       need(out.q.size()==n&&out.dq.size()==n&&out.eobs.size()==count,"RDOQ output extent");
+       size_t off=0;for(size_t i=0;i<count;++i){auto*rq=wave[i];auto k=rq->txb->job.txb.n;std::copy_n(out.q.begin()+off,k,rq->qout);std::copy_n(out.dq.begin()+off,k,rq->dout);*rq->eout=out.eobs[i];off+=k;}
+      },&packed));
      }
-    }catch(const std::exception&e){std::fprintf(stderr,"R9 HME device test: %s\n",e.what());aborting=true;r->rc=-1;}
+     // HME small/large share one lane, hence at most one ME batch per
+     // frontier; coefficient lane is independent. No collection wait.
+     if(!me.empty()||rd){
+      auto ms=std::span<const ReadyMeBatch>(me).first(std::min<size_t>(me.size(),1));
+      auto cs=rd?std::span<const MixedWork>(&*rd,1):std::span<const MixedWork>{};
+      auto st=run_ready_me(resident,ledger,ms,false,cs);
+      need(st.completed==ms.size()+cs.size()&&st.terminal==Credits{},"mixed wave terminal");
+      if(!ms.empty()&&rd){++joint_waves;joint_peak=std::max(joint_peak,st.peak_active);}
+     }
+     if(count){
+      need(coeff->idle(),"RDOQ terminal");auto l=packed.layout;
+      rd_h2d+=l.out;rd_d2h+=l.end-l.q;rd_coeffs+=n;rd_jobs+=count;++rd_waves;++launches;rd_peak=std::max<uint64_t>(rd_peak,count);rd_rates+=packed.rates;rd_ecs+=packed.ecs;rd_quants+=packed.quants;
+      rd_us+=std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now()-start).count();
+     }
+     for(size_t i=1;i<me.size();++i){auto st=run_ready_me(resident,ledger,std::span<const ReadyMeBatch>(&me[i],1));need(st.completed==1&&st.terminal==Credits{},"ME terminal");}
+     launches+=me.size();jobs+=me_jobs;if(r&&r->full)++full_jobs;
+     if(r)r->rc=0;
+     for(size_t i=0;i<count;++i)wave[i]->rc=0;
+    }catch(const std::exception&e){std::fprintf(stderr,"R9 mixed device: %s\n",e.what());aborting=true;if(r)r->rc=-1;}
     // If failure occurs, drain BEFORE returning borrowed native lifetime.
     if(aborting){
      resident.reset();provider.reset();full.reset();coeff.reset();if(!session->close(true))std::abort();
@@ -171,7 +189,7 @@ struct Service{
     {
      std::lock_guard l(mu);
      if(count){for(size_t i=0;i<count;++i){if(aborting)wave[i]->rc=-1;wave[i]->done=true;}rd_active=false;}
-     else{r->done=true;current=nullptr;}
+     if(r){r->done=true;current=nullptr;}
      if(aborting){failed=true;for(size_t i=0;i<rd_count;++i){rd_pending[i]->rc=-1;rd_pending[i]->done=true;}rd_count=0;if(current){current->rc=-1;current->done=true;current=nullptr;}}
      cv.notify_all();
     }
@@ -194,14 +212,14 @@ struct Service{
    r9full::Search q{};bool ok=full_limit&&r.g->src.bytes<=cap&&r.g->ref.bytes<=cap&&uint64_t(r.full->sw)*r.full->sh>1&&native_fullpel_descriptor(*r.g,*r.full,q);
    std::unique_lock l(mu);if(failed)return -1;
    if(!ok||full_selected>=full_limit){++full_bypass;return 1;}
-   if(current||ending||rd_active||rd_count){++full_busy;return 1;}
+   if(current||ending){++full_busy;return 1;}
    ++full_selected;current=&r;cv.notify_all();cv.wait(l,[&]{return r.done;});return r.rc;
   }
   bool any=false;if(native_group_valid(*r.g)&&r.g->src.bytes<=cap&&r.g->ref.bytes<=cap)
    for(unsigned i=0;i<r.n;++i){r9me::Search q{};if(!native_hme_descriptor(*r.g,r.j[i],q)){any=true;break;}}
   std::unique_lock l(mu);if(failed)return -1;
   if(!any||selected>=limit){++bypass;return 1;}
-  if(current||ending||rd_active||rd_count){++busy;return 1;}
+  if(current||ending){++busy;return 1;}
   ++selected;current=&r;cv.notify_all();cv.wait(l,[&]{return r.done;});return r.rc;
  }
  int end_scope(uint64_t scope){
