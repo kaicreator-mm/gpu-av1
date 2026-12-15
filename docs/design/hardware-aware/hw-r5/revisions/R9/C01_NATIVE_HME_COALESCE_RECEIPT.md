@@ -1,0 +1,22 @@
+# C01 — live cross-owner HME coalescing diagnostic
+
+Status: IN_PROGRESS. Native independent owners can rendezvous into bounded CPU waves, actual encoder validates borrowed-pointer lifetime through synchronous return. Fixed timed wait NOT_ADOPTED as default, no measured GPU profitability or physical arena identity claim.
+
+## Actual attempts and results
+- job_01M9WXQ9ZK000PJKD8MG3WFJQJ: target reachable, V100 foreign PID16791 using11494MiB, total11497MiB, free4648MiB, utilization31%, swap0/0. No CUDA context/dispatch. Reused actual previous HME group producer, pinned SVT tree and full R9 host build. Secondary source lookup for eb_picture_buffer_desc.h at Codec path not found; no native extent inferred from that failed lookup.
+- Implemented optional R9_ME_COALESCE_US=1..100 in me/live/me_native_batch.cpp. Default zero retains direct CPU path. First blocked native caller collects up to16 already-ready owner requests/64 searches; only synchronous caller-owned borrowed views; leader computes after closing collection, wakes completed owners, new arrivals during compute or full queue bypass directly. No extra worker, detached work, persistent native pointers, new CUDA launch or per-call device scheduling. This is a bounded research rendezvous in the CPU validation ABI, not a replacement of R8 scheduler, and no cross-owner reference compatibility assumed. Timed CV deadline is not a hard latency bound. Actual eventual device grouping must additionally use native padded-arena/version/scale identity and existing session admission. Thread library explicitly linked.
+- job_01M9WXS0D2007T6YHN0FYW6HZX: affected unified CMake build2/2, warnings-as-errors, exact generated RDOQ/DCT configure identities inherited. Source hashes me_native_batch.cpp 0b81e514a12a3626f5b9a94868d6032593e61ce2d6a6579f47761ae6e15953fd, CMakeLists.txt ab0c537b46c10ced7645b3be205b57c5f5597deedc7b101afeb51668c3624282. Commits 38812b6068d804aca0a582f8ac13fa3cd51b5f9e,60ac3694f82a44fadc501e08ba395fc7dabd2b9c.
+- job_01M9WXSJYS003F4CM3TJD7VFE6: 12 full actual encodes, BBB48 P10/Misty24 P8,1080p30 CRF36 lp2, delay0/10/30us each twice, all exact baseline IVF, original 424/14270 native groups and1696/57080 jobs per source unchanged. Below rows: delay/repeat, encoding ms, collected waves, multi-owner waves, collected owner calls, peak searches, bypass calls, accumulated collector queue wait ns, max wait ns. Delay0 direct, no collector telemetry. All collected calls have four jobs.
+  * BBB 0/1 337ms, 0/2 336ms.
+  * BBB 10/1 339,170,109,358,52,66,68509526,5892344.
+  * BBB 10/2 339,128,83,294,52,130,66552207,3117073.
+  * BBB 30/1 335,148,67,274,32,150,49029436,5099014.
+  * BBB 30/2 338,162,95,369,40,55,64161355,2068584.
+  * Misty 0/1 682ms,0/2 1074ms.
+  * Misty 10/1 756,291,257,1522,64,12748,292737580,6664701.
+  * Misty 10/2 746,187,163,895,64,13375,295185723,8194420.
+  * Misty 30/1 751,253,241,1740,64,12530,323700197,6784279.
+  * Misty 30/2 770,348,344,2576,64,11694,338390009,7784362.
+- Derived: collected requests average queue wait BBB174–226us, Misty131–330us; maximum 8.194ms. Misty bypass81.95–93.73% of owner calls; peak16 owners/64 searches demonstrates arrival concurrency, NOT compatible resident work. BBB peak8–13 owners/32–52 searches. Encoding ms fluctuate (Misty zero-wait 682/1074), insufficient to conclude throughput improvement or regression. Collector serial CPU service is diagnostic only. Queue wait excludes CPU service and waking after completion; not total owner latency. Raw logs and exact IVFs under /home/cc/build/r9-coalesce.2Pna8i. CPU nice10/taskset0-3 build,0-7 encode; relay transfer only. End foreign PID16791 unchanged11494MiB, swap0/0. Prior host regression inherited; no new full CTest assertion or physical test.
+## Experience and decision
+- Timed waits did not supply reliable microsecond deadlines. High bypass and long-tail waiting do not justify selecting a fixed timer; leave default zero and optional diagnostic only. No dedicated production scheduler or additional tunable search. Preserve negative result and existing native CPU fallback. Next prioritize actual native reference allocation/scale mapping and a non-waiting ready-only batch path through R8, then physical differential and measured native AVX2 break-even if V100 free. Do not aggregate incompatible raw views as resident tasks. No GPU execution, actual resident provider integration, performance qualification, formal #188 spend, holdout, independent verdict or release. R9 remains3/13.
