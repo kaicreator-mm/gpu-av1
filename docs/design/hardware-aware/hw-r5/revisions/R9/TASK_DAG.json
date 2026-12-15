@@ -196,7 +196,7 @@
       "integration_target": "version/hw-r5-r9",
       "review_policy": "direct implementation + affected verification",
       "physical": "RESOURCE_AWARE_PROSPECTIVE_BOUNDED",
-      "current_evidence": "C01_COEFF_PROVIDER_PARTIAL_RECEIPT.md plus earlier segment/HME/Fullpel receipts: compiled real CUDA Driver specialization; shared RDOQ/fused coefficient host test-double 510+510 real snapshots, 32 batches, table interning/direct staging and fault/generation/budget guards. HME/Fullpel previous host passes retained. Actual physical backing/session, live native owner, residual-to-transform provider and physical performance OPEN; V100 occupied."
+      "current_evidence": "C01_COEFF_PROVIDER_PARTIAL_RECEIPT.md plus earlier segment/HME/Fullpel receipts: compiled real CUDA Driver specialization; shared RDOQ/fused coefficient host test-double 510+510 real snapshots, 32 batches, table interning/direct staging and fault/generation/budget guards. HME/Fullpel previous host passes retained. Actual physical backing/session, live native owner, residual-to-transform provider and physical performance OPEN; V100 occupied.; C02_LIVE_NATIVE_ME_CPU_RECEIPT.md: actual native open-loop HME/Fullpel synchronous CPU seam, 132397 selected calls, exact native shadow and replacement IVF; physical owner-ready batching still open."
     },
     {
       "id": "R9-C02",
@@ -214,7 +214,8 @@
       "status": "OPEN",
       "integration_target": "version/hw-r5-r9",
       "review_policy": "direct implementation + affected verification",
-      "physical": "RESOURCE_AWARE_PROSPECTIVE_BOUNDED"
+      "physical": "RESOURCE_AWARE_PROSPECTIVE_BOUNDED",
+      "current_evidence": "Preparatory CPU-only binding: C02_LIVE_NATIVE_ME_CPU_RECEIPT.md, real HME54401/Fullpel77996 selected per arm, original shadow and actual replacement exact native IVF on BBB/Misty; disabled original BBB exact. Formal implementation and qualification remain OPEN pending B01/C01; no GPU execution or live batch claim."
     },
     {
       "id": "R9-C03",
