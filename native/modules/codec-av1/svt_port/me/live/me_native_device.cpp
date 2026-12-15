@@ -31,11 +31,11 @@ void held_lease(const char*name,const char*path){
  int check=open(path,O_RDONLY|O_CLOEXEC);need(check>=0,"lease open");
  int rc=flock(check,LOCK_EX|LOCK_NB),e=errno;close(check);need(rc!=0&&(e==EWOULDBLOCK||e==EAGAIN),"lease not held");
 }
-struct Request{uint64_t scope;const R9HmeArenaGroupV1*g;const R9HmeV1*j;unsigned n;R9HmeOutV1*out;int32_t*status;int rc=-1;bool done=false;const R9FullpelV1*full{};const R9BestV1*prior{};R9BestV1*best{};const CoeffInput*txb{};int32_t*qout{},*dout{};uint16_t*eout{};};
+struct Request{uint64_t scope;const R9HmeArenaGroupV1*g;const R9HmeV1*j;unsigned n;R9HmeOutV1*out;int32_t*status;int rc=-1;bool done=false;const R9FullpelV1*full{};const R9BestV1*prior{};R9BestV1*best{};const CoeffInput*txb{};int32_t*qout{},*dout{};uint16_t*eout{};bool veto{};};
 struct Service{
  std::mutex mu;std::condition_variable cv;std::thread worker;Request* current=nullptr;std::array<Request*,rd_batch_cap> rd_pending{};size_t rd_count=0;bool rd_active=false;
  bool stop=false,ready=false,failed=false,physical=false;unsigned limit=0,selected=0,busy=0,bypass=0,ending=0,full_limit=0,full_selected=0,full_busy=0,full_bypass=0,rd_limit=0,rd_selected=0,rd_busy=0,rd_bypass=0;
- uint64_t jobs=0,uploads=0,bytes=0,launches=0,terminal=0,hits=0,evictions=0,retired=0,ends=0,full_jobs=0,rd_jobs=0,rd_coeffs=0,rd_h2d=0,rd_d2h=0,rd_us=0,rd_waves=0,rd_peak=0,rd_rates=0,rd_ecs=0,rd_quants=0,joint_waves=0,joint_peak=0;
+ uint64_t jobs=0,uploads=0,bytes=0,launches=0,terminal=0,hits=0,evictions=0,retired=0,ends=0,full_jobs=0,rd_jobs=0,rd_coeffs=0,rd_h2d=0,rd_d2h=0,rd_us=0,rd_waves=0,rd_peak=0,rd_rates=0,rd_ecs=0,rd_quants=0,joint_waves=0,joint_peak=0,policy_veto=0,policy_cold_veto=0,policy_saved_bytes=0,policy_work=0,policy_admit=0;bool locality=false;
  // Diagnostic-only sampling of eligible arrivals over the entire encode.
  // No change to default early-cap mode and no timed batching.
  struct Arrival{
@@ -73,6 +73,7 @@ struct Service{
   if(const char*f=std::getenv("R9_RDOQ_DEVICE_LIMIT")){char*e=nullptr;auto k=std::strtoul(f,&e,10);need(e&&!*e&&k>0&&k<=4096,"RDOQ diagnostic limit");rd_limit=unsigned(k);}
   me_every=every("R9_ME_SAMPLE_EVERY");fp_every=every("R9_FULLPEL_SAMPLE_EVERY");rd_every=every("R9_RDOQ_SAMPLE_EVERY");
   arrival_trace=std::getenv("R9_READY_WINDOW")||me_every>1||fp_every>1||rd_every>1;
+  const char*local=getenv("R9_ME_LOCALITY");locality=local&&std::string(local)=="1";
   worker=std::thread([this]{loop();});
   std::unique_lock l(mu);cv.wait(l,[&]{return ready||failed;});
  }
@@ -85,6 +86,7 @@ struct Service{
     (me_arr.bins&rd_arr.bins).count(),(fp_arr.bins&rd_arr.bins).count(),(me_arr.accepted_bins&rd_arr.accepted_bins).count(),(fp_arr.accepted_bins&rd_arr.accepted_bins).count());
   }
 
+  if(locality)std::fprintf(stderr,"R9_ME_LOCALITY admitted=%llu veto=%llu cold_veto=%llu avoided_upload_bytes=%llu admitted_pixel_work=%llu\n",(unsigned long long)policy_admit,(unsigned long long)policy_veto,(unsigned long long)policy_cold_veto,(unsigned long long)policy_saved_bytes,(unsigned long long)policy_work);
   if(limit)std::fprintf(stderr,"R9_HME_DEVICE mode=%s selected=%u busy=%u bypass=%u jobs=%llu uploads=%llu bytes=%llu launches=%llu terminal=%llu hits=%llu evictions=%llu retired=%llu ends=%llu full_selected=%u full_busy=%u full_bypass=%u full_jobs=%llu rd_selected=%u rd_busy=%u rd_bypass=%u rd_jobs=%llu rd_coeffs=%llu rd_h2d=%llu rd_d2h=%llu rd_us=%llu rd_waves=%llu rd_peak=%llu rd_rates=%llu rd_ecs=%llu rd_quants=%llu joint_waves=%llu joint_peak=%llu failed=%d\n",physical?"physical":"isolated_test",selected,busy,bypass,(unsigned long long)jobs,(unsigned long long)uploads,(unsigned long long)bytes,(unsigned long long)launches,(unsigned long long)terminal,(unsigned long long)hits,(unsigned long long)evictions,(unsigned long long)retired,(unsigned long long)ends,full_selected,full_busy,full_bypass,(unsigned long long)full_jobs,rd_selected,rd_busy,rd_bypass,(unsigned long long)rd_jobs,(unsigned long long)rd_coeffs,(unsigned long long)rd_h2d,(unsigned long long)rd_d2h,(unsigned long long)rd_us,(unsigned long long)rd_waves,(unsigned long long)rd_peak,(unsigned long long)rd_rates,(unsigned long long)rd_ecs,(unsigned long long)rd_quants,(unsigned long long)joint_waves,(unsigned long long)joint_peak,failed);
  }
  void loop()noexcept{
@@ -136,6 +138,16 @@ struct Service{
    auto same=[](const R9ArenaV1&a,const R9ArenaV1&b){
     return a.base==b.base&&a.bytes==b.bytes&&a.picture==b.picture&&a.descriptor==b.descriptor&&a.stride==b.stride&&a.width==b.width&&a.height==b.height&&a.scale==b.scale&&a.bit_depth==b.bit_depth&&a.packed==b.packed;
    };
+   auto allow=[&](Request&r,uint64_t work){
+    if(!locality)return true;
+    auto missing=[&](const R9ArenaV1&a){for(auto&e:cache)if(e.scope==r.scope&&same(e.arena,a))return uint64_t(0);return a.bytes;};
+    uint64_t cold=missing(r.g->src)+(same(r.g->src,r.g->ref)?0:missing(r.g->ref));
+    // Conservative diagnostic heuristic: minimum pixel comparisons, then
+    // at least one estimated comparison per eight cold upload bytes.
+    // Neither unit is a measured latency or a calibrated speed model.
+    if(work<8192||work*8<cold){r.veto=true;++policy_veto;if(cold)++policy_cold_veto;policy_saved_bytes+=cold;return false;}
+    ++policy_admit;policy_work+=work;return true;
+   };
    auto resolve=[&](uint64_t scope,const R9ArenaV1&a,size_t exclude)->FrameRead{
     for(size_t i=0;i<cache.size();++i)if(cache[i].scope==scope&&same(cache[i].arena,a)){
      cache[i].used=++clock;++hits;return {i,cache[i].epoch};
@@ -171,15 +183,18 @@ struct Service{
      if(r&&!r->g){for(size_t i=0;i<cache.size();++i)if(cache[i].scope==r->scope)retire(i);++ends;}
      else if(r&&r->full){
       r9full::Search q{};need(native_fullpel_descriptor(*r->g,*r->full,q),"fullpel descriptor changed");
+      if(allow(*r,uint64_t(q.sw)*q.sh*4096/(q.sub?2:1))){
       auto src=resolve(r->scope,r->g->src,cache.size());auto ref=resolve(r->scope,r->g->ref,src.slot);
       std::vector<r9full::Best> prior;prior.reserve(85);for(unsigned i=0;i<85;++i)prior.push_back({r->prior[i].sad,r->prior[i].mv});
       me.emplace_back(ReadyFullpelBatch{++seq,src,ref,full,{q},std::move(prior),[&](std::span<const r9full::Best>v){
        need(v.size()==85,"fullpel result extent");for(unsigned i=0;i<85;++i)r->best[i]={v[i].sad,v[i].mv};
       }});
+      }
      }else if(r){
       auto&g=*r->g;std::array<std::vector<r9me::Search>,2> desc;
       for(unsigned i=0;i<r->n;++i){r9me::Search q{};r->status[i]=1;if(native_hme_descriptor(g,r->j[i],q))continue;unsigned k=uint64_t(q.sw)*q.sh>64;desc[k].push_back(q);ix[k].push_back(i);}
-      if(!ix[0].empty()||!ix[1].empty()){
+      uint64_t work=0;for(auto&list:desc)for(auto&q:list)work+=uint64_t(q.sw)*q.sh*q.bw*q.bh;
+      if((!ix[0].empty()||!ix[1].empty())&&allow(*r,work)){
        auto src=resolve(r->scope,g.src,cache.size());auto ref=resolve(r->scope,g.ref,src.slot);
        for(unsigned k=0;k<2;++k)if(!desc[k].empty()){
         me_jobs+=ix[k].size();
@@ -214,8 +229,8 @@ struct Service{
       rd_us+=std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now()-start).count();
      }
      for(size_t i=1;i<me.size();++i){auto st=run_ready_me(resident,ledger,std::span<const ReadyMeBatch>(&me[i],1));need(st.completed==1&&st.terminal==Credits{},"ME terminal");}
-     launches+=me.size();jobs+=me_jobs;if(r&&r->full)++full_jobs;
-     if(r)r->rc=0;
+     launches+=me.size();jobs+=me_jobs;if(r&&r->full&&!r->veto)++full_jobs;
+     if(r)r->rc=r->veto?1:0;
      for(size_t i=0;i<count;++i)wave[i]->rc=0;
     }catch(const std::exception&e){std::fprintf(stderr,"R9 mixed device: %s\n",e.what());aborting=true;if(r)r->rc=-1;}
     // If failure occurs, drain BEFORE returning borrowed native lifetime.
@@ -225,7 +240,7 @@ struct Service{
     {
      std::lock_guard l(mu);
      if(count){for(size_t i=0;i<count;++i){if(aborting)wave[i]->rc=-1;wave[i]->done=true;}rd_active=false;}
-     if(r){r->done=true;current=nullptr;}
+     if(r){if(r->veto){if(r->full)--full_selected;else --selected;}r->done=true;current=nullptr;}
      if(aborting){failed=true;for(size_t i=0;i<rd_count;++i){rd_pending[i]->rc=-1;rd_pending[i]->done=true;}rd_count=0;if(current){current->rc=-1;current->done=true;current=nullptr;}}
      cv.notify_all();
     }
