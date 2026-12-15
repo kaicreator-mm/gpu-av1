@@ -36,7 +36,7 @@ struct Request{uint64_t scope;const R9HmeArenaGroupV1*g;const R9HmeV1*j;unsigned
 struct Service{
  std::mutex mu;std::condition_variable cv;std::thread worker;Request* current=nullptr;std::array<Request*,rd_batch_cap> rd_pending{};size_t rd_count=0;bool rd_active=false;
  bool stop=false,ready=false,failed=false,physical=false;unsigned limit=0,selected=0,busy=0,bypass=0,ending=0,full_limit=0,full_selected=0,full_busy=0,full_bypass=0,rd_limit=0,rd_selected=0,rd_busy=0,rd_bypass=0;
- uint64_t jobs=0,uploads=0,bytes=0,launches=0,terminal=0,hits=0,evictions=0,retired=0,ends=0,full_jobs=0,rd_jobs=0,rd_coeffs=0,rd_h2d=0,rd_d2h=0,rd_us=0,rd_waves=0,rd_peak=0,rd_rates=0,rd_ecs=0,rd_quants=0,joint_waves=0,joint_peak=0,policy_veto=0,policy_cold_veto=0,policy_saved_bytes=0,policy_work=0,policy_admit=0;bool locality=false,fused_live=false,residual_live=false;
+ uint64_t jobs=0,uploads=0,bytes=0,launches=0,terminal=0,hits=0,evictions=0,retired=0,ends=0,full_jobs=0,rd_jobs=0,rd_coeffs=0,rd_h2d=0,rd_d2h=0,rd_us=0,rd_waves=0,rd_peak=0,rd_rates=0,rd_ecs=0,rd_quants=0,joint_waves=0,joint_peak=0,policy_veto=0,policy_cold_veto=0,policy_saved_bytes=0,policy_work=0,policy_admit=0;bool locality=false,fused_live=false,residual_live=false,residual_cta=false;
  // Diagnostic-only sampling of eligible arrivals over the entire encode.
  // No change to default early-cap mode and no timed batching.
  struct Arrival{
@@ -74,6 +74,7 @@ struct Service{
   if(const char*f=std::getenv("R9_RDOQ_DEVICE_LIMIT")){char*e=nullptr;auto k=std::strtoul(f,&e,10);need(e&&!*e&&k>0&&k<=4096,"RDOQ diagnostic limit");rd_limit=unsigned(k);}
   const char*fl=getenv("R9_FUSED_LIVE");fused_live=fl&&std::string(fl)=="1";need(!fused_live||rd_limit,"fused quota required");
   const char*rl=getenv("R9_RESIDUAL_LIVE");residual_live=rl&&std::string(rl)=="1";need(!residual_live||fused_live,"residual requires fused mode");
+  const char*ct=getenv("R9_RESIDUAL_CTA");residual_cta=ct&&std::string(ct)=="1";need(!residual_cta||residual_live,"CTA requires residual mode");
   me_every=every("R9_ME_SAMPLE_EVERY");fp_every=every("R9_FULLPEL_SAMPLE_EVERY");rd_every=every("R9_RDOQ_SAMPLE_EVERY");
   arrival_trace=std::getenv("R9_READY_WINDOW")||me_every>1||fp_every>1||rd_every>1;
   const char*local=getenv("R9_ME_LOCALITY");locality=local&&std::string(local)=="1";
@@ -90,7 +91,7 @@ struct Service{
   }
 
   if(locality)std::fprintf(stderr,"R9_ME_LOCALITY admitted=%llu veto=%llu cold_veto=%llu avoided_upload_bytes=%llu admitted_pixel_work=%llu\n",(unsigned long long)policy_admit,(unsigned long long)policy_veto,(unsigned long long)policy_cold_veto,(unsigned long long)policy_saved_bytes,(unsigned long long)policy_work);
-  if(residual_live)std::fprintf(stderr,"R9_RESIDUAL_DEVICE jobs=%llu coeffs=%llu waves=%llu h2d=%llu d2h=%llu\n",(unsigned long long)rd_jobs,(unsigned long long)rd_coeffs,(unsigned long long)rd_waves,(unsigned long long)rd_h2d,(unsigned long long)rd_d2h);
+  if(residual_live)std::fprintf(stderr,"R9_RESIDUAL_DEVICE cta=%d jobs=%llu coeffs=%llu waves=%llu h2d=%llu d2h=%llu\n",residual_cta,(unsigned long long)rd_jobs,(unsigned long long)rd_coeffs,(unsigned long long)rd_waves,(unsigned long long)rd_h2d,(unsigned long long)rd_d2h);
   if(fused_live&&!residual_live)std::fprintf(stderr,"R9_FUSED_DEVICE jobs=%llu coeffs=%llu waves=%llu peak=%llu h2d=%llu d2h=%llu\n",(unsigned long long)rd_jobs,(unsigned long long)rd_coeffs,(unsigned long long)rd_waves,(unsigned long long)rd_peak,(unsigned long long)rd_h2d,(unsigned long long)rd_d2h);
   if(limit)std::fprintf(stderr,"R9_HME_DEVICE mode=%s selected=%u busy=%u bypass=%u jobs=%llu uploads=%llu bytes=%llu launches=%llu terminal=%llu hits=%llu evictions=%llu retired=%llu ends=%llu full_selected=%u full_busy=%u full_bypass=%u full_jobs=%llu rd_selected=%u rd_busy=%u rd_bypass=%u rd_jobs=%llu rd_coeffs=%llu rd_h2d=%llu rd_d2h=%llu rd_us=%llu rd_waves=%llu rd_peak=%llu rd_rates=%llu rd_ecs=%llu rd_quants=%llu joint_waves=%llu joint_peak=%llu failed=%d\n",physical?"physical":"isolated_test",selected,busy,bypass,(unsigned long long)jobs,(unsigned long long)uploads,(unsigned long long)bytes,(unsigned long long)launches,(unsigned long long)terminal,(unsigned long long)hits,(unsigned long long)evictions,(unsigned long long)retired,(unsigned long long)ends,full_selected,full_busy,full_bypass,(unsigned long long)full_jobs,rd_selected,rd_busy,rd_bypass,(unsigned long long)rd_jobs,(unsigned long long)rd_coeffs,(unsigned long long)rd_h2d,(unsigned long long)rd_d2h,(unsigned long long)rd_us,(unsigned long long)rd_waves,(unsigned long long)rd_peak,(unsigned long long)rd_rates,(unsigned long long)rd_ecs,(unsigned long long)rd_quants,(unsigned long long)joint_waves,(unsigned long long)joint_peak,failed);
  }
@@ -122,8 +123,8 @@ struct Service{
    std::vector<LaneRequest> req{{LaneKind::upload,cap},{LaneKind::hme,16}};if(full_limit)req.push_back({LaneKind::fullpel,1});size_t rd_lane=req.size();if(rd_limit)req.push_back({residual_live?LaneKind::residual:LaneKind::coeff,rd_batch_cap});std::array<uint64_t,slots_n> slots{};slots.fill(cap);
    if(rd_limit){auto plan=plan_lane(req[rd_lane]);p.admitted[Resource::device_bytes]+=plan.bytes;p.admitted[Resource::pinned_bytes]+=plan.bytes;p.admitted[Resource::host_bytes]+=plan.bytes+plan.control+65536;}
 
-   std::vector<ModuleSpec> mods{{image,{"r9_me_small","r9_me_large"}}};if(full_limit)mods.push_back({full_image,{"r9_fullpel"}});if(residual_live)mods.push_back({res_image,{"r9_fused_residual"}});else if(rd_limit){mods.push_back({rd_image,{"r9_rdoq_batch"}});mods.push_back({fu_image,{"r9_fused_coeff"}});}
-   auto session=TypedDeviceSession::open(api,1,p,req,slots,65536,0,mods);auto resident=session->upload(0);auto provider=session->hme(1);std::shared_ptr<FullpelProvider<>> full;if(full_limit)full=session->fullpel(2);std::shared_ptr<CoeffProvider<>> coeff;std::shared_ptr<ResidualProvider> residual;if(residual_live)residual=session->residual(rd_lane);else if(rd_limit)coeff=session->coeff(rd_lane);
+   std::vector<ModuleSpec> mods{{image,{"r9_me_small","r9_me_large"}}};if(full_limit)mods.push_back({full_image,{"r9_fullpel"}});if(residual_live)mods.push_back({res_image,{residual_cta?"r9_fused_residual_cta":"r9_fused_residual"}});else if(rd_limit){mods.push_back({rd_image,{"r9_rdoq_batch"}});mods.push_back({fu_image,{"r9_fused_coeff"}});}
+   auto session=TypedDeviceSession::open(api,1,p,req,slots,65536,0,mods);auto resident=session->upload(0);auto provider=session->hme(1);std::shared_ptr<FullpelProvider<>> full;if(full_limit)full=session->fullpel(2);std::shared_ptr<CoeffProvider<>> coeff;std::shared_ptr<ResidualProvider> residual;if(residual_live)residual=session->residual(rd_lane,residual_cta);else if(rd_limit)coeff=session->coeff(rd_lane);
    CreditLedger ledger(p.admitted);Credits c{};c[Resource::task_slots]=c[Resource::event_slots]=1;Id seq=100,epoch=0;
    {std::lock_guard l(mu);ready=true;cv.notify_all();}
    auto upload=[&](size_t i,const R9ArenaV1&a,const std::shared_ptr<void>&borrow){
