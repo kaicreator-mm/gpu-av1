@@ -145,3 +145,9 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
   add_subdirectory(modules/scheduler/physical)
   add_subdirectory(modules/integration/neutral)
 endif()
+
+# Opt-in R9 pinned SVT host implementation and isolated replay tests.
+option(GAV1_R9_SVT_HOST "Build R9 SVT host integration (no GPU dispatch)" OFF)
+if(GAV1_R9_SVT_HOST)
+  add_subdirectory(modules/codec-av1/svt_port)
+endif()
