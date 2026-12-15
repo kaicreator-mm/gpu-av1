@@ -6,8 +6,9 @@
 #include "fullpel_provider.hpp"
 #include "coeff_provider.hpp"
 #include "resident_frames.hpp"
+#include "residual_provider.hpp"
 namespace r9svt {
-enum class LaneKind{hme,fullpel,coeff,upload};
+enum class LaneKind{hme,fullpel,coeff,upload,residual};
 struct LaneRequest{LaneKind kind;unsigned capacity;};
 struct LanePlan{
  LaneRequest request;uint64_t bytes,control,second,third;
@@ -29,6 +30,8 @@ inline LanePlan plan_lane(LaneRequest r){
   p.bytes=align8(std::max(a.end,b.end));
   constexpr uint64_t per=sizeof(LvMapCoeffCost)+sizeof(LvMapEobCost)+sizeof(QuantParams)+sizeof(std::array<int16_t,2>)+sizeof(RdoqDesc)+sizeof(FusedDesc);
   p.control=4096+n*per;break;}
+ case LaneKind::residual:{
+  auto l=residual_layout(r.capacity,r.capacity*1024,r.capacity,r.capacity,r.capacity);p.bytes=l.end;p.control=4096+n*(sizeof(ResidualDesc)+sizeof(QuantParams)+sizeof(LvMapCoeffCost)+sizeof(LvMapEobCost));break;}
  case LaneKind::upload:p.bytes=align8(n);p.control=4096;break;
  default:throw std::logic_error("lane kind");
  }
@@ -64,6 +67,7 @@ public:
    case LaneKind::fullpel:need(has("r9_fullpel"),"Fullpel function");break;
    case LaneKind::coeff:need(has("r9_rdoq_batch")&&has("r9_fused_coeff"),"coefficient functions");break;
    case LaneKind::upload:break;
+   case LaneKind::residual:need(has("r9_fused_residual"),"residual function");break;
   }
   auto session=DeviceSession::open(api,id,admission,specs,frame_slots,control,ordinal,modules);
   return std::unique_ptr<TypedDeviceSession>(new TypedDeviceSession(api,admission.snapshot,std::move(plans),std::move(session)));
@@ -91,6 +95,9 @@ public:
    CoeffSlot s{l.device,{static_cast<uint8_t*>(l.pinned),size_t(l.pinned_bytes)},l.stream,l.event};
    return std::make_unique<CoeffProvider<>>(api_,s,session_->function("r9_rdoq_batch"),session_->function("r9_fused_coeff"),v);
   });
+ }
+ std::shared_ptr<ResidualProvider> residual(size_t i){
+  auto p=lane(i,LaneKind::residual);return session_->attach<ResidualProvider>(i,[&](LaneView l){return std::make_unique<ResidualProvider>(api_,l,session_->function("r9_fused_residual"),p.request.capacity);});
  }
  std::shared_ptr<ResidentFrames> upload(size_t i){
   lane(i,LaneKind::upload);return session_->attach<ResidentFrames>(i,[&](LaneView l){return std::make_unique<ResidentFrames>(api_,session_,l);});
