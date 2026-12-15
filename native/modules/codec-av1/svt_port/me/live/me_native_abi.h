@@ -19,6 +19,8 @@ typedef struct {
 typedef struct {uint32_t sad,mv;} R9BestV1;
 uint32_t r9_me_abi_version(void);
 int r9_me_hme_v1(const R9HmeV1*,R9HmeOutV1*);
+// Optional owner-declared HME group, 1..16 entries; per-item status.
+int r9_me_hme_batch_v1(const R9HmeV1*,uint32_t,R9HmeOutV1*,int32_t*);
 int r9_me_fullpel_v1(const R9FullpelV1*,const R9BestV1*,R9BestV1*);
 #ifdef __cplusplus
 }
