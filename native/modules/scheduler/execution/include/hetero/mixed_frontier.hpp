@@ -56,6 +56,13 @@ struct MixedQueueOptions {
     std::function<bool(Id,const Credits&,const Credits&)> prefer_alternative{};
     PerformanceMonitor* monitor{}; // non-owning; owner lane 0
     bool bounded_wake{}; // fixed-route resource parking only
+    // Bounded frontier only. A precharged session may reuse an idle ledger
+    // identity domain across upload and reader waves. No second admission.
+    CreditLedger* external_ledger{};
+    // Called after successful finalize, before ticket retirement. Exact
+    // provider proof, not a synthetic completion or availability signal.
+    std::function<void(Id,const Operation&,const CompletionProof&)> final_proof{};
+
 };
 MixedStats execute_mixed_frontier(Credits caps,std::span<const MixedWork> work,bool serialized,MixedQueueOptions={});
 // A generation is an atomic bounded graph fragment. IDs must increase
