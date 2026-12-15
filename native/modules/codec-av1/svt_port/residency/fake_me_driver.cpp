@@ -33,7 +33,12 @@ int cuLaunchKernel(void*fn,unsigned,unsigned,unsigned,unsigned,unsigned,unsigned
   auto*j=reinterpret_cast<const FakeRdDesc*>(addr(0));auto*c=reinterpret_cast<const TranLow*>(addr(2));auto*q=reinterpret_cast<TranLow*>(addr(3));auto*d=reinterpret_cast<TranLow*>(addr(4));auto*scan=reinterpret_cast<const int16_t*>(addr(5));auto*p=reinterpret_cast<const int16_t*>(addr(6));auto*r=reinterpret_cast<const LvMapCoeffCost*>(addr(8));auto*e=reinterpret_cast<const LvMapEobCost*>(addr(9));auto*out=reinterpret_cast<uint16_t*>(addr(10));
   for(unsigned i=0;i<n;++i){auto z=j[i];uint16_t eob=z.txb.eob;optimize(z.txb,c+z.coeff_off,q+z.coeff_off,d+z.coeff_off,&eob,scan+z.scan_off,p+z.dq_off,nullptr,r+z.rate_index,e+z.eob_rate_index);out[i]=eob;}return 0;
  }
- if(fn==&fu_symbol)return 999;
+ if(fn==&fu_symbol){
+  struct Desc{FuseJob job;uint32_t coeff_off,scan_off,quant_index,rate_index,eob_rate_index;};static_assert(sizeof(Desc)==112);
+  auto addr=[&](int i){return *static_cast<uint64_t*>(a[i]);};unsigned n=*static_cast<unsigned*>(a[1]);
+  auto*j=reinterpret_cast<const Desc*>(addr(0));auto*c=reinterpret_cast<const TranLow*>(addr(2));auto*q=reinterpret_cast<TranLow*>(addr(3));auto*d=reinterpret_cast<TranLow*>(addr(4));auto*scan=reinterpret_cast<const int16_t*>(addr(5));auto*p=reinterpret_cast<const QuantParams*>(addr(6));auto*r=reinterpret_cast<const LvMapCoeffCost*>(addr(7));auto*e=reinterpret_cast<const LvMapEobCost*>(addr(8));auto*out=reinterpret_cast<FuseResult*>(addr(9));
+  for(unsigned i=0;i<n;++i){auto z=j[i];out[i]=fuse(z.job,p[z.quant_index],c+z.coeff_off,q+z.coeff_off,d+z.coeff_off,scan+z.scan_off,r+z.rate_index,e+z.eob_rate_index);}return 0;
+ }
  if(fn==&full_symbol){
   auto src=*static_cast<uint64_t*>(a[0]),ref=*static_cast<uint64_t*>(a[1]),desc=*static_cast<uint64_t*>(a[2]),prior=*static_cast<uint64_t*>(a[3]),out=*static_cast<uint64_t*>(a[4]);auto n=*static_cast<unsigned*>(a[5]);
   auto*j=reinterpret_cast<r9full::Search*>(desc);auto*r=reinterpret_cast<r9full::Best*>(out);
