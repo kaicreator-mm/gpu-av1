@@ -67,7 +67,7 @@ public:
    case LaneKind::fullpel:need(has("r9_fullpel"),"Fullpel function");break;
    case LaneKind::coeff:need(has("r9_rdoq_batch")&&has("r9_fused_coeff"),"coefficient functions");break;
    case LaneKind::upload:break;
-   case LaneKind::residual:need(has("r9_fused_residual"),"residual function");break;
+   case LaneKind::residual:need(has("r9_fused_residual")||has("r9_fused_residual_cta"),"residual function");break;
   }
   auto session=DeviceSession::open(api,id,admission,specs,frame_slots,control,ordinal,modules);
   return std::unique_ptr<TypedDeviceSession>(new TypedDeviceSession(api,admission.snapshot,std::move(plans),std::move(session)));
@@ -96,8 +96,8 @@ public:
    return std::make_unique<CoeffProvider<>>(api_,s,session_->function("r9_rdoq_batch"),session_->function("r9_fused_coeff"),v);
   });
  }
- std::shared_ptr<ResidualProvider> residual(size_t i){
-  auto p=lane(i,LaneKind::residual);return session_->attach<ResidualProvider>(i,[&](LaneView l){return std::make_unique<ResidualProvider>(api_,l,session_->function("r9_fused_residual"),p.request.capacity);});
+ std::shared_ptr<ResidualProvider> residual(size_t i,bool cta=false){
+  auto p=lane(i,LaneKind::residual);return session_->attach<ResidualProvider>(i,[&](LaneView l){return std::make_unique<ResidualProvider>(api_,l,session_->function(cta?"r9_fused_residual_cta":"r9_fused_residual"),p.request.capacity,cta);});
  }
  std::shared_ptr<ResidentFrames> upload(size_t i){
   lane(i,LaneKind::upload);return session_->attach<ResidentFrames>(i,[&](LaneView l){return std::make_unique<ResidentFrames>(api_,session_,l);});
