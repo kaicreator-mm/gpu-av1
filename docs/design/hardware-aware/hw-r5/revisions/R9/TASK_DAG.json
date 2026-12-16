@@ -14,8 +14,8 @@
     "implementation_edges": 16,
     "qualification_edges": 17,
     "unique_combined_edges": 22,
-    "completed": 11,
-    "implementation_completed": 11,
+    "completed": 12,
+    "implementation_completed": 12,
     "independent_material_acceptances": 0
   },
   "validation": {
@@ -301,11 +301,13 @@
       ],
       "deliverable": "根据实际结果决定候选或无候选，冻结代码/配置/工具链与来源，完整映射 #188 原始正式质量与54次编码义务。",
       "acceptance": "仅 READY_FOR_SEPARATE_FORMAL 或 NOT_READY；不得访问 sealed holdout、消耗/重置54次、替代原有准入或宣布竞争性资格；无候选也交付负结果。",
-      "status": "IN_PROGRESS",
+      "status": "COMPLETE_SCOPED_IMPLEMENTER",
       "integration_target": "version/hw-r5-r9",
       "review_policy": "direct implementation + affected verification",
       "physical": "NO_FORMAL_AUTHORITY",
-      "current_evidence": "; E01_MATCHED_USEFUL_THROUGHPUT_NEGATIVE_CLOSEOUT_RECEIPT.md: E01 scoped complete, all tested routes not adopted; F01 admitted for NOT_READY candidate handoff, preserve original #188 obligations."
+      "current_evidence": "; E01_MATCHED_USEFUL_THROUGHPUT_NEGATIVE_CLOSEOUT_RECEIPT.md: E01 scoped complete, all tested routes not adopted; F01 admitted for NOT_READY candidate handoff, preserve original #188 obligations.; F01_NO_CANDIDATE_SCOPED_CLOSEOUT_RECEIPT.md: actual #188 contract read, exact research freeze7b34acca,15 blob index/10 artifact pins,6 negative routes,9 formal obligations mapped,54 encodes preserved, NOT_READY and no candidate. Scoped complete.",
+      "receipt": "F01_NO_CANDIDATE_SCOPED_CLOSEOUT_RECEIPT.md",
+      "qualification_status": "NOT_READY; NO_FORMAL_CANDIDATE; CPU_DEFAULT; ORIGINAL_188_CONTRACT_PRESERVED"
     },
     {
       "id": "R9-Z01",
@@ -318,11 +320,11 @@
       ],
       "deliverable": "交付 SVT 原生异构 CLI、构建/运行说明、实际支持边界、回滚、性能与经验资产；集中实质性交付验收，不重复历史通过项。",
       "acceptance": "限定工程交付或明确不采用/负结果收敛；竞争性状态单独报告，只有 #188 原始正式流程实际通过才可宣称正式资格；不默认发布。",
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "integration_target": "version/hw-r5-r9",
       "review_policy": "material transition/closeout only",
       "physical": "NO_FORMAL_AUTHORITY",
-      "current_evidence": "; C01_RESOURCE_AWARE_CLI_RECEIPT.md: actual native default/residual explicit resource admission launcher; 4 complete native streams exact (2 default,2 actual shared lease busy fallback),144 aggregate frames, invalid PTX rejected, stale diagnostic env scrubbed, child exit propagated. Physical launcher arm and performance open."
+      "current_evidence": "; C01_RESOURCE_AWARE_CLI_RECEIPT.md: actual native default/residual explicit resource admission launcher; 4 complete native streams exact (2 default,2 actual shared lease busy fallback),144 aggregate frames, invalid PTX rejected, stale diagnostic env scrubbed, child exit propagated. Physical launcher arm and performance open.; F01_NO_CANDIDATE_SCOPED_CLOSEOUT_RECEIPT.md: F01 dependency scoped complete, NOT_READY freeze and original #188 obligations preserved; Z01 admitted for bounded engineering negative closeout."
     }
   ]
 }
