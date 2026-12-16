@@ -32,7 +32,7 @@ void held_lease(const char*name,const char*path){
  int check=open(path,O_RDONLY|O_CLOEXEC);need(check>=0,"lease open");
  int rc=flock(check,LOCK_EX|LOCK_NB),e=errno;close(check);need(rc!=0&&(e==EWOULDBLOCK||e==EAGAIN),"lease not held");
 }
-struct Request{uint64_t scope;const R9HmeArenaGroupV1*g;const R9HmeV1*j;unsigned n;R9HmeOutV1*out;int32_t*status;int rc=-1;bool done=false;const R9FullpelV1*full{};const R9BestV1*prior{};R9BestV1*best{};const CoeffInput*txb{};int32_t*qout{},*dout{};uint16_t*eout{};bool veto{};R9FuseOutV1*fout{};const ResidualInput*residual{};int32_t*cout{};};
+struct Request{uint64_t scope;const R9HmeArenaGroupV1*g;const R9HmeV1*j;unsigned n;R9HmeOutV1*out;int32_t*status;int rc=-1;bool done=false;const R9FullpelV1*full{};const R9BestV1*prior{};R9BestV1*best{};const CoeffInput*txb{};int32_t*qout{},*dout{};uint16_t*eout{};bool veto{};R9FuseOutV1*fout{};const ResidualInput*residual{};int32_t*cout{};uint64_t queued_ns{};};
 struct Service{
  std::mutex mu;std::condition_variable cv;std::thread worker;Request* current=nullptr;std::array<Request*,rd_batch_cap> rd_pending{};size_t rd_count=0;bool rd_active=false;
  bool stop=false,ready=false,failed=false,physical=false;unsigned limit=0,selected=0,busy=0,bypass=0,ending=0,full_limit=0,full_selected=0,full_busy=0,full_bypass=0,rd_limit=0,rd_selected=0,rd_busy=0,rd_bypass=0;
@@ -51,6 +51,20 @@ struct Service{
    if(!accepted){first_accept_us=us;}last_accept_us=us;++accepted;auto b=us/10000;if(b<accepted_bins.size())accepted_bins.set(b);
   }
  };
+ // Optional wall-clock diagnostics; counters belong to the owner or are
+ // updated under mu by blocked callers. No timing-based route changes.
+ struct Cost{uint64_t calls{},ns{},max_ns{};void add(uint64_t n){++calls;ns+=n;max_ns=std::max(max_ns,n);}};
+ bool cost_trace=false;
+ Cost upload_pack,upload_wait,me_prepare,coeff_pack,wave_wall,retire_wall;
+ std::array<Cost,4> queue_wait,caller_wait;
+ uint64_t now_ns()const{return cost_trace?uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-origin).count()):0;}
+ unsigned kind(const Request&r)const{return r.txb?2:r.full?1:r.g?0:3;}
+ void enqueue(Request&r){if(cost_trace)r.queued_ns=now_ns();}
+ void dequeued(Request*r){if(cost_trace&&r)queue_wait[kind(*r)].add(now_ns()-r->queued_ns);}
+ void wait_done(std::unique_lock<std::mutex>&l,Request&r){
+  cv.wait(l,[&]{return r.done;});if(cost_trace)caller_wait[kind(r)].add(now_ns()-r.queued_ns);
+ }
+ void cost_report(const char*name,const Cost&c){std::fprintf(stderr,"R9_COST kind=%s calls=%llu ns=%llu max_ns=%llu\n",name,(unsigned long long)c.calls,(unsigned long long)c.ns,(unsigned long long)c.max_ns);}
  Arrival me_arr,fp_arr,rd_arr;unsigned me_every=1,fp_every=1,rd_every=1;bool arrival_trace=false;
  std::chrono::steady_clock::time_point origin=std::chrono::steady_clock::now();
  uint64_t stamp()const{return std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now()-origin).count();}
@@ -78,12 +92,20 @@ struct Service{
   me_every=every("R9_ME_SAMPLE_EVERY");fp_every=every("R9_FULLPEL_SAMPLE_EVERY");rd_every=every("R9_RDOQ_SAMPLE_EVERY");
   arrival_trace=std::getenv("R9_READY_WINDOW")||me_every>1||fp_every>1||rd_every>1;
   const char*local=getenv("R9_ME_LOCALITY");locality=local&&std::string(local)=="1";
+  cost_trace=std::getenv("R9_COST_TRACE")!=nullptr;
   worker=std::thread([this]{loop();});
   std::unique_lock l(mu);cv.wait(l,[&]{return ready||failed;});
  }
  ~Service(){
   {std::lock_guard l(mu);stop=true;cv.notify_all();}
   if(worker.joinable())worker.join();
+  if(cost_trace){
+   cost_report("upload_pack",upload_pack);cost_report("upload_wait",upload_wait);
+   cost_report("me_prepare",me_prepare);cost_report("coeff_pack",coeff_pack);
+   cost_report("wave_wall",wave_wall);cost_report("retire_wall",retire_wall);
+   const char*names[]={"hme","fullpel","coeff","retire"};
+   for(unsigned i=0;i<4;++i){cost_report((std::string(names[i])+"_queue").c_str(),queue_wait[i]);cost_report((std::string(names[i])+"_caller").c_str(),caller_wait[i]);}
+  }
   if(arrival_trace){
    report_arrival("hme",me_arr);report_arrival("fullpel",fp_arr);report_arrival("rdoq",rd_arr);
    std::fprintf(stderr,"R9_READY_OVERLAP bin_us=10000 hme_rdoq=%zu fullpel_rdoq=%zu accepted_hme_rdoq=%zu accepted_fullpel_rdoq=%zu\n",
@@ -128,12 +150,12 @@ struct Service{
    CreditLedger ledger(p.admitted);Credits c{};c[Resource::task_slots]=c[Resource::event_slots]=1;Id seq=100,epoch=0;
    {std::lock_guard l(mu);ready=true;cv.notify_all();}
    auto upload=[&](size_t i,const R9ArenaV1&a,const std::shared_ptr<void>&borrow){
-    ++epoch;
+    auto pack_start=now_ns();++epoch;
     auto op=ledger.operation(++seq);resident->prepare(i,epoch,{a.base,size_t(a.bytes)},borrow,op);
-    auto t=ledger.admit(c,op);need(bool(t),"upload admit");auto ev=resident->submit(op);
+    auto t=ledger.admit(c,op);need(bool(t),"upload admit");if(cost_trace)upload_pack.add(now_ns()-pack_start);auto wait_start=now_ns();auto ev=resident->submit(op);
     auto until=std::chrono::steady_clock::now()+std::chrono::seconds(5);
     while(ev->poll()==EventStatus::pending){if(std::chrono::steady_clock::now()>until)throw std::runtime_error("upload timeout");std::this_thread::yield();}
-    auto proof=ev->proof();need(bool(proof),"upload proof");resident->publish(*proof);ledger.complete(*t,*proof);++uploads;bytes+=a.bytes;
+    auto proof=ev->proof();need(bool(proof),"upload proof");resident->publish(*proof);ledger.complete(*t,*proof);++uploads;bytes+=a.bytes;if(cost_trace)upload_wait.add(now_ns()-wait_start);
    };
    struct Entry{uint64_t scope{};R9ArenaV1 arena{};Id epoch{};uint64_t used{};};
    std::array<Entry,slots_n> cache{};uint64_t clock=0;
@@ -174,10 +196,10 @@ struct Service{
     {
      std::unique_lock l(mu);cv.wait(l,[&]{return stop||current||rd_count;});
      if(stop&&!current&&!rd_count)break;
-     r=current;
+     r=current;dequeued(r);
      // Retirement has priority and cannot be admitted with queued work.
      if(!r||r->g){
-      count=rd_count;std::copy_n(rd_pending.begin(),count,wave.begin());rd_count=0;rd_active=count!=0;
+      count=rd_count;std::copy_n(rd_pending.begin(),count,wave.begin());rd_count=0;rd_active=count!=0;for(size_t i=0;i<count;++i)dequeued(wave[i]);
      }
     }
     try{
@@ -186,7 +208,8 @@ struct Service{
      std::vector<ReadyMeBatch> me;
      std::array<std::vector<unsigned>,2> ix;
      unsigned me_jobs=0;
-     if(r&&!r->g){for(size_t i=0;i<cache.size();++i)if(cache[i].scope==r->scope)retire(i);++ends;}
+     auto me_start=now_ns();
+     if(r&&!r->g){for(size_t i=0;i<cache.size();++i)if(cache[i].scope==r->scope)retire(i);++ends;if(cost_trace)retire_wall.add(now_ns()-me_start);}
      else if(r&&r->full){
       r9full::Search q{};need(native_fullpel_descriptor(*r->g,*r->full,q),"fullpel descriptor changed");
       if(allow(*r,uint64_t(q.sw)*q.sh*4096/(q.sub?2:1))){
@@ -209,9 +232,12 @@ struct Service{
        }
       }
      }
+     // ME preparation includes synchronous reference upload subintervals;
+     // do not sum these overlapping wall clocks as disjoint phases.
+     if(cost_trace&&r&&r->g)me_prepare.add(now_ns()-me_start);
      // Pack a single independent coefficient lane. Borrowed caller outputs
      // remain live until the whole mixed frontier has completed.
-     auto start=std::chrono::steady_clock::now();
+     auto start=std::chrono::steady_clock::now();auto coeff_start=now_ns();
      std::optional<MixedWork> rd;CoeffPackStats packed{};ResidualLayout res_layout{};unsigned n=0;
      if(count&&residual_live){
       std::vector<ResidualInput> in;in.reserve(count);for(size_t i=0;i<count;++i){in.push_back(*wave[i]->residual);n+=in.back().coeff.job.txb.n;}
@@ -226,6 +252,8 @@ struct Service{
        size_t off=0;for(size_t i=0;i<count;++i){auto*rq=wave[i];auto k=rq->txb->job.txb.n;std::copy_n(out.q.begin()+off,k,rq->qout);std::copy_n(out.dq.begin()+off,k,rq->dout);if(fused_live){need(rq->fout!=nullptr,"fused output");*rq->fout=std::bit_cast<R9FuseOutV1>(out.fused[i]);}else *rq->eout=out.eobs[i];off+=k;}
       },&packed));
      }
+     if(cost_trace&&count)coeff_pack.add(now_ns()-coeff_start);
+     auto wave_start=now_ns();
      // HME small/large share one lane, hence at most one ME batch per
      // frontier; coefficient lane is independent. No collection wait.
      if(!me.empty()||rd){
@@ -241,6 +269,7 @@ struct Service{
       rd_us+=std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now()-start).count();
      }
      for(size_t i=1;i<me.size();++i){auto st=run_ready_me(resident,ledger,std::span<const ReadyMeBatch>(&me[i],1));need(st.completed==1&&st.terminal==Credits{},"ME terminal");}
+     if(cost_trace&&(!me.empty()||rd))wave_wall.add(now_ns()-wave_start);
      launches+=me.size();jobs+=me_jobs;if(r&&r->full&&!r->veto)++full_jobs;
      if(r)r->rc=r->veto?1:0;
      for(size_t i=0;i<count;++i)wave[i]->rc=0;
@@ -269,27 +298,27 @@ struct Service{
    std::unique_lock l(mu);if(failed)return -1;
    if(!rd_limit||bool(r.fout)!=fused_live||bool(r.residual)!=residual_live||!eligible(rd_arr,rd_every)||rd_selected>=rd_limit){++rd_bypass;return 1;}
    if(ending||rd_count>=rd_batch_cap){++rd_busy;return 1;}
-   ++rd_selected;accepted(rd_arr);rd_pending[rd_count++]=&r;cv.notify_all();cv.wait(l,[&]{return r.done;});return r.rc;
+   ++rd_selected;accepted(rd_arr);enqueue(r);rd_pending[rd_count++]=&r;cv.notify_all();wait_done(l,r);return r.rc;
   }
   if(r.full){
    r9full::Search q{};bool ok=full_limit&&r.g->src.bytes<=cap&&r.g->ref.bytes<=cap&&uint64_t(r.full->sw)*r.full->sh>1&&native_fullpel_descriptor(*r.g,*r.full,q);
    std::unique_lock l(mu);if(failed)return -1;
    if(!ok||!eligible(fp_arr,fp_every)||full_selected>=full_limit){++full_bypass;return 1;}
    if(current||ending){++full_busy;return 1;}
-   ++full_selected;accepted(fp_arr);current=&r;cv.notify_all();cv.wait(l,[&]{return r.done;});return r.rc;
+   ++full_selected;accepted(fp_arr);enqueue(r);current=&r;cv.notify_all();wait_done(l,r);return r.rc;
   }
   bool any=false;if(native_group_valid(*r.g)&&r.g->src.bytes<=cap&&r.g->ref.bytes<=cap)
    for(unsigned i=0;i<r.n;++i){r9me::Search q{};if(!native_hme_descriptor(*r.g,r.j[i],q)){any=true;break;}}
   std::unique_lock l(mu);if(failed)return -1;
   if(!any||!eligible(me_arr,me_every)||selected>=limit){++bypass;return 1;}
   if(current||ending){++busy;return 1;}
-  ++selected;accepted(me_arr);current=&r;cv.notify_all();cv.wait(l,[&]{return r.done;});return r.rc;
+  ++selected;accepted(me_arr);enqueue(r);current=&r;cv.notify_all();wait_done(l,r);return r.rc;
  }
  int end_scope(uint64_t scope){
   if(!limit)return 0;
   Request r{scope,nullptr,nullptr,0,nullptr,nullptr};std::unique_lock l(mu);
   ++ending;cv.wait(l,[&]{return (!current&&!rd_active&&!rd_count)||failed;});if(failed){--ending;return -1;}
-  current=&r;cv.notify_all();cv.wait(l,[&]{return r.done;});--ending;cv.notify_all();return r.rc;
+  enqueue(r);current=&r;cv.notify_all();wait_done(l,r);--ending;cv.notify_all();return r.rc;
  }
 };
 Service& service(){static Service s;return s;}
