@@ -43,7 +43,7 @@ if(GAV1_R9_LIVE_DEVICE_TEST)
 endif()
 # Physical replay executables are explicitly built, never run by CTest.
 # Launch only with the shared and project GPU leases held and no foreign apps.
-foreach(name IN ITEMS physical_resident_me physical_coeff physical_residual physical_matched_hme)
+foreach(name IN ITEMS physical_resident_me physical_coeff physical_residual physical_matched_hme physical_matched_rdoq)
   add_executable(r9_${name} EXCLUDE_FROM_ALL residency/${name}.cpp)
   target_link_libraries(r9_${name} PRIVATE r9_svt_host hetero_mixed_frontier hetero_cuda_backend)
   target_compile_options(r9_${name} PRIVATE -Wall -Wextra -Werror)
