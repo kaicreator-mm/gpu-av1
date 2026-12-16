@@ -1,0 +1,274 @@
+{
+  "schema": "gpu-av1.hw-r5-r9.f01.no-candidate.v1",
+  "repository": "kaicreator-mm/gpu-av1",
+  "research_snapshot_commit": "7b34acca7cd33e218f5e468091cd6f88d2570cec",
+  "status": "NOT_READY",
+  "formal_candidate": null,
+  "production_route": "native_cpu",
+  "release_authorized": false,
+  "independent_material_acceptance": false,
+  "scope": "engineering research evidence freeze only; not formal candidate freeze",
+  "snapshot_blobs": [
+    {
+      "path": "native/modules/codec-av1/svt_port/run_native_r9.py",
+      "git_blob_sha": "f3e6054e265f751829163db012a453d83cf8fe79"
+    },
+    {
+      "path": "native/modules/codec-av1/svt_port/verify_combined_fused_r9_v100.json",
+      "git_blob_sha": "2c314750b23981d8f43385c729b26172df7494b7"
+    },
+    {
+      "path": "native/modules/codec-av1/svt_port/verify_owner_cost_r9_v100.json",
+      "git_blob_sha": "1ad0be7fb6bf949a76c12e72790181b85844b928"
+    },
+    {
+      "path": "native/modules/codec-av1/svt_port/benchmark_residual_r9_v100.json",
+      "git_blob_sha": "f43a5150f5e9de74e531e763a88eb8daacf73ac4"
+    },
+    {
+      "path": "native/modules/codec-av1/svt_port/me/live/me_native_device.cpp",
+      "git_blob_sha": "8deef04d97a0aedf4af9bce269a7f4c8f126d150"
+    },
+    {
+      "path": "native/modules/codec-av1/svt_port/CMakeLists.txt",
+      "git_blob_sha": "8072ac5b5cae8f542cd6edb6cbd92eac6c3164e4"
+    },
+    {
+      "path": "native/modules/codec-av1/svt_port/evaluate_r9.py",
+      "git_blob_sha": "c437fe2d19f934cf499f87ebb2e022ff3308465f"
+    },
+    {
+      "path": "native/modules/codec-av1/svt_port/residency/physical_mixed_me_rd.cpp",
+      "git_blob_sha": "08414aaa31c4a551dfe96b3273a8714634c550b7"
+    },
+    {
+      "path": "docs/design/hardware-aware/hw-r5/revisions/R9/C03_COMBINED_FUSED_PHYSICAL_RESULTS.json",
+      "git_blob_sha": "b3bb2cf768e62bc8340ee6229d31c412d6b974ae"
+    },
+    {
+      "path": "docs/design/hardware-aware/hw-r5/revisions/R9/C02_C03_NATIVE_ABLATION_DUAL_DECODE_RESULTS.json",
+      "git_blob_sha": "3dcc75ad96a8d779da43c4805fe049841f117e72"
+    },
+    {
+      "path": "docs/design/hardware-aware/hw-r5/revisions/R9/D01_PHYSICAL_MIXED_FRONTIER_SCOPED_CLOSEOUT_RECEIPT.md",
+      "git_blob_sha": "189ea548e0dfaea5b818185578f81056bd11a52e"
+    },
+    {
+      "path": "docs/design/hardware-aware/hw-r5/revisions/R9/E01_MATCHED_USEFUL_THROUGHPUT_QUALITY_RESULTS.json",
+      "git_blob_sha": "816b199b1bb76db4859153371f74be5ca76ad87b"
+    },
+    {
+      "path": "docs/design/hardware-aware/hw-r5/revisions/R9/TASK_DAG.json",
+      "git_blob_sha": "b8992d82d92cc4e82a990292c4eb3f20c2aee729"
+    },
+    {
+      "path": "docs/design/hardware-aware/hw-r5/revisions/R9/D01_NATIVE_ME_RDOQ_ABLATION_RESULTS.json",
+      "git_blob_sha": "e94510bd576570c251d87241162395528f2e4e0d"
+    },
+    {
+      "path": "docs/design/hardware-aware/hw-r5/revisions/R9/A01_PINNED_BUILD_RECEIPT.md",
+      "git_blob_sha": "41d0a376930683ae07c1cf8321561388b1dcc1c3"
+    }
+  ],
+  "upstream": {
+    "version": "SVT-AV1 2.3.0+dfsg",
+    "archive_sha256": "815e88cc539c41b8ebd1a6f362f82ab510147635fc6c3edfa35edcfbed302cd8",
+    "toolchain": "GCC 15.2.0; CMake 4.2.3; Release AVX2, AVX512 disabled in A01; private Ninja 1.11.1 / NASM 2.16.01",
+    "source_receipt": "docs/design/hardware-aware/hw-r5/revisions/R9/A01_PINNED_BUILD_RECEIPT.md"
+  },
+  "latest_diagnostic_artifacts": {
+    "svt": {
+      "path": "/home/cc/build/r9-a02.3ySvgb/source/Bin/Release/SvtAv1EncApp",
+      "sha256": "0e76c14db0218eeb12b291945e566d4c621efdbf46d22ca68892d7a09351ae29"
+    },
+    "svt_lib": {
+      "path": "/home/cc/build/r9-a02.3ySvgb/source/Bin/Release/libSvtAv1Enc.so.2.3.0",
+      "sha256": "bd8da50188f0a255ec1e60678987478a9226c667e71958f7f99b7474bb14047d"
+    },
+    "lib": {
+      "path": "/home/cc/build/r9-full.ZNRBFb/build/modules/codec-av1/svt_port/libr9_me_native_device.so",
+      "sha256": "1ffc2ead31e86dda3859ddce682ff177b5c8e6fd455f9d76030e4a58f6cd81bc"
+    },
+    "me": {
+      "path": "/home/cc/build/r9-b01.nmdqlx/me_batch.ptx",
+      "sha256": "2df64bb0ab20e902e7e22ab4cb086b92c8b7c04f834c9093e40471b14fd3ef2e"
+    },
+    "full": {
+      "path": "/home/cc/build/r9-b01.nmdqlx/fullpel_batch.ptx",
+      "sha256": "738e6eaa48d3c53b69fed67f9a6ab8c0461b17d3506b2fe850a871ac97741950"
+    },
+    "residual": {
+      "path": "/home/cc/build/r9-residual-quant.UPnkqo/fused_residual.ptx",
+      "sha256": "a2fb7f7063d04692a72a448fd7419ed4e2b531edfdec58b24410e09ef82558d7"
+    },
+    "bbb_yuv": {
+      "path": "/home/cc/build/r9-long-ready.CLOdgE/bbb.yuv",
+      "sha256": "4d91f550e4e56727ff85019c9e1cd9fe4fbb22d6d225085ca897cb2e055e987b"
+    },
+    "bbb_ref": {
+      "path": "/home/cc/build/r9-long-ready.CLOdgE/bbb-native.ivf",
+      "sha256": "8461e66a7ef754faf368716a5358ef85789d4d6fca3002032be5c70bacf50ef3"
+    },
+    "misty_yuv": {
+      "path": "/home/cc/build/r9-long-ready.CLOdgE/misty.yuv",
+      "sha256": "2155b3a7ec83f5cec3ee65268dc5647dc4730ecb010bb8a9539d52e22fc1e593"
+    },
+    "misty_ref": {
+      "path": "/home/cc/build/r9-long-ready.CLOdgE/misty-native.ivf",
+      "sha256": "32d18fb55dce726056d27e4b3dbbca372f32c0ea806540df225aed39d62b9849"
+    }
+  },
+  "measured_routes": [
+    {
+      "suite": "ablation",
+      "route": "me",
+      "wall_median": 0.9704573714708303,
+      "encode_median": 0.9898789345788809,
+      "wall_max": 1.0710716699933054,
+      "encode_max": 1.0873591989987483,
+      "decision": "NOT_ADOPTED"
+    },
+    {
+      "suite": "ablation",
+      "route": "rd",
+      "wall_median": 0.8730742410329734,
+      "encode_median": 0.8732899896422952,
+      "wall_max": 0.9597387584623589,
+      "encode_max": 0.9735544598834603,
+      "decision": "NOT_ADOPTED"
+    },
+    {
+      "suite": "ablation",
+      "route": "both",
+      "wall_median": 0.8500486973016428,
+      "encode_median": 0.8512678582784434,
+      "wall_max": 0.9391490242620334,
+      "encode_max": 0.9576719576719577,
+      "decision": "NOT_ADOPTED"
+    },
+    {
+      "suite": "residual",
+      "route": "0",
+      "wall_median": 0.7519663557024734,
+      "encode_median": 0.7672760253382844,
+      "wall_max": 0.9818960898954328,
+      "encode_max": 0.9923411302007866,
+      "decision": "NOT_ADOPTED"
+    },
+    {
+      "suite": "residual",
+      "route": "1",
+      "wall_median": 0.8101752100557046,
+      "encode_median": 0.8229223546103263,
+      "wall_max": 0.9449766722976467,
+      "encode_max": 0.9476181063451274,
+      "decision": "NOT_ADOPTED"
+    },
+    {
+      "suite": "residual",
+      "route": "2",
+      "wall_median": 0.8102263342370809,
+      "encode_median": 0.8263906383413004,
+      "wall_max": 1.0331451806848473,
+      "encode_max": 1.041042345276873,
+      "decision": "NOT_ADOPTED"
+    }
+  ],
+  "diagnostic_quality": {
+    "panels": {
+      "bbb": {
+        "frames": 180,
+        "source_sha256": "4d91f550e4e56727ff85019c9e1cd9fe4fbb22d6d225085ca897cb2e055e987b",
+        "native_ivf_sha256": "8461e66a7ef754faf368716a5358ef85789d4d6fca3002032be5c70bacf50ef3",
+        "y_psnr_db": 46.670476,
+        "min_frame_y_psnr_db": 40.45,
+        "max_frame_y_psnr_db": 111.3,
+        "quality_decode_filter_wall_s": 0.4163807469958556,
+        "psnr_stats_sha256": "19b522f643022dafe8a41822a388edab44d7c6b1e9e4c84d8908699e7b988985",
+        "candidate_delta_y_psnr_db": 0,
+        "byte_delta_percent": 0,
+        "new_aligned_loss_gt_2db": 0
+      },
+      "misty": {
+        "frames": 180,
+        "source_sha256": "2155b3a7ec83f5cec3ee65268dc5647dc4730ecb010bb8a9539d52e22fc1e593",
+        "native_ivf_sha256": "32d18fb55dce726056d27e4b3dbbca372f32c0ea806540df225aed39d62b9849",
+        "y_psnr_db": 42.150448,
+        "min_frame_y_psnr_db": 40.95,
+        "max_frame_y_psnr_db": 43.91,
+        "quality_decode_filter_wall_s": 0.5169969819980906,
+        "psnr_stats_sha256": "7c01489632687a7e41bb2a0c975cb64ef853de1e253a6622d629fb29000a97a1",
+        "candidate_delta_y_psnr_db": 0,
+        "byte_delta_percent": 0,
+        "new_aligned_loss_gt_2db": 0
+      }
+    },
+    "scope": "BBB P10 and Misty P8, CRF36 lp2, 180 frames each; not formal curve qualification"
+  },
+  "formal_contract": {
+    "issue": 188,
+    "state_observed": "open / RESEARCH_OPEN / NOT_QUALIFIED",
+    "curve_encodes": 36,
+    "paired_encodes": 18,
+    "total_encodes": 54,
+    "formal_encodes_used_by_R9": 0,
+    "formal_budget_reset": false,
+    "holdout_access_by_R9": false,
+    "formal_start_authorized": false,
+    "obligations": [
+      {
+        "id": "B00_CURVES",
+        "requirement": "Original 12-Q, three-family, 36 curve encodes",
+        "status": "NOT_RUN_PRESERVED"
+      },
+      {
+        "id": "B00_PAIRS",
+        "requirement": "18 paired encodes",
+        "status": "NOT_RUN_PRESERVED"
+      },
+      {
+        "id": "OVERLAP",
+        "requirement": "All three families full overlap; no extrapolation or selective point exclusion",
+        "status": "NOT_EVALUATED_PRESERVED"
+      },
+      {
+        "id": "BD_RATE",
+        "requirement": "BD-rate <= +5% in each family",
+        "status": "NOT_EVALUATED_PRESERVED"
+      },
+      {
+        "id": "MATCHED_QUALITY",
+        "requirement": "Matched PSNR delta 0..+0.1 dB",
+        "status": "NOT_EVALUATED_PRESERVED"
+      },
+      {
+        "id": "SPEED",
+        "requirement": "Median speedup >=1.10 and every pair >1",
+        "status": "NOT_EVALUATED_PRESERVED; R9 diagnostic negative"
+      },
+      {
+        "id": "FREEZE",
+        "requirement": "One exact candidate freeze prior to formal work",
+        "status": "NO_CANDIDATE"
+      },
+      {
+        "id": "SEALED_HOLDOUT",
+        "requirement": "Once only under original authority; no access/tuning",
+        "status": "UNTOUCHED_BY_R9"
+      },
+      {
+        "id": "ORIGINAL_GATES",
+        "requirement": "All original quality/rate/throughput/resource/authority gates unchanged",
+        "status": "PRESERVED_NOT_QUALIFIED"
+      }
+    ]
+  },
+  "limitations": [
+    "No formal candidate selected",
+    "Historical measured artifacts differ from latest DSO; individual experiment identities retained in original receipts and manifests",
+    "No assertion that historical binaries are rebuilt bit-identically",
+    "No new Bigora or longer-window/isolated IO qualification",
+    "No actual simultaneous kernel or live joint-wave proof",
+    "Formal authority and issue #188 remain independent"
+  ]
+}
