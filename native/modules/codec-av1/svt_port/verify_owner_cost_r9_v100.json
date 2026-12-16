@@ -1,0 +1,44 @@
+{
+  "files": {
+    "svt": {
+      "path": "/home/cc/build/r9-a02.3ySvgb/source/Bin/Release/SvtAv1EncApp",
+      "sha256": "0e76c14db0218eeb12b291945e566d4c621efdbf46d22ca68892d7a09351ae29"
+    },
+    "svt_lib": {
+      "path": "/home/cc/build/r9-a02.3ySvgb/source/Bin/Release/libSvtAv1Enc.so.2.3.0",
+      "sha256": "bd8da50188f0a255ec1e60678987478a9226c667e71958f7f99b7474bb14047d"
+    },
+    "lib": {
+      "path": "/home/cc/build/r9-full.ZNRBFb/build/modules/codec-av1/svt_port/libr9_me_native_device.so",
+      "sha256": "1ffc2ead31e86dda3859ddce682ff177b5c8e6fd455f9d76030e4a58f6cd81bc"
+    },
+    "me": {
+      "path": "/home/cc/build/r9-b01.nmdqlx/me_batch.ptx",
+      "sha256": "2df64bb0ab20e902e7e22ab4cb086b92c8b7c04f834c9093e40471b14fd3ef2e"
+    },
+    "full": {
+      "path": "/home/cc/build/r9-b01.nmdqlx/fullpel_batch.ptx",
+      "sha256": "738e6eaa48d3c53b69fed67f9a6ab8c0461b17d3506b2fe850a871ac97741950"
+    },
+    "residual": {
+      "path": "/home/cc/build/r9-residual-quant.UPnkqo/fused_residual.ptx",
+      "sha256": "a2fb7f7063d04692a72a448fd7419ed4e2b531edfdec58b24410e09ef82558d7"
+    },
+    "bbb_yuv": {
+      "path": "/home/cc/build/r9-a02.3ySvgb/panel1/bbb-p10/sample.yuv",
+      "sha256": "2537201eeb5c69b23f3bfca36d50a7c38b7f1db508bb33da8d541798b1d4143d"
+    },
+    "bbb_ref": {
+      "path": "/home/cc/build/r9-a02.3ySvgb/panel1/bbb-p10/native.ivf",
+      "sha256": "dd37530597781a151ca415fa7b26df3aa9bd44bd4e2bbf2b785959ccbae1a92c"
+    },
+    "misty_yuv": {
+      "path": "/home/cc/build/r9-a02.3ySvgb/panel1/misty-p8/sample.yuv",
+      "sha256": "aa75395964b1355781741af9ea2843b583a0e32cb6059ee613d0aacab757bd7b"
+    },
+    "misty_ref": {
+      "path": "/home/cc/build/r9-a02.3ySvgb/panel1/misty-p8/native.ivf",
+      "sha256": "0a93bab8aa02d3a9d23d1f9a8fa1c3ea6fbd16346923e6265e592173d251d13a"
+    }
+  }
+}
