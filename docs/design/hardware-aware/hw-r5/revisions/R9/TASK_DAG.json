@@ -14,8 +14,8 @@
     "implementation_edges": 16,
     "qualification_edges": 17,
     "unique_combined_edges": 22,
-    "completed": 10,
-    "implementation_completed": 10,
+    "completed": 11,
+    "implementation_completed": 11,
     "independent_material_acceptances": 0
   },
   "validation": {
@@ -282,11 +282,13 @@
       ],
       "deliverable": "用历史非 holdout BBB/Bigora/Misty 等代表素材和长窗口，匹配原生 P10 参数及宿主 CPU/IO 范围；分离编码与解码/IO 时间，测质量、码率、吞吐、占用、数据流与稳定性。",
       "acceptance": "实际 native/hetero 对照与消融、重复配对；目标≥1.10x matched useful throughput，原有质量界限不降；不达标记录限制与最有效的后续实验或停止。",
-      "status": "IN_PROGRESS",
+      "status": "COMPLETE_SCOPED_IMPLEMENTER",
       "integration_target": "version/hw-r5-r9",
       "review_policy": "direct implementation + affected verification",
       "physical": "RESOURCE_AWARE_PROSPECTIVE_BOUNDED",
-      "current_evidence": "; D01_PINNED_RESIDUAL_BENCHMARK_RECEIPT.md: reusable strict physical benchmark pins13 artifacts, prepares three-mode repeated same-input replay (12 invocations),6 shadow and16 paired native/replacement encodes, validates actual GPU consumption/exact outputs, incremental records. Preflight13/13, actual shared lease busy exit42 no dispatch/output, physical suite not executed.; D01_PHYSICAL_RESIDUAL_COMPARISON_RECEIPT.md: completed actual34 physical benchmark invocations,12 same-input replays720 chain executions exact,22 exact180f encodes incl6 shadow/12 physical replacement/4 native;27756 native live GPU TXBs/16505088 coeffs,9252 shadow checked. Mode2 replay service28665us vs scalar31996us, live paired median throughput0.751966/0.810175/0.810226 native; all NOT_ADOPTED. Three-mode physical and native residual physical experiment complete, broader dependencies/competitive qualification open.; D01_MATCHED_HME_NATIVE_ABLATION_RECEIPT.md: real matched HME39260/39260 on302 captures, current native CPU medians and GPU resident/cold; Misty255 resident1.320x vs2-worker AVX2, cold0.083x, BBB CPU faster. Actual16 repeated native/ME-only/RDOQ-only/combined encodes exact,12 physical arms,6496 HME/1011 Fullpel/32768 RDOQ, paired median0.970457/0.873074/0.850049 native, all NOT_ADOPTED. Matched HME and native ablation experiment complete; broader formal gates open.; D01_PHYSICAL_MIXED_FRONTIER_SCOPED_CLOSEOUT_RECEIPT.md: C03/D01 scoped dependencies complete; actual same-work mixed replay benefit not native useful throughput. E01 admitted to matched end-to-end quality and throughput negative/positive adjudication, unchanged1.10x target."
+      "current_evidence": "; D01_PINNED_RESIDUAL_BENCHMARK_RECEIPT.md: reusable strict physical benchmark pins13 artifacts, prepares three-mode repeated same-input replay (12 invocations),6 shadow and16 paired native/replacement encodes, validates actual GPU consumption/exact outputs, incremental records. Preflight13/13, actual shared lease busy exit42 no dispatch/output, physical suite not executed.; D01_PHYSICAL_RESIDUAL_COMPARISON_RECEIPT.md: completed actual34 physical benchmark invocations,12 same-input replays720 chain executions exact,22 exact180f encodes incl6 shadow/12 physical replacement/4 native;27756 native live GPU TXBs/16505088 coeffs,9252 shadow checked. Mode2 replay service28665us vs scalar31996us, live paired median throughput0.751966/0.810175/0.810226 native; all NOT_ADOPTED. Three-mode physical and native residual physical experiment complete, broader dependencies/competitive qualification open.; D01_MATCHED_HME_NATIVE_ABLATION_RECEIPT.md: real matched HME39260/39260 on302 captures, current native CPU medians and GPU resident/cold; Misty255 resident1.320x vs2-worker AVX2, cold0.083x, BBB CPU faster. Actual16 repeated native/ME-only/RDOQ-only/combined encodes exact,12 physical arms,6496 HME/1011 Fullpel/32768 RDOQ, paired median0.970457/0.873074/0.850049 native, all NOT_ADOPTED. Matched HME and native ablation experiment complete; broader formal gates open.; D01_PHYSICAL_MIXED_FRONTIER_SCOPED_CLOSEOUT_RECEIPT.md: C03/D01 scoped dependencies complete; actual same-work mixed replay benefit not native useful throughput. E01 admitted to matched end-to-end quality and throughput negative/positive adjudication, unchanged1.10x target.; E01_MATCHED_USEFUL_THROUGHPUT_NEGATIVE_CLOSEOUT_RECEIPT.md: actual archive reconciliation38 exact IVF,24 paired replacement wall and encoder throughput comparisons across6 routes; none reaches1.10x, best wall1.071072, best encoder1.087359. Actual pinned source Y-PSNR BBB46.670476/Misty42.150448, relative loss/bytes/new loss frames0. Two panels scoped negative closeout, no Bigora/isolated IO/formal qualification.",
+      "receipt": "E01_MATCHED_USEFUL_THROUGHPUT_NEGATIVE_CLOSEOUT_RECEIPT.md",
+      "qualification_status": "ACTUAL_SCOPED_QUALITY_PASS_PERFORMANCE_TARGET_NOT_MET; ALL_TESTED_GPU_ROUTES_NOT_ADOPTED; CPU_DEFAULT; NO_INDEPENDENT_MATERIAL_RECEIPT_ASSERTED"
     },
     {
       "id": "R9-F01",
@@ -299,10 +301,11 @@
       ],
       "deliverable": "根据实际结果决定候选或无候选，冻结代码/配置/工具链与来源，完整映射 #188 原始正式质量与54次编码义务。",
       "acceptance": "仅 READY_FOR_SEPARATE_FORMAL 或 NOT_READY；不得访问 sealed holdout、消耗/重置54次、替代原有准入或宣布竞争性资格；无候选也交付负结果。",
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "integration_target": "version/hw-r5-r9",
       "review_policy": "direct implementation + affected verification",
-      "physical": "NO_FORMAL_AUTHORITY"
+      "physical": "NO_FORMAL_AUTHORITY",
+      "current_evidence": "; E01_MATCHED_USEFUL_THROUGHPUT_NEGATIVE_CLOSEOUT_RECEIPT.md: E01 scoped complete, all tested routes not adopted; F01 admitted for NOT_READY candidate handoff, preserve original #188 obligations."
     },
     {
       "id": "R9-Z01",
