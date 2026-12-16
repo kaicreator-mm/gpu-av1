@@ -1,0 +1,29 @@
+# D01 — matched physical independent ME/RDOQ frontier and scoped routing closeout
+
+Status COMPLETE_SCOPED_IMPLEMENTER / LIVE_GPU_NOT_ADOPTED. Native CPU default. Actual physical replay proves bounded multi-lane submissions, not simultaneous CUDA kernel execution or positive native encoder speed.
+
+## Actual attempts and evidence
+- Inspected existing D01 receipt, live owner, physical provider and isolated mixed ready frontier. GPU initially0MiB/0%, no competing task preempted. Reused six historical nonholdout HME, Fullpel and RDOQ capture files; no new capture or holdout.
+- job_01M9ZYCSK100YEH140H94T6KSE: added opt-in physical_mixed_me_rd.cpp target from existing captured-input ready-frontier test; no production route/ABI or provider changes. Explicit real driver, inherited shared/project lease identity/exclusive checks before driver initialization, independently precharged upload/HME-small/HME-large/Fullpel/coeff lanes, serial and mixed same-work frontiers, per-result exact SAD/MV/85 partitions/q/dq/EOB, versioned frame readers and terminal ledger. Strict -Wall -Wextra -Werror build success. Source SHA256 47b43a5b305aa1fe6ce517952a641acf8284eea4ef381a37aab89c7019e1784e commit82fe90486907fddf3ae3bce65755aae4f723e4d4; CMake commit e321692add763e92a0c7293c4dfe818048431264. Executable SHA256 6c1abf30526d4c433b324025a05d26cd74f0aec67f3ea90a4eb1f49fe5a909e7. No whole CTest rerun; prior75/75 inherited.
+- job_01M9ZYDNGJ00VW020RKX57609G: inventoried11 exact file digests (executable +6 captures +4 PTX); executable/PTX independently checked against expected digests, no-lease actual invocation rejected before CUDA, then acquired both leases and verified no foreign compute. Four actual physical runs serial/mixed/mixed/serial, nice10/taskset0-3. Same capture ordering, shape, provider, resident upload count and 16 wave partitions per run; serialized flag only scheduling difference. All four per-item comparisons exact, each302 HME/126 Fullpel/10710 partition results/510 RDOQ TXB, 4 uploads, zero terminal bytes. Both leases released, no compute apps retained, GPU0MiB; instantaneous utilization36% after return not a speed metric. Swap60/33655 unchanged. Logs /home/cc/build/r9-full.ZNRBFb/d01-mixed-physical/{build.log,pins.sha256,no-lease.log,1-serial.log,2-mixed.log,3-mixed.log,4-serial.log}.
+
+| Run | Mode | Wave wall ns | Peak in-flight | Multi-lane candidate waves | Joint peak | Terminal |
+|---|---|---:|---:|---:|---:|---:|
+|1|serial|16685661|1|12|1|0|
+|2|mixed|15059849|4|12|4|0|
+|3|mixed|15005706|4|12|4|0|
+|4|serial|16702761|1|12|1|0|
+
+Mean serial16.694211ms vs mixed15.0327775ms, ratio1.11052x (+11.05% same-work replay service throughput). Both repetitions support a modest local benefit, not a confidence interval. Wave wall includes ready graph/submit/completion/readback/finalization; excludes initial frame upload and outer capture parsing/coeff preparation. Serial candidate waves count12 indicates multi-lane input readiness, not concurrent execution. Mixed peak4 is actual physically backed operations in flight with independent streams, not CUDA event evidence of simultaneous kernel execution. Same resident captured workload is intentionally independent; actual native live mixed owner previously had zero joint waves. No cross-owner lifetime enlargement or live performance extrapolation.
+
+### Captured input inventory
+HME BBB e668dc8864b3124972ee19edcb98916758603577a05afe6aa19f9b8cce96b454, Misty 442feae20907f8879f603b663417274357c135ed5b6c1d3649fce63833879c38.
+Fullpel BBB 3a25e6bae1ee4147961c0884f1b66728d95c2970485b2c7a61020dfd21efe3fe, Misty a2122cdf0d268ad35808794468ff07ddb694a70b30cc77fa380c5ec6b2f09724.
+RDOQ BBB b474b60e900c3682f89dd0a81df8be8057128097e70dd6e9f61353ab38402dae, Misty 4fade02328ee9815521a8d59d24c740dc62a8b2d7a0f410cd373a0bfe53fb0b3.
+ME/fullpel/RDOQ/fused PTX 2df64bb0ab20e902e7e22ab4cb086b92c8b7c04f834c9093e40471b14fd3ef2e / 738e6eaa48d3c53b69fed67f9a6ab8c0461b17d3506b2fe850a871ac97741950 / fe2077814bfcba498c735910e09d4820bf0823452241fbffe71ce9e94ab2687a / 16fad29e49b38bc3f8117ea40ab75b79abe590d8f9e44cec1077480eac4c25e5.
+
+## Scoped decision
+Inherit B01/B02 matched native optimized baselines and resident/cold curves, C01 actual owner lifecycle/fault/busy admission, C02/C03 actual complete native integration and dual decode. Existing direct native fallback and locality veto are diagnostic (93.56% less requested transfer vs direct but different tasks and still slower than native). Same-work measured replay shows small resident mixed-frontier benefit, whereas full native ME/RDOQ/combined medians0.970457/0.873074/0.850049, fused mode medians0.751966/0.810175/0.810226. Keep native CPU for production, unknown/small/cold/busy/unsupported inputs; GPU only explicit bounded diagnostic, no calibrated live positive threshold. Resource limits, release and fault isolation inherited; physical mixed independent frontier now verified, actual live joint overlap still absent. D01 closes only scoped engineering with negative live adoption, not positive live concurrency/speed. E01 must evaluate actual paired useful throughput against unchanged1.10x and quality gates and may record negative convergence. Do not assert competitive qualification or #188 use.
+
+## Experience
+Measure serial vs mixed at identical admitted workload and resident shape, separate from native route selection. Peak operations in flight is not GPU utilization or simultaneous hardware execution. Independent ready captures can benefit from asynchronous submission, but actual SVT native ownership currently yields small batches and costly transfer. Stop speculative threshold tuning; focus next work on legal GPU-resident readiness and reducing transfer, not reproducing proven negative paths. No further D01 replay required for bounded engineering closure.
