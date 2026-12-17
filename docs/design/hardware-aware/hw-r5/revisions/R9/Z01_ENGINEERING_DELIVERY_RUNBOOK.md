@@ -44,3 +44,8 @@ Run the same CLI with native route (default), use a fresh output path, and remov
 
 ## Evidence and next research
 See TASK_DAG.json and each node receipt; F01_NO_CANDIDATE_FREEZE.json indexes the frozen research commit and formal obligations. D01 same-work independent resident GPU replay mixed vs serial 1.11052x, not native encoding speed. E01 six live route medians 0.970457/0.873074/0.850049/0.751966/0.810175/0.810226 vs original CPU; all24 paired results below1.10x. Actual two-panel relative quality loss and bytes delta zero; no formal BD-rate curve. Preserve the negative results, stop speculative local tuning. A future architecture experiment should change the native-ready ownership and frame/coeff data residence boundary, measure same-work transfer and useful throughput, and admit only legal independent work. No new version, candidate or release is implied by this closure. #188 remains NOT_QUALIFIED, original54 formal encodes preserved, no sealed holdout use by R9.
+
+## Post-closeout documentation supplement
+- [Architecture and reusable assets](ARCHITECTURE_AND_ASSET_GUIDE.md): ownership, data flow, reusable modules, measured bottlenecks and negative results.
+- [Follow-up optimization roadmap](FOLLOWUP_OPTIMIZATION_ROADMAP.md): prioritized O01–O09 proposals, dependencies, measurement and stopping criteria.
+Documentation only; R9 remains closed, no R10 activation or new benchmark.
